@@ -60,7 +60,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
                 : 'overflow-x-hidden overflow-y-auto main-scroll-clean'
             }`}
           >
-            {!onMapPage && <Topbar title={current.title} subtitle={current.subtitle} user={user} />}
+            {!onMapPage && <Topbar title={current.title} subtitle={current.subtitle} />}
             {onMapPage ? (
               children
             ) : (

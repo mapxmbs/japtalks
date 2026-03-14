@@ -1,13 +1,20 @@
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
+import { Car, Package, Ship, Truck, LayoutGrid, ArrowLeft, ChevronLeft, ChevronRight, ChevronDown, LogOut } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
-import { redirectTo } from '@japhub/shared';
+import { clearAuth, redirectTo } from '@japhub/shared';
 import type { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
 import { UserMenuPopover } from './UserMenuPopover';
 import { useNotifications } from '../../hooks/useNotifications';
+
+const MODULE_SIDEBAR_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+  japfleet: Car,
+  japdistribution: Package,
+  japdock: Ship,
+  japload: Truck,
+};
 
 interface ModuleSidebarContentProps {
   activeModule: string | null;
@@ -31,6 +38,7 @@ const getInitials = (name?: string) => {
 
 export const ModuleSidebarContent = ({
   currentModule,
+  filteredModules,
   getModuleRoutes,
   onNavigate,
   isCollapsed = false,
@@ -39,7 +47,20 @@ export const ModuleSidebarContent = ({
 }: ModuleSidebarContentProps) => {
   const navigate = useNavigate();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+  const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
+    ...(currentModule?.id ? { [currentModule.id]: true } : {}),
+  }));
   const userMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (currentModule?.id) {
+      setExpandedModules((prev) => ({ ...prev, [currentModule.id]: true }));
+    }
+  }, [currentModule?.id]);
+
+  const toggleModule = useCallback((moduleId: string) => {
+    setExpandedModules((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
+  }, []);
   const { notifications, unreadCount, loading, fetchNotifications, markRead, markAllRead } =
     useNotifications();
 
@@ -112,43 +133,76 @@ export const ModuleSidebarContent = ({
         </button>
       </div>
 
-      {/* Nav area — flex-shrink-0 quando recolhido para não criar gap interno */}
-      <div
+      {/* Nav area — lista de módulos expansível (padrão JAPFinance) */}
+      <nav
         className={clsx(
+          'py-3 px-2 space-y-0.5',
           isCollapsed
             ? 'flex-shrink-0 overflow-x-hidden'
-            : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain',
+            : 'flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain sidebar-nav-scroll',
         )}
       >
-        {!currentModule ? (
-          <div
-            className={clsx(
-              'flex flex-col items-center justify-center text-center',
-              isCollapsed ? 'py-3 px-2' : 'py-8 px-4',
-            )}
-          >
-            {!isCollapsed && (
-              <>
-                <p className="text-sm font-semibold text-white mb-2">Nenhum módulo selecionado</p>
-                <p className="text-xs text-gray-400 mb-4">Selecione um módulo no seletor.</p>
-                <button
-                  onClick={handleReturnToModuleSelector}
-                  className="px-4 py-2 rounded-lg bg-white/15 text-white text-sm font-medium hover:bg-white/25"
-                >
-                  Ir para Seletor de Módulos
-                </button>
-              </>
-            )}
-          </div>
-        ) : (
-          <SingleModuleView
-            module={currentModule}
-            routes={getModuleRoutes(currentModule)}
-            onNavigate={handleNavClick}
-            isCollapsed={isCollapsed}
-          />
+        {!isCollapsed && (
+          <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
+            JAPLOG
+          </p>
         )}
-      </div>
+        {filteredModules.map((module) => {
+          const Icon = MODULE_SIDEBAR_ICONS[module.id] || Car;
+          const isActive = currentModule?.id === module.id;
+          const isExpanded = !!expandedModules[module.id];
+          const enabled = module.enabled;
+
+          return (
+            <React.Fragment key={module.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (isCollapsed || !enabled) return;
+                  toggleModule(module.id);
+                }}
+                disabled={!enabled}
+                className={clsx(
+                  'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 text-left',
+                  isCollapsed && 'justify-center',
+                  !enabled && 'opacity-40 cursor-not-allowed',
+                  isActive
+                    ? 'bg-white/20 text-white'
+                    : 'text-white/85 hover:bg-white/10 hover:text-white',
+                )}
+                title={isCollapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
+              >
+                <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                {!isCollapsed && (
+                  <>
+                    <span className="truncate flex-1">{module.label}</span>
+                    {enabled && (
+                      isExpanded ? (
+                        <ChevronDown className="w-4 h-4 flex-shrink-0 text-white/70" />
+                      ) : (
+                        <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/70" />
+                      )
+                    )}
+                    {!enabled && (
+                      <span className="text-[9px] text-white/40 uppercase tracking-wider">Em breve</span>
+                    )}
+                  </>
+                )}
+              </button>
+              {isExpanded && !isCollapsed && enabled && (
+                <div className="pl-2 mt-1 space-y-0.5 border-l-2 border-white/20 ml-3">
+                  <SingleModuleView
+                    module={module}
+                    routes={getModuleRoutes(module)}
+                    onNavigate={handleNavClick}
+                    isCollapsed={false}
+                  />
+                </div>
+              )}
+            </React.Fragment>
+          );
+        })}
+      </nav>
 
       {/* Spacer — empurra rodapé para baixo somente no modo recolhido */}
       {isCollapsed && <div className="flex-1" />}
