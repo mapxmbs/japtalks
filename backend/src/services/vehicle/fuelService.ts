@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { metricsCache, withCache } from '../../utils/cache';
 
 export interface CreateFuelEntryInput {
   vehicleId: string;
@@ -84,6 +85,8 @@ export class FuelService {
   }
 
   static async getStats(vehicleId?: string, from?: Date, to?: Date) {
+    const cacheKey = `fuel:stats:${vehicleId ?? 'all'}:${from?.toISOString() ?? ''}:${to?.toISOString() ?? ''}`;
+    return withCache(metricsCache, cacheKey, async () => {
     const now = new Date();
     const hasDateFilter = from != null || to != null;
 
@@ -168,6 +171,7 @@ export class FuelService {
       monthlyChart,
       vehicleRanking,
     };
+    }, { ttl: 30 });
   }
 
   static async getVehicleConsumptionRanking(vehicleId?: string, from?: Date, to?: Date) {

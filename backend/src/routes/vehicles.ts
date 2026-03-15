@@ -5,6 +5,7 @@ import { requirePermission } from '../middleware/authorize';
 import { VehicleService } from '../services/vehicle/vehicleService';
 import { FileService } from '../services/fileService';
 import { logCreation } from '../utils/activityLog';
+import { metricsCache } from '../utils/cache';
 import {
   CreateVehicleSchema,
   UpdateVehicleSchema,
@@ -73,6 +74,7 @@ router.post('/alerts/generate', requirePermission('vehicle.alerts.manage'), asyn
   try {
     const { AlertService } = await import('../services/vehicle/alertService');
     const result = await AlertService.generateAlerts();
+    metricsCache.del('vehicle:alerts');
     return res.json({ success: true, data: result });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao gerar alertas' });
@@ -89,6 +91,7 @@ router.post('/alerts/:id/resolve', requirePermission('vehicle.alerts.manage'), a
     
     const { AlertService } = await import('../services/vehicle/alertService');
     const alert = await AlertService.resolveAlert(alertId, resolvedBy);
+    metricsCache.del('vehicle:alerts');
     return res.json({ success: true, data: alert });
   } catch (error: any) {
     if (error.message === 'Alerta não encontrado') return res.status(404).json({ success: false, message: error.message });
@@ -105,6 +108,7 @@ router.post('/alerts/resolve-all', requirePermission('vehicle.alerts.manage'), a
     
     const { AlertService } = await import('../services/vehicle/alertService');
     const result = await AlertService.resolveAllAlerts(resolvedBy, vehicleId);
+    metricsCache.del('vehicle:alerts');
     return res.json({ success: true, data: result });
   } catch (error: any) {
     return res.status(500).json({ success: false, message: error.message || 'Erro ao resolver alertas' });

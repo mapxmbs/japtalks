@@ -34,8 +34,8 @@ export const RecentAlerts: React.FC = () => {
 
   useEffect(() => {
     loadAlerts();
-    // Recarregar alertas a cada 30 segundos
-    const interval = setInterval(loadAlerts, 30000);
+    // Recarregar alertas a cada 2 minutos
+    const interval = setInterval(loadAlerts, 120000);
     return () => clearInterval(interval);
   }, []);
 

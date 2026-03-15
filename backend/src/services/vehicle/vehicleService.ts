@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { metricsCache, withCache } from '../../utils/cache';
 import {
   CreateVehicleInput,
   UpdateVehicleInput,
@@ -393,6 +394,7 @@ export class VehicleService {
    * Obter estatísticas do dashboard (resumo geral)
    */
   static async getDashboardStats() {
+    return withCache(metricsCache, 'vehicle:dashboard-stats', async () => {
     try {
       const now = new Date();
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -459,48 +461,40 @@ export class VehicleService {
       logger.error('Erro ao obter estatísticas do dashboard:', error);
       throw error;
     }
+    }, { ttl: 30 });
   }
 
   /**
    * Obter alertas da frota (usa AlertService para retornar alertas não resolvidos)
    */
   static async getAlerts() {
-    try {
-      const { AlertService } = await import('./alertService');
-
-      // Gerar alertas antes de retornar.
-      // Se falhar por schema desatualizado (P2022/P2021), apenas loga e segue.
+    return withCache(metricsCache, 'vehicle:alerts', async () => {
       try {
-        await AlertService.generateAlerts();
-      } catch (genError: any) {
-        if (genError?.code === 'P2022' || genError?.code === 'P2021' || genError?.code === 'P2010') {
-          logger.warn('Geração de alertas ignorada por incompatibilidade de schema', { code: genError.code });
-        } else {
-          throw genError;
-        }
-      }
+        const { AlertService } = await import('./alertService');
 
-      // Buscar alertas não resolvidos
-      const alerts = await AlertService.getUnresolvedAlerts();
-      
-      // Converter para formato esperado pelo frontend
-      return alerts.map((alert) => ({
-        id: alert.id,
-        type: alert.severity as 'danger' | 'warning' | 'info',
-        title: alert.title,
-        description: alert.description,
-        time: alert.createdAt.toISOString(),
-        alertType: alert.alertType,
-        vehicleId: alert.vehicleId,
-        referenceId: alert.referenceId,
-        isResolved: alert.isResolved,
-        resolvedBy: alert.resolvedBy,
-        resolvedAt: alert.resolvedAt?.toISOString(),
-      }));
-    } catch (error: any) {
-      logger.error('Erro ao obter alertas:', error);
-      throw error;
-    }
+        // Apenas lista alertas existentes.
+        // Geração de novos alertas é feita via POST /alerts/generate (explícito).
+        const alerts = await AlertService.getUnresolvedAlerts();
+
+        // Converter para formato esperado pelo frontend
+        return alerts.map((alert) => ({
+          id: alert.id,
+          type: alert.severity as 'danger' | 'warning' | 'info',
+          title: alert.title,
+          description: alert.description,
+          time: alert.createdAt.toISOString(),
+          alertType: alert.alertType,
+          vehicleId: alert.vehicleId,
+          referenceId: alert.referenceId,
+          isResolved: alert.isResolved,
+          resolvedBy: alert.resolvedBy,
+          resolvedAt: alert.resolvedAt?.toISOString(),
+        }));
+      } catch (error: any) {
+        logger.error('Erro ao obter alertas:', error);
+        throw error;
+      }
+    }, { ttl: 60 });
   }
 
   /**

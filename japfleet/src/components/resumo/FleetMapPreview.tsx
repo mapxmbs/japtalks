@@ -75,7 +75,7 @@ export const FleetMapPreview: React.FC = () => {
   }, [load]);
 
   useEffect(() => {
-    const interval = setInterval(load, 30_000);
+    const interval = setInterval(load, 120_000);
     return () => clearInterval(interval);
   }, [load]);
 
