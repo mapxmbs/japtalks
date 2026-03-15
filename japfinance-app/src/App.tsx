@@ -11,8 +11,15 @@ import { CardExpensesPage } from './modules/jappay/pages/CardExpensesPage';
 import { AccountsPayablePage } from './modules/jappay/pages/AccountsPayablePage';
 import { AccountsPaidPage } from './modules/jappay/pages/AccountsPaidPage';
 import { SubscriptionsPage } from './modules/jappay/pages/SubscriptionsPage';
+import { BudgetDashboardPage } from './modules/cost-centers/pages/BudgetDashboardPage';
 import { DepartmentsPage } from './modules/cost-centers/pages/DepartmentsPage';
 import { DepartmentDetailPage } from './modules/cost-centers/pages/DepartmentDetailPage';
+import { BudgetLinesPage } from './modules/cost-centers/pages/BudgetLinesPage';
+import { BudgetTopSuppliersPage } from './modules/cost-centers/pages/BudgetTopSuppliersPage';
+import { BudgetTopItemsPage } from './modules/cost-centers/pages/BudgetTopItemsPage';
+import { BudgetPaymentsPage } from './modules/cost-centers/pages/BudgetPaymentsPage';
+import { BudgetAlertsPage } from './modules/cost-centers/pages/BudgetAlertsPage';
+import { BudgetImportPage } from './modules/cost-centers/pages/BudgetImportPage';
 import { useAuthGuard } from './hooks/useAuthGuard';
 import { LoadingView } from './components/ui/LoadingView';
 import { AccessDenied } from './components/ui/AccessDenied';
@@ -140,9 +147,17 @@ const App = () => {
                     }
                   />
                   
-                  {/* Cost Centers Module Routes */}
+                  {/* JAPBudget (cost-centers) routes */}
                   <Route
                     path="/cost-centers"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetDashboardPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/departments"
                     element={
                       <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
                         <DepartmentsPage />
@@ -154,6 +169,54 @@ const App = () => {
                     element={
                       <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
                         <DepartmentDetailPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/lines"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetLinesPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/top-suppliers"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetTopSuppliersPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/top-items"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetTopItemsPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/payments"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetPaymentsPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/alerts"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetAlertsPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/cost-centers/import"
+                    element={
+                      <ModulePermissionGuard requireAccess={true} moduleName="japfinance">
+                        <BudgetImportPage />
                       </ModulePermissionGuard>
                     }
                   />

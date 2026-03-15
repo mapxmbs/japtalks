@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ShieldCheck, User, Check, X, Loader2, Eye } from 'lucide-react';
+import { User, Check, X, Loader2, Eye } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { apiUrl, getToken } from '@japhub/shared';
 import type { VehiclePermissionData } from '../hooks/useVehiclePermissions';
@@ -261,20 +261,14 @@ export const VehiclePermissionsAdminPage: React.FC = () => {
 
   return (
     <div className="p-6 max-w-5xl mx-auto space-y-6">
-      <div className="flex items-center gap-3">
-        <ShieldCheck className="h-6 w-6 text-japhub-gray-dark" />
-        <div>
-          <h1 className="text-xl font-semibold text-japhub-black">Permissões JapFleet</h1>
-          <p className="text-sm text-japhub-gray-medium">Gerencie o nível de acesso de cada usuário ao módulo</p>
-        </div>
-      </div>
+      {/* Título já está no header do layout */}
 
       {loading ? (
         <div className="flex items-center justify-center py-16">
           <Loader2 className="h-6 w-6 animate-spin text-japhub-gray-medium" />
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-card overflow-hidden">
+        <div className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 border-b border-neutral-200">
               <tr>

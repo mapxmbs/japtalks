@@ -151,14 +151,8 @@ export const JapFleetChecklistPage: React.FC = () => {
   return (
     <>
       <div className="space-y-6">
-        {/* Header */}
+        {/* Ações: título já está no header do layout */}
         <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-          <div className="flex-1">
-            <h1 className="text-2xl font-bold text-japhub-black">Checklist de Inspeção</h1>
-            <p className="text-japhub-gray-medium mt-1 text-sm">
-              Realize e acompanhe inspeções dos veículos da frota
-            </p>
-          </div>
           {canPerform && (
             <Button variant="primary" icon={Plus} onClick={handleStartInspection}>
               Iniciar nova inspeção

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
-import { MapSidebar } from '@/components/map/MapSidebar';
+import { MapToolbar } from '@/components/map/MapToolbar';
 import { MapView } from '@/components/map/MapView';
 import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import toast from 'react-hot-toast';
@@ -63,8 +63,8 @@ export const JapFleetMapPage: React.FC = () => {
   }
 
   return (
-    <div className="flex h-full w-full">
-      <MapSidebar
+    <div className="flex flex-col flex-1 min-h-0 overflow-hidden">
+      <MapToolbar
         vehicles={vehicles}
         locations={locations}
         selectedVehicleId={selectedVehicleId}
@@ -75,12 +75,14 @@ export const JapFleetMapPage: React.FC = () => {
         onStatusFilterChange={setStatusFilter}
         onRefreshLocations={refreshLocations}
       />
-      <MapView
-        vehicles={vehicles}
-        locations={locations}
-        selectedVehicleId={selectedVehicleId}
-        onSelectVehicle={setSelectedVehicleId}
-      />
+      <div className="flex-1 min-h-0 flex flex-col">
+        <MapView
+          vehicles={vehicles}
+          locations={locations}
+          selectedVehicleId={selectedVehicleId}
+          onSelectVehicle={setSelectedVehicleId}
+        />
+      </div>
     </div>
   );
 };

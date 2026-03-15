@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -57,6 +58,8 @@ export const ComplianceReviewPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   // Estados para edição de data de vencimento no modal de compliance
   const [isEditingDueDate, setIsEditingDueDate] = useState(false);
@@ -162,6 +165,13 @@ export const ComplianceReviewPage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
@@ -420,13 +430,7 @@ export const ComplianceReviewPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white shadow-sm p-4 sm:p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-text">Revisão de Compliance</h1>
-          </div>
-        </div>
-
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white shadow-md p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <FilterTabs
             tabs={complianceTabsWithCounts}
@@ -449,7 +453,7 @@ export const ComplianceReviewPage = () => {
               Filtros
             </Button>
             <Button
-              variant="info"
+              variant="primary"
               size="sm"
               onClick={() => setShowReportGenerator(true)}
               title="Gerar relatório"
@@ -517,15 +521,31 @@ export const ComplianceReviewPage = () => {
         </div>
       )}
       <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-        {sortedRequests.map((request) => (
-          <PaymentRequestCard
-            key={request.id}
-            request={request}
-            onCompliance={openComplianceModal}
-            onOpenDetails={() => setSelectedRequestForDetails(request)}
-            viewContext="compliance"
-          />
-        ))}
+        {sortedRequests.map((request) => {
+          const isExpanded = expandedCards.has(request.id);
+          return (
+            <CollapsibleRequestCard
+              key={request.id}
+              request={request}
+              expanded={isExpanded}
+              onToggle={() => {
+                setExpandedCards((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(request.id)) next.delete(request.id);
+                  else next.add(request.id);
+                  return next;
+                });
+              }}
+            >
+              <PaymentRequestCard
+                request={request}
+                onCompliance={openComplianceModal}
+                onOpenDetails={() => setSelectedRequestForDetails(request)}
+                viewContext="compliance"
+              />
+            </CollapsibleRequestCard>
+          );
+        })}
       </div>
       
       {/* Paginação */}

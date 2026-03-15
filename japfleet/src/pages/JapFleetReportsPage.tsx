@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { FileDown, ChevronDown, BarChart2 } from 'lucide-react';
+import { FileDown, ChevronDown } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { Button } from '../components/ui/Button';
 import { FilterBar } from '../components/ui/FilterBar';
@@ -131,20 +131,8 @@ export const JapFleetReportsPage: React.FC = () => {
 
   return (
     <div className="space-y-8">
-      {/* ─── Header ──────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-blue-50 flex items-center justify-center flex-shrink-0">
-            <BarChart2 className="w-5 h-5 text-blue-600" strokeWidth={1.8} />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-japhub-black">Relatórios Financeiros</h1>
-            <p className="text-japhub-gray-medium mt-0.5 text-sm">
-              Custos consolidados · combustível · manutenção · alertas
-            </p>
-          </div>
-        </div>
-
+      {/* Ações: título já está no header do layout */}
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4">
         {/* Export dropdown */}
         <div className="relative" ref={exportMenuRef}>
           <Button

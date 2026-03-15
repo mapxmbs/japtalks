@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Filter, X, ChevronDown } from 'lucide-react';
-import { Button } from '../ui/Button';
 import { DashboardFilters as DashboardFiltersType } from '../../services/types';
 import { PaymentRequestType, PaymentRequestStatus } from '../../services/types';
 import { costCentersApi } from '../../services/japFinanceApi';
@@ -204,37 +203,36 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
   const hasAnyFilters = hasActiveFilters || hasDateFilters;
 
   return (
-    <div className="glass-card p-6">
-      <div className="flex items-center justify-between mb-4">
+    <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
         <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-info-500 p-2 text-white">
+          <div className="rounded-xl bg-japhub-gray-dark p-2.5 text-white flex items-center justify-center">
             <Filter className="h-5 w-5" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-japhub-text">Filtros</h3>
-            <p className="text-sm text-japhub-gray-medium">Filtre as métricas por período e critérios específicos</p>
+            <h3 className="text-lg font-semibold text-japhub-text">Filtros</h3>
+            <p className="text-sm text-japhub-gray-medium">Filtre as métricas por período e critérios específicos.</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           {hasAnyFilters && (
-            <Button
-              variant="ghost"
-              size="sm"
+            <button
+              type="button"
               onClick={() => {
                 handleClear();
                 onPeriodChange('last30days');
-                const defaultDates = getPeriodDates('last30days');
-                onDateRangeChange(defaultDates);
+                onDateRangeChange(getPeriodDates('last30days'));
               }}
-              className="text-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
             >
-              <X className="h-4 w-4 mr-1" />
+              <X className="h-4 w-4" />
               Limpar todos
-            </Button>
+            </button>
           )}
           <button
+            type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex items-center gap-2 px-3 py-2 rounded-lg border border-gray-200 text-sm font-medium text-japhub-text hover:bg-neutral-50 transition-colors"
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
           >
             <span>{isExpanded ? 'Ocultar' : 'Mostrar'} filtros</span>
             <ChevronDown className={clsx('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
@@ -261,12 +259,13 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
               {(Object.keys(REQUEST_TYPE_LABELS) as PaymentRequestType[]).map((type) => (
                 <button
                   key={type}
+                  type="button"
                   onClick={() => toggleType(type)}
                   className={clsx(
-                    'px-4 py-2 rounded-lg border text-sm font-medium transition-colors',
+                    'px-4 py-2 rounded-xl text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2',
                     selectedTypes.includes(type)
-                      ? 'bg-info-500 text-white border-info-500'
-                      : 'bg-white text-japhub-text border-gray-200 hover:border-info-300'
+                      ? 'bg-japhub-gray-dark text-white'
+                      : 'bg-gray-100 text-japhub-text border border-transparent hover:bg-gray-200'
                   )}
                 >
                   {REQUEST_TYPE_LABELS[type]}
@@ -285,12 +284,13 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                 return (
                   <button
                     key={status}
+                    type="button"
                     onClick={() => toggleStatus(status)}
                     className={clsx(
-                      'px-3 py-2 rounded-lg border text-sm font-medium transition-colors text-left',
+                      'px-3 py-2 rounded-xl border text-sm font-medium transition-colors text-left focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2',
                       isSelected
-                        ? 'border-info-500 bg-info-50 text-info-700'
-                        : 'bg-white border-gray-200 hover:border-neutral-300'
+                        ? 'border-japhub-gray-dark bg-japhub-gray-dark/10 text-japhub-text'
+                        : 'bg-white border-gray-200 text-japhub-gray-medium hover:bg-japhub-gray-light'
                     )}
                   >
                     {statusStyle.label}
@@ -376,33 +376,41 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </div>
           </div>
 
-          {/* Botões de Ação */}
+          {/* Botões de Ação — padrão Japurá */}
           <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
-            <Button variant="outline" onClick={() => setIsExpanded(false)}>
+            <button
+              type="button"
+              onClick={() => setIsExpanded(false)}
+              className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+            >
               Cancelar
-            </Button>
-            <Button onClick={handleApply}>
+            </button>
+            <button
+              type="button"
+              onClick={handleApply}
+              className="px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-sm font-medium hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+            >
               Aplicar Filtros
-            </Button>
+            </button>
           </div>
         </div>
       )}
 
-      {/* Chips de filtros ativos */}
+      {/* Chips de filtros ativos — padrão Japurá */}
       {hasAnyFilters && !isExpanded && (
         <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-200">
           {hasDateFilters && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
               Período: {selectedPeriod === 'custom' && dateRange.startDate && dateRange.endDate
                 ? `${new Date(dateRange.startDate).toLocaleDateString('pt-BR')} - ${new Date(dateRange.endDate).toLocaleDateString('pt-BR')}`
                 : PERIOD_LABELS[selectedPeriod]}
               <button
+                type="button"
                 onClick={() => {
                   onPeriodChange('last30days');
-                  const defaultDates = getPeriodDates('last30days');
-                  onDateRangeChange(defaultDates);
+                  onDateRangeChange(getPeriodDates('last30days'));
                 }}
-                className="hover:text-info-900"
+                className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5"
                 aria-label="Remover filtro de período"
               >
                 <X className="h-3 w-3" />
@@ -410,58 +418,33 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </span>
           )}
           {selectedTypes.length > 0 && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
               Tipo: {selectedTypes.map(t => REQUEST_TYPE_LABELS[t]).join(', ')}
-              <button
-                onClick={() => {
-                  setSelectedTypes([]);
-                  handleApply();
-                }}
-                className="hover:text-info-900"
-              >
+              <button type="button" onClick={() => { setSelectedTypes([]); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
                 <X className="h-3 w-3" />
               </button>
             </span>
           )}
           {selectedStatuses.length > 0 && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
               Status: {selectedStatuses.length} selecionado{selectedStatuses.length > 1 ? 's' : ''}
-              <button
-                onClick={() => {
-                  setSelectedStatuses([]);
-                  handleApply();
-                }}
-                className="hover:text-info-900"
-              >
+              <button type="button" onClick={() => { setSelectedStatuses([]); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
                 <X className="h-3 w-3" />
               </button>
             </span>
           )}
           {selectedCostCenter && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
               Centro: {selectedCostCenter}
-              <button
-                onClick={() => {
-                  setSelectedCostCenter('');
-                  handleApply();
-                }}
-                className="hover:text-info-900"
-              >
+              <button type="button" onClick={() => { setSelectedCostCenter(''); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
                 <X className="h-3 w-3" />
               </button>
             </span>
           )}
           {(amountMin !== undefined || amountMax !== undefined) && (
-            <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-info-100 text-info-700 text-xs font-medium">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
               Valor: {amountMin !== undefined ? `R$ ${amountMin.toFixed(2)}` : '0'} - {amountMax !== undefined ? `R$ ${amountMax.toFixed(2)}` : '∞'}
-              <button
-                onClick={() => {
-                  setAmountMin(undefined);
-                  setAmountMax(undefined);
-                  handleApply();
-                }}
-                className="hover:text-info-900"
-              >
+              <button type="button" onClick={() => { setAmountMin(undefined); setAmountMax(undefined); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
                 <X className="h-3 w-3" />
               </button>
             </span>

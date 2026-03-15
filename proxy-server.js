@@ -15,7 +15,13 @@ app.use('/api', createProxyMiddleware({
   changeOrigin: true,
 }));
 
-// Admin do Sistema (sistema_admin): assets em /admin/static sem rewrite; documento em /admin com rewrite para /
+// WebSocket do CRA (sistema_admin) — path /sockjs-node quando acessando pelo proxy
+app.use('/sockjs-node', createProxyMiddleware({
+  target: 'http://localhost:3000',
+  changeOrigin: true,
+  ws: true,
+}));
+// Admin do Sistema (sistema_admin): assets em /admin/static; documento em /admin com rewrite para /
 app.use('/admin/static', createProxyMiddleware({
   target: 'http://localhost:3000',
   changeOrigin: true,
@@ -50,6 +56,13 @@ app.use('/submission', createProxyMiddleware({
 // JAPFinance - manter path
 app.use('/japfinance', createProxyMiddleware({
   target: 'http://localhost:5176',
+  changeOrigin: true,
+  ws: true,
+}));
+
+// JAPLog / japfleet - base /japfleet/ em 5178 (igual japfinance)
+app.use('/japfleet', createProxyMiddleware({
+  target: 'http://localhost:5178',
   changeOrigin: true,
   ws: true,
 }));

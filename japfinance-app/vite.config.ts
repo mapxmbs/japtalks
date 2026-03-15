@@ -4,8 +4,8 @@ import path from 'path';
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  // base /japfinance/ apenas em build (produção com reverse proxy)
-  base: command === 'build' ? '/japfinance/' : '/',
+  // base /japfinance/ em dev e build para funcionar atrás do proxy (5175/japfinance/)
+  base: '/japfinance/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

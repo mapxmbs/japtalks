@@ -5,9 +5,8 @@ import fs from 'fs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
-  // base /submission/ apenas em build (produção com reverse proxy)
-  // Em dev cada app roda na sua própria porta sem path prefix
-  base: command === 'build' ? '/submission/' : '/',
+  // base /submission/ em dev e build para funcionar atrás do proxy (5175/submission/)
+  base: '/submission/',
   plugins: [
     react(),
     // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/

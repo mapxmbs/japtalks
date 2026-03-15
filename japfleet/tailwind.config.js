@@ -7,10 +7,11 @@ export default {
         // Japurá IDV 2025 - Manual Rápido (paleta oficial)
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          'gray-dark': '#202121',
           'gray-medium': '#827F7F',
           'gray-light': '#F0EFEE',
           white: '#FFFFFF',
+          text: '#202121',
         },
         // Contextual Accents (5% of design)
         accent: {

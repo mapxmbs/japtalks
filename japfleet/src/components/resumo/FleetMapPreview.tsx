@@ -123,7 +123,7 @@ export const FleetMapPreview: React.FC = () => {
   const hoveredLoc = hoveredId ? locations.find((l) => l.vehicleId === hoveredId) : null;
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200 overflow-hidden" style={{ isolation: 'isolate', position: 'relative', zIndex: 0 }}>
+    <div className="bg-white rounded-2xl shadow-md border border-gray-200 overflow-hidden" style={{ isolation: 'isolate', position: 'relative', zIndex: 0 }}>
       {/* Header */}
       <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white relative z-10">
         <div className="flex items-center gap-2">

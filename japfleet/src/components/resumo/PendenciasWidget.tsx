@@ -85,36 +85,36 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
       description: 'Requerem atenção',
       color: 'text-red-600',
       bg: 'bg-red-50',
-      to: '/japfleet/resumo',
+      to: '/japfleet',
     },
   ];
 
   const totalPending = items.reduce((sum, i) => sum + i.count, 0);
 
   return (
-    <div className="bg-white rounded-xl shadow-card border border-gray-200">
+    <div className="bg-white rounded-2xl shadow-md border border-gray-200">
       <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
         <div>
-          <h3 className="font-semibold text-gray-900">Pendências</h3>
+          <h3 className="font-semibold text-japhub-text">Pendências</h3>
           {!loading && totalPending > 0 && (
-            <p className="text-xs text-gray-400 mt-0.5">{totalPending} itens requerem atenção</p>
+            <p className="text-xs text-japhub-gray-medium mt-0.5">{totalPending} itens requerem atenção</p>
           )}
           {!loading && totalPending === 0 && (
-            <p className="text-xs text-green-500 mt-0.5">Nenhuma pendência</p>
+            <p className="text-xs text-green-600 mt-0.5">Nenhuma pendência</p>
           )}
         </div>
       </div>
 
-      <div className="divide-y divide-gray-100">
+      <div className="divide-y divide-gray-200/80">
         {loading ? (
           Array.from({ length: 3 }).map((_, i) => (
             <div key={i} className="px-6 py-4 flex items-center gap-4 animate-pulse">
-              <div className="w-10 h-10 rounded-xl bg-gray-100" />
+              <div className="w-10 h-10 rounded-xl bg-japhub-gray-light" />
               <div className="flex-1 space-y-1.5">
-                <div className="h-4 bg-gray-200 rounded w-40" />
-                <div className="h-3 bg-gray-100 rounded w-24" />
+                <div className="h-4 bg-japhub-gray-light rounded w-40" />
+                <div className="h-3 bg-japhub-gray-light rounded w-24" />
               </div>
-              <div className="h-8 w-8 bg-gray-100 rounded-lg" />
+              <div className="h-8 w-8 bg-japhub-gray-light rounded-lg" />
             </div>
           ))
         ) : (
@@ -123,14 +123,14 @@ export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }
               key={item.label}
               type="button"
               onClick={() => navigate(item.to)}
-              className="w-full px-6 py-4 flex items-center gap-4 hover:bg-gray-50 transition-colors text-left"
+              className="w-full px-6 py-4 flex items-center gap-4 hover:bg-japhub-gray-light/60 transition-colors text-left"
             >
               <div className={`w-10 h-10 rounded-xl ${item.bg} ${item.color} flex items-center justify-center shrink-0`}>
                 {item.icon}
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-gray-900">{item.label}</p>
-                <p className="text-xs text-gray-400 mt-0.5">{item.description}</p>
+                <p className="text-sm font-medium text-japhub-text">{item.label}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5">{item.description}</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 <span className={`text-xl font-bold ${item.count > 0 ? item.color : 'text-gray-300'}`}>

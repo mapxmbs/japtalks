@@ -101,12 +101,8 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
 
   return (
     <div style={{ padding: '24px', minHeight: '100vh', background: '#f9fafb' }}>
-      {/* Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
-        <div>
-          <h1 style={{ fontSize: 22, fontWeight: 700, color: '#111827', margin: 0 }}>Controle de Pneus</h1>
-          <p style={{ fontSize: 14, color: '#6b7280', margin: '4px 0 0' }}>Gestão do ciclo de vida dos pneus da frota</p>
-        </div>
+      {/* Ações: título já está no header do layout */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', marginBottom: 24 }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <button onClick={load} style={{ padding: '8px 12px', border: '1px solid #d1d5db', borderRadius: 8, background: 'white', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, color: '#374151' }}>
             <RefreshCw size={14} /> Atualizar

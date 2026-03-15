@@ -99,10 +99,10 @@ export const ModuleSelectorPage: React.FC = () => {
             return (
               <div
                 key={module.id}
-                className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-[#ffffff] p-5 sm:p-6 shadow-card opacity-50 cursor-not-allowed"
+                className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-md opacity-50 cursor-not-allowed"
               >
-                <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 bg-gray-300 shadow-sm">
-                  <Icon className="w-6 h-6 text-white" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 bg-japhub-gray-light border border-gray-200">
+                  <Icon className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
                 </div>
                 <h3 className="text-lg font-semibold text-japhub-text mb-1">
                   {module.label}
@@ -122,10 +122,10 @@ export const ModuleSelectorPage: React.FC = () => {
               key={module.id}
               type="button"
               onClick={() => handleModuleClick(module.id)}
-              className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-[#ffffff] p-5 sm:p-6 shadow-card transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
+              className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-md transition-all duration-200 hover:border-japhub-gray-dark/30 hover:bg-japhub-gray-light/60 hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
             >
               <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colors.bg} shadow-sm`}
+                className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colors.bg} border border-japhub-gray-dark/20`}
               >
                 <Icon className="w-6 h-6 text-white" strokeWidth={2} />
               </div>

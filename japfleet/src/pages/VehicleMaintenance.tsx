@@ -164,33 +164,8 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Manutenções</h1>
-          <p className="text-sm text-gray-500 mt-1">
-            Gerencie os registros de serviço e custos operacionais.
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
-            Importar planilha
-          </Button>
-          <Button variant="outline" icon={FileText} onClick={() => setIsInvoiceImportOpen(true)}>
-            Nota Fiscal
-          </Button>
-          <Button
-            variant="primary"
-            icon={Plus}
-            onClick={() => setIsFormOpen(true)}
-          >
-            Registrar Manutenção
-          </Button>
-        </div>
-      </div>
-
-      {/* Tabs: Registradas | Solicitadas */}
-      <div className="border-b border-gray-200">
+      {/* Tabs e ações na mesma linha */}
+      <div className="border-b border-gray-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <nav className="flex gap-1">
           <button
             type="button"
@@ -215,6 +190,21 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
             Solicitadas
           </button>
         </nav>
+        <div className="flex flex-wrap items-center gap-2 pb-0.5">
+          <Button variant="outline" icon={FileSpreadsheet} onClick={() => setIsImportOpen(true)}>
+            Importar planilha
+          </Button>
+          <Button variant="outline" icon={FileText} onClick={() => setIsInvoiceImportOpen(true)}>
+            Nota Fiscal
+          </Button>
+          <Button
+            variant="primary"
+            icon={Plus}
+            onClick={() => setIsFormOpen(true)}
+          >
+            Registrar Manutenção
+          </Button>
+        </div>
       </div>
 
       {/* Filter Bar: padrão "Este mês" em ambas as abas */}

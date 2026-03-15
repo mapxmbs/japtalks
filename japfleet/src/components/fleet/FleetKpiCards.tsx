@@ -34,25 +34,10 @@ export const FleetKpiCards: React.FC<FleetKpiCardsProps> = ({
   const totalMonthlyCost = monthlyMaintenanceCost + monthlyFuelCost;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <StatsCard
-        label="Total de Veículos"
-        value={totalVehicles.toString()}
-        icon={Truck}
-        variant="info"
-      />
-      <StatsCard
-        label="Em Manutenção"
-        value={inMaintenance.toString()}
-        icon={Wrench}
-        variant="warning"
-      />
-      <StatsCard
-        label="Disponíveis"
-        value={available.toString()}
-        icon={CheckCircle}
-        variant="success"
-      />
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <StatsCard label="Total de Veículos" value={totalVehicles.toString()} icon={Truck} variant="neutral" />
+      <StatsCard label="Em Manutenção" value={inMaintenance.toString()} icon={Wrench} variant="neutral" />
+      <StatsCard label="Disponíveis" value={available.toString()} icon={CheckCircle} variant="neutral" />
       <StatsCard
         label="Gastos Mensais"
         value={formatCurrencyOfficial(totalMonthlyCost)}

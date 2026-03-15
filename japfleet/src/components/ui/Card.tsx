@@ -39,43 +39,33 @@ export const Card: React.FC<CardProps> = ({
     <motion.div
       onClick={onClick}
       className={clsx(
-        'relative overflow-hidden bg-gradient-to-br from-white via-white to-gray-50/50',
-        'rounded-2xl shadow-lg border border-gray-200',
-        'transition-colors duration-300',
+        'relative overflow-hidden bg-white rounded-2xl shadow-md border border-gray-200',
+        'transition-colors duration-200',
         fillHeight && 'h-full flex flex-col',
-        shouldBeClickable && 'cursor-pointer',
+        shouldBeClickable && 'cursor-pointer hover:shadow-lg hover:border-japhub-gray-dark/20',
         className
       )}
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.2 }}
       whileHover={
         shouldBeClickable
           ? {
-              y: -4,
-              scale: 1.01,
-              boxShadow: `0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 0 0 1px ${hoverBorderColors[variant]}40`,
+              boxShadow: '0 12px 24px -8px rgba(0, 0, 0, 0.12), 0 0 0 1px rgba(32, 33, 33, 0.08)',
             }
           : undefined
       }
     >
-      <div
-        className="absolute top-0 right-0 w-40 h-40 opacity-5 blur-3xl pointer-events-none"
-        style={{
-          background: `linear-gradient(135deg, ${hoverBorderColors[variant]} 0%, transparent 100%)`,
-        }}
-      />
-
       {(title || headerAction) && (
-        <div className="relative px-5 py-4 border-b border-gray-100 flex items-center justify-between flex-shrink-0 bg-gradient-to-r from-transparent to-gray-50/30">
+        <div className="relative px-5 py-4 border-b border-gray-200/80 flex items-center justify-between flex-shrink-0 bg-japhub-gray-light/50">
           <div className="flex items-center gap-3">
             {Icon && (
-              <div className="w-8 h-8 bg-gradient-to-br from-gray-100 to-gray-50 rounded-lg flex items-center justify-center">
-                <Icon className="w-4 h-4 text-gray-600" />
+              <div className="w-8 h-8 rounded-lg bg-japhub-gray-light border border-gray-200 flex items-center justify-center">
+                <Icon className="w-4 h-4 text-japhub-gray-dark" strokeWidth={2} />
               </div>
             )}
             {title && (
-              <h3 className="font-semibold text-gray-900">{title}</h3>
+              <h3 className="font-semibold text-japhub-text">{title}</h3>
             )}
           </div>
           {headerAction}

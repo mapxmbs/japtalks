@@ -115,7 +115,7 @@ const App = () => {
             <PermissionProvider userId={user?.id} userRole={(user as { role?: string })?.role}>
               <Suspense fallback={<LoadingView message="Carregando..." />}>
                 <Routes>
-                  <Route path="/" element={<Navigate to="/modules" replace />} />
+                  <Route path="/" element={<Navigate to="/japfleet" replace />} />
                   <Route path="/modules" element={<ModuleSelectorPage />} />
                   <Route path="/japfleet" element={<JapFleetEntryRedirect user={user} />} />
                   <Route path="/japfleet/fleet" element={<ProtectedRoute permission="vehicle.fleet.view" fallbackTo="deny"><JapFleetFrotaPage user={user} /></ProtectedRoute>} />

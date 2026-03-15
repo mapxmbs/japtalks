@@ -154,7 +154,7 @@ export const ModuleSidebarContent = ({
                   isCollapsed && 'justify-center',
                   !enabled && 'opacity-40 cursor-not-allowed',
                   isActive
-                    ? 'bg-white/20 text-white'
+                    ? 'bg-white/5 text-white'
                     : 'text-white/85 hover:bg-white/10 hover:text-white',
                 )}
                 title={isCollapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
@@ -191,40 +191,47 @@ export const ModuleSidebarContent = ({
         })}
       </nav>
 
-      {/* User + Sair + Recolher */}
+      {/* User + Notificações + Sair + Recolher — padrão JAPHub, sem bolha no avatar */}
       <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
         {user && (
-          <button
-            ref={userRef}
-            type="button"
-            onClick={toggleUserMenu}
-            className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 hover:bg-white/10 transition-colors ${isCollapsed ? 'justify-center' : ''}`}
-            title={isCollapsed ? 'Menu do usuário' : undefined}
-          >
-            <div className="relative w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold overflow-hidden">
-              {user.picture ? (
-                <img src={user.picture} alt={user.name ?? 'Usuário'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
-              ) : (
-                <span>{user.name?.charAt(0)?.toUpperCase() ?? '?'}</span>
-              )}
-              {unreadCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
-                  {unreadCount > 99 ? '99+' : unreadCount}
-                </span>
+          <>
+            <div className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${isCollapsed ? 'justify-center' : ''}`}>
+              <button
+                ref={userRef}
+                type="button"
+                onClick={toggleUserMenu}
+                className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-lg -m-1 p-1 hover:bg-white/10 transition-colors focus:outline-none focus:ring-2 focus:ring-white/30 focus:ring-inset"
+                title="Menu do usuário"
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold overflow-hidden ring-0 border-0">
+                  {user.picture ? (
+                    <img src={user.picture} alt={user.name ?? 'Usuário'} className="h-full w-full object-cover" referrerPolicy="no-referrer" />
+                  ) : (
+                    <span>{user.name?.charAt(0)?.toUpperCase() ?? '?'}</span>
+                  )}
+                </div>
+                {!isCollapsed && (
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{user.name ?? 'Usuário'}</p>
+                    <p className="text-[11px] text-white/50 truncate">{user.email ?? ''}</p>
+                  </div>
+                )}
+              </button>
+              {!isCollapsed && unreadCount > 0 && (
+                <button
+                  type="button"
+                  onClick={toggleUserMenu}
+                  className="relative flex-shrink-0 p-1.5 rounded-lg hover:bg-white/10 transition-colors"
+                  title={`${unreadCount} notificação(ões)`}
+                >
+                  <Bell className="w-4 h-4 text-white/80" />
+                  <span className="absolute -top-0.5 -right-0.5 min-w-[14px] h-[14px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center leading-none">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                </button>
               )}
             </div>
-            {!isCollapsed && (
-              <>
-                <div className="min-w-0 flex-1 text-left">
-                  <p className="text-sm font-medium truncate">{user.name ?? 'Usuário'}</p>
-                  <p className="text-[11px] text-white/50 truncate">{user.email ?? ''}</p>
-                </div>
-                {unreadCount > 0 && (
-                  <Bell className="w-4 h-4 text-white/70 flex-shrink-0" />
-                )}
-              </>
-            )}
-          </button>
+          </>
         )}
         {menuOpen && user && (
           <UserMenuPopover

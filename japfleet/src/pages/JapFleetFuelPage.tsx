@@ -215,15 +215,7 @@ export const JapFleetFuelPage: React.FC = () => {
   return (
     <PageTransition>
     <div className="space-y-8">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-japhub-black">
-            Visão Geral de Abastecimento
-          </h1>
-          <p className="text-japhub-gray-medium mt-1">
-            Filtros aplicados ao histórico de abastecimentos
-          </p>
-        </div>
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-end gap-4">
         <div className="flex gap-3 items-center">
           <div className="relative" ref={exportMenuRef}>
             <Button

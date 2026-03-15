@@ -45,9 +45,9 @@ export const MaintenanceCostChart: React.FC = () => {
   }, [period]);
 
   return (
-    <div className="bg-white p-6 rounded-xl shadow-card border border-gray-200">
+    <div className="bg-white p-6 rounded-2xl shadow-md border border-gray-200">
       <div className="flex items-center justify-between mb-6">
-        <h3 className="font-semibold text-gray-900 flex items-center gap-2">
+        <h3 className="font-semibold text-japhub-text flex items-center gap-2">
           <span className="w-2 h-6 bg-gray-800 rounded-full" />
           Tendência de Gastos com Manutenção
         </h3>

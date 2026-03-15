@@ -246,21 +246,15 @@ export const JapFleetPreventivePage: React.FC = () => {
   return (
     <PageTransition>
     <div className="space-y-6">
-      {/* Header */}
+      {/* Ações: título já está no header do layout */}
       <div className="flex flex-col sm:flex-row sm:items-center gap-4">
-        <div className="flex-1">
-          <h1 className="text-2xl font-bold text-japhub-black">Alertas</h1>
-          <p className="text-japhub-gray-medium mt-1 text-sm">
-            Gerencie alertas pendentes e configure regras de manutenção preventiva
-          </p>
-        </div>
+        <SearchBar
+          value={searchTerm}
+          onChange={setSearchTerm}
+          placeholder="Buscar regra..."
+          className="w-48 sm:mr-auto"
+        />
         <div className="flex items-center gap-3">
-          <SearchBar
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder="Buscar regra..."
-            className="w-48"
-          />
           <Button
             type="button"
             variant="outline"

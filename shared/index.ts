@@ -23,7 +23,6 @@ export { InboxItem } from './components/inbox/InboxItem';
 
 // ===== COMPONENTES DE AUDIT =====
 export { HistoryModal } from './components/audit/HistoryModal';
-export type { AuditLogEntry } from './components/audit/HistoryModal';
 
 // ===== UTILITÁRIOS ESSENCIAIS =====
 export * from './utils/config';

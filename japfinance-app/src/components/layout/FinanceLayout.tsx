@@ -69,9 +69,41 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Pagamentos Realizados',
     subtitle: 'Visualize pagamentos concluídos e insira comprovantes.',
   },
+  '/jappay/subscriptions': {
+    title: 'Gestão de Assinaturas',
+    subtitle: 'Assinaturas recorrentes e cobranças vinculadas.',
+  },
   '/cost-centers': {
     title: 'JAPBudget',
-    subtitle: 'Gestão de orçamento por departamento, saldos e acompanhamento.',
+    subtitle: 'Orçado vs. realizado por centro de custo — integrado ao JAPPay.',
+  },
+  '/cost-centers/departments': {
+    title: 'Departamentos',
+    subtitle: 'Visão por departamento e centro de custo.',
+  },
+  '/cost-centers/lines': {
+    title: 'Orçado vs. Realizado por Item',
+    subtitle: 'Detalhe item a item, mês a mês, com filtros e exportação.',
+  },
+  '/cost-centers/top-suppliers': {
+    title: 'Top Fornecedores',
+    subtitle: 'Ranking por volume realizado no período.',
+  },
+  '/cost-centers/top-items': {
+    title: 'Top Itens',
+    subtitle: 'Itens com maior consumo e desvio vs. orçado.',
+  },
+  '/cost-centers/payments': {
+    title: 'Pagamentos',
+    subtitle: 'Lançamentos JAPPay vinculados ao centro de custo.',
+  },
+  '/cost-centers/alerts': {
+    title: 'Central de Alertas',
+    subtitle: 'Estouro, pagamento sem orçamento e saldo inativo.',
+  },
+  '/cost-centers/import': {
+    title: 'Importar Orçamento',
+    subtitle: 'Upload da planilha Excel (Item · Código CC · Categoria · Jan–Dez).',
   },
 };
 

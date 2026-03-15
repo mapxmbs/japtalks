@@ -45,13 +45,13 @@ Start-Process powershell -ArgumentList @(
 
 Start-Sleep -Seconds 2
 
-# Frontend Administrativo (porta 3000)
+# Frontend Administrativo (porta 3000) — PUBLIC_URL=/admin para funcionar atrás do proxy 5175
 Write-Host "[3/6] Frontend Administrativo (porta 3000)..." -ForegroundColor Cyan
 $frontendPath = Join-Path $scriptPath "sistema_admin"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$frontendPath'; Write-Host 'Frontend rodando em http://localhost:3000' -ForegroundColor Blue; `$env:GENERATE_SOURCEMAP='false'; npm start"
+    "cd '$frontendPath'; `$env:PUBLIC_URL='/admin'; `$env:GENERATE_SOURCEMAP='false'; Write-Host 'Frontend rodando em http://localhost:3000 (use pelo proxy: http://localhost:5175/admin)' -ForegroundColor Blue; npm start"
 )
 
 Start-Sleep -Seconds 2

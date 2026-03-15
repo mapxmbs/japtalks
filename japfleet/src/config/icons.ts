@@ -13,6 +13,8 @@ export const icons = {
   logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),
   circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
   sloganHorizontal: iconPath('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
+  /** Aros Plus JAP 1975 — footer padrão (igual auth e outros apps) */
+  arosPlus1975: iconPath('AROS PLUS JAP 1975.svg'),
 } as const;
 
 export default icons;

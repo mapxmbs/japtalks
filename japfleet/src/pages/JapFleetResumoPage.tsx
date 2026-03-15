@@ -35,9 +35,7 @@ export const JapFleetResumoPage: React.FC<JapFleetResumoPageProps> = () => {
 
   return (
     <PageTransition>
-    <div className="space-y-6">
-      <h1 className="text-2xl font-bold text-gray-900">Resumo</h1>
-
+    <div className="space-y-6 md:space-y-8">
       <Can permission="vehicle.map.view">
         <FleetMapPreview />
       </Can>

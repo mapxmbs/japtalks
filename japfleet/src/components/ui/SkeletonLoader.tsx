@@ -27,7 +27,7 @@ const SkeletonBase: React.FC<SkeletonProps> = ({
 
   return (
     <div
-      className={`bg-gray-200 animate-pulse ${roundedClasses[rounded]} ${className}`}
+      className={`bg-japhub-gray-light animate-pulse ${roundedClasses[rounded]} ${className}`}
       style={style}
     />
   );
@@ -68,14 +68,13 @@ export const FormCardSkeletonGrid: React.FC<{ count?: number }> = ({ count = 6 }
 
 export const StatsCardSkeleton: React.FC = () => {
   return (
-    <div className="bg-white rounded-2xl shadow-lg border border-gray-200 p-6 space-y-4">
-      <div className="flex items-center justify-between">
-        <SkeletonBase width={48} height={48} rounded="lg" />
-        <SkeletonBase width={60} height={20} rounded="md" />
-      </div>
-      <div className="space-y-2">
-        <SkeletonBase height={32} width="60%" rounded="md" />
-        <SkeletonBase height={16} width="80%" rounded="md" />
+    <div className="bg-white rounded-2xl shadow-md border border-gray-200 p-4">
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex-1 space-y-2">
+          <SkeletonBase height={14} width="70%" rounded="md" />
+          <SkeletonBase height={20} width="50%" rounded="md" />
+        </div>
+        <SkeletonBase width={40} height={40} rounded="xl" />
       </div>
     </div>
   );
@@ -83,7 +82,7 @@ export const StatsCardSkeleton: React.FC = () => {
 
 export const StatsCardSkeletonGrid: React.FC<{ count?: number }> = ({ count = 4 }) => {
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
       {Array.from({ length: count }).map((_, i) => (
         <StatsCardSkeleton key={i} />
       ))}

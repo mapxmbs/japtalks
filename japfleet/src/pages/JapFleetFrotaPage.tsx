@@ -210,10 +210,13 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
   if (isLoading) {
     return (
       <PageTransition>
-        <div className="max-w-7xl mx-auto space-y-8">
-          <div>
-            <div className="h-8 w-32 bg-gray-200 rounded-lg animate-pulse" />
-            <div className="h-4 w-64 bg-gray-200 rounded-lg animate-pulse mt-2" />
+        <div className="max-w-7xl mx-auto space-y-6">
+          <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
+            <div className="h-10 w-64 bg-japhub-gray-light rounded-xl animate-pulse" />
+            <div className="flex gap-2">
+              <div className="h-9 w-24 bg-japhub-gray-light rounded-lg animate-pulse" />
+              <div className="h-9 w-28 bg-japhub-gray-light rounded-lg animate-pulse" />
+            </div>
           </div>
           <StatsCardSkeletonGrid count={4} />
           <TableSkeleton rows={6} cols={5} />
@@ -224,15 +227,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
 
   return (
     <PageTransition>
-    <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-bold text-gray-900">Frota</h1>
-        <p className="text-sm text-gray-500 mt-1">
-          Veículos, status e histórico de manutenção.
-        </p>
-      </div>
-
+    <div className="max-w-7xl mx-auto space-y-6">
       {/* Search + Actions */}
       <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3">
         <SearchBar
@@ -246,7 +241,7 @@ export const JapFleetFrotaPage: React.FC<JapFleetFrotaPageProps> = ({ user }) =>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="bg-white border border-gray-200 text-gray-700 py-1.5 pl-2.5 pr-7 rounded-lg text-xs focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 cursor-pointer"
+            className="bg-white border border-gray-200 text-japhub-text py-1.5 pl-2.5 pr-7 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:border-japhub-gray-dark/50 cursor-pointer"
           >
             <option value="all">Todos os status</option>
             <option value="active">Ativos</option>

@@ -357,18 +357,8 @@ export function JapFleetFuelAuditPage() {
 
   return (
     <div className="space-y-5">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-amber-50 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-amber-600" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-gray-900">Auditoria de Combustível</h1>
-            <p className="text-xs text-gray-400">Investigação de anomalias e inconsistências</p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
+      {/* Ações: título já está no header do layout */}
+      <div className="flex flex-wrap items-center justify-end gap-2">
         {/* Sync button */}
         <button
           onClick={handleSync}
@@ -407,7 +397,6 @@ export function JapFleetFuelAuditPage() {
               </button>
             </div>
           )}
-        </div>
         </div>
       </div>
 

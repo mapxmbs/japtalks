@@ -48,21 +48,21 @@ const KpiCard: React.FC<KpiCardProps> = ({
     tabIndex={to ? 0 : undefined}
     onClick={handleClick}
     onKeyDown={to ? (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate(to); } } : undefined}
-    className={`bg-white p-4 rounded-xl shadow-card border border-gray-200 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-card-elevated hover:border-gray-300 transition-shadow transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30' : ''}`}
+    className={`bg-white p-4 rounded-2xl shadow-md border border-gray-200 flex flex-col justify-between h-28 relative overflow-hidden ${to ? 'cursor-pointer hover:shadow-lg hover:border-japhub-gray-dark/20 transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-1' : ''}`}
   >
     <div className={`absolute right-1 top-1 opacity-10 pointer-events-none ${ghostColor}`} aria-hidden>
       <GhostIcon className="w-10 h-10" />
     </div>
     <div className="relative z-10 pr-12">
-      <p className="text-sm font-medium text-gray-500">{label}</p>
+      <p className="text-sm font-medium text-japhub-gray-medium">{label}</p>
       {loading ? (
-        <div className="h-9 w-20 bg-gray-200 animate-pulse rounded mt-1" />
+        <div className="h-9 w-20 bg-japhub-gray-light animate-pulse rounded mt-1" />
       ) : (
-        <h4 className="text-2xl font-bold text-gray-900 mt-1">{value}</h4>
+        <h4 className="text-2xl font-bold text-japhub-text mt-1">{value}</h4>
       )}
     </div>
     {loading ? (
-      <div className="h-4 w-32 bg-gray-100 animate-pulse rounded relative z-10" />
+      <div className="h-4 w-32 bg-japhub-gray-light animate-pulse rounded relative z-10" />
     ) : (
       <div className={`flex items-start gap-2 text-xs font-medium ${indicatorColor} relative z-10 flex-wrap`}>
         <IndicatorIcon className="w-4 h-4 shrink-0 mt-0.5" />

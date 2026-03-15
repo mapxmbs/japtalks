@@ -9,13 +9,15 @@ type IconComponent = React.ComponentType<{ className?: string; strokeWidth?: num
 const ROUTE_ICONS: Record<string, IconComponent> = {
   '/japfleet': Car as IconComponent,
   '/japfleet/fleet': Truck as IconComponent,
-  '/japfleet/maintenance': FileText as IconComponent,
-  '/japfleet/preventive': Wrench as IconComponent,
+  '/japfleet/maintenance': Wrench as IconComponent,
+  '/japfleet/preventive': FileText as IconComponent,
   '/japfleet/fuel': Fuel as IconComponent,
+  '/japfleet/fuel-audit': BarChart2 as IconComponent,
   '/japfleet/map': MapPin as IconComponent,
   '/japfleet/checklist': ClipboardList as IconComponent,
   '/japfleet/reports': BarChart2 as IconComponent,
   '/japfleet/routes': Route as IconComponent,
+  '/japfleet/tyres': Truck as IconComponent,
   '/japfleet/permissions': ShieldCheck as IconComponent,
 };
 
@@ -63,8 +65,8 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               className={clsx(
                 'flex items-center justify-center p-2 rounded-lg transition-colors',
                 isActive
-                  ? 'bg-white/15 text-white'
-                  : 'text-gray-400 hover:bg-white/10 hover:text-white',
+                  ? 'bg-white/20 text-white'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white',
               )}
               aria-current={isActive ? 'page' : undefined}
             >
@@ -93,15 +95,15 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             end={route.to !== '/japfleet/checklist'}
             onClick={onNavigate}
             className={clsx(
-              'flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors',
+              'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
               isActive
-                ? 'bg-white/15 text-white'
-                : 'text-gray-400 hover:bg-white/10 hover:text-white',
+                ? 'bg-white/20 text-white'
+                : 'text-white/85 hover:bg-white/10 hover:text-white',
             )}
             aria-current={isActive ? 'page' : undefined}
           >
             <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={isActive ? 2 : 1.5} />
-            <span className="text-sm font-medium">{route.label}</span>
+            <span className="truncate">{route.label}</span>
           </NavLink>
         );
       })}

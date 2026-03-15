@@ -4,6 +4,8 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
+  // base /japfleet/ em dev e build para funcionar atrás do proxy (5175/japfleet/)
+  base: '/japfleet/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

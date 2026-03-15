@@ -141,9 +141,9 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
 
   return (
     <>
-      <div className="bg-white rounded-xl shadow-card border border-gray-200">
+      <div className="bg-white rounded-2xl shadow-md border border-gray-200">
         <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
-          <h3 className="font-semibold text-gray-900">Alertas Recentes</h3>
+          <h3 className="font-semibold text-japhub-text">Alertas Recentes</h3>
           {alerts.length > 0 && !loading && (
             <button
               onClick={handleResolveAll}
@@ -158,16 +158,16 @@ export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAle
           {loading ? (
             Array.from({ length: 3 }).map((_, i) => (
               <div key={i} className="px-6 py-3 flex items-center gap-3 animate-pulse">
-                <div className="w-8 h-8 rounded-full bg-gray-200" />
+                <div className="w-8 h-8 rounded-full bg-japhub-gray-light" />
                 <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-gray-200 rounded w-3/4" />
-                  <div className="h-3 bg-gray-100 rounded w-1/2" />
+                  <div className="h-4 bg-japhub-gray-light rounded w-3/4" />
+                  <div className="h-3 bg-japhub-gray-light rounded w-1/2" />
                 </div>
-                <div className="h-3 bg-gray-100 rounded w-16" />
+                <div className="h-3 bg-japhub-gray-light rounded w-16" />
               </div>
             ))
           ) : alerts.length === 0 ? (
-            <div className="px-6 py-8 text-center text-gray-400 text-sm">
+            <div className="px-6 py-8 text-center text-japhub-gray-medium text-sm">
               Nenhum alerta recente
             </div>
           ) : (

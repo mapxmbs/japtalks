@@ -128,12 +128,8 @@ export const JapFleetRotasPage: React.FC<JapFleetRotasPageProps> = () => {
 
   return (
     <div className="max-w-7xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Rotas e Atividades</h1>
-          <p className="text-sm text-gray-500 mt-1">Planeje e monitore rotas de entrega e serviços.</p>
-        </div>
+      {/* Ações: título já está no header do layout */}
+      <div className="flex justify-end">
         <Button variant="primary" icon={Plus} onClick={() => { setEditingRoute(null); setIsTypePickerOpen(true); }}>
           Criar rota
         </Button>

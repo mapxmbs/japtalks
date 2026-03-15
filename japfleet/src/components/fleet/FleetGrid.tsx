@@ -83,19 +83,18 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
   };
 
   if (filteredVehicles.length === 0) {
-    const hasActiveFilters = !!searchTerm || statusFilter !== 'all';
     return (
-      <div className="text-center py-16 text-gray-500">
-        <Truck className="w-12 h-12 mx-auto mb-3 opacity-30" />
+      <div className="text-center py-14 px-4 rounded-2xl border border-gray-200 bg-white shadow-md">
+        <Truck className="w-12 h-12 mx-auto mb-3 text-japhub-gray-medium opacity-50" />
         {vehicles.length === 0 ? (
           <>
-            <p className="text-sm font-medium text-gray-700">Nenhum veículo cadastrado.</p>
-            <p className="text-sm mt-1">Clique em Novo Veículo para começar.</p>
+            <p className="text-sm font-medium text-japhub-text">Nenhum veículo cadastrado.</p>
+            <p className="text-sm mt-1 text-japhub-gray-medium">Clique em Novo Veículo para começar.</p>
             {onOpenNewVehicle && (
               <button
                 type="button"
                 onClick={onOpenNewVehicle}
-                className="mt-4 px-4 py-2 bg-green-500 text-white rounded-lg text-sm font-medium hover:bg-green-600 transition"
+                className="mt-4 px-5 py-2.5 bg-japhub-gray-dark text-white rounded-xl text-sm font-medium hover:bg-japhub-black transition-colors"
               >
                 Novo Veículo
               </button>
@@ -103,12 +102,12 @@ export const FleetGrid: React.FC<FleetGridProps> = ({
           </>
         ) : (
           <>
-            <p className="text-sm">Nenhum veículo encontrado para os filtros aplicados.</p>
+            <p className="text-sm text-japhub-gray-medium">Nenhum veículo encontrado para os filtros aplicados.</p>
             {onClearFilters && (
               <button
                 type="button"
                 onClick={onClearFilters}
-                className="mt-4 px-4 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm font-medium text-gray-700 transition"
+                className="mt-4 px-5 py-2.5 bg-japhub-gray-light border border-gray-200 text-japhub-text rounded-xl text-sm font-medium hover:bg-gray-200/80 transition-colors"
               >
                 Limpar filtros
               </button>

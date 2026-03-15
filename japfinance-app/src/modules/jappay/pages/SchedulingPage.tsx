@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -74,6 +75,8 @@ export const SchedulingPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const {
     register,
@@ -228,6 +231,13 @@ export const SchedulingPage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -635,7 +645,7 @@ export const SchedulingPage = () => {
             Filtros
           </Button>
           <Button
-            variant="info"
+            variant="primary"
             size="sm"
             onClick={() => setShowReportGenerator(true)}
             title="Gerar relatório"
@@ -701,17 +711,33 @@ export const SchedulingPage = () => {
               Carregando...
             </div>
           )}
-          <div className={`grid gap-6 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {requests.map((request) => (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                onSchedule={() => onOpenSchedule(request)}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                onViewHistory={() => setSelectedRequestForHistory(request)}
-                viewContext="scheduling"
-              />
-            ))}
+          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {requests.map((request) => {
+              const isExpanded = expandedCards.has(request.id);
+              return (
+                <CollapsibleRequestCard
+                  key={request.id}
+                  request={request}
+                  expanded={isExpanded}
+                  onToggle={() => {
+                    setExpandedCards((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(request.id)) next.delete(request.id);
+                      else next.add(request.id);
+                      return next;
+                    });
+                  }}
+                >
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => onOpenSchedule(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={() => setSelectedRequestForHistory(request)}
+                    viewContext="scheduling"
+                  />
+                </CollapsibleRequestCard>
+              );
+            })}
           </div>
           
           {/* Paginação */}
@@ -769,7 +795,7 @@ export const SchedulingPage = () => {
               </p>
               {selectedRequest.dueDate && (
                 <p className="text-japhub-gray-medium mt-2">
-                  <span className="font-semibold text-warning-600">Data limite (vencimento): </span>
+                  <span className="font-semibold text-japhub-text">Data limite (vencimento): </span>
                   <span className="font-semibold text-japhub-text">
                     {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                       day: '2-digit',
@@ -791,7 +817,7 @@ export const SchedulingPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditingPaymentData(true)}
-                    className="flex items-center gap-1.5 text-xs text-info-600 hover:text-info-700 transition-colors"
+                    className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
                     title="Editar dados de pagamento"
                   >
                     <Edit className="h-3.5 w-3.5" />
@@ -824,7 +850,7 @@ export const SchedulingPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingPaymentData(false)}
-                      className="flex items-center gap-1.5 text-xs text-success-600 hover:text-success-700 transition-colors"
+                      className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
                       title="Confirmar alterações"
                     >
                       <Check className="h-3.5 w-3.5" />

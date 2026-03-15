@@ -15,6 +15,7 @@ const isMapPage = (pathname: string) =>
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/modules': { title: 'Logística', subtitle: 'Escolha o módulo que deseja acessar' },
+  '/japfleet': { title: 'Resumo', subtitle: 'Visão geral da frota e manutenções' },
   '/japfleet/fleet': { title: 'Frota', subtitle: 'Gestão de Veículos' },
   '/japfleet/maintenance': { title: 'Manutenções', subtitle: 'Gestão da Frota' },
   '/japfleet/preventive': { title: 'Alertas', subtitle: 'Gestão de Alertas e Regras Preventivas' },
@@ -58,11 +59,11 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
             ref={mainRef}
             className={`flex-1 min-h-0 bg-japhub-gray-light ${
               onMapPage
-                ? 'overflow-x-visible overflow-y-hidden relative z-10'
+                ? 'flex flex-col overflow-x-visible overflow-y-hidden relative z-10'
                 : 'overflow-x-hidden overflow-y-auto main-scroll-clean'
             }`}
           >
-            {!onMapPage && <Topbar title={current.title} subtitle={current.subtitle} />}
+            <Topbar title={current.title} subtitle={current.subtitle} />
             {onMapPage ? (
               children
             ) : (
