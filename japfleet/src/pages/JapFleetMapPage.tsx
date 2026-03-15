@@ -3,16 +3,15 @@ import { getToken } from '@japhub/shared';
 import { apiUrl } from '@japhub/shared';
 import { MapSidebar } from '@/components/map/MapSidebar';
 import { MapView } from '@/components/map/MapView';
-import { vehicleApi } from '@/services/vehicleApi';
-import { Vehicle } from '@/types/vehicle';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import toast from 'react-hot-toast';
 
 import type { LocationItem } from '@/components/map/MapVehicleCard';
 
 export const JapFleetMapPage: React.FC = () => {
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const { vehicles, loading: vehiclesLoading } = useVehiclesCache({ limit: 500 });
   const [locations, setLocations] = useState<Map<string, LocationItem>>(new Map());
-  const [isLoading, setIsLoading] = useState(true);
+  const [locationsLoading, setLocationsLoading] = useState(true);
   const [selectedVehicleId, setSelectedVehicleId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -31,15 +30,10 @@ export const JapFleetMapPage: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    const loadData = async () => {
-      setIsLoading(true);
+    const loadLocations = async () => {
+      setLocationsLoading(true);
       try {
-        const [vehiclesList, locationsData] = await Promise.all([
-          vehicleApi.listVehicles({ limit: 500 }),
-          fetchLocations(),
-        ]);
-        setVehicles(vehiclesList);
-
+        const locationsData = await fetchLocations();
         const locMap = new Map<string, LocationItem>();
         for (const loc of locationsData) {
           locMap.set(loc.vehicleId, loc);
@@ -47,14 +41,15 @@ export const JapFleetMapPage: React.FC = () => {
         setLocations(locMap);
       } catch (err: any) {
         toast.error(err?.message || 'Erro ao carregar dados');
-        setVehicles([]);
         setLocations(new Map());
       } finally {
-        setIsLoading(false);
+        setLocationsLoading(false);
       }
     };
-    loadData();
+    loadLocations();
   }, []);
+
+  const isLoading = vehiclesLoading || locationsLoading;
 
   if (isLoading) {
     return (

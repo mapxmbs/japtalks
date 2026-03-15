@@ -14,6 +14,7 @@ import { GroupSelector } from '@/components/ui/GroupSelector';
 import { Vehicle, Maintenance, MaintenanceFormData } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 import { vehicleApi } from '@/services/vehicleApi';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 
 interface VehicleMaintenanceProps {
   user: {
@@ -29,6 +30,7 @@ type MaintenanceTypeFilter = 'all' | 'preventive' | 'corrective' | 'inspection' 
 
 export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) => {
   const location = useLocation();
+  const { vehicles: cachedVehicles } = useVehiclesCache({ limit: 500 });
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [maintenances, setMaintenances] = useState<Maintenance[]>([]);
   const [sourceTab, setSourceTab] = useState<SourceTab>(() =>
@@ -90,10 +92,8 @@ export const VehicleMaintenance: React.FC<VehicleMaintenanceProps> = ({ user }) 
   }, [sourceTab, filterVehicleId, filterFrom, filterTo, filterType, debouncedSearch]);
 
   useEffect(() => {
-    vehicleApi.listVehicles({ limit: 500 })
-      .then(setVehicles)
-      .catch(() => setVehicles([]));
-  }, []);
+    setVehicles(cachedVehicles);
+  }, [cachedVehicles]);
 
   useEffect(() => {
     loadData();

@@ -11,6 +11,7 @@ import { FuelVehicleConsumption } from '../components/fuel/FuelVehicleConsumptio
 import { FuelHistoryTable } from '../components/fuel/FuelHistoryTable';
 import { FuelEntryForm } from '../components/fuel/FuelEntryForm';
 import { vehicleApi } from '../services/vehicleApi';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import { GroupSelector } from '../components/ui/GroupSelector';
 // Dynamic import — jspdf carrega só ao exportar PDF
 const loadExportFuelPdf = () => import('../utils/exportFuelReportPdf');
@@ -55,15 +56,11 @@ export const JapFleetFuelPage: React.FC = () => {
   const [groupId, setGroupId] = useState('');
   const [groupVehicleIds, setGroupVehicleIds] = useState<Set<string> | null>(null);
   const [tableSearchTerm, setTableSearchTerm] = useState('');
-  const [allVehicles, setAllVehicles] = useState<Vehicle[]>([]);
+  const { vehicles: allVehicles } = useVehiclesCache({ limit: 500 });
   const [filterState, setFilterState] = useState('');
 
   const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(true);
-
-  useEffect(() => {
-    vehicleApi.listVehicles({ limit: 500 }).then(setAllVehicles).catch(() => undefined);
-  }, []);
 
   const fetchAll = useCallback(async () => {
     const from = filterFrom || undefined;

@@ -9,6 +9,7 @@ import { ChecklistAnalyticsTab } from '../components/checklist/ChecklistAnalytic
 import { ChecklistWizard } from '../components/checklist/ChecklistWizard';
 import { ChecklistConfig } from '../components/checklist/ChecklistConfig';
 import { vehicleApi } from '../services/vehicleApi';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import { useCan } from '../context/PermissionContext';
 import type { ChecklistSection, ChecklistTemplate, ChecklistExecution, ChecklistAssignment, Vehicle, Driver, ReviewStatus } from '../types/vehicle';
 
@@ -28,6 +29,7 @@ export const JapFleetChecklistPage: React.FC = () => {
   const [executions, setExecutions] = useState<ChecklistExecution[]>([]);
   const [loading, setLoading] = useState(true);
   const [isVehicleModalOpen, setIsVehicleModalOpen] = useState(false);
+  const { vehicles: cachedVehicles } = useVehiclesCache({ limit: 500 });
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [templates, setTemplates] = useState<ChecklistTemplate[]>([]);
   const [allTemplates, setAllTemplates] = useState<ChecklistTemplate[]>([]);
@@ -42,15 +44,16 @@ export const JapFleetChecklistPage: React.FC = () => {
   const [pendingAssignments, setPendingAssignments] = useState<ChecklistAssignment[]>([]);
   const [selectedAssignment, setSelectedAssignment] = useState<ChecklistAssignment | null>(null);
 
-  // Carregar veículos e templates para os filtros
+  // Sync vehicles from cache
   useEffect(() => {
-    Promise.all([
-      vehicleApi.listVehicles({ limit: 500 }),
-      vehicleApi.listChecklistTemplates(false),
-    ]).then(([vList, tList]) => {
-      setVehicles(vList);
-      setAllTemplates(tList);
-    }).catch(() => undefined);
+    setVehicles(cachedVehicles);
+  }, [cachedVehicles]);
+
+  // Carregar templates para os filtros
+  useEffect(() => {
+    vehicleApi.listChecklistTemplates(false)
+      .then(setAllTemplates)
+      .catch(() => undefined);
   }, []);
 
   const fetchData = useCallback(async () => {

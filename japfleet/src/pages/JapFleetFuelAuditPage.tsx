@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import {
   ShieldCheck,
   Download,
@@ -31,6 +31,7 @@ import { FilterBar } from '../components/ui/FilterBar';
 import { FuelAuditTable } from '../components/fuel/FuelAuditTable';
 import { Badge } from '../components/ui/Badge';
 import { vehicleApi } from '../services/vehicleApi';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import type { FuelAuditResponse, FuelAuditFilters, FuelAnomalyType } from '../types/vehicle';
 
 const ANOMALY_OPTIONS: Array<{ type: FuelAnomalyType; label: string }> = [
@@ -111,7 +112,8 @@ export function JapFleetFuelAuditPage() {
   const [sortBy, setSortBy] = useState('refuelDate');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
   const [gasStationState, setGasStationState] = useState('');
-  const [vehicles, setVehicles] = useState<Array<{ id: string; plate: string }>>([]);
+  const { vehicles: cachedVehicles } = useVehiclesCache({ limit: 500 });
+  const vehicles = useMemo(() => cachedVehicles.map(v => ({ id: v.id, plate: v.plate })), [cachedVehicles]);
   const [veloeCards, setVeloeCards] = useState<VeloeCard[]>([]);
   const [veloeCardsLoading, setVeloeCardsLoading] = useState(true);
   const [cardsExpanded, setCardsExpanded] = useState(false);
@@ -130,9 +132,6 @@ export function JapFleetFuelAuditPage() {
   }, []);
 
   useEffect(() => {
-    vehicleApi.listVehicles({ limit: 500 }).then(vs => {
-      setVehicles(vs.map(v => ({ id: v.id, plate: v.plate })));
-    }).catch(() => {});
     vehicleApi.getVeloeCardsDetail().then(setVeloeCards).catch(() => {}).finally(() => setVeloeCardsLoading(false));
   }, []);
 

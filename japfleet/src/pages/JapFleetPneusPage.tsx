@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Plus, AlertTriangle, Package, CheckCircle2, TrendingUp, RefreshCw, Loader2 } from 'lucide-react';
 import type { Tyre, TyreFormData, TyreDashboardKpis, Vehicle } from '@/types/vehicle';
-import { tyresApi, vehicleApi } from '@/services/vehicleApi';
+import { tyresApi } from '@/services/vehicleApi';
+import { useVehiclesCache } from '../hooks/useVehiclesCache';
 import { TyreFormModal } from '@/components/tyres/TyreFormModal';
 import { TyreDetailPanel } from '@/components/tyres/TyreDetailPanel';
 import { TyreDiagram } from '@/components/tyres/TyreDiagram';
@@ -31,7 +32,7 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
   const [tyres, setTyres] = useState<Tyre[]>([]);
   const [alertTyres, setAlertTyres] = useState<Tyre[]>([]);
   const [kpis, setKpis] = useState<TyreDashboardKpis | null>(null);
-  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const { vehicles } = useVehiclesCache({ limit: 200 });
   const [loading, setLoading] = useState(true);
   const [selectedTyre, setSelectedTyre] = useState<Tyre | null>(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -42,16 +43,14 @@ export function JapFleetPneusPage({ user }: JapFleetPneusPageProps) {
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [tyresRes, alertsRes, kpisRes, vehiclesRes] = await Promise.all([
+      const [tyresRes, alertsRes, kpisRes] = await Promise.all([
         tyresApi.list({ limit: 200 }),
         tyresApi.getNeedingReplacement(),
         tyresApi.getDashboard(),
-        vehicleApi.listVehicles({ limit: 200 }),
       ]);
       setTyres(tyresRes.data);
       setAlertTyres(alertsRes);
       setKpis(kpisRes);
-      setVehicles(vehiclesRes);
     } catch (err) {
       console.error('Erro ao carregar pneus:', err);
     } finally {
