@@ -48,7 +48,7 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,

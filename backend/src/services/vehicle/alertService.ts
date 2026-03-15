@@ -12,6 +12,18 @@ export class AlertService {
       const sevenDaysFromNow = new Date(now.getTime() + 7 * 24 * 60 * 60 * 1000);
       const alertsToCreate: Prisma.VehicleAlertCreateManyInput[] = [];
 
+      // Pré-carregar TODOS os alertas existentes por tipo+referenceId para evitar N+1
+      const existingAlerts = await prisma.vehicleAlert.findMany({
+        where: {
+          alertType: { in: ['preventive_overdue', 'maintenance_overdue', 'warranty_expiring'] },
+        },
+        select: { alertType: true, referenceId: true },
+      });
+      const existingAlertSet = new Set(
+        existingAlerts.map((a) => `${a.alertType}:${a.referenceId}`)
+      );
+      const hasAlert = (type: string, refId: string) => existingAlertSet.has(`${type}:${refId}`);
+
       // Planos preventivos vencidos por data
       const overduePlans = await prisma.preventivePlan.findMany({
         where: {
@@ -24,15 +36,7 @@ export class AlertService {
       });
 
       for (const plan of overduePlans) {
-        // Não criar alerta se já existir um para este plano (resolvido ou não)
-        const existingAlert = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType: 'preventive_overdue',
-            referenceId: plan.id,
-          },
-        });
-
-        if (!existingAlert) {
+        if (!hasAlert('preventive_overdue', plan.id)) {
           alertsToCreate.push({
             alertType: 'preventive_overdue',
             vehicleId: plan.vehicleId,
@@ -63,13 +67,7 @@ export class AlertService {
         // Não incluir se o serviço já foi realizado na ou após a km de vencimento
         if (plan.lastKm != null && Number(plan.lastKm) >= dueKm) continue;
         // Não criar se já existir alerta para este plano (na BD ou já na lista desta execução)
-        const existingAlert = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType: 'preventive_overdue',
-            referenceId: plan.id,
-          },
-        });
-        if (existingAlert) continue;
+        if (hasAlert('preventive_overdue', plan.id)) continue;
         if (alertsToCreate.some((a) => a.referenceId === plan.id)) continue;
         alertsToCreate.push({
           alertType: 'preventive_overdue',
@@ -93,14 +91,7 @@ export class AlertService {
       });
 
       for (const m of overdueMaintenances) {
-        const existingAlert = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType: 'maintenance_overdue',
-            referenceId: m.id,
-          },
-        });
-
-        if (!existingAlert) {
+        if (!hasAlert('maintenance_overdue', m.id)) {
           alertsToCreate.push({
             alertType: 'maintenance_overdue',
             vehicleId: m.vehicleId,
@@ -128,14 +119,7 @@ export class AlertService {
       });
 
       for (const w of expiringWarranties) {
-        const existingAlert = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType: 'warranty_expiring',
-            referenceId: w.id,
-          },
-        });
-
-        if (!existingAlert) {
+        if (!hasAlert('warranty_expiring', w.id)) {
           alertsToCreate.push({
             alertType: 'warranty_expiring',
             vehicleId: w.maintenance.vehicleId,
@@ -301,6 +285,18 @@ export class AlertService {
     try {
       const alertsToCreate: Prisma.VehicleAlertCreateManyInput[] = [];
 
+      // Pré-carregar alertas de combustível existentes para evitar N+1
+      const existingFuelAlerts = await prisma.vehicleAlert.findMany({
+        where: {
+          alertType: { in: ['fuel_transaction_denied', 'fuel_consumption_deviation'] },
+        },
+        select: { alertType: true, referenceId: true },
+      });
+      const fuelAlertSet = new Set(
+        existingFuelAlerts.map((a) => `${a.alertType}:${a.referenceId}`)
+      );
+      const hasFuelAlert = (type: string, refId: string) => fuelAlertSet.has(`${type}:${refId}`);
+
       // Abastecimentos negados recentes (últimas 24h) ainda sem alerta
       const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
       const deniedEntries = await prisma.fuelEntry.findMany({
@@ -314,13 +310,7 @@ export class AlertService {
       });
 
       for (const entry of deniedEntries) {
-        const existing = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType:   'fuel_transaction_denied',
-            referenceId: entry.id,
-          },
-        });
-        if (!existing) {
+        if (!hasFuelAlert('fuel_transaction_denied', entry.id)) {
           alertsToCreate.push({
             alertType:   'fuel_transaction_denied',
             vehicleId:   entry.vehicleId,
@@ -347,13 +337,7 @@ export class AlertService {
       });
 
       for (const entry of highDeviationEntries) {
-        const existing = await prisma.vehicleAlert.findFirst({
-          where: {
-            alertType:   'fuel_consumption_deviation',
-            referenceId: entry.id,
-          },
-        });
-        if (!existing) {
+        if (!hasFuelAlert('fuel_consumption_deviation', entry.id)) {
           const dev = entry.consumptionDeviation ? Math.abs(Number(entry.consumptionDeviation)).toFixed(1) : '?';
           alertsToCreate.push({
             alertType:   'fuel_consumption_deviation',

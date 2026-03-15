@@ -12,7 +12,8 @@ import { FuelHistoryTable } from '../components/fuel/FuelHistoryTable';
 import { FuelEntryForm } from '../components/fuel/FuelEntryForm';
 import { vehicleApi } from '../services/vehicleApi';
 import { GroupSelector } from '../components/ui/GroupSelector';
-import { exportFuelReportPdf } from '../utils/exportFuelReportPdf';
+// Dynamic import — jspdf carrega só ao exportar PDF
+const loadExportFuelPdf = () => import('../utils/exportFuelReportPdf');
 import { exportFuelReportCsv } from '../utils/exportFuelReportCsv';
 
 import type { FuelEntryFormData, FuelEntry, FuelStats, Vehicle } from '../types/vehicle';
@@ -145,6 +146,7 @@ export const JapFleetFuelPage: React.FC = () => {
     setExportLoading(true);
     try {
       const stats = fuelStats ?? await vehicleApi.getFuelStats();
+      const { exportFuelReportPdf } = await loadExportFuelPdf();
       await exportFuelReportPdf(stats, exportEntries);
       toast.success('Relatório exportado em PDF.');
     } catch (e: any) {

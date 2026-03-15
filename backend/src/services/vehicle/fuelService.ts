@@ -1,3 +1,4 @@
+import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 
@@ -130,26 +131,27 @@ export class FuelService {
 
     const chartStart = from && to ? from : new Date(now.getFullYear(), now.getMonth() - 5, 1);
     const chartEnd = from && to ? to : now;
-    const vehFilter = vehicleId ? { vehicleId } : {};
-    const monthlyEntries = await prisma.fuelEntry.findMany({
-      where: { ...vehFilter, refuelDate: { gte: chartStart, lte: chartEnd } },
-      select: { refuelDate: true, amount: true },
-      orderBy: { refuelDate: 'asc' },
-    });
+    // Agregar por mês diretamente no banco (evita carregar todas as entries)
+    const monthlyAgg = await prisma.$queryRaw<Array<{ yr: number; mo: number; total: string }>>`
+      SELECT EXTRACT(YEAR FROM refuel_date)::int AS yr,
+             EXTRACT(MONTH FROM refuel_date)::int AS mo,
+             SUM(amount)::text AS total
+      FROM fuel_entries
+      WHERE refuel_date >= ${chartStart}
+        AND refuel_date <= ${chartEnd}
+        ${vehicleId ? Prisma.sql`AND vehicle_id = ${vehicleId}::uuid` : Prisma.empty}
+      GROUP BY yr, mo
+      ORDER BY yr, mo
+    `;
+    const aggMap = new Map(monthlyAgg.map((r) => [`${r.yr}-${r.mo}`, Number(r.total)]));
 
     const monthlyChart: Array<{ month: string; amount: number }> = [];
     const start = new Date(chartStart.getFullYear(), chartStart.getMonth(), 1);
     const end = new Date(chartEnd.getFullYear(), chartEnd.getMonth(), 1);
     for (let d = new Date(start.getTime()); d <= end; d.setMonth(d.getMonth() + 1)) {
       const monthLabel = d.toLocaleDateString('pt-BR', { month: 'short', year: '2-digit' });
-      const y = d.getFullYear();
-      const m = d.getMonth();
-      const monthTotal = monthlyEntries
-        .filter((e) => {
-          const ed = new Date(e.refuelDate);
-          return ed.getFullYear() === y && ed.getMonth() === m;
-        })
-        .reduce((sum, e) => sum + Number(e.amount), 0);
+      const key = `${d.getFullYear()}-${d.getMonth() + 1}`;
+      const monthTotal = aggMap.get(key) ?? 0;
       monthlyChart.push({ month: monthLabel, amount: Math.round(monthTotal * 100) / 100 });
     }
 

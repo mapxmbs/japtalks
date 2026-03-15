@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, memo } from 'react';
 import { Vehicle, Maintenance } from '@/types/vehicle';
 import { Truck, FileEdit, Pencil } from 'lucide-react';
 import { format } from 'date-fns';
@@ -30,7 +30,7 @@ const getStatusConfig = (status: Vehicle['status']) => {
 const formatCurrency = (value: number) =>
   value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
+export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = memo(({
   vehicle,
   lastMaintenance,
   monthlyFuelCost,
@@ -69,6 +69,7 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
                 <img
                   src={profilePhotoUrl}
                   alt=""
+                  loading="lazy"
                   className="absolute inset-0 w-full h-full object-cover object-center block"
                 />
               ) : (
@@ -161,4 +162,4 @@ export const FleetVehicleCard: React.FC<FleetVehicleCardProps> = ({
       </div>
     </div>
   );
-};
+});

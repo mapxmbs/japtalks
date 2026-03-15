@@ -11,7 +11,8 @@ import { ReportsVehicleTable } from '../components/reports/ReportsVehicleTable';
 import { ReportsProductivitySection } from '../components/reports/ReportsProductivitySection';
 import { VehicleDetailModal } from '../components/fleet/VehicleDetailModal';
 import { vehicleApi } from '../services/vehicleApi';
-import { exportReportsPdf } from '../utils/exportReportsPdf';
+// Dynamic import — jspdf carrega só ao exportar PDF
+const loadExportReportsPdf = () => import('../utils/exportReportsPdf');
 import { exportReportsCsv } from '../utils/exportReportsCsv';
 import type { ReportsSummary, FuelStats, Vehicle } from '../types/vehicle';
 
@@ -91,6 +92,7 @@ export const JapFleetReportsPage: React.FC = () => {
     setExportMenuOpen(false);
     setExportLoading(true);
     try {
+      const { exportReportsPdf } = await loadExportReportsPdf();
       await exportReportsPdf(summary, fuelRanking);
       toast.success('Relatório exportado em PDF.');
     } catch (e: any) {

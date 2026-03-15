@@ -25,8 +25,8 @@ import {
   Cell,
 } from 'recharts';
 import toast from 'react-hot-toast';
-import { jsPDF } from 'jspdf';
-import autoTable from 'jspdf-autotable';
+// Dynamic import — jspdf carrega só ao exportar PDF
+const loadJsPdf = () => Promise.all([import('jspdf'), import('jspdf-autotable')] as const);
 import { FilterBar } from '../components/ui/FilterBar';
 import { FuelAuditTable } from '../components/fuel/FuelAuditTable';
 import { Badge } from '../components/ui/Badge';
@@ -240,9 +240,10 @@ export function JapFleetFuelAuditPage() {
   };
 
   // ── Export PDF ──
-  const handleExportPdf = () => {
+  const handleExportPdf = async () => {
     if (!data || data.entries.length === 0) return;
     setShowExportMenu(false);
+    const [{ jsPDF }, { default: autoTable }] = await loadJsPdf();
     const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
     const margin = 14;
     let y = margin;

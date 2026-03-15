@@ -1312,6 +1312,8 @@ model PreventivePlan {
 
   @@index([vehicleId])
   @@index([serviceId])
+  @@index([isActive])
+  @@index([nextDueDate])
   @@map("preventive_plans")
 }
 
@@ -1337,6 +1339,8 @@ model VehicleAlert {
   @@index([alertType])
   @@index([isResolved])
   @@index([createdAt])
+  @@index([referenceId])
+  @@index([alertType, referenceId])
   @@map("vehicle_alerts")
 }
 

@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useMemo } from 'react';
+import React, { createContext, useContext, useMemo, useRef } from 'react';
 import { useVehiclePermissions, type VehiclePermissionData } from '../hooks/useVehiclePermissions';
 import { PERMISSION_KEY_TO_FLAG } from '../utils/permissionKeysToFlags';
 
@@ -22,14 +22,18 @@ export function PermissionProvider({
 }) {
   const { permissions, loading, invalidate } = useVehiclePermissions(userId, userRole);
 
-  const can = useCallback(
-    (permissionKey: string): boolean => {
-      if (!permissions) return false;
+  const permissionsRef = useRef(permissions);
+  permissionsRef.current = permissions;
+
+  const can = useMemo(
+    () => (permissionKey: string): boolean => {
+      const perms = permissionsRef.current;
+      if (!perms) return false;
       const flag = PERMISSION_KEY_TO_FLAG[permissionKey];
       if (flag === null || flag === undefined) return false;
-      return Boolean(permissions[flag]);
+      return Boolean(perms[flag]);
     },
-    [permissions]
+    [] // referência estável — lê sempre via ref
   );
 
   const value = useMemo<PermissionContextValue>(
