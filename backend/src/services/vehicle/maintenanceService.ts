@@ -1,6 +1,7 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
+import { metricsCache, withCache } from '../../utils/cache';
 import {
   CreateMaintenanceInput,
   UpdateMaintenanceInput,
@@ -610,10 +611,30 @@ export class MaintenanceService {
   }
 
   /**
+   * Obter última manutenção concluída por veículo
+   */
+  static async getLastMaintenanceByVehicle() {
+    return withCache(metricsCache, 'maint:last-by-vehicle', async () => {
+      const result = await prisma.$queryRaw<Array<{
+        vehicle_id: string;
+        completed_date: Date;
+        maintenance_type: string;
+      }>>`
+        SELECT DISTINCT ON (vehicle_id)
+          vehicle_id, completed_date, maintenance_type
+        FROM maintenances
+        WHERE status = 'COMPLETED' AND completed_date IS NOT NULL
+        ORDER BY vehicle_id, completed_date DESC
+      `;
+      return result;
+    }, { ttl: 60 });
+  }
+
+  /**
    * Obter tendência mensal de custos de manutenção
    */
   static async getMonthlyTrend(months = 6) {
-    try {
+    return withCache(metricsCache, 'maint:monthly-trend:' + months, async () => {
       const now = new Date();
       const startDate = new Date(now.getFullYear(), now.getMonth() - months + 1, 1);
 
@@ -641,10 +662,7 @@ export class MaintenanceService {
       }
 
       return trend;
-    } catch (error: any) {
-      logger.error('Erro ao obter tendência mensal:', error);
-      throw error;
-    }
+    }, { ttl: 60 });
   }
 
   /**

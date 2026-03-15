@@ -137,6 +137,16 @@ router.post('/:id/reject', requirePermission('vehicle.maintenance.edit'), async 
   }
 });
 
+// GET /api/maintenances/last-by-vehicle - Última manutenção concluída por veículo
+router.get('/last-by-vehicle', authenticateToken, async (_req, res) => {
+  try {
+    const data = await MaintenanceService.getLastMaintenanceByVehicle();
+    return res.json({ success: true, data });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // ─── Rotas de Garantias (ANTES de /:id para não serem capturadas pelo wildcard) ───
 
 // GET /api/maintenances/warranties/active - Listar garantias ativas

@@ -12,12 +12,26 @@ import { vehicleApi } from '@/services/vehicleApi';
 import type { FuelStats } from '@/types/vehicle';
 import toast from 'react-hot-toast';
 
-export const FuelEfficiencyChart: React.FC = () => {
-  const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
-  const [loading, setLoading] = useState(true);
+interface FuelEfficiencyChartProps {
+  fuelStats?: FuelStats | null;
+}
+
+export const FuelEfficiencyChart: React.FC<FuelEfficiencyChartProps> = ({ fuelStats: externalFuelStats }) => {
+  const [fuelStats, setFuelStats] = useState<FuelStats | null>(externalFuelStats ?? null);
+  const [loading, setLoading] = useState(!externalFuelStats);
   const [error, setError] = useState(false);
 
+  // Atualizar quando fuelStats vier do parent
   useEffect(() => {
+    if (externalFuelStats) {
+      setFuelStats(externalFuelStats);
+      setLoading(false);
+    }
+  }, [externalFuelStats]);
+
+  useEffect(() => {
+    // Se já recebeu dados do parent, não buscar
+    if (externalFuelStats) return;
     let cancelled = false;
     const load = async () => {
       setLoading(true);
@@ -37,7 +51,7 @@ export const FuelEfficiencyChart: React.FC = () => {
     };
     load();
     return () => { cancelled = true; };
-  }, []);
+  }, [externalFuelStats]);
 
   const chartData = (fuelStats?.vehicleRanking ?? []).map((v) => ({
     name: `${v.plate}`,

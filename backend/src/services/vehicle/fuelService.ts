@@ -301,21 +301,23 @@ export class FuelService {
    * Gasto com combustível no mês atual por veículo (para exibir no card da frota).
    */
   static async getMonthlyAmountByVehicle(): Promise<Array<{ vehicleId: string; amount: number }>> {
-    const now = new Date();
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
-    const entries = await prisma.fuelEntry.findMany({
-      where: { refuelDate: { gte: startOfMonth, lte: endOfMonth } },
-      select: { vehicleId: true, amount: true },
-    });
-    const byVehicle = new Map<string, number>();
-    for (const e of entries) {
-      const current = byVehicle.get(e.vehicleId) ?? 0;
-      byVehicle.set(e.vehicleId, current + Number(e.amount));
-    }
-    return Array.from(byVehicle.entries()).map(([vehicleId, amount]) => ({
-      vehicleId,
-      amount: Math.round(amount * 100) / 100,
-    }));
+    return withCache(metricsCache, 'fuel:monthly-by-vehicle', async () => {
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+      const entries = await prisma.fuelEntry.findMany({
+        where: { refuelDate: { gte: startOfMonth, lte: endOfMonth } },
+        select: { vehicleId: true, amount: true },
+      });
+      const byVehicle = new Map<string, number>();
+      for (const e of entries) {
+        const current = byVehicle.get(e.vehicleId) ?? 0;
+        byVehicle.set(e.vehicleId, current + Number(e.amount));
+      }
+      return Array.from(byVehicle.entries()).map(([vehicleId, amount]) => ({
+        vehicleId,
+        amount: Math.round(amount * 100) / 100,
+      }));
+    }, { ttl: 30 });
   }
 }

@@ -13,38 +13,43 @@ interface PendencyItem {
   to: string;
 }
 
-export const PendenciasWidget: React.FC = () => {
+interface PendenciasWidgetProps {
+  alertCount?: number;
+}
+
+export const PendenciasWidget: React.FC<PendenciasWidgetProps> = ({ alertCount }) => {
   const navigate = useNavigate();
   const [pendingChecklists, setPendingChecklists] = useState<number | null>(null);
   const [openMaintenances, setOpenMaintenances] = useState<number | null>(null);
-  const [activeAlerts, setActiveAlerts] = useState<number | null>(null);
+  const [activeAlerts, setActiveAlerts] = useState<number | null>(alertCount ?? null);
   const [loading, setLoading] = useState(true);
+
+  // Atualizar alertCount quando vier do parent
+  useEffect(() => {
+    if (alertCount != null) setActiveAlerts(alertCount);
+  }, [alertCount]);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
-        const [checklists, maintenances, alerts] = await Promise.allSettled([
-          vehicleApi.listChecklistExecutions({ reviewStatus: 'PENDING_REVIEW', limit: 100 }),
-          vehicleApi.listMaintenances({ limit: 100 }),
-          vehicleApi.getAlerts(),
-        ]);
-
+        // Usar endpoint de contadores leve em vez de carregar listas completas
+        const counts = await vehicleApi.getPendencyCounts();
         if (!cancelled) {
-          setPendingChecklists(
-            checklists.status === 'fulfilled' ? checklists.value.length : 0
-          );
-          setOpenMaintenances(
-            maintenances.status === 'fulfilled'
-              ? maintenances.value.filter((m) =>
-                  m.approvalStatus === 'PENDING_APPROVAL' || m.status === 'SCHEDULED' || m.status === 'IN_PROGRESS'
-                ).length
-              : 0
-          );
-          setActiveAlerts(
-            alerts.status === 'fulfilled' ? alerts.value.length : 0
-          );
+          setPendingChecklists(counts.pendingChecklists);
+          setOpenMaintenances(counts.openMaintenances);
+          // Se alertCount não veio do parent, buscar
+          if (alertCount == null) {
+            const alertsData = await vehicleApi.getAlerts().catch(() => []);
+            if (!cancelled) setActiveAlerts(alertsData.length);
+          }
+        }
+      } catch {
+        if (!cancelled) {
+          setPendingChecklists(0);
+          setOpenMaintenances(0);
+          if (alertCount == null) setActiveAlerts(0);
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -52,7 +57,7 @@ export const PendenciasWidget: React.FC = () => {
     };
     load();
     return () => { cancelled = true; };
-  }, []);
+  }, [alertCount]);
 
   const items: PendencyItem[] = [
     {

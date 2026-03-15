@@ -381,6 +381,13 @@ export const vehicleApi = {
     return json.data as ReportsSummary;
   },
 
+  async getPendencyCounts(): Promise<{ pendingChecklists: number; openMaintenances: number }> {
+    const res = await fetch(apiUrl.vehicles.pendencyCounts(), { headers: authHeader() });
+    if (!res.ok) return { pendingChecklists: 0, openMaintenances: 0 };
+    const json = await res.json();
+    return json.data ?? { pendingChecklists: 0, openMaintenances: 0 };
+  },
+
   async getAlerts(): Promise<Alert[]> {
     const res = await fetch(apiUrl.vehicles.alerts(), { headers: authHeader() });
     if (!res.ok) return [];

@@ -73,22 +73,33 @@ const KpiCard: React.FC<KpiCardProps> = ({
   );
 };
 
-export const ResumoKpiCards: React.FC = () => {
+interface ResumoKpiCardsProps {
+  fuelStats?: FuelStats | null;
+}
+
+export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: externalFuelStats }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [fuelStats, setFuelStats] = useState<FuelStats | null>(null);
+  const [fuelStats, setFuelStats] = useState<FuelStats | null>(externalFuelStats ?? null);
   const [loading, setLoading] = useState(true);
   const [finesSummary, setFinesSummary] = useState<{ pendingAmount: number; pendingCount: number } | null>(null);
+
+  // Atualizar quando fuelStats vier do parent
+  useEffect(() => {
+    if (externalFuelStats) setFuelStats(externalFuelStats);
+  }, [externalFuelStats]);
 
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
       setLoading(true);
       try {
-        const [dashData, fuelData, finesData] = await Promise.all([
+        // Se fuelStats já veio do parent, não buscar de novo
+        const promises: [Promise<DashboardStats>, Promise<FuelStats | null>, Promise<any>] = [
           vehicleApi.getDashboardStats(),
-          vehicleApi.getFuelStats(),
+          externalFuelStats ? Promise.resolve(externalFuelStats) : vehicleApi.getFuelStats(),
           finesApi.getSummary().catch(() => null),
-        ]);
+        ];
+        const [dashData, fuelData, finesData] = await Promise.all(promises);
         if (!cancelled) {
           setStats(dashData);
           setFuelStats(fuelData);
@@ -106,7 +117,7 @@ export const ResumoKpiCards: React.FC = () => {
     };
     load();
     return () => { cancelled = true; };
-  }, []);
+  }, [externalFuelStats]);
 
   // Consumo médio: média simples dos veículos com dados (já filtrados de outliers pelo ranking)
   const avgKmPerLiter = (() => {

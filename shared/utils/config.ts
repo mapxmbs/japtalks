@@ -332,6 +332,7 @@ export const apiUrl = {
     alertsResolve: (id: string) => apiUrl.build(`/vehicles/alerts/${id}/resolve`),
     alertsResolveAll: () => apiUrl.build('/vehicles/alerts/resolve-all'),
     alertsDelete: (id: string) => apiUrl.build(`/vehicles/alerts/${id}`),
+    pendencyCounts: () => apiUrl.build('/vehicles/pendency-counts'),
     get: (id: string) => apiUrl.build(`/vehicles/${id}`),
     locationLink: (id: string) => apiUrl.build(`/vehicles/${id}/location-link`),
     profilePhoto: (id: string) => apiUrl.build(`/vehicles/${id}/profile-photo`),

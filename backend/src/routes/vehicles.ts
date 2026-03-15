@@ -169,6 +169,16 @@ router.get('/stats/reports', requirePermission('vehicle.reports.view'), async (r
   }
 });
 
+// GET /api/vehicles/pendency-counts - Contagem de pendências
+router.get('/pendency-counts', authenticateToken, async (_req, res) => {
+  try {
+    const data = await VehicleService.getPendencyCounts();
+    return res.json({ success: true, data });
+  } catch (error: any) {
+    return res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // GET /api/vehicles/:id/location-link - Gerar/retornar token do link "Enviar localização" (frontend monta a URL)
 router.get('/:id/location-link', requirePermission('vehicle.fleet.view'), async (req: Request, res: Response) => {
   try {

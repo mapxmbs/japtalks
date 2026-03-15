@@ -529,6 +529,28 @@ export class VehicleService {
   }
 
   /**
+   * Contagem de pendências (checklists pendentes + manutenções abertas)
+   */
+  static async getPendencyCounts() {
+    return withCache(metricsCache, 'vehicle:pendency-counts', async () => {
+      const [pendingChecklists, openMaintenances] = await Promise.all([
+        prisma.vehicleInspection.count({
+          where: { reviewStatus: 'PENDING_REVIEW' }
+        }),
+        prisma.maintenance.count({
+          where: {
+            OR: [
+              { status: 'SCHEDULED' },
+              { status: 'IN_PROGRESS' },
+            ]
+          }
+        }),
+      ]);
+      return { pendingChecklists, openMaintenances };
+    }, { ttl: 30 });
+  }
+
+  /**
    * Obter estatísticas de veículos
    */
   static async getVehicleStats() {

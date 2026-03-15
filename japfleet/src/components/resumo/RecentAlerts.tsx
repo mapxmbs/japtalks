@@ -14,27 +14,50 @@ const alertConfig: Record<string, { bg: string; text: string; icon: LucideIcon }
   info: { bg: 'bg-blue-100', text: 'text-blue-600', icon: Info },
 };
 
-export const RecentAlerts: React.FC = () => {
-  const [alerts, setAlerts] = useState<Alert[]>([]);
-  const [loading, setLoading] = useState(true);
+interface RecentAlertsProps {
+  initialAlerts?: Alert[];
+  onAlertsChange?: (alerts: Alert[]) => void;
+}
+
+export const RecentAlerts: React.FC<RecentAlertsProps> = ({ initialAlerts, onAlertsChange }) => {
+  const [alerts, setAlerts] = useState<Alert[]>(initialAlerts ?? []);
+  const [loading, setLoading] = useState(!initialAlerts);
   const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
   const [showAllModal, setShowAllModal] = useState(false);
+
+  // Sincronizar quando parent atualizar
+  useEffect(() => {
+    if (initialAlerts) {
+      setAlerts(initialAlerts);
+      setLoading(false);
+    }
+  }, [initialAlerts]);
+
+  const updateAlerts = (updated: Alert[]) => {
+    setAlerts(updated);
+    onAlertsChange?.(updated);
+  };
 
   const loadAlerts = async () => {
     setLoading(true);
     try {
       const data = await vehicleApi.getAlerts();
-      setAlerts(data);
+      updateAlerts(data);
     } catch {
-      setAlerts([]);
+      updateAlerts([]);
     } finally {
       setLoading(false);
     }
   };
 
   useEffect(() => {
+    // Se já recebeu dados do parent, não buscar na primeira vez
+    if (initialAlerts) {
+      // Só iniciar polling
+      const interval = setInterval(loadAlerts, 120000);
+      return () => clearInterval(interval);
+    }
     loadAlerts();
-    // Recarregar alertas a cada 2 minutos
     const interval = setInterval(loadAlerts, 120000);
     return () => clearInterval(interval);
   }, []);
@@ -47,7 +70,8 @@ export const RecentAlerts: React.FC = () => {
       await vehicleApi.resolveAlert(alertId);
       toast.success('Alerta marcado como resolvido');
       // Remover alerta da lista local
-      setAlerts((prev) => prev.filter((a) => a.id !== alertId));
+      const updated = alerts.filter((a) => a.id !== alertId);
+      updateAlerts(updated);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao resolver alerta');
     } finally {
@@ -65,7 +89,7 @@ export const RecentAlerts: React.FC = () => {
     try {
       await vehicleApi.resolveAllAlerts();
       toast.success('Todos os alertas foram marcados como resolvidos');
-      setAlerts([]);
+      updateAlerts([]);
     } catch (err: any) {
       toast.error(err?.message || 'Erro ao resolver alertas');
     }
