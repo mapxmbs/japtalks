@@ -71,9 +71,8 @@ nul
 /api-integracao
 /docs
 
-# Guia de variáveis de ambiente (contém URLs de produção)
-docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.mdd i s t / 
+# Env backups
+**/.env.*.backup
 
- 
 # Git worktrees
 .worktrees/
