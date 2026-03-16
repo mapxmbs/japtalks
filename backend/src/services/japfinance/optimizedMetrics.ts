@@ -407,7 +407,7 @@ async function getBudgetMetrics(): Promise<any> {
           'totalAmount', ccb.budget_committed + ccb.budget_spent,
           'budgetTotal', ccb.budget_total
         )
-        ORDER BY (ccb.budget_committed + ccb.budget_spent) / NULLIF(ccb.budget_total, 0) DESC
+        ORDER BY (ccb.budget_committed + ccb.budget_spent) DESC
       ) FILTER (WHERE ccb.budget_total > 0) as top_cost_centers
     FROM cost_center_balances ccb
     INNER JOIN cost_centers cc ON cc.id = ccb.cost_center_id
@@ -491,12 +491,17 @@ export async function getDashboardMetricsOptimized(
     });
 
     // Executar queries em paralelo
-    const [mainMetrics, cashFlow, paymentMethods, budgetData] = await Promise.all([
+    const [mainMetrics, cashFlow, paymentMethods, budgetDataRaw] = await Promise.all([
       getConsolidatedMetrics(whereClause),
       getCashFlowProjection(whereClause),
       getPaymentMethodDistribution(whereClause),
       canViewAllRequests ? getBudgetMetrics() : Promise.resolve(null)
     ]);
+
+    // Enriquecer budgetMetrics com warningsCount do mainMetrics
+    const budgetData = budgetDataRaw
+      ? { ...budgetDataRaw, warningsCount: Number(mainMetrics.budget_warning_count || 0) }
+      : null;
 
     // Processar resultados
     const totalRequests = Number(mainMetrics.total_requests);

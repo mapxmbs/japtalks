@@ -1,7 +1,9 @@
 import React from 'react';
-import { Navigate, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { ArrowLeft } from 'lucide-react';
+import { redirectTo } from '@japhub/shared';
 import { useAuth } from '../../contexts/AuthContext';
-import { LoadingSpinner } from '../ui/LoadingSpinner';
+import { TransitionOverlay } from '../layout/TransitionOverlay';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -13,18 +15,15 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   requiredRole,
 }) => {
   const { isAuthenticated, isLoading, user } = useAuth();
-  const location = useLocation();
+  useLocation();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <LoadingSpinner size="lg" text="Verificando autenticação..." />
-      </div>
-    );
+    return <TransitionOverlay />;
   }
 
   if (!isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />;
+    redirectTo.login();
+    return <TransitionOverlay />;
   }
 
   if (requiredRole && user?.role !== requiredRole) {
@@ -40,9 +39,11 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
           </p>
           <button
             onClick={() => window.history.back()}
-            className="btn btn-primary"
+            className="btn btn-primary inline-flex items-center justify-center p-2.5 rounded-lg"
+            title="Voltar"
+            aria-label="Voltar"
           >
-            Voltar
+            <ArrowLeft className="w-5 h-5" strokeWidth={2} />
           </button>
         </div>
       </div>

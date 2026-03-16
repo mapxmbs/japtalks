@@ -1,11 +1,6 @@
 import React, { useState } from 'react';
-import { 
-  Settings as SettingsIcon, 
-  User, 
-  Shield, 
-  Bell, 
-  Save
-} from 'lucide-react';
+import { Settings as SettingsIcon, User, Shield, Bell, Save } from 'lucide-react';
+import { icons } from '../config/icons';
 
 export const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'profile' | 'system' | 'security' | 'notifications'>('profile');
@@ -66,74 +61,64 @@ export const Settings: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header com Gradiente - Design System */}
-      <div className="bg-gradient-to-br from-gray-50 via-white to-slate-50 border-b border-gray-200">
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 bg-gradient-to-br from-gray-600 to-slate-600 rounded-2xl flex items-center justify-center shadow-lg">
-                <SettingsIcon className="h-8 w-8 text-white" />
+    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
+      <div className="max-w-7xl mx-auto w-full min-w-0">
+        <section className="mb-4">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
+                <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-gray-900">Configurações ⚙️</h1>
-                <p className="text-sm text-gray-600 mt-1">
-                  Personalize o sistema e gerencie preferências
-                </p>
+                <h1 className="text-xl font-bold text-japhub-black">Configurações</h1>
+                <p className="text-sm text-japhub-gray-medium mt-0.5">Personalize o sistema e gerencie preferências</p>
               </div>
             </div>
-            
             <button
+              type="button"
               onClick={handleSave}
-              className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-gray-600 to-slate-600 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
+              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
             >
-              <Save className="h-5 w-5" />
+              <Save className="h-4 w-4" strokeWidth={2} />
               <span>Salvar Alterações</span>
             </button>
           </div>
-        </div>
-      </div>
+        </section>
 
-      <div className="max-w-7xl mx-auto px-6 py-8">
-
-      <div className="flex space-x-6">
-        {/* Sidebar de navegação */}
-        <div className="w-64 bg-white rounded-lg border border-gray-200 p-4">
-          <nav className="space-y-2">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id as any)}
-                  className={`w-full flex items-center space-x-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
-                    activeTab === tab.id
-                      ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                      : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
+        <div className="flex flex-col lg:flex-row gap-4">
+          <nav className="lg:w-56 flex-shrink-0">
+            <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setActiveTab(tab.id as any)}
+                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset ${
+                      isActive ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black'
+                    }`}
+                  >
+                    <Icon className="h-4 w-4" strokeWidth={2} />
+                    <span>{tab.label}</span>
+                  </button>
+                );
+              })}
+            </div>
           </nav>
-        </div>
 
-        {/* Conteúdo principal */}
-        <div className="flex-1 bg-white rounded-lg border border-gray-200 p-6">
+          <div className="flex-1 min-w-0 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           {activeTab === 'profile' && (
             <div className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-                <User className="h-5 w-5 mr-2 text-blue-600" />
+              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+                <User className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações do Perfil
               </h2>
               
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Nome Completo
-                  </label>
+                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome Completo</label>
                   <input
                     type="text"
                     value={settings.profile.name}
@@ -143,7 +128,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-black mb-2">
                     Email
                   </label>
                   <input
@@ -155,7 +140,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-black mb-2">
                     Função
                   </label>
                   <select
@@ -173,16 +158,14 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'system' && (
             <div className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-                <SettingsIcon className="h-5 w-5 mr-2 text-green-600" />
+              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+                <SettingsIcon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações do Sistema
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Nome do Site
-                  </label>
+                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome do Site</label>
                   <input
                     type="text"
                     value={settings.system.siteName}
@@ -192,7 +175,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-black mb-2">
                     Fuso Horário
                   </label>
                   <select
@@ -208,7 +191,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-black mb-2">
                     Idioma
                   </label>
                   <select
@@ -223,7 +206,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-black mb-2">
                     Cor Primária
                   </label>
                   <div className="flex items-center space-x-2">
@@ -244,7 +227,7 @@ export const Settings: React.FC = () => {
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-black mb-2">
                   Descrição do Site
                 </label>
                 <textarea
@@ -259,28 +242,27 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'security' && (
             <div className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-                <Shield className="h-5 w-5 mr-2 text-red-600" />
+              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+                <Shield className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações de Segurança
               </h2>
-              
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                <div className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
                   <div>
-                    <h3 className="font-medium text-gray-900">Autenticação de Dois Fatores</h3>
-                    <p className="text-sm text-gray-500">Adicionar uma camada extra de segurança</p>
+                    <h3 className="font-medium text-japhub-black">Autenticação de Dois Fatores</h3>
+                    <p className="text-sm text-japhub-gray-medium">Adicionar uma camada extra de segurança</p>
                   </div>
                   <input
                     type="checkbox"
                     checked={settings.security.requireTwoFactor}
                     onChange={(e) => handleSettingChange('security', 'requireTwoFactor', e.target.checked)}
-                    className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                   />
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-japhub-black mb-2">
                       Timeout da Sessão (minutos)
                     </label>
                     <input
@@ -294,7 +276,7 @@ export const Settings: React.FC = () => {
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-japhub-black mb-2">
                       Tamanho Mínimo da Senha
                     </label>
                     <input
@@ -313,19 +295,16 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'notifications' && (
             <div className="space-y-6">
-              <h2 className="text-lg font-semibold text-gray-900 flex items-center">
-                <Bell className="h-5 w-5 mr-2 text-purple-600" />
+              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+                <Bell className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações de Notificações
               </h2>
-              
               <div className="space-y-4">
                 {Object.entries(settings.notifications).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between p-4 bg-gray-50 rounded-lg">
+                  <div key={key} className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
                     <div>
-                      <h3 className="font-medium text-gray-900 capitalize">
-                        {key.replace(/([A-Z])/g, ' $1').toLowerCase()}
-                      </h3>
-                      <p className="text-sm text-gray-500">
+                      <h3 className="font-medium text-japhub-black capitalize">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</h3>
+                      <p className="text-sm text-japhub-gray-medium">
                         {key === 'emailNotifications' && 'Receber notificações por email'}
                         {key === 'pushNotifications' && 'Receber notificações push no navegador'}
                         {key === 'weeklyReports' && 'Relatórios semanais por email'}
@@ -337,15 +316,15 @@ export const Settings: React.FC = () => {
                       type="checkbox"
                       checked={value as boolean}
                       onChange={(e) => handleSettingChange('notifications', key, e.target.checked)}
-                      className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                     />
                   </div>
                 ))}
               </div>
             </div>
           )}
+          </div>
         </div>
-      </div>
       </div>
     </div>
   );

@@ -74,13 +74,47 @@ const MODULES: Module[] = [
   },
   {
     id: 'cost-centers',
-    label: 'Centro de Custo',
+    label: 'JAPBudget',
     routes: [
       {
         to: '/cost-centers',
+        label: 'Dashboard',
+        description: 'Orçado vs. realizado e saúde orçamentária',
+      },
+      {
+        to: '/cost-centers/departments',
         label: 'Departamentos',
-        description: 'Visão do gestor por departamento',
-        requiredPermission: 'canViewAllCostCenters',
+        description: 'Visão por departamento e centro de custo',
+      },
+      {
+        to: '/cost-centers/lines',
+        label: 'Orçado vs. Item',
+        description: 'Detalhe por item, mês a mês',
+      },
+      {
+        to: '/cost-centers/top-suppliers',
+        label: 'Top Fornecedores',
+        description: 'Ranking por volume realizado',
+      },
+      {
+        to: '/cost-centers/top-items',
+        label: 'Top Itens',
+        description: 'Itens com maior consumo e desvio',
+      },
+      {
+        to: '/cost-centers/payments',
+        label: 'Pagamentos',
+        description: 'Lançamentos JAPPay do centro de custo',
+      },
+      {
+        to: '/cost-centers/alerts',
+        label: 'Alertas',
+        description: 'Estouro, sem orçamento, saldo inativo',
+      },
+      {
+        to: '/cost-centers/import',
+        label: 'Importar Orçamento',
+        description: 'Upload da planilha Excel',
       },
     ],
   },

@@ -172,7 +172,7 @@ export const InboxItem: React.FC<InboxItemProps> = ({
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className={`text-base font-semibold ${isNew ? 'text-blue-900' : 'text-gray-900'}`}>
+                <h3 className={`text-base font-semibold ${isNew ? 'text-blue-900' : 'text-japhub-text'}`}>
                   {userName}
                 </h3>
                 {getStatusBadge()}
@@ -230,12 +230,12 @@ export const InboxItem: React.FC<InboxItemProps> = ({
 
         {isExpanded && (
           <div className="mt-4 pt-4 border-t border-gray-200">
-            <h4 className="text-sm font-medium text-gray-900 mb-3">Dados da Submissão</h4>
+            <h4 className="text-sm font-medium text-japhub-text mb-3">Dados da Submissão</h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {mapSubmissionDataToLabels(submission.submissionData, submission.form).map(({ fieldId, label, value }) => (
                 <div key={fieldId} className="bg-gray-50 rounded-lg p-3">
                   <dt className="text-xs font-medium text-gray-600 mb-1">{label}</dt>
-                  <dd className="text-sm text-gray-900">{String(value)}</dd>
+                  <dd className="text-sm text-japhub-text">{String(value)}</dd>
                 </div>
               ))}
             </div>

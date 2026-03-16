@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -57,6 +58,8 @@ export const ComplianceReviewPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   // Estados para edição de data de vencimento no modal de compliance
   const [isEditingDueDate, setIsEditingDueDate] = useState(false);
@@ -162,6 +165,13 @@ export const ComplianceReviewPage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
@@ -420,13 +430,7 @@ export const ComplianceReviewPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Revisão de Compliance</h1>
-          </div>
-        </div>
-
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white shadow-md p-4 sm:p-5">
         <div className="flex flex-wrap items-center gap-4">
           <FilterTabs
             tabs={complianceTabsWithCounts}
@@ -449,7 +453,7 @@ export const ComplianceReviewPage = () => {
               Filtros
             </Button>
             <Button
-              variant="info"
+              variant="primary"
               size="sm"
               onClick={() => setShowReportGenerator(true)}
               title="Gerar relatório"
@@ -517,15 +521,31 @@ export const ComplianceReviewPage = () => {
         </div>
       )}
       <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-        {sortedRequests.map((request) => (
-          <PaymentRequestCard
-            key={request.id}
-            request={request}
-            onCompliance={openComplianceModal}
-            onOpenDetails={() => setSelectedRequestForDetails(request)}
-            viewContext="compliance"
-          />
-        ))}
+        {sortedRequests.map((request) => {
+          const isExpanded = expandedCards.has(request.id);
+          return (
+            <CollapsibleRequestCard
+              key={request.id}
+              request={request}
+              expanded={isExpanded}
+              onToggle={() => {
+                setExpandedCards((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(request.id)) next.delete(request.id);
+                  else next.add(request.id);
+                  return next;
+                });
+              }}
+            >
+              <PaymentRequestCard
+                request={request}
+                onCompliance={openComplianceModal}
+                onOpenDetails={() => setSelectedRequestForDetails(request)}
+                viewContext="compliance"
+              />
+            </CollapsibleRequestCard>
+          );
+        })}
       </div>
       
       {/* Paginação */}
@@ -561,18 +581,18 @@ export const ComplianceReviewPage = () => {
       >
         {selectedRequest && (
           <form className="space-y-4">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4 text-sm">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
-                CNPJ: <span className="font-semibold text-japhub-black">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
+                CNPJ: <span className="font-semibold text-japhub-text">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
               <p className="text-japhub-gray-medium">
-                Tipo de Despesa: <span className="font-semibold text-japhub-black">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
+                Tipo de Despesa: <span className="font-semibold text-japhub-text">{selectedRequest.expenseType || selectedRequest.itemCategory || '—'}</span>
               </p>
             </div>
 
             {/* Seção de Data de Vencimento - Editável pelo analista de compliance */}
-            <div className="rounded-2xl border border-blue-100 bg-blue-50/50 p-4 space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-blue-800">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <Calendar className="h-4 w-4" />
                 Data de Vencimento
               </div>
@@ -586,7 +606,7 @@ export const ComplianceReviewPage = () => {
                         type="date"
                         value={editedDueDate}
                         onChange={(e) => setEditedDueDate(e.target.value)}
-                        className="rounded-xl border border-blue-300 bg-white px-3 py-1.5 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                        className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 flex-1"
                       />
                       <button
                         type="button"
@@ -610,7 +630,7 @@ export const ComplianceReviewPage = () => {
                     </div>
                   ) : (
                     <div className="flex items-center gap-2 flex-1">
-                      <span className="text-sm text-japhub-black font-medium">
+                      <span className="text-sm text-japhub-text font-medium">
                         {formatDateLocal(editedDueDate || selectedRequest.dueDate)}
                       </span>
                       {editedDueDate !== extractDateString(selectedRequest.dueDate) && (
@@ -634,7 +654,7 @@ export const ComplianceReviewPage = () => {
               {/* Datas de vencimento das parcelas */}
               {selectedRequest.installments && selectedRequest.installments.length > 1 && (
                 <div className="space-y-2">
-                  <p className="text-xs text-blue-600 font-medium">
+                  <p className="text-xs text-japhub-text font-medium">
                     Parcelas ({selectedRequest.installments.length})
                   </p>
                   {selectedRequest.installments.map((inst) => {
@@ -645,7 +665,7 @@ export const ComplianceReviewPage = () => {
                     const isPaid = !!inst.paidAt;
 
                     return (
-                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-neutral-200 bg-white'} px-3 py-2`}>
+                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-gray-200 bg-white'} px-3 py-2`}>
                         <span className="text-xs font-semibold text-neutral-500 min-w-[60px]">
                           {inst.installmentNumber}ª parcela
                         </span>
@@ -663,7 +683,7 @@ export const ComplianceReviewPage = () => {
                                 newMap.set(instKey, e.target.value);
                                 setInstallmentDueDates(newMap);
                               }}
-                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
                             />
                             <button
                               type="button"
@@ -689,7 +709,7 @@ export const ComplianceReviewPage = () => {
                           </div>
                         ) : (
                           <div className="flex items-center gap-2 flex-1">
-                            <span className="text-xs text-japhub-black font-medium">
+                            <span className="text-xs text-japhub-text font-medium">
                               {formatDateLocal(currentDate)}
                             </span>
                             {currentDate !== originalDate && (
@@ -718,7 +738,7 @@ export const ComplianceReviewPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 Resultado
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -726,7 +746,7 @@ export const ComplianceReviewPage = () => {
                   <option value="PENDING">Pendente</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
+              <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
                 {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
               </div>
             </div>
@@ -773,7 +793,7 @@ export const ComplianceReviewPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

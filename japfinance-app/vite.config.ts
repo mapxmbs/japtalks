@@ -2,8 +2,9 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
+  base: process.env.VERCEL ? '/' : '/japfinance/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
@@ -39,5 +40,5 @@ export default defineConfig({
     // pois ele tem peerDependencies que podem não estar instaladas aqui
     exclude: ['@japhub/shared'],
   },
-});
+}));
 

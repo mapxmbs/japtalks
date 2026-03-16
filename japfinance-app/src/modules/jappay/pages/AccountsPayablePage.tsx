@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -6,6 +6,7 @@ import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet } from 'luci
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -69,6 +70,8 @@ export const AccountsPayablePage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const {
     register: registerPayment,
@@ -153,6 +156,13 @@ export const AccountsPayablePage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -432,7 +442,7 @@ export const AccountsPayablePage = () => {
             Filtros
           </Button>
           <Button
-            variant="info"
+            variant="primary"
             size="sm"
             onClick={() => setShowReportGenerator(true)}
             title="Gerar relatório"
@@ -498,21 +508,37 @@ export const AccountsPayablePage = () => {
               Carregando...
             </div>
           )}
-          <div className={`grid gap-6 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {requests.map((request) => (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                onSchedule={() => openMarkAsPaid(request)}
-                onExecute={() => openMarkAsPaid(request)}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                onViewHistory={(req) => {
-                  setSelectedRequestForHistory(req);
-                }}
-                hidePrimaryAction={false}
-                viewContext="payable"
-              />
-            ))}
+          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {requests.map((request) => {
+              const isExpanded = expandedCards.has(request.id);
+              return (
+                <CollapsibleRequestCard
+                  key={request.id}
+                  request={request}
+                  expanded={isExpanded}
+                  onToggle={() => {
+                    setExpandedCards((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(request.id)) next.delete(request.id);
+                      else next.add(request.id);
+                      return next;
+                    });
+                  }}
+                >
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => openMarkAsPaid(request)}
+                    onExecute={() => openMarkAsPaid(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={(req) => {
+                      setSelectedRequestForHistory(req);
+                    }}
+                    hidePrimaryAction={false}
+                    viewContext="payable"
+                  />
+                </CollapsibleRequestCard>
+              );
+            })}
           </div>
           
           {/* Paginação */}
@@ -545,7 +571,7 @@ export const AccountsPayablePage = () => {
           <form onSubmit={onMarkAsPaid} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-1">Solicitação</p>
+                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
                 <p className="text-sm text-japhub-gray-medium">
                   {selectedRequestForPayment.expenseType || selectedRequestForPayment.itemCategory || 'Solicitação'}
                 </p>
@@ -556,7 +582,7 @@ export const AccountsPayablePage = () => {
 
               {scheduleToExecute && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-1">Programação</p>
+                  <p className="text-sm font-medium text-japhub-text mb-1">Programação</p>
                   <p className="text-sm text-japhub-gray-medium">
                     Data programada: {formatDateLocal(scheduleToExecute.scheduledDate)}
                   </p>
@@ -565,7 +591,7 @@ export const AccountsPayablePage = () => {
                   </p>
                   {/* Mostrar informações da parcela se houver */}
                   {scheduleToExecute.installmentId && selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-neutral-200">
+                    <div className="mt-3 pt-3 border-t border-gray-200">
                       <p className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
                         Parcela a ser paga
                       </p>
@@ -574,7 +600,7 @@ export const AccountsPayablePage = () => {
                         if (!installment) return null;
                         return (
                           <div className="space-y-1">
-                            <p className="text-sm text-japhub-black">
+                            <p className="text-sm text-japhub-text">
                               <span className="font-semibold">
                                 {installment.isDownPayment ? 'Entrada' : `${installment.installmentNumber}ª Parcela`}
                               </span>
@@ -602,30 +628,30 @@ export const AccountsPayablePage = () => {
               )}
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Data de pagamento *
                 </label>
                 <input
                   type="date"
                   {...registerPayment('executedDate', { required: true })}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Observações
                 </label>
                 <textarea
                   {...registerPayment('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   placeholder="Observações sobre o pagamento..."
                 />
               </div>
 
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Comprovante de pagamento
                 </label>
                 <FileUpload

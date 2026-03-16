@@ -27,10 +27,10 @@ export const PermissionTest: React.FC = () => {
 
   return (
     <div className="p-6 bg-white border border-gray-200 rounded-lg shadow-sm">
-      <h2 className="text-2xl font-bold text-gray-900 mb-6">Teste de Permissões</h2>
+      <h2 className="text-2xl font-bold text-japhub-text mb-6">Teste de Permissões</h2>
       
       {/* Informações do Usuário */}
-      <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+      <div className="mb-6 p-4 bg-blue-50 border border-gray-200 rounded-lg">
         <h3 className="text-lg font-semibold text-blue-800 mb-2">Informações do Usuário</h3>
         <div className="space-y-2 text-sm">
           <p><strong>Nome:</strong> {user?.name}</p>
@@ -42,7 +42,7 @@ export const PermissionTest: React.FC = () => {
 
       {/* Teste de Permissões */}
       <div className="space-y-4">
-        <h3 className="text-lg font-semibold text-gray-800">Teste de Permissões Específicas</h3>
+        <h3 className="text-lg font-semibold text-japhub-text">Teste de Permissões Específicas</h3>
         
         <div className="grid grid-cols-2 gap-4">
           <div className={`p-3 rounded-lg border ${hasPermission(Permission.VIEW_FORMS) ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}`}>
@@ -103,12 +103,12 @@ export const PermissionTest: React.FC = () => {
 
       {/* Lista de Todas as Permissões */}
       <div className="mt-6">
-        <h3 className="text-lg font-semibold text-gray-800 mb-3">Todas as Permissões do Usuário</h3>
+        <h3 className="text-lg font-semibold text-japhub-text mb-3">Todas as Permissões do Usuário</h3>
         <div className="grid grid-cols-1 gap-2">
           {permissions.map((permission) => (
-            <div key={permission} className="flex items-center space-x-2 p-2 bg-gray-50 rounded">
-              <span className="w-2 h-2 bg-green-500 rounded-full"></span>
-              <span className="text-sm text-gray-700">{permission}</span>
+            <div key={permission} className="flex items-center space-x-2 p-2 bg-japhub-gray-light rounded">
+              <span className="w-2 h-2 bg-japhub-gray-dark rounded-full"></span>
+              <span className="text-sm text-japhub-text">{permission}</span>
             </div>
           ))}
         </div>

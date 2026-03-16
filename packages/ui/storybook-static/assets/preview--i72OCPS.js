@@ -1,0 +1,1 @@
+const e={parameters:{controls:{matchers:{color:/(background|color)$/i,date:/Date$/i}},layout:"centered",backgrounds:{default:"light",values:[{name:"light",value:"#F0EFEE"},{name:"white",value:"#ffffff"}]}}};export{e as default};

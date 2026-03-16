@@ -15,7 +15,9 @@
 6. [Classes Utilitárias CSS](#6-classes-utilitárias-css)
 7. [Componentes UI Existentes](#7-componentes-ui-existentes)
 8. [Bibliotecas e Dependências](#8-bibliotecas-e-dependências)
-9. [Padrões de Layout](#9-padrões-de-layout)
+9. [Padrões de Layout](#9-padrões-de-layout)  
+   - [9.5 Padrão de telas (obrigatório)](#95-padrão-de-telas-obrigatório)  
+   - [9.6 Referência de layout: submission-app (JAPForm)](#96-referência-de-layout-submission-app-japform)
 10. [Padrões de Formulário](#10-padrões-de-formulário)
 11. [Do's and Don'ts](#11-dos-and-donts)
 12. [Referência Rápida para Novos Módulos](#12-referência-rápida-para-novos-módulos)
@@ -25,6 +27,8 @@
 ## 1. Visão Geral
 
 O JapHub é a plataforma interna da Japurá Pneus. Toda a interface segue uma identidade **grayscale** — limpa, profissional e com foco em legibilidade.
+
+**Implementação oficial:** A biblioteca **`@japhub/ui`** (`packages/ui`) é o design system oficial da plataforma. Novos módulos e apps devem **utilizar sempre** os componentes, tokens e preset Tailwind de `@japhub/ui` para garantir consistência. Evite criar componentes locais para elementos já cobertos pela lib (botões, cards, modais, tabelas, sidebar, etc.). Consulte o [README do pacote](packages/ui/README.md) para instalação e uso.
 
 ### Princípios de Design
 
@@ -58,7 +62,7 @@ Estas são as cores que compõem a interface no dia-a-dia. Toda estrutura visual
 | Token Tailwind | Hex | Uso |
 |---|---|---|
 | `japhub-black` | `#000000` | Texto principal, títulos, headings |
-| `japhub-gray-dark` | `#3E3F40` | Elementos ativos, botões primários, ícones |
+| `japhub-gray-dark` | `#202121` | Cinza escuro oficial — elementos ativos, botões primários, sidebar, ícones, texto primário |
 | `japhub-gray-medium` | `#827F7F` | Texto secundário, bordas, placeholders |
 | `japhub-gray-light` | `#F0EFEE` | Background geral da aplicação, cards neutros |
 | `japhub-white` | `#FFFFFF` | Background de cards, modais, áreas de conteúdo |
@@ -177,6 +181,8 @@ Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves
 | **Status** | A implementar. Usar **Inter Bold (700)** ou **ExtraBold (800)** por enquanto. |
 
 ### Escala Tipográfica
+
+Use como referência os tamanhos e pesos do **submission-app (JAPForm)** — ver [§9.6 Referência de layout](#96-referência-de-layout-submission-app-japform).
 
 | Elemento | Classe Tailwind | Peso | Cor |
 |---|---|---|---|
@@ -326,6 +332,8 @@ Definidas em `globals.css` de cada app. Usar estas classes garante consistência
 
 ### 6.3 Cards
 
+**Padrão visual:** Todos os cards de conteúdo (módulos, estados, ações) usam fundo branco com textura sutil "repetição logo lateral" — padrão de identidade JAPHub.
+
 | Classe | Descrição |
 |---|---|
 | `.card` | Card base — `rounded-xl border bg-white shadow-sm` |
@@ -333,6 +341,21 @@ Definidas em `globals.css` de cada app. Usar estas classes garante consistência
 | `.card-hover` | Card com efeito hover (lift + shadow) |
 | `.card-interactive` | Card clicável com cursor pointer + hover |
 | `.card-gradient` | Card com borda gradiente |
+
+**Textura em cards (padrão obrigatório para cards de conteúdo):**
+- Asset: `REPETIÇÃO DE LOGO LATERAL SVG.svg` em `public/icons/` de cada app.
+- Config: expor como `repeticaoLogoLateral` no config de ícones do app.
+- Estrutura do card:
+  - Container: `relative overflow-hidden rounded-xl bg-white border border-gray-200 shadow-sm` (e demais classes do card).
+  - Camada de textura: `absolute inset-0 pointer-events-none rounded-xl`, `backgroundImage: url(repeticaoLogoLateral)`, `backgroundRepeat: repeat`, `backgroundSize: 72px`, `opacity: 0.07`.
+  - Conteúdo: wrapper com `relative z-10` para ficar acima da textura.
+
+```html
+<div class="card relative overflow-hidden p-6">
+  <div class="absolute inset-0 pointer-events-none rounded-xl" style="background-image: url(...); background-repeat: repeat; background-size: 72px; opacity: 0.07;"></div>
+  <div class="relative z-10">Conteúdo do card</div>
+</div>
+```
 
 ```html
 <div class="card p-6">Conteúdo do card</div>
@@ -432,6 +455,22 @@ Definidas em `globals.css` de cada app. Usar estas classes garante consistência
 | `.empty-state-title` | Título do empty state |
 | `.empty-state-description` | Descrição do empty state |
 
+**Tela de transição (cubinho JAPHub):** em todas as telas de carregamento full-screen que usam o cubinho do JAPHub girando, usar sempre o mesmo padrão:
+
+- **Fundo:** `bg-japhub-gray-light` (cinza claro).
+- **Layout:** `min-h-screen flex items-center justify-center` (cubinho e texto centralizados na tela).
+- **Cubinho:** `w-14 h-14 mx-auto mb-4 opacity-90 animate-spin` (logo JAPHub).
+- **Texto:** sempre a palavra **"Carregando"** (sem "..." ou contexto tipo "Carregando aplicativos..."), com `text-japhub-gray-dark text-sm font-medium`.
+
+```html
+<div class="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+  <div class="text-center">
+    <img src="{logoJaphub}" alt="" class="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" />
+    <p class="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+  </div>
+</div>
+```
+
 ### 6.11 Utilitários Gerais
 
 | Classe | Descrição |
@@ -527,12 +566,18 @@ Antes de criar um componente novo, **verifique se já existe** em uma das apps. 
 
 ## 8. Bibliotecas e Dependências
 
+### Design System (biblioteca oficial)
+
+| Biblioteca | Uso |
+|---|---|
+| **@japhub/ui** | **Design system oficial** — componentes (Button, Card, Modal, Sidebar, Table, etc.), tokens (cores, spacing, radius, motion) e preset Tailwind. **Uso obrigatório** em todos os apps da plataforma. Localização: `packages/ui`. Ver [README do pacote](packages/ui/README.md). |
+
 ### Core
 
 | Biblioteca | Versão | Uso |
 |---|---|---|
 | **React** | 18.x | Framework de UI |
-| **Tailwind CSS** | 3.x | Estilização utility-first |
+| **Tailwind CSS** | 3.x | Estilização utility-first (usar preset de `@japhub/ui`) |
 | **TypeScript** | — | Tipagem estática |
 
 ### UI e Animação
@@ -627,6 +672,18 @@ export function cn(...inputs: ClassValue[]) {
 | `gap-4` | Gap em grids de cards |
 | `gap-6` | Gap em grids com mais respiro |
 
+#### 9.3.1 Espaçamento entre header e conteúdo (obrigatório)
+
+Em todas as telas com layout sidebar + header, o **espaço vertical entre a borda inferior do header e o primeiro elemento do conteúdo** deve ser padronizado para evitar telas “soltas” ou com excesso de espaço.
+
+| Token | Classe Tailwind | Valor | Uso |
+|-------|------------------|--------|-----|
+| **Header-to-content (top)** | `pt-3` (base) / `lg:pt-4` (desktop) | 12px / 16px | Padding-top da área de conteúdo (`.main-container` ou equivalente). **Não** somar outro padding-top no primeiro bloco da página. |
+| **Conteúdo (bottom)** | `pb-6` / `lg:pb-8` | 24px / 32px | Padding-bottom da área de conteúdo. |
+| **Conteúdo (horizontal)** | `px-6 lg:px-8 xl:px-10` | 24px / 32px / 40px | Padding horizontal da área de conteúdo. |
+
+**Regra:** O container principal do conteúdo (ex.: `main-container`) deve usar `pt-3 pb-6 lg:pt-4 lg:pb-8` e `px-6 lg:px-8 xl:px-10`. As páginas **não** devem adicionar um wrapper com `p-6` ou `pt-6` em volta do conteúdo, pois isso duplica o espaço e quebra o alinhamento entre telas.
+
 ### 9.4 Grid de Cards
 
 ```html
@@ -646,25 +703,141 @@ export function cn(...inputs: ClassValue[]) {
 </div>
 ```
 
-### 9.5 Modais
+### 9.5 Padrão de telas (obrigatório)
 
-| App | Componente | Uso |
-|---|---|---|
-| Dashboard | `Modal` | Modais simples com título e ações |
-| Japfinance | `OverlayModal` | Modais com overlay animado, mais flexível |
+Todas as telas internas (exceto home e login) devem seguir este padrão para manter consistência entre **sistema_admin**, **dashboard-app** e **submission-app**.
 
-**Estrutura do modal:**
-```tsx
-<Modal isOpen={open} onClose={close} title="Título">
-  <div class="space-y-4">
-    {/* conteúdo */}
-  </div>
-  <div class="flex justify-end gap-3 mt-6">
-    <button class="btn btn-ghost" onClick={close}>Cancelar</button>
-    <button class="btn btn-primary">Confirmar</button>
-  </div>
-</Modal>
-```
+#### Sidebar
+
+| Obrigatório | Descrição |
+|-------------|-----------|
+| **Nome do módulo** | No topo da sidebar: logo (cubinho) + **nome do módulo** (ex.: **JAPForm**, **Sistema Admin**), nunca "JAPHUB". Incluir subtítulo em menor destaque (ex.: "Formulários", "Dashboard", "Administração"). |
+| **Todos os Apps** | Botão/link para voltar ao seletor de apps (auth-app). |
+| **Perfil do usuário** | Avatar, nome e e-mail (quando a sidebar está expandida). |
+| **Sair** | **Obrigatório.** Opção de logout na parte inferior da sidebar, **acima** do botão Recolher. Ícone `LogOut` (Lucide), texto "Sair". **Deve ter o mesmo contorno** dos outros elementos da sidebar (ex.: `border border-white/10 bg-white/10 hover:bg-white/20`, `rounded-xl`). Padrão em todas as sidebars. |
+| **Recolher** | Botão para recolher/expandir a sidebar, **abaixo** da opção Sair. |
+
+#### Header (área de saudação no topo do conteúdo)
+
+- **Referência:** igual ao header/hero da tela principal do **JAPForm** (submission-app).
+- **Estrutura:** uma única linha (ou wrap em telas pequenas) com:
+  - **Ícone:** logo circular Japurabilidade (`circuloJapurabilidade`), `w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain` — sem card, sem fundo extra.
+  - **Saudação:** H1 com `text-2xl sm:text-3xl font-bold tracking-tight`; texto "Olá," em `text-japhub-gray-dark`; primeiro nome do usuário em `text-japhub-gray-medium`.
+  - **Subtítulo:** uma linha em `text-base text-japhub-gray-medium mt-0.5` (ex.: "Administração do Sistema", "Selecione seu estado...", "Centro de controle de formulários").
+- **Container:** `flex flex-wrap items-center gap-5`; entre ícone e bloco de texto, `gap-4`.
+- **Não incluir** no header: barra de busca (a busca fica no conteúdo da página, se existir); **nem botões de ação como "Voltar"**. Botões de navegação (ex.: Voltar, Abrir Inbox) devem ficar em uma **faixa separada acima do header**, com borda inferior (`border-b border-gray-200`) para deixar claro que não fazem parte do header. O header contém apenas: ícone Japurabilidade + título da página + subtítulo.
+- **Opções de Voltar:** em todo o sistema, botões/links de "Voltar" devem exibir **apenas o ícone** (ex.: `ArrowLeft`), sem o texto "Voltar", para interface mais limpa. Usar `title` e `aria-label` para acessibilidade (ex.: "Voltar", "Voltar aos setores").
+
+#### Padding da área de conteúdo
+
+- **Padrão:** `px-6 lg:px-8 xl:px-10` (horizontal). **Top:** `pt-3 lg:pt-4` (espaço entre header e primeiro conteúdo — ver [9.3.1](#931-espaçamento-entre-header-e-conteúdo-obrigatório)). **Bottom:** `pb-6 lg:pb-8`. Não usar `px-4` no mobile. Não duplicar padding-top em wrappers internos da página.
+- O container da coluna principal deve ter `overflow-hidden` para evitar vazamento de layout; o root da tela deve ter `min-h-screen` (e `h-screen` quando o layout for fixo).
+
+#### Footer
+
+- **Tamanho e conteúdo:** idênticos ao footer do **submission-app** (JAPForm).
+- **Classes recomendadas:** `flex-shrink-0 border-t border-gray-200/60 bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-6`.
+- **Slogan:** SVG "Tradição que guia, inovação que acelera" com `h-12 w-auto max-w-[320px] object-contain opacity-90`, centralizado.
+
+#### Header e footer: comportamento estático (padrão global)
+
+Aplicar em **todos os módulos, telas e subtelas**, exceto tela inicial e login:
+
+- **Footer:** deve ser **sempre estático** — fixo na parte inferior da área de conteúdo, fora da área de scroll (`flex-shrink-0`; o scroll fica apenas no `main`).
+- **Header:** **não deve ser estático**. O header deve rolar junto com o conteúdo (dentro da área de scroll do `main`) em todas as telas. Apenas o footer permanece fixo.
+
+#### Barra de rolagem (scrollbar)
+
+- **Área principal (main):** usar a classe `main-scroll-clean` no container que tem `overflow-auto` ou `overflow-y-auto`.
+- **Navegação da sidebar:** usar a classe `sidebar-nav-scroll` no `<nav>` que rola.
+
+As classes devem ser definidas no CSS global de cada app (ex.: `index.css`, `globals.css`) com o mesmo visual: scrollbar fina (6px), track transparente, thumb discreta (cinza claro na área principal; branco semitransparente na sidebar).
+
+### 9.6 Referência de layout: submission-app (JAPForm)
+
+Use como **referência visual e técnica** o layout do **submission-app** (JAPForm): header (hero), footer, tipografia, tamanhos de títulos, distâncias entre ícones, sidebar e espaçamentos gerais. Novos módulos devem seguir estes valores para manter consistência.
+
+#### Estrutura geral do app (AppLayout)
+
+| Área | Descrição |
+|------|-----------|
+| **Container** | `h-screen min-h-screen bg-japhub-gray-light flex overflow-hidden` |
+| **Sidebar** | Fixa à esquerda; área principal com `flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden` |
+| **Conteúdo** | `flex-1 min-h-0 overflow-y-auto` (scroll só na área principal) |
+| **Footer** | Fixo na parte inferior da área principal, fora do scroll |
+
+#### Header / Hero (topo da página)
+
+| Elemento | Classes / valor |
+|----------|------------------|
+| **Container do hero** | `flex flex-wrap items-center gap-5 mb-8` |
+| **Ícone + texto** | `flex items-center gap-4` (distância entre ícone e bloco de título) |
+| **Ícone Japurabilidade** | `w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain` — sem fundo branco/círculo extra |
+| **Título (H1)** | `text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight` |
+| **Subtítulo / descrição** | `text-base text-japhub-gray-medium mt-0.5` |
+| **Título de seção (H2)** | `text-lg font-bold text-japhub-black mb-1` |
+| **Instrução abaixo do H2** | `text-sm text-japhub-gray-medium mb-4` |
+
+#### Footer
+
+| Propriedade | Valor |
+|-------------|--------|
+| **Background** | Mesmo tom do fundo: `bg-japhub-gray-light` (não usar cinza escuro) |
+| **Borda** | `border-t border-gray-200/60` |
+| **Padding** | `py-6`, `px-6 lg:px-8 xl:px-10` |
+| **Conteúdo** | Centralizado: `flex justify-center` |
+| **Slogan (Tradição que guia…)** | `h-12 w-auto max-w-[320px] object-contain opacity-90` (SVG) |
+
+#### Sidebar (barra lateral escura)
+
+| Elemento | Classes / valor |
+|----------|------------------|
+| **Background** | `bg-japhub-gray-dark` (#3E3F40) |
+| **Largura** | Expandida: `w-72` (18rem) — Recolhida: `w-[4.5rem]` |
+| **Textura Japurabilidade** | `backgroundImage: url(circuloJapurabilidade)`, `backgroundSize: 420px`, `opacity: 0.12`, `backgroundRepeat: repeat` |
+| **Borda** | `border-r border-white/5` |
+| **Logo (cubinho) + título** | Container: `border-b border-white/10` — padding: `p-5` (recolhido: `px-3 py-4`) |
+| **Gap logo ↔ título** | `gap-3` |
+| **Logo** | `w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center overflow-hidden p-1.5` |
+| **Nome do módulo** | `font-display text-xl font-extrabold text-white tracking-tight leading-none` (ex.: JAPForm, Sistema Admin) |
+| **Botão "Todos os Apps"** | `mt-4`, `gap-3`, `px-3 py-2.5`, `rounded-xl`, `bg-white/10 hover:bg-white/20`, `text-sm font-medium`, ícone `w-4 h-4` |
+| **Itens de navegação** | `gap-3`, `px-3 py-2.5`, `rounded-xl`, `text-sm font-medium` — ícones `w-5 h-5` |
+| **Label de grupo (ex.: Setores)** | `text-[10px] font-semibold text-white/50 uppercase tracking-widest`, `px-3 py-1.5` |
+| **Avatar usuário** | `w-8 h-8 rounded-lg bg-white/20`, texto `text-sm font-medium` e `text-[11px] text-white/50` |
+| **Botão recolher** | Mesmo padding e estilo dos itens; ícone `w-4 h-4` no quadrado 8×8 |
+
+#### Tipografia de referência
+
+| Uso | Classe |
+|-----|--------|
+| H1 (saudação / página) | `text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight` |
+| H2 (seção) | `text-lg font-bold text-japhub-black mb-1` |
+| Corpo principal | `text-base text-japhub-gray-medium` ou `text-sm` |
+| Corpo secundário | `text-sm text-japhub-gray-medium` |
+| Caption / helper | `text-xs text-japhub-gray-medium` |
+| Label pequeno (cards, badges) | `text-xs font-semibold text-japhub-gray-medium` |
+
+#### Espaçamentos de referência
+
+| Contexto | Valor |
+|----------|--------|
+| Padding da página | `p-6 lg:p-8 xl:p-10` |
+| Entre hero e próxima seção | `mb-8` |
+| Entre seções grandes | `mb-10` |
+| Entre blocos médios | `mb-6` |
+| Gap entre ícone e texto (hero) | `gap-4` |
+| Gap entre linhas do hero | `gap-5` |
+| Grid de cards (ex.: estados) | `gap-3` ou `gap-4` |
+| Entre título de seção e conteúdo | `mb-1` (título) + `mb-4` (instrução) |
+
+#### Cards de ação (ex.: módulos, estados)
+
+| Elemento | Classes |
+|----------|---------|
+| Container | `rounded-xl border-2 border-gray-200 bg-white shadow-sm`, `py-4 px-3`, `gap-0.5` (entre sigla e nome) |
+| Título do card | `text-2xl font-extrabold text-japhub-black tracking-tight leading-none` (sigla) |
+| Subtítulo | `text-xs font-semibold text-japhub-gray-medium leading-tight` |
+| Ícone em card | `w-10 h-10 rounded-lg bg-gray-100`, ícone `w-5 h-5 text-gray-800` |
 
 ---
 
@@ -738,6 +911,19 @@ function MeuFormulario() {
 | Texto auxiliar | `.form-help` abaixo do input quando necessário |
 | Botões de ação | Alinhados à direita (`flex justify-end gap-3`) |
 | Ordem dos botões | Cancelar (ghost) → Ação principal (primary) |
+
+### 10.3 Criação de formulários no JAPForm (Dashboard) — Regra obrigatória
+
+Na criação e edição de formulários no **JAPForm (dashboard-app)**, é **obrigatório** informar:
+
+| Campo | Obrigatório | Descrição |
+|-------|-------------|-----------|
+| **Estado(s)** | Sim (pelo menos um) | UF(s) ao(s) qual(is) o formulário pertence. Permite organização e filtros por estado. Armazenado em `formSchema.settings.stateIds` (array de códigos UF). |
+| **Setor** | Sim | Setor ao qual o formulário pertence. Campo `sectorId` no formulário. |
+
+- **Motivo:** Manter a organização por filtros nas telas de estatísticas (Total de Formulários, Total de Respostas, Respostas Hoje, Pendentes), que seguem a hierarquia **Estado → Setor → Formulários**.
+- **Validação:** O frontend (FormBuilder) e o backend (rotas de criação/atualização de formulários) devem rejeitar salvamento sem estado(s) e setor.
+- **Lista de estados:** Usar a constante `ESTADOS_BR` (UFs brasileiras) em `dashboard-app/src/constants/estados.ts`.
 
 ---
 

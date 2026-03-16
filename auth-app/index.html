@@ -2,11 +2,20 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/png" href="/japura-favicon.png" />
+    <script>
+      // Ao acessar direto na 5177, redirecionar para o proxy (5175) para uma única URL
+      if (window.location.port === '5177') {
+        window.location.replace('http://' + window.location.hostname + ':5175' + window.location.pathname + window.location.search + window.location.hash);
+      }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/icons/LOGO%20JAPHUB%20SVG.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>JAPHub - Login</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   </head>
-  <body>
+  <body style="background-color: #F0EFEE;">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

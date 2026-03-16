@@ -1,3 +1,5 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import { JotFormApiClient } from './jotformApiClient';
@@ -5,10 +7,125 @@ import { FieldMapper } from './fieldMapper';
 import { ConditionalLogicConverter } from './conditionalLogicConverter';
 import { IntegrationImporter } from './integrationImporter';
 
+type MappingEntry = { sector: string; stateIds: string[] };
+let _jotformMapping: Record<string, MappingEntry> | null = null;
+
+function loadJotformMapping(): Record<string, MappingEntry> {
+  if (_jotformMapping) return _jotformMapping;
+  try {
+    const raw = fs.readFileSync(
+      path.resolve(__dirname, '../../../config/jotform-mapping.json'),
+      'utf-8'
+    );
+    _jotformMapping = JSON.parse(raw);
+    return _jotformMapping!;
+  } catch {
+    logger.warn('jotform-mapping.json não encontrado, mapeamento automático desabilitado');
+    _jotformMapping = {};
+    return _jotformMapping;
+  }
+}
+
+const FILLER_WORDS = ['de', 'do', 'da', 'dos', 'das', 'e', 'ou', 'para', 'com', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'a', 'o', 'as', 'os'];
+
+const CITY_STATE_PREFIXES = [
+  'para', 'bvb', 'rbo', 'jipa', 'pvh', 'vha', 'msm', 'macapa',
+  'rio branco', 'boa vista', 'manaus', 'porto velho', 'rondonia',
+  'ro', 'clone of'
+];
+
+function normalizeTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripStateFromTitle(normalized: string): string {
+  return normalized
+    .replace(/\s*[-–—]\s*(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .replace(/\s*\((?:ac|am|ap|ro|rr|pa)\)\s*$/i, '')
+    .replace(/\s+(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .trim();
+}
+
+function stripCityPrefix(normalized: string): string {
+  let result = normalized;
+  for (const prefix of CITY_STATE_PREFIXES) {
+    const patterns = [
+      new RegExp(`^${prefix}\\s*[-–—]\\s*`, 'i'),
+      new RegExp(`^${prefix}\\s*/\\s*\\w+\\s*[-–—]\\s*`, 'i'),
+    ];
+    for (const pat of patterns) {
+      result = result.replace(pat, '');
+    }
+  }
+  return result.trim();
+}
+
+function stripFillerWords(normalized: string): string {
+  return normalized
+    .split(/\s+/)
+    .filter(w => !FILLER_WORDS.includes(w))
+    .join(' ');
+}
+
+function findMappingEntry(
+  title: string,
+  mapping: Record<string, MappingEntry>
+): MappingEntry | null {
+  const normalized = normalizeTitle(title);
+  const keys = Object.keys(mapping);
+
+  if (mapping[normalized]) return mapping[normalized];
+
+  const withoutState = stripStateFromTitle(normalized);
+  if (withoutState !== normalized && mapping[withoutState]) return mapping[withoutState];
+
+  const withoutPrefix = stripCityPrefix(normalized);
+  if (withoutPrefix !== normalized && mapping[withoutPrefix]) return mapping[withoutPrefix];
+
+  const withoutPrefixAndState = stripStateFromTitle(withoutPrefix);
+  if (withoutPrefixAndState !== withoutPrefix && mapping[withoutPrefixAndState]) return mapping[withoutPrefixAndState];
+
+  const variants = [...new Set([normalized, withoutState, withoutPrefix, withoutPrefixAndState])];
+  for (const variant of variants) {
+    const noFiller = stripFillerWords(variant);
+    for (const key of keys) {
+      if (stripFillerWords(key) === noFiller) return mapping[key] ?? null;
+    }
+  }
+
+  for (const key of keys) {
+    for (const variant of variants) {
+      if (variant.startsWith(key + ' ') || variant.startsWith(key + ' - ')) {
+        return mapping[key] ?? null;
+      }
+    }
+  }
+
+  for (const key of keys) {
+    const keyNoFiller = stripFillerWords(key);
+    if (keyNoFiller.length < 4) continue;
+    for (const variant of variants) {
+      const variantNoFiller = stripFillerWords(variant);
+      if (variantNoFiller.length < 4) continue;
+      if (variantNoFiller.includes(keyNoFiller) || keyNoFiller.includes(variantNoFiller)) {
+        return mapping[key] ?? null;
+      }
+    }
+  }
+
+  return null;
+}
+
 export interface ImportOptions {
   importIntegrations?: boolean;
   importConditionalLogic?: boolean;
   importAsPublished?: boolean;
+  sectorId?: string;
 }
 
 export interface ImportResult {
@@ -47,6 +164,13 @@ export class JotFormImporter {
    */
   async listForms(): Promise<any[]> {
     return await this.apiClient.getForms();
+  }
+
+  /**
+   * Buscar labels (etiquetas) do JotForm com mapeamento formId → labels
+   */
+  async getLabels(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    return await this.apiClient.getLabelsWithResources();
   }
 
   /**
@@ -113,25 +237,40 @@ export class JotFormImporter {
         });
       }
 
-      // 1. Buscar dados do formulário do JotForm
-      // Otimizado: fazer todas as requisições em paralelo
-      // O rate limiter global serializa automaticamente, então não precisamos de delays manuais
+      // 1. Buscar dados críticos primeiro (form + questions), depois opcionais
+      const [jotformForm, jotformQuestions] = await Promise.all([
+        this.apiClient.getForm(jotformFormId),
+        this.apiClient.getQuestions(jotformFormId),
+      ]);
+
+      // Endpoints opcionais: falha individual não impede importação
       const [
-        jotformForm,
-        jotformQuestions,
         jotformConditionalLogic,
         jotformWebhooks,
         jotformEmailSettings,
         jotformGoogleSheets,
         jotformProperties,
       ] = await Promise.all([
-        this.apiClient.getForm(jotformFormId),
-        this.apiClient.getQuestions(jotformFormId),
-        this.apiClient.getConditionalLogic(jotformFormId),
-        this.apiClient.getWebhooks(jotformFormId),
-        this.apiClient.getEmailSettings(jotformFormId),
-        this.apiClient.getGoogleSheetsIntegration(jotformFormId),
-        this.apiClient.getFormProperties(jotformFormId),
+        this.apiClient.getConditionalLogic(jotformFormId).catch((e: any) => {
+          warnings.push(`Lógica condicional não pôde ser importada: ${e.message}`);
+          return {} as Record<string, any>;
+        }),
+        this.apiClient.getWebhooks(jotformFormId).catch((e: any) => {
+          warnings.push(`Webhooks não puderam ser importados: ${e.message}`);
+          return [] as any[];
+        }),
+        this.apiClient.getEmailSettings(jotformFormId).catch((e: any) => {
+          warnings.push(`Configurações de email não puderam ser importadas: ${e.message}`);
+          return null;
+        }),
+        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch(() => {
+          logger.debug('Google Sheets integration não disponível', { formId: jotformFormId });
+          return null;
+        }),
+        this.apiClient.getFormProperties(jotformFormId).catch((e: any) => {
+          warnings.push(`Propriedades do formulário não puderam ser importadas: ${e.message}`);
+          return {} as any;
+        }),
       ]);
 
       logger.debug('Integrações encontradas no JotForm', {
@@ -241,12 +380,49 @@ export class JotFormImporter {
         logger.info('Lógica condicional aplicada', { totalConditions });
       }
 
+      // 3.5. Buscar setor e stateIds do mapeamento estático (tem prioridade sobre labels)
+      const mapping = loadJotformMapping();
+      const mappingEntry = findMappingEntry(jotformForm.title || '', mapping);
+      let resolvedSectorId = options?.sectorId || null;
+      let resolvedStateIds: string[] = [];
+
+      if (mappingEntry) {
+        resolvedStateIds = mappingEntry.stateIds;
+        try {
+          let sector = await prisma.sector.findFirst({
+            where: { name: { equals: mappingEntry.sector, mode: 'insensitive' } }
+          });
+          if (!sector) {
+            sector = await prisma.sector.create({
+              data: { name: mappingEntry.sector, color: '#202121', isActive: true }
+            });
+            logger.info('Setor criado via mapeamento estático', { name: sector.name, id: sector.id });
+          }
+          resolvedSectorId = sector.id;
+        } catch (err: any) {
+          warnings.push(`Erro ao resolver setor "${mappingEntry.sector}": ${err.message}`);
+        }
+        logger.info('Mapeamento estático aplicado (prioridade sobre label)', {
+          title: jotformForm.title,
+          sector: mappingEntry.sector,
+          stateIds: mappingEntry.stateIds,
+          labelOverridden: !!options?.sectorId && options.sectorId !== resolvedSectorId
+        });
+      } else {
+        logger.debug('Formulário não encontrado no mapeamento estático, usando label/fallback', {
+          title: jotformForm.title,
+          normalizedTitle: normalizeTitle(jotformForm.title || ''),
+          labelSectorId: options?.sectorId || null
+        });
+      }
+
       // 4. Criar formulário no JAPFORM
       // Extrair configurações de tema e estilo do JotForm (se disponível)
       const formSettings: any = {
         allowMultipleSubmissions: jotformForm.allowMultipleSubmissions !== false,
         successMessage: jotformForm.successMessage || jotformProperties?.successMessage || 'Formulário enviado com sucesso!',
-        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null
+        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null,
+        stateIds: resolvedStateIds
       };
 
       // Adicionar propriedades de tema se disponíveis
@@ -285,6 +461,7 @@ export class JotFormImporter {
               }
             },
             createdBy: targetUserId,
+            sectorId: resolvedSectorId,
             isPublished: options?.importAsPublished === false ? false : jotformForm.status === 'ENABLED',
             isActive: true
           }

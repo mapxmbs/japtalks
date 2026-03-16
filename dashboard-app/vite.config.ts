@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  base: process.env.VERCEL ? '/' : '/dashboard/',
   test: {
     globals: true,
     environment: 'jsdom',
@@ -46,10 +47,10 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,
     },
   },
-})
+}))

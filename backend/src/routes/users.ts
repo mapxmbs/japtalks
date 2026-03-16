@@ -15,6 +15,19 @@ type AllowedRole = 'admin' | 'user'
 
 const ALLOWED_ROLES: AllowedRole[] = ['admin', 'user']
 
+// Select apenas colunas que existem no banco (evita erro se slack_user_id/slack_notify não existirem)
+const userSelect = {
+  id: true,
+  email: true,
+  name: true,
+  role: true,
+  department: true,
+  isActive: true,
+  lastLoginAt: true,
+  createdAt: true,
+  updatedAt: true
+} as const
+
 const serializeUser = (user: any) => ({
   id: user.id,
   email: user.email,
@@ -39,9 +52,8 @@ router.get('/', authenticateToken, async (req: AuthRequest, res: Response): Prom
     }
 
     const users = await prisma.user.findMany({
-      orderBy: {
-        createdAt: 'desc'
-      }
+      orderBy: { createdAt: 'desc' },
+      select: userSelect
     })
 
     res.json({
@@ -71,7 +83,8 @@ router.get('/:id', authenticateToken, async (req: AuthRequest, res: Response): P
     }
 
     const user = await prisma.user.findUnique({
-      where: { id }
+      where: { id },
+      select: userSelect
     })
 
     if (!user) {
@@ -126,7 +139,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
     }
 
     const emailExists = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      select: { id: true }
     })
 
     if (emailExists) {
@@ -150,7 +164,8 @@ router.post('/', authenticateToken, async (req: AuthRequest, res: Response): Pro
         role: role && ALLOWED_ROLES.includes(role) ? role : 'user',
         department: department || null,
         isActive: true
-      }
+      },
+      select: userSelect
     })
 
     // Criar permissões padrão dos módulos (JAPPAY e JAPFINANCE) para o novo usuário
@@ -193,7 +208,8 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): P
     const { name, email, role, department, isActive, newPassword } = req.body
 
     const existingUser = await prisma.user.findUnique({
-      where: { id }
+      where: { id },
+      select: { id: true }
     })
 
     if (!existingUser) {
@@ -217,7 +233,8 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): P
         where: {
           email,
           NOT: { id }
-        }
+        },
+        select: { id: true }
       })
 
       if (emailExists) {
@@ -258,7 +275,8 @@ router.put('/:id', authenticateToken, async (req: AuthRequest, res: Response): P
 
     const updatedUser = await prisma.user.update({
       where: { id },
-      data: updateData
+      data: updateData,
+      select: userSelect
     })
 
     res.json({

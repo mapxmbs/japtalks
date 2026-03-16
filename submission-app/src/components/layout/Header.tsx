@@ -4,6 +4,7 @@ import { User, LogOut, Menu, X, Clock, LayoutGrid, ChevronDown } from 'lucide-re
 import { User as UserType } from '../../types/auth'
 import { useAuth } from '../../contexts/AuthContext'
 import { redirectTo } from '@japhub/shared'
+import { icons } from '../../config/icons'
 
 interface HeaderProps {
   user: UserType | null
@@ -25,23 +26,25 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
   }
 
   return (
-    <header className="bg-white/80 backdrop-blur-md border-b border-gray-200 sticky top-0 z-50">
-      <div className="max-w-6xl mx-auto px-4">
+    <header className="bg-white border-b sticky top-0 z-50 shadow-[0_2px_8px_rgba(0,0,0,0.04)]" style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)' }}>
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="flex justify-between items-center h-16">
 
           {/* ── Logo + Apps ── */}
           <div className="flex items-center gap-4">
             <Link to="/" className="flex items-center gap-3 group">
-              <img
-                src="/logo-japura.png"
-                alt="Japurá Pneus"
-                className="h-8 w-auto object-contain"
-              />
+              <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 overflow-hidden">
+                <img
+                  src={icons.logoJapuraHorizontal}
+                  alt="Japurá"
+                  className="h-5 w-full max-w-[100px] object-contain object-center"
+                />
+              </div>
               <div className="flex flex-col leading-none">
-                <span className="text-base font-bold text-japhub-black tracking-tight">
+                <span className="text-lg font-extrabold text-japhub-text tracking-tight">
                   JAPForm
                 </span>
-                <span className="text-[10px] font-medium text-japhub-gray-medium uppercase tracking-widest hidden sm:block">
+                <span className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest hidden sm:block mt-0.5">
                   Formulários
                 </span>
               </div>
@@ -55,7 +58,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
             {isAuthenticated && (
               <button
                 onClick={handleReturnToApps}
-                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-gray-dark text-sm font-medium transition-all duration-150 hover:bg-gray-200 active:scale-95"
+                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-text text-sm font-medium transition-colors hover:bg-japhub-gray-medium hover:text-white"
                 title="Voltar aos aplicativos"
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -70,7 +73,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
               <>
                 <Link
                   to="/history"
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                 >
                   <Clock className="w-4 h-4" />
                   <span>Histórico</span>
@@ -85,7 +88,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                     <div className="w-7 h-7 bg-japhub-gray-dark rounded-full flex items-center justify-center flex-shrink-0">
                       <User className="w-3.5 h-3.5 text-white" />
                     </div>
-                    <span className="text-sm font-semibold text-japhub-black max-w-[120px] truncate">
+                    <span className="text-sm font-semibold text-japhub-text max-w-[120px] truncate">
                       {user?.name?.split(' ')[0]}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-japhub-gray-medium transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
@@ -102,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                       <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-20 animate-fade-in">
                         {/* User info */}
                         <div className="px-4 py-3 border-b border-gray-100">
-                          <p className="text-sm font-semibold text-japhub-black truncate">{user?.name}</p>
+                          <p className="text-sm font-semibold text-japhub-text truncate">{user?.name}</p>
                           <p className="text-xs text-japhub-gray-medium truncate mt-0.5">{user?.email}</p>
                         </div>
                         <div className="p-1">
@@ -120,19 +123,20 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                 </div>
               </>
             ) : (
-              <Link
-                to="/login"
+              <button
+                type="button"
+                onClick={() => redirectTo.login()}
                 className="btn btn-primary px-5 py-2 text-sm"
               >
                 Entrar
-              </Link>
+              </button>
             )}
           </nav>
 
           {/* ── Mobile Menu Button ── */}
           <button
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="md:hidden p-2 text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150 active:scale-95"
+            className="md:hidden p-2 text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150 active:scale-95"
             aria-label="Menu"
           >
             {isMobileMenuOpen ? (
@@ -154,7 +158,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                     <User className="w-4.5 h-4.5 text-white" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-japhub-black truncate">{user?.name}</p>
+                    <p className="text-sm font-bold text-japhub-text truncate">{user?.name}</p>
                     <p className="text-xs text-japhub-gray-medium truncate">{user?.email}</p>
                   </div>
                 </div>
@@ -162,7 +166,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                 <div className="space-y-0.5">
                   <button
                     onClick={() => { setIsMobileMenuOpen(false); handleReturnToApps() }}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                   >
                     <LayoutGrid className="w-4 h-4 flex-shrink-0" />
                     <span>Todos os Apps</span>
@@ -171,7 +175,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                   <Link
                     to="/history"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
                   >
                     <Clock className="w-4 h-4 flex-shrink-0" />
                     <span>Histórico de Submissões</span>
@@ -188,13 +192,13 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
               </>
             ) : (
               <div className="pt-3">
-                <Link
-                  to="/login"
-                  onClick={() => setIsMobileMenuOpen(false)}
+                <button
+                  type="button"
+                  onClick={() => { setIsMobileMenuOpen(false); redirectTo.login() }}
                   className="btn btn-primary w-full justify-center py-2.5"
                 >
                   Entrar
-                </Link>
+                </button>
               </div>
             )}
           </div>

@@ -91,7 +91,7 @@ export const PaymentRequestHistoryModal = ({
         <div className="rounded-xl border border-neutral-200 bg-white p-4">
           <div className="flex items-start justify-between">
             <div>
-              <h3 className="text-lg font-semibold text-japhub-black mb-1">
+              <h3 className="text-lg font-semibold text-japhub-text mb-1">
                 {request.expenseType || request.itemCategory || request.item || 'Solicitação'}
               </h3>
               <p className="text-sm text-japhub-gray-medium">
@@ -124,7 +124,7 @@ export const PaymentRequestHistoryModal = ({
           <div className="space-y-4">
             <div className="flex items-center gap-2 mb-4">
               <Clock className="h-5 w-5 text-info-600" />
-              <h3 className="font-semibold text-japhub-black">
+              <h3 className="font-semibold text-japhub-text">
                 Histórico de Alterações ({history.length})
               </h3>
             </div>
@@ -166,7 +166,7 @@ export const PaymentRequestHistoryModal = ({
                       {/* Notas */}
                       {entry.notes && (
                         <div className="mb-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
-                          <p className="text-sm text-japhub-black whitespace-pre-wrap">
+                          <p className="text-sm text-japhub-text whitespace-pre-wrap">
                             {entry.notes}
                           </p>
                         </div>

@@ -1,8 +1,24 @@
 import { Router } from 'express';
-import { Request, Response } from 'express';
+import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../lib/prisma';
-import { authenticateToken, requireRole } from '../middleware/auth';
+import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { logger } from '../utils/logger';
+
+// Middleware que permite acesso a admin global OU criador do formulário
+const requireAdminOrFormOwner = async (req: Request, res: Response, next: NextFunction) => {
+  const user = (req as AuthRequest).user;
+  if (!user) return res.status(401).json({ success: false, message: 'Não autenticado' });
+  if (user.role === 'admin') return next();
+  const formId = req.params['formId'];
+  if (!formId) return res.status(400).json({ success: false, message: 'formId inválido' });
+  try {
+    const form = await prisma.form.findUnique({ where: { id: formId }, select: { createdBy: true } });
+    if (form?.createdBy === user.id) return next();
+    return res.status(403).json({ success: false, message: 'Acesso negado. Apenas o criador do formulário ou um administrador pode gerenciar colunas.' });
+  } catch {
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+};
 
 const router = Router();
 
@@ -110,9 +126,27 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
         todayMap.set(stat.formId, stat._count.id);
       });
 
+      // Calcular unread com uma única query SQL eficiente (LEFT JOIN)
+      const unreadRows: { form_id: string; unread_count: bigint }[] = await prisma.$queryRawUnsafe(`
+        SELECT fs.form_id, COUNT(fs.id)::bigint AS unread_count
+        FROM form_submissions fs
+        LEFT JOIN activity_logs al
+          ON al.resource_id = fs.id
+          AND al.resource_type = 'submission'
+          AND al.action = 'view'
+        WHERE fs.form_id = ANY($1)
+          AND al.id IS NULL
+        GROUP BY fs.form_id
+      `, formIds);
+      const unreadByForm = new Map<string, number>();
+      for (const row of unreadRows) {
+        unreadByForm.set(row.form_id, Number(row.unread_count));
+      }
+
       // Adicionar stats aos forms
       formsWithStats = forms.map(form => {
         const stats = statsMap.get(form.id) || { pending: 0, approved: 0, rejected: 0, total: 0 };
+        const formSchema = form.formSchema as any;
         return {
           ...form,
           stats: {
@@ -120,8 +154,9 @@ router.get('/', authenticateToken, async (req: Request, res: Response) => {
             pending: stats.pending,
             approved: stats.approved,
             rejected: stats.rejected,
-            unread: 0, // TODO: Implementar lógica de "não lido" se necessário
-            todaySubmissions: todayMap.get(form.id) || 0
+            unread: unreadByForm.get(form.id) || 0,
+            todaySubmissions: todayMap.get(form.id) || 0,
+            requiresApproval: formSchema?.approvalWorkflow?.requiresApproval || false
           }
         };
       });
@@ -196,7 +231,7 @@ router.get('/:id', authenticateToken, async (req: Request, res: Response) => {
 // POST /api/forms
 router.post('/', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
-    const { title, description, formSchema, isPublished = false } = req.body;
+    const { title, description, formSchema, isPublished = false, sectorId } = req.body;
     const userId = (req as any).user?.id;
 
     if (!userId) {
@@ -229,6 +264,21 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Request,
       });
     }
 
+    // Regra: Estado(s) e Setor são obrigatórios para organização por filtros
+    if (!sectorId || !String(sectorId).trim()) {
+      return res.status(400).json({
+        success: false,
+        message: 'Setor é obrigatório. Selecione o setor ao qual o formulário pertence.'
+      });
+    }
+    const stateIds = formSchema?.settings?.stateIds;
+    if (!Array.isArray(stateIds) || stateIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Pelo menos um estado é obrigatório. Selecione o(s) estado(s) ao(s) qual(is) o formulário pertence.'
+      });
+    }
+
     logger.info('Criando formulário', {
       title,
       userId,
@@ -242,7 +292,8 @@ router.post('/', authenticateToken, requireRole(['admin']), async (req: Request,
         formSchema,
         isPublished,
         isActive: true,
-        createdBy: userId
+        createdBy: userId,
+        sectorId: sectorId || null
       },
       include: {
         creator: {
@@ -324,6 +375,23 @@ router.put('/:id', authenticateToken, requireRole(['admin']), async (req: Reques
         success: false,
         message: 'Formulário não encontrado'
       });
+    }
+
+    // Regra: quando sectorId ou formSchema são enviados, Estado(s) e Setor são obrigatórios
+    if (updates.sectorId !== undefined && (!updates.sectorId || !String(updates.sectorId).trim())) {
+      return res.status(400).json({
+        success: false,
+        message: 'Setor é obrigatório. Selecione o setor ao qual o formulário pertence.'
+      });
+    }
+    if (updates.formSchema) {
+      const stateIds = (updates.formSchema as any)?.settings?.stateIds;
+      if (!Array.isArray(stateIds) || stateIds.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Pelo menos um estado é obrigatório. Selecione o(s) estado(s) ao(s) qual(is) o formulário pertence.'
+        });
+      }
     }
 
     const form = await prisma.form.update({
@@ -738,68 +806,74 @@ router.get('/stats/batch', authenticateToken, async (req: Request, res: Response
       });
     }
     
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    // 1. Buscar forms para saber quais existem e extrair requiresApproval
+    const forms = await prisma.form.findMany({
+      where: { id: { in: formIdsArray } },
+      select: { id: true, formSchema: true }
+    });
+    const formsMap = new Map(forms.map(f => [f.id, f]));
+
+    // 2. Contar submissões agrupadas por formId + status (1 query)
+    const statusCounts = await prisma.formSubmission.groupBy({
+      by: ['formId', 'status'],
+      where: { formId: { in: formIdsArray } },
+      _count: { id: true }
+    });
+
+    // 3. Contar submissões de hoje agrupadas por formId (1 query)
+    const todayCounts = await prisma.formSubmission.groupBy({
+      by: ['formId'],
+      where: {
+        formId: { in: formIdsArray },
+        createdAt: { gte: today }
+      },
+      _count: { id: true }
+    });
+    const todayMap = new Map(todayCounts.map(t => [t.formId, t._count.id]));
+
+    // 4. Calcular unread com uma única query SQL (LEFT JOIN)
+    const unreadRows: { form_id: string; unread_count: bigint }[] = await prisma.$queryRawUnsafe(`
+      SELECT fs.form_id, COUNT(fs.id)::bigint AS unread_count
+      FROM form_submissions fs
+      LEFT JOIN activity_logs al
+        ON al.resource_id = fs.id
+        AND al.resource_type = 'submission'
+        AND al.action = 'view'
+      WHERE fs.form_id = ANY($1)
+        AND al.id IS NULL
+      GROUP BY fs.form_id
+    `, formIdsArray);
+    const unreadByForm = new Map<string, number>();
+    for (const row of unreadRows) {
+      unreadByForm.set(row.form_id, Number(row.unread_count));
+    }
+
+    // 6. Montar resultado final
     const statsMap: Record<string, any> = {};
-    
     for (const formId of formIdsArray) {
-      const form = await prisma.form.findUnique({
-        where: { id: formId }
-      });
-      
-      if (!form) {
-        statsMap[formId] = {
-          total: 0,
-          pending: 0,
-          approved: 0,
-          rejected: 0,
-          unread: 0,
-          todaySubmissions: 0,
-          requiresApproval: false
-        };
-        continue;
-      }
-      
-      // Buscar submissões deste formulário
-      const formSubmissions = await prisma.formSubmission.findMany({
-        where: { formId }
-      });
-      
-      // Calcular estatísticas
-      const total = formSubmissions.length;
-      const pending = formSubmissions.filter(s => s.status === 'pending').length;
-      const approved = formSubmissions.filter(s => s.status === 'approved').length;
-      const rejected = formSubmissions.filter(s => s.status === 'rejected').length;
-      
-      // Contar submissões de hoje
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const todaySubmissions = formSubmissions.filter(s => 
-        s.createdAt >= today
-      ).length;
-      
-      // Contar submissões não lidas
-      const viewedSubmissions = await prisma.activityLog.findMany({
-        where: {
-          resourceType: 'submission',
-          action: 'view',
-          resourceId: { in: formSubmissions.map(s => s.id) }
-        },
-        select: { resourceId: true }
-      });
-      const viewedIds = new Set(viewedSubmissions.map(v => v.resourceId));
-      const unread = formSubmissions.filter(s => !viewedIds.has(s.id)).length;
-      
-      const formSchema = form.formSchema as any;
+      const form = formsMap.get(formId);
+      const formSchema = form?.formSchema as any;
+
+      const counts = statusCounts.filter(c => c.formId === formId);
+      const total = counts.reduce((sum, c) => sum + c._count.id, 0);
+      const pending = counts.find(c => c.status === 'pending')?._count.id || 0;
+      const approved = counts.find(c => c.status === 'approved')?._count.id || 0;
+      const rejected = counts.find(c => c.status === 'rejected')?._count.id || 0;
+
       statsMap[formId] = {
         total,
         pending,
         approved,
         rejected,
-        unread,
-        todaySubmissions,
+        unread: unreadByForm.get(formId) || 0,
+        todaySubmissions: todayMap.get(formId) || 0,
         requiresApproval: formSchema?.approvalWorkflow?.requiresApproval || false
       };
     }
-    
+
     return res.json({
       success: true,
       data: statsMap
@@ -856,7 +930,7 @@ router.get('/:formId/columns', authenticateToken, async (req: Request, res: Resp
 });
 
 // POST /api/forms/:formId/columns - Adicionar coluna customizada
-router.post('/:formId/columns', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+router.post('/:formId/columns', authenticateToken, requireAdminOrFormOwner, async (req: Request, res: Response) => {
   try {
     const { formId } = req.params;
     const columnData = req.body;
@@ -952,7 +1026,7 @@ router.post('/:formId/columns', authenticateToken, requireRole(['admin']), async
 });
 
 // PUT /api/forms/:formId/columns/:columnId - Atualizar coluna customizada
-router.put('/:formId/columns/:columnId', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+router.put('/:formId/columns/:columnId', authenticateToken, requireAdminOrFormOwner, async (req: Request, res: Response) => {
   try {
     const { formId, columnId } = req.params;
     const updates = req.body;
@@ -1023,7 +1097,7 @@ router.put('/:formId/columns/:columnId', authenticateToken, requireRole(['admin'
 });
 
 // DELETE /api/forms/:formId/columns/:columnId - Remover coluna customizada
-router.delete('/:formId/columns/:columnId', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+router.delete('/:formId/columns/:columnId', authenticateToken, requireAdminOrFormOwner, async (req: Request, res: Response) => {
   try {
     const { formId, columnId } = req.params;
     

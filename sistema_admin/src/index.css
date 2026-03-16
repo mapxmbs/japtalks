@@ -23,9 +23,9 @@
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Efeito de foco melhorado */
+/* Efeito de foco melhorado — paleta JapHub (cinza escuro) */
 .focus-ring {
-  @apply focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2;
+  @apply focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2;
 }
 
 /* Gradientes personalizados */
@@ -46,7 +46,7 @@
   box-shadow: 0 4px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
 }
 
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
 
 @layer base {
   * {
@@ -54,7 +54,9 @@
   }
   
   body {
-    @apply bg-gray-50 text-gray-900 font-sans;
+    @apply text-japhub-text font-sans;
+    background-color: #F0EFEE;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
   }
   
@@ -76,6 +78,14 @@
     @apply max-w-screen-2xl mx-auto;
     padding-left: 1.5rem;
     padding-right: 1.5rem;
+  }
+
+  /* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */
+  .input-with-icon-left {
+    padding-left: 3.25rem !important;
+  }
+  .input-with-icon-right {
+    padding-right: 3rem;
   }
 
   /* Layout de página usando Flexbox */
@@ -100,21 +110,28 @@
     width: 16rem;
   }
 
-  /* Botões com sistema de espaçamento consistente */
+  /* Botões com sistema de espaçamento consistente — paleta JapHub */
   .btn {
-    @apply inline-flex items-center justify-center rounded-md text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
+    @apply inline-flex items-center justify-center rounded-xl text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none;
   }
   
   .btn-primary {
-    @apply bg-gray-900 text-white hover:bg-gray-800 active:bg-gray-700;
+    @apply text-white;
+    background-color: #202121;
+  }
+  .btn-primary:hover {
+    opacity: 0.9;
+  }
+  .btn-primary:active {
+    opacity: 0.85;
   }
   
   .btn-secondary {
-    @apply bg-gray-200 text-gray-900 hover:bg-gray-300 active:bg-gray-400;
+    @apply bg-gray-200 text-japhub-text hover:bg-gray-300 active:bg-gray-400;
   }
   
   .btn-outline {
-    @apply border border-gray-300 text-gray-900 hover:bg-gray-50 active:bg-gray-100;
+    @apply border border-gray-300 text-japhub-text hover:bg-gray-50 active:bg-gray-100;
   }
   
   .btn-sm {
@@ -140,9 +157,9 @@
     padding-right: 2rem;
   }
   
-  /* Inputs com espaçamento consistente */
+  /* Inputs com espaçamento consistente — paleta JapHub */
   .input {
-    @apply flex w-full rounded-md border border-gray-300 bg-white text-sm placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply flex w-full rounded-xl border border-gray-200 bg-white text-sm placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 disabled:cursor-not-allowed disabled:opacity-50;
     height: 2.5rem;
     padding-left: 0.75rem;
     padding-right: 0.75rem;
@@ -152,7 +169,7 @@
   
   /* Cards com sistema de espaçamento baseado em rem */
   .card {
-    @apply rounded-lg border bg-white text-gray-900 shadow-sm;
+    @apply rounded-lg border bg-white text-japhub-text shadow-sm;
   }
   
   .card-header {
@@ -260,4 +277,184 @@
   .animate-slide-up {
     animation: slide-up 0.5s ease-out forwards;
   }
+
+  /* Barra de rolagem da sidebar — discreta e alinhada ao tema escuro */
+  .sidebar-nav-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-button {
+    display: none;
+    height: 0;
+    width: 0;
+  }
+
+  /* Barra de rolagem da área principal — mais clean */
+  .main-scroll-clean {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar {
+    width: 6px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 3px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
+  }
+}
+
+/* ========================================
+   HIGH CONTRAST MODE - Paleta preto e branco (preferência da tela inicial JAPForm)
+   Aplicado em todo o sistema quando o usuário ativa na home.
+   ======================================== */
+.high-contrast,
+.high-contrast * {
+  color: inherit;
+}
+.high-contrast {
+  --bg-base: #ffffff;
+  --text-base: #000000;
+  --border-base: #000000;
+}
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar,
+.high-contrast .bg-gray-900 {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast .bg-japhub-sidebar *,
+.high-contrast [class*="sidebar"] *,
+.high-contrast .bg-gray-900 * {
+  color: #ffffff !important;
+}
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+.high-contrast .card,
+.high-contrast .btn,
+.high-contrast .input,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn,
+.high-contrast .bg-gray-900.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline,
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline:hover,
+.high-contrast .btn-secondary:hover {
+  background-color: #f0f0f0 !important;
+}
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-text,
+.high-contrast .text-gray-700,
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *):not(.bg-gray-900 *) {
+  color: #000000 !important;
+}
+.high-contrast .bg-black *,
+.high-contrast aside *,
+.high-contrast .bg-gray-900 * {
+  color: #ffffff !important;
+}
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+.high-contrast a {
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.high-contrast aside a,
+.high-contrast .bg-black a,
+.high-contrast .bg-gray-900 a {
+  color: #ffffff !important;
+}
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+.high-contrast .shadow-sm,
+.high-contrast .shadow-md,
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
+  box-shadow: none !important;
+}
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast *:focus-visible {
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
 }

@@ -1,10 +1,7 @@
 /**
  * JapHub Design System - Design Tokens
- * Versão: 2.0
- * Atualizado em: Janeiro 2025
- * 
- * Sistema de tokens de design baseado na identidade visual JapHub
- * Paleta Híbrida: 95% tons de cinza + 5% acentos contextuais
+ * Alinhado ao Manual Rápido IDV 2025 (Japurá Pneus)
+ * Tipografia: Old Sans Black (títulos) + Inter (textos). Cores: #000, #202121 (cinza escuro oficial), #827f7f, #F0EFEE, #FFF.
  * 
  * IMPORTANTE: Use estes valores em style={{}} quando classes Tailwind customizadas
  * não estiverem funcionando corretamente.
@@ -18,7 +15,7 @@ export const colors = {
   // Base (95% do design)
   base: {
     black: '#000000',        // Texto principal, títulos
-    grayDark: '#3E3F40',     // Elementos ativos, botões, ícones
+    grayDark: '#202121',     // Elementos ativos, botões, ícones
     grayMedium: '#827F7F',   // Texto secundário, bordas
     grayLight: '#F0EFEE',    // Background geral, cards neutros
     white: '#FFFFFF',        // Background de cards, texto em contraste
@@ -36,7 +33,7 @@ export const colors = {
     primary: '#F0EFEE',      // Fundo da página
     card: '#FFFFFF',         // Fundo dos cards
     hover: '#F8F8F8',        // Hover sutil em cards
-    active: '#3E3F40',       // Elementos ativos
+    active: '#202121',       // Elementos ativos
   },
 
   // Textos
@@ -50,7 +47,7 @@ export const colors = {
   // Bordas
   border: {
     default: '#827F7F',      // Bordas de cards, divisores
-    active: '#3E3F40',       // Bordas de elementos ativos
+    active: '#202121',       // Bordas de elementos ativos
     subtle: '#E5E7EB',       // Bordas muito sutis
     hover: '#D1D5DB',        // Bordas no hover
   },
@@ -90,8 +87,8 @@ export const gradients = {
     card: 'linear-gradient(135deg, #FFFFFF 0%, #F0EFEE 100%)',
   },
   highlight: {
-    primary: 'linear-gradient(135deg, #3E3F40 0%, #000000 100%)',
-    secondary: 'linear-gradient(135deg, #827F7F 0%, #3E3F40 100%)',
+    primary: 'linear-gradient(135deg, #202121 0%, #000000 100%)',
+    secondary: 'linear-gradient(135deg, #827F7F 0%, #202121 100%)',
   },
   contextual: {
     success: 'linear-gradient(135deg, #F0FDF4 0%, #DCFCE7 100%)',
@@ -257,9 +254,9 @@ export const zIndex = {
 export const getBackgroundColor = (variant: 'neutral' | 'success' | 'error' | 'info') => {
   const map = {
     neutral: 'bg-japhub-gray-dark',
-    success: 'bg-accent-success',
+    success: 'bg-japhub-gray-dark',
     error: 'bg-accent-error',
-    info: 'bg-accent-info',
+    info: 'bg-japhub-gray-dark',
   }
   return map[variant]
 }
@@ -283,9 +280,9 @@ export const getTextColor = (variant: 'neutral' | 'success' | 'error' | 'info') 
 export const getBadgeClasses = (variant: 'neutral' | 'success' | 'error' | 'info') => {
   const map = {
     neutral: 'bg-japhub-gray-dark text-japhub-white',
-    success: 'bg-accent-success text-white',
+    success: 'bg-japhub-gray-dark text-white',
     error: 'bg-accent-error text-white',
-    info: 'bg-accent-info text-white',
+    info: 'bg-japhub-gray-dark text-white',
   }
   return map[variant]
 }

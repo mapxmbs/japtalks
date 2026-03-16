@@ -7,6 +7,10 @@
 import { Router, Request, Response } from 'express';
 import { prisma } from '../lib/prisma';
 import { authenticateToken } from '../middleware/auth';
+
+// Client com delegates Tabela V2 (formTableAccess, formTableShareLink). Evita erro quando o Prisma
+// é resolvido da raiz do monorepo e o client foi gerado sem esses modelos no tipo.
+const db = prisma as any;
 import {
   resolveTableRole,
   requireTableRole,
@@ -15,6 +19,7 @@ import {
   TableAuthRequest,
 } from '../middleware/tableAuth';
 import { logger } from '../utils/logger';
+import { NotificationService } from '../services/notificationService';
 
 const router = Router();
 
@@ -27,6 +32,8 @@ function mapFieldType(fieldType: string): string {
     text: 'text',
     number: 'number',
     date: 'date',
+    datetime: 'datetime',
+    time: 'time',
     select: 'select',
     email: 'email',
     textarea: 'textarea',
@@ -41,6 +48,9 @@ function mapFieldType(fieldType: string): string {
     signature: 'signature',
     table: 'table',
     rating: 'rating',
+    geolocation: 'geolocation',
+    address: 'address',
+    hidden: 'hidden',
   };
   return MAP[fieldType] || 'text';
 }
@@ -286,8 +296,16 @@ router.patch(
 
       const updateData: any = {};
 
+      const VALID_STATUSES = ['pending', 'approved', 'rejected', 'draft'];
+
       if (Object.keys(systemFields).length > 0) {
         if (systemFields['status']) {
+          if (!VALID_STATUSES.includes(systemFields['status'])) {
+            return res.status(400).json({
+              success: false,
+              message: `Status inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}`,
+            });
+          }
           updateData.status = systemFields['status'];
           if (systemFields['status'] === 'approved') {
             updateData.isApproved = true;
@@ -295,25 +313,78 @@ router.patch(
             updateData.approvedBy = (req as TableAuthRequest).user?.id;
           } else if (systemFields['status'] === 'rejected') {
             updateData.isApproved = false;
-            updateData.approvedAt = new Date();
-            updateData.approvedBy = (req as TableAuthRequest).user?.id;
+            updateData.rejectedAt = new Date();
+            updateData.rejectedBy = (req as TableAuthRequest).user?.id;
           } else if (systemFields['status'] === 'pending') {
             updateData.isApproved = false;
             updateData.approvedAt = null;
             updateData.approvedBy = null;
+            updateData.rejectedAt = null;
+            updateData.rejectedBy = null;
           }
         }
       }
 
+      const currentData = (submission.submissionData as Record<string, any>) || {};
+
       if (Object.keys(dataFields).length > 0) {
-        const current = (submission.submissionData as Record<string, any>) || {};
-        updateData.submissionData = { ...current, ...dataFields };
+        updateData.submissionData = { ...currentData, ...dataFields };
       }
 
       const updated = await prisma.formSubmission.update({
         where: { id: rowId },
         data: updateData,
       });
+
+      // Registrar cada campo alterado no activityLog para histórico do inbox
+      const editorId = (req as TableAuthRequest).user?.id || null;
+      const editorName = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
+      const changedDataFields = Object.keys(dataFields);
+      const changedSystemFields = Object.keys(systemFields);
+      const allChangedKeys = [...changedDataFields, ...changedSystemFields];
+
+      if (allChangedKeys.length > 0) {
+        await prisma.activityLog.createMany({
+          data: allChangedKeys.map((key) => ({
+            userId: editorId,
+            action: 'field_edit',
+            resourceType: 'submission',
+            resourceId: rowId,
+            details: {
+              formId,
+              field: key,
+              oldValue: key === 'status' ? submission.status : (currentData[key] ?? null),
+              newValue: key === 'status' ? systemFields[key] : dataFields[key],
+              editorName,
+            },
+            ipAddress: req.ip || null,
+            userAgent: req.get('User-Agent') || null,
+          })),
+          skipDuplicates: false,
+        });
+      }
+
+      // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
+      const newStatus = systemFields['status'];
+      if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
+        const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
+        (async () => {
+          try {
+            const { NotificationService } = await import('../services/notificationService');
+            const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
+            const formTitle = form?.title || 'Formulário';
+            await NotificationService.notifySubmitterOfDecision(
+              submission.submittedBy!,
+              editorNameForNotif,
+              formTitle,
+              rowId,
+              newStatus === 'approved'
+            );
+          } catch (e: any) {
+            logger.warn('Erro ao notificar submitter após edição de status via tabela (não crítico):', { error: e?.message });
+          }
+        })();
+      }
 
       return res.json({ success: true, data: { id: updated.id } });
     } catch (error: any) {
@@ -419,7 +490,7 @@ router.get(
 
       const form = await prisma.form.findUnique({
         where: { id: formId },
-        select: { id: true, title: true, description: true, formSchema: true },
+        select: { id: true, title: true, description: true, formSchema: true, createdBy: true },
       });
 
       if (!form) {
@@ -427,6 +498,11 @@ router.get(
       }
 
       const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === authReq.user!.id ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(authReq.user!.id));
 
       return res.json({
         success: true,
@@ -434,8 +510,8 @@ router.get(
           id: form.id,
           title: form.title,
           description: form.description,
-          requiresApproval:
-            schema?.approvalWorkflow?.requiresApproval || schema?.requiresApproval || false,
+          requiresApproval: reqApproval,
+          isApprover,
           userRole: authReq.tableRole,
         },
       });
@@ -464,7 +540,7 @@ router.get(
     try {
       const formId = req.params['formId']!;
 
-      const entries = await prisma.formTableAccess.findMany({
+      const entries = await db.formTableAccess.findMany({
         where: { formId },
         include: {
           user: { select: { id: true, name: true, email: true, picture: true } },
@@ -524,7 +600,7 @@ router.post(
         return res.status(404).json({ success: false, message: 'Usuário não encontrado com este email' });
       }
 
-      const entry = await prisma.formTableAccess.upsert({
+      const entry = await db.formTableAccess.upsert({
         where: { formId_userId: { formId, userId: user.id } },
         update: { role },
         create: {
@@ -533,6 +609,37 @@ router.post(
           role,
           createdBy: authReq.user!.id,
         },
+      });
+
+      // Notificar o usuário (in-app + Slack DM)
+      const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
+      const roleLabel: Record<string, string> = { viewer: 'Leitura', editor: 'Edição', admin: 'Admin' };
+      const formTitle = form?.title || 'Formulário';
+      const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || process.env['DASHBOARD_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
+      const tableUrl = `${dashboardUrl}/table/${formId}`;
+
+      NotificationService.createNotification({
+        userId: user.id,
+        title: 'Acesso concedido a uma tabela',
+        message: `Você recebeu acesso "${roleLabel[role] || role}" à tabela "${formTitle}".`,
+        type: 'info',
+        data: {
+          resourceType: 'form_table',
+          resourceId: formId,
+          actionUrl: `/table/${formId}`,
+        },
+        slackAttachments: [
+          {
+            color: '#36a64f',
+            text: `Você recebeu acesso *${roleLabel[role] || role}* à tabela *${formTitle}*`,
+            actions: [
+              { type: 'button', text: 'Abrir Tabela', url: tableUrl, style: 'primary' },
+            ],
+            footer: 'JAPForm',
+          },
+        ],
+      }).catch((err: any) => {
+        logger.warn('Falha ao notificar acesso à tabela (não crítico):', { error: err?.message });
       });
 
       return res.status(201).json({
@@ -575,7 +682,7 @@ router.put(
         return res.status(400).json({ success: false, message: 'role inválido' });
       }
 
-      const entry = await prisma.formTableAccess.update({
+      const entry = await db.formTableAccess.update({
         where: { formId_userId: { formId, userId } },
         data: { role },
       });
@@ -606,7 +713,7 @@ router.delete(
       const formId = req.params['formId']!;
       const userId = req.params['userId']!;
 
-      await prisma.formTableAccess.delete({
+      await db.formTableAccess.delete({
         where: { formId_userId: { formId, userId } },
       });
 
@@ -649,7 +756,7 @@ router.post(
       const token = generateShareToken();
       const tokenHash = hashToken(token);
 
-      const link = await prisma.formTableShareLink.create({
+      const link = await db.formTableShareLink.create({
         data: {
           formId,
           role,
@@ -691,7 +798,7 @@ router.get(
     try {
       const formId = req.params['formId']!;
 
-      const links = await prisma.formTableShareLink.findMany({
+      const links = await db.formTableShareLink.findMany({
         where: { formId },
         include: {
           creator: { select: { id: true, name: true } },
@@ -703,6 +810,9 @@ router.get(
         id: l.id,
         formId: l.formId,
         role: l.role,
+        // token NÃO é armazenado em texto plano no DB (apenas tokenHash).
+        // O token é retornado apenas uma vez na criação (POST). O frontend
+        // deve guardar o token em estado local durante a sessão.
         createdByName: l.creator.name,
         expiresAt: l.expiresAt?.toISOString() || null,
         revokedAt: l.revokedAt?.toISOString() || null,
@@ -732,7 +842,7 @@ router.delete(
     try {
       const linkId = req.params['linkId']!;
 
-      await prisma.formTableShareLink.update({
+      await db.formTableShareLink.update({
         where: { id: linkId },
         data: { revokedAt: new Date() },
       });
@@ -767,7 +877,7 @@ router.post(
 
       const tokenHash = hashToken(token);
 
-      const link = await prisma.formTableShareLink.findFirst({
+      const link = await db.formTableShareLink.findFirst({
         where: {
           tokenHash,
           revokedAt: null,
@@ -797,6 +907,185 @@ router.post(
       });
     } catch (error: any) {
       logger.error('Erro ao resolver share link V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// MY TABLES — lista tabelas do usuário autenticado (ACL + criadas por ele)
+// ============================================================================
+
+/**
+ * GET /api/v2/my-tables
+ * Retorna tabelas compartilhadas via ACL + tabelas criadas pelo usuário.
+ * Inclui info de aprovação: requiresApproval, isApprover, pendingCount.
+ * Requer: autenticação
+ */
+router.get(
+  '/my-tables',
+  authenticateToken,
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const userId = authReq.user!.id;
+
+      const [sharedEntries, ownedForms] = await Promise.all([
+        db.formTableAccess.findMany({
+          where: { userId },
+          include: {
+            form: { select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        }) as Promise<any[]>,
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+
+      const allFormIds = [
+        ...sharedEntries.map((e: any) => e.formId),
+        ...ownedForms.map((f: any) => f.id),
+      ];
+      const uniqueFormIds = [...new Set(allFormIds)];
+
+      // Contar pendentes em uma única query
+      const pendingCounts = await prisma.formSubmission.groupBy({
+        by: ['formId'],
+        where: { formId: { in: uniqueFormIds }, status: 'pending' },
+        _count: { id: true },
+      });
+      const pendingMap = new Map(pendingCounts.map((p: any) => [p.formId, p._count.id]));
+
+      function enrichEntry(form: any, role: string, grantedAt: any) {
+        const schema = form?.formSchema as any;
+        const workflow = schema?.approvalWorkflow;
+        const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+        const isApprover =
+          form?.createdBy === userId ||
+          (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+        return {
+          formId: form?.id || '',
+          title: form?.title || 'Formulário',
+          description: form?.description || null,
+          role,
+          grantedAt: grantedAt?.toISOString?.() || grantedAt,
+          requiresApproval: reqApproval,
+          isApprover,
+          pendingCount: pendingMap.get(form?.id) || 0,
+        };
+      }
+
+      const ownedIds = new Set(ownedForms.map((f: any) => f.id));
+
+      const shared = sharedEntries
+        .filter((e: any) => !ownedIds.has(e.formId))
+        .map((e: any) => enrichEntry(e.form, e.role, e.createdAt));
+
+      const owned = ownedForms.map((f: any) => enrichEntry(f, 'admin', f.createdAt));
+
+      return res.json({ success: true, data: { shared, owned } });
+    } catch (error: any) {
+      logger.error('Erro ao listar my-tables:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// INBOX — submissões do form para quem tem acesso à tabela
+// ============================================================================
+
+/**
+ * GET /api/v2/forms/:formId/inbox
+ * Retorna submissões do form para visualização de inbox.
+ * Quem tem acesso à tabela (viewer+) pode ver; apenas approvers podem aprovar.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/inbox',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+      const userId = authReq.user!.id;
+      const { status, page = '1', pageSize = '50' } = req.query;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { id: true, title: true, formSchema: true, createdBy: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === userId ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+      const where: any = {
+        formId,
+        isTableInsert: { not: true },
+        status: { not: 'draft' },
+      };
+      if (status && status !== 'all') where.status = status as string;
+
+      const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+      const limit = Math.min(100, parseInt(pageSize as string, 10) || 50);
+
+      const [submissions, total] = await Promise.all([
+        prisma.formSubmission.findMany({
+          where,
+          include: {
+            submitter: { select: { id: true, name: true, email: true, picture: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: (pageNum - 1) * limit,
+          take: limit + 1,
+        }),
+        prisma.formSubmission.count({ where }),
+      ]);
+
+      const hasNextPage = submissions.length > limit;
+      const data = submissions.slice(0, limit).map((s: any) => ({
+        id: s.id,
+        formId: s.formId,
+        submissionData: s.submissionData,
+        status: s.status,
+        submittedAt: s.createdAt,
+        submitter: s.submitter || { name: s.submittedBy, email: s.submittedBy },
+        isApproved: s.isApproved,
+        approvedBy: s.approvedBy,
+        approvedAt: s.approvedAt,
+        comments: s.comments,
+        isNew: false,
+      }));
+
+      return res.json({
+        success: true,
+        data: {
+          formTitle: form.title,
+          requiresApproval: reqApproval,
+          isApprover,
+          userRole: authReq.tableRole,
+          submissions: data,
+          total,
+          hasNextPage,
+          page: pageNum,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao buscar inbox do form:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
     }
   }

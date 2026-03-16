@@ -11,6 +11,9 @@ router.use(authenticateToken)
 // GET /api/dashboard/stats - Estatísticas gerais do dashboard
 router.get('/stats', requireRole(['admin']), async (_req, res) => {
   try {
+    const startOfToday = new Date()
+    startOfToday.setHours(0, 0, 0, 0)
+
     const [
       totalForms,
       publishedForms,
@@ -19,7 +22,8 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
       approvedSubmissions,
       totalUsers,
       activeUsers,
-      totalSectors
+      totalSectors,
+      submissionsToday
     ] = await Promise.all([
       prisma.form.count(),
       prisma.form.count({ where: { isPublished: true } }),
@@ -28,7 +32,8 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
       prisma.formSubmission.count({ where: { isApproved: true } }),
       prisma.user.count(),
       prisma.user.count({ where: { isActive: true } }),
-      prisma.sector.count({ where: { isActive: true } })
+      prisma.sector.count({ where: { isActive: true } }),
+      prisma.formSubmission.count({ where: { createdAt: { gte: startOfToday } } })
     ])
 
     // Estatísticas de submissões por mês (últimos 6 meses)
@@ -67,6 +72,15 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
     res.json({
       success: true,
       data: {
+        // Formato esperado pelo frontend (nível superior)
+        totalForms: Number(totalForms),
+        totalSubmissions: Number(totalSubmissions),
+        pendingApprovals: Number(pendingSubmissions),
+        approvedToday: Number(approvedSubmissions),
+        responsesToday: Number(submissionsToday),
+        newToday: Number(submissionsToday),
+        totalUsers: Number(totalUsers),
+        activeUsers: Number(activeUsers),
         overview: {
           totalForms: Number(totalForms),
           publishedForms: Number(publishedForms),

@@ -1,13 +1,14 @@
 import express from 'express'
 import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
+import { ESTADOS_BR, readActiveStates } from './states'
 
 const router = express.Router()
 
 // GET /api/public/forms - Listar formulários públicos
 router.get('/forms', async (req, res) => {
   try {
-    const { page = 1, limit, sector, search } = req.query
+    const { page = 1, limit, sector, search, state } = req.query
     
     // Se limit não for especificado, buscar todos os formulários (sem limite)
     const limitValue = limit ? Number(limit) : undefined;
@@ -21,6 +22,13 @@ router.get('/forms', async (req, res) => {
     
     if (sector) {
       where.sectorId = sector
+    }
+
+    if (state) {
+      where.formSchema = {
+        path: ['settings', 'stateIds'],
+        array_contains: state as string
+      }
     }
     
     if (search) {
@@ -164,13 +172,16 @@ router.post('/submissions', async (req, res) => {
       })
     }
 
-    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    // Normalizar submittedBy: usar null para envios anônimos (evita violação de FK com tabela users)
     const formSchema = form.formSchema as any
-    if (!formSchema?.settings?.allowMultipleSubmissions && submittedBy && submittedBy !== 'anonymous') {
+    const resolvedSubmittedBy = (submittedBy && submittedBy !== 'anonymous') ? String(submittedBy) : null
+
+    // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
+    if (!formSchema?.settings?.allowMultipleSubmissions && resolvedSubmittedBy) {
       const existingSubmission = await prisma.formSubmission.findFirst({
         where: {
           formId,
-          submittedBy
+          submittedBy: resolvedSubmittedBy
         }
       })
       
@@ -182,11 +193,11 @@ router.post('/submissions', async (req, res) => {
       }
     }
 
-    // Criar submissão no banco
+    // Criar submissão no banco (submittedBy omitido quando null = envio anônimo; Prisma espera string quando presente)
     const submission = await prisma.formSubmission.create({
       data: {
         formId,
-        submittedBy: submittedBy || 'anonymous',
+        ...(resolvedSubmittedBy != null ? { submittedBy: resolvedSubmittedBy } : {}),
         submissionData,
         status: 'pending',
         isApproved: false
@@ -215,32 +226,23 @@ router.post('/submissions', async (req, res) => {
       submittedBy: submittedBy || 'anonymous',
       fieldsCount: Object.keys(submissionData).length
     });
-    console.log('[DEBUG] Submissão criada (pública):', submission.id);
 
     // Executar integrações de forma assíncrona (não bloquear resposta)
     logger.info('Iniciando execução de integrações (pública)', {
       submissionId: submission.id,
       formId: submission.formId
     });
-    console.log('[DEBUG] Iniciando execução de integrações para formId:', submission.formId);
     
     // Usar import dinâmico para evitar dependência circular
     (async () => {
       try {
-        console.log('[DEBUG] Importando IntegrationService...');
         const { IntegrationService } = await import('../services/integrations/integrationService');
-        console.log('[DEBUG] IntegrationService importado com sucesso');
         logger.info('IntegrationService importado com sucesso (pública)');
-        
-        console.log('[DEBUG] Executando executeSubmissionIntegrations...');
         await IntegrationService.executeSubmissionIntegrations(submission);
-        
-        console.log('[DEBUG] Execução de integrações concluída (pública)');
         logger.info('Execução de integrações concluída (pública)', {
           submissionId: submission.id
         });
       } catch (error: any) {
-        console.error('[DEBUG] Erro ao executar integrações (pública):', error);
         logger.error('Erro ao executar integrações (não crítico - pública):', {
           submissionId: submission.id,
           error: error.message,
@@ -312,14 +314,42 @@ router.get('/submissions/:id', async (req, res) => {
 router.get('/submissions/user/:userId', async (req, res) => {
   try {
     const { userId } = req.params
-    const { page = 1, limit = 10 } = req.query
-    
+    const { page = 1, limit = 10, status, startDate, endDate, formId, search, sortBy, sortOrder } = req.query
+
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
-    
+
+    const where: any = {
+      submittedBy: userId,
+      status: { not: 'draft' }
+    }
+
+    if (status && status !== 'all') {
+      where.status = status
+    }
+
+    if (startDate || endDate) {
+      where.createdAt = {}
+      if (startDate) where.createdAt.gte = new Date(startDate as string)
+      if (endDate) where.createdAt.lte = new Date(endDate as string)
+    }
+
+    if (formId) {
+      where.formId = formId
+    }
+
+    if (search) {
+      where.form = {
+        title: {
+          contains: search as string,
+          mode: 'insensitive'
+        }
+      }
+    }
+
     const [submissions, total] = await Promise.all([
       prisma.formSubmission.findMany({
-        where: { submittedBy: userId },
+        where,
         skip,
         take,
         include: {
@@ -339,20 +369,24 @@ router.get('/submissions/user/:userId', async (req, res) => {
           }
         },
         orderBy: {
-          createdAt: 'desc'
+          [(['createdAt', 'updatedAt', 'status'].includes(sortBy as string) ? sortBy as string : 'createdAt')]: sortOrder === 'asc' ? 'asc' : 'desc'
         }
       }),
-      prisma.formSubmission.count({ where: { submittedBy: userId } })
+      prisma.formSubmission.count({ where })
     ])
+
+    const totalPages = Math.ceil(total / Number(limit))
 
     return res.json({
       success: true,
-      data: submissions,
-      pagination: {
-        page: Number(page),
-        limit: Number(limit),
-        total,
-        pages: Math.ceil(total / Number(limit))
+      data: {
+        submissions,
+        pagination: {
+          page: Number(page),
+          limit: Number(limit),
+          total,
+          totalPages
+        }
       }
     })
   } catch (error) {
@@ -361,6 +395,18 @@ router.get('/submissions/user/:userId', async (req, res) => {
       success: false,
       message: 'Erro interno do servidor'
     })
+  }
+})
+
+// GET /api/public/states - Listar estados ativos para o submission-app
+router.get('/states', (_req, res) => {
+  try {
+    const activeIds = readActiveStates()
+    const data = ESTADOS_BR.filter((e) => activeIds.includes(e.id))
+    return res.json({ success: true, data })
+  } catch (error) {
+    logger.error('Erro ao buscar estados:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
   }
 })
 

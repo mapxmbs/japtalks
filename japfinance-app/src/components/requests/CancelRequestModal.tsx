@@ -111,14 +111,14 @@ export const CancelRequestModal = ({ request, isOpen, onClose, onCanceled }: Can
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-japhub-black mb-2">
+              <label className="block text-sm font-medium text-japhub-text mb-2">
                 Motivo do cancelamento *
               </label>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 rows={4}
-                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-error-400 focus:outline-none focus:ring-2 focus:ring-error-200"
+                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-error-400 focus:outline-none focus:ring-2 focus:ring-error-200"
                 placeholder="Descreva o motivo do cancelamento..."
               />
             </div>

@@ -467,8 +467,8 @@ export const ModulePermissions: React.FC = () => {
                     >
                       <Building2 className="h-5 w-5" />
                       <div className="text-left">
-                        <p className="font-medium">JAPFinance</p>
-                        <p className="text-xs opacity-75">Centros de Custo</p>
+                        <p className="font-medium">JAPBudget</p>
+                        <p className="text-xs opacity-75">Gestão de orçamento</p>
                       </div>
                     </button>
                     <button

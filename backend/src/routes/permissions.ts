@@ -6,6 +6,23 @@ import { logger } from '../utils/logger';
 
 const router = express.Router();
 
+// Cache em memória para GET /user/:userId/apps (reduz chamadas repetidas do frontend)
+const APPS_CACHE_TTL_MS = 60 * 1000; // 1 minuto
+const appsCache = new Map<string, { data: object; expiresAt: number }>();
+
+function getCachedApps(userId: string): object | null {
+  const entry = appsCache.get(userId);
+  if (!entry || Date.now() > entry.expiresAt) {
+    if (entry) appsCache.delete(userId);
+    return null;
+  }
+  return entry.data;
+}
+
+function setCachedApps(userId: string, data: object): void {
+  appsCache.set(userId, { data, expiresAt: Date.now() + APPS_CACHE_TTL_MS });
+}
+
 // GET /api/permissions/user/:userId/apps - Listar apps acessíveis
 // OTIMIZADO: Usa select específico e verifica role antes de buscar appAccess
 router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Response) => {
@@ -21,7 +38,13 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
     
     const userIdString = userId as string;
     
-    logger.info('🔐 [BACKEND] Verificando permissões para userId:', userIdString);
+    // Retorno do cache para reduzir carga e logs repetidos
+    const cached = getCachedApps(userIdString);
+    if (cached) {
+      return res.json({ success: true, data: cached });
+    }
+    
+    logger.info('🔐 [BACKEND] Verificando permissões para userId:', { userId: userIdString });
     
     // OTIMIZAÇÃO: Buscar apenas role primeiro (query mais leve)
     const user = await prisma.user.findUnique({
@@ -41,15 +64,18 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
     
     // Admin tem acesso total - retornar imediatamente sem buscar appAccess
     if (user.role === 'admin') {
+      const access = {
+        frontend: true,
+        dashboard: true,
+        submission: true,
+        japfinance: true,
+        vehicle: true
+      };
+      setCachedApps(userIdString, access);
       logger.info('✅ [BACKEND] Usuário admin detectado, concedendo acesso total');
       return res.json({
         success: true,
-        data: {
-          frontend: true,
-          dashboard: true,
-          submission: true,
-          japfinance: true
-        }
+        data: access
       });
     }
     
@@ -71,72 +97,14 @@ router.get('/user/:userId/apps', authenticateToken, async (req: Request, res: Re
       frontend: accessMap.has('frontend'),
       dashboard: accessMap.has('dashboard'),
       submission: accessMap.has('submission'),
-      japfinance: accessMap.has('japfinance')
+      japfinance: accessMap.has('japfinance'),
+      vehicle: accessMap.has('vehicle')
     };
     
+    setCachedApps(userIdString, access);
     return res.json({ success: true, data: access });
   } catch (error) {
     logger.error('Erro ao buscar permissões de apps:', error);
-    return res.status(500).json({
-      success: false,
-      message: 'Erro interno do servidor'
-    });
-  }
-});
-
-// GET /api/permissions/user/:userId/forms - Listar formulários acessíveis (apenas admin)
-router.get('/user/:userId/forms', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
-  try {
-    const { userId } = req.params;
-    
-    if (!userId) {
-      return res.status(400).json({
-        success: false,
-        message: 'userId é obrigatório'
-      });
-    }
-    
-    const userIdString = userId as string;
-    
-    // Buscar usuário
-    const user = await prisma.user.findUnique({
-      where: { id: userIdString }
-    });
-    
-    if (!user) {
-      return res.status(404).json({
-        success: false,
-        message: 'Usuário não encontrado'
-      });
-    }
-    
-    // Admin vê todos os formulários
-    if (user.role === 'admin') {
-      const allForms = await prisma.form.findMany({
-        select: { id: true }
-      });
-      return res.json({
-        success: true,
-        data: allForms.map(f => f.id)
-      });
-    }
-    
-    // Buscar permissões de formulários do usuário
-    const formPermissions = await prisma.formPermission.findMany({
-      where: {
-        userId: userIdString,
-        canView: true
-      },
-      select: {
-        formId: true
-      }
-    });
-    
-    const formIds = formPermissions.map(p => p.formId);
-    
-    return res.json({ success: true, data: formIds });
-  } catch (error) {
-    logger.error('Erro ao buscar permissões de formulários:', error);
     return res.status(500).json({
       success: false,
       message: 'Erro interno do servidor'
@@ -163,7 +131,6 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
       where: { id: userIdString },
       include: {
         appAccess: true,
-        formPermissions: true
       }
     });
     
@@ -176,9 +143,6 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
     
     // Admin tem acesso total
     if (user.role === 'admin') {
-      const allForms = await prisma.form.findMany({
-        select: { id: true }
-      });
       return res.json({
         success: true,
         data: {
@@ -186,29 +150,26 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
             frontend: true,
             dashboard: true,
             submission: true,
-            japfinance: true
-          },
-          formPermissions: allForms.map(f => ({ formId: f.id, canView: true }))
+            japfinance: true,
+            vehicle: true
+          }
         }
       });
     }
     
     // Buscar permissões do usuário
     const appAccess = (user as any).appAccess || [];
-    const formPermissions = (user as any).formPermissions || [];
     const apps = {
       frontend: appAccess.some((a: any) => a.appName === 'frontend' && a.hasAccess),
       dashboard: appAccess.some((a: any) => a.appName === 'dashboard' && a.hasAccess),
       submission: appAccess.some((a: any) => a.appName === 'submission' && a.hasAccess),
-      japfinance: appAccess.some((a: any) => a.appName === 'japfinance' && a.hasAccess)
+      japfinance: appAccess.some((a: any) => a.appName === 'japfinance' && a.hasAccess),
+      vehicle: appAccess.some((a: any) => a.appName === 'vehicle' && a.hasAccess)
     };
     
     return res.json({
       success: true,
-      data: {
-        apps,
-        formPermissions: formPermissions.map((p: any) => ({ formId: p.formId, canView: p.canView }))
-      }
+      data: { apps }
     });
   } catch (error) {
     logger.error('Erro ao buscar detalhes de permissões:', error);
@@ -222,7 +183,7 @@ router.get('/user/:userId/details', authenticateToken, requireRole(['admin']), a
 // POST /api/permissions/batch - Atribuir múltiplas permissões
 router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
-    const { userId, apps, formPermissions } = req.body;
+    const { userId, apps } = req.body;
     
     if (!userId) {
       return res.status(400).json({
@@ -306,33 +267,22 @@ router.post('/batch', authenticateToken, requireRole(['admin']), async (req: Req
           }
         });
       }
-    }
-    
-    // Atribuir permissões de formulários
-    if (formPermissions && Array.isArray(formPermissions)) {
-      // Remover permissões antigas do usuário
-      await prisma.formPermission.deleteMany({
-        where: { userId }
-      });
-      
-      // Adicionar novas permissões
-      for (const fp of formPermissions) {
-        if (fp.canView) {
-          await prisma.formPermission.upsert({
-            where: {
-              userId_formId: {
-                userId,
-                formId: fp.formId
-              }
-            },
-            update: { canView: true },
-            create: {
+
+      if (apps.vehicle) {
+        await prisma.appAccess.upsert({
+          where: {
+            userId_appName: {
               userId,
-              formId: fp.formId,
-              canView: true
+              appName: 'vehicle'
             }
-          });
-        }
+          },
+          update: { hasAccess: true },
+          create: {
+            userId,
+            appName: 'vehicle',
+            hasAccess: true
+          }
+        });
       }
     }
     

@@ -83,12 +83,7 @@ export const DepartmentsPage = () => {
         {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="glass-card animate-pulse bg-white/60 p-6"
-            style={{
-              backgroundImage:
-                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
-              backgroundSize: '200% 100%',
-            }}
+            className="rounded-xl border border-gray-200 bg-japhub-gray-light animate-pulse p-6 h-32"
           />
         ))}
       </div>
@@ -97,20 +92,8 @@ export const DepartmentsPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="glass-card p-6">
-        <div className="flex items-center justify-between">
-          <div className="flex-1 min-w-0">
-            <h2 className="font-sans text-2xl font-semibold text-japhub-black">Centros de Custo</h2>
-            <p className="mt-1 text-sm text-japhub-gray-medium">
-              Visão gerencial por departamento: saldos, orçamentos e acompanhamento de gastos.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* KPIs Resumidos */}
-      <section className="grid gap-6 sm:grid-cols-3">
+      {/* KPIs — título no header do layout */}
+      <section className="grid gap-4 sm:grid-cols-3">
         <MetricCard
           title="Departamentos"
           value={summary.totalDepartments.toString()}
@@ -123,14 +106,14 @@ export const DepartmentsPage = () => {
           value={formatCurrencyBRL(summary.totalBudget)}
           caption="Somatório de todos os departamentos"
           icon={TrendingUp}
-          variant="info"
+          variant="neutral"
         />
         <MetricCard
           title="Alertas"
           value={summary.alerts.toString()}
           caption={summary.alerts === 1 ? 'Departamento com saldo negativo' : 'Departamentos com saldo negativo'}
           icon={AlertTriangle}
-          variant={summary.alerts > 0 ? "danger" : "success"}
+          variant="neutral"
         />
       </section>
 
@@ -144,7 +127,7 @@ export const DepartmentsPage = () => {
       ) : (
         <section>
           <div className="mb-4">
-            <h3 className="font-sans text-lg font-semibold text-japhub-black">Seus Departamentos</h3>
+            <h3 className="text-lg font-semibold text-japhub-text">Seus Departamentos</h3>
             <p className="text-sm text-japhub-gray-medium">Clique em um departamento para ver os detalhes</p>
           </div>
           
@@ -170,16 +153,13 @@ export const DepartmentsPage = () => {
 
               return (
                 <Link key={department.id} to={`/cost-centers/departments/${department.id}`}>
-                  <div className="glass-card p-6 transition-all duration-300 hover:-translate-y-1 hover:shadow-xl cursor-pointer h-full flex flex-col">
-                    {/* Header do Card */}
+                  <div className="rounded-2xl border border-gray-200 bg-white shadow-md p-6 transition-all duration-200 hover:shadow-lg cursor-pointer h-full flex flex-col">
                     <div className="flex items-start gap-4 mb-4">
-                      <div className={`rounded-xl p-3 text-white flex-shrink-0 ${
-                        hasAlert ? 'bg-danger-500' : 'bg-info-500'
-                      }`}>
+                      <div className="rounded-xl p-3 flex-shrink-0 bg-japhub-gray-dark text-white">
                         <Building2 className="h-6 w-6" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-sans text-lg font-semibold text-japhub-black truncate" title={department.name}>
+                        <h3 className="font-sans text-lg font-semibold text-japhub-text truncate" title={department.name}>
                           {department.name}
                         </h3>
                         {department.description && (
@@ -190,14 +170,14 @@ export const DepartmentsPage = () => {
                       </div>
                       {hasAlert && (
                         <div title="Saldo negativo">
-                          <AlertTriangle className="h-5 w-5 text-danger-600 flex-shrink-0" />
+                          <AlertTriangle className="h-5 w-5 text-japhub-gray-medium flex-shrink-0" />
                         </div>
                       )}
                     </div>
 
                     {/* Informações do Gestor */}
                     {department.manager && (
-                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-neutral-200">
+                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-gray-200">
                         <span className="text-xs font-medium text-japhub-gray-medium">Gestor:</span>
                         <span className="truncate" title={department.manager.name}>{department.manager.name}</span>
                       </div>
@@ -207,19 +187,15 @@ export const DepartmentsPage = () => {
                     <div className="space-y-3 mb-4 flex-1">
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-japhub-gray-medium">Orçamento</span>
-                        <span className="font-semibold text-japhub-black">{formatCurrencyBRL(totalBudget)}</span>
+                        <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalBudget)}</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <span className="text-sm text-japhub-gray-medium">Gasto</span>
-                        <span className="font-semibold text-japhub-black">{formatCurrencyBRL(totalSpent)}</span>
+                        <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalSpent)}</span>
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-neutral-200">
+                      <div className="flex items-center justify-between pt-2 border-t border-gray-200">
                         <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
-                        <span
-                          className={`text-lg font-bold ${
-                            totalAvailable < 0 ? 'text-danger-600' : 'text-success-600'
-                          }`}
-                        >
+                        <span className="text-lg font-bold text-japhub-text">
                           {formatCurrencyBRL(totalAvailable)}
                         </span>
                       </div>
@@ -229,16 +205,16 @@ export const DepartmentsPage = () => {
                         <div className="pt-2">
                           <div className="mb-1 flex items-center justify-between text-xs">
                             <span className="text-japhub-gray-medium">Uso do orçamento</span>
-                            <span className="font-semibold text-japhub-black">{usagePercent.toFixed(1)}%</span>
+                            <span className="font-semibold text-japhub-text">{usagePercent.toFixed(1)}%</span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-neutral-200">
+                          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
                             <div
                               className={`h-full transition-all ${
                                 hasAlert
-                                  ? 'bg-danger-500'
+                                  ? 'bg-red-500'
                                   : usagePercent > 80
-                                    ? 'bg-warning-500'
-                                    : 'bg-success-500'
+                                    ? 'bg-amber-500'
+                                    : 'bg-emerald-500'
                               }`}
                               style={{
                                 width: `${Math.min(usagePercent, 100)}%`,
@@ -250,7 +226,7 @@ export const DepartmentsPage = () => {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex items-center justify-between pt-4 border-t border-neutral-200 text-sm">
+                    <div className="flex items-center justify-between pt-4 border-t border-gray-200 text-sm">
                       <span className="text-japhub-gray-medium">
                         {department.costCenters?.length ?? 0} centro{(department.costCenters?.length ?? 0) !== 1 ? 's' : ''} de custo
                       </span>

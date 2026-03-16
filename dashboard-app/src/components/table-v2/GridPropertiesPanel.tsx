@@ -2,7 +2,8 @@
  * Painel lateral de propriedades da coluna — redesign moderno (Notion-style).
  */
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useRef, useLayoutEffect } from 'react'
+import { createPortal } from 'react-dom'
 import {
   X, Eye, EyeOff, Pin, Trash2, Type, Hash, Calendar,
   Plus, ChevronDown, AlignLeft, Mail, ToggleLeft, List,
@@ -27,29 +28,29 @@ interface OptionRow {
 }
 
 const COLOR_PRESETS: ColorPreset[] = [
-  { label: 'Cinza',    background: '#f3f4f6', text: '#374151', border: '#d1d5db' },
-  { label: 'Vermelho', background: '#fee2e2', text: '#b91c1c', border: '#fca5a5' },
-  { label: 'Laranja',  background: '#ffedd5', text: '#c2410c', border: '#fdba74' },
-  { label: 'Amarelo',  background: '#fef9c3', text: '#854d0e', border: '#fde047' },
-  { label: 'Verde',    background: '#dcfce7', text: '#15803d', border: '#86efac' },
-  { label: 'Teal',     background: '#ccfbf1', text: '#0f766e', border: '#5eead4' },
-  { label: 'Azul',     background: '#dbeafe', text: '#1d4ed8', border: '#93c5fd' },
-  { label: 'Índigo',   background: '#e0e7ff', text: '#4338ca', border: '#a5b4fc' },
-  { label: 'Roxo',     background: '#ede9fe', text: '#6d28d9', border: '#c4b5fd' },
-  { label: 'Rosa',     background: '#fce7f3', text: '#be185d', border: '#f9a8d4' },
+  { label: 'Cinza',    background: '#e2e8f0', text: '#475569', border: '#cbd5e1' },
+  { label: 'Vermelho', background: '#fecaca', text: '#dc2626', border: '#fca5a5' },
+  { label: 'Laranja',  background: '#fed7aa', text: '#ea580c', border: '#fdba74' },
+  { label: 'Amarelo',  background: '#fef08a', text: '#a16207', border: '#fde047' },
+  { label: 'Verde',    background: '#bbf7d0', text: '#15803d', border: '#86efac' },
+  { label: 'Teal',     background: '#99f6e4', text: '#0f766e', border: '#5eead4' },
+  { label: 'Azul',     background: '#bfdbfe', text: '#1d4ed8', border: '#93c5fd' },
+  { label: 'Índigo',   background: '#c7d2fe', text: '#4338ca', border: '#a5b4fc' },
+  { label: 'Roxo',     background: '#e9d5ff', text: '#7e22ce', border: '#d8b4fe' },
+  { label: 'Rosa',     background: '#fbcfe8', text: '#be185d', border: '#f9a8d4' },
 ]
 
 interface TypeMeta { icon: React.ReactNode; label: string; pill: string; accent: string }
 const TYPE_META: Record<string, TypeMeta> = {
-  text:     { icon: <Type className="w-3.5 h-3.5" />,        label: 'Texto',       pill: 'bg-gray-100 text-gray-600',     accent: 'from-gray-400 to-gray-500' },
-  number:   { icon: <Hash className="w-3.5 h-3.5" />,        label: 'Número',      pill: 'bg-blue-50 text-blue-600',      accent: 'from-blue-500 to-cyan-500' },
-  date:     { icon: <Calendar className="w-3.5 h-3.5" />,    label: 'Data',        pill: 'bg-violet-50 text-violet-600',  accent: 'from-violet-500 to-purple-500' },
-  select:   { icon: <ChevronDown className="w-3.5 h-3.5" />, label: 'Seleção',     pill: 'bg-emerald-50 text-emerald-700',accent: 'from-emerald-500 to-teal-500' },
-  radio:    { icon: <List className="w-3.5 h-3.5" />,        label: 'Opções',      pill: 'bg-emerald-50 text-emerald-700',accent: 'from-emerald-500 to-teal-500' },
-  status:   { icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Status',      pill: 'bg-amber-50 text-amber-700',    accent: 'from-amber-400 to-orange-500' },
-  checkbox: { icon: <ToggleLeft className="w-3.5 h-3.5" />,  label: 'Checkbox',    pill: 'bg-indigo-50 text-indigo-700',  accent: 'from-indigo-500 to-blue-500' },
-  email:    { icon: <Mail className="w-3.5 h-3.5" />,        label: 'E-mail',      pill: 'bg-sky-50 text-sky-700',        accent: 'from-sky-500 to-blue-500' },
-  textarea: { icon: <AlignLeft className="w-3.5 h-3.5" />,   label: 'Texto longo', pill: 'bg-gray-100 text-gray-600',     accent: 'from-gray-400 to-gray-500' },
+  text:     { icon: <Type className="w-3.5 h-3.5" />,        label: 'Texto',       pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'bg-japhub-gray-medium' },
+  number:   { icon: <Hash className="w-3.5 h-3.5" />,        label: 'Número',      pill: 'bg-blue-50 text-japhub-text',      accent: 'bg-blue-500' },
+  date:     { icon: <Calendar className="w-3.5 h-3.5" />,    label: 'Data',        pill: 'bg-violet-50 text-violet-600',  accent: 'bg-violet-500' },
+  select:   { icon: <ChevronDown className="w-3.5 h-3.5" />, label: 'Seleção',     pill: 'bg-emerald-50 text-emerald-700',accent: 'bg-emerald-500' },
+  radio:    { icon: <List className="w-3.5 h-3.5" />,        label: 'Opções',      pill: 'bg-emerald-50 text-emerald-700',accent: 'bg-emerald-500' },
+  status:   { icon: <CheckSquare className="w-3.5 h-3.5" />, label: 'Status',      pill: 'bg-amber-50 text-amber-700',    accent: 'bg-amber-500' },
+  checkbox: { icon: <ToggleLeft className="w-3.5 h-3.5" />,  label: 'Checkbox',    pill: 'bg-indigo-50 text-indigo-700',  accent: 'bg-indigo-500' },
+  email:    { icon: <Mail className="w-3.5 h-3.5" />,        label: 'E-mail',      pill: 'bg-sky-50 text-sky-700',        accent: 'bg-sky-500' },
+  textarea: { icon: <AlignLeft className="w-3.5 h-3.5" />,   label: 'Texto longo', pill: 'bg-japhub-gray-light text-japhub-gray-medium',     accent: 'bg-japhub-gray-medium' },
 }
 
 function makeId() { return Math.random().toString(36).slice(2) }
@@ -60,28 +61,47 @@ const ColorDot: React.FC<{ selected: ColorPreset; onChange: (c: ColorPreset) => 
   selected, onChange,
 }) => {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !btnRef.current) return
+    const r = btnRef.current.getBoundingClientRect()
+    setPos({ top: r.bottom + 4, left: r.left })
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const h = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (
+        btnRef.current && btnRef.current.contains(e.target as Node)
+      ) return
+      if (
+        popupRef.current && popupRef.current.contains(e.target as Node)
+      ) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', h)
     return () => document.removeEventListener('mousedown', h)
   }, [open])
 
   return (
-    <div className="relative flex-shrink-0" ref={ref}>
+    <div className="relative flex-shrink-0">
       <button
+        ref={btnRef}
         type="button"
         onClick={() => setOpen(v => !v)}
         title="Escolher cor"
         className="w-5 h-5 rounded-full border-2 border-white shadow hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-400"
         style={{ backgroundColor: selected.background, borderColor: selected.border }}
       />
-      {open && (
-        <div className="absolute left-0 top-7 z-50 bg-white rounded-xl shadow-2xl border border-gray-100 p-2 w-[144px]">
+      {open && pos && createPortal(
+        <div
+          ref={popupRef}
+          className="fixed bg-white rounded-xl shadow-2xl border border-gray-100 p-2 w-[144px]"
+          style={{ top: pos.top, left: pos.left, zIndex: 10003 }}
+        >
           <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 px-1">Cor</p>
           <div className="grid grid-cols-5 gap-1.5">
             {COLOR_PRESETS.map((c) => (
@@ -97,7 +117,8 @@ const ColorDot: React.FC<{ selected: ColorPreset; onChange: (c: ColorPreset) => 
               />
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
@@ -112,7 +133,7 @@ const Toggle: React.FC<{ checked: boolean; onChange: () => void; disabled?: bool
     type="button"
     className={`relative flex-shrink-0 w-9 h-5 rounded-full transition-all duration-200 ${
       disabled ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'
-    } ${checked ? 'bg-blue-600' : 'bg-gray-200 hover:bg-gray-300'}`}
+    } ${checked ? 'bg-japhub-gray-dark' : 'bg-gray-200 hover:bg-gray-300'}`}
     onClick={disabled ? undefined : onChange}
   >
     <div className={`absolute top-[2px] w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
@@ -196,10 +217,9 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
   // ── Options ───────────────────────────────────────────────────────────────
 
   const addOption = useCallback(() => {
-    const color = COLOR_PRESETS[options.length % COLOR_PRESETS.length]
-    setOptions(p => [...p, { id: makeId(), label: '', color }])
+    setOptions(p => [...p, { id: makeId(), label: '', color: COLOR_PRESETS[p.length % COLOR_PRESETS.length] }])
     setOptionsDirty(true)
-  }, [options.length])
+  }, [])
 
   const removeOption = useCallback((id: string) => {
     setOptions(p => p.filter(o => o.id !== id))
@@ -248,11 +268,11 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
   if (collapsed) {
     return (
       <div className="w-10 bg-white border-l border-gray-200/80 flex flex-col h-full overflow-hidden flex-shrink-0 items-center">
-        <div className={`w-full h-[3px] bg-gradient-to-r ${meta.accent}`} />
+        <div className={`w-full h-[3px] ${meta.accent}`} />
         <button
           type="button"
           onClick={() => setCollapsed(false)}
-          className="mt-2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          className="mt-2 p-1.5 rounded-md text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
           title="Expandir painel"
         >
           <ChevronsLeft className="w-4 h-4" />
@@ -264,7 +284,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
         <button
           type="button"
           onClick={onClose}
-          className="mb-2 p-1.5 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          className="mb-2 p-1.5 rounded-md text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
           title="Fechar painel"
         >
           <X className="w-4 h-4" />
@@ -287,8 +307,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
       {/* ── Accent + Header ── */}
       <div className="flex-shrink-0">
-        {/* Thin gradient accent bar */}
-        <div className={`h-[3px] bg-gradient-to-r ${meta.accent}`} />
+        {/* Thin accent bar */}
+        <div className={`h-[3px] ${meta.accent}`} />
 
         <div className="px-4 pt-3 pb-4">
           <div className="flex items-start justify-between gap-2">
@@ -304,7 +324,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   onKeyDown={(e) => { if (e.key === 'Enter') { handleSaveLabel(); labelRef.current?.blur() } }}
                   disabled={!isAdmin || column.isSystem}
                   placeholder="Nome da coluna"
-                  className="w-full text-[15px] font-semibold text-gray-900 bg-transparent border-0 p-0 pr-5 focus:outline-none focus:ring-0 placeholder:text-gray-400 disabled:cursor-default truncate"
+                  className="w-full text-[15px] font-semibold text-japhub-text bg-transparent border-0 p-0 pr-5 focus:outline-none focus:ring-0 placeholder:text-gray-400 disabled:cursor-default truncate"
                 />
                 {isAdmin && !column.isSystem && (
                   <Pencil className="absolute right-0 top-0.5 w-3 h-3 text-gray-300 group-hover:text-gray-400 transition-colors pointer-events-none" />
@@ -313,7 +333,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   <button
                     type="button"
                     onClick={handleSaveLabel}
-                    className="absolute right-0 top-0.5 w-4 h-4 rounded bg-blue-600 flex items-center justify-center"
+                    className="absolute right-0 top-0.5 w-4 h-4 rounded bg-japhub-gray-dark flex items-center justify-center"
                   >
                     <Check className="w-2.5 h-2.5 text-white" />
                   </button>
@@ -334,7 +354,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <button
                 type="button"
                 onClick={() => setCollapsed(true)}
-                className="mt-0.5 p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0"
+                className="mt-0.5 p-1 rounded-md text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors flex-shrink-0"
                 title="Colapsar painel"
               >
                 <ChevronsRight className="w-4 h-4" />
@@ -342,7 +362,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="mt-0.5 p-1 rounded-md text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors flex-shrink-0"
+                className="mt-0.5 p-1 rounded-md text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors flex-shrink-0"
                 title="Fechar painel"
               >
                 <X className="w-4 h-4" />
@@ -362,7 +382,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
           {/* Width slider */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-gray-700">Largura</span>
+              <span className="text-[13px] text-japhub-text">Largura</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -371,7 +391,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   onChange={(e) => setWidth(Number(e.target.value))}
                   onBlur={(e) => handleSaveWidth(Number(e.target.value))}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleSaveWidth(width) }}
-                  className="w-16 text-right text-[13px] font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all"
+                  className="w-16 text-right text-[13px] font-medium text-japhub-text bg-japhub-gray-light border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
                 />
                 <span className="text-[11px] text-gray-400">px</span>
               </div>
@@ -396,14 +416,14 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
           <div className="space-y-0.5">
             {/* Visível */}
-            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${column.visible ? 'hover:bg-gray-50' : 'bg-gray-50/60'}`}>
+            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${column.visible ? 'hover:bg-japhub-gray-light' : 'bg-japhub-gray-light/60'}`}>
               <div className="flex items-center gap-2.5 min-w-0">
                 {column.visible
-                  ? <Eye className="w-4 h-4 text-gray-500 flex-shrink-0" />
+                  ? <Eye className="w-4 h-4 text-japhub-gray-medium flex-shrink-0" />
                   : <EyeOff className="w-4 h-4 text-gray-400 flex-shrink-0" />
                 }
                 <div>
-                  <p className="text-[13px] text-gray-800 font-medium">Visível</p>
+                  <p className="text-[13px] text-japhub-text font-medium">Visível</p>
                   <p className="text-[11px] text-gray-400 leading-tight">Exibir na tabela</p>
                 </div>
               </div>
@@ -411,11 +431,11 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             </div>
 
             {/* Fixar */}
-            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${column.pinned ? 'bg-blue-50/60 hover:bg-blue-50' : 'hover:bg-gray-50'}`}>
+            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${column.pinned ? 'bg-blue-50/60 hover:bg-japhub-gray-light' : 'hover:bg-japhub-gray-light'}`}>
               <div className="flex items-center gap-2.5 min-w-0">
                 <Pin className={`w-4 h-4 flex-shrink-0 ${column.pinned ? 'text-blue-500' : 'text-gray-400'}`} />
                 <div>
-                  <p className={`text-[13px] font-medium ${column.pinned ? 'text-blue-700' : 'text-gray-800'}`}>Fixar</p>
+                  <p className={`text-[13px] font-medium ${column.pinned ? 'text-japhub-text' : 'text-japhub-text'}`}>Fixar</p>
                   <p className="text-[11px] text-gray-400 leading-tight">Sempre visível ao rolar</p>
                 </div>
               </div>
@@ -423,11 +443,11 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             </div>
 
             {/* Editável */}
-            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${!column.editable ? 'bg-gray-50/60' : 'hover:bg-gray-50'}`}>
+            <div className={`flex items-center justify-between rounded-lg px-2 py-2 transition-colors ${!column.editable ? 'bg-japhub-gray-light/60' : 'hover:bg-japhub-gray-light'}`}>
               <div className="flex items-center gap-2.5 min-w-0">
-                <Pencil className={`w-4 h-4 flex-shrink-0 ${column.editable ? 'text-gray-500' : 'text-gray-300'}`} />
+                <Pencil className={`w-4 h-4 flex-shrink-0 ${column.editable ? 'text-japhub-gray-medium' : 'text-gray-300'}`} />
                 <div>
-                  <p className={`text-[13px] font-medium ${column.editable ? 'text-gray-800' : 'text-gray-500'}`}>Editável</p>
+                  <p className={`text-[13px] font-medium ${column.editable ? 'text-japhub-text' : 'text-japhub-gray-medium'}`}>Editável</p>
                   <p className="text-[11px] text-gray-400 leading-tight">
                     {column.isSystem ? 'Somente leitura (sistema)' : 'Permitir edição de células'}
                   </p>
@@ -465,7 +485,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                     onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                     placeholder={`Opção ${idx + 1}`}
                     disabled={!isAdmin}
-                    className="flex-1 min-w-0 text-[13px] font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 disabled:opacity-60 placeholder:text-gray-400 placeholder:font-normal"
+                    className="flex-1 min-w-0 text-[13px] font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 disabled:opacity-60 placeholder:text-gray-400 placeholder:font-normal"
                     style={opt.label ? {
                       backgroundColor: opt.color.background,
                       borderColor: opt.color.border,
@@ -496,7 +516,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <button
                 type="button"
                 onClick={addOption}
-                className="mt-2.5 flex items-center gap-1.5 text-[13px] text-blue-600 hover:text-blue-700 font-medium px-2 py-1.5 rounded-lg hover:bg-blue-50 transition-colors w-full"
+                className="mt-2.5 flex items-center gap-1.5 text-[13px] text-japhub-text hover:text-japhub-text font-medium px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors w-full"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Adicionar opção
@@ -508,7 +528,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveOptions}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors shadow-sm shadow-blue-200"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-white bg-japhub-gray-dark hover:bg-black rounded-lg transition-colors shadow-sm shadow-blue-200"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Salvar
@@ -516,7 +536,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleDiscardOptions}
-                  className="px-3 py-2 text-[13px] font-medium text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors"
+                  className="px-3 py-2 text-[13px] font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-lg transition-colors"
                 >
                   Desfazer
                 </button>
@@ -532,7 +552,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             onClick={() => setShowMeta(v => !v)}
             className="flex items-center justify-between w-full group"
           >
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest group-hover:text-gray-500 transition-colors">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest group-hover:text-japhub-gray-medium transition-colors">
               Metadados
             </p>
             <ChevronRight className={`w-3.5 h-3.5 text-gray-300 group-hover:text-gray-400 transition-all ${showMeta ? 'rotate-90' : ''}`} />
@@ -542,15 +562,15 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             <div className="mt-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-gray-400 flex-shrink-0">ID</span>
-                <span className="font-mono text-[11px] text-gray-600 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded truncate">{column.id}</span>
+                <span className="font-mono text-[11px] text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded truncate">{column.id}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-gray-400 flex-shrink-0">Key</span>
-                <span className="font-mono text-[11px] text-gray-600 bg-gray-50 border border-gray-100 px-2 py-0.5 rounded">{column.key}</span>
+                <span className="font-mono text-[11px] text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded">{column.key}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] text-gray-400 flex-shrink-0">Sortável</span>
-                <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${column.sortable ? 'text-emerald-700 bg-emerald-50' : 'text-gray-400 bg-gray-50'}`}>
+                <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${column.sortable ? 'text-emerald-700 bg-emerald-50' : 'text-gray-400 bg-japhub-gray-light'}`}>
                   {column.sortable ? 'Sim' : 'Não'}
                 </span>
               </div>
@@ -591,7 +611,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="flex-1 px-3 py-1.5 text-[12px] font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                  className="flex-1 px-3 py-1.5 text-[12px] font-medium text-japhub-text bg-white border border-gray-200 rounded-lg hover:bg-japhub-gray-light transition-colors"
                 >
                   Cancelar
                 </button>

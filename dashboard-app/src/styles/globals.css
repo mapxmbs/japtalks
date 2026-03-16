@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+/* Japurá IDV 2025 - Inter (única tipografia) + paleta de cores da marca */
 
 @tailwind base;
 @tailwind components;
@@ -9,26 +9,46 @@
     @apply border-gray-200;
   }
   
-  body {
-    @apply bg-japhub-gray-light text-japhub-black font-sans antialiased;
-    font-feature-settings: "rlig" 1, "calt" 1;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    -webkit-overflow-scrolling: touch;
-    overflow-x: hidden;
-  }
-  
   html {
     scroll-behavior: smooth;
     -webkit-overflow-scrolling: touch;
     overflow-x: hidden;
   }
   
-  /* Melhorar seleção de texto */
+  body {
+    @apply bg-japhub-gray-light text-japhub-text font-sans antialiased;
+    font-feature-settings: "rlig" 1, "calt" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-overflow-scrolling: touch;
+    overflow-x: hidden;
+    /* Inter: textos corridos, informativos (Manual IDV 2025) */
+    font-family: 'Inter', system-ui, sans-serif;
+  }
+  
+  /* Títulos - Inter (Manual IDV 2025: única tipografia) */
+  h1, h2, h3, h4, h5, h6 {
+    font-family: 'Inter', system-ui, sans-serif;
+    @apply text-japhub-text tracking-tight font-bold;
+  }
+  h1 { @apply text-display-xl font-extrabold; }
+  h2 { @apply text-display-lg font-extrabold; }
+  h3 { @apply text-display-md font-bold; }
+  h4 { @apply text-display-sm font-bold; }
+  h5 { @apply text-lg font-semibold; }
+  h6 { @apply text-base font-semibold; }
+  
+  /* Títulos de destaque - Inter com peso forte */
+  .font-display {
+    font-family: 'Inter', system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  
+  /* Seleção: cor da marca */
   ::selection {
     @apply bg-japhub-gray-dark text-white;
   }
-  
   ::-moz-selection {
     @apply bg-japhub-gray-dark text-white;
   }
@@ -37,8 +57,9 @@
 /* ========================================
    GRADIENTS - Definidos antes dos layers
    ======================================== */
+/* Gradiente IDV: apenas cinza escuro (manual), sem preto */
 .bg-gradient-primary {
-  background: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
+  background: linear-gradient(135deg, #202121 0%, #2d2e2f 100%);
 }
 
 .bg-gradient-success {
@@ -62,15 +83,15 @@
   }
   
   .btn-primary {
-    @apply btn bg-japhub-gray-dark text-white hover:bg-black hover:shadow-lg active:scale-95;
+    @apply btn bg-japhub-gray-dark text-white hover:bg-japhub-black hover:shadow-lg active:scale-95;
   }
   
   .btn-secondary {
-    @apply btn bg-japhub-gray-light text-japhub-gray-dark hover:bg-gray-200 hover:shadow-md active:scale-95;
+    @apply btn bg-japhub-gray-light text-japhub-text hover:bg-gray-200 hover:shadow-md active:scale-95;
   }
   
   .btn-success {
-    @apply btn bg-accent-success text-white hover:bg-green-700 hover:shadow-lg active:scale-95;
+    @apply btn bg-japhub-gray-dark text-white hover:bg-japhub-black hover:shadow-lg active:scale-95;
   }
   
   .btn-danger {
@@ -78,7 +99,7 @@
   }
   
   .btn-info {
-    @apply btn bg-accent-info text-white hover:bg-blue-700 hover:shadow-lg active:scale-95;
+    @apply btn bg-japhub-gray-dark text-white hover:bg-black hover:shadow-lg active:scale-95;
   }
   
   .btn-warning {
@@ -86,15 +107,15 @@
   }
   
   .btn-outline {
-    @apply btn border-2 border-japhub-gray-medium bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-japhub-gray-dark active:scale-95;
+    @apply btn border-2 border-japhub-gray-medium bg-transparent text-japhub-text hover:bg-japhub-gray-light hover:border-japhub-gray-dark active:scale-95;
   }
   
   .btn-outline-primary {
-    @apply btn border-2 border-japhub-gray-dark bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-95;
+    @apply btn border-2 border-japhub-gray-dark bg-transparent text-japhub-text hover:bg-japhub-gray-light active:scale-95;
   }
   
   .btn-ghost {
-    @apply btn bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-95 shadow-none;
+    @apply btn bg-transparent text-japhub-text hover:bg-japhub-gray-light active:scale-95 shadow-none;
   }
   
   .btn-gradient {
@@ -117,11 +138,22 @@
      INPUTS - Inputs com melhor feedback visual
      ======================================== */
   .input {
-    @apply flex h-11 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2 text-sm text-japhub-black placeholder:text-japhub-gray-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-gray-50;
+    @apply flex h-11 w-full rounded-lg border-2 border-gray-200 bg-white px-4 py-2 text-sm text-japhub-text placeholder:text-japhub-gray-medium transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light;
+  }
+
+  /* Input com ícone à esquerda: padding-left garante que o texto NUNCA sobreponha o ícone.
+     OBRIGATÓRIO em todo campo de pesquisa do sistema. Ícone em left-4 (16px) + 16px ícone + 12px gap = 44px mínimo. */
+  .input-with-icon-left {
+    padding-left: 3.25rem !important; /* 52px - evita qualquer sobreposição da lupa com placeholder/texto */
+  }
+
+  /* Input com ícone à direita (ex.: botão limpar) */
+  .input-with-icon-right {
+    padding-right: 3rem;
   }
   
   .input-success {
-    @apply input border-accent-success focus-visible:ring-accent-success/20 focus-visible:border-green-600;
+    @apply input border-japhub-gray-dark focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark;
   }
   
   .input-error {
@@ -163,7 +195,7 @@
   }
   
   .form-label {
-    @apply block text-sm font-semibold text-japhub-gray-dark mb-1.5;
+    @apply block text-sm font-semibold text-japhub-text mb-1.5;
   }
   
   .form-error {
@@ -194,7 +226,7 @@
   }
   
   .sidebar-item-inactive {
-    @apply sidebar-item text-japhub-gray-dark hover:bg-japhub-gray-light hover:text-japhub-black;
+    @apply sidebar-item text-japhub-text hover:bg-japhub-gray-light hover:text-japhub-text;
   }
 
   /* ========================================
@@ -205,7 +237,7 @@
   }
   
   .stats-card-value {
-    @apply text-3xl font-bold text-japhub-black;
+    @apply text-3xl font-bold text-japhub-text;
   }
   
   .stats-card-label {
@@ -217,7 +249,7 @@
   }
   
   .stats-card-change-positive {
-    @apply stats-card-change text-accent-success;
+    @apply stats-card-change text-japhub-text;
   }
   
   .stats-card-change-negative {
@@ -236,7 +268,7 @@
   }
   
   .table-header {
-    @apply bg-gray-50;
+    @apply bg-japhub-gray-light;
   }
   
   .table-header-cell {
@@ -252,7 +284,7 @@
   }
   
   .table-cell {
-    @apply px-6 py-4 whitespace-nowrap text-sm text-japhub-black;
+    @apply px-6 py-4 whitespace-nowrap text-sm text-japhub-text;
   }
 
   /* ========================================
@@ -267,7 +299,7 @@
   }
   
   .badge-success {
-    @apply badge bg-green-50 text-accent-success border border-green-200;
+    @apply badge bg-japhub-gray-light text-japhub-text border border-gray-200;
   }
   
   .badge-warning {
@@ -279,11 +311,11 @@
   }
   
   .badge-gray {
-    @apply badge bg-japhub-gray-light text-japhub-gray-dark border border-gray-200;
+    @apply badge bg-japhub-gray-light text-japhub-text border border-gray-200;
   }
   
   .badge-neutral {
-    @apply badge bg-japhub-gray-light text-japhub-gray-dark border border-gray-200;
+    @apply badge bg-japhub-gray-light text-japhub-text border border-gray-200;
   }
 
   /* ========================================
@@ -294,7 +326,7 @@
   }
   
   .alert-success {
-    @apply alert bg-green-50 border-accent-success text-green-900;
+    @apply alert bg-japhub-gray-light border-japhub-gray-dark text-japhub-text;
   }
   
   .alert-warning {
@@ -306,7 +338,7 @@
   }
   
   .alert-info {
-    @apply alert bg-blue-50 border-accent-info text-blue-900;
+    @apply alert bg-japhub-gray-light border-japhub-gray-dark text-japhub-text;
   }
 
   /* ========================================
@@ -325,7 +357,7 @@
   }
   
   .empty-state-title {
-    @apply text-lg font-semibold text-japhub-black mb-2;
+    @apply text-lg font-semibold text-japhub-text mb-2;
   }
   
   .empty-state-description {
@@ -482,5 +514,43 @@
   
   .animate-scale-in {
     animation: scale-in 0.3s ease-out;
+  }
+
+  /* Barra de rolagem da sidebar — padrão JAPHub */
+  .sidebar-nav-scroll {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar {
+    width: 6px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+  }
+  .sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  /* Barra de rolagem da área principal — padrão JAPHub */
+  .main-scroll-clean {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar {
+    width: 6px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 3px;
+  }
+  .main-scroll-clean::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.2);
   }
 }

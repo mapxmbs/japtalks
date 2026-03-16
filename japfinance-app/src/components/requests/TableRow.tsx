@@ -51,7 +51,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-japhub-gray-dark truncate">
+            <span className="text-xs font-medium text-japhub-text truncate">
               {request.requester?.name || 'N/A'}
             </span>
             {request.requester?.email && (
@@ -62,15 +62,17 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       );
     case 'createdAt':
       return (
-        <span className="text-xs text-japhub-gray-dark">
+        <span className="text-xs text-japhub-text">
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
+    case 'type':
+      return <TableTypeBadge type={request.requestType} />;
     case 'status':
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
-        <span className="text-right text-xs font-semibold text-japhub-gray-dark">
+        <span className="text-right text-xs font-semibold text-japhub-text">
           {formatCurrencyBRL(request.grossAmount)}
         </span>
       );
@@ -79,7 +81,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-medium text-japhub-gray-dark truncate">
+          <span className="text-xs font-medium text-japhub-text truncate">
             {request.supplierName || 'N/A'}
           </span>
           {request.supplierCnpj && (
@@ -90,7 +92,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'costCenter':
       return (
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-medium text-japhub-gray-dark truncate">{request.costCenter}</span>
+          <span className="text-xs font-medium text-japhub-text truncate">{request.costCenter}</span>
           {request.department?.name && (
             <span className="text-[10px] text-japhub-gray-medium truncate">{request.department.name}</span>
           )}
@@ -99,7 +101,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'attachments':
       const count = request.attachments?.length || 0;
       return (
-        <span className="inline-flex items-center rounded-full bg-japhub-gray-light px-1.5 py-0.5 text-[10px] font-semibold text-japhub-gray-dark">
+        <span className="inline-flex items-center rounded-full bg-japhub-gray-light px-1.5 py-0.5 text-[10px] font-semibold text-japhub-text">
           {count}
         </span>
       );
@@ -168,7 +170,7 @@ export const TableRow = memo(({
       {visibleColumns.map((column, index, array) => (
         <td
           key={column.id}
-          className={`px-2 py-1 text-xs border-r border-neutral-200 ${
+          className={`px-2 py-1 text-xs border-r border-neutral-200 overflow-hidden ${
             column.id === 'amount' ? 'text-right' : ''
           } ${index === array.length - 1 ? 'border-r-0' : ''}`}
         >

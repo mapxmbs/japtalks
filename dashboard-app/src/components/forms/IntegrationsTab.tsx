@@ -118,7 +118,7 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
   if (loading) {
     return (
       <div className="flex items-center justify-center h-64">
-        <Loader2 className="h-8 w-8 animate-spin text-blue-600" />
+        <Loader2 className="h-8 w-8 animate-spin text-japhub-gray-dark" />
       </div>
     );
   }
@@ -129,34 +129,22 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
         {/* Header */}
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900">Integrações</h2>
-            <p className="text-gray-600 mt-1">
+            <h2 className="text-2xl font-bold text-japhub-black">Integrações</h2>
+            <p className="text-japhub-gray-medium mt-1">
               Configure integrações para receber notificações e automatizar ações quando formulários forem submetidos.
             </p>
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+            className="flex items-center gap-2 px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-black transition-colors"
           >
             <Plus className="h-5 w-5" />
             Adicionar Integração
           </button>
         </div>
 
-        {/* Banner de Autorização Slack */}
-        {(() => {
-          // Verificar se há integração Slack OAuth sem token
-          const hasSlackOAuthWithoutToken = integrations.some(integration => {
-            if (integration.type === 'slack') {
-              const config = integration.config as any;
-              return config.authMethod === 'oauth' && !config.botToken;
-            }
-            return false;
-          });
-          
-          // Mostrar banner se: status é false OU há integração sem token
-          return (slackAuthorized === false || (hasSlackOAuthWithoutToken && slackAuthorized !== true));
-        })() && (
+        {/* Banner de Autorização Slack - mostra apenas quando não está autorizado */}
+        {slackAuthorized === false && (
           <div className="bg-purple-50 border-2 border-purple-200 rounded-lg p-4 mb-6">
             <div className="flex items-start justify-between">
               <div className="flex-1">
@@ -176,8 +164,9 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
                 <button
                   onClick={async () => {
                     try {
+                      const returnUrl = encodeURIComponent(window.location.href);
                       const data = await sharedApiClient.get<{ authUrl: string }>(
-                        '/integrations/oauth/slack/authorize'
+                        `/integrations/oauth/slack/authorize?returnUrl=${returnUrl}`
                       );
                       if (data && data.authUrl) {
                         window.location.href = data.authUrl;
@@ -212,15 +201,15 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
 
         {/* Lista de Integrações */}
         {integrations.length === 0 ? (
-          <div className="bg-white rounded-lg border-2 border-dashed border-gray-300 p-12 text-center">
+          <div className="bg-white rounded-lg border-2 border-dashed border-gray-200 p-12 text-center">
             <Plug className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-gray-900 mb-2">Nenhuma integração configurada</h3>
-            <p className="text-gray-600 mb-6">
+            <h3 className="text-lg font-semibold text-japhub-black mb-2">Nenhuma integração configurada</h3>
+            <p className="text-japhub-gray-medium mb-6">
               Adicione integrações para receber notificações e automatizar ações quando formulários forem submetidos.
             </p>
             <button
               onClick={() => setShowAddModal(true)}
-              className="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-black transition-colors"
             >
               <Plus className="h-5 w-5" />
               Adicionar Primeira Integração
@@ -336,16 +325,16 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
     <div className={`bg-white rounded-lg border-2 ${integration.isActive ? 'border-green-200' : 'border-gray-200'} p-6`}>
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-4 flex-1">
-          <div className={`p-3 rounded-lg ${integration.isActive ? 'bg-green-100 text-green-600' : 'bg-gray-100 text-gray-400'}`}>
+          <div className={`p-3 rounded-lg ${integration.isActive ? 'bg-green-100 text-green-600' : 'bg-japhub-gray-light text-gray-400'}`}>
             {getIcon(integration.type)}
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-2">
-              <h3 className="text-lg font-semibold text-gray-900">{getTypeName(integration.type)}</h3>
+              <h3 className="text-lg font-semibold text-japhub-black">{getTypeName(integration.type)}</h3>
               <span className={`px-2 py-1 text-xs font-medium rounded-full ${
                 integration.isActive
                   ? 'bg-green-100 text-green-700'
-                  : 'bg-gray-100 text-gray-600'
+                  : 'bg-japhub-gray-light text-japhub-gray-medium'
               }`}>
                 {integration.isActive ? 'Ativa' : 'Inativa'}
               </span>
@@ -353,21 +342,21 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             
             {/* Mostrar configuração baseada no tipo */}
             {integration.type === 'email' && (
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-japhub-gray-medium space-y-1">
                 <p><strong>Destinatários:</strong> {(config as EmailIntegrationConfig).recipients?.join(', ') || 'Nenhum'}</p>
                 <p><strong>Eventos:</strong> {(config as EmailIntegrationConfig).events?.join(', ') || 'Nenhum'}</p>
               </div>
             )}
             
             {integration.type === 'n8n' && (
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-japhub-gray-medium space-y-1">
                 <p><strong>Webhook URL:</strong> {(config as N8NIntegrationConfig).webhookUrl || 'Não configurado'}</p>
                 <p><strong>Eventos:</strong> {(config as N8NIntegrationConfig).events?.join(', ') || 'Nenhum'}</p>
               </div>
             )}
             
             {integration.type === 'slack' && (
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-japhub-gray-medium space-y-1">
                 <p><strong>Método:</strong> {(config as any).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
                 {(config as any).authMethod === 'oauth' ? (
                   <>
@@ -385,7 +374,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             )}
             
             {integration.type === 'google_calendar' && (
-              <div className="text-sm text-gray-600 space-y-1">
+              <div className="text-sm text-japhub-gray-medium space-y-1">
                 <p><strong>Modo:</strong> {config.mode === 'user_calendar' ? 'Calendário do Respondente' : 'Calendário do Admin'}</p>
                 {config.mode === 'user_calendar' ? (
                   <>
@@ -436,7 +425,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           <button
             onClick={() => onTest(integration.id)}
             disabled={isTesting}
-            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
+            className="p-2 text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors disabled:opacity-50"
             title="Testar integração"
           >
             {isTesting ? (
@@ -450,7 +439,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             className={`p-2 rounded-lg transition-colors ${
               integration.isActive
                 ? 'text-green-600 hover:bg-green-50'
-                : 'text-gray-400 hover:bg-gray-50'
+                : 'text-gray-400 hover:bg-japhub-gray-light'
             }`}
             title={integration.isActive ? 'Desativar' : 'Ativar'}
           >
@@ -528,8 +517,8 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
       <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
         <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
           <div className="p-6 border-b border-gray-200">
-            <h3 className="text-xl font-bold text-gray-900">Adicionar Integração</h3>
-            <p className="text-gray-600 mt-1">Selecione o tipo de integração que deseja adicionar</p>
+            <h3 className="text-xl font-bold text-japhub-black">Adicionar Integração</h3>
+            <p className="text-japhub-gray-medium mt-1">Selecione o tipo de integração que deseja adicionar</p>
           </div>
           
           <div className="p-6">
@@ -538,15 +527,15 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
                 <button
                   key={item.type}
                   onClick={() => setSelectedType(item.type)}
-                  className="p-6 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-blue-50 transition-all text-left"
+                  className="p-6 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-japhub-gray-light transition-all text-left"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2 bg-blue-100 text-blue-600 rounded-lg">
+                    <div className="p-2 bg-blue-100 text-japhub-gray-dark rounded-lg">
                       {item.icon}
                     </div>
-                    <h4 className="text-lg font-semibold text-gray-900">{item.name}</h4>
+                    <h4 className="text-lg font-semibold text-japhub-black">{item.name}</h4>
                   </div>
-                  <p className="text-sm text-gray-600">{item.description}</p>
+                  <p className="text-sm text-japhub-gray-medium">{item.description}</p>
                 </button>
               ))}
             </div>
@@ -555,7 +544,7 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
           <div className="p-6 border-t border-gray-200 flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
             >
               Cancelar
             </button>
@@ -678,7 +667,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
       <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b border-gray-200">
-          <h3 className="text-xl font-bold text-gray-900">
+          <h3 className="text-xl font-bold text-japhub-black">
             {existingIntegration ? 'Editar' : 'Configurar'} Integração - {type.toUpperCase()}
           </h3>
         </div>
@@ -686,7 +675,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
         <form onSubmit={handleSubmit} className="p-6 space-y-6">
           {/* Eventos */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
               Eventos a serem disparados
             </label>
             <div className="space-y-2">
@@ -696,9 +685,9 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                     type="checkbox"
                     checked={config.events?.includes(event) || false}
                     onChange={() => toggleEvent(event)}
-                    className="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                    className="rounded border-gray-200 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                   />
-                  <span className="text-sm text-gray-700 capitalize">{event}</span>
+                  <span className="text-sm text-japhub-gray-dark capitalize">{event}</span>
                 </label>
               ))}
             </div>
@@ -707,7 +696,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
           {/* Configurações específicas por tipo */}
           {type === 'email' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                 Destinatários (emails separados por vírgula)
               </label>
               <textarea
@@ -717,7 +706,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   setConfig({ ...config, recipients: emails });
                 }}
                 placeholder="email1@exemplo.com, email2@exemplo.com"
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                 rows={3}
               />
             </div>
@@ -726,7 +715,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
           {type === 'n8n' && (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                   Webhook URL
                 </label>
                 <input
@@ -734,18 +723,18 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   value={config.webhookUrl || ''}
                   onChange={(e) => setConfig({ ...config, webhookUrl: e.target.value })}
                   placeholder="https://seu-n8n.com/webhook/..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                   required
                 />
               </div>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                   Método HTTP
                 </label>
                 <select
                   value={config.method || 'POST'}
                   onChange={(e) => setConfig({ ...config, method: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                 >
                   <option value="POST">POST</option>
                   <option value="PUT">PUT</option>
@@ -770,7 +759,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                   Destinatários (Canais e/ou Usuários)
                 </label>
                 <textarea
@@ -795,31 +784,31 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
 @usuario
 C1234567890
 U9876543210"
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 font-mono text-sm"
                   rows={4}
                 />
                 <div className="mt-2 space-y-1">
-                  <p className="text-xs text-gray-600">
+                  <p className="text-xs text-japhub-gray-medium">
                     <strong>Formato:</strong> Um destinatário por linha. Você pode enviar para múltiplos canais e/ou usuários.
                   </p>
-                  <div className="text-xs text-gray-500 space-y-0.5">
-                    <p>• <strong>Canais:</strong> <code className="bg-gray-100 px-1 rounded">#geral</code> ou <code className="bg-gray-100 px-1 rounded">C1234567890</code></p>
-                    <p>• <strong>Usuários (DMs):</strong> <code className="bg-gray-100 px-1 rounded">@usuario</code> ou <code className="bg-gray-100 px-1 rounded">U9876543210</code></p>
-                    <p className="mt-1 text-gray-600">
-                      💡 <strong>Dica:</strong> Para obter o ID de um usuário, abra o perfil no Slack → Três pontos → "Copiar ID do membro"
+                  <div className="text-xs text-japhub-gray-medium space-y-0.5">
+                    <p>• <strong>Canais:</strong> <code className="bg-japhub-gray-light px-1 rounded">#geral</code> ou <code className="bg-japhub-gray-light px-1 rounded">C1234567890</code></p>
+                    <p>• <strong>Usuários (DMs):</strong> <code className="bg-japhub-gray-light px-1 rounded">@usuario</code> ou <code className="bg-japhub-gray-light px-1 rounded">U9876543210</code></p>
+                    <p className="mt-1 text-japhub-gray-medium">
+                      <strong>Dica:</strong> Para obter o ID de um usuário, abra o perfil no Slack → Três pontos → "Copiar ID do membro"
                     </p>
                   </div>
                 </div>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                   Campos para Incluir na Mensagem
                 </label>
                 {loadingFields ? (
                   <div className="flex items-center justify-center py-4">
                     <Loader2 className="animate-spin h-5 w-5 text-blue-500" />
-                    <span className="ml-2 text-sm text-gray-600">Carregando campos...</span>
+                    <span className="ml-2 text-sm text-japhub-gray-medium">Carregando campos...</span>
                   </div>
                 ) : formFields.length === 0 ? (
                   <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
@@ -828,12 +817,12 @@ U9876543210"
                     </p>
                   </div>
                 ) : (
-                  <div className="border border-gray-300 rounded-lg p-4 max-h-64 overflow-y-auto">
+                  <div className="border border-gray-200 rounded-lg p-4 max-h-64 overflow-y-auto">
                     <div className="space-y-2">
                       {formFields.map((field) => (
                         <label
                           key={field.id}
-                          className="flex items-center space-x-2 p-2 hover:bg-gray-50 rounded cursor-pointer"
+                          className="flex items-center space-x-2 p-2 hover:bg-japhub-gray-light rounded cursor-pointer"
                         >
                           <input
                             type="checkbox"
@@ -852,9 +841,9 @@ U9876543210"
                                 });
                               }
                             }}
-                            className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                            className="w-4 h-4 text-japhub-gray-dark border-gray-200 rounded focus:ring-japhub-gray-dark"
                           />
-                          <span className="text-sm text-gray-700">
+                          <span className="text-sm text-japhub-gray-dark">
                             {field.label || field.name || `Campo ${field.type}`}
                             {field.required && <span className="text-red-500 ml-1">*</span>}
                           </span>
@@ -871,7 +860,7 @@ U9876543210"
                             selectedFields: allFieldIds
                           });
                         }}
-                        className="text-xs text-blue-600 hover:text-blue-800 mr-4"
+                        className="text-xs text-japhub-gray-dark hover:text-blue-800 mr-4"
                       >
                         Selecionar Todos
                       </button>
@@ -883,14 +872,14 @@ U9876543210"
                             selectedFields: []
                           });
                         }}
-                        className="text-xs text-gray-600 hover:text-gray-800"
+                        className="text-xs text-japhub-gray-medium hover:text-japhub-black"
                       >
                         Desmarcar Todos
                       </button>
                     </div>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 text-xs text-japhub-gray-medium">
                   Selecione quais campos do formulário serão incluídos na mensagem do Slack. Se nenhum campo for selecionado, todos os campos serão incluídos.
                 </p>
               </div>
@@ -898,16 +887,16 @@ U9876543210"
           )}
           
           {(type === 'google_drive' || type === 'google_sheets') && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="bg-blue-50 border border-gray-200 rounded-lg p-4">
               <p className="text-sm text-blue-800 mb-3">
                 <strong>Autenticação OAuth necessária:</strong> Esta integração requer autorização do Google.
               </p>
-              <p className="text-sm text-blue-700 mb-4">
+              <p className="text-sm text-japhub-gray-dark mb-4">
                 Após salvar a integração, você precisará autorizar o acesso ao Google clicando no botão "Autorizar Google" que aparecerá na lista de integrações.
               </p>
               {type === 'google_drive' && (
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                  <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                     ID da Pasta do Google Drive
                   </label>
                   <input
@@ -915,10 +904,10 @@ U9876543210"
                     value={config.folderId || ''}
                     onChange={(e) => setConfig({ ...config, folderId: e.target.value })}
                     placeholder="1ABC123..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                     required
                   />
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-xs text-japhub-gray-medium">
                     ID da pasta onde os arquivos serão salvos. Obtenha da URL da pasta no Google Drive.
                   </p>
                 </div>
@@ -926,7 +915,7 @@ U9876543210"
               {type === 'google_sheets' && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                       ID da Planilha
                     </label>
                     <input
@@ -934,15 +923,15 @@ U9876543210"
                       value={config.spreadsheetId || ''}
                       onChange={(e) => setConfig({ ...config, spreadsheetId: e.target.value })}
                       placeholder="1ABC123..."
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                       required
                     />
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-japhub-gray-medium">
                       ID da planilha. Obtenha da URL da planilha no Google Sheets.
                     </p>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                       Nome da Aba (opcional)
                     </label>
                     <input
@@ -950,7 +939,7 @@ U9876543210"
                       value={config.sheetName || ''}
                       onChange={(e) => setConfig({ ...config, sheetName: e.target.value })}
                       placeholder="Sheet1"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                     />
                   </div>
                 </>
@@ -962,7 +951,7 @@ U9876543210"
             <div className="space-y-4">
               {/* Seleção de modo */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                   Modo de operação
                 </label>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -972,11 +961,11 @@ U9876543210"
                     className={`p-4 border-2 rounded-lg text-left transition-all ${
                       config.mode === 'user_calendar'
                         ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        : 'border-gray-200 hover:border-gray-200'
                     }`}
                   >
-                    <h4 className="font-semibold text-gray-900 text-sm">Calendário do Respondente</h4>
-                    <p className="text-xs text-gray-600 mt-1">
+                    <h4 className="font-semibold text-japhub-black text-sm">Calendário do Respondente</h4>
+                    <p className="text-xs text-japhub-gray-medium mt-1">
                       Cria evento no Google Calendar de quem preencheu o formulário, usando os campos de data do formulário.
                     </p>
                   </button>
@@ -986,11 +975,11 @@ U9876543210"
                     className={`p-4 border-2 rounded-lg text-left transition-all ${
                       config.mode === 'admin'
                         ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-300'
+                        : 'border-gray-200 hover:border-gray-200'
                     }`}
                   >
-                    <h4 className="font-semibold text-gray-900 text-sm">Calendário do Admin</h4>
-                    <p className="text-xs text-gray-600 mt-1">
+                    <h4 className="font-semibold text-japhub-black text-sm">Calendário do Admin</h4>
+                    <p className="text-xs text-japhub-gray-medium mt-1">
                       Notificação no seu calendário quando alguém submeter o formulário. Requer OAuth.
                     </p>
                   </button>
@@ -1007,7 +996,7 @@ U9876543210"
                   {loadingFields ? (
                     <div className="flex items-center justify-center py-4">
                       <Loader2 className="animate-spin h-5 w-5 text-blue-500" />
-                      <span className="ml-2 text-sm text-gray-600">Carregando campos...</span>
+                      <span className="ml-2 text-sm text-japhub-gray-medium">Carregando campos...</span>
                     </div>
                   ) : formFields.length === 0 ? (
                     <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3">
@@ -1019,7 +1008,7 @@ U9876543210"
                     <>
                       {/* Campo de Data Início (obrigatório) */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Campo de Data/Hora de Início <span className="text-red-500">*</span>
                         </label>
                         <select
@@ -1028,7 +1017,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, startDateField: e.target.value }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                           required
                         >
                           <option value="">Selecione o campo de data início</option>
@@ -1042,7 +1031,7 @@ U9876543210"
 
                       {/* Campo de Data Fim (opcional) */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Campo de Data/Hora de Fim (opcional)
                         </label>
                         <select
@@ -1051,7 +1040,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, endDateField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                         >
                           <option value="">Sem campo de fim (usar duração padrão)</option>
                           {formFields.map((field) => (
@@ -1065,7 +1054,7 @@ U9876543210"
                       {/* Duração padrão (quando não há campo de fim) */}
                       {!config.fieldMapping?.endDateField && (
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                             Duração padrão (minutos)
                           </label>
                           <input
@@ -1074,14 +1063,14 @@ U9876543210"
                             max={480}
                             value={config.defaultDuration || 60}
                             onChange={(e) => setConfig({ ...config, defaultDuration: parseInt(e.target.value) || 60 })}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                           />
                         </div>
                       )}
 
                       {/* Campo de Título (opcional) */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Campo para Título do Evento (opcional)
                         </label>
                         <select
@@ -1090,7 +1079,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, titleField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                         >
                           <option value="">Usar título automático (nome do formulário)</option>
                           {formFields.map((field) => (
@@ -1103,7 +1092,7 @@ U9876543210"
 
                       {/* Campo de Descrição (opcional) */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Campo para Descrição do Evento (opcional)
                         </label>
                         <select
@@ -1112,7 +1101,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, descriptionField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                         >
                           <option value="">Usar descrição automática</option>
                           {formFields.map((field) => (
@@ -1125,7 +1114,7 @@ U9876543210"
 
                       {/* Campo de Localização (opcional) */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Campo para Localização (opcional)
                         </label>
                         <select
@@ -1134,7 +1123,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, locationField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                         >
                           <option value="">Sem localização</option>
                           {formFields.map((field) => (
@@ -1147,13 +1136,13 @@ U9876543210"
 
                       {/* Fuso horário */}
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-medium text-japhub-gray-dark mb-1">
                           Fuso Horário
                         </label>
                         <select
                           value={config.timeZone || 'America/Sao_Paulo'}
                           onChange={(e) => setConfig({ ...config, timeZone: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                         >
                           <option value="America/Sao_Paulo">Brasília (GMT-3)</option>
                           <option value="America/Manaus">Manaus (GMT-4)</option>
@@ -1173,12 +1162,12 @@ U9876543210"
 
               {/* Modo: Calendário do Admin (legado) */}
               {config.mode === 'admin' && (
-                <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 space-y-4">
+                <div className="bg-blue-50 border border-gray-200 rounded-lg p-4 space-y-4">
                   <p className="text-sm text-blue-800">
                     <strong>Calendário do Admin:</strong> Uma notificação será criada no seu calendário quando houver uma nova submissão. Requer autorização OAuth.
                   </p>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-japhub-gray-dark mb-2">
                       ID do Calendário
                     </label>
                     <input
@@ -1186,10 +1175,10 @@ U9876543210"
                       value={config.calendarId || ''}
                       onChange={(e) => setConfig({ ...config, calendarId: e.target.value })}
                       placeholder="primary ou email do calendário"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
                       required
                     />
-                    <p className="mt-1 text-xs text-gray-500">
+                    <p className="mt-1 text-xs text-japhub-gray-medium">
                       Use "primary" para o calendário principal ou o email do calendário compartilhado.
                     </p>
                   </div>
@@ -1202,21 +1191,21 @@ U9876543210"
             <button
               type="button"
               onClick={onBack}
-              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
             >
               Voltar
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {saving ? 'Salvando...' : 'Salvar Integração'}
             </button>

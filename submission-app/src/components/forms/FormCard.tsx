@@ -25,7 +25,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
           </div>
           
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-bold text-neutral-900 mb-1 group-hover:text-primary-600 transition-colors">
+            <h3 className="text-lg font-bold text-japhub-text mb-1 group-hover:text-primary-600 transition-colors">
               {form.title}
             </h3>
             {form.sector && (

@@ -113,11 +113,19 @@ class FileUploadService {
 
     // Validar tipo
     if (acceptedTypes && acceptedTypes.length > 0) {
+      const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
+
       const isAccepted = acceptedTypes.some(type => {
+        // Wildcard MIME (ex: image/*)
         if (type.endsWith('/*')) {
           const prefix = type.slice(0, -2);
           return file.type.startsWith(prefix + '/');
         }
+        // Extensão de arquivo (ex: .jpg, .pdf)
+        if (type.startsWith('.')) {
+          return fileExtension === type.toLowerCase();
+        }
+        // MIME type completo (ex: application/pdf)
         return file.type === type;
       });
 

@@ -149,7 +149,7 @@ export const CardFooter = memo(({
                 variant="ghost"
                 size="sm"
                 onClick={() => setShowActionsMenu(!showActionsMenu)}
-                className="gap-1 flex-shrink-0 px-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100"
+                className="gap-1 flex-shrink-0 px-2 text-neutral-600 hover:text-japhub-text hover:bg-neutral-100"
                 aria-label="Mais ações"
                 aria-expanded={showActionsMenu}
               >

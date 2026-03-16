@@ -67,10 +67,10 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
-          <Filter className="w-3.5 h-3.5 text-gray-500" />
-          <span className="text-[12px] font-semibold text-gray-600 uppercase tracking-wider">Filtros</span>
+          <Filter className="w-3.5 h-3.5 text-japhub-gray-medium" />
+          <span className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Filtros</span>
           {filters.length > 0 && (
-            <span className="text-[10px] font-bold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">
+            <span className="text-[10px] font-bold bg-blue-100 text-japhub-text px-1.5 py-0.5 rounded-full">
               {filters.length}
             </span>
           )}
@@ -85,7 +85,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
             </button>
           )}
           <button
-            className="p-1 rounded hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors"
+            className="p-1 rounded hover:bg-japhub-gray-light text-gray-400 hover:text-japhub-gray-medium transition-colors"
             onClick={onClose}
           >
             <X className="w-4 h-4" />
@@ -100,14 +100,17 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
           const needsValue = operator?.needsValue ?? true
 
           const isBetween = filter.operator === 'between'
-          const inputType = col?.type === 'number' ? 'number' : col?.type === 'date' ? 'date' : 'text'
-          const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
+          const inputType = col?.type === 'number' ? 'number'
+            : col?.type === 'date' || col?.type === 'datetime' ? 'date'
+            : col?.type === 'time' ? 'time'
+            : 'text'
+          const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
 
           return (
-            <div key={idx} className="flex items-center gap-2 flex-wrap">
+            <div key={`${filter.columnId}-${filter.operator}-${idx}`} className="flex items-center gap-2 flex-wrap">
               {/* Coluna */}
               <select
-                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all min-w-[130px]"
+                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all min-w-[130px]"
                 value={filter.columnId}
                 onChange={(e) => updateFilter(idx, { columnId: e.target.value })}
               >
@@ -118,7 +121,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
               {/* Operador */}
               <select
-                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 focus:bg-white transition-all min-w-[120px]"
+                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all min-w-[120px]"
                 value={filter.operator}
                 onChange={(e) => {
                   const op = e.target.value as FilterOperator
@@ -208,7 +211,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
       {/* Adicionar filtro */}
       <button
-        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-[13px] text-blue-600 hover:bg-blue-50 rounded-lg font-medium transition-colors"
+        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-[13px] text-japhub-text hover:bg-japhub-gray-light rounded-lg font-medium transition-colors"
         onClick={addFilter}
       >
         <Plus className="w-3.5 h-3.5" />

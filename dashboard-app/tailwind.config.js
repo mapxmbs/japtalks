@@ -1,19 +1,31 @@
+import { createRequire } from 'module'
+import { resolve, dirname } from 'path'
+import { fileURLToPath } from 'url'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+const require = createRequire(import.meta.url)
+
+// Preset do @japhub/ui: caminho do monorepo (funciona com workspace file:../packages/ui)
+const uiPresetPath = resolve(__dirname, '../packages/ui/tailwind.preset.js')
+
 /** @type {import('tailwindcss').Config} */
 export default {
+  presets: [require(uiPresetPath)],
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "./node_modules/@japhub/ui/dist/**/*.js",
   ],
   theme: {
     extend: {
       colors: {
-        // JapHub Brand Colors - Grayscale Identity (95% of design)
+        // Japurá IDV 2025 - Manual Rápido (paleta oficial)
         japhub: {
-          black: '#000000',        // Texto principal, títulos
-          'gray-dark': '#3E3F40',  // Elementos ativos, botões, ícones
-          'gray-medium': '#827F7F', // Texto secundário, bordas
-          'gray-light': '#F0EFEE',  // Background geral, cards neutros
-          white: '#FFFFFF',         // Background de cards, texto em contraste
+          black: '#000000',        // Preto - texto principal, títulos
+          'gray-dark': '#202121',  // Cinza escuro oficial - elementos ativos, botões, sidebar
+          'gray-medium': '#827f7f', // Cinza médio - texto secundário, bordas
+          'gray-light': '#F0EFEE',  // Cinza suave - background geral
+          white: '#FFFFFF',         // Branco - cards, contraste
         },
         // Contextual Accents (5% of design)
         accent: {
@@ -31,7 +43,7 @@ export default {
           500: '#827F7F',  // JapHub gray-medium
           600: '#676565',
           700: '#4D4C4C',
-          800: '#3E3F40',  // JapHub gray-dark
+          800: '#202121',  // JapHub gray-dark
           900: '#000000',  // JapHub black
         },
         success: {
@@ -85,6 +97,12 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        'display-xl': ['2.25rem', { lineHeight: '1.2', fontWeight: '800' }],
+        'display-lg': ['1.875rem', { lineHeight: '1.25', fontWeight: '800' }],
+        'display-md': ['1.5rem', { lineHeight: '1.3', fontWeight: '700' }],
+        'display-sm': ['1.25rem', { lineHeight: '1.35', fontWeight: '700' }],
       },
       animation: {
         'fade-in': 'fadeIn 0.5s ease-in-out',

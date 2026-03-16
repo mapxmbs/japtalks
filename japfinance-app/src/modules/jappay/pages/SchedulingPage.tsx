@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -14,6 +14,7 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -74,6 +75,8 @@ export const SchedulingPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const {
     register,
@@ -228,6 +231,13 @@ export const SchedulingPage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -635,7 +645,7 @@ export const SchedulingPage = () => {
             Filtros
           </Button>
           <Button
-            variant="info"
+            variant="primary"
             size="sm"
             onClick={() => setShowReportGenerator(true)}
             title="Gerar relatório"
@@ -701,17 +711,33 @@ export const SchedulingPage = () => {
               Carregando...
             </div>
           )}
-          <div className={`grid gap-6 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {requests.map((request) => (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                onSchedule={() => onOpenSchedule(request)}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                onViewHistory={() => setSelectedRequestForHistory(request)}
-                viewContext="scheduling"
-              />
-            ))}
+          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {requests.map((request) => {
+              const isExpanded = expandedCards.has(request.id);
+              return (
+                <CollapsibleRequestCard
+                  key={request.id}
+                  request={request}
+                  expanded={isExpanded}
+                  onToggle={() => {
+                    setExpandedCards((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(request.id)) next.delete(request.id);
+                      else next.add(request.id);
+                      return next;
+                    });
+                  }}
+                >
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => onOpenSchedule(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={() => setSelectedRequestForHistory(request)}
+                    viewContext="scheduling"
+                  />
+                </CollapsibleRequestCard>
+              );
+            })}
           </div>
           
           {/* Paginação */}
@@ -759,18 +785,18 @@ export const SchedulingPage = () => {
           </div>
         ) : selectedRequest && (
           <form className="space-y-4 text-sm">
-            <div className="rounded-2xl border border-neutral-200 bg-neutral-50 p-4">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
               <p className="text-japhub-gray-medium">
                 Valor solicitado:{' '}
-                <span className="font-semibold text-japhub-black">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
+                <span className="font-semibold text-japhub-text">{formatCurrencyBRL(selectedRequest.grossAmount)}</span>
               </p>
               <p className="text-japhub-gray-medium">
-                Solicitante: <span className="font-semibold text-japhub-black">{selectedRequest.requester?.name ?? '—'}</span>
+                Solicitante: <span className="font-semibold text-japhub-text">{selectedRequest.requester?.name ?? '—'}</span>
               </p>
               {selectedRequest.dueDate && (
                 <p className="text-japhub-gray-medium mt-2">
-                  <span className="font-semibold text-warning-600">Data limite (vencimento): </span>
-                  <span className="font-semibold text-japhub-black">
+                  <span className="font-semibold text-japhub-text">Data limite (vencimento): </span>
+                  <span className="font-semibold text-japhub-text">
                     {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                       day: '2-digit',
                       month: '2-digit',
@@ -784,14 +810,14 @@ export const SchedulingPage = () => {
             {/* Seção de Forma de Pagamento */}
             <div className="space-y-2">
               <div className="flex items-center justify-between">
-                <label className="text-sm font-medium text-japhub-black">
+                <label className="text-sm font-medium text-japhub-text">
                   Forma de pagamento
                 </label>
                 {!isEditingPaymentData && (
                   <button
                     type="button"
                     onClick={() => setIsEditingPaymentData(true)}
-                    className="flex items-center gap-1.5 text-xs text-info-600 hover:text-info-700 transition-colors"
+                    className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
                     title="Editar dados de pagamento"
                   >
                     <Edit className="h-3.5 w-3.5" />
@@ -824,7 +850,7 @@ export const SchedulingPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingPaymentData(false)}
-                      className="flex items-center gap-1.5 text-xs text-success-600 hover:text-success-700 transition-colors"
+                      className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
                       title="Confirmar alterações"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -835,29 +861,29 @@ export const SchedulingPage = () => {
               </div>
               
               {!isEditingPaymentData ? (
-                <div className="rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-japhub-black">
+                <div className="rounded-xl border border-gray-200 bg-japhub-gray-light px-3 py-2 text-sm text-japhub-text">
                   <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
                   {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
                    (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
                     <div className="mt-2 space-y-1 text-xs text-neutral-600">
                       {(selectedRequest.bankName || watch('bankName')) && (
-                        <p>Banco: <span className="font-medium text-japhub-black">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
+                        <p>Banco: <span className="font-medium text-japhub-text">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
                       )}
                       {(selectedRequest.agency || watch('agency')) && (
-                        <p>Agência: <span className="font-medium text-japhub-black">{selectedRequest.agency || watch('agency') || '—'}</span></p>
+                        <p>Agência: <span className="font-medium text-japhub-text">{selectedRequest.agency || watch('agency') || '—'}</span></p>
                       )}
                       {(selectedRequest.account || watch('account')) && (
-                        <p>Conta: <span className="font-medium text-japhub-black">{selectedRequest.account || watch('account') || '—'}</span></p>
+                        <p>Conta: <span className="font-medium text-japhub-text">{selectedRequest.account || watch('account') || '—'}</span></p>
                       )}
                       {(selectedRequest.pixKey || watch('pixKey')) && (
-                        <p>Chave PIX: <span className="font-medium text-japhub-black">{selectedRequest.pixKey || watch('pixKey') || '—'}</span></p>
+                        <p>Chave PIX: <span className="font-medium text-japhub-text">{selectedRequest.pixKey || watch('pixKey') || '—'}</span></p>
                       )}
                     </div>
                   )}
                 </div>
               ) : (
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('paymentMethod')}
                 >
                   {Object.entries(METHOD_LABELS).map(([value, label]) => (
@@ -876,7 +902,7 @@ export const SchedulingPage = () => {
                   Instituição / Banco
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                     {...register('bankName')}
                   />
                 </label>
@@ -900,7 +926,7 @@ export const SchedulingPage = () => {
                 </div>
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('scheduledDate', { required: !selectedRequest.installments || selectedRequest.installments.length === 0 })}
                 />
               </label>
@@ -909,7 +935,7 @@ export const SchedulingPage = () => {
             {/* Tabela de parcelas se houver */}
             {selectedRequest.installments && selectedRequest.installments.length > 0 && installmentSchedules.length > 0 && (
               <div className="space-y-3">
-                <h4 className="text-sm font-semibold text-gray-900">Parcelas a programar</h4>
+                <h4 className="text-sm font-semibold text-japhub-text">Parcelas a programar</h4>
                 <div className="overflow-x-auto border border-gray-200 rounded-lg">
                   <table className="min-w-full divide-y divide-gray-200">
                     <thead className="bg-gray-50">
@@ -927,7 +953,7 @@ export const SchedulingPage = () => {
                         
                         return (
                           <tr key={instSchedule.installmentId} className="hover:bg-gray-50">
-                            <td className="px-4 py-2 text-sm text-gray-900">
+                            <td className="px-4 py-2 text-sm text-japhub-text">
                               {installment.isDownPayment ? 'Entrada' : `${installment.installmentNumber}ª`}
                             </td>
                             <td className="px-4 py-2 text-sm">
@@ -938,7 +964,7 @@ export const SchedulingPage = () => {
                                   updated[index].amount = value || installment.amount;
                                   setInstallmentSchedules(updated);
                                 }}
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                                 min={0}
                               />
                             </td>
@@ -958,7 +984,7 @@ export const SchedulingPage = () => {
                                   updated[index].scheduledDate = e.target.value;
                                   setInstallmentSchedules(updated);
                                 }}
-                                className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                                 required
                               />
                             </td>
@@ -980,7 +1006,7 @@ export const SchedulingPage = () => {
                       Agência *
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.agency ? 'border-error-500 bg-error-50' : 'border-gray-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
                         placeholder="0000"
                         {...register('agency', {
                           required: 'Agência é obrigatória',
@@ -1004,7 +1030,7 @@ export const SchedulingPage = () => {
                       Conta *
                       <input
                         type="text"
-                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200`}
+                        className={`rounded-xl border ${errors.account ? 'border-error-500 bg-error-50' : 'border-gray-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
                         placeholder="00000-0"
                         {...register('account', {
                           required: 'Conta é obrigatória',
@@ -1028,7 +1054,7 @@ export const SchedulingPage = () => {
                       Observações
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                         {...register('notes')}
                       />
                     </label>
@@ -1040,7 +1066,7 @@ export const SchedulingPage = () => {
                     Chave PIX
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                       {...register('pixKey')}
                     />
                   </label>
@@ -1054,7 +1080,7 @@ export const SchedulingPage = () => {
                 Observações
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
                   {...register('notes')}
                   placeholder="Adicione observações sobre o pagamento..."
                 />

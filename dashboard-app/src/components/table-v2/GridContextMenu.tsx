@@ -101,7 +101,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           ? 'text-gray-300 cursor-not-allowed'
           : destructive
           ? 'text-red-600 hover:bg-red-50'
-          : 'text-gray-700 hover:bg-gray-100'
+          : 'text-japhub-text hover:bg-japhub-gray-light'
       }`}
       onClick={() => {
         if (!disabled) {
@@ -129,7 +129,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
         position: 'fixed',
         left: adjustedX,
         top: adjustedY,
-        zIndex: 9999,
+        zIndex: 10002,
         animation: 'contextMenuIn 100ms ease-out',
       }}
     >

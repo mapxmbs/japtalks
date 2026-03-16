@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -29,8 +30,8 @@ const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHED
 type AccountsPaidFilterKey = 'to_launch' | 'launched_nf';
 
 const ACCOUNTS_PAID_TABS: FilterTab[] = [
-  { id: 'to_launch', label: 'A Lançar', variant: 'warning' },
-  { id: 'launched_nf', label: 'Lançados (NF)', variant: 'success' },
+  { id: 'to_launch', label: 'A Lançar' },
+  { id: 'launched_nf', label: 'Lançados (NF)' },
 ];
 
 export const AccountsPaidPage = () => {
@@ -66,6 +67,8 @@ export const AccountsPaidPage = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const handleDownloadReceipt = async (fileId: string, filename: string) => {
     try {
@@ -334,9 +337,14 @@ export const AccountsPaidPage = () => {
     };
   }, [fetchRequests]);
 
-  // Remover displayRequests - agora o backend já filtra por invoiceLaunched
-  // Usar requests diretamente já que vem filtrado da API
   const displayRequests = requests;
+
+  useEffect(() => {
+    if (displayRequests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(displayRequests[0].id));
+    }
+  }, [displayRequests.length]);
 
   const loadReceipts = useCallback(async (request: PaymentRequest) => {
     try {
@@ -653,15 +661,7 @@ export const AccountsPaidPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho Padronizado */}
-      <section className="space-y-4 rounded-lg border border-neutral-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-black">Pagamentos Realizados</h1>
-            <p className="text-sm text-japhub-gray-medium">Visualize pagamentos concluídos e insira comprovantes.</p>
-          </div>
-        </div>
-
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
         <div className="flex flex-wrap items-center gap-4">
           <FilterTabs
             tabs={tabsWithCounts}
@@ -685,7 +685,7 @@ export const AccountsPaidPage = () => {
               Filtros
             </Button>
             <Button
-              variant="info"
+              variant="primary"
               size="sm"
               onClick={() => setShowReportGenerator(true)}
               title="Gerar relatório completo"
@@ -766,43 +766,54 @@ export const AccountsPaidPage = () => {
           )}
           <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
             {displayRequests.map((request) => {
-            // Encontrar schedule pago para mostrar data
             const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
             const hasInstallments = request.installments && request.installments.length > 0;
             const paidInstallments = hasInstallments 
               ? request.installments!.filter(i => i.paidAt !== null) 
               : [];
-            
+            const isExpanded = expandedCards.has(request.id);
             return (
-              <div key={request.id} className="relative">
-                <PaymentRequestCard
-                  request={request}
-                  onSchedule={() => openReceiptUpload(request)}
-                  onExecute={() => openReceiptUpload(request)}
-                  onOpenDetails={() => setSelectedRequestForDetails(request)}
-                  onViewHistory={() => setSelectedRequestForHistory(request)}
-                  onEditPayment={() => setSelectedRequestForEdit(request)}
-                  hidePrimaryAction={false}
-                  primaryActionLabel="Inserir Comprovantes"
-                  viewContext="paid"
-                />
-                
-                {/* Indicador de progresso de parcelas e data de pagamento */}
-                {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
-                  <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
-                    {hasInstallments && !isRequestCompleted(request) && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
-                        {paidInstallments.length} de {request.installments!.length} parcelas pagas
-                      </span>
-                    )}
-                    {paidSchedule && (
-                      <span className="text-xs text-japhub-gray-medium">
-                        Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                      </span>
-                    )}
-                  </div>
-                ) : null}
-              </div>
+              <CollapsibleRequestCard
+                key={request.id}
+                request={request}
+                expanded={isExpanded}
+                onToggle={() => {
+                  setExpandedCards((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(request.id)) next.delete(request.id);
+                    else next.add(request.id);
+                    return next;
+                  });
+                }}
+              >
+                <div className="relative">
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => openReceiptUpload(request)}
+                    onExecute={() => openReceiptUpload(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={() => setSelectedRequestForHistory(request)}
+                    onEditPayment={() => setSelectedRequestForEdit(request)}
+                    hidePrimaryAction={false}
+                    primaryActionLabel="Inserir Comprovantes"
+                    viewContext="paid"
+                  />
+                  {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
+                    <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
+                      {hasInstallments && !isRequestCompleted(request) && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-japhub-text border border-gray-200">
+                          {paidInstallments.length} de {request.installments!.length} parcelas pagas
+                        </span>
+                      )}
+                      {paidSchedule && (
+                        <span className="text-xs text-japhub-gray-medium">
+                          Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              </CollapsibleRequestCard>
             );
           })}
           </div>
@@ -838,7 +849,7 @@ export const AccountsPaidPage = () => {
           <div className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-black mb-1">Solicitação</p>
+                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
                 <p className="text-sm text-japhub-gray-medium">
                   {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
                 </p>
@@ -849,7 +860,7 @@ export const AccountsPaidPage = () => {
 
               {selectedSchedule && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-1">Informações do Pagamento</p>
+                  <p className="text-sm font-medium text-japhub-text mb-1">Informações do Pagamento</p>
                   <p className="text-sm text-japhub-gray-medium">
                     Data de pagamento: {selectedSchedule.executedDate 
                       ? formatDateLocal(selectedSchedule.executedDate)
@@ -864,7 +875,7 @@ export const AccountsPaidPage = () => {
               )}
 
               {/* Seção NF Lançada */}
-              <div className="border border-neutral-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
+              <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
@@ -875,7 +886,7 @@ export const AccountsPaidPage = () => {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-japhub-black">Nota Fiscal Lançada</p>
+                      <p className="text-sm font-semibold text-japhub-text">Nota Fiscal Lançada</p>
                       <p className="text-xs text-japhub-gray-medium">
                         {selectedRequestForReceipt.invoiceLaunched 
                           ? 'NF já foi lançada no sistema contábil' 
@@ -904,7 +915,7 @@ export const AccountsPaidPage = () => {
                 <div className="text-sm text-japhub-gray-medium">Carregando comprovantes...</div>
               ) : existingReceipts.length > 0 ? (
                 <div>
-                  <p className="text-sm font-medium text-japhub-black mb-2">Comprovantes existentes</p>
+                  <p className="text-sm font-medium text-japhub-text mb-2">Comprovantes existentes</p>
                   {(() => {
                     const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
                     
@@ -929,7 +940,7 @@ export const AccountsPaidPage = () => {
                             const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª parcela`;
                             
                             return (
-                              <div key={installmentId} className="border border-neutral-200 rounded-lg p-3 space-y-2">
+                              <div key={installmentId} className="border border-gray-200 rounded-lg p-3 space-y-2">
                                 <p className="text-xs font-medium text-japhub-gray-medium mb-2">
                                   {installmentLabel}
                                 </p>
@@ -937,11 +948,11 @@ export const AccountsPaidPage = () => {
                                   {receipts.map((receipt) => (
                                     <div
                                       key={receipt.id}
-                                      className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                      className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
                                     >
                                       <div className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                        <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                                        <span className="text-sm text-japhub-text">{receipt.originalName || receipt.filename}</span>
                                       </div>
                                       <button
                                         onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
@@ -965,11 +976,11 @@ export const AccountsPaidPage = () => {
                           {existingReceipts.map((receipt) => (
                             <div
                               key={receipt.id}
-                              className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                              className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
                             >
                               <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                <span className="text-sm text-japhub-black">{receipt.originalName || receipt.filename}</span>
+                                <span className="text-sm text-japhub-text">{receipt.originalName || receipt.filename}</span>
                               </div>
                               <button
                                 onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
@@ -991,7 +1002,7 @@ export const AccountsPaidPage = () => {
 
               {/* Upload de novos comprovantes */}
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className="block text-sm font-medium text-japhub-text mb-2">
                   Adicionar comprovantes
                 </label>
                 <div className="space-y-4">
@@ -1035,10 +1046,10 @@ export const AccountsPaidPage = () => {
                               : 'N/A';
                             
                             return (
-                              <div key={installment.id} className="border border-neutral-200 rounded-lg p-4 space-y-2">
+                              <div key={installment.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
                                 <div className="flex items-center justify-between mb-2">
                                   <div>
-                                    <p className="text-sm font-medium text-japhub-black">
+                                    <p className="text-sm font-medium text-japhub-text">
                                       {installmentLabel}
                                     </p>
                                     <p className="text-xs text-japhub-gray-medium">
@@ -1052,7 +1063,7 @@ export const AccountsPaidPage = () => {
                                     multiple
                                     accept="image/*,.pdf"
                                     onChange={(e) => handleFileSelectForInstallment(installment.id!, e)}
-                                    className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                                    className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                                   />
                                   <p className="text-xs text-japhub-gray-medium mt-2">
                                     Formatos aceitos: imagens e PDF.
@@ -1063,11 +1074,11 @@ export const AccountsPaidPage = () => {
                                     {files.map((file: File, index: number) => (
                                       <div
                                         key={index}
-                                        className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg bg-neutral-50"
+                                        className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
                                       >
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                          <span className="text-sm text-japhub-black">{file.name}</span>
+                                          <span className="text-sm text-japhub-text">{file.name}</span>
                                           <span className="text-xs text-japhub-gray-medium">
                                             ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                           </span>
@@ -1098,7 +1109,7 @@ export const AccountsPaidPage = () => {
                               multiple
                               accept="image/*,.pdf"
                               onChange={handleFileSelect}
-                              className="w-full text-sm text-japhub-black file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
+                              className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                             />
                             <p className="text-xs text-japhub-gray-medium mt-2">
                               Máximo 10 arquivos. Formatos aceitos: imagens e PDF.
@@ -1110,11 +1121,11 @@ export const AccountsPaidPage = () => {
                               {receiptFiles.map((file, index) => (
                                 <div
                                   key={index}
-                                  className="flex items-center justify-between p-2 border border-neutral-200 rounded-lg"
+                                  className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
                                 >
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />
-                                    <span className="text-sm text-japhub-black">{file.name}</span>
+                                    <span className="text-sm text-japhub-text">{file.name}</span>
                                     <span className="text-xs text-japhub-gray-medium">
                                       ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                     </span>

@@ -33,11 +33,11 @@ export const CardPagination = ({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-4 py-3">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-lg border border-gray-200 bg-white px-4 py-3">
       <div className="flex items-center gap-3">
         <span className="text-sm text-japhub-gray-medium">
-          Mostrando <span className="font-medium text-japhub-black">{start}-{end}</span> de{' '}
-          <span className="font-medium text-japhub-black">{total}</span> solicitações
+          Mostrando <span className="font-medium text-japhub-text">{start}-{end}</span> de{' '}
+          <span className="font-medium text-japhub-text">{total}</span> solicitações
         </span>
         {showLimitSelector && onLimitChange && (
           <div className="flex items-center gap-2">
@@ -45,7 +45,7 @@ export const CardPagination = ({
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="rounded-lg border border-neutral-200 bg-white px-2 py-1 text-xs text-japhub-gray-dark focus:border-info-400 focus:outline-none focus:ring-1 focus:ring-info-200"
+              className="rounded-lg border border-gray-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>
@@ -82,7 +82,7 @@ export const CardPagination = ({
                   className={`h-8 min-w-[32px] px-2 ${
                     pageNum === page
                       ? 'bg-info-600 text-white'
-                      : 'text-japhub-gray-medium hover:text-japhub-black'
+                      : 'text-japhub-gray-medium hover:text-japhub-text'
                   }`}
                   aria-label={`Ir para página ${pageNum}`}
                   aria-current={pageNum === page ? 'page' : undefined}
@@ -99,7 +99,7 @@ export const CardPagination = ({
                       variant="ghost"
                       size="sm"
                       onClick={() => onPageChange(1)}
-                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-black"
+                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-text"
                     >
                       1
                     </Button>
@@ -131,7 +131,7 @@ export const CardPagination = ({
                       className={`h-8 min-w-[32px] px-2 ${
                         pageNum === page
                           ? 'bg-info-600 text-white'
-                          : 'text-japhub-gray-medium hover:text-japhub-black'
+                          : 'text-japhub-gray-medium hover:text-japhub-text'
                       }`}
                       aria-label={`Ir para página ${pageNum}`}
                       aria-current={pageNum === page ? 'page' : undefined}
@@ -151,7 +151,7 @@ export const CardPagination = ({
                       variant="ghost"
                       size="sm"
                       onClick={() => onPageChange(totalPages)}
-                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-black"
+                      className="h-8 min-w-[32px] px-2 text-japhub-gray-medium hover:text-japhub-text"
                     >
                       {totalPages}
                     </Button>

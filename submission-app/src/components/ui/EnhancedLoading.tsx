@@ -1,5 +1,6 @@
 import React from 'react'
 import { Loader2, CheckCircle, AlertCircle, XCircle } from 'lucide-react'
+import { icons } from '../../config/icons'
 
 interface EnhancedLoadingProps {
   size?: 'sm' | 'md' | 'lg'
@@ -39,7 +40,14 @@ export const EnhancedLoading: React.FC<EnhancedLoadingProps> = ({
       case 'warning':
         return <AlertCircle className={`${sizeClasses[size]} text-yellow-600`} />
       default:
-        return <Loader2 className={`${sizeClasses[size]} text-primary-600 animate-spin`} />
+        return (
+          <img
+            src={icons.logoJaphub}
+            alt=""
+            className={`${sizeClasses[size]} animate-spin opacity-90`}
+            aria-hidden
+          />
+        )
     }
   }
 

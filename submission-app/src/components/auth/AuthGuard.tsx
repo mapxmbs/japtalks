@@ -1,5 +1,6 @@
 import React from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { redirectTo } from '@japhub/shared'
 import { useAuth } from '../../contexts/AuthContext'
 import { Loading } from '../layout/Loading'
 
@@ -13,14 +14,15 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
   requireAuth = true 
 }) => {
   const { isAuthenticated, isLoading } = useAuth()
-  const location = useLocation()
+  useLocation()
 
   if (isLoading) {
     return <Loading />
   }
 
   if (requireAuth && !isAuthenticated) {
-    return <Navigate to="/login" state={{ from: location }} replace />
+    redirectTo.login()
+    return <Loading />
   }
 
   if (!requireAuth && isAuthenticated) {

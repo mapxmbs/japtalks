@@ -230,7 +230,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
         {/* Resumo */}
         <div className="flex items-center justify-between">
           <div>
-            <h4 className="text-sm font-semibold text-japhub-black">
+            <h4 className="text-sm font-semibold text-japhub-text">
               {attachments.length} arquivo{attachments.length > 1 ? 's' : ''} anexado{attachments.length > 1 ? 's' : ''}
             </h4>
             <p className="mt-1 text-xs text-japhub-gray-medium">
@@ -249,7 +249,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
               <div key={category} className="space-y-3">
                 <div className="flex items-center gap-2 border-b border-neutral-200 pb-2">
                   <Icon className="h-4 w-4 text-japhub-gray-medium" />
-                  <h5 className="text-sm font-semibold text-japhub-black">{categoryLabel}</h5>
+                  <h5 className="text-sm font-semibold text-japhub-text">{categoryLabel}</h5>
                   <span className="ml-auto text-xs text-japhub-gray-medium">
                     {files.length} arquivo{files.length > 1 ? 's' : ''}
                   </span>
@@ -301,7 +301,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                                 )}
                                 <div className="absolute inset-0 flex items-center justify-center bg-neutral-900/0 opacity-0 transition-opacity group-hover:opacity-100">
                                   <div className="rounded-full bg-white/90 p-2 shadow-lg">
-                                    <ZoomIn className="h-5 w-5 text-japhub-black" />
+                                    <ZoomIn className="h-5 w-5 text-japhub-text" />
                                   </div>
                                 </div>
                               </div>
@@ -318,7 +318,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                               </div>
                             )}
                             <div className="min-w-0 flex-1">
-                              <p className="text-sm font-medium text-japhub-black truncate" title={file.originalName || file.filename}>
+                              <p className="text-sm font-medium text-japhub-text truncate" title={file.originalName || file.filename}>
                                 {file.originalName || file.filename}
                               </p>
                               <div className="mt-1.5 flex flex-wrap items-center gap-2 text-xs text-japhub-gray-medium">
@@ -389,16 +389,16 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                   className="absolute left-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus:outline-none focus:ring-2 focus:ring-info-500"
                   title="Arquivo anterior"
                 >
-                  <ChevronLeft className="h-6 w-6 text-japhub-black" />
+                  <ChevronLeft className="h-6 w-6 text-japhub-text" />
                 </button>
                 <button
                   onClick={() => navigatePreview('next')}
                   className="absolute right-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus:outline-none focus:ring-2 focus:ring-info-500"
                   title="Próximo arquivo"
                 >
-                  <ChevronRight className="h-6 w-6 text-japhub-black" />
+                  <ChevronRight className="h-6 w-6 text-japhub-text" />
                 </button>
-                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-japhub-black shadow-lg">
+                <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-japhub-text shadow-lg">
                   {previewIndex + 1} / {allPreviewableFiles.length}
                 </div>
               </>

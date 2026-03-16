@@ -103,20 +103,20 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
       {/* Modal */}
       <div className="relative flex flex-col h-full bg-white">
         {/* Header */}
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-gray-50">
+        <div className="flex items-center justify-between p-4 border-b border-gray-200 bg-japhub-gray-light">
           <div className="flex items-center space-x-4">
-            <h2 className="text-xl font-semibold text-gray-900">
+            <h2 className="text-xl font-semibold text-japhub-black">
               Visualização Avançada
             </h2>
             
             {/* View Mode Selector */}
-            <div className="flex bg-gray-100 rounded-lg p-1">
+            <div className="flex bg-japhub-gray-light rounded-lg p-1">
               <button
                 onClick={() => setViewMode('desktop')}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   viewMode === 'desktop'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-white text-japhub-black shadow-sm'
+                    : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
                 }`}
               >
                 <Monitor className="h-4 w-4 mr-1 inline" />
@@ -126,8 +126,8 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
                 onClick={() => setViewMode('tablet')}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   viewMode === 'tablet'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-white text-japhub-black shadow-sm'
+                    : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
                 }`}
               >
                 <Tablet className="h-4 w-4 mr-1 inline" />
@@ -137,8 +137,8 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
                 onClick={() => setViewMode('mobile')}
                 className={`px-3 py-1 rounded-md text-sm font-medium transition-colors ${
                   viewMode === 'mobile'
-                    ? 'bg-white text-gray-900 shadow-sm'
-                    : 'text-gray-500 hover:text-gray-700'
+                    ? 'bg-white text-japhub-black shadow-sm'
+                    : 'text-japhub-gray-medium hover:text-japhub-gray-dark'
                 }`}
               >
                 <Smartphone className="h-4 w-4 mr-1 inline" />
@@ -150,7 +150,7 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
           <div className="flex items-center space-x-2">
             <button
               onClick={handleReset}
-              className="flex items-center space-x-1 px-3 py-1 text-sm text-gray-600 bg-gray-100 rounded-md hover:bg-gray-200 transition-colors"
+              className="flex items-center space-x-1 px-3 py-1 text-sm text-japhub-gray-medium bg-japhub-gray-light rounded-md hover:bg-gray-200 transition-colors"
             >
               <RotateCcw className="h-3 w-3" />
               <span>Resetar</span>
@@ -158,7 +158,7 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
             
             <button
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-gray-600 transition-colors"
+              className="p-2 text-gray-400 hover:text-japhub-gray-medium transition-colors"
             >
               <X className="h-5 w-5" />
             </button>
@@ -166,18 +166,18 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto bg-gray-100 p-6">
+        <div className="flex-1 overflow-y-auto bg-japhub-gray-light p-6">
           <div className={getViewModeClasses()}>
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Form Header */}
               <div className="bg-white rounded-lg border border-gray-200 p-6">
-                <h1 className="text-2xl font-bold text-gray-900 mb-2">{title}</h1>
+                <h1 className="text-2xl font-bold text-japhub-black mb-2">{title}</h1>
                 {description && (
-                  <p className="text-gray-600">{description}</p>
+                  <p className="text-japhub-gray-medium">{description}</p>
                 )}
                 
                 {/* Form Stats */}
-                <div className="mt-4 flex items-center space-x-4 text-sm text-gray-500">
+                <div className="mt-4 flex items-center space-x-4 text-sm text-japhub-gray-medium">
                   <span>{visibleFields.length} campo{visibleFields.length !== 1 ? 's' : ''}</span>
                   <span>•</span>
                   <span>{visibleFields.filter(f => f.required).length} obrigatório{visibleFields.filter(f => f.required).length !== 1 ? 's' : ''}</span>
@@ -187,13 +187,13 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
               {/* Form Fields */}
               {visibleFields.length === 0 ? (
                 <div className="bg-white rounded-lg border border-gray-200 p-12 text-center">
-                  <div className="mx-auto w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mb-4">
+                  <div className="mx-auto w-16 h-16 bg-japhub-gray-light rounded-full flex items-center justify-center mb-4">
                     <Info className="h-8 w-8 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-medium text-gray-900 mb-2">
+                  <h3 className="text-lg font-medium text-japhub-black mb-2">
                     Nenhum campo visível
                   </h3>
-                  <p className="text-gray-500">
+                  <p className="text-japhub-gray-medium">
                     Adicione campos ao formulário ou ajuste as regras condicionais
                   </p>
                 </div>
@@ -215,7 +215,7 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
               {visibleFields.length > 0 && (
                 <div className="bg-white rounded-lg border border-gray-200 p-6">
                   <div className="flex items-center justify-between">
-                    <div className="text-sm text-gray-500">
+                    <div className="text-sm text-japhub-gray-medium">
                       {Object.keys(formData).length} campo{Object.keys(formData).length !== 1 ? 's' : ''} preenchido{Object.keys(formData).length !== 1 ? 's' : ''}
                     </div>
                     
@@ -224,8 +224,8 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
                       disabled={isSubmitting}
                       className={`flex items-center space-x-2 px-6 py-3 rounded-lg font-medium transition-colors ${
                         isSubmitting
-                          ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                          : 'bg-blue-600 text-white hover:bg-blue-700'
+                          ? 'bg-gray-300 text-japhub-gray-medium cursor-not-allowed'
+                          : 'bg-japhub-gray-dark text-white hover:bg-black'
                       }`}
                     >
                       {isSubmitting ? (
@@ -271,11 +271,11 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
 
               {/* Form Data Debug */}
               {Object.keys(formData).length > 0 && (
-                <div className="bg-gray-50 rounded-lg p-4">
-                  <h4 className="text-sm font-medium text-gray-900 mb-2">
+                <div className="bg-japhub-gray-light rounded-lg p-4">
+                  <h4 className="text-sm font-medium text-japhub-black mb-2">
                     Dados do Formulário (Debug)
                   </h4>
-                  <pre className="text-xs text-gray-600 overflow-auto bg-white p-3 rounded border">
+                  <pre className="text-xs text-japhub-gray-medium overflow-auto bg-white p-3 rounded border">
                     {JSON.stringify(formData, null, 2)}
                   </pre>
                 </div>

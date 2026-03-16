@@ -169,12 +169,14 @@ router.get('/google/callback', async (req: Request, res: Response) => {
 router.get('/slack/authorize', authenticateToken, async (req: Request, res: Response) => {
   try {
     const userId = (req as any).user?.id;
+    const returnUrl = req.query['returnUrl'] as string | undefined;
 
     // Importar serviço OAuth do Slack
     const { SlackOAuthService } = await import('../services/integrations/slackOAuthService');
 
-    // Gerar state apenas com userId (não vinculado a integração específica)
-    const state = `global:${userId}`;
+    // Gerar state com userId e returnUrl (base64) para redirect correto após callback
+    const returnUrlEncoded = returnUrl ? Buffer.from(returnUrl).toString('base64url') : '';
+    const state = `global:${userId}:${returnUrlEncoded}`;
 
     // Obter redirect URI (usar o do ambiente ou construir baseado na requisição)
     // Para Slack, sempre usar HTTPS se BACKEND_URL estiver configurado, senão usar o protocolo da requisição
@@ -230,14 +232,27 @@ router.get('/slack/callback', async (req: Request, res: Response) => {
       });
     }
 
-    // Extrair tipo e userId do state
-    const [stateType, userId] = (state as string).split(':');
+    // Extrair tipo, userId e returnUrl do state
+    const stateParts = (state as string).split(':');
+    const stateType = stateParts[0];
+    const userId = stateParts[1];
+    const returnUrlEncoded = stateParts.slice(2).join(':');
 
     if (!stateType || !userId) {
       return res.status(400).json({
         success: false,
         message: 'State inválido'
       });
+    }
+
+    // Decodificar returnUrl se presente
+    let returnUrl = '';
+    if (returnUrlEncoded) {
+      try {
+        returnUrl = Buffer.from(returnUrlEncoded, 'base64url').toString('utf-8');
+      } catch {
+        returnUrl = '';
+      }
     }
 
     // Importar serviço OAuth do Slack
@@ -297,6 +312,28 @@ router.get('/slack/callback', async (req: Request, res: Response) => {
 
     await Promise.all(updatePromises);
 
+    // Salvar autorização global no SystemSetting para persistir independente de FormIntegrations
+    const slackOAuthData = {
+      botToken: tokens.accessToken,
+      teamId: tokens.teamId,
+      teamName: tokens.teamName,
+      userId: tokens.userId,
+      botUserId: tokens.botUserId,
+      scope: tokens.scope,
+      ...(tokens.refreshToken && { refreshToken: tokens.refreshToken }),
+      authorizedAt: new Date().toISOString()
+    };
+
+    await prisma.systemSetting.upsert({
+      where: { key: 'slack_oauth' },
+      update: { value: slackOAuthData },
+      create: {
+        key: 'slack_oauth',
+        value: slackOAuthData,
+        description: 'Tokens OAuth do Slack para o workspace'
+      }
+    });
+
     logger.info('Tokens OAuth do Slack salvos (global por workspace)', {
       userId,
       teamId: tokens.teamId,
@@ -304,13 +341,17 @@ router.get('/slack/callback', async (req: Request, res: Response) => {
       integrationsUpdated: integrationsToUpdate.length
     });
 
-    // Redirecionar para página de sucesso
-    const frontendUrl = process.env['FRONTEND_URL'] || 'http://localhost:3000';
-    return res.redirect(`${frontendUrl}/dashboard/forms?integration_authorized=slack`);
+    // Redirecionar para a URL de retorno ou fallback
+    if (returnUrl) {
+      const separator = returnUrl.includes('?') ? '&' : '?';
+      return res.redirect(`${returnUrl}${separator}integration_authorized=slack`);
+    }
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'http://localhost:5173';
+    return res.redirect(`${dashboardUrl}/forms?integration_authorized=slack`);
   } catch (error: any) {
     logger.error('Erro ao processar callback OAuth do Slack:', error);
-    const frontendUrl = process.env['FRONTEND_URL'] || 'http://localhost:3000';
-    return res.redirect(`${frontendUrl}/dashboard/forms?integration_error=${encodeURIComponent(error.message)}`);
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'http://localhost:5173';
+    return res.redirect(`${dashboardUrl}/forms?integration_error=${encodeURIComponent(error.message)}`);
   }
 });
 

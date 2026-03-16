@@ -227,7 +227,7 @@ export const VehicleMaintenance: React.FC = () => {
               <div className="mb-6">
                 <div className="flex items-center justify-between mb-4">
                   <div>
-                    <h1 className="text-2xl font-bold text-gray-900">
+                    <h1 className="text-2xl font-bold text-japhub-text">
                       Manutenção de Veículos
                     </h1>
                     <p className="text-gray-600 mt-1">

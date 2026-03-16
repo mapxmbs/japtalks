@@ -1,12 +1,17 @@
 import React from 'react'
-import { Loader2 } from 'lucide-react'
+import { icons } from '../../config/icons'
 
 export const Loading: React.FC = () => {
   return (
-    <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+    <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
       <div className="text-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary-600 mx-auto mb-4" />
-        <p className="text-gray-600">Carregando...</p>
+        <img
+          src={icons.logoJaphub}
+          alt=""
+          className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+          aria-hidden
+        />
+        <p className="text-japhub-text text-sm font-medium">Carregando</p>
       </div>
     </div>
   )

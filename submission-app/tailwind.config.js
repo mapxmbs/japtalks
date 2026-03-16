@@ -10,10 +10,11 @@ export default {
         // Paleta de Marca JapHub (Design System)
         japhub: {
           black: '#000000',
-          'gray-dark': '#3E3F40',
+          'gray-dark': '#202121',
           'gray-medium': '#827F7F',
           white: '#FFFFFF',
           'gray-light': '#F0EFEE',
+          sidebar: '#202121',
         },
         // Acentos contextuais (somente feedback funcional)
         accent: {
@@ -28,7 +29,7 @@ export default {
           300: '#b4b4b4',
           400: '#8f8f8f',
           500: '#6b6b6b',
-          600: '#3E3F40',
+          600: '#202121',
           700: '#2e2e2f',
           800: '#1e1e1f',
           900: '#0f0f10',
@@ -77,6 +78,9 @@ export default {
         'fade-in': 'fadeIn 0.5s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
         'bounce-in': 'bounceIn 0.6s ease-out',
+      },
+      boxShadow: {
+        card: '0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06)',
       },
       keyframes: {
         fadeIn: {

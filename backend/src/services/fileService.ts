@@ -1,6 +1,6 @@
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
-import { supabase, FILES_BUCKET } from '../lib/supabase';
+import { getSupabase, FILES_BUCKET } from '../lib/supabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
@@ -63,6 +63,11 @@ export class FileService {
       paymentRequestId?: string;
       paymentScheduleId?: string;
       formSubmissionId?: string;
+      maintenanceId?: string;
+      vehicleId?: string;
+      vehicleInspectionId?: string;
+      fuelEntryId?: string;
+      label?: string;
       subscriptionRenewalId?: string;
       subscriptionId?: string; // Comprovante de criação da assinatura (1:1)
     }
@@ -122,7 +127,7 @@ export class FileService {
       });
 
       // Verificar se o bucket existe antes de fazer upload
-      const { data: buckets, error: listError } = await supabase.storage.listBuckets();
+      const { data: buckets, error: listError } = await getSupabase().storage.listBuckets();
       if (listError) {
         logger.error('❌ Erro ao listar buckets do Supabase:', listError);
         throw new Error(`Erro ao verificar buckets: ${listError.message}`);
@@ -142,7 +147,7 @@ export class FileService {
         );
       }
 
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      const { data: uploadData, error: uploadError } = await getSupabase().storage
         .from(FILES_BUCKET)
         .upload(uniqueFilename, file.buffer, {
           contentType: finalMimeType,
@@ -164,23 +169,35 @@ export class FileService {
         fullPath: uploadData.fullPath,
       });
 
-      // Criar registro no banco
-      // O path agora será apenas o nome do arquivo no bucket (sem caminho completo)
-      const fileRecord = await prisma.file.create({
-        data: {
-          filename: uniqueFilename,
-          originalName: file.originalname,
-          mimeType: finalMimeType,
-          size: BigInt(file.size),
-          path: uniqueFilename, // Apenas o nome do arquivo no bucket
-          uploadedBy,
-          paymentRequestId: options?.paymentRequestId ?? null,
-          paymentScheduleId: options?.paymentScheduleId ?? null,
-          formSubmissionId: options?.formSubmissionId ?? null,
-          subscriptionRenewalId: options?.subscriptionRenewalId ?? null,
-          subscriptionId: options?.subscriptionId ?? null,
-        },
-      });
+      // Criar registro no banco (path = nome do arquivo no bucket)
+      // Tipo any evita erro quando o Prisma client (ex.: raiz do monorepo) não tem os campos subscription* no tipo File
+      const createData: any = {
+        filename: uniqueFilename,
+        originalName: file.originalname,
+        mimeType: finalMimeType,
+        size: BigInt(file.size),
+        path: uniqueFilename,
+        uploadedBy,
+        paymentRequestId: options?.paymentRequestId ?? null,
+        paymentScheduleId: options?.paymentScheduleId ?? null,
+        formSubmissionId: options?.formSubmissionId ?? null,
+        maintenanceId: options?.maintenanceId ?? null,
+        vehicleId: options?.vehicleId ?? null,
+        vehicleInspectionId: options?.vehicleInspectionId ?? null,
+        fuelEntryId: options?.fuelEntryId ?? null,
+        subscriptionRenewalId: options?.subscriptionRenewalId ?? null,
+        subscriptionId: options?.subscriptionId ?? null,
+      };
+      const fileRecord = await prisma.file.create({ data: createData });
+
+      // Persistir legenda da foto se informada (coluna files.label)
+      if (options?.label != null && options.label !== '') {
+        try {
+          await prisma.$executeRaw`UPDATE files SET label = ${options.label} WHERE id = ${fileRecord.id}`;
+        } catch {
+          // Coluna label pode não existir; ignora para não quebrar o upload
+        }
+      }
 
       logger.info('📎 Arquivo registrado no banco de dados', {
         fileId: fileRecord.id,
@@ -263,6 +280,25 @@ export class FileService {
     return file;
   }
 
+  /** Gera URL assinada (Supabase Storage). Retorna null se arquivo for local (legado). Se file for passado, evita segunda consulta ao DB. */
+  static async createSignedUrl(fileId: string, expiresInSeconds: number = 300, file?: { path: string }): Promise<string | null> {
+    const f = file ?? await this.getFile(fileId);
+    const isSupabaseStorage = !f.path.includes(path.sep) && !f.path.includes('/') && !f.path.includes('\\');
+    if (!isSupabaseStorage) return null;
+
+    const supabase = getSupabase();
+    const { data, error } = await supabase.storage
+      .from(FILES_BUCKET)
+      .createSignedUrl(f.path, expiresInSeconds);
+
+    if (error) {
+      logger.error('Erro ao gerar URL assinada', { fileId, path: f.path, error: error.message });
+      throw new Error(`Erro ao gerar URL: ${error.message}`);
+    }
+    if (!data?.signedUrl) return null;
+    return data.signedUrl;
+  }
+
   static async getFileBuffer(fileId: string): Promise<Buffer> {
     const file = await this.getFile(fileId);
 
@@ -277,7 +313,7 @@ export class FileService {
         storagePath: file.path,
       });
 
-      const { data, error } = await supabase.storage
+      const { data, error } = await getSupabase().storage
         .from(FILES_BUCKET)
         .download(file.path);
 
@@ -470,7 +506,7 @@ export class FileService {
         storagePath: file.path,
       });
 
-      const { error: storageError } = await supabase.storage
+      const { error: storageError } = await getSupabase().storage
         .from(FILES_BUCKET)
         .remove([file.path]);
 
@@ -537,10 +573,58 @@ export class FileService {
     });
   }
 
+  static async getFilesByMaintenance(maintenanceId: string) {
+    return prisma.file.findMany({
+      where: { maintenanceId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByVehicle(vehicleId: string) {
+    return prisma.file.findMany({
+      where: { vehicleId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
+  static async getFilesByFuelEntry(fuelEntryId: string) {
+    return prisma.file.findMany({
+      where: { fuelEntryId },
+      include: {
+        uploader: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+  }
+
   /** Comprovantes de pagamento de uma renovação de assinatura (Gestão de Assinaturas) */
   static async getFilesBySubscriptionRenewal(subscriptionRenewalId: string) {
     return prisma.file.findMany({
-      where: { subscriptionRenewalId },
+      where: { subscriptionRenewalId } as any,
       include: {
         uploader: {
           select: {

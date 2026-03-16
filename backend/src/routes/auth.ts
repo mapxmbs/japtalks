@@ -20,9 +20,23 @@ router.post('/login', async (req: Request, res: Response) => {
       });
     }
 
-    // Buscar usuário no banco de dados
+    // Buscar usuário (apenas colunas necessárias para login; evita erro se DB não tiver slack_user_id/slack_notify)
+    const loginSelect = {
+      id: true,
+      email: true,
+      passwordHash: true,
+      name: true,
+      role: true,
+      department: true,
+      isActive: true,
+      lastLoginAt: true,
+      createdAt: true,
+      updatedAt: true
+    } as const;
+
     const user = await prisma.user.findUnique({
-      where: { email }
+      where: { email },
+      select: loginSelect
     });
 
     if (!user) {
@@ -52,11 +66,8 @@ router.post('/login', async (req: Request, res: Response) => {
       });
     }
 
-    // Atualizar último login
-    await prisma.user.update({
-      where: { id: user.id },
-      data: { lastLoginAt: new Date() }
-    });
+    // Atualizar último login (raw para não depender de colunas opcionais como slack_user_id no DB)
+    await prisma.$executeRaw`UPDATE users SET last_login_at = NOW() WHERE id = ${user.id}`;
 
     // Gerar JWT token
     const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
@@ -70,22 +81,17 @@ router.post('/login', async (req: Request, res: Response) => {
       { expiresIn: '8h' }
     );
 
-    // Buscar usuário atualizado para pegar lastLoginAt
-    const updatedUser = await prisma.user.findUnique({
-      where: { id: user.id }
-    });
-
-    // Retornar dados do usuário (sem senha)
+    // Dados do usuário para resposta (sem senha)
     const userData = {
-      id: updatedUser!.id,
-      email: updatedUser!.email,
-      name: updatedUser!.name,
-      role: updatedUser!.role,
-      department: updatedUser!.department,
-      isActive: updatedUser!.isActive,
-      lastLoginAt: updatedUser!.lastLoginAt?.toISOString() || null,
-      createdAt: updatedUser!.createdAt.toISOString(),
-      updatedAt: updatedUser!.updatedAt.toISOString()
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: user.role,
+      department: user.department,
+      isActive: user.isActive,
+      lastLoginAt: new Date().toISOString(),
+      createdAt: user.createdAt.toISOString(),
+      updatedAt: user.updatedAt.toISOString()
     };
 
     logger.info(`Usuário ${user.email} fez login com sucesso`);
@@ -97,11 +103,12 @@ router.post('/login', async (req: Request, res: Response) => {
         token
       }
     });
-  } catch (error) {
-    logger.error('Erro no login:', error);
+  } catch (error: any) {
+    logger.error('Erro no login:', error?.message || error);
+    const isDev = process.env['NODE_ENV'] !== 'production';
     return res.status(500).json({
       success: false,
-      message: 'Erro interno do servidor'
+      message: isDev && error?.message ? error.message : 'Erro interno do servidor'
     });
   }
 });
@@ -132,9 +139,20 @@ router.get('/me', async (req: Request, res: Response) => {
     try {
       const decoded = jwt.verify(token, jwtSecret) as any;
       
-      // Buscar usuário no banco de dados
+      // Buscar usuário (select explícito para DB sem slack_user_id/slack_notify)
       const user = await prisma.user.findUnique({
-        where: { id: decoded.id }
+        where: { id: decoded.id },
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          department: true,
+          isActive: true,
+          lastLoginAt: true,
+          createdAt: true,
+          updatedAt: true
+        }
       });
 
       if (!user || !user.isActive) {

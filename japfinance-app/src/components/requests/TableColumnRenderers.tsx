@@ -56,11 +56,11 @@ export const renderTableHeader = (
     return (
       <th
         key={column.id}
-        className={`px-3 py-1.5 text-sm font-semibold text-neutral-900 ${config.align === 'center' ? 'text-center' : 'text-left'} ${stickyClasses}`}
+        className={`px-3 py-1.5 text-sm font-semibold text-japhub-text ${config.align === 'center' ? 'text-center' : 'text-left'} ${stickyClasses}`}
         style={stickyStyle}
       >
         <div className="flex items-center gap-2" style={{ justifyContent: config.align === 'center' ? 'center' : config.align === 'right' ? 'flex-end' : 'flex-start' }}>
-          <span className="truncate font-semibold tracking-tight text-neutral-900">{config.label}</span>
+          <span className="truncate font-semibold tracking-tight text-japhub-text">{config.label}</span>
         </div>
       </th>
     );
@@ -156,7 +156,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
                 {getInitials(req.requester?.name || 'N/A')}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium text-japhub-black leading-tight">
+                <div className="truncate text-xs font-medium text-japhub-text leading-tight">
                   {req.requester?.name || 'N/A'}
                 </div>
                 {req.requester?.email && (
@@ -212,7 +212,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderAmountClass = getBorderClasses(isStickyAmount);
       return (
         <td key={column.id} className={`px-3 py-1 text-right ${stickyAmountClasses} ${borderAmountClass}`} style={stickyAmountStyle}>
-          <div className="text-xs font-semibold text-japhub-black tracking-tight">
+          <div className="text-xs font-semibold text-japhub-text tracking-tight">
             {formatCurrencyBRL(req.amount ?? req.grossAmount)}
           </div>
         </td>
@@ -248,7 +248,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       return (
         <td key={column.id} className={`px-3 py-1 ${stickySupplierClasses} ${borderSupplierClass}`} style={stickySupplierStyle}>
           <Tooltip content={supplierTooltip} position="top">
-            <div className="text-xs text-japhub-black truncate min-w-[180px] max-w-[250px] font-medium">
+            <div className="text-xs text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium">
               {req.supplierName || 'N/A'}
             </div>
           </Tooltip>
@@ -266,7 +266,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderCostCenterClass = getBorderClasses(isStickyCostCenter);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyCostCenterClasses} ${borderCostCenterClass}`} style={stickyCostCenterStyle}>
-          <div className="text-xs text-japhub-black truncate min-w-[180px] max-w-[250px] font-medium" title={req.costCenter || 'N/A'}>
+          <div className="text-xs text-japhub-text truncate min-w-[180px] max-w-[250px] font-medium" title={req.costCenter || 'N/A'}>
             {req.costCenter || 'N/A'}
           </div>
         </td>

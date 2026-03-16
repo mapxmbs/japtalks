@@ -17,13 +17,13 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       primary: 'bg-japhub-gray-dark text-white shadow-md hover:bg-black hover:shadow-lg active:scale-[0.98] disabled:bg-japhub-gray-medium disabled:shadow-none disabled:cursor-not-allowed',
       
       // Secondary: Neutro com borda
-      secondary: 'bg-white border border-neutral-300 text-japhub-black shadow-sm hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
+      secondary: 'bg-white border border-neutral-300 text-japhub-text shadow-sm hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
       
       // Ghost: Transparente com hover sutil
-      ghost: 'bg-transparent text-japhub-gray-dark hover:bg-japhub-gray-light active:scale-[0.98] disabled:text-neutral-400 disabled:cursor-not-allowed',
+      ghost: 'bg-transparent text-japhub-text hover:bg-japhub-gray-light active:scale-[0.98] disabled:text-neutral-400 disabled:cursor-not-allowed',
       
       // Outline: Borda apenas
-      outline: 'border border-neutral-300 bg-white text-japhub-gray-dark shadow-sm hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
+      outline: 'border border-neutral-300 bg-white text-japhub-text shadow-sm hover:border-japhub-gray-dark hover:bg-japhub-gray-light hover:shadow-md active:scale-[0.98] disabled:text-neutral-400 disabled:border-neutral-200 disabled:shadow-none disabled:cursor-not-allowed',
       
       // Success: Acento contextual (5% - Verde)
       success: 'bg-success-600 text-white shadow-md hover:bg-success-700 hover:shadow-lg active:scale-[0.98] disabled:bg-success-300 disabled:shadow-none disabled:cursor-not-allowed',

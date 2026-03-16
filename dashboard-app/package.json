@@ -6,6 +6,7 @@
   "description": "Plataforma Centralizada JAPHub - Dashboard para Aprovadores e Visualizadores",
   "scripts": {
     "dev": "vite",
+    "dev:embedded": "vite --base /dashboard-app/",
     "build": "tsc && vite build",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
@@ -15,6 +16,7 @@
   },
   "dependencies": {
     "@japhub/shared": "file:../shared",
+    "@japhub/ui": "file:../packages/ui",
     "@tanstack/react-virtual": "^3.13.18",
     "axios": "^1.6.2",
     "clsx": "^2.0.0",

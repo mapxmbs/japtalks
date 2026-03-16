@@ -17,12 +17,13 @@ interface FilterTabsProps {
   variant?: 'default' | 'minimal';
 }
 
+/* Identidade Japurá: abas ativas em cinza escuro; variantes ignoradas para padrão único */
 const variantMap: Record<NonNullable<FilterTab['variant']>, { bg: string; text: string; border: string }> = {
-  neutral: { bg: '#3E3F40', text: '#FFFFFF', border: '#3E3F40' },
-  success: { bg: '#059669', text: '#FFFFFF', border: '#059669' },
-  info: { bg: '#2563EB', text: '#FFFFFF', border: '#2563EB' },
-  warning: { bg: '#F59E0B', text: '#FFFFFF', border: '#F59E0B' },
-  danger: { bg: '#DC2626', text: '#FFFFFF', border: '#DC2626' },
+  neutral: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
+  success: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
+  info: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
+  warning: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
+  danger: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
 };
 
 export const FilterTabs = ({
@@ -65,7 +66,7 @@ export const FilterTabs = ({
                 'rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 whitespace-nowrap',
                 'border border-neutral-200 bg-white shadow-sm',
                 stretch && 'flex-1',
-                !isActive && 'text-japhub-gray-medium hover:border-info-200 hover:text-japhub-black',
+                !isActive && 'text-japhub-gray-medium hover:border-gray-300 hover:text-japhub-text',
                 isChanging && 'opacity-50 cursor-wait',
               )}
               style={
@@ -89,11 +90,11 @@ export const FilterTabs = ({
     );
   }
 
-  // Default variant — segmented control style
+  // Default variant — padrão sistema: bordas arredondadas e sombra
   return (
     <div
       className={clsx(
-        'inline-flex w-full rounded-lg border border-neutral-200 bg-neutral-100/60 p-0.5',
+        'inline-flex w-full rounded-2xl border border-gray-200 bg-white p-1 shadow-md',
         className,
       )}
       role="tablist"
@@ -111,10 +112,10 @@ export const FilterTabs = ({
             onClick={() => handleChange(tab.id)}
             disabled={isChanging}
             className={clsx(
-              'relative flex-1 rounded-md px-2 py-1.5 text-[13px] font-medium transition-all duration-200 whitespace-nowrap',
+              'relative flex-1 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-200 whitespace-nowrap',
               'text-center select-none',
-              !isActive && 'text-neutral-500 hover:text-neutral-700 hover:bg-white/60',
-              isActive && 'shadow-sm',
+              !isActive && 'text-neutral-500 hover:text-neutral-700 hover:bg-gray-50',
+              isActive && 'shadow-md',
               isChanging && 'opacity-50 cursor-wait',
             )}
             style={

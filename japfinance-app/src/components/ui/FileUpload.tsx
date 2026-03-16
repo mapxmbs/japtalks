@@ -205,7 +205,7 @@ export const FileUpload = ({
 
   return (
     <div className={`space-y-4 ${className}`}>
-      <label className="block text-sm font-medium text-japhub-black">{label}</label>
+      <label className="block text-sm font-medium text-japhub-text">{label}</label>
 
       <div
         onDragEnter={handleDrag}
@@ -235,7 +235,7 @@ export const FileUpload = ({
       >
         <div className="flex flex-col items-center justify-center p-8 text-center">
           <Upload className={`h-12 w-12 mb-4 ${dragActive ? 'text-info-600' : 'text-japhub-gray-medium'}`} />
-          <p className="text-sm font-medium text-japhub-black mb-1">
+          <p className="text-sm font-medium text-japhub-text mb-1">
             Arraste arquivos aqui ou clique para selecionar
           </p>
           <p className="text-xs text-japhub-gray-medium mb-4">
@@ -258,7 +258,7 @@ export const FileUpload = ({
               inline-flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-semibold transition duration-150
               ${uploading || (uploadedFiles.length + files.length) >= maxFiles 
                 ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400 pointer-events-none' 
-                : 'cursor-pointer border-neutral-300 text-japhub-gray-dark hover:border-info-300 hover:text-info-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-info-400 focus-visible:ring-offset-2'
+                : 'cursor-pointer border-neutral-300 text-japhub-text hover:border-info-300 hover:text-info-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-info-400 focus-visible:ring-offset-2'
               }
             `}
           >
@@ -270,7 +270,7 @@ export const FileUpload = ({
       {files.length > 0 && (
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <p className="text-sm font-medium text-japhub-black">
+            <p className="text-sm font-medium text-japhub-text">
               {uploading ? 'Enviando arquivos...' : `${files.length} arquivo(s) selecionado(s)`}
             </p>
             {uploading && (
@@ -291,7 +291,7 @@ export const FileUpload = ({
                     <File className="h-5 w-5 text-japhub-gray-medium shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-japhub-black truncate">{file.name}</p>
+                    <p className="text-sm font-medium text-japhub-text truncate">{file.name}</p>
                     <p className="text-xs text-japhub-gray-medium">
                       {uploading ? 'Enviando...' : formatFileSize(file.size)}
                     </p>
@@ -312,7 +312,7 @@ export const FileUpload = ({
 
       {uploadedFiles.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-japhub-black">Arquivos enviados:</p>
+          <p className="text-sm font-medium text-japhub-text">Arquivos enviados:</p>
           <div className="space-y-2">
             {uploadedFiles.map((file) => (
               <div
@@ -322,7 +322,7 @@ export const FileUpload = ({
                 <div className="flex items-center gap-3 flex-1 min-w-0">
                   <File className="h-5 w-5 text-success-600 shrink-0" />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium text-japhub-black truncate">{file.originalName}</p>
+                    <p className="text-sm font-medium text-japhub-text truncate">{file.originalName}</p>
                     <p className="text-xs text-japhub-gray-medium">{formatFileSize(file.size)}</p>
                   </div>
                 </div>

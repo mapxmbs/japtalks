@@ -29,42 +29,86 @@ import {
   Table2,
   Expand,
   Lock,
+  FileText,
+  Image as ImageIcon,
+  File as FileIcon,
+  Download,
+  Trash2,
+  Type,
+  Hash,
+  Calendar,
+  ChevronDownCircle,
+  Mail,
+  AlignLeft,
+  Phone,
+  CreditCard,
+  MapPin,
+  Link,
+  CheckSquare,
+  CircleDot,
+  Pen,
+  Star,
+  Activity,
+  MoreVertical,
 } from 'lucide-react'
+import { filesApi } from '../../services/filesApi'
+import { extractFileIds } from '../../utils/fieldMapping'
+
+function formatFileSize(bytes?: number) {
+  if (!bytes) return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+const COLUMN_TYPE_ICON: Record<string, React.FC<{ className?: string }>> = {
+  text: Type,
+  number: Hash,
+  date: Calendar,
+  datetime: Calendar,
+  time: Activity,
+  select: ChevronDownCircle,
+  email: Mail,
+  textarea: AlignLeft,
+  phone: Phone,
+  cpf: CreditCard,
+  cnpj: CreditCard,
+  cep: MapPin,
+  url: Link,
+  checkbox: CheckSquare,
+  radio: CircleDot,
+  file: FileIcon,
+  signature: Pen,
+  table: Table2,
+  rating: Star,
+  geolocation: MapPin,
+  address: MapPin,
+  status: Activity,
+  image: ImageIcon,
+}
 
 // ============================================================================
 // Constants
 // ============================================================================
 
-const ROW_NUM_WIDTH = 48
+const ROW_NUM_WIDTH = 72
 const MIN_COL_WIDTH = 60
 const DEFAULT_COL_WIDTH = 180
 
 /** Paleta automática para opções sem colorConfig definido */
+// Paleta estilo JotForm/Airtable: cores mais vibrantes (nível 200 do Tailwind)
+// Mesma paleta e ordem do COLOR_PRESETS do GridPropertiesPanel
 const OPTION_COLORS: { background: string; text: string }[] = [
-  { background: '#dbeafe', text: '#1d4ed8' }, // azul
-  { background: '#dcfce7', text: '#15803d' }, // verde
-  { background: '#fce7f3', text: '#be185d' }, // rosa
-  { background: '#ffedd5', text: '#c2410c' }, // laranja
-  { background: '#ede9fe', text: '#6d28d9' }, // roxo
-  { background: '#ccfbf1', text: '#0f766e' }, // teal
-  { background: '#fef9c3', text: '#854d0e' }, // amarelo
-  { background: '#fee2e2', text: '#b91c1c' }, // vermelho
-  { background: '#e0e7ff', text: '#4338ca' }, // índigo
-  { background: '#fdf4ff', text: '#a21caf' }, // fúcsia
-  { background: '#fff1f2', text: '#be123c' }, // rosa-escuro
-  { background: '#f0fdf4', text: '#166534' }, // verde-escuro
-  { background: '#eff6ff', text: '#1e40af' }, // azul-escuro
-  { background: '#fefce8', text: '#713f12' }, // âmbar
-  { background: '#f0fdfa', text: '#134e4a' }, // ciano
-  { background: '#fdf2f8', text: '#9d174d' }, // pink
-  { background: '#fff7ed', text: '#9a3412' }, // laranja-escuro
-  { background: '#f5f3ff', text: '#5b21b6' }, // violeta
-  { background: '#ecfdf5', text: '#065f46' }, // esmeralda
-  { background: '#fffbeb', text: '#92400e' }, // amarelo-escuro
-  { background: '#fef2f2', text: '#991b1b' }, // vermelho-escuro
-  { background: '#eef2ff', text: '#3730a3' }, // azul-índigo
-  { background: '#f8fafc', text: '#334155' }, // slate
-  { background: '#f0f9ff', text: '#0c4a6e' }, // sky
+  { background: '#e2e8f0', text: '#475569' }, // cinza
+  { background: '#fecaca', text: '#dc2626' }, // vermelho
+  { background: '#fed7aa', text: '#ea580c' }, // laranja
+  { background: '#fef08a', text: '#a16207' }, // amarelo
+  { background: '#bbf7d0', text: '#15803d' }, // verde
+  { background: '#99f6e4', text: '#0f766e' }, // teal
+  { background: '#bfdbfe', text: '#1d4ed8' }, // azul
+  { background: '#c7d2fe', text: '#4338ca' }, // índigo
+  { background: '#e9d5ff', text: '#7e22ce' }, // roxo
+  { background: '#fbcfe8', text: '#be185d' }, // rosa
 ]
 
 // ============================================================================
@@ -90,6 +134,8 @@ export interface DataGridV2Props {
   /** Ordenação múltipla — índice 0 = maior prioridade */
   sorts?: SortState[]
   onSortsChange?: (sorts: SortState[]) => void
+  /** Suprime o ExpandedTextPortal quando algum overlay/modal está aberto */
+  overlayActive?: boolean
 }
 
 // ============================================================================
@@ -100,7 +146,260 @@ export interface DataGridV2Handle {
   copySelection: () => void
   pasteSelection: () => void
   clearSelection: () => void
+  /** Retorna as linhas após aplicação de filtros, busca e ordenação (para Export CSV correto) */
+  getProcessedRows: () => TableRow[]
 }
+
+// ============================================================================
+// FileCellDisplay — thumbnails assíncronos + popover para download/delete
+// ============================================================================
+
+interface FileThumbnailItem {
+  id: string
+  url?: string
+  mimeType?: string
+  originalName?: string
+  size?: number
+  loading: boolean
+  error?: boolean
+}
+
+interface FileCellDisplayProps {
+  value: any
+  rowId?: string
+  columnKey?: string
+  onCellChange?: (rowId: string, key: string, value: any) => void
+  canEdit?: boolean
+}
+
+const FilePopover = React.memo<{
+  files: FileThumbnailItem[]
+  anchorRect: { top: number; left: number; bottom: number; width: number }
+  onClose: () => void
+  onDownload: (fileId: string) => void
+  onDelete?: (fileId: string) => void
+}>(({ files, anchorRect, onClose, onDownload, onDelete }) => {
+  useEffect(() => {
+    let active = false
+    const raf = requestAnimationFrame(() => { active = true })
+    const handleDown = (e: MouseEvent) => {
+      if (!active) return
+      if (!(e.target as Element).closest?.('[data-file-popover]')) onClose()
+    }
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    document.addEventListener('mousedown', handleDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('mousedown', handleDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [onClose])
+
+  const spaceBelow = window.innerHeight - anchorRect.bottom
+  const openAbove = spaceBelow < 240 && anchorRect.top > 240
+  const top = openAbove ? undefined : anchorRect.bottom + 4
+  const bottom = openAbove ? window.innerHeight - anchorRect.top + 4 : undefined
+
+  return createPortal(
+    <div
+      data-file-popover
+      className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 z-[10001] w-80"
+      style={{ top, bottom, left: anchorRect.left }}
+    >
+      <div className="flex items-center justify-between px-4 py-2.5 border-b border-gray-100">
+        <span className="text-sm font-semibold text-japhub-text">
+          Anexos ({files.length})
+        </span>
+      </div>
+
+      <div className="max-h-60 overflow-y-auto p-1.5">
+        {files.map((f) => (
+          <div
+            key={f.id}
+            className="flex items-center gap-2.5 px-2.5 py-2 rounded-lg hover:bg-japhub-gray-light transition-colors group"
+          >
+            <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-japhub-gray-light border border-gray-200">
+              {f.loading ? (
+                <div className="w-4 h-4 rounded-full border-2 border-gray-200 border-t-transparent animate-spin" />
+              ) : f.url ? (
+                <img src={f.url} alt="" className="w-full h-full object-cover" />
+              ) : f.mimeType === 'application/pdf' ? (
+                <FileText className="w-5 h-5 text-red-400" />
+              ) : f.mimeType?.startsWith('image/') ? (
+                <ImageIcon className="w-5 h-5 text-blue-400" />
+              ) : (
+                <FileIcon className="w-5 h-5 text-gray-400" />
+              )}
+            </div>
+
+            <div className="flex-1 min-w-0">
+              <p className="text-sm text-japhub-text font-medium truncate">
+                {f.originalName || f.id.slice(0, 16) + '...'}
+              </p>
+              {f.size != null && f.size > 0 && (
+                <p className="text-[11px] text-gray-400">{formatFileSize(f.size)}</p>
+              )}
+            </div>
+
+            <button
+              onClick={(e) => { e.stopPropagation(); onDownload(f.id) }}
+              className="p-1.5 rounded-md bg-green-50 text-green-600 hover:bg-green-100 transition-colors flex-shrink-0"
+              title="Baixar"
+            >
+              <Download className="w-4 h-4" />
+            </button>
+            {onDelete && (
+              <button
+                onClick={(e) => { e.stopPropagation(); onDelete(f.id) }}
+                className="p-1.5 rounded-md bg-japhub-gray-light text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors flex-shrink-0"
+                title="Excluir"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>,
+    document.body,
+  )
+})
+FilePopover.displayName = 'FilePopover'
+
+const FileCellDisplay = React.memo<FileCellDisplayProps>(({ value, rowId, columnKey, onCellChange, canEdit }) => {
+  const [thumbnails, setThumbnails] = useState<FileThumbnailItem[]>([])
+  const [showPopover, setShowPopover] = useState(false)
+  const anchorRef = useRef<HTMLDivElement>(null)
+  const fileIds = useMemo(() => extractFileIds(value), [value])
+
+  useEffect(() => {
+    if (fileIds.length === 0) {
+      setThumbnails([])
+      return
+    }
+
+    let cancelled = false
+    setThumbnails(fileIds.map(id => ({ id, loading: true })))
+
+    const load = async () => {
+      const results = await Promise.allSettled(
+        fileIds.map(async (id) => {
+          const meta = await filesApi.getFileMetadata(id)
+          let url: string | undefined
+          if (meta.mimeType?.startsWith('image/')) {
+            try { url = await filesApi.getFileThumbnailUrl(id) } catch { /* ignore */ }
+          }
+          return { id, url, mimeType: meta.mimeType, originalName: meta.originalName, size: meta.size }
+        })
+      )
+
+      if (cancelled) return
+
+      setThumbnails(results.map((r, i) =>
+        r.status === 'fulfilled'
+          ? { ...r.value, loading: false }
+          : { id: fileIds[i], loading: false, error: true }
+      ))
+    }
+
+    load()
+    return () => { cancelled = true }
+  }, [fileIds])
+
+  const handleClick = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation()
+    if (fileIds.length > 0) setShowPopover(prev => !prev)
+  }, [fileIds.length])
+
+  const handleClose = useCallback(() => setShowPopover(false), [])
+
+  const handleDownload = useCallback(async (fileId: string) => {
+    try {
+      const meta = await filesApi.getFileMetadata(fileId)
+      const blob = await filesApi.downloadFileBlob(fileId)
+      filesApi.triggerDownload(blob, meta.originalName || meta.filename)
+    } catch { /* ignore */ }
+  }, [])
+
+  const handleDelete = useCallback((fileId: string) => {
+    if (!rowId || !columnKey || !onCellChange) return
+    if (!window.confirm('Remover este anexo?')) return
+
+    const ids = extractFileIds(value)
+    const remaining = ids.filter(id => id !== fileId)
+
+    if (Array.isArray(value)) {
+      const filtered = value.filter((v: any) => {
+        if (typeof v === 'string') return v !== fileId
+        if (v && typeof v === 'object' && v.id) return v.id !== fileId
+        return true
+      })
+      onCellChange(rowId, columnKey, filtered.length === 0 ? '' : filtered.length === 1 ? filtered[0] : filtered)
+    } else {
+      onCellChange(rowId, columnKey, '')
+    }
+
+    setThumbnails(prev => prev.filter(t => t.id !== fileId))
+    if (remaining.length === 0) setShowPopover(false)
+  }, [value, rowId, columnKey, onCellChange])
+
+  const anchorRect = useMemo(() => {
+    if (!showPopover || !anchorRef.current) return null
+    const r = anchorRef.current.getBoundingClientRect()
+    return { top: r.top, left: r.left, bottom: r.bottom, width: r.width }
+  }, [showPopover])
+
+  if (fileIds.length === 0) {
+    return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+  }
+
+  return (
+    <>
+      <div
+        ref={anchorRef}
+        className="flex items-center gap-1 cursor-pointer"
+        onClick={handleClick}
+      >
+        {thumbnails.slice(0, 4).map((t) => (
+          <div
+            key={t.id}
+            className="w-7 h-7 rounded-md overflow-hidden flex items-center justify-center flex-shrink-0 bg-japhub-gray-light border border-gray-200 hover:border-blue-300 transition-colors"
+            title={t.originalName}
+          >
+            {t.loading ? (
+              <div className="w-3 h-3 rounded-full border-2 border-gray-200 border-t-transparent animate-spin" />
+            ) : t.error ? (
+              <FileIcon className="w-3.5 h-3.5 text-gray-300" />
+            ) : t.url ? (
+              <img src={t.url} alt="" className="w-full h-full object-cover" />
+            ) : t.mimeType === 'application/pdf' ? (
+              <FileText className="w-3.5 h-3.5 text-red-400" />
+            ) : t.mimeType?.startsWith('image/') ? (
+              <ImageIcon className="w-3.5 h-3.5 text-blue-400" />
+            ) : (
+              <FileIcon className="w-3.5 h-3.5 text-gray-400" />
+            )}
+          </div>
+        ))}
+        {thumbnails.length > 4 && (
+          <span className="text-[10px] text-gray-400 font-medium">+{thumbnails.length - 4}</span>
+        )}
+      </div>
+
+      {showPopover && anchorRect && (
+        <FilePopover
+          files={thumbnails}
+          anchorRect={anchorRect}
+          onClose={handleClose}
+          onDownload={handleDownload}
+          onDelete={canEdit && rowId && columnKey && onCellChange ? handleDelete : undefined}
+        />
+      )}
+    </>
+  )
+})
+FileCellDisplay.displayName = 'FileCellDisplay'
 
 // ============================================================================
 // CellDisplay — memoizado: não re-renderiza quando editValue muda em outra célula
@@ -118,35 +417,34 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   if (value == null || value === '') {
     if (isSelectLike) {
       return (
-        <span className="inline-flex items-center gap-0.5 text-[12px] text-gray-300 select-none">
+        <span className="inline-flex items-center gap-0.5 text-[12px] text-japhub-gray-medium select-none">
           Selecionar
           <ChevronDown className="w-3 h-3" />
         </span>
       )
     }
-    return <span className="text-gray-300 text-[13px] select-none">—</span>
+    return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
   }
 
   if (col.type === 'status') {
-    const statusMap: Record<string, { label: string; bg: string; text: string; dot: string }> = {
-      pending:  { label: 'Pendente',  bg: 'bg-amber-50',   text: 'text-amber-700',   dot: 'bg-amber-400' },
-      approved: { label: 'Aprovado',  bg: 'bg-emerald-50', text: 'text-emerald-700', dot: 'bg-emerald-400' },
-      rejected: { label: 'Rejeitado', bg: 'bg-red-50',     text: 'text-red-700',     dot: 'bg-red-400' },
+    const statusMap: Record<string, { label: string; bg: string; text: string; border: string }> = {
+      pending:  { label: 'Pendente',  bg: '#fef3c7', text: '#92400e', border: '#fde68a' },
+      approved: { label: 'Aprovado',  bg: '#d1fae5', text: '#065f46', border: '#a7f3d0' },
+      rejected: { label: 'Rejeitado', bg: '#fee2e2', text: '#991b1b', border: '#fecaca' },
     }
-    const s = statusMap[String(value)] || { label: String(value), bg: 'bg-gray-50', text: 'text-gray-700', dot: 'bg-gray-400' }
+    const s = statusMap[String(value)] || { label: String(value), bg: '#f3f4f6', text: '#374151', border: '#e5e7eb' }
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
-          <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: cc.text, opacity: 0.6 }} />
           {s.label}
         </span>
       )
     }
     return (
-      <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide ${s.bg} ${s.text}`}>
-        <span className={`w-1.5 h-1.5 rounded-full ${s.dot}`} />
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+        style={{ backgroundColor: s.bg, color: s.text }}>
         {s.label}
       </span>
     )
@@ -154,8 +452,32 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
 
   if (col.type === 'date') {
     const d = new Date(String(value))
-    if (isNaN(d.getTime())) return <span className="text-[13px] text-gray-700">{String(value)}</span>
-    return <span className="text-[13px] text-gray-700 tabular-nums">{d.toLocaleDateString('pt-BR')}</span>
+    if (isNaN(d.getTime())) return <span className="text-[13px] text-japhub-gray-medium">{String(value)}</span>
+    const formatted = d.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', year: 'numeric' })
+    return <span className="text-[13px] text-japhub-gray-medium tabular-nums">{formatted}</span>
+  }
+
+  if (col.type === 'datetime') {
+    const d = new Date(String(value))
+    if (isNaN(d.getTime())) return <span className="text-[13px] text-japhub-gray-medium">{String(value)}</span>
+    const formatted = d.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', year: 'numeric' })
+    return <span className="text-[13px] text-japhub-gray-medium tabular-nums">{formatted}</span>
+  }
+
+  if (col.type === 'time') {
+    return <span className="text-[13px] text-japhub-text tabular-nums">{String(value)}</span>
+  }
+
+  if (col.type === 'geolocation') {
+    if (typeof value === 'object' && value !== null && (value.lat != null || value.lng != null)) {
+      return (
+        <span className="text-[13px] text-japhub-text tabular-nums flex items-center gap-1">
+          <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
+          {Number(value.lat).toFixed(5)}, {Number(value.lng).toFixed(5)}
+        </span>
+      )
+    }
+    return <span className="text-[13px] text-japhub-text">{String(value)}</span>
   }
 
   if (col.type === 'checkbox') {
@@ -163,21 +485,19 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
       <div className="flex items-center justify-center w-full">
         <input type="checkbox" readOnly
           checked={value === true || value === 'true'}
-          className="w-4 h-4 rounded border-gray-300 text-blue-600 pointer-events-none"
+          className="w-4 h-4 rounded border-gray-200 text-japhub-text pointer-events-none"
         />
       </div>
     )
   }
 
-  // Qualquer coluna com opções: exibir badge colorido (se configurado) ou chip neutro
   if (col.options && col.options.length > 0) {
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
           {String(value)}
-          <ChevronDown className="w-2.5 h-2.5 opacity-40 flex-shrink-0" />
         </span>
       )
     }
@@ -186,18 +506,17 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
       const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
       return (
         <span
-          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium"
+          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
           style={{ backgroundColor: auto.background, color: auto.text }}
         >
           {String(value)}
-          <ChevronDown className="w-2.5 h-2.5 opacity-40 flex-shrink-0" />
         </span>
       )
     }
   }
 
   return (
-    <span className={`text-[13px] text-gray-700 block ${isExpanded ? 'break-words' : 'truncate'}`}>
+    <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
       {String(value)}
     </span>
   )
@@ -268,11 +587,11 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
 
   return (
     <>
-      {/* Badge visível na célula — idêntico ao CellDisplay mas com anel de foco */}
+      {/* Badge visível na célula */}
       <span
         ref={triggerRef}
         data-select-editor
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold ring-2 ring-blue-500 ring-offset-1 cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer"
         style={{ backgroundColor: triggerStyle.background, color: triggerStyle.color }}
       >
         {editValue || 'Selecionar'}
@@ -283,12 +602,12 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
       {dropdownPos && createPortal(
         <div
           data-select-editor
-          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[9999]"
+          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[10001] overflow-hidden"
           style={{ top: dropdownPos.top, left: dropdownPos.left, minWidth: Math.max(dropdownPos.width, 160) }}
         >
           {/* Limpar valor */}
           <button
-            className="w-full flex items-center px-3 py-1.5 text-[12px] text-gray-400 hover:bg-gray-50 rounded-lg transition-colors"
+            className="w-full flex items-center px-3 py-1.5 text-[12px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
             onClick={() => { onDirectChange(rowId, col.key, ''); onCancel() }}
           >
             — Limpar
@@ -301,7 +620,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
             return (
               <button
                 key={opt}
-                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-gray-50 transition-colors"
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors"
                 onClick={() => { onDirectChange(rowId, col.key, opt); onCancel() }}
               >
                 <span
@@ -311,7 +630,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
                   {opt}
                 </span>
                 {isActive && (
-                  <svg className="ml-auto w-3.5 h-3.5 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                  <svg className="ml-auto w-3.5 h-3.5 text-japhub-text flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                   </svg>
                 )}
@@ -355,14 +674,27 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
   useLayoutEffect(() => {
     measure()
     const scrollables: EventTarget[] = [window]
+    const resizeTargets: Element[] = []
     let el: HTMLElement | null = anchorRef.current?.parentElement ?? null
     while (el) {
       const s = getComputedStyle(el)
       if (/auto|scroll/.test(s.overflow + s.overflowX + s.overflowY)) scrollables.push(el)
+      resizeTargets.push(el)
       el = el.parentElement
     }
     scrollables.forEach(t => t.addEventListener('scroll', measure, { passive: true } as EventListenerOptions))
-    return () => scrollables.forEach(t => t.removeEventListener('scroll', measure))
+    window.addEventListener('resize', measure)
+
+    const ro = new ResizeObserver(measure)
+    resizeTargets.forEach(t => ro.observe(t))
+
+    measure()
+
+    return () => {
+      scrollables.forEach(t => t.removeEventListener('scroll', measure))
+      window.removeEventListener('resize', measure)
+      ro.disconnect()
+    }
   }, [measure])
 
   return (
@@ -437,18 +769,24 @@ const CellEditor = React.memo<CellEditorProps>(({
         <input type="checkbox" autoFocus
           checked={editValue === 'true'}
           onChange={(e) => { onDirectChange(rowId, col.key, e.target.checked); onCancel() }}
-          className="w-4 h-4 rounded border-gray-300 text-blue-600 cursor-pointer focus:ring-blue-500 focus:ring-offset-0"
+          className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer focus:ring-japhub-gray-dark focus:ring-offset-0"
         />
       </div>
     )
   }
 
+  const inputType = col.type === 'number' ? 'number'
+    : col.type === 'date' || col.type === 'datetime' ? 'date'
+    : col.type === 'time' ? 'time'
+    : 'text'
+
+  const displayValue = (col.type === 'date' || col.type === 'datetime') && editValue && editValue.includes('T') ? editValue.slice(0, 10) : editValue
   return (
     <input
       autoFocus
-      type={col.type === 'number' ? 'number' : col.type === 'date' ? 'date' : 'text'}
-      className="w-full h-full px-2 border-0 outline-none bg-white text-[13px] text-gray-800 rounded"
-      value={editValue}
+      type={inputType}
+      className="w-full h-full px-2 border-0 outline-none bg-white text-[13px] text-japhub-text rounded"
+      value={displayValue}
       onChange={(e) => setEditValue(e.target.value)}
       onBlur={onCommit}
       onKeyDown={(e) => {
@@ -499,6 +837,7 @@ interface VirtualRowProps {
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
   onRowClick?: (rowId: string) => void
   setHoveredRowId: (id: string | null) => void
+  overlayActive: boolean
 }
 
 const VirtualRow = React.memo<VirtualRowProps>(({
@@ -510,70 +849,75 @@ const VirtualRow = React.memo<VirtualRowProps>(({
   pinnedLeftOffsets, lastPinnedColId,
   selectCell, selectRow, onDragStart, onDragMove,
   onFillStart, onFillMove, startEdit, commitEdit, cancelEdit,
-  onCellChange, onContextMenu, onRowClick, setHoveredRowId,
+  onCellChange, onContextMenu, onRowClick, setHoveredRowId, overlayActive,
 }) => {
+  const isEvenRow = rowIndex % 2 === 0
+  const rowBg = isEvenRow ? 'bg-white' : 'bg-neutral-50'
+  const rowBgHover = isHovered && !hasSelectedCells ? 'bg-japhub-gray-light' : rowBg
+
   return (
     <div
-      className={`absolute left-0 flex transition-colors duration-75
-        ${isHovered && !hasSelectedCells
-          ? 'bg-gray-50/80'
-          : rowIndex % 2 === 0
-          ? 'bg-white'
-          : 'bg-gray-50/30'
-        }
-      `}
-      style={{ top: rowStart, height: cfg.rowHeight, width: totalWidth }}
+      className={`absolute left-0 flex transition-colors duration-75 ${rowBgHover}`}
+      style={{ top: rowStart, height: cfg.rowHeight, minWidth: totalWidth, width: '100%' }}
       onMouseEnter={() => setHoveredRowId(row.id)}
       onMouseLeave={() => setHoveredRowId(null)}
     >
-      {/* Row number — checkbox (esquerda) + número/expand (direita) */}
+      {/* Row number — cores alternadas alinhadas à linha */}
       <div
-        className="flex-shrink-0 border-r border-b border-gray-100 flex items-center sticky left-0 z-10 transition-colors duration-75 group/rownum"
+        className="flex-shrink-0 border-r border-b border-gray-200 flex items-center sticky left-0 z-10 transition-colors duration-75 group/rownum"
         style={{
           width: ROW_NUM_WIDTH,
-          backgroundColor: isRowSelected
-            ? '#eff6ff'
-            : isHovered
-            ? '#f9fafb'
-            : rowIndex % 2 === 0
-            ? '#ffffff'
-            : '#f9fafb',
+          backgroundColor: isRowSelected ? '#eff6ff' : isHovered ? '#e5e7eb' : isEvenRow ? '#ffffff' : '#f5f5f5',
         }}
       >
-        {/* Checkbox — clica para selecionar/desselecionar a linha */}
+        {/* Left: Row number OR Checkbox */}
         <div
-          className="flex items-center justify-center cursor-pointer h-full"
-          style={{ width: 26 }}
+          className="flex items-center justify-center cursor-pointer h-full flex-shrink-0"
+          style={{ width: 28 }}
           onClick={(e) => { e.stopPropagation(); selectRow(row.id, e) }}
           title={isRowSelected ? 'Desselecionar linha' : 'Selecionar linha'}
         >
-          {isRowSelected ? (
-            <div className="w-3.5 h-3.5 rounded bg-blue-600 flex items-center justify-center flex-shrink-0">
-              <svg className="w-2 h-2 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-              </svg>
-            </div>
+          {isRowSelected || isHovered ? (
+            <input
+              type="checkbox"
+              checked={isRowSelected}
+              readOnly
+              className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
+            />
           ) : (
-            <div className={`w-3.5 h-3.5 rounded border-2 flex-shrink-0 transition-all
-              ${isHovered ? 'border-gray-400 opacity-100' : 'border-gray-200 opacity-0'}
-            `} />
+            <span className="tabular-nums text-[11px] text-japhub-gray-medium select-none">
+              {rowIndex + 1}
+            </span>
           )}
         </div>
 
-        {/* Número da linha (normal) / botão expand (hover) */}
-        <div className="flex-1 flex items-center justify-center">
-          {isHovered ? (
-            <button
-              className="w-5 h-5 rounded hover:bg-blue-100 flex items-center justify-center transition-colors"
-              onClick={(e) => { e.stopPropagation(); onRowClick?.(row.id) }}
-              title="Ver detalhes"
-            >
-              <Expand className="w-3 h-3 text-gray-500" />
-            </button>
+        {/* Center: Star (always visible) */}
+        <button
+          className="flex items-center justify-center flex-shrink-0 h-full"
+          style={{ width: 24 }}
+          onClick={(e) => { e.stopPropagation(); onRowClick?.(row.id) }}
+          title="Ver detalhes"
+        >
+          {isRowSelected ? (
+            <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
           ) : (
-            <span className={`tabular-nums text-[11px] ${isRowSelected ? 'text-blue-600 font-semibold' : 'text-gray-400'}`}>
-              {rowIndex + 1}
-            </span>
+            <Star className={`w-4 h-4 transition-colors ${isHovered ? 'text-amber-500' : 'text-gray-400'}`} />
+          )}
+        </button>
+
+        {/* Right: 3-dot menu (only on hover) */}
+        <div className="flex items-center justify-center flex-shrink-0" style={{ width: 20 }}>
+          {isHovered && (
+            <button
+              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 transition-colors"
+              onClick={(e) => {
+                e.stopPropagation()
+                onContextMenu?.(e as any, { type: 'row', rowId: row.id })
+              }}
+              title="Opções"
+            >
+              <MoreVertical className="w-3.5 h-3.5 text-japhub-gray-medium" />
+            </button>
           )}
         </div>
       </div>
@@ -613,9 +957,10 @@ const VirtualRow = React.memo<VirtualRowProps>(({
         const isSelectLikeCol = (col.type === 'select' || col.type === 'radio') && col.options && col.options.length > 0
         const cellCursor = !canEdit ? 'cursor-default' : !isCellEditable ? 'cursor-not-allowed' : isSelectLikeCol ? 'cursor-pointer' : 'cursor-cell'
 
-        const isTextExpandable = isOnlyOneFocused
+        const isTextExpandable = isOnlyOneFocused && !overlayActive
           && !(editingCell?.rowId === row.id && editingCell?.columnId === col.id)
           && col.type !== 'checkbox' && col.type !== 'status'
+          && col.type !== 'file' && col.type !== 'image'
           && row[col.key] != null && row[col.key] !== ''
 
         return (
@@ -625,10 +970,10 @@ const VirtualRow = React.memo<VirtualRowProps>(({
             className={`flex-shrink-0 flex items-center px-2 relative ${cellCursor} transition-colors duration-75
               ${isFillTarget || (isSelected && !isOnlyOneFocused) ? 'bg-blue-50' : ''}
               ${isOnlyOneFocused ? 'ring-2 ring-blue-500 ring-inset z-10 bg-white' : ''}
-              ${!isSelected && !isFillTarget ? 'border-b border-gray-100' : ''}
-              ${!isSelected && !isFillTarget && ci < visibleColumns.length - 1 ? 'border-r' : ''}
-              ${isSelected && !borders.bottom ? 'border-b border-gray-100' : ''}
-              ${isSelected && !borders.right && ci < visibleColumns.length - 1 ? 'border-r border-gray-100' : ''}
+              ${!isSelected && !isFillTarget ? 'border-b border-gray-200' : ''}
+              ${!isSelected && !isFillTarget && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
+              ${isSelected && !borders.bottom ? 'border-b border-gray-200' : ''}
+              ${isSelected && !borders.right && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
             `}
             style={{
               width: w,
@@ -639,17 +984,16 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                 position: 'sticky',
                 left: pinnedLeftOffsets.get(col.id),
                 zIndex: 11,
-                // Background sólido para cobrir o conteúdo que rola por baixo
                 backgroundColor: isSelected || isFillTarget
                   ? '#eff6ff'
                   : isOnlyOneFocused
                   ? '#ffffff'
                   : isHovered && !hasSelectedCells
-                  ? '#f9fafb'
-                  : rowIndex % 2 === 0
+                  ? '#e5e7eb'
+                  : isEvenRow
                   ? '#ffffff'
-                  : '#f9fafb',
-                boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.12)' : undefined,
+                  : '#f5f5f5',
+                boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
               } : {}),
             }}
             onMouseDown={(e) => {
@@ -692,6 +1036,14 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   onCancel={cancelEdit}
                   onDirectChange={onCellChange}
                 />
+              ) : (col.type === 'file' || col.type === 'image') ? (
+                <FileCellDisplay
+                  value={row[col.key]}
+                  rowId={row.id}
+                  columnKey={col.key}
+                  onCellChange={onCellChange}
+                  canEdit={canEdit}
+                />
               ) : (
                 <>
                   <CellDisplay value={row[col.key]} col={col} />
@@ -711,13 +1063,16 @@ const VirtualRow = React.memo<VirtualRowProps>(({
 
             {isFocused && canEdit && cfg.fillHandle && (
               <div
-                className="absolute -bottom-[3px] -right-[3px] w-[7px] h-[7px] bg-blue-600 border-2 border-white rounded-sm cursor-crosshair z-20 shadow-sm"
+                className="absolute -bottom-[3px] -right-[3px] w-[7px] h-[7px] bg-japhub-gray-dark border-2 border-white rounded-sm cursor-crosshair z-20 shadow-sm"
                 onMouseDown={(e) => { e.stopPropagation(); onFillStart({ rowId: row.id, columnId: col.id }) }}
               />
             )}
           </div>
         )
       })}
+
+      {/* Filler — preenche o espaço restante após a última coluna */}
+      <div className="flex-1 min-w-0 border-b border-gray-200" />
     </div>
   )
 })
@@ -743,6 +1098,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   filters = [],
   sorts = [],
   onSortsChange,
+  overlayActive = false,
 }, ref) => {
   const cfg = useMemo<DataGridV2Config>(
     () => ({ ...DEFAULT_GRID_CONFIG, ...configOverride }),
@@ -947,9 +1303,12 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       if (!canEdit) return
       const col = sortedVisibleColumns[colIndexMap.get(pos.columnId) ?? -1]
       if (!col || col.editable === false) return
+      if (col.type === 'file' || col.type === 'image') return
       const row = processedRows[rowIndexMap.get(pos.rowId) ?? -1]
+      let val = row ? String(row[col.key] ?? '') : ''
+      if ((col.type === 'date' || col.type === 'datetime') && val && val.includes('T')) val = val.slice(0, 10)
       setEditingCell(pos)
-      setEditValue(row ? String(row[col.key] ?? '') : '')
+      setEditValue(val)
     },
     [canEdit, sortedVisibleColumns, colIndexMap, processedRows, rowIndexMap]
   )
@@ -1012,7 +1371,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     copySelection: handleCopy,
     pasteSelection: handlePaste,
     clearSelection: deleteSelection,
-  }), [handleCopy, handlePaste, deleteSelection])
+    getProcessedRows: () => processedRows,
+  }), [handleCopy, handlePaste, deleteSelection, processedRows])
 
   // Fill Handle
   const { fillRange, onFillStart, onFillMove, onFillEnd } = useGridFillHandle({
@@ -1158,14 +1518,14 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center mb-5 shadow-sm">
             <Table2 className="w-8 h-8 text-blue-500" />
           </div>
-          <h3 className="text-lg font-semibold text-gray-800 mb-1.5">Nenhum dado ainda</h3>
+          <h3 className="text-lg font-semibold text-japhub-text mb-1.5">Nenhum dado ainda</h3>
           <p className="text-sm text-gray-400 mb-6 text-center max-w-xs">
             Esta tabela ainda não possui submissões. Quando houver dados, eles aparecerão aqui.
           </p>
           {canEdit && onInsertRow && (
             <button
               onClick={onInsertRow}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-all shadow-sm hover:shadow"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-japhub-gray-dark text-white text-sm font-medium rounded-lg hover:bg-black active:bg-blue-800 transition-all shadow-sm hover:shadow"
             >
               <Plus className="w-4 h-4" />
               Adicionar primeira linha
@@ -1181,10 +1541,10 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     return (
       <div className="flex flex-col h-full bg-white rounded-xl border border-gray-200 overflow-hidden">
         <div className="flex-1 flex flex-col items-center justify-center py-16 px-4">
-          <div className="w-14 h-14 rounded-2xl bg-gray-100 flex items-center justify-center mb-4">
+          <div className="w-14 h-14 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-4">
             <Table2 className="w-7 h-7 text-gray-400" />
           </div>
-          <h3 className="text-base font-semibold text-gray-700 mb-1">Nenhum resultado encontrado</h3>
+          <h3 className="text-base font-semibold text-japhub-text mb-1">Nenhum resultado encontrado</h3>
           <p className="text-sm text-gray-400 text-center max-w-xs">
             {searchText ? `Nenhuma linha corresponde a "${searchText}".` : 'Nenhuma linha corresponde aos filtros aplicados.'} Tente alterar os critérios de busca.
           </p>
@@ -1196,13 +1556,13 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   return (
     <div
       ref={gridRef}
-      className="flex flex-col h-full bg-white rounded-xl border border-gray-200 overflow-hidden focus:outline-none shadow-sm select-none"
+      className="flex flex-col h-full bg-white rounded-xl border-2 border-gray-300 overflow-hidden focus:outline-none shadow-card select-none"
       tabIndex={0}
       onMouseDown={() => gridRef.current?.focus()}
     >
       {/* Scroll container */}
       <div ref={scrollRef} className="flex-1 overflow-auto relative">
-        <div style={{ width: totalWidth, minWidth: '100%' }}>
+        <div style={{ minWidth: Math.max(totalWidth, 0), width: '100%' }}>
           {/* ─── Header ─── */}
           <div
             className="sticky top-0 z-20 flex"
@@ -1210,10 +1570,17 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           >
             {/* Row number header */}
             <div
-              className="flex-shrink-0 border-r border-b border-gray-200 flex items-center justify-center text-[11px] font-semibold text-gray-400 uppercase tracking-wider bg-gray-50/95 backdrop-blur-sm sticky left-0 z-30"
+              className="flex-shrink-0 border-r border-b border-gray-300 flex items-center justify-center gap-2 bg-japhub-gray-light sticky left-0 z-30"
               style={{ width: ROW_NUM_WIDTH }}
             >
-              #
+              <input
+                type="checkbox"
+                className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
+                title="Selecionar tudo"
+                readOnly
+                onClick={() => selectAll()}
+              />
+              <ChevronDown className="w-3.5 h-3.5 text-japhub-gray-medium" />
             </div>
 
             {sortedVisibleColumns.map((col, ci) => {
@@ -1228,35 +1595,39 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
               return (
                 <div
                   key={col.id}
-                  className={`flex-shrink-0 border-b border-gray-200 flex items-center select-none group relative transition-colors duration-100
-                    ${isSorted ? 'bg-blue-50/60' : 'bg-gray-50/95 hover:bg-gray-100/90'}
-                    ${ci < sortedVisibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
+                  className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
+                    ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
+                    border-r border-gray-300
                   `}
                   style={{
                     width: w,
-                    backdropFilter: 'blur(4px)',
                     ...(isPinned ? {
                       position: 'sticky',
                       left: pinnedLeftOffsets.get(col.id),
                       zIndex: 29,
-                      boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.12)' : undefined,
+                      backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
+                      boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
                     } : {}),
                   }}
                 >
                   {/* Clickable header area */}
                   <div
-                    className="flex-1 flex items-center gap-1 px-3 h-full cursor-pointer min-w-0"
+                    className="flex-1 flex items-center gap-1.5 px-3 h-full cursor-pointer min-w-0"
                     onClick={() => { if (col.sortable) toggleSort(col.id) }}
                     onContextMenu={(e) => {
                       e.preventDefault()
                       onContextMenu?.(e, { type: 'column', columnId: col.id })
                     }}
                   >
-                    <span className="text-[11px] font-semibold text-gray-600 truncate uppercase tracking-wider">
+                    {(() => {
+                      const Icon = COLUMN_TYPE_ICON[col.type]
+                      return Icon ? <Icon className="flex-shrink-0 w-3.5 h-3.5 text-japhub-gray-medium" /> : null
+                    })()}
+                    <span className="text-sm font-semibold text-japhub-gray-dark truncate">
                       {col.label}
                     </span>
                     {col.editable === false && (
-                      <span title="Coluna não-editável"><Lock className="flex-shrink-0 w-2.5 h-2.5 text-gray-400" /></span>
+                      <span title="Coluna não-editável"><Lock className="flex-shrink-0 w-2.5 h-2.5 text-japhub-gray-medium" /></span>
                     )}
                     {isSorted && (
                       <span
@@ -1264,11 +1635,11 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                         title={sortTooltip}
                       >
                         {sortEntry!.direction === 'asc'
-                          ? <ArrowUp className="w-3 h-3 text-blue-600" />
-                          : <ArrowDown className="w-3 h-3 text-blue-600" />
+                          ? <ArrowUp className="w-3 h-3 text-japhub-text" />
+                          : <ArrowDown className="w-3 h-3 text-japhub-text" />
                         }
                         {showPriority && (
-                          <span className="text-[9px] font-bold text-blue-600 leading-none -mt-0.5">
+                          <span className="text-[9px] font-bold text-japhub-text leading-none -mt-0.5">
                             {sortIndex + 1}
                           </span>
                         )}
@@ -1276,21 +1647,31 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                     )}
                   </div>
 
-                  {/* Column menu button */}
-                  <button
-                    className="opacity-0 group-hover:opacity-100 p-1 mr-1 rounded hover:bg-gray-200/80 transition-all duration-150 flex-shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      onColumnSelect?.(col.id)
-                    }}
-                    title="Configurar coluna"
-                  >
-                    <ChevronDown className="w-3.5 h-3.5 text-gray-500" />
-                  </button>
+                  {/* Column menu icons (filter + sort) */}
+                  <div className="flex items-center gap-0.5 mr-1 flex-shrink-0">
+                    {isSorted && (
+                      <span className="w-4 h-4 rounded flex items-center justify-center text-blue-500">
+                        {sortEntry!.direction === 'asc'
+                          ? <ArrowUp className="w-3 h-3" />
+                          : <ArrowDown className="w-3 h-3" />
+                        }
+                      </span>
+                    )}
+                    <button
+                      className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded flex items-center justify-center hover:bg-japhub-gray-light transition-all duration-100 flex-shrink-0"
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onColumnSelect?.(col.id)
+                      }}
+                      title="Configurar coluna"
+                    >
+                      <MoreVertical className="w-3.5 h-3.5 text-gray-400" />
+                    </button>
+                  </div>
 
                   {/* Resize handle */}
                   <div
-                    className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-500 active:bg-blue-600 transition-colors z-10 group/resize"
+                    className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-400 active:bg-japhub-gray-dark transition-colors z-10"
                     onMouseDown={(e) => onResizeStart(e, col)}
                   >
                     <div className="absolute inset-y-0 -left-1 -right-1" />
@@ -1298,6 +1679,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                 </div>
               )
             })}
+
+            {/* Filler — preenche o espaço restante após a última coluna */}
+            <div className="flex-1 min-w-0 border-b border-gray-300 bg-japhub-gray-light" />
           </div>
 
           {/* ─── Body (virtualized) ─── */}
@@ -1341,48 +1725,53 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                   onContextMenu={onContextMenu}
                   onRowClick={onRowClick}
                   setHoveredRowId={setHoveredRowId}
+                  overlayActive={overlayActive}
                 />
               )
             })}
           </div>
 
-          {/* ─── Add row button ─── */}
+          {/* ─── Add row button (cor alternada em relação à última linha de dados) ─── */}
           {canEdit && onInsertRow && (
             <div
-              className="flex items-center h-10 border-b border-gray-100 hover:bg-blue-50/60 cursor-pointer group transition-colors duration-150"
+              className={`flex items-center h-10 border-b-2 border-gray-200 hover:bg-japhub-gray-light cursor-pointer group transition-colors duration-150 ${processedRows.length % 2 === 1 ? 'bg-neutral-50' : 'bg-white'}`}
               onClick={onInsertRow}
             >
-              <div className="flex-shrink-0 border-r border-gray-100 flex items-center justify-center" style={{ width: ROW_NUM_WIDTH }}>
-                <Plus className="w-3.5 h-3.5 text-gray-300 group-hover:text-blue-500 transition-colors" />
+              <div className={`flex-shrink-0 border-r border-gray-200 flex items-center justify-center ${processedRows.length % 2 === 1 ? 'bg-neutral-50' : 'bg-white'}`} style={{ width: ROW_NUM_WIDTH }}>
+                <Plus className="w-4 h-4 text-japhub-gray-medium group-hover:text-japhub-gray-dark transition-colors" strokeWidth={2} />
               </div>
-              <span className="text-[13px] text-gray-400 group-hover:text-blue-600 px-3 font-medium transition-colors">
+              <span className="text-sm text-japhub-gray-medium group-hover:text-japhub-gray-dark px-2 font-semibold transition-colors flex-shrink-0">
                 Nova linha
               </span>
+              <div className="flex-1" />
             </div>
           )}
         </div>
       </div>
 
       {/* ─── Footer / status bar ─── */}
-      <div className="flex-shrink-0 h-8 bg-gray-50/80 border-t border-gray-200 flex items-center px-4 text-[11px] text-gray-500 gap-5 backdrop-blur-sm">
-        <span className="font-medium tabular-nums">
-          {processedRows.length} linha{processedRows.length !== 1 ? 's' : ''}
+      <div className="flex-shrink-0 h-9 bg-japhub-gray-light border-t-2 border-gray-300 flex items-center text-sm text-japhub-gray-dark gap-4">
+        {/* Total count aligned under row numbers */}
+        <div className="flex-shrink-0 flex items-center border-r border-gray-300 h-full px-3" style={{ width: ROW_NUM_WIDTH }}>
+          <span className="text-japhub-text font-semibold tabular-nums">Total {processedRows.length}</span>
+        </div>
+        <div className="flex items-center gap-4 px-2">
           {rows.length !== processedRows.length && (
-            <span className="text-gray-400 font-normal"> de {rows.length}</span>
+            <span className="tabular-nums text-gray-400">de {rows.length}</span>
           )}
-        </span>
-        {selection.cells.size > 0 && (
-          <span className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-            {selection.cells.size} célula{selection.cells.size !== 1 ? 's' : ''}
-          </span>
-        )}
-        {searchText && (
-          <span className="text-blue-600">
-            Busca: &ldquo;{searchText}&rdquo;
-          </span>
-        )}
-        <span className="ml-auto text-gray-400">
+          {selection.cells.size > 0 && (
+            <span className="flex items-center gap-1">
+              <span className="w-1 h-1 rounded-full bg-japhub-gray-dark" />
+              <span className="tabular-nums">{selection.cells.size}</span> célula{selection.cells.size !== 1 ? 's' : ''}
+            </span>
+          )}
+          {searchText && (
+            <span className="text-japhub-text">
+              Busca: &ldquo;{searchText}&rdquo;
+            </span>
+          )}
+        </div>
+        <span className="ml-auto pr-4 text-gray-400">
           {userRole === 'viewer' ? 'Somente leitura' : userRole === 'editor' ? 'Edição' : 'Admin'}
         </span>
       </div>

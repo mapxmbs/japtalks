@@ -146,18 +146,19 @@ export const DateRangeFilter = ({
 
   return (
     <div className={clsx('space-y-4', className)}>
-      {/* Períodos Rápidos */}
+      {/* Períodos Rápidos — padrão Japurá */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium text-japhub-gray-medium">Período:</span>
         {PERIOD_OPTIONS.map((option) => (
           <button
             key={option.value}
+            type="button"
             onClick={() => handlePeriodClick(option.value)}
             className={clsx(
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200',
+              'px-3 py-2 rounded-xl text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2',
               selectedPeriod === option.value
-                ? 'bg-info-500 text-white shadow-md'
-                : 'bg-white text-japhub-gray-medium border border-neutral-200 hover:border-info-300 hover:text-japhub-black'
+                ? 'bg-japhub-gray-dark text-white'
+                : 'bg-gray-100 text-japhub-gray-medium hover:bg-gray-200 hover:text-japhub-text border border-transparent'
             )}
           >
             {option.label}
@@ -167,16 +168,17 @@ export const DateRangeFilter = ({
 
       {/* Seletor de Datas Customizadas */}
       {(selectedPeriod === 'custom' || hasCustomDates) && (
-        <div className="glass-card p-4 space-y-3">
+        <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4 space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Calendar className="h-4 w-4 text-japhub-gray-medium" />
-              <span className="text-sm font-semibold text-japhub-black">Período Personalizado</span>
+              <span className="text-sm font-semibold text-japhub-text">Período Personalizado</span>
             </div>
             {hasCustomDates && (
               <button
+                type="button"
                 onClick={clearDates}
-                className="text-xs text-japhub-gray-medium hover:text-japhub-black transition-colors flex items-center gap-1"
+                className="text-xs font-medium text-japhub-gray-medium hover:text-japhub-text transition-colors flex items-center gap-1 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2 rounded-lg px-2 py-1"
               >
                 <X className="h-3 w-3" />
                 Limpar
@@ -190,7 +192,7 @@ export const DateRangeFilter = ({
                 type="date"
                 value={dateRange.startDate || ''}
                 onChange={(e) => handleDateChange('startDate', e.target.value)}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
               />
             </label>
             <label className="flex flex-col gap-1.5">
@@ -200,7 +202,7 @@ export const DateRangeFilter = ({
                 value={dateRange.endDate || ''}
                 onChange={(e) => handleDateChange('endDate', e.target.value)}
                 max={new Date().toISOString().split('T')[0]}
-                className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-black shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
               />
             </label>
           </div>

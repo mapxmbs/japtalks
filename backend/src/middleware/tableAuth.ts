@@ -8,6 +8,8 @@ import { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
+
+const db = prisma as any;
 import { AuthRequest } from './auth';
 
 // ============================================================================
@@ -85,7 +87,7 @@ export const resolveTableRole = async (
     }
 
     // 2. ACL direta
-    const acl = await prisma.formTableAccess.findUnique({
+    const acl = await db.formTableAccess.findUnique({
       where: { formId_userId: { formId, userId: authReq.user.id } },
     });
 
@@ -99,7 +101,7 @@ export const resolveTableRole = async (
     const shareToken = req.headers['x-table-share-token'] as string | undefined;
     if (shareToken) {
       const tokenHash = hashToken(shareToken);
-      const link = await prisma.formTableShareLink.findFirst({
+      const link = await db.formTableShareLink.findFirst({
         where: {
           tokenHash,
           formId,
@@ -132,8 +134,9 @@ export const resolveTableRole = async (
       return;
     }
 
-    // 5. Sem acesso
-    res.status(403).json({ success: false, message: 'Sem acesso a esta tabela' });
+    // 5. Sem acesso explícito → bloquear
+    res.status(403).json({ success: false, message: 'Você não tem acesso a esta tabela. Solicite acesso ao responsável.' });
+    return;
   } catch (error: any) {
     logger.error('Erro ao resolver role da tabela:', { error: error?.message });
     res.status(500).json({ success: false, message: 'Erro ao verificar permissão' });

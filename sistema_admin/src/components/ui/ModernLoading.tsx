@@ -36,7 +36,7 @@ export const ModernLoading: React.FC<ModernLoadingProps> = ({
 
       {/* Texto com animação */}
       <div className="flex flex-col items-center gap-3">
-        <p className={`${sizes.text} font-semibold text-gray-900 animate-pulse`}>
+        <p className={`${sizes.text} font-semibold text-japhub-text animate-pulse`}>
           {text}
         </p>
         
@@ -57,7 +57,7 @@ export const ModernLoading: React.FC<ModernLoadingProps> = ({
 
   if (fullScreen) {
     return (
-      <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex items-center justify-center">
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center" style={{ backgroundColor: '#F0EFEE' }}>
         {content}
       </div>
     );
@@ -105,7 +105,7 @@ interface ProgressLoadingProps {
 
 export const ProgressLoading: React.FC<ProgressLoadingProps> = ({ progress, text = 'Carregando...' }) => {
   return (
-    <div className="min-h-screen bg-gradient-to-br from-gray-50 via-white to-blue-50 flex items-center justify-center">
+    <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center" style={{ backgroundColor: '#F0EFEE' }}>
       <div className="flex flex-col items-center gap-6 max-w-md w-full px-6">
         {/* Ícone */}
         <div className="h-16 w-16 bg-gradient-to-br from-blue-600 to-purple-600 rounded-full flex items-center justify-center shadow-xl">
@@ -113,7 +113,7 @@ export const ProgressLoading: React.FC<ProgressLoadingProps> = ({ progress, text
         </div>
 
         {/* Texto */}
-        <p className="text-lg font-semibold text-gray-900">{text}</p>
+        <p className="text-lg font-semibold text-japhub-text">{text}</p>
 
         {/* Barra de Progresso */}
         <div className="w-full">

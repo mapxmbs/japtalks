@@ -1,230 +1,191 @@
-import React from 'react';
-import { NavLink, useLocation } from 'react-router-dom';
-import { clsx } from 'clsx';
+import React, { useState } from 'react';
+import { NavLink } from 'react-router-dom';
 import {
   LayoutDashboard,
   Users,
   Shield,
   Settings,
-  LogOut,
-  X,
+  Menu,
   LayoutGrid,
+  ChevronLeft,
+  ChevronRight,
   Building2,
+  LogOut,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
+import { useSidebar } from '../../contexts/SidebarContext';
 import { redirectTo } from '@japhub/shared';
+import { icons } from '../../config/icons';
+
+const ADMIN_MENU_ITEMS = [
+  { name: 'Visão Geral', href: '/dashboard', icon: LayoutDashboard },
+  { name: 'Usuários', href: '/users', icon: Users },
+  { name: 'Permissões', href: '/permissions', icon: Shield },
+  { name: 'Departamentos', href: '/departments', icon: Building2 },
+  { name: 'Unidades de Despesa', href: '/expense-units', icon: Building2 },
+  { name: 'Centros de Custo', href: '/cost-centers', icon: Building2 },
+  { name: 'Governança', href: '/finance-governance', icon: Shield },
+  { name: 'Configurações', href: '/settings', icon: Settings },
+];
 
 interface SidebarProps {
   isOpen: boolean;
-  onToggle: (isOpen: boolean) => void;
+  onToggle: (open: boolean) => void;
 }
-
-// Estrutura com seções organizadas
-const navigationSections = [
-  {
-    title: null, // Sem título para primeira seção
-    items: [
-  {
-    name: 'Visão Geral',
-    href: '/dashboard',
-    icon: LayoutDashboard,
-    roles: ['admin'],
-      },
-    ],
-  },
-  {
-    title: 'Gestão de Usuários',
-    items: [
-  {
-    name: 'Usuários',
-    href: '/users',
-    icon: Users,
-    roles: ['admin'],
-  },
-  {
-    name: 'Permissões',
-    href: '/permissions',
-    icon: Shield,
-    roles: ['admin'],
-  },
-    ],
-  },
-  {
-    title: 'Estrutura Organizacional',
-    items: [
-      {
-        name: 'Departamentos',
-        href: '/departments',
-        icon: Building2,
-        roles: ['admin'],
-      },
-      {
-        name: 'Unidades de Despesa',
-        href: '/expense-units',
-        icon: Building2,
-        roles: ['admin'],
-      },
-    ],
-  },
-  {
-    title: 'Configurações',
-    items: [
-  {
-    name: 'Configurações',
-    href: '/settings',
-    icon: Settings,
-    roles: ['admin'],
-  },
-    ],
-  },
-];
 
 export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
   const { user, logout } = useAuth();
-  const location = useLocation();
-
-  const handleLogout = () => {
-    logout();
-  };
+  const { sidebarCollapsed, setSidebarCollapsed } = useSidebar();
+  const collapsed = sidebarCollapsed;
+  const [logoError, setLogoError] = useState(false);
 
   const handleReturnToApps = () => {
-    // Passar informação de qual app está saindo
     redirectTo.apps('frontend');
   };
 
+  const toggleCollapsed = () => setSidebarCollapsed(!collapsed);
+
   return (
     <>
-      {/* Overlay para mobile */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black bg-opacity-50 lg:hidden"
-          onClick={() => onToggle(false)}
-        />
-      )}
+      <div className="lg:hidden fixed top-4 left-4 z-50">
+        <button
+          onClick={() => onToggle(!isOpen)}
+          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          aria-label="Abrir menu"
+        >
+          <Menu className="w-5 h-5 text-japhub-text" />
+        </button>
+      </div>
 
-      {/* Sidebar com largura fixa e layout flexível */}
-      <div
-        className={clsx(
-          'fixed left-0 top-0 z-50 h-screen sidebar bg-white border-r border-gray-200 transform transition-transform duration-300 ease-in-out',
-          'lg:relative lg:translate-x-0 lg:z-auto',
-          isOpen ? 'translate-x-0' : '-translate-x-full'
-        )}
+      <aside
+        className={`
+          flex flex-col flex-shrink-0 h-full transform transition-[width] duration-200 ease-out
+          ${collapsed ? 'w-[4.5rem]' : 'w-72'}
+          fixed inset-y-0 left-0 z-40
+          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
+          lg:relative lg:translate-x-0 lg:z-0
+        `}
       >
-        <div className="flex-layout h-full flex-col">
-          {/* Header com layout flexível */}
-          <div className="flex h-4rem items-center px-1.5rem border-b border-gray-200 relative">
-            {/* Logo centralizada */}
-            <div className="flex flex-col items-center justify-center w-full">
-              <img 
-                src="/logo-japura.png" 
-                alt="Japurá Pneus" 
-                className="h-10 w-auto object-contain mb-1"
-              />
-              <span className="text-sm font-bold text-gray-900">Admin do Sistema</span>
+        <div className="relative flex flex-col h-full min-h-0 bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)' }}>
+          {/* Textura Japurabilidade (design system) */}
+          <div
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              backgroundImage: `url(${icons.circuloJapurabilidade})`,
+              backgroundRepeat: 'repeat',
+              backgroundSize: '420px',
+              opacity: 0.16,
+            }}
+          />
+          <div className="relative z-10 flex flex-col h-full min-h-0">
+            <div className={`flex-shrink-0 border-b border-white/10 ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
+              <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
+                <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+                  {logoError ? (
+                    <span className="text-white font-bold text-lg">J</span>
+                  ) : (
+                    <img
+                      src={icons.logoJaphub}
+                      alt="Sistema Admin"
+                      className="w-full h-full object-contain object-center"
+                      onError={() => setLogoError(true)}
+                    />
+                  )}
+                </div>
+                {!collapsed && (
+                  <div className="min-w-0 flex-1">
+                    <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
+                      Sistema Admin
+                    </h1>
+                    <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                      Administração
+                    </p>
+                  </div>
+                )}
+              </div>
+              <button
+                onClick={handleReturnToApps}
+                className={`mt-4 mb-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
+                title="Ver todos os aplicativos"
+              >
+                <LayoutGrid className="w-4 h-4 flex-shrink-0" />
+                {!collapsed && <span className="truncate">Todos os Apps</span>}
+              </button>
             </div>
-            
-            {/* Botão fechar posicionado absolutamente */}
-            <button
-              onClick={() => onToggle(false)}
-              className="lg:hidden absolute right-1.5rem p-0.5rem rounded-md text-gray-400 hover:text-gray-600 hover:bg-gray-100"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
 
-          {/* Botão Retornar aos Apps */}
-          <div className="px-1rem pt-1rem">
-            <button
-              onClick={handleReturnToApps}
-              className="w-full flex items-center px-0.75rem py-0.5rem rounded-lg transition-all duration-200 hover:shadow-sm spacing-sm"
-              style={{ 
-                backgroundColor: '#F0EFEE',
-                color: '#3E3F40'
-              }}
-              title="Voltar aos aplicativos"
-            >
-              <LayoutGrid className="w-5 h-5" />
-              <span className="text-sm font-medium">Todos os Apps</span>
-            </button>
-          </div>
+            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
+              {!collapsed && (
+                <p className="px-3 py-1.5 mt-3 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
+                  Admin
+                </p>
+              )}
+              {ADMIN_MENU_ITEMS.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.name}
+                    to={item.href}
+                    end={item.href === '/dashboard'}
+                    onClick={() => onToggle(false)}
+                    title={collapsed ? item.name : undefined}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${collapsed ? 'justify-center' : ''} ${isActive ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'}`
+                    }
+                  >
+                    <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                    {!collapsed && <span className="truncate">{item.name}</span>}
+                  </NavLink>
+                );
+              })}
+            </nav>
 
-          {/* Navigation com seções */}
-          <nav className="flex-1 px-1rem py-1rem overflow-y-auto">
-            {navigationSections.map((section, sectionIndex) => {
-              // Filtrar itens por role do usuário
-              const filteredItems = section.items.filter(item =>
-                user?.role && item.roles.includes(user.role)
-              );
-
-              // Não renderizar seção se não houver itens visíveis
-              if (filteredItems.length === 0) return null;
-
-              return (
-                <div key={sectionIndex} className={sectionIndex > 0 ? 'mt-6' : ''}>
-                  {/* Título da seção */}
-                  {section.title && (
-                    <div className="px-0.75rem mb-2">
-                      <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">
-                        {section.title}
-                      </h3>
+            <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
+              {user && (
+                <div className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${collapsed ? 'justify-center' : ''}`}>
+                  <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
+                    {user.name.charAt(0).toUpperCase()}
+                  </div>
+                  {!collapsed && (
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm font-medium truncate">{user.name}</p>
+                      <p className="text-[11px] text-white/50 truncate">{user.email}</p>
                     </div>
                   )}
-                  
-                  {/* Itens da seção */}
-                  <div className="space-y-1">
-                    {filteredItems.map((item) => {
-              const isActive = location.pathname === item.href;
-
-              return (
-                <NavLink
-                  key={item.name}
-                  to={item.href}
-                  className={clsx(
-                            'flex items-center px-0.75rem py-0.5rem text-sm font-medium rounded-lg transition-colors gap-3',
-                    isActive
-                      ? 'bg-primary-100 text-primary-900'
-                      : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
-                  )}
-                  onClick={() => onToggle(false)}
-                >
-                          <item.icon className="h-5 w-5 flex-shrink-0" />
-                          <span>{item.name}</span>
-                </NavLink>
-                      );
-                    })}
-                  </div>
                 </div>
-              );
-            })}
-          </nav>
-
-          {/* User info e logout com layout flexível */}
-          <div className="border-t border-gray-200 p-1rem">
-            <div className="flex-layout items-center spacing-sm mb-1rem">
-              <div className="h-2rem w-2rem bg-gray-300 rounded-full center-content">
-                <span className="text-sm font-medium text-gray-700">
-                  {user?.name?.charAt(0).toUpperCase()}
-                </span>
-              </div>
-              <div className="flex-1 min-w-0 flex-layout flex-col spacing-xs">
-                <p className="text-sm font-medium text-gray-900 truncate">
-                  {user?.name}
-                </p>
-                <p className="text-xs text-gray-500 truncate">
-                  {user?.department || user?.role}
-                </p>
-              </div>
+              )}
+              <button
+                type="button"
+                onClick={() => logout()}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+                title={collapsed ? 'Sair' : undefined}
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                  <LogOut className="w-4 h-4" strokeWidth={2} />
+                </div>
+                {!collapsed && <span className="truncate">Sair</span>}
+              </button>
+              <button
+                onClick={toggleCollapsed}
+                aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+              >
+                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                  {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                </div>
+                {!collapsed && <span>Recolher</span>}
+              </button>
             </div>
-            <button
-              onClick={handleLogout}
-              className="flex-layout w-full items-center px-0.75rem py-0.5rem text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-100 hover:text-gray-900 transition-colors spacing-sm"
-            >
-              <LogOut className="h-5 w-5" />
-              Sair
-            </button>
           </div>
         </div>
-      </div>
+      </aside>
+
+      {isOpen && (
+        <div
+          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
+          onClick={() => onToggle(false)}
+          aria-hidden="true"
+        />
+      )}
     </>
   );
 };

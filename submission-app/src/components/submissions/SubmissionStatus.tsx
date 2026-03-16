@@ -1,6 +1,6 @@
 /**
  * Componente de status reutilizável
- * Badges: Pending (amarelo), Approved (verde), Rejected (vermelho)
+ * Badges: Pending (paleta JAPHub), Approved (verde), Rejected (vermelho)
  * Ícones: Clock, CheckCircle, XCircle
  * Tooltip com informações adicionais
  */
@@ -8,7 +8,7 @@
 import React from 'react'
 import { Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 
-export type SubmissionStatusType = 'pending' | 'approved' | 'rejected'
+export type SubmissionStatusType = 'pending' | 'approved' | 'rejected' | 'draft'
 
 interface SubmissionStatusProps {
   status: SubmissionStatusType
@@ -23,12 +23,12 @@ interface SubmissionStatusProps {
 const statusConfig = {
   pending: {
     label: 'Pendente',
-    color: 'yellow',
+    color: 'gray',
     icon: Clock,
-    bgColor: 'bg-yellow-100',
-    textColor: 'text-yellow-800',
-    borderColor: 'border-yellow-200',
-    iconColor: 'text-yellow-600'
+    bgColor: 'bg-japhub-gray-light',
+    textColor: 'text-japhub-text',
+    borderColor: 'border-gray-200',
+    iconColor: 'text-japhub-text'
   },
   approved: {
     label: 'Aprovado',
@@ -47,6 +47,15 @@ const statusConfig = {
     textColor: 'text-red-800',
     borderColor: 'border-red-200',
     iconColor: 'text-red-600'
+  },
+  draft: {
+    label: 'Rascunho',
+    color: 'gray',
+    icon: AlertCircle,
+    bgColor: 'bg-gray-100',
+    textColor: 'text-gray-700',
+    borderColor: 'border-gray-200',
+    iconColor: 'text-gray-500'
   }
 }
 

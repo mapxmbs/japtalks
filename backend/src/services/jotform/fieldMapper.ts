@@ -82,6 +82,9 @@ export class FieldMapper {
       'control_shipping': 'text', // Shipping não suportado, tratar como text
       'control_payment': 'text', // Payment não suportado, tratar como text
       
+      // Agendamento (Enterprise)
+      'control_appointment': 'datetime',
+      
       // Campos especiais brasileiros
       'control_cpf': 'cpf',
       'control_cnpj': 'cnpj',
@@ -89,6 +92,81 @@ export class FieldMapper {
     };
 
     return typeMap[jotformType] || 'text'; // Fallback para text
+  }
+
+  /**
+   * Detecta o tipo real de um campo control_widget baseado em frameSrc, cfname, etc.
+   * No JotForm Enterprise, campos como geolocalização são widgets embutidos.
+   */
+  private static resolveWidgetType(question: any): string {
+    const frameSrc = (question.frameSrc || question.finalSrc || '').toLowerCase();
+    const cfname = (question.cfname || '').toLowerCase();
+
+    if (frameSrc.includes('geolocation') || frameSrc.includes('maplocator') || frameSrc.includes('locationcoordinates')
+      || cfname.includes('geoloca') || cfname.includes('coordenada') || cfname.includes('localiza')) {
+      return 'geolocation';
+    }
+
+    if (frameSrc.includes('signature') || cfname.includes('assinatura') || cfname.includes('signature')) {
+      return 'signature';
+    }
+
+    if (frameSrc.includes('rating') || cfname.includes('avalia')) {
+      return 'rating';
+    }
+
+    if (frameSrc.includes('date') || frameSrc.includes('calendar') || cfname.includes('data') || cfname.includes('date')) {
+      return 'datetime';
+    }
+
+    if (frameSrc.includes('image') || frameSrc.includes('photo') || cfname.includes('foto') || cfname.includes('image')) {
+      return 'file';
+    }
+
+    logger.info('Widget não reconhecido, mapeado como text', {
+      frameSrc: question.frameSrc,
+      cfname: question.cfname,
+      text: question.text
+    });
+
+    return 'text';
+  }
+
+  /**
+   * Quando o campo não tem label (text vazio), tenta inferir um nome descritivo
+   * a partir das opções ou do yesText/noText do campo.
+   * Exemplos:
+   *   control_yesno  yesText="Entrega" noText="Retirada" → "Entrega / Retirada"
+   *   control_radio  options="Encomenda|Reposição|Parceiro" → "Encomenda / Reposição / Parceiro"
+   *   qualquer outro → "Campo {questionId}"
+   */
+  private static inferLabelFromContent(question: any, questionId: string): string {
+    // Yesno com textos customizados
+    if (question.type === 'control_yesno') {
+      const yesText = question.yesText || question.yes || '';
+      const noText  = question.noText  || question.no  || '';
+      if (yesText || noText) {
+        const yes = yesText || 'Sim';
+        const no  = noText  || 'Não';
+        return `${yes} / ${no}`;
+      }
+    }
+
+    // Radio / checkbox / dropdown com opções
+    const optionsRaw = question.options || question.listItems || question.answerChoices || question.choices || '';
+    if (typeof optionsRaw === 'string' && optionsRaw.trim()) {
+      const parts = optionsRaw.split('|').map((o: string) => o.trim()).filter(Boolean);
+      if (parts.length > 0) {
+        const preview = parts.slice(0, 3).join(' / ');
+        return parts.length > 3 ? `${preview} / ...` : preview;
+      }
+    }
+    if (Array.isArray(optionsRaw) && optionsRaw.length > 0) {
+      const parts = optionsRaw.slice(0, 3).map((o: any) => String(o.text || o.label || o.value || o).trim());
+      return parts.join(' / ') + (optionsRaw.length > 3 ? ' / ...' : '');
+    }
+
+    return `Campo ${questionId}`;
   }
 
   /**
@@ -113,7 +191,6 @@ export class FieldMapper {
   ): string {
     if (!label) return '';
 
-    // Normalizar: remover acentos, converter para minúsculas, substituir espaços por underscore
     const normalized = label
       .toLowerCase()
       .normalize('NFD')
@@ -122,11 +199,13 @@ export class FieldMapper {
       .replace(/^_+|_+$/g, '')
       .substring(0, 50);
 
-    // Garantir que seja único
-    let uniqueName = normalized;
+    // Se o label era só pontuação/símbolos e virou string vazia, gerar fallback
+    const base = normalized || `campo_${Date.now().toString(36)}`;
+
+    let uniqueName = base;
     let counter = 1;
     while (existingNames.has(uniqueName)) {
-      uniqueName = `${normalized}_${counter}`;
+      uniqueName = `${base}_${counter}`;
       counter++;
     }
 
@@ -154,8 +233,16 @@ export class FieldMapper {
         return null;
       }
 
-      const label = jotformQuestion.text || jotformQuestion.name || jotformQuestion.label || `Campo ${questionId}`;
-      const type = this.mapFieldType(jotformQuestion.type);
+      // Se o campo não tem label real e o nome é genérico, evitar usar o nome genérico como label.
+      // Quando label está vazio, tentar inferir a partir das opções/yesText do próprio campo.
+      const rawLabel = jotformQuestion.text || jotformQuestion.label;
+      const nameIsGeneric = jotformQuestion.name ? this.isGenericName(jotformQuestion.name) : false;
+      const nameFallback = nameIsGeneric ? undefined : jotformQuestion.name;
+      const label = rawLabel || nameFallback || this.inferLabelFromContent(jotformQuestion, questionId);
+
+      const type = jotformQuestion.type === 'control_widget'
+        ? this.resolveWidgetType(jotformQuestion)
+        : this.mapFieldType(jotformQuestion.type);
 
       // 1. Tentar usar o nome único do JotForm (se existir e for válido)
       let uniqueName: string | undefined;
@@ -164,17 +251,26 @@ export class FieldMapper {
       if (jotformQuestion.name) {
         const isGeneric = this.isGenericName(jotformQuestion.name);
 
-        if (isGeneric && hasRealLabel) {
+        if (isGeneric) {
+          // Nome genérico: gerar a partir do label inferido ou do questionId
           const labelBasedName = this.generateUniqueNameFromLabel(label, existingNames);
           uniqueName = labelBasedName;
-          warnings.push(
-            `Campo "${label}" teve o nome interno alterado de "${jotformQuestion.name}" para "${labelBasedName}" (nome genérico detectado)`
-          );
-          logger.info('Nome genérico detectado, usando label', {
+          if (hasRealLabel) {
+            warnings.push(
+              `Campo "${label}" teve o nome interno alterado de "${jotformQuestion.name}" para "${labelBasedName}" (nome genérico detectado)`
+            );
+          } else {
+            warnings.push(
+              `Campo sem label (QID ${questionId}, nome original: "${jotformQuestion.name}") — label inferido das opções: "${label}". Verifique manualmente.`
+            );
+          }
+          logger.info('Nome genérico detectado, usando label inferido', {
             questionId,
             originalName: jotformQuestion.name,
             newName: labelBasedName,
-            label
+            label,
+            hasRealLabel,
+            labelInferred: !hasRealLabel
           });
         } else {
           const sanitized = this.sanitizeFieldName(jotformQuestion.name);
@@ -205,12 +301,16 @@ export class FieldMapper {
     if (['select', 'radio', 'checkbox'].includes(type)) {
       const options: string[] = [];
       
-      // Caso especial: control_yesno sempre deve ter opções ['Sim', 'Não']
+      // Caso especial: control_yesno — usar textos customizados se existirem, senão padrão PT-BR
       if (jotformQuestion.type === 'control_yesno') {
-        field.options = ['Sim', 'Não'];
-        logger.info('Campo yes/no detectado com opções padrão', {
+        const yesText = jotformQuestion.yesText || jotformQuestion.yes || jotformQuestion.positiveAnswer || 'Sim';
+        const noText  = jotformQuestion.noText  || jotformQuestion.no  || jotformQuestion.negativeAnswer || 'Não';
+        field.options = [yesText, noText];
+        logger.info('Campo yes/no detectado', {
           questionId,
           label,
+          yesText,
+          noText,
           options: field.options
         });
       } else {
@@ -522,12 +622,31 @@ export class FieldMapper {
     if (type === 'file') {
       if (jotformQuestion.accept) {
         field.properties.accept = jotformQuestion.accept;
+      } else if (jotformQuestion.extensions) {
+        field.properties.accept = String(jotformQuestion.extensions)
+          .split(',')
+          .map((ext: string) => `.${ext.trim()}`)
+          .join(', ');
       }
       if (jotformQuestion.maxFileSize) {
-        field.properties.maxSize = Number(jotformQuestion.maxFileSize);
+        const sizeKB = Number(jotformQuestion.maxFileSize);
+        field.properties.maxSize = sizeKB > 1024 ? Math.round(sizeKB / 1024) : sizeKB;
       }
-      if (jotformQuestion.multiple === 'Yes' || jotformQuestion.multiple === true) {
+      if (jotformQuestion.allowMultiple === 'Yes' || jotformQuestion.allowMultiple === true
+        || jotformQuestion.multiple === 'Yes' || jotformQuestion.multiple === true) {
         field.properties.multiple = true;
+      }
+    }
+
+    if (type === 'datetime' && jotformQuestion.type === 'control_appointment') {
+      if (jotformQuestion.timeFormat) {
+        field.properties.timeFormat = jotformQuestion.timeFormat === '24 Hour' ? '24' : '12';
+      }
+    }
+
+    if (type === 'geolocation') {
+      if (jotformQuestion.hidden === 'Yes' || jotformQuestion.hidden === true) {
+        field.properties.autoCapture = true;
       }
     }
 
@@ -555,13 +674,37 @@ export class FieldMapper {
     }
 
     // 9. Propriedades específicas para table/matrix
-    if (type === 'table' && jotformQuestion.columns && jotformQuestion.rows) {
-      field.properties.columns = Array.isArray(jotformQuestion.columns) 
-        ? jotformQuestion.columns.map((col: any) => String(col.text || col.label || col))
-        : [];
-      field.properties.rows = Array.isArray(jotformQuestion.rows)
-        ? jotformQuestion.rows.map((row: any) => String(row.text || row.label || row))
-        : [];
+    if (type === 'table') {
+      // JotForm usa "mcolumns"/"mrows" (pipe-separated) OU "columns"/"rows" (array/object)
+      const rawCols = jotformQuestion.mcolumns || jotformQuestion.columns;
+      const rawRows = jotformQuestion.mrows || jotformQuestion.rows;
+
+      if (rawCols) {
+        if (typeof rawCols === 'string') {
+          field.properties.columns = rawCols.split('|').map((c: string) => c.trim()).filter(Boolean);
+        } else if (Array.isArray(rawCols)) {
+          field.properties.columns = rawCols.map((col: any) => String(col.text || col.label || col));
+        }
+      }
+
+      if (rawRows) {
+        if (typeof rawRows === 'string') {
+          field.properties.rows = rawRows.split('|').map((r: string) => r.trim()).filter(Boolean);
+        } else if (Array.isArray(rawRows)) {
+          field.properties.rows = rawRows.map((row: any) => String(row.text || row.label || row));
+        }
+      }
+
+      if (jotformQuestion.inputType) {
+        field.properties.inputType = jotformQuestion.inputType;
+      }
+
+      logger.info('Campos table/matrix processados', {
+        questionId,
+        label,
+        columns: field.properties.columns?.length || 0,
+        rows: field.properties.rows?.length || 0,
+      });
     }
 
     logger.info('Campo convertido do JotForm', {

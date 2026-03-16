@@ -1,53 +1,5 @@
-/* FormBuilder - Clean Scroll Styles */
-
-/* Webkit scrollbar */
-.formbuilder-scroll::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-.formbuilder-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.formbuilder-scroll::-webkit-scrollbar-thumb {
-  background: #d1d5db;
-  border-radius: 3px;
-}
-
-.formbuilder-scroll::-webkit-scrollbar-thumb:hover {
-  background: #9ca3af;
-}
-
-/* Only show scrollbar on hover */
-.formbuilder-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: transparent transparent;
-  scroll-behavior: smooth;
-}
-
-.formbuilder-scroll:hover {
-  scrollbar-color: #d1d5db transparent;
-}
-
-/* Panel scroll */
-.panel-scroll {
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
-}
-
-/* Canvas scroll */
-.form-canvas-scroll {
-  scroll-behavior: smooth;
-  overscroll-behavior: contain;
-}
-
-/* Touch devices */
-@media (max-width: 768px) {
-  .formbuilder-scroll {
-    -webkit-overflow-scrolling: touch;
-  }
-}
+/* FormBuilder - Design system: usa main-scroll-clean do globals.css para área principal.
+   Estilos locais apenas para transições e estados de drag. */
 
 /* Smooth field transitions for drag & drop */
 .field-transition {
@@ -56,13 +8,13 @@
               box-shadow 0.2s ease;
 }
 
-/* Drop zone animation */
+/* Drop zone animation - cores do design system (japhub-gray-dark #202121) */
 @keyframes pulse-border {
   0%, 100% {
-    border-color: rgb(147, 197, 253);
+    border-color: rgba(32, 33, 33, 0.4);
   }
   50% {
-    border-color: rgb(59, 130, 246);
+    border-color: #202121;
   }
 }
 

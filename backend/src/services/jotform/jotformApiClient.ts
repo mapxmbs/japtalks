@@ -583,6 +583,187 @@ export class JotFormApiClient {
   }
 
   /**
+   * Listar labels/folders do usuário com os formulários associados
+   * Tenta /user/labels primeiro, depois /user/folders como fallback (API antiga/enterprise)
+   * Retorna um mapa de formId → array de labels { id, name, color }
+   */
+  async getLabelsWithResources(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    // Tentar /user/labels (API nova)
+    let result = await this.tryFetchLabels();
+    if (result.size > 0) return result;
+
+    // Fallback: /user/folders (API antiga / enterprise)
+    result = await this.tryFetchFolders();
+    return result;
+  }
+
+  private async tryFetchLabels(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    const map = new Map<string, Array<{ id: string; name: string; color?: string }>>();
+    try {
+      const response = await this.client.get('user/labels', {
+        params: { addResources: 1 }
+      });
+
+      if (response.data.responseCode !== 200) return map;
+
+      const content = response.data.content;
+      if (!content || typeof content !== 'object') return map;
+
+      // A API retorna um objeto raiz com sublabels (não um array direto)
+      // Formato: { id, owner, sublabels: [{ id, name, color, resources: [...], sublabels: [...] }] }
+      if (content.sublabels && Array.isArray(content.sublabels)) {
+        this.parseSublabelsRecursive(content.sublabels, map);
+      } else if (Array.isArray(content)) {
+        this.parseLabelsIntoMap(content, map);
+      } else {
+        // Tentar tratar como objeto com valores sendo labels
+        const values = Object.values(content).filter((v: any) => v && typeof v === 'object' && v.id);
+        if (values.length > 0) {
+          this.parseLabelsIntoMap(values, map);
+        }
+      }
+
+      if (map.size > 0) {
+        logger.info('Labels carregadas via /user/labels', { formsWithLabels: map.size });
+      }
+    } catch (error: any) {
+      logger.debug('Endpoint /user/labels não disponível, tentando /user/folders', {
+        status: error.response?.status
+      });
+    }
+    return map;
+  }
+
+  private parseSublabelsRecursive(
+    sublabels: any[],
+    map: Map<string, Array<{ id: string; name: string; color?: string }>>
+  ): void {
+    for (const label of sublabels) {
+      if (!label) continue;
+
+      const labelInfo = {
+        id: String(label.id || ''),
+        name: (label.name || label.title || 'Sem nome').trim(),
+        color: label.color || undefined
+      };
+
+      // Processar resources (formulários) deste sublabel
+      const resources = label.resources || [];
+      const resourcesArray = Array.isArray(resources) ? resources : Object.values(resources);
+
+      for (const resource of resourcesArray) {
+        const formId = typeof resource === 'string' ? resource
+          : (resource?.id || resource?.formId || resource?.form_id);
+        if (!formId) continue;
+
+        const key = String(formId);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key)!.push(labelInfo);
+      }
+
+      // Processar sublabels aninhados recursivamente
+      if (label.sublabels && Array.isArray(label.sublabels) && label.sublabels.length > 0) {
+        this.parseSublabelsRecursive(label.sublabels, map);
+      }
+    }
+  }
+
+  private async tryFetchFolders(): Promise<Map<string, Array<{ id: string; name: string; color?: string }>>> {
+    const map = new Map<string, Array<{ id: string; name: string; color?: string }>>();
+    try {
+      const response = await this.client.get('user/folders');
+
+      if (response.data.responseCode !== 200) return map;
+
+      const content = response.data.content;
+      if (!content || typeof content !== 'object') return map;
+
+      // A API de folders pode retornar um objeto com subfolders e forms
+      // Formato: { id, name, path, owner, parent, color, subfolders: [...], forms: [...] }
+      const folders = Array.isArray(content) ? content : Object.values(content);
+      this.parseFoldersRecursive(folders, map);
+
+      if (map.size > 0) {
+        logger.info('Labels carregadas via /user/folders (fallback)', { formsWithLabels: map.size });
+      }
+    } catch (error: any) {
+      logger.warn('Nenhum endpoint de labels/folders disponível', {
+        error: error.message,
+        status: error.response?.status
+      });
+    }
+    return map;
+  }
+
+  private parseFoldersRecursive(
+    items: any[],
+    map: Map<string, Array<{ id: string; name: string; color?: string }>>,
+    parentName?: string
+  ): void {
+    for (const item of items) {
+      if (!item) continue;
+
+      const folderName = parentName
+        ? `${parentName} / ${item.name || item.title || ''}`
+        : (item.name || item.title || '');
+
+      const labelInfo = {
+        id: String(item.id || item.folder_id || ''),
+        name: folderName.trim() || 'Sem nome',
+        color: item.color || undefined
+      };
+
+      // Processar formulários deste folder
+      const forms = item.forms || [];
+      const formsArray = Array.isArray(forms) ? forms : Object.values(forms);
+
+      for (const form of formsArray) {
+        const formId = typeof form === 'string' ? form
+          : (form?.id || form?.formId || form?.form_id);
+        if (!formId) continue;
+
+        const key = String(formId);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key)!.push(labelInfo);
+      }
+
+      // Processar subfolders recursivamente
+      const subfolders = item.subfolders || item.children || [];
+      if (Array.isArray(subfolders) && subfolders.length > 0) {
+        this.parseFoldersRecursive(subfolders, map, folderName);
+      }
+    }
+  }
+
+  private parseLabelsIntoMap(
+    labelsArray: any[],
+    map: Map<string, Array<{ id: string; name: string; color?: string }>>
+  ): void {
+    for (const label of labelsArray) {
+      if (!label || !label.id) continue;
+
+      const labelInfo = {
+        id: String(label.id),
+        name: label.name || label.title || 'Sem nome',
+        color: label.color || undefined
+      };
+
+      const resources = label.resources || label.forms || [];
+      const resourcesArray = Array.isArray(resources) ? resources : Object.values(resources);
+
+      for (const resource of resourcesArray) {
+        const formId = typeof resource === 'string' ? resource
+          : (resource?.id || resource?.formId || resource?.form_id);
+        if (!formId) continue;
+
+        const key = String(formId);
+        if (!map.has(key)) map.set(key, []);
+        map.get(key)!.push(labelInfo);
+      }
+    }
+  }
+
+  /**
    * Obter propriedades de um formulário (tema, cores, etc.)
    * As condições podem estar dentro das propriedades
    */

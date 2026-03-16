@@ -11,7 +11,8 @@
   
   body {
     background-color: #F0EFEE;
-    @apply text-japhub-black font-sans antialiased;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    @apply text-japhub-black antialiased font-sans;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-overflow-scrolling: touch;
     overflow-x: hidden;
@@ -24,13 +25,13 @@
   }
   
   ::selection {
-    background-color: #d1d1d1;
-    color: #000000;
+    background-color: #202121;
+    color: #FFFFFF;
   }
   
   ::-moz-selection {
-    background-color: #d1d1d1;
-    color: #000000;
+    background-color: #202121;
+    color: #FFFFFF;
   }
 }
 
@@ -38,7 +39,7 @@
    GRADIENTS - Definidos antes dos layers para uso em @apply
    ======================================== */
 .bg-gradient-primary {
-  background: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
+  background: linear-gradient(135deg, #202121 0%, #000000 100%);
 }
 
 .bg-gradient-success {
@@ -59,11 +60,11 @@
      ======================================== */
   .btn {
     @apply inline-flex items-center justify-center rounded-lg text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50 disabled:pointer-events-none ring-offset-white shadow-sm;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
   
   .btn-primary {
-    background-color: #3E3F40;
+    background-color: #202121;
     @apply btn text-white hover:shadow-md active:scale-95;
   }
 
@@ -106,8 +107,8 @@
   
   .btn-outline-primary {
     @apply btn border-2 bg-transparent active:scale-95;
-    border-color: #3E3F40;
-    color: #3E3F40;
+    border-color: #202121;
+    color: #202121;
   }
 
   .btn-outline-primary:hover {
@@ -135,8 +136,8 @@
   }
 
   .input:focus-visible {
-    border-color: #3E3F40;
-    box-shadow: 0 0 0 3px rgba(62, 63, 64, 0.1);
+    border-color: #202121;
+    box-shadow: 0 0 0 3px rgba(32, 33, 33, 0.1);
   }
   
   .input-success {
@@ -149,6 +150,14 @@
   
   .input-warning {
     @apply input border-warning-500 focus-visible:border-warning-600;
+  }
+
+  /* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */
+  .input-with-icon-left {
+    padding-left: 3.25rem !important;
+  }
+  .input-with-icon-right {
+    padding-right: 3rem;
   }
   
   /* ========================================
@@ -223,7 +232,7 @@
 
   .loading-spinner {
     @apply animate-spin rounded-full border-2 border-gray-200;
-    border-top-color: #3E3F40;
+    border-top-color: #202121;
   }
   
   /* ========================================
@@ -264,7 +273,7 @@
   /* Badges com fundo sólido */
   .badge-solid-primary {
     @apply badge text-white;
-    background-color: #3E3F40;
+    background-color: #202121;
   }
   
   .badge-solid-success {
@@ -416,7 +425,7 @@
   }
   
   .hover-glow:hover {
-    box-shadow: 0 0 20px rgba(62, 63, 64, 0.2);
+    box-shadow: 0 0 20px rgba(32, 33, 33, 0.2);
   }
   
   /* ========================================
@@ -435,7 +444,7 @@
      ======================================== */
   .text-gradient-primary {
     @apply bg-clip-text text-transparent;
-    background-image: linear-gradient(135deg, #3E3F40 0%, #000000 100%);
+    background-image: linear-gradient(135deg, #202121 0%, #000000 100%);
   }
   
   .text-gradient-success {
@@ -447,12 +456,12 @@
      ======================================== */
   .focus-ring {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
   
   .focus-ring-inset {
     @apply focus:outline-none focus-visible:ring-2 focus-visible:ring-inset;
-    --tw-ring-color: #3E3F40;
+    --tw-ring-color: #202121;
   }
 }
 
@@ -521,74 +530,170 @@
 }
 
 /* ========================================
-   HIGH CONTRAST MODE - Modo de alto contraste para acessibilidade
+   HIGH CONTRAST MODE - Paleta preto e branco exclusiva (todas as telas)
    ======================================== */
+.high-contrast,
+.high-contrast * {
+  /* Força grayscale em elementos que tenham cor residual */
+  color: inherit;
+}
+
 .high-contrast {
-  /* Fundo e texto com contraste máximo */
   --bg-base: #ffffff;
   --text-base: #000000;
   --border-base: #000000;
 }
 
-.high-contrast body {
-  @apply bg-white text-black;
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
 }
 
+/* Sidebar: preto com texto branco */
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast .bg-japhub-sidebar *,
+.high-contrast [class*="sidebar"] * {
+  color: #ffffff !important;
+}
+
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+
+/* Cards, inputs, botões */
 .high-contrast .card,
 .high-contrast .btn,
-.high-contrast .input {
-  @apply border-2 border-black;
+.high-contrast .input,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
 }
 
-.high-contrast .btn-primary {
-  @apply bg-black text-white border-2 border-black;
-}
-
-.high-contrast .btn-primary:hover {
-  @apply bg-neutral-900;
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
 }
 
 .high-contrast .btn-outline,
-.high-contrast .btn-secondary {
-  @apply bg-white text-black border-2 border-black;
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
 }
 
 .high-contrast .btn-outline:hover,
 .high-contrast .btn-secondary:hover {
-  @apply bg-neutral-100;
+  background-color: #f0f0f0 !important;
 }
 
+/* Textos: preto ou branco conforme fundo */
+.high-contrast .text-japhub-gray-dark,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-black,
 .high-contrast .text-primary-600,
 .high-contrast .text-primary-700,
-.high-contrast .text-japhub-gray-dark,
-.high-contrast .text-japhub-gray-medium {
-  @apply text-black font-bold;
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *) {
+  color: #000000 !important;
 }
 
-.high-contrast .bg-primary-600,
-.high-contrast .bg-primary-700,
-.high-contrast .bg-japhub-gray-dark {
-  @apply bg-black;
+.high-contrast .bg-black *,
+.high-contrast aside * {
+  color: #ffffff !important;
 }
 
-.high-contrast .badge {
-  @apply border-2 border-black bg-white text-black;
+/* Badges e alertas: só preto/branco */
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
 }
 
+/* Footer slogan */
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+
+/* Links */
 .high-contrast a {
-  @apply underline font-bold;
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
 }
 
+.high-contrast aside a,
+.high-contrast .bg-black a {
+  color: #ffffff !important;
+}
+
+/* Imagens e ícones em área clara: escurecer para preto */
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+
+/* Remover sombras e gradientes */
 .high-contrast .shadow-sm,
 .high-contrast .shadow-md,
-.high-contrast .shadow-lg {
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
   box-shadow: none !important;
 }
 
-/* Indicador visual de foco mais forte */
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+
+/* Foco acessível */
 .high-contrast *:focus-visible {
-  @apply outline-4 outline-black outline-offset-2;
-  outline-style: solid !important;
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
+}
+
+/* Com modal aberto, a área principal não rola para evitar “tela dividida” */
+body.modal-open [data-main-content] {
+  overflow: hidden !important;
 }
 
 /* ========================================
@@ -625,4 +730,42 @@
 
 .scrollbar-thin::-webkit-scrollbar-thumb:hover {
   background-color: #9ca3af;
+}
+
+/* Barra de rolagem da sidebar — padrão JAPHub */
+.sidebar-nav-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 3px;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.35);
+}
+
+/* Barra de rolagem da área principal — padrão JAPHub */
+.main-scroll-clean {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(0, 0, 0, 0.15) transparent;
+}
+.main-scroll-clean::-webkit-scrollbar {
+  width: 6px;
+}
+.main-scroll-clean::-webkit-scrollbar-track {
+  background: transparent;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb {
+  background: rgba(0, 0, 0, 0.12);
+  border-radius: 3px;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 0, 0, 0.2);
 }

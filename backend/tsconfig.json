@@ -37,6 +37,7 @@
     "**/*.test.ts",
     "**/*.spec.ts",
     "**/index-simple*.ts",
-    "src/utils/migrateSecurity.ts"
+    "src/utils/migrateSecurity.ts",
+    "src/utils/fixImportedFieldTypes.ts"
   ]
 }

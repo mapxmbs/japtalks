@@ -181,7 +181,7 @@ export const SearchBar = ({
         onKeyDown={handleKeyDown}
         placeholder={dynamicPlaceholder}
         disabled={isLoading}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-black shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={dynamicPlaceholder}
         aria-expanded={showSuggestions}
         aria-haspopup="listbox"
@@ -222,7 +222,7 @@ export const SearchBar = ({
                 setShowHelpModal(true);
               }
             }}
-            className="text-japhub-gray-medium transition-colors duration-200 hover:text-japhub-black"
+            className="text-japhub-gray-medium transition-colors duration-200 hover:text-japhub-text"
             aria-label="Ajuda sobre busca"
             title="Ajuda sobre busca"
           >
@@ -235,7 +235,7 @@ export const SearchBar = ({
           <button
             type="button"
             onClick={handleClear}
-            className="text-japhub-gray-medium transition-colors duration-200 hover:text-japhub-black"
+            className="text-japhub-gray-medium transition-colors duration-200 hover:text-japhub-text"
             aria-label="Limpar busca"
           >
             <X className="h-3.5 w-3.5" />
@@ -263,8 +263,8 @@ export const SearchBar = ({
               aria-selected={highlightedIndex === index}
               className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-inset ${
                 highlightedIndex === index
-                  ? 'bg-japhub-gray-light text-japhub-black'
-                  : 'text-japhub-gray-dark hover:bg-neutral-50'
+                  ? 'bg-japhub-gray-light text-japhub-text'
+                  : 'text-japhub-text hover:bg-neutral-50'
               }`}
             >
               <Clock className="h-3 w-3 text-japhub-gray-medium shrink-0" aria-hidden="true" />

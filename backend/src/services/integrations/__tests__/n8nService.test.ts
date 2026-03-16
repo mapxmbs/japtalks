@@ -9,16 +9,16 @@ jest.mock('../../../lib/prisma', () => ({
   }
 }));
 
-jest.mock('../../../lib/supabase', () => ({
-  supabase: {
-    storage: {
-      from: jest.fn(() => ({
-        createSignedUrl: jest.fn()
-      }))
-    }
-  },
-  FILES_BUCKET: 'test-files'
-}));
+jest.mock('../../../lib/supabase', () => {
+  const storage = {
+    from: jest.fn(() => ({ createSignedUrl: jest.fn() }))
+  };
+  return {
+    supabase: { storage },
+    getSupabase: () => ({ storage }),
+    FILES_BUCKET: 'test-files'
+  };
+});
 
 jest.mock('../../../utils/logger', () => ({
   logger: {

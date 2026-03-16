@@ -186,11 +186,11 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
     <div className="border border-gray-200 rounded-lg overflow-hidden">
       {/* Header */}
       <div 
-        className="flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition-colors"
+        className="flex items-center justify-between p-4 cursor-pointer hover:bg-japhub-gray-light transition-colors"
         onClick={() => setIsExpanded(!isExpanded)}
       >
         <div className="flex items-center space-x-3 flex-1">
-          <div className={`p-2 rounded-lg ${rules.length > 0 ? 'bg-purple-100' : 'bg-gray-100'}`}>
+          <div className={`p-2 rounded-lg ${rules.length > 0 ? 'bg-purple-100' : 'bg-japhub-gray-light'}`}>
             {rules.length > 0 ? (
               <Eye className="h-4 w-4 text-purple-600" />
             ) : (
@@ -198,7 +198,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
             )}
           </div>
           <div className="flex-1 min-w-0">
-            <h4 className="font-medium text-gray-900 flex items-center space-x-2">
+            <h4 className="font-medium text-japhub-text flex items-center space-x-2">
               <span>Lógica Condicional</span>
               {rules.length > 1 && (
                 <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
@@ -210,7 +210,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                 </span>
               )}
             </h4>
-            <p className="text-sm text-gray-500 truncate">
+            <p className="text-sm text-japhub-gray-medium truncate">
               {renderRuleSummary()}
             </p>
           </div>
@@ -240,11 +240,11 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
 
       {/* Content */}
       {isExpanded && (
-        <div className="border-t border-gray-200 p-4 bg-gray-50 space-y-4">
+        <div className="border-t border-gray-200 p-4 bg-japhub-gray-light space-y-4">
           {/* Lógica AND/OR - só mostra se tiver mais de 1 regra */}
           {rules.length > 1 && (
             <div className="bg-white border border-gray-200 rounded-lg p-4">
-              <label className="block text-sm font-medium text-gray-700 mb-3">
+              <label className="block text-sm font-medium text-japhub-text mb-3">
                 Como combinar as regras?
               </label>
               <div className="flex space-x-3">
@@ -253,7 +253,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   className={`flex-1 px-4 py-3 rounded-lg border-2 transition-all duration-200 ${
                     logic === 'AND'
                       ? 'border-green-500 bg-green-50 text-green-700 shadow-sm'
-                      : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                      : 'border-gray-200 bg-white text-japhub-gray-medium hover:border-gray-200'
                   }`}
                 >
                   <div className="font-semibold mb-1">E (AND)</div>
@@ -264,7 +264,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   className={`flex-1 px-4 py-3 rounded-lg border-2 transition-all duration-200 ${
                     logic === 'OR'
                       ? 'border-yellow-500 bg-yellow-50 text-yellow-700 shadow-sm'
-                      : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                      : 'border-gray-200 bg-white text-japhub-gray-medium hover:border-gray-200'
                   }`}
                 >
                   <div className="font-semibold mb-1">OU (OR)</div>
@@ -287,7 +287,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                       }`}>
                         {index + 1}
                       </div>
-                      <span className="text-sm font-medium text-gray-700">
+                      <span className="text-sm font-medium text-japhub-text">
                         Regra {index + 1}
                       </span>
                     </div>
@@ -304,13 +304,13 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   <div className="space-y-3">
                     {/* Campo de referência */}
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">
+                      <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
                         Quando este campo:
                       </label>
                       <select
                         value={rule.field}
                         onChange={(e) => handleUpdateRule(rule.id, 'field', e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                       >
                         {availableFields.map(f => (
                           <option key={f.id} value={f.id}>
@@ -322,13 +322,13 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
 
                     {/* Operador */}
                     <div>
-                      <label className="block text-xs font-medium text-gray-600 mb-1.5">
+                      <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
                         Operador:
                       </label>
                       <select
                         value={rule.operator}
                         onChange={(e) => handleUpdateRule(rule.id, 'operator', e.target.value)}
-                        className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                        className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                       >
                         {getOperatorsByFieldType(rule.field).map(op => (
                           <option key={op} value={op}>
@@ -341,7 +341,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                     {/* Valor - só mostra se o operador precisar */}
                     {needsValue(rule.operator) && (
                       <div>
-                        <label className="block text-xs font-medium text-gray-600 mb-1.5">
+                        <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
                           Valor:
                         </label>
                         <input
@@ -349,7 +349,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                           value={rule.value}
                           onChange={(e) => handleUpdateRule(rule.id, 'value', e.target.value)}
                           placeholder="Digite o valor para comparação"
-                          className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                          className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
                         />
                       </div>
                     )}
@@ -374,11 +374,11 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
             </div>
           ) : (
             <div className="text-center py-8">
-              <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-16 h-16 bg-japhub-gray-light rounded-full flex items-center justify-center mx-auto mb-4">
                 <GitBranch className="h-8 w-8 text-gray-400" />
               </div>
-              <p className="text-gray-600 font-medium mb-2">Nenhuma regra condicional definida</p>
-              <p className="text-sm text-gray-500 mb-4">
+              <p className="text-japhub-gray-medium font-medium mb-2">Nenhuma regra condicional definida</p>
+              <p className="text-sm text-japhub-gray-medium mb-4">
                 Este campo será sempre visível no formulário
               </p>
               <button
@@ -395,7 +395,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
           {rules.length > 0 && rules.length < availableFields.length && (
             <button
               onClick={handleAddRule}
-              className="w-full py-3 border-2 border-dashed border-gray-300 rounded-lg text-gray-600 hover:border-purple-400 hover:text-purple-600 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center space-x-2"
+              className="w-full py-3 border-2 border-dashed border-gray-200 rounded-lg text-japhub-gray-medium hover:border-purple-400 hover:text-purple-600 hover:bg-purple-50 transition-all duration-200 flex items-center justify-center space-x-2"
             >
               <Plus className="h-4 w-4" />
               <span className="font-medium">Adicionar Outra Regra</span>

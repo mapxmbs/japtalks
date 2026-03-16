@@ -69,7 +69,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
     <section className="space-y-4">
       <div className="space-y-2">
         <h3 
-          className="font-sans text-lg font-bold text-japhub-black leading-tight md:text-xl truncate"
+          className="font-sans text-lg font-bold text-japhub-text leading-tight md:text-xl truncate"
           title={displayTitle}
         >
           {displayTitle}
@@ -144,13 +144,13 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                         
                         return (
                           <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
-                            <td className="px-3 py-2 text-xs font-medium text-japhub-black">
+                            <td className="px-3 py-2 text-xs font-medium text-japhub-text">
                               {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                             </td>
-                            <td className="px-3 py-2 text-xs font-semibold text-japhub-black">
+                            <td className="px-3 py-2 text-xs font-semibold text-japhub-text">
                               {formatCurrencyBRL(inst.amount)}
                             </td>
-                            <td className={`px-3 py-2 text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-black'}`}>
+                            <td className={`px-3 py-2 text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-text'}`}>
                               {dueDate ? dueDate.toLocaleDateString('pt-BR') : '—'}
                             </td>
                             <td className="px-3 py-2">
@@ -228,7 +228,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
             {/* Valor Principal - Destacado */}
             <div className="space-y-1 border-b border-neutral-100 pb-3">
               <dt className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium">Valor</dt>
-              <dd className="text-xl font-bold text-japhub-black md:text-2xl">
+              <dd className="text-xl font-bold text-japhub-text md:text-2xl">
                 {formattedAmount}
               </dd>
             </div>
@@ -241,7 +241,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                     <Building2 className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
                     Fornecedor
                   </dt>
-                  <dd className="text-xs font-semibold text-japhub-black truncate max-w-[100px] md:max-w-[120px]" title={request.supplierName}>
+                  <dd className="text-xs font-semibold text-japhub-text truncate max-w-[100px] md:max-w-[120px]" title={request.supplierName}>
                     {request.supplierName}
                   </dd>
                 </div>
@@ -263,7 +263,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                     <Calendar className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
                     Programado
                   </dt>
-                  <dd className="text-xs font-semibold text-japhub-black">
+                  <dd className="text-xs font-semibold text-japhub-text">
                     {formattedScheduledDate}
                   </dd>
                 </div>
@@ -276,13 +276,13 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                 {lastBudget && (
                   <div className="flex items-center justify-between rounded-lg bg-neutral-50/80 px-2 py-1 text-xs md:px-2.5 md:py-1.5">
                     <span className="font-medium text-japhub-gray-medium">Orçamento</span>
-                    <span className="font-semibold text-japhub-black">{lastBudget.status}</span>
+                    <span className="font-semibold text-japhub-text">{lastBudget.status}</span>
                   </div>
                 )}
                 {lastCompliance && (
                   <div className="flex items-center justify-between rounded-lg bg-neutral-50/80 px-2 py-1 text-xs md:px-2.5 md:py-1.5">
                     <span className="font-medium text-japhub-gray-medium">Compliance</span>
-                    <span className="font-semibold text-japhub-black">{lastCompliance.status}</span>
+                    <span className="font-semibold text-japhub-text">{lastCompliance.status}</span>
                   </div>
                 )}
               </div>

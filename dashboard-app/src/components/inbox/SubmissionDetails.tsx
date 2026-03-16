@@ -1,8 +1,9 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useState, useEffect, useCallback } from 'react'
 import { FormSubmission, ApprovalHistoryEntry } from '../../types/form'
 import { mapSubmissionDataToLabels, MappedField } from '../../utils/fieldMapping'
 import { requiresApproval } from '../../utils/approvalHelpers'
 import { SubmissionAttachments } from './SubmissionAttachments'
+import { dashboardApi, FieldChange } from '../../services/dashboardApi'
 import {
   Clock,
   CheckCircle,
@@ -12,6 +13,11 @@ import {
   FileText,
   MessageSquare,
   Shield,
+  History,
+  ArrowRight,
+  Loader2,
+  X,
+  PenLine,
 } from 'lucide-react'
 
 interface SubmissionDetailsProps {
@@ -24,7 +30,7 @@ interface SubmissionDetailsProps {
 }
 
 const AVATAR_COLORS = [
-  'bg-blue-500', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
+  'bg-japhub-gray-dark', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
   'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500',
 ]
 
@@ -44,7 +50,7 @@ function formatDate(dateString: string | undefined | null, options?: Intl.DateTi
     const date = new Date(dateString)
     if (isNaN(date.getTime())) return '-'
     return date.toLocaleDateString('pt-BR', options || {
-      day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      day: '2-digit', month: 'short', year: 'numeric',
     })
   } catch {
     return '-'
@@ -68,6 +74,109 @@ function isDateValue(val: any) {
   }
 }
 
+// ── FieldChangesModal ─────────────────────────────────────────────────────────
+
+const FieldChangesModal: React.FC<{
+  submissionId: string
+  onClose: () => void
+  formSchema?: any
+}> = ({ submissionId, onClose, formSchema }) => {
+  const [changes, setChanges] = useState<FieldChange[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setLoading(true)
+    dashboardApi.getSubmissionChanges(submissionId)
+      .then(setChanges)
+      .finally(() => setLoading(false))
+  }, [submissionId])
+
+  // Mapeia key do campo para label legível usando o formSchema
+  const fieldLabel = useCallback((key: string): string => {
+    const fields: any[] = formSchema?.fields ?? []
+    const found = fields.find((f: any) => f.name === key || f.key === key || f.id === key)
+    return found?.label || found?.name || key
+  }, [formSchema])
+
+  const formatValue = (val: any): string => {
+    if (val === null || val === undefined || val === '') return '—'
+    if (typeof val === 'boolean') return val ? 'Sim' : 'Não'
+    if (typeof val === 'object') return JSON.stringify(val)
+    return String(val)
+  }
+
+  const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('pt-BR', {
+      day: '2-digit', month: 'short', year: 'numeric',
+    })
+
+  return (
+    <div className="fixed inset-0 z-[10000] flex items-center justify-center">
+      <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-lg mx-4 max-h-[80vh] flex flex-col overflow-hidden">
+        {/* Header */}
+        <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-violet-50 flex items-center justify-center">
+              <History className="w-4 h-4 text-violet-600" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-japhub-text">Histórico de alterações</h3>
+              <p className="text-[11px] text-gray-400">Edições feitas na tabela após o envio</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="flex-1 overflow-y-auto">
+          {loading ? (
+            <div className="flex items-center justify-center py-12">
+              <Loader2 className="w-5 h-5 text-gray-400 animate-spin" />
+            </div>
+          ) : changes.length === 0 ? (
+            <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
+              <PenLine className="w-8 h-8 text-gray-200 mb-3" />
+              <p className="text-sm font-medium text-gray-500">Nenhuma alteração registrada</p>
+              <p className="text-xs text-gray-400 mt-1">Edições feitas na tabela aparecerão aqui</p>
+            </div>
+          ) : (
+            <div className="divide-y divide-gray-50">
+              {changes.map((change) => (
+                <div key={change.id} className="px-5 py-3.5 hover:bg-gray-50/50 transition-colors">
+                  <div className="flex items-start justify-between gap-3 mb-1.5">
+                    <span className="text-xs font-semibold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
+                      {fieldLabel(change.field)}
+                    </span>
+                    <span className="text-[11px] text-gray-400 flex-shrink-0">{formatDate(change.changedAt)}</span>
+                  </div>
+                  <div className="flex items-center gap-2 mt-1">
+                    <span className="text-xs text-gray-500 bg-red-50 px-2 py-0.5 rounded line-through max-w-[160px] truncate" title={formatValue(change.oldValue)}>
+                      {formatValue(change.oldValue)}
+                    </span>
+                    <ArrowRight className="w-3 h-3 text-gray-300 flex-shrink-0" />
+                    <span className="text-xs text-gray-800 bg-emerald-50 px-2 py-0.5 rounded max-w-[160px] truncate font-medium" title={formatValue(change.newValue)}>
+                      {formatValue(change.newValue)}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-gray-400 mt-1.5">por {change.changedBy}</p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ── Main ──────────────────────────────────────────────────────────────────────
+
 export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   submission,
   currentUserEmail,
@@ -76,6 +185,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   onBack,
   showBackButton = false,
 }) => {
+  const [showChanges, setShowChanges] = useState(false)
   const needsApproval = requiresApproval(submission.form)
 
   const { dataFields, fileFields } = useMemo(() => {
@@ -96,95 +206,105 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
   return (
     <div className="flex flex-col h-full">
-      {/* ── Header ──────────────────────────────────────── */}
-      <div className="bg-white border-b border-gray-200/80 flex-shrink-0">
-        {/* Top bar with back + actions */}
-        <div className="flex items-center justify-between px-4 lg:px-6 h-12">
+      {/* ── Header do painel de detalhes (fundo branco, texto cinza escuro) ───── */}
+      <div className="flex-shrink-0 border-b border-gray-200 bg-white min-h-[96px] flex flex-col">
+        {/* Top bar: voltar + id + ações */}
+        <div className="flex items-center justify-between px-3 lg:px-4 h-8 flex-shrink-0">
           <div className="flex items-center gap-2">
             {showBackButton && (
               <button
                 onClick={onBack}
-                className="flex items-center gap-1.5 text-sm text-gray-500 hover:text-gray-800 transition-colors lg:hidden"
+                className="flex items-center justify-center p-2 rounded-lg text-japhub-text hover:bg-gray-200 transition-colors lg:hidden"
+                title="Voltar"
+                aria-label="Voltar"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Voltar
               </button>
             )}
-            <span className="text-xs text-gray-400 font-mono">#{submission.id.slice(0, 8)}</span>
+            <span className="text-[11px] text-japhub-text font-mono">#{submission.id.slice(0, 8)}</span>
           </div>
 
-          {submission.status === 'pending' && needsApproval && (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => onReject(submission.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 rounded-lg transition-colors"
-              >
-                <XCircle className="w-3.5 h-3.5" />
-                Rejeitar
-              </button>
-              <button
-                onClick={() => onApprove(submission.id)}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg shadow-sm transition-colors"
-              >
-                <CheckCircle className="w-3.5 h-3.5" />
-                Aprovar
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowChanges(true)}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-violet-800 bg-violet-100 hover:bg-violet-200 border border-violet-200 rounded-md transition-colors"
+              title="Ver alterações feitas na tabela"
+            >
+              <History className="w-3 h-3" />
+              Histórico
+            </button>
+            {submission.status === 'pending' && needsApproval && (
+              <>
+                <button
+                  onClick={() => onReject(submission.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-200 bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 rounded-lg transition-colors"
+                >
+                  <XCircle className="w-3.5 h-3.5" />
+                  Rejeitar
+                </button>
+                <button
+                  onClick={() => onApprove(submission.id)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-sm transition-colors"
+                >
+                  <CheckCircle className="w-3.5 h-3.5" />
+                  Aprovar
+                </button>
+              </>
+            )}
+          </div>
         </div>
 
-        {/* Submission title area */}
-        <div className="px-4 lg:px-6 pb-4">
-          <div className="flex items-start gap-3">
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 ${getAvatarColor(userName)}`}>
+        {/* Título e infos do envio */}
+        <div className="px-3 lg:px-4 pb-1.5 pt-0">
+          <div className="flex items-start gap-1.5">
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 ${getAvatarColor(userName)}`}>
               {getInitials(userName)}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-base font-semibold text-gray-900 leading-snug">{userName}</h2>
-              <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                {userEmail && <span className="text-xs text-gray-500">{userEmail}</span>}
-                <span className="text-xs text-gray-400">·</span>
-                <span className="text-xs text-gray-500">{formTitle}</span>
-                <span className="text-xs text-gray-400">·</span>
-                <span className="text-xs text-gray-400">
+              <h2 className="text-xs font-semibold text-japhub-text leading-tight">{userName}</h2>
+              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-japhub-text text-[10px]">
+                {userEmail && <span className="text-xs">{userEmail}</span>}
+                <span className="text-xs text-japhub-gray-medium">·</span>
+                <span className="text-xs">{formTitle}</span>
+                <span className="text-xs text-japhub-gray-medium">·</span>
+                <span className="text-xs text-japhub-text">
                   {formatDate(submission.submittedAt || submission.createdAt, {
                     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
                 </span>
               </div>
             </div>
-            {needsApproval && <StatusPill status={submission.status} />}
+            {needsApproval && <StatusPill status={submission.status} dark={false} />}
           </div>
         </div>
 
-        {/* Approval progress banner (for multi/sequential) */}
         <ApprovalProgressBanner submission={submission} needsApproval={needsApproval} currentUserEmail={currentUserEmail} />
       </div>
 
       {/* ── Scrollable Content ───────────────────────────── */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto min-h-0">
         <div className="max-w-3xl mx-auto px-4 lg:px-6 py-6 space-y-6">
           {/* Data Fields */}
           {dataFields.length > 0 && (
             <section>
               <SectionHeader icon={<FileText className="w-3.5 h-3.5" />} title="Dados da submissão" />
-              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
+              <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden divide-y divide-gray-200">
                 {dataFields.map(({ fieldId, label, value, fieldType }) => (
                   <div key={fieldId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
-                    <label className="text-xs font-semibold text-gray-500 uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
+                    <label className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
                       {isTagField(label) ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-100">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-text border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
                       ) : (label.toLowerCase().includes('data') || label.toLowerCase().includes('date')) && isDateValue(value) ? (
-                        <p className="text-sm text-gray-900">
-                          {formatDate(String(value), { day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                        <p className="text-sm text-japhub-text">
+                          {formatDate(String(value), { day: '2-digit', month: 'long', year: 'numeric' })}
                         </p>
                       ) : (
-                        <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed break-words">
+                        <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed break-words">
                           {String(value)}
                         </p>
                       )}
@@ -206,33 +326,43 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           {needsApproval && <ReviewSection submission={submission} />}
         </div>
       </div>
+
+      {/* Modal de histórico de alterações */}
+      {showChanges && (
+        <FieldChangesModal
+          submissionId={submission.id}
+          formSchema={submission.form?.formSchema}
+          onClose={() => setShowChanges(false)}
+        />
+      )}
     </div>
   )
 }
 
 /* ── Sub-components ──────────────────────────────────────── */
 
-function SectionHeader({ icon, title }: { icon: React.ReactNode; title: string }) {
+function SectionHeader({ icon, title, dark }: { icon: React.ReactNode; title: string; dark?: boolean }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      <span className="text-gray-400">{icon}</span>
-      <h3 className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{title}</h3>
+      <span className={dark ? 'text-white/60' : 'text-japhub-gray-medium'}>{icon}</span>
+      <h3 className={`text-xs font-semibold uppercase tracking-wider ${dark ? 'text-white/80' : 'text-japhub-gray-dark'}`}>{title}</h3>
     </div>
   )
 }
 
-function StatusPill({ status }: { status: string }) {
-  const configs: Record<string, { label: string; cls: string; icon: typeof Clock }> = {
-    pending: { label: 'Pendente', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: Clock },
-    approved: { label: 'Aprovado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: CheckCircle },
-    rejected: { label: 'Rejeitado', cls: 'bg-red-50 text-red-700 border-red-200', icon: XCircle },
+function StatusPill({ status, dark }: { status: string; dark?: boolean }) {
+  const configs: Record<string, { label: string; cls: string; darkCls: string; icon: typeof Clock }> = {
+    pending: { label: 'Pendente', cls: 'bg-amber-50 text-amber-700 border-amber-200', darkCls: 'bg-amber-500/20 text-amber-200 border-amber-400/40', icon: Clock },
+    approved: { label: 'Aprovado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', darkCls: 'bg-emerald-500/20 text-emerald-200 border-emerald-400/40', icon: CheckCircle },
+    rejected: { label: 'Rejeitado', cls: 'bg-red-50 text-red-700 border-red-200', darkCls: 'bg-red-500/20 text-red-200 border-red-400/40', icon: XCircle },
   }
   const cfg = configs[status]
   if (!cfg) return null
   const Icon = cfg.icon
+  const pillCls = dark ? cfg.darkCls : cfg.cls
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex-shrink-0 ${cfg.cls}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex-shrink-0 ${pillCls}`}>
       <Icon className="w-3 h-3" />
       {cfg.label}
     </span>
@@ -260,9 +390,9 @@ function ApprovalProgressBanner({
     : (workflow?.approvers?.length || 1)
 
   return (
-    <div className="px-4 lg:px-6 py-2.5 bg-amber-50/50 border-t border-amber-100 flex items-center gap-3">
+    <div className="px-3 lg:px-4 py-1 bg-amber-50 border-t border-amber-200 flex items-center gap-1.5">
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-medium text-amber-800">
+        <p className="text-[11px] font-medium text-amber-800">
           {approvalType === 'multiple' ? 'Aprovação múltipla' : 'Aprovação sequencial'} — {historyCount} de {totalRequired} concluída{historyCount !== 1 ? 's' : ''}
         </p>
       </div>
@@ -308,8 +438,8 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
               {getInitials(reviewer.name || 'Revisor')}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-gray-900">{reviewer.name}</p>
-              {reviewer.email && <p className="text-xs text-gray-500">{reviewer.email}</p>}
+              <p className="text-sm font-medium text-japhub-text">{reviewer.name}</p>
+              {reviewer.email && <p className="text-xs text-japhub-gray-medium">{reviewer.email}</p>}
             </div>
             <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${
               submission.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
@@ -321,25 +451,25 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
 
         {reviewDate && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1">
+            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1">
               <Calendar className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">
                 {submission.status === 'approved' ? 'Aprovado em' : 'Rejeitado em'}
               </span>
             </div>
-            <p className="text-sm text-gray-900">
-              {formatDate(reviewDate, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            <p className="text-sm text-japhub-text">
+              {formatDate(reviewDate, { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
         )}
 
         {(submission.comments || submission.reviewNotes) && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-gray-500 mb-1.5">
+            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1.5">
               <MessageSquare className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">Observação</span>
             </div>
-            <p className="text-sm text-gray-900 whitespace-pre-wrap leading-relaxed">
+            <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed">
               {submission.comments || submission.reviewNotes}
             </p>
           </div>
@@ -371,7 +501,7 @@ function ApprovalTimeline({ history }: { history: ApprovalHistoryEntry[] }) {
             </div>
             <div className="flex-1 min-w-0 pt-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-medium text-gray-900">{entry.userName}</span>
+                <span className="text-sm font-medium text-japhub-text">{entry.userName}</span>
                 <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
                   entry.action === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                 }`}>
@@ -382,10 +512,10 @@ function ApprovalTimeline({ history }: { history: ApprovalHistoryEntry[] }) {
                 )}
               </div>
               {entry.comments && (
-                <p className="text-xs text-gray-600 mt-0.5 leading-relaxed">{entry.comments}</p>
+                <p className="text-xs text-japhub-gray-medium mt-0.5 leading-relaxed">{entry.comments}</p>
               )}
               <p className="text-[10px] text-gray-400 mt-0.5">
-                {formatDate(entry.timestamp, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                {formatDate(entry.timestamp, { day: '2-digit', month: '2-digit', year: 'numeric' })}
               </p>
             </div>
           </div>

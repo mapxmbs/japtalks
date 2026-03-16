@@ -13,8 +13,8 @@ const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
 };
 
-// Validar DATABASE_URL
-const databaseUrl = process.env['DATABASE_URL'];
+// Validar DATABASE_URL (trim remove \r, espaços etc. que quebram o parse da URL)
+const databaseUrl = (process.env['DATABASE_URL'] || '').trim();
 if (!databaseUrl) {
   throw new Error('DATABASE_URL não está definida nas variáveis de ambiente');
 }

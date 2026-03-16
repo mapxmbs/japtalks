@@ -226,7 +226,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
         {/* Header com chips */}
         <div className="flex flex-col space-y-3">
           <div className="flex items-center justify-between">
-            <h3 className="text-lg font-medium text-gray-900 flex items-center">
+            <h3 className="text-lg font-medium text-japhub-text flex items-center">
               <Filter className="w-5 h-5 mr-2" />
               Filtros
             </h3>

@@ -4,7 +4,7 @@
  * Suporta colorConfig por opção para colunas do tipo select/radio.
  */
 
-import React, { useState, useEffect, useRef } from 'react'
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X,
@@ -60,22 +60,22 @@ interface ColumnTypeOption {
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 const COLOR_PRESETS: ColorPreset[] = [
-  { label: 'Cinza',    background: '#f3f4f6', text: '#374151', border: '#d1d5db' },
-  { label: 'Vermelho', background: '#fee2e2', text: '#b91c1c', border: '#fca5a5' },
-  { label: 'Laranja',  background: '#ffedd5', text: '#c2410c', border: '#fdba74' },
-  { label: 'Amarelo',  background: '#fef9c3', text: '#854d0e', border: '#fde047' },
-  { label: 'Verde',    background: '#dcfce7', text: '#15803d', border: '#86efac' },
-  { label: 'Teal',     background: '#ccfbf1', text: '#0f766e', border: '#5eead4' },
-  { label: 'Azul',     background: '#dbeafe', text: '#1d4ed8', border: '#93c5fd' },
-  { label: 'Índigo',   background: '#e0e7ff', text: '#4338ca', border: '#a5b4fc' },
-  { label: 'Roxo',     background: '#ede9fe', text: '#6d28d9', border: '#c4b5fd' },
-  { label: 'Rosa',     background: '#fce7f3', text: '#be185d', border: '#f9a8d4' },
+  { label: 'Cinza',    background: '#e2e8f0', text: '#475569', border: '#cbd5e1' },
+  { label: 'Vermelho', background: '#fecaca', text: '#dc2626', border: '#fca5a5' },
+  { label: 'Laranja',  background: '#fed7aa', text: '#ea580c', border: '#fdba74' },
+  { label: 'Amarelo',  background: '#fef08a', text: '#a16207', border: '#fde047' },
+  { label: 'Verde',    background: '#bbf7d0', text: '#15803d', border: '#86efac' },
+  { label: 'Teal',     background: '#99f6e4', text: '#0f766e', border: '#5eead4' },
+  { label: 'Azul',     background: '#bfdbfe', text: '#1d4ed8', border: '#93c5fd' },
+  { label: 'Índigo',   background: '#c7d2fe', text: '#4338ca', border: '#a5b4fc' },
+  { label: 'Roxo',     background: '#e9d5ff', text: '#7e22ce', border: '#d8b4fe' },
+  { label: 'Rosa',     background: '#fbcfe8', text: '#be185d', border: '#f9a8d4' },
 ]
 
 const COLUMN_TYPES: ColumnTypeOption[] = [
   { value: 'text',     label: 'Texto',       icon: <Type className="w-4 h-4" />,        description: 'Texto livre' },
   { value: 'number',   label: 'Número',      icon: <Hash className="w-4 h-4" />,        description: 'Valores numéricos' },
-  { value: 'date',     label: 'Data',        icon: <Calendar className="w-4 h-4" />,    description: 'Data / hora' },
+  { value: 'date',     label: 'Data',        icon: <Calendar className="w-4 h-4" />,    description: 'Data (sem hora)' },
   { value: 'select',   label: 'Seleção',     icon: <ChevronDown className="w-4 h-4" />, description: 'Lista de opções com cores' },
   { value: 'textarea', label: 'Texto longo', icon: <AlignLeft className="w-4 h-4" />,   description: 'Texto com múltiplas linhas' },
   { value: 'email',    label: 'E-mail',      icon: <Mail className="w-4 h-4" />,        description: 'Endereço de e-mail' },
@@ -96,8 +96,8 @@ function makeId() {
   return Math.random().toString(36).slice(2)
 }
 
-function makeOption(color?: ColorPreset): OptionRow {
-  return { id: makeId(), label: '', color: color || COLOR_PRESETS[0] }
+function makeOption(index: number): OptionRow {
+  return { id: makeId(), label: '', color: COLOR_PRESETS[index % COLOR_PRESETS.length] }
 }
 
 // ─── ColorDot (seletor de cor inline) ────────────────────────────────────────
@@ -107,28 +107,43 @@ const ColorDot: React.FC<{
   onChange: (c: ColorPreset) => void
 }> = ({ selected, onChange }) => {
   const [open, setOpen] = useState(false)
-  const ref = useRef<HTMLDivElement>(null)
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null)
+  const btnRef = useRef<HTMLButtonElement>(null)
+  const popupRef = useRef<HTMLDivElement>(null)
+
+  useLayoutEffect(() => {
+    if (!open || !btnRef.current) return
+    const r = btnRef.current.getBoundingClientRect()
+    setPos({ top: r.bottom + 4, left: r.left })
+  }, [open])
 
   useEffect(() => {
     if (!open) return
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
+      if (btnRef.current?.contains(e.target as Node)) return
+      if (popupRef.current?.contains(e.target as Node)) return
+      setOpen(false)
     }
     document.addEventListener('mousedown', handler)
     return () => document.removeEventListener('mousedown', handler)
   }, [open])
 
   return (
-    <div className="relative flex-shrink-0" ref={ref}>
+    <div className="relative flex-shrink-0">
       <button
+        ref={btnRef}
         type="button"
         title="Escolher cor"
         onClick={() => setOpen((v) => !v)}
         className="w-6 h-6 rounded-full border-2 border-white shadow-md hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-400"
         style={{ backgroundColor: selected.background, borderColor: selected.border }}
       />
-      {open && (
-        <div className="absolute left-0 top-8 z-50 bg-white rounded-xl shadow-xl border border-gray-100 p-2 w-[148px]">
+      {open && pos && createPortal(
+        <div
+          ref={popupRef}
+          className="fixed bg-white rounded-xl shadow-xl border border-gray-100 p-2 w-[148px]"
+          style={{ top: pos.top, left: pos.left, zIndex: 10003 }}
+        >
           <div className="grid grid-cols-5 gap-1.5">
             {COLOR_PRESETS.map((c) => (
               <button
@@ -145,7 +160,8 @@ const ColorDot: React.FC<{
               />
             ))}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   )
@@ -156,7 +172,7 @@ const ColorDot: React.FC<{
 export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose, onAdd }) => {
   const [colLabel, setColLabel] = useState('')
   const [type, setType] = useState<TableColumnType>('text')
-  const [options, setOptions] = useState<OptionRow[]>([makeOption(), makeOption()])
+  const [options, setOptions] = useState<OptionRow[]>([makeOption(0), makeOption(1)])
   const [isSaving, setIsSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const labelRef = useRef<HTMLInputElement>(null)
@@ -165,7 +181,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
     if (isOpen) {
       setColLabel('')
       setType('text')
-      setOptions([makeOption(), makeOption()])
+      setOptions([makeOption(0), makeOption(1)])
       setError(null)
       setIsSaving(false)
       setTimeout(() => labelRef.current?.focus(), 80)
@@ -175,8 +191,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
   const needsOptions = type === 'select' || type === 'radio'
 
   const addOption = () => {
-    const nextColor = COLOR_PRESETS[options.length % COLOR_PRESETS.length]
-    setOptions((prev) => [...prev, makeOption(nextColor)])
+    setOptions((prev) => [...prev, makeOption(prev.length)])
   }
 
   const removeOption = (id: string) => {
@@ -250,13 +265,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100 flex-shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-lg bg-blue-50 flex items-center justify-center">
-              <Plus className="w-4 h-4 text-blue-600" />
+              <Plus className="w-4 h-4 text-japhub-text" />
             </div>
-            <h2 className="text-base font-semibold text-gray-900">Nova coluna</h2>
+            <h2 className="text-base font-semibold text-japhub-text">Nova coluna</h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-colors"
+            className="p-1.5 rounded-lg text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
@@ -267,7 +282,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
           <div className="p-5 flex flex-col gap-4 overflow-y-auto">
             {/* Nome */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Nome da coluna <span className="text-red-500">*</span>
               </label>
               <input
@@ -276,13 +291,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 value={colLabel}
                 onChange={(e) => setColLabel(e.target.value)}
                 placeholder="Ex: Observações, Prioridade..."
-                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
               />
             </div>
 
             {/* Tipo */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Tipo
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -293,8 +308,8 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                     onClick={() => setType(ct.value)}
                     className={`flex items-center gap-2.5 px-3 py-2.5 rounded-lg border text-left text-sm transition-all ${
                       type === ct.value
-                        ? 'border-blue-400 bg-blue-50 text-blue-700 shadow-sm shadow-blue-100'
-                        : 'border-gray-200 text-gray-700 hover:bg-gray-50 hover:border-gray-300'
+                        ? 'border-blue-400 bg-blue-50 text-japhub-text shadow-sm shadow-blue-100'
+                        : 'border-gray-200 text-japhub-text hover:bg-japhub-gray-light hover:border-gray-200'
                     }`}
                   >
                     <span className={type === ct.value ? 'text-blue-500' : 'text-gray-400'}>
@@ -312,7 +327,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
             {/* Opções com cores */}
             {needsOptions && (
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-medium text-gray-600 uppercase tracking-wide">
+                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
                   Opções <span className="text-red-500">*</span>
                 </label>
 
@@ -332,7 +347,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                           value={opt.label}
                           onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                           placeholder={`Opção ${idx + 1}`}
-                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
                           style={
                             opt.label
                               ? {
@@ -362,7 +377,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 <button
                   type="button"
                   onClick={addOption}
-                  className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium px-1 py-1 self-start rounded-lg hover:bg-blue-50 transition-colors"
+                  className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-text font-medium px-1 py-1 self-start rounded-lg hover:bg-japhub-gray-light transition-colors"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Adicionar opção
@@ -384,14 +399,14 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
               type="button"
               onClick={onClose}
               disabled={isSaving}
-              className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
+              className="px-4 py-2 text-sm font-medium text-japhub-text bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors disabled:opacity-50"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={isSaving || !colLabel.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 active:bg-blue-800 transition-colors shadow-sm shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black active:bg-blue-800 transition-colors shadow-sm shadow-blue-200 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isSaving ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

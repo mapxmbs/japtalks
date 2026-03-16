@@ -1,7 +1,12 @@
 import { Router, Request, Response } from 'express';
 import { authenticateToken } from '../middleware/auth';
 import { logger } from '../utils/logger';
+import { prisma } from '../lib/prisma';
 import { JotFormImporter } from '../services/jotform/jotformImporter';
+import { JotFormApiClient } from '../services/jotform/jotformApiClient';
+import { FieldMapper } from '../services/jotform/fieldMapper';
+import * as fs from 'fs';
+import * as path from 'path';
 
 const router = Router();
 
@@ -122,7 +127,12 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const forms = await importer.listForms();
+
+    // Buscar formulários e labels em paralelo
+    const [forms, labelsMap] = await Promise.all([
+      importer.listForms(),
+      importer.getLabels().catch(() => new Map())
+    ]);
 
     return res.json({
       success: true,
@@ -133,7 +143,8 @@ router.get('/forms', authenticateToken, async (req: Request, res: Response) => {
         createdAt: form.created_at,
         updatedAt: form.updated_at,
         url: form.url,
-        count: form.count || 0
+        count: form.count || 0,
+        labels: labelsMap.get(String(form.id)) || []
       }))
     });
   } catch (error: any) {
@@ -252,26 +263,106 @@ router.post('/import/:formId', authenticateToken, async (req: Request, res: Resp
     }
 
     const importer = new JotFormImporter(apiKey, customDomain);
-    const result = await importer.importForm(formId, userId, options);
 
-    return res.status(201).json({
-      success: true,
-      data: {
-        form: result.form,
-        integrations: result.integrations,
-        warnings: result.warnings,
-        errors: result.errors,
-        message: 'Formulário importado com sucesso'
+    // Se receber labelName, buscar ou criar setor correspondente
+    const importOptions = { ...options };
+    if (options?.labelName && !options?.sectorId) {
+      try {
+        let sector = await prisma.sector.findFirst({
+          where: { name: { equals: options.labelName, mode: 'insensitive' } }
+        });
+        if (!sector) {
+          sector = await prisma.sector.create({
+            data: {
+              name: options.labelName,
+              color: options.labelColor || '#3B82F6',
+              isActive: true
+            }
+          });
+          logger.info('Setor criado automaticamente a partir da label do JotForm', {
+            sectorId: sector.id,
+            name: sector.name
+          });
+        }
+        importOptions.sectorId = sector.id;
+      } catch (err: any) {
+        logger.warn('Erro ao criar/buscar setor para label, importando sem setor', {
+          labelName: options.labelName,
+          error: err.message
+        });
+      }
+    }
+
+    // Retry com backoff para lidar com erros intermitentes da API do JotForm
+    const maxRetries = 2;
+    let lastError: any;
+
+    for (let attempt = 0; attempt <= maxRetries; attempt++) {
+      try {
+        if (attempt > 0) {
+          const delay = attempt * 3000;
+          logger.info(`Retry ${attempt}/${maxRetries} para formulário ${formId}, aguardando ${delay}ms`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+
+        const result = await importer.importForm(formId, userId, importOptions);
+
+        return res.status(201).json({
+          success: true,
+          data: {
+            form: result.form,
+            integrations: result.integrations,
+            warnings: result.warnings,
+            errors: result.errors,
+            message: 'Formulário importado com sucesso'
+          }
+        });
+      } catch (err: any) {
+        lastError = err;
+        const status = err.response?.status;
+
+        // Não fazer retry para erros que não vão mudar (404, 401, 403)
+        if (status && [401, 403, 404].includes(status)) break;
+
+        if (attempt < maxRetries) {
+          logger.warn(`Tentativa ${attempt + 1} falhou para formulário ${formId}`, {
+            error: err.message,
+            status
+          });
+        }
+      }
+    }
+
+    logger.error('Erro ao importar formulário do JotForm (todas as tentativas falharam):', {
+      formId,
+      error: lastError?.message,
+      status: lastError?.response?.status,
+      stack: lastError?.stack?.substring(0, 500)
+    });
+
+    const jotformStatus = lastError?.response?.status;
+    const isJotformError = jotformStatus && jotformStatus >= 400;
+
+    return res.status(isJotformError ? 502 : 500).json({
+      success: false,
+      error: {
+        type: isJotformError ? 'JOTFORM_API_ERROR' : 'INTERNAL_ERROR',
+        message: lastError?.message || 'Erro interno do servidor',
+        userMessage: isJotformError
+          ? `A API do JotForm retornou erro ${jotformStatus} para este formulário. Ele pode estar corrompido ou indisponível.`
+          : 'Erro ao importar formulário. Tente novamente mais tarde.',
+        statusCode: isJotformError ? 502 : 500,
+        formId
       }
     });
   } catch (error: any) {
-    logger.error('Erro ao importar formulário do JotForm:', error);
+    logger.error('Erro inesperado na rota de importação:', error);
     return res.status(500).json({
       success: false,
       error: {
         type: 'INTERNAL_ERROR',
         message: error.message || 'Erro interno do servidor',
-        userMessage: 'Erro ao importar formulário. Tente novamente mais tarde.',
+        userMessage: 'Erro inesperado ao importar formulário. Tente novamente mais tarde.',
         statusCode: 500
       }
     });
@@ -351,6 +442,133 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
         userMessage: 'Erro ao importar formulários. Tente novamente mais tarde.',
         statusCode: 500
       }
+    });
+  }
+});
+
+/**
+ * GET /api/jotform/debug/:formId
+ * Captura o JSON bruto do JotForm para um formulário específico, salva em disco e retorna para análise.
+ * Útil para debugar problemas de mapeamento de campos (ex: campo vindo como "InsiraUma").
+ */
+router.get('/debug/:formId', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    const apiKey = (req.headers['x-jotform-apikey'] as string) || (req.query['apiKey'] as string);
+    const customDomain = (req.headers['x-jotform-domain'] as string) || (req.query['customDomain'] as string) || undefined;
+
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        error: { message: 'API key do JotForm é obrigatória (header x-jotform-apikey ou query apiKey)' }
+      });
+    }
+
+    const apiClient = new JotFormApiClient(apiKey, customDomain);
+    const fid = formId as string;
+
+    // Buscar todos os dados brutos em paralelo
+    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw] = await Promise.allSettled([
+      apiClient.getForm(fid),
+      apiClient.getQuestions(fid),
+      apiClient.getConditionalLogic(fid),
+      apiClient.getFormProperties(fid),
+    ]);
+
+    const form     = formRaw.status       === 'fulfilled' ? formRaw.value       : { error: (formRaw as PromiseRejectedResult).reason?.message };
+    const questions  = questionsRaw.status  === 'fulfilled' ? questionsRaw.value  : { error: (questionsRaw as PromiseRejectedResult).reason?.message };
+    const conditions = conditionsRaw.status === 'fulfilled' ? conditionsRaw.value : { error: (conditionsRaw as PromiseRejectedResult).reason?.message };
+    const properties = propertiesRaw.status === 'fulfilled' ? propertiesRaw.value : { error: (propertiesRaw as PromiseRejectedResult).reason?.message };
+
+    // Análise automática dos campos suspeitos
+    const GENERIC_NAME_PREFIXES = [
+      'insira', 'digite', 'selecione', 'escolha', 'preencha', 'informe',
+      'clique', 'marque', 'indique', 'escreva', 'coloque',
+      'enter', 'typea', 'typeyo', 'typehe', 'select', 'choose', 'input',
+      'write', 'click', 'pick', 'fill', 'please',
+    ];
+
+    const fieldAnalysis: any[] = [];
+    if (questionsRaw.status === 'fulfilled') {
+      const qs = questionsRaw.value as Record<string, any>;
+      for (const [qid, q] of Object.entries(qs)) {
+        const nameLower = (q.name || '').toLowerCase()
+          .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        const isGeneric = GENERIC_NAME_PREFIXES.some(p => nameLower.startsWith(p));
+        fieldAnalysis.push({
+          qid,
+          name: q.name,
+          text: q.text,
+          type: q.type,
+          isGenericName: isGeneric,
+          hasText: !!q.text,
+          hasLabel: !!q.label,
+          order: q.order,
+          required: q.required,
+          allKeys: Object.keys(q),
+        });
+      }
+      fieldAnalysis.sort((a, b) => Number(a.order || 999) - Number(b.order || 999));
+    }
+
+    const suspiciousFields = fieldAnalysis.filter(f => f.isGenericName);
+
+    let convertedFields: any[] = [];
+    let conversionWarnings: string[] = [];
+    let conversionError: string | undefined;
+
+    if (questionsRaw.status === 'fulfilled') {
+      try {
+        const result = FieldMapper.convertJotFormFields(questionsRaw.value as Record<string, any>);
+        convertedFields = result.fields;
+        conversionWarnings = result.warnings;
+      } catch (err: any) {
+        conversionError = err.message;
+      }
+    }
+
+    const debugData = {
+      capturedAt: new Date().toISOString(),
+      formId: fid,
+      form,
+      questions,
+      conditions,
+      properties,
+      fieldAnalysis,
+      suspiciousFields,
+      convertedFields,
+      conversionWarnings,
+      ...(conversionError ? { conversionError } : {}),
+    };
+
+    // Salvar arquivo de debug em disco
+    const debugDir = path.resolve(__dirname, '../../debug');
+    if (!fs.existsSync(debugDir)) fs.mkdirSync(debugDir, { recursive: true });
+
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const fileName = `jotform_debug_${fid}_${timestamp}.json`;
+    const filePath = path.join(debugDir, fileName);
+    fs.writeFileSync(filePath, JSON.stringify(debugData, null, 2), 'utf-8');
+
+    logger.info('Debug JotForm salvo em disco', { formId: fid, filePath, suspiciousFields: suspiciousFields.length });
+
+    return res.json({
+      success: true,
+      data: {
+        message: `JSON bruto salvo em: ${filePath}`,
+        formId: fid,
+        totalFields: fieldAnalysis.length,
+        suspiciousFields,
+        convertedFields,
+        conversionWarnings,
+        raw: debugData,
+      }
+    });
+  } catch (error: any) {
+    logger.error('Erro no endpoint de debug do JotForm:', error);
+    return res.status(500).json({
+      success: false,
+      error: { message: error.message || 'Erro interno do servidor' }
     });
   }
 });

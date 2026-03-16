@@ -83,6 +83,16 @@ cd japfinance-app && npm run dev # Terminal 6
 | **sistema_admin** | 3000 | React + CRA | Admin do sistema |
 | **backend** | 3001 | Node + Express | API REST |
 | **shared** | - | TypeScript | Biblioteca compartilhada |
+| **packages/ui** | - | React + Tailwind | **Design system** (@japhub/ui) — componentes e tokens oficiais |
+
+---
+
+## Design system
+
+A interface da plataforma segue o **design system JAPHub**. A biblioteca oficial é **`@japhub/ui`** (`packages/ui`). Todos os apps devem utilizar seus componentes e tokens para manter consistência visual.
+
+- **Guia completo:** [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
+- **Biblioteca e uso:** [packages/ui/README.md](./packages/ui/README.md)
 
 ---
 
@@ -90,6 +100,7 @@ cd japfinance-app && npm run dev # Terminal 6
 
 | Topico | Link |
 |--------|------|
+| **Design system** | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) · [@japhub/ui](./packages/ui/README.md) |
 | Indice | [docs/00-index.md](./docs/00-index.md) |
 | Onboarding | [docs/01-getting-started.md](./docs/01-getting-started.md) |
 | Visao geral | [docs/02-project-overview.md](./docs/02-project-overview.md) |
@@ -103,7 +114,7 @@ cd japfinance-app && npm run dev # Terminal 6
 
 ## Tecnologias
 
-**Frontend:** React 18 + TypeScript, Vite / CRA, Tailwind CSS, React Router DOM
+**Frontend:** React 18 + TypeScript, Vite / CRA, Tailwind CSS, React Router DOM. **Design system:** [@japhub/ui](./packages/ui/README.md) (componentes e tokens oficiais).
 
 **Backend:** Node.js + Express, TypeScript, JWT + Google OAuth, Prisma + PostgreSQL
 

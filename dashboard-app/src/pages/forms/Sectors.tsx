@@ -1,26 +1,32 @@
 import React, { useState, useEffect } from 'react';
-import { 
-  Plus, 
-  Edit, 
-  Trash2, 
-  Eye, 
-  EyeOff, 
-  Building2, 
-  Palette,
-  Tag,
-  Calendar,
-  Users,
+import { motion } from 'framer-motion';
+import {
+  Plus,
+  Edit,
+  Trash2,
+  Eye,
+  EyeOff,
+  Building2,
   FileText,
-  MoreVertical,
   Search,
-  Filter,
-  RefreshCw
+  RefreshCw,
 } from 'lucide-react';
 import { Sector, sectorService, CreateSectorData, UpdateSectorData } from '../../services/sectorService';
-import { PageTransition, TableSkeleton, Button } from '../../components/ui';
+import {
+  PageTransition,
+  Button,
+  StatsCard,
+  EmptyState,
+  FormCardSkeletonGrid,
+} from '../../components/ui';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { PageHeader } from '../../components/layout/PageHeader';
+import { useAuth } from '../../contexts/AuthContext';
+import { icons } from '../../config/icons';
 import toast from 'react-hot-toast';
 
 export const Sectors: React.FC = () => {
+  const { user } = useAuth();
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
@@ -115,242 +121,196 @@ export const Sectors: React.FC = () => {
     }
   };
 
-  // Filtrar setores
-  const filteredSectors = sectors.filter(sector =>
-    sector.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    (sector.description && sector.description.toLowerCase().includes(searchTerm.toLowerCase()))
-  );
+  // Filtrar e ordenar setores alfabeticamente pelo nome
+  const filteredSectors = sectors
+    .filter(
+      (sector) =>
+        sector.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (sector.description && sector.description.toLowerCase().includes(searchTerm.toLowerCase()))
+    )
+    .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
 
   return (
     <PageTransition>
-      <div className="min-h-screen" style={{ backgroundColor: '#F0EFEE' }}>
-        {/* Header com Nova Identidade Visual */}
-        <div className="border-b" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-        <div className="max-w-7xl mx-auto px-6 py-8">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
-            <div className="flex items-center gap-4">
-              <div className="h-16 w-16 rounded-2xl flex items-center justify-center shadow-lg" style={{ backgroundColor: '#3E3F40' }}>
-                <Building2 className="h-8 w-8 text-white" />
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Setores"
+            description="Gerencie os setores e departamentos da organização"
+            action={
+              <div className="flex items-center gap-3">
+                <Button
+                  onClick={handleRefresh}
+                  disabled={isRefreshing}
+                  variant="outline"
+                  icon={RefreshCw}
+                  loading={isRefreshing}
+                >
+                  Atualizar
+                </Button>
+                <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
+                  Novo Setor
+                </Button>
               </div>
-              <div>
-                <h1 className="text-3xl font-bold" style={{ color: '#000000' }}>Setores</h1>
-                <p className="text-sm mt-1" style={{ color: '#827F7F' }}>
-                  Gerencie os setores e departamentos da organização
-                </p>
-              </div>
-            </div>
-            
-            <div className="flex items-center gap-3">
-              <Button
-                onClick={handleRefresh}
-                disabled={isRefreshing}
-                variant="outline"
-                icon={RefreshCw}
-                loading={isRefreshing}
-              >
-                Atualizar
-              </Button>
-              <button
-                onClick={() => setShowCreateModal(true)}
-                className="inline-flex items-center gap-2 px-6 py-3 text-white font-semibold rounded-lg shadow-lg hover:shadow-xl transition-all duration-200 hover:-translate-y-0.5"
-                style={{ backgroundColor: '#3E3F40' }}
-              >
-                <Plus className="h-5 w-5" />
-                <span>Novo Setor</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-7xl mx-auto px-6 py-8">
-        <div className="flex flex-col gap-8">
-
-        {/* Stats Cards com Nova Identidade Visual */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {/* Total */}
-          <div className="rounded-lg shadow-md p-6 border" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-            <div className="flex items-center">
-              <div className="flex-shrink-0 rounded-lg p-3 shadow-md" style={{ backgroundColor: '#3E3F40' }}>
-                <Building2 className="h-7 w-7 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Total</p>
-                <p className="text-3xl font-bold" style={{ color: '#000000' }}>{sectors.length}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Ativos */}
-          <div className="rounded-lg shadow-md p-6 border" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-            <div className="flex items-center">
-              <div className="flex-shrink-0 rounded-lg p-3 shadow-md" style={{ backgroundColor: '#059669' }}>
-                <Eye className="h-7 w-7 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Ativos</p>
-                <p className="text-3xl font-bold" style={{ color: '#000000' }}>{sectors.filter(s => s.isActive).length}</p>
-              </div>
-            </div>
-          </div>
-
-          {/* Inativos */}
-          <div className="rounded-lg shadow-md p-6 border" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-            <div className="flex items-center">
-              <div className="flex-shrink-0 rounded-lg p-3 shadow-md" style={{ backgroundColor: '#DC2626' }}>
-                <EyeOff className="h-7 w-7 text-white" />
-              </div>
-              <div className="ml-4">
-                <p className="text-sm font-medium" style={{ color: '#827F7F' }}>Inativos</p>
-                <p className="text-3xl font-bold" style={{ color: '#000000' }}>{sectors.filter(s => !s.isActive).length}</p>
-              </div>
-            </div>
-          </div>
+            }
+          />
+        }
+      >
+        {/* Stats Cards — Design System */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+          <StatsCard
+            icon={Building2}
+            label="Total"
+            value={sectors.length}
+            variant="neutral"
+            index={0}
+          />
+          <StatsCard
+            icon={Eye}
+            label="Ativos"
+            value={sectors.filter((s) => s.isActive).length}
+            variant="neutral"
+            index={1}
+          />
+          <StatsCard
+            icon={EyeOff}
+            label="Inativos"
+            value={sectors.filter((s) => !s.isActive).length}
+            variant="neutral"
+            index={2}
+          />
         </div>
 
-        {/* Filtros - Nova Identidade Visual */}
-        <div className="rounded-lg shadow-sm border p-6" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-          <div className="flex flex-col md:flex-row items-start md:items-center gap-4">
-            <div className="relative flex-1">
-              <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                <Search className="h-5 w-5" style={{ color: '#827F7F' }} />
-              </div>
+        {/* Filtros — design system: card sem textura, input padronizado */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 mb-6 transition-shadow duration-200 hover:shadow-md"
+        >
+          <div className="flex flex-col md:flex-row items-stretch md:items-center gap-4">
+            <div className="relative flex-1 min-w-0">
+              <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-dark pointer-events-none" strokeWidth={2} aria-hidden />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Buscar setores por nome ou descrição..."
-                className="w-full pl-10 pr-4 py-3 border rounded-lg text-sm transition-all focus:outline-none focus:ring-2 focus:ring-opacity-20"
-                style={{ 
-                  backgroundColor: '#FFFFFF', 
-                  borderColor: '#827F7F',
-                  color: '#000000'
-                }}
+                className="input input-with-icon-left w-full pr-4 rounded-xl h-11"
               />
             </div>
-            <label className="flex items-center gap-2 px-4 py-3 border rounded-lg hover:bg-gray-50 cursor-pointer transition-all" style={{ borderColor: '#827F7F' }}>
+            <label className="flex items-center gap-2.5 px-4 py-2.5 rounded-xl border-2 border-gray-200 bg-white hover:bg-japhub-gray-light hover:border-gray-300 cursor-pointer transition-colors duration-200 text-japhub-black font-semibold text-sm shrink-0">
               <input
                 type="checkbox"
                 checked={showInactive}
                 onChange={(e) => setShowInactive(e.target.checked)}
-                className="rounded border-gray-300 focus:ring-2 focus:ring-opacity-20"
-                style={{ accentColor: '#3E3F40' }}
+                className="w-4 h-4 rounded border-gray-200 text-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20"
               />
-              <span className="text-sm font-medium" style={{ color: '#000000' }}>Mostrar inativos</span>
+              <span>Mostrar inativos</span>
             </label>
           </div>
-        </div>
+        </motion.div>
 
         {/* Lista de Setores */}
         {isLoading ? (
-          <TableSkeleton rows={5} cols={4} />
+          <FormCardSkeletonGrid count={6} />
         ) : filteredSectors.length === 0 ? (
-          <div className="rounded-lg shadow-lg border overflow-hidden" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-            <div className="px-8 py-16">
-              <div className="text-center">
-                <div className="relative mx-auto w-24 h-24 mb-6">
-                  <div className="absolute inset-0 rounded-full" style={{ backgroundColor: '#F0EFEE' }}></div>
-                  <div className="absolute inset-2 rounded-full" style={{ backgroundColor: '#827F7F' }}></div>
-                  <div className="absolute inset-4 rounded-full flex items-center justify-center shadow-lg" style={{ backgroundColor: '#FFFFFF' }}>
-                    <Building2 className="h-8 w-8" style={{ color: '#3E3F40' }} />
-                  </div>
-                </div>
-                <h3 className="text-2xl font-bold mb-3" style={{ color: '#000000' }}>
-                  {searchTerm ? 'Nenhum setor encontrado' : 'Nenhum setor cadastrado'}
-                </h3>
-                <p className="mb-8 max-w-md mx-auto" style={{ color: '#827F7F' }}>
-                  {searchTerm 
-                    ? 'Tente ajustar os filtros de busca'
-                    : 'Comece criando seu primeiro setor'
+          <EmptyState
+            icon={Building2}
+            title={searchTerm ? 'Nenhum setor encontrado' : 'Nenhum setor cadastrado'}
+            description={
+              searchTerm ? 'Tente ajustar os filtros de busca' : 'Comece criando seu primeiro setor'
+            }
+            action={
+              !searchTerm
+                ? {
+                    label: 'Criar Primeiro Setor',
+                    onClick: () => setShowCreateModal(true),
+                    icon: Plus,
                   }
-                </p>
-                {!searchTerm && (
-                  <button
-                    onClick={() => setShowCreateModal(true)}
-                    className="inline-flex items-center space-x-2 text-white px-8 py-4 rounded-xl font-semibold transition-all duration-200 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
-                    style={{ backgroundColor: '#3E3F40' }}
-                  >
-                    <Plus className="h-5 w-5" />
-                    <span>Criar Primeiro Setor</span>
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
+                : undefined
+            }
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {filteredSectors.map((sector) => (
-              <div key={sector.id} className="rounded-lg shadow-md border overflow-hidden hover:shadow-lg transition-all duration-200" style={{ backgroundColor: '#FFFFFF', borderColor: '#827F7F' }}>
-                <div className="p-6">
-                  {/* Header do card */}
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex items-center space-x-3">
-                      <div className="h-12 w-12 rounded-lg flex items-center justify-center font-semibold text-lg shadow-sm" style={{ backgroundColor: '#3E3F40' }}>
-                        {sector.icon ? (
-                          <span className="text-2xl leading-none">{sector.icon}</span>
-                        ) : (
-                          <span className="text-white">{sector.name.charAt(0).toUpperCase()}</span>
-                        )}
-                      </div>
-                      <div>
-                        <h3 className="font-semibold" style={{ color: '#000000' }}>{sector.name}</h3>
-                        <div className="flex items-center space-x-2 mt-1">
-                          <span className="px-2 py-0.5 rounded-full text-xs font-medium text-white" 
-                                style={{ backgroundColor: sector.isActive ? '#059669' : '#DC2626' }}>
-                            {sector.isActive ? 'Ativo' : 'Inativo'}
-                          </span>
-                        </div>
-                      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {filteredSectors.map((sector, index) => (
+              <motion.div
+                key={sector.id}
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, delay: index * 0.03, ease: [0.4, 0, 0.2, 1] }}
+                whileHover={{ y: -2 }}
+                className="bg-white rounded-xl border border-gray-200 shadow-sm p-5 transition-shadow duration-200 hover:shadow-md cursor-default"
+              >
+                <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="h-12 w-12 rounded-xl flex items-center justify-center font-semibold text-lg shrink-0 bg-japhub-gray-dark text-white">
+                      {sector.icon ? (
+                        <span className="text-2xl leading-none">{sector.icon}</span>
+                      ) : (
+                        <span>{sector.name.charAt(0).toUpperCase()}</span>
+                      )}
                     </div>
-                    <div className="flex items-center space-x-1">
-                      <button
-                        onClick={() => setEditingSector(sector)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
-                        style={{ color: '#2563EB' }}
-                        title="Editar setor"
+                    <div className="min-w-0">
+                      <h3 className="text-base font-bold text-japhub-black truncate">
+                        {sector.name}
+                      </h3>
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold mt-1.5 ${
+                          sector.isActive
+                            ? 'bg-japhub-gray-dark text-white'
+                            : 'bg-japhub-gray-light text-japhub-gray-medium border border-gray-200'
+                        }`}
                       >
-                        <Edit className="h-4 w-4" />
-                      </button>
-                      <button
-                        onClick={() => handleToggleSector(sector.id)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
-                        style={{ color: sector.isActive ? '#DC2626' : '#059669' }}
-                        title={sector.isActive ? 'Desativar setor' : 'Ativar setor'}
-                      >
-                        {sector.isActive ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
-                      <button
-                        onClick={() => handleDeleteSector(sector.id, sector.name)}
-                        className="p-1.5 rounded-lg transition-colors hover:bg-gray-100"
-                        style={{ color: '#DC2626' }}
-                        title="Excluir setor"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                        {sector.isActive ? 'Ativo' : 'Inativo'}
+                      </span>
                     </div>
                   </div>
-
-                  {/* Descrição */}
-                  {sector.description && (
-                    <p className="text-sm mb-4 line-clamp-2" style={{ color: '#827F7F' }}>
-                      {sector.description}
-                    </p>
-                  )}
-
-                  {/* Estatísticas */}
-                  <div className="flex items-center justify-between text-sm" style={{ color: '#827F7F' }}>
-                    <div className="flex items-center space-x-4">
-                      <div className="flex items-center space-x-1">
-                        <FileText className="h-4 w-4" />
-                        <span>{sector._count?.forms || 0} formulários</span>
-                      </div>
-                    </div>
-                    <div className="text-xs">
-                      {new Date(sector.createdAt).toLocaleDateString('pt-BR')}
-                    </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      onClick={() => setEditingSector(sector)}
+                      className="p-2 rounded-lg text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors duration-200"
+                      title="Editar setor"
+                    >
+                      <Edit className="h-4 w-4" strokeWidth={2} />
+                    </button>
+                    <button
+                      onClick={() => handleToggleSector(sector.id)}
+                      className="p-2 rounded-lg text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors duration-200"
+                      title={sector.isActive ? 'Desativar setor' : 'Ativar setor'}
+                    >
+                      {sector.isActive ? (
+                        <EyeOff className="h-4 w-4" strokeWidth={2} />
+                      ) : (
+                        <Eye className="h-4 w-4" strokeWidth={2} />
+                      )}
+                    </button>
+                    <button
+                      onClick={() => handleDeleteSector(sector.id, sector.name)}
+                      className="p-2 rounded-lg text-japhub-gray-medium hover:bg-danger-50 hover:text-accent-error transition-colors duration-200"
+                      title="Excluir setor"
+                    >
+                      <Trash2 className="h-4 w-4" strokeWidth={2} />
+                    </button>
                   </div>
                 </div>
-              </div>
+                {sector.description && (
+                  <p className="text-sm text-japhub-gray-medium mb-4 line-clamp-2">
+                    {sector.description}
+                  </p>
+                )}
+                <div className="flex items-center justify-between text-sm text-japhub-gray-medium pt-3 border-t border-gray-100">
+                  <div className="flex items-center gap-1.5">
+                    <FileText className="h-4 w-4 shrink-0" strokeWidth={2} />
+                    <span>{sector._count?.forms ?? 0} formulários</span>
+                  </div>
+                  <span className="text-xs tabular-nums">
+                    {new Date(sector.createdAt).toLocaleDateString('pt-BR')}
+                  </span>
+                </div>
+              </motion.div>
             ))}
           </div>
         )}
@@ -372,9 +332,7 @@ export const Sectors: React.FC = () => {
             title="Editar Setor"
           />
         )}
-        </div>
-      </div>
-      </div>
+      </DashboardLayout>
     </PageTransition>
   );
 };
@@ -410,68 +368,83 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
   ];
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-      <div className="bg-white rounded-xl shadow-xl max-w-md w-full max-h-[90vh] overflow-y-auto">
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-xl font-semibold text-gray-900">{title}</h2>
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4 z-[1000] animate-fade-in">
+      <motion.div
+        className="relative overflow-hidden bg-white rounded-2xl border border-gray-200 shadow-lg max-w-md w-full max-h-[90vh] overflow-y-auto"
+        initial={{ opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
+      >
+        {/* Textura de identidade — design system JAPHub */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-[0.06]"
+          style={{
+            backgroundImage: `url(${icons.repeticaoLogoLateral})`,
+            backgroundRepeat: 'repeat',
+            backgroundSize: '72px',
+          }}
+        />
+        <div className="relative z-10 p-6">
+          {/* Cabeçalho do modal — alinhado ao design system */}
+          <div className="flex items-center justify-between gap-4 mb-6 pb-5 border-b border-gray-200">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center shrink-0">
+                <Building2 className="w-6 h-6 text-white" strokeWidth={2} />
+              </div>
+              <h2 className="text-xl font-bold text-japhub-black tracking-tight truncate">{title}</h2>
+            </div>
             <button
+              type="button"
               onClick={onClose}
-              className="text-gray-400 hover:text-gray-600"
+              className="p-2.5 rounded-xl text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black transition-colors shrink-0 touch-target"
+              aria-label="Fechar"
             >
-              <svg className="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+              <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
               </svg>
             </button>
           </div>
 
-          <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Nome */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Nome do Setor *
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div className="form-field">
+              <label className="form-label">
+                Nome do Setor <span className="form-required">*</span>
               </label>
               <input
                 type="text"
                 value={formData.name}
                 onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="input rounded-xl"
                 placeholder="Ex: Logística, Financeiro, Comercial"
                 required
               />
             </div>
 
-            {/* Descrição */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Descrição
-              </label>
+            <div className="form-field">
+              <label className="form-label">Descrição</label>
               <textarea
                 value={formData.description}
                 onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                className="input min-h-[88px] resize-y rounded-xl"
                 placeholder="Descrição opcional do setor"
                 rows={3}
               />
             </div>
 
-            {/* Cor */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Cor de Identificação
-              </label>
-              <div className="flex items-center space-x-2">
+            <div className="form-field">
+              <label className="form-label">Cor de Identificação</label>
+              <div className="flex items-center gap-3">
                 <input
                   type="color"
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="h-10 w-16 border border-gray-300 rounded-lg cursor-pointer"
+                  className="h-11 w-14 rounded-xl border-2 border-gray-200 cursor-pointer shrink-0"
                 />
                 <input
                   type="text"
                   value={formData.color}
                   onChange={(e) => setFormData({ ...formData, color: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                  className="input flex-1 font-mono text-sm rounded-xl"
                   placeholder="#3B82F6"
                 />
               </div>
@@ -481,63 +454,55 @@ const SectorModal: React.FC<SectorModalProps> = ({ sector, onClose, onSave, titl
                     key={color}
                     type="button"
                     onClick={() => setFormData({ ...formData, color })}
-                    className={`w-6 h-6 rounded-full border-2 ${
-                      formData.color === color ? 'border-gray-400' : 'border-gray-200'
+                    className={`w-8 h-8 rounded-full border-2 transition-all duration-200 ${
+                      formData.color === color
+                        ? 'border-japhub-gray-dark ring-2 ring-japhub-gray-dark/30 ring-offset-2'
+                        : 'border-gray-200 hover:border-gray-300'
                     }`}
                     style={{ backgroundColor: color }}
+                    aria-label={`Cor ${color}`}
                   />
                 ))}
               </div>
             </div>
 
-            {/* Ícone */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Ícone (opcional)
-              </label>
-              <div className="flex items-center space-x-3">
-                <div className="h-12 w-12 rounded-lg flex items-center justify-center bg-gray-100 border border-gray-200 flex-shrink-0">
+            <div className="form-field">
+              <label className="form-label">Ícone (opcional)</label>
+              <div className="flex items-center gap-3">
+                <div className="h-12 w-12 rounded-xl flex items-center justify-center bg-japhub-gray-light border-2 border-gray-200 shrink-0">
                   {formData.icon ? (
                     <span className="text-2xl leading-none">{formData.icon}</span>
                   ) : (
-                    <span className="font-semibold text-lg text-gray-600">{formData.name.charAt(0).toUpperCase() || '?'}</span>
+                    <span className="font-semibold text-lg text-japhub-gray-medium">
+                      {formData.name.charAt(0).toUpperCase() || '?'}
+                    </span>
                   )}
                 </div>
                 <input
                   type="text"
                   value={formData.icon}
                   onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
-                  className="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                  placeholder="Ex: 🚚, 💰, 📊"
+                  className="input flex-1 rounded-xl"
+                  placeholder="Ex: emoji ou sigla"
                   maxLength={2}
                 />
               </div>
-              <p className="text-xs text-gray-500 mt-1">
-                Adicione um emoji para identificar visualmente o setor. Use Windows + . para abrir o seletor de emojis.
+              <p className="form-help mt-1">
+                Use um emoji para identificar o setor. Windows + . abre o seletor de emojis.
               </p>
             </div>
 
-            {/* Botões */}
-            <div className="flex items-center justify-end space-x-3 pt-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 rounded-lg transition-colors hover:bg-gray-100 border"
-                style={{ color: '#827F7F', borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }}
-              >
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-gray-200">
+              <Button type="button" variant="ghost" onClick={onClose}>
                 Cancelar
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-white rounded-lg transition-all duration-200 hover:opacity-90"
-                style={{ backgroundColor: '#3E3F40' }}
-              >
+              </Button>
+              <Button type="submit" variant="primary">
                 {sector ? 'Atualizar' : 'Criar'} Setor
-              </button>
+              </Button>
             </div>
           </form>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 };

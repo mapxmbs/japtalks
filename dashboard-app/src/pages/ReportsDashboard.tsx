@@ -5,13 +5,13 @@ import { Sidebar } from '../components/dashboard/Sidebar'
 import { Charts } from '../components/reports/Charts'
 import { DataTable } from '../components/reports/DataTable'
 import { ExportButton } from '../components/reports/ExportButton'
-import { ErrorToast, useErrorToast } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
 import { PageTransition, ChartSkeleton, TableSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { reportsApi, ReportFilters } from '../services/reportsApi'
 
 export const ReportsDashboard: React.FC = () => {
-  const { user, isAuthenticated } = useAuth()
+  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
   const [filters, setFilters] = useState<ReportFilters>({
@@ -29,6 +29,8 @@ export const ReportsDashboard: React.FC = () => {
 
   // Carregar dados de relatórios quando autenticado e com permissão
   useEffect(() => {
+    if (isAuthLoading) return
+
     if (isAuthenticated && hasPermission('view_reports')) {
       const loadReports = async () => {
         try {
@@ -42,14 +44,14 @@ export const ReportsDashboard: React.FC = () => {
           setIsLoading(false)
         }
       }
-      
+
       loadReports()
     } else if (!isAuthenticated) {
-      window.location.href = '/login'
+      redirectTo.login()
     } else if (!hasPermission('view_reports')) {
       window.location.href = '/'
     }
-  }, [isAuthenticated, hasPermission, filters, showError])
+  }, [isAuthenticated, isAuthLoading, hasPermission, filters, showError])
 
   const handleExport = async (format: 'excel' | 'pdf' | 'csv') => {
     try {
@@ -61,7 +63,7 @@ export const ReportsDashboard: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-gray-50">
+      <div className="min-h-screen bg-japhub-gray-light">
         <div className="flex">
         <Sidebar user={user} />
         
@@ -72,10 +74,10 @@ export const ReportsDashboard: React.FC = () => {
               <div className="mb-8">
                 <div className="flex justify-between items-center">
                   <div>
-                    <h1 className="text-3xl font-bold text-gray-900">
+                    <h1 className="text-3xl font-bold text-japhub-black">
                       Relatórios e Análises
                     </h1>
-                    <p className="mt-2 text-gray-600">
+                    <p className="mt-2 text-japhub-gray-medium">
                       Visualize dados e métricas do sistema.
                     </p>
                   </div>
@@ -99,7 +101,7 @@ export const ReportsDashboard: React.FC = () => {
                 ) : (
                   <>
                 <div className="px-6 py-4 border-b border-gray-200">
-                  <h3 className="text-lg font-medium text-gray-900">
+                  <h3 className="text-lg font-medium text-japhub-black">
                     Dados Detalhados
                   </h3>
                 </div>

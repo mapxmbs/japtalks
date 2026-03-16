@@ -829,7 +829,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         {/* Header */}
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <div>
-            <h2 className="text-2xl font-bold text-gray-900 flex items-center gap-2">
+            <h2 className="text-2xl font-bold text-japhub-text flex items-center gap-2">
               <Building2 className="h-6 w-6 text-primary-600" />
               {department.name}
             </h2>
@@ -881,7 +881,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6">
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-gray-900">📋 Upload de Itens do Centro de Custo</p>
+                <p className="text-sm font-semibold text-japhub-text">📋 Upload de Itens do Centro de Custo</p>
                 <p className="text-xs text-gray-500 mt-1">
                   Cadastra os itens na tabela expense_items. Planilha deve conter: <strong>ITEM, CÓDIGO, CATEGORIA, EMPRESA</strong>
                 </p>
@@ -945,7 +945,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           ) : costCenters.length === 0 ? (
             <div className="text-center py-12">
               <DollarSign className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
+              <h3 className="text-lg font-medium text-japhub-text mb-2">
                 Nenhum centro de custo cadastrado
               </h3>
               <p className="text-sm text-gray-500 mb-4">
@@ -965,7 +965,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                       <div className="flex-1">
                         <div className="flex items-center gap-3 mb-2">
                           <DollarSign className="h-5 w-5 text-primary-600" />
-                          <h3 className="text-lg font-semibold text-gray-900">{costCenter.code}</h3>
+                          <h3 className="text-lg font-semibold text-japhub-text">{costCenter.code}</h3>
                           {costCenter.description && (
                             <span className="text-sm text-gray-500">- {costCenter.description}</span>
                           )}
@@ -975,7 +975,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
                             <div>
                               <p className="text-xs text-gray-500">Orçamento Total</p>
-                              <p className="text-sm font-medium text-gray-900">
+                              <p className="text-sm font-medium text-japhub-text">
                                 R$ {balance.budgetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                               </p>
                             </div>
@@ -1129,7 +1129,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
             })()}
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div>
-                <h3 className="text-xl font-semibold text-gray-900">Revisar centro de custo</h3>
+                <h3 className="text-xl font-semibold text-japhub-text">Revisar centro de custo</h3>
                 <p className="text-sm text-gray-500">
                   Departamento: {department.name} · Ano: {reviewData.budgetYear} {reviewData.filename && `· Arquivo: ${reviewData.filename}`}
                 </p>
@@ -1184,8 +1184,8 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                         key={idx}
                         className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
                       >
-                        <td className="px-4 py-2 text-sm text-gray-900 whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100">{item.item}</td>
-                        <td className={`px-4 py-2 text-sm whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100 ${!item.code?.trim() ? 'text-red-600 font-medium' : 'text-gray-900'}`}>
+                        <td className="px-4 py-2 text-sm text-japhub-text whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100">{item.item}</td>
+                        <td className={`px-4 py-2 text-sm whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100 ${!item.code?.trim() ? 'text-red-600 font-medium' : 'text-japhub-text'}`}>
                           {item.code || '—'}
                         </td>
                         {monthLabels.map((_, mIdx) => (
@@ -1193,7 +1193,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                             {Number(item.monthlyValues?.[mIdx] || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })}
                           </td>
                         ))}
-                        <td className="px-4 py-2 text-right font-semibold text-gray-900">
+                        <td className="px-4 py-2 text-right font-semibold text-japhub-text">
                           {Number(item.totalAnual || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })}
                         </td>
                         <td className="px-4 py-2 text-right">
@@ -1237,7 +1237,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto flex flex-col">
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">Editar item</h3>
+                <h3 className="text-lg font-semibold text-japhub-text">Editar item</h3>
                 <p className="text-xs text-gray-500">Linha {editingIndex + 1} · Departamento: {department.name} · Ano: {reviewData.budgetYear}</p>
               </div>
               <button
@@ -1256,7 +1256,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                     <input
                       value={reviewData.items[editingIndex].item}
                       onChange={(e) => handleReviewFieldChange(editingIndex, 'item', e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-base text-gray-900 bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-base text-japhub-text bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                       placeholder="Nome do item"
                     />
                   </div>
@@ -1265,7 +1265,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                     <input
                       value={reviewData.items[editingIndex].code}
                       onChange={(e) => handleReviewFieldChange(editingIndex, 'code', e.target.value)}
-                      className={`w-full border rounded-lg px-4 py-2.5 text-base text-gray-900 bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
+                      className={`w-full border rounded-lg px-4 py-2.5 text-base text-japhub-text bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
                         !reviewData.items[editingIndex].code?.trim() ? 'border-red-400 bg-red-50' : 'border-gray-300'
                       }`}
                       placeholder="Código do plano de contas"
@@ -1346,7 +1346,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                       <FileSpreadsheet className="h-5 w-5 text-primary-600" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium text-gray-900">
+                      <h3 className="text-lg font-medium text-japhub-text">
                         Revisar Planilha de Itens
                       </h3>
                       <p className="text-sm text-gray-500">
@@ -1474,7 +1474,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                                 />
                               </td>
                             ))}
-                            <td className="px-2 py-2 text-right font-semibold text-gray-900 bg-gray-100 whitespace-nowrap">
+                            <td className="px-2 py-2 text-right font-semibold text-japhub-text bg-gray-100 whitespace-nowrap">
                               {Number(item.value || 0).toLocaleString('pt-BR', { 
                                 style: 'currency', 
                                 currency: 'BRL', 

@@ -48,11 +48,19 @@ function parseISSDescription(description: string): ParsedISSData | null {
   // Padrão antigo: "1. Comp: Jan/2026 | Valor: R$ 25,88 | Venc: 12/01/2026 | Linha: 816200..."
   const guiaPattern = /(\d+)\.\s*(?:\(?(PF|PJ)\)?\.?\s*)?Comp:\s*(\w+)\/(\d{4})\s*\|\s*Valor:\s*R\$\s*([\d.,]+)\s*\|\s*Venc:\s*(\d{2}\/\d{2}\/\d{4})(?:\s*\|\s*Unidade:\s*([^\n|]+))?(?:\s*\|\s*Linha:\s*([^\n]+))?/g;
   
+  // Parsear apenas o trecho antes da seção "Observações" para evitar duplicação
+  // (bug histórico: edições repetidas podiam duplicar o bloco de guias na descrição)
+  const descSemObs = description.split(/\nObservações:\n/)[0];
+
   let match;
-  while ((match = guiaPattern.exec(description)) !== null) {
+  const seenNumeros = new Set<number>();
+  while ((match = guiaPattern.exec(descSemObs)) !== null) {
+    const numero = parseInt(match[1], 10);
+    if (seenNumeros.has(numero)) continue; // deduplicar guias com mesmo número
+    seenNumeros.add(numero);
     const valorStr = match[5].replace(/\./g, '').replace(',', '.');
     guias.push({
-      numero: parseInt(match[1], 10),
+      numero,
       pessoaTipo: match[2] as 'PF' | 'PJ' | undefined,
       competenciaMes: match[3],
       competenciaAno: match[4],
@@ -64,9 +72,11 @@ function parseISSDescription(description: string): ParsedISSData | null {
     });
   }
   
-  // Extrair observações
-  const obsMatch = description.match(/Observações:\n(.+)/s);
-  const observacoes = obsMatch ? obsMatch[1].trim() : undefined;
+  // Extrair observações (texto após o marcador, que NÃO é bloco de guias ISS)
+  const obsMatch = description.match(/\nObservações:\n([\s\S]+)$/);
+  const observacoesRaw = obsMatch ? obsMatch[1].trim() : undefined;
+  // Se o conteúdo das observações ainda for um bloco ISS (regressão), descartá-lo
+  const observacoes = observacoesRaw && /Guias \(\d+\)/.test(observacoesRaw) ? undefined : observacoesRaw;
   
   if (guias.length === 0) return null;
   
@@ -188,6 +198,9 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
               {issData.tipoISS === 'ISS_PROPRIO' && issData.guias.some(g => g.pessoaTipo) && (
                 <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Tipo</th>
               )}
+              {issData.guias.some(g => g.unidade) && (
+                <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Loja</th>
+              )}
               <th className="px-2 py-1.5 text-right font-semibold text-neutral-600">Valor</th>
               <th className="px-2 py-1.5 text-left font-semibold text-neutral-600">Vencimento</th>
               <th className="px-2 py-1.5 text-center font-semibold text-neutral-600">Status</th>
@@ -209,8 +222,8 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
                     <td className="px-2 py-1.5 text-center">
                       {guia.pessoaTipo && (
                         <span className={`inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-medium ${
-                          guia.pessoaTipo === 'PJ' 
-                            ? 'bg-blue-100 text-blue-700' 
+                          guia.pessoaTipo === 'PJ'
+                            ? 'bg-blue-100 text-blue-700'
                             : 'bg-purple-100 text-purple-700'
                         }`}>
                           {guia.pessoaTipo === 'PJ' ? (
@@ -220,6 +233,18 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
                           )}
                           {guia.pessoaTipo}
                         </span>
+                      )}
+                    </td>
+                  )}
+                  {issData.guias.some(g => g.unidade) && (
+                    <td className="px-2 py-1.5 text-neutral-700 max-w-[120px] truncate" title={guia.unidade}>
+                      {guia.unidade ? (
+                        <span className="inline-flex items-center gap-1">
+                          <Building2 className="h-3 w-3 text-neutral-400 shrink-0" />
+                          <span className="truncate">{guia.unidade}</span>
+                        </span>
+                      ) : (
+                        <span className="text-neutral-300">—</span>
                       )}
                     </td>
                   )}
@@ -264,7 +289,7 @@ export const ISSGuidesSection = memo(({ request, viewContext }: ISSGuidesSection
               <td colSpan={2} className="px-2 py-2 font-semibold text-neutral-700">
                 Total
               </td>
-              <td className="px-2 py-2 text-right font-bold text-neutral-900">
+              <td className="px-2 py-2 text-right font-bold text-japhub-text">
                 R$ {totalGuias.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
               </td>
               <td className="px-2 py-2">

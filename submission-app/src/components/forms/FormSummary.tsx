@@ -86,7 +86,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
             </div>
           </div>
           
-          <h2 className="text-2xl sm:text-3xl font-bold text-neutral-900 mb-2">
+          <h2 className="text-2xl sm:text-3xl font-bold text-japhub-text mb-2">
             Quase lá!
           </h2>
           <p className="text-neutral-500">
@@ -105,7 +105,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
             <FileText className="w-5 h-5" style={{ color: sectorColor }} />
           </div>
           <div>
-            <h3 className="font-semibold text-neutral-900">Suas Respostas</h3>
+            <h3 className="font-semibold text-japhub-text">Suas Respostas</h3>
             <p className="text-sm text-neutral-500">{fieldsToShow.length} campos preenchidos</p>
           </div>
         </div>
@@ -135,7 +135,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
                 <div className="ml-2">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <h4 className="font-medium text-neutral-900 mb-1">
+                      <h4 className="font-medium text-japhub-text mb-1">
                         {field.label}
                         {field.required && (
                           <span className="text-danger-500 ml-1">*</span>
@@ -167,7 +167,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
         <div className="grid grid-cols-2 gap-4 text-sm">
           <div>
             <span className="text-neutral-500 block mb-1">Formulário</span>
-            <span className="font-medium text-neutral-900">{form.title}</span>
+            <span className="font-medium text-japhub-text">{form.title}</span>
           </div>
           <div>
             <span className="text-neutral-500 block mb-1">Setor</span>
@@ -176,7 +176,7 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
                 className="w-2 h-2 rounded-full"
                 style={{ backgroundColor: sectorColor }}
               />
-              <span className="font-medium text-neutral-900">{form.sector?.name || 'Geral'}</span>
+              <span className="font-medium text-japhub-text">{form.sector?.name || 'Geral'}</span>
             </div>
           </div>
         </div>

@@ -51,14 +51,14 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
   }
 
   return (
-    <div className={`glass-card p-6 ${className || ''}`}>
+    <div className={`rounded-xl border border-gray-200 bg-white shadow-sm p-6 ${className || ''}`}>
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
-          <div className="rounded-xl bg-info-500 p-2 text-white">
-            <TrendingUp className="h-5 w-5" />
+          <div className="rounded-xl bg-japhub-gray-light p-2.5">
+            <TrendingUp className="h-5 w-5 text-japhub-text" />
           </div>
           <div>
-            <h3 className="font-semibold text-lg text-japhub-black">Evolução Temporal</h3>
+            <h3 className="font-semibold text-lg text-japhub-text">Evolução Temporal</h3>
             <p className="text-sm text-japhub-gray-medium">
               Volume e valores processados ao longo do tempo
             </p>
@@ -152,15 +152,15 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
 
       <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-info-500"></div>
+          <div className="w-3 h-3 rounded-full bg-japhub-gray-medium" />
           <span className="text-japhub-gray-medium">Volume de solicitações</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-success-600"></div>
+          <div className="w-3 h-3 rounded-full bg-japhub-gray-dark" />
           <span className="text-japhub-gray-medium">Valor total programado</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-success-400 border-2 border-success-600 border-dashed"></div>
+          <div className="w-3 h-3 rounded-full bg-japhub-gray-light border-2 border-japhub-gray-medium border-dashed" />
           <span className="text-japhub-gray-medium">Valor pago</span>
         </div>
       </div>

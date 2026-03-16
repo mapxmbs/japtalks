@@ -130,7 +130,7 @@ export const CreatePaymentRequestSchema = z.object({
   ),
   amount: z.coerce.number().nonnegative(), // Permite 0 para rascunhos; validação de positivo no superRefine
   dueDate: z.coerce.date().optional(),
-  description: z.string().max(2000).optional(),
+  description: z.string().max(5000).optional(),
   budgetRequired: z.boolean().optional(),
   attachmentIds: z.array(z.string().uuid()).optional(),
   // Novos campos
@@ -582,7 +582,7 @@ export const UpdatePaymentRequestSchema = z.object({
   dueDate: z.coerce.date().optional(),
   description: z.preprocess(
     (val) => (val === '' || val === null ? undefined : val),
-    z.string().max(2000).optional()
+    z.string().max(5000).optional()
   ),
   status: paymentStatusEnum.optional(),
   budgetRequired: z.boolean().optional(),
