@@ -5,6 +5,7 @@ import { Home } from './pages/Home'
 import { FormFill } from './pages/FormFill'
 import { Success } from './pages/Success'
 import { SubmissionHistory } from './pages/SubmissionHistory'
+import { MyTablesPage } from './pages/MyTablesPage'
 import { Loading } from './components/layout/Loading'
 import { TransitionOverlay } from './components/layout/TransitionOverlay'
 import { ErrorBoundary } from '@japhub/shared'
@@ -46,6 +47,7 @@ function AppContent() {
         <Route path="/form/:id" element={<FormFill />} />
         <Route path="/success" element={<Success />} />
         <Route path="/history" element={<SubmissionHistory />} />
+        <Route path="/my-tables" element={<MyTablesPage />} />
         <Route path="/loading" element={<Loading />} />
       </Routes>
       {showTransition && <TransitionOverlay />}

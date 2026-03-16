@@ -907,4 +907,64 @@ router.post(
   }
 );
 
+// ============================================================================
+// MY TABLES — lista tabelas do usuário autenticado (ACL + criadas por ele)
+// ============================================================================
+
+/**
+ * GET /api/v2/my-tables
+ * Retorna tabelas compartilhadas via ACL + tabelas criadas pelo usuário.
+ * Requer: autenticação
+ */
+router.get(
+  '/my-tables',
+  authenticateToken,
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const userId = authReq.user!.id;
+
+      const [sharedEntries, ownedForms] = await Promise.all([
+        db.formTableAccess.findMany({
+          where: { userId },
+          include: {
+            form: { select: { id: true, title: true, description: true, createdAt: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        }) as Promise<any[]>,
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true, title: true, description: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+
+      const ownedIds = new Set(ownedForms.map((f: any) => f.id));
+
+      const shared = sharedEntries
+        .filter((e: any) => !ownedIds.has(e.formId))
+        .map((e: any) => ({
+          formId: e.formId,
+          title: e.form?.title || 'Formulário',
+          description: e.form?.description || null,
+          role: e.role,
+          grantedAt: e.createdAt?.toISOString(),
+        }));
+
+      const owned = ownedForms.map((f: any) => ({
+        formId: f.id,
+        title: f.title || 'Formulário',
+        description: f.description || null,
+        role: 'admin',
+        grantedAt: f.createdAt?.toISOString(),
+      }));
+
+      return res.json({ success: true, data: { shared, owned } });
+    } catch (error: any) {
+      logger.error('Erro ao listar my-tables:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
 export { router as tableV2Routes };

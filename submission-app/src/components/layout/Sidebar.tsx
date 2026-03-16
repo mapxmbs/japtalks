@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Table2,
   LogOut,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
@@ -155,6 +156,20 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
             >
               <Clock className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Histórico</span>}
+            </Link>
+            <Link
+              to="/my-tables"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`
+                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                ${collapsed ? 'justify-center' : ''}
+                ${location.pathname === '/my-tables'
+                  ? 'bg-white/20 text-white'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
+              `}
+            >
+              <Table2 className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+              {!collapsed && <span className="truncate">Minhas Tabelas</span>}
             </Link>
           </nav>
 
