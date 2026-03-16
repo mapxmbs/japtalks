@@ -447,6 +447,47 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
 });
 
 /**
+ * GET /api/jotform/imported-forms
+ * Lista formulários JAPFORM que foram importados do JotForm (possuem jotformFormId no metadata)
+ */
+router.get('/imported-forms', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const forms = await prisma.form.findMany({
+      select: { id: true, title: true, formSchema: true, isActive: true, isPublished: true }
+    });
+
+    const importedForms = forms
+      .filter((f: any) => {
+        const metadata = (f.formSchema as any)?.metadata;
+        return metadata?.jotformFormId;
+      })
+      .map((f: any) => ({
+        id: f.id,
+        title: f.title,
+        jotformFormId: (f.formSchema as any).metadata.jotformFormId,
+        isActive: f.isActive,
+        isPublished: f.isPublished
+      }));
+
+    return res.json({
+      success: true,
+      data: importedForms
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar formulários importados:', error);
+    return res.status(500).json({
+      success: false,
+      error: {
+        type: 'INTERNAL_ERROR',
+        message: error.message || 'Erro interno do servidor',
+        userMessage: 'Erro ao listar formulários importados.',
+        statusCode: 500
+      }
+    });
+  }
+});
+
+/**
  * POST /api/jotform/update-integrations
  * Atualizar integrações de TODOS os formulários já importados do JotForm
  * Busca integrações (Slack, N8N, Email, Google Sheets) e cria apenas as que não existem

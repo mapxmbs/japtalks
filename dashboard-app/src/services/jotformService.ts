@@ -136,35 +136,45 @@ class JotFormService {
   }
 
   /**
-   * Atualizar integrações de todos os formulários já importados do JotForm
-   * Busca integrações (Slack, N8N, Email, Google Sheets) e cria apenas as que não existem
+   * Listar formulários JAPFORM importados do JotForm
    */
-  async updateAllIntegrations(apiKey: string, customDomain?: string): Promise<{
-    results: Array<{
-      japformFormId: string;
-      japformTitle: string;
-      jotformFormId: string;
-      created: any[];
-      skipped: string[];
-      warnings: string[];
-      errors: string[];
-    }>;
-    summary: {
-      formsProcessed: number;
-      integrationsCreated: number;
-      integrationsSkipped: number;
-      errors: number;
-    };
+  async getImportedForms(): Promise<Array<{
+    id: string;
+    title: string;
+    jotformFormId: string;
+    isActive: boolean;
+    isPublished: boolean;
+  }>> {
+    try {
+      const response = await sharedApiClient.get<any[]>('/jotform/imported-forms');
+      return response || [];
+    } catch (error: any) {
+      console.error('Erro ao listar formulários importados:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar integrações de um formulário específico já importado
+   */
+  async updateFormIntegrations(formId: string, apiKey: string, customDomain?: string): Promise<{
+    formId: string;
+    formTitle: string;
+    jotformFormId: string;
+    created: any[];
+    skipped: string[];
+    warnings: string[];
+    errors: string[];
     message: string;
   }> {
     try {
       const response = await sharedApiClient.post<any>(
-        '/jotform/update-integrations',
+        `/jotform/update-integrations/${formId}`,
         { apiKey, customDomain }
       );
       return response;
     } catch (error: any) {
-      console.error('Erro ao atualizar integrações:', error);
+      console.error('Erro ao atualizar integrações do formulário:', error);
       throw error;
     }
   }

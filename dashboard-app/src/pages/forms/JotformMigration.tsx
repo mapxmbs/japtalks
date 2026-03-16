@@ -119,6 +119,11 @@ export const JotformMigration: React.FC = () => {
 
   // Atualização de integrações
   const [updatingIntegrations, setUpdatingIntegrations] = useState(false);
+  const [updateIntegrationsProgress, setUpdateIntegrationsProgress] = useState<{
+    current: number;
+    total: number;
+    currentForm: string;
+  } | null>(null);
   const [updateIntegrationsResult, setUpdateIntegrationsResult] = useState<{
     results: Array<{
       japformFormId: string;
@@ -135,7 +140,6 @@ export const JotformMigration: React.FC = () => {
       integrationsSkipped: number;
       errors: number;
     };
-    message: string;
   } | null>(null);
 
   // Refs para controle de cancelamento
@@ -245,7 +249,7 @@ export const JotformMigration: React.FC = () => {
     toast.success('Chave de API removida!');
   };
 
-  // Atualizar integrações de formulários já importados
+  // Atualizar integrações de formulários já importados (um a um com progresso)
   const handleUpdateIntegrations = async () => {
     if (updatingIntegrations) return;
     if (!apiKey.trim()) {
@@ -255,21 +259,101 @@ export const JotformMigration: React.FC = () => {
 
     setUpdatingIntegrations(true);
     setUpdateIntegrationsResult(null);
+    setUpdateIntegrationsProgress(null);
 
     try {
-      const result = await jotformService.updateAllIntegrations(apiKey, customDomain);
-      setUpdateIntegrationsResult(result);
+      // 1. Buscar lista de formulários importados
+      const importedForms = await jotformService.getImportedForms();
 
-      if (result.summary.integrationsCreated > 0) {
-        toast.success(`${result.summary.integrationsCreated} integração(ões) criada(s) com sucesso!`);
-      } else {
-        toast('Todas as integrações já estavam atualizadas.', { icon: 'ℹ️' });
+      if (importedForms.length === 0) {
+        toast('Nenhum formulário importado do JotForm encontrado.', { icon: 'ℹ️' });
+        setUpdatingIntegrations(false);
+        return;
+      }
+
+      setUpdateIntegrationsProgress({ current: 0, total: importedForms.length, currentForm: '' });
+
+      // 2. Processar cada formulário individualmente
+      const results: Array<{
+        japformFormId: string;
+        japformTitle: string;
+        jotformFormId: string;
+        created: any[];
+        skipped: string[];
+        warnings: string[];
+        errors: string[];
+      }> = [];
+
+      let totalCreated = 0;
+      let totalSkipped = 0;
+      let totalErrors = 0;
+
+      for (let i = 0; i < importedForms.length; i++) {
+        if (!isMountedRef.current) break;
+
+        const form = importedForms[i];
+        setUpdateIntegrationsProgress({
+          current: i + 1,
+          total: importedForms.length,
+          currentForm: form.title
+        });
+
+        try {
+          const result = await jotformService.updateFormIntegrations(form.id, apiKey, customDomain);
+          results.push({
+            japformFormId: form.id,
+            japformTitle: form.title,
+            jotformFormId: form.jotformFormId,
+            created: result.created || [],
+            skipped: result.skipped || [],
+            warnings: result.warnings || [],
+            errors: result.errors || []
+          });
+          totalCreated += (result.created || []).length;
+          totalSkipped += (result.skipped || []).length;
+          totalErrors += (result.errors || []).length;
+        } catch (error: any) {
+          results.push({
+            japformFormId: form.id,
+            japformTitle: form.title,
+            jotformFormId: form.jotformFormId,
+            created: [],
+            skipped: [],
+            warnings: [],
+            errors: [error?.error?.userMessage || error?.message || 'Erro desconhecido']
+          });
+          totalErrors += 1;
+        }
+      }
+
+      if (isMountedRef.current) {
+        setUpdateIntegrationsResult({
+          results,
+          summary: {
+            formsProcessed: results.length,
+            integrationsCreated: totalCreated,
+            integrationsSkipped: totalSkipped,
+            errors: totalErrors
+          }
+        });
+
+        if (totalCreated > 0) {
+          toast.success(`${totalCreated} integração(ões) criada(s) com sucesso!`);
+        } else if (totalErrors === 0) {
+          toast('Todas as integrações já estavam atualizadas.', { icon: 'ℹ️' });
+        }
+        if (totalErrors > 0) {
+          toast.error(`${totalErrors} erro(s) durante a atualização`);
+        }
       }
     } catch (error: any) {
       const errorMessage = error?.error?.userMessage || error?.message || 'Erro ao atualizar integrações';
       toast.error(errorMessage);
     } finally {
-      setUpdatingIntegrations(false);
+      if (isMountedRef.current) {
+        setUpdatingIntegrations(false);
+        setUpdateIntegrationsProgress(null);
+      }
     }
   };
 
@@ -827,6 +911,27 @@ export const JotformMigration: React.FC = () => {
                             </>
                           )}
                         </button>
+
+                        {/* Barra de progresso */}
+                        {updatingIntegrations && updateIntegrationsProgress && (
+                          <div className="mt-4">
+                            <div className="flex justify-between text-sm text-japhub-gray-medium mb-2">
+                              <span>Formulário {updateIntegrationsProgress.current} de {updateIntegrationsProgress.total}</span>
+                              <span>{Math.round((updateIntegrationsProgress.current / updateIntegrationsProgress.total) * 100)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2.5">
+                              <div
+                                className="bg-purple-600 h-2.5 rounded-full transition-all duration-300"
+                                style={{ width: `${(updateIntegrationsProgress.current / updateIntegrationsProgress.total) * 100}%` }}
+                              />
+                            </div>
+                            {updateIntegrationsProgress.currentForm && (
+                              <p className="text-sm text-japhub-gray-medium mt-2 truncate">
+                                {updateIntegrationsProgress.currentForm}
+                              </p>
+                            )}
+                          </div>
+                        )}
 
                         {/* Resultado da atualização */}
                         {updateIntegrationsResult && (
