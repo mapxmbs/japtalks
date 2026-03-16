@@ -134,9 +134,9 @@ export const resolveTableRole = async (
       return;
     }
 
-    // 5. Acesso padrão: todos os usuários autenticados têm acesso como viewer
-    authReq.tableRole = 'viewer';
-    next();
+    // 5. Sem acesso explícito → bloquear
+    res.status(403).json({ success: false, message: 'Você não tem acesso a esta tabela. Solicite acesso ao responsável.' });
+    return;
   } catch (error: any) {
     logger.error('Erro ao resolver role da tabela:', { error: error?.message });
     res.status(500).json({ success: false, message: 'Erro ao verificar permissão' });

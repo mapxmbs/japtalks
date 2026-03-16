@@ -19,6 +19,7 @@ import {
   TableAuthRequest,
 } from '../middleware/tableAuth';
 import { logger } from '../utils/logger';
+import { NotificationService } from '../services/notificationService';
 
 const router = Router();
 
@@ -603,6 +604,37 @@ router.post(
           role,
           createdBy: authReq.user!.id,
         },
+      });
+
+      // Notificar o usuário (in-app + Slack DM)
+      const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
+      const roleLabel: Record<string, string> = { viewer: 'Leitura', editor: 'Edição', admin: 'Admin' };
+      const formTitle = form?.title || 'Formulário';
+      const dashboardUrl = process.env['FRONTEND_URL'] || process.env['DASHBOARD_URL'] || 'http://localhost:5173';
+      const tableUrl = `${dashboardUrl}/table/${formId}`;
+
+      NotificationService.createNotification({
+        userId: user.id,
+        title: 'Acesso concedido a uma tabela',
+        message: `Você recebeu acesso "${roleLabel[role] || role}" à tabela "${formTitle}".`,
+        type: 'info',
+        data: {
+          resourceType: 'form_table',
+          resourceId: formId,
+          actionUrl: `/table/${formId}`,
+        },
+        slackAttachments: [
+          {
+            color: '#36a64f',
+            text: `Você recebeu acesso *${roleLabel[role] || role}* à tabela *${formTitle}*`,
+            actions: [
+              { type: 'button', text: 'Abrir Tabela', url: tableUrl, style: 'primary' },
+            ],
+            footer: 'JAPForm',
+          },
+        ],
+      }).catch((err: any) => {
+        logger.warn('Falha ao notificar acesso à tabela (não crítico):', { error: err?.message });
       });
 
       return res.status(201).json({
