@@ -26,14 +26,20 @@ function loadJotformMapping(): Record<string, MappingEntry> {
   }
 }
 
-const STATE_CODES = ['ac', 'am', 'ap', 'ro', 'rr', 'pa'];
 const FILLER_WORDS = ['de', 'do', 'da', 'dos', 'das', 'e', 'ou', 'para', 'com', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'a', 'o', 'as', 'os'];
+
+const CITY_STATE_PREFIXES = [
+  'para', 'bvb', 'rbo', 'jipa', 'pvh', 'vha', 'msm', 'macapa',
+  'rio branco', 'boa vista', 'manaus', 'porto velho', 'rondonia',
+  'ro', 'clone of'
+];
 
 function normalizeTitle(title: string): string {
   return title
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
 }
 
@@ -43,6 +49,20 @@ function stripStateFromTitle(normalized: string): string {
     .replace(/\s*\((?:ac|am|ap|ro|rr|pa)\)\s*$/i, '')
     .replace(/\s+(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
     .trim();
+}
+
+function stripCityPrefix(normalized: string): string {
+  let result = normalized;
+  for (const prefix of CITY_STATE_PREFIXES) {
+    const patterns = [
+      new RegExp(`^${prefix}\\s*[-–—]\\s*`, 'i'),
+      new RegExp(`^${prefix}\\s*/\\s*\\w+\\s*[-–—]\\s*`, 'i'),
+    ];
+    for (const pat of patterns) {
+      result = result.replace(pat, '');
+    }
+  }
+  return result.trim();
 }
 
 function stripFillerWords(normalized: string): string {
@@ -64,35 +84,37 @@ function findMappingEntry(
   const withoutState = stripStateFromTitle(normalized);
   if (withoutState !== normalized && mapping[withoutState]) return mapping[withoutState];
 
-  const normalizedNoFiller = stripFillerWords(normalized);
-  for (const key of keys) {
-    if (stripFillerWords(key) === normalizedNoFiller) return mapping[key];
-  }
+  const withoutPrefix = stripCityPrefix(normalized);
+  if (withoutPrefix !== normalized && mapping[withoutPrefix]) return mapping[withoutPrefix];
 
-  const withoutStateNoFiller = stripFillerWords(withoutState);
-  for (const key of keys) {
-    if (stripFillerWords(key) === withoutStateNoFiller) return mapping[key];
-  }
+  const withoutPrefixAndState = stripStateFromTitle(withoutPrefix);
+  if (withoutPrefixAndState !== withoutPrefix && mapping[withoutPrefixAndState]) return mapping[withoutPrefixAndState];
 
-  for (const key of keys) {
-    if (normalized.startsWith(key + ' ') || normalized.startsWith(key + ' - ')) {
-      return mapping[key];
+  const variants = [...new Set([normalized, withoutState, withoutPrefix, withoutPrefixAndState])];
+  for (const variant of variants) {
+    const noFiller = stripFillerWords(variant);
+    for (const key of keys) {
+      if (stripFillerWords(key) === noFiller) return mapping[key];
     }
   }
 
   for (const key of keys) {
-    if (withoutState.startsWith(key + ' ') || withoutState.startsWith(key + ' - ')) {
-      return mapping[key];
+    for (const variant of variants) {
+      if (variant.startsWith(key + ' ') || variant.startsWith(key + ' - ')) {
+        return mapping[key];
+      }
     }
   }
 
   for (const key of keys) {
     const keyNoFiller = stripFillerWords(key);
-    if (
-      normalizedNoFiller.includes(keyNoFiller) ||
-      keyNoFiller.includes(normalizedNoFiller)
-    ) {
-      return mapping[key];
+    if (keyNoFiller.length < 4) continue;
+    for (const variant of variants) {
+      const variantNoFiller = stripFillerWords(variant);
+      if (variantNoFiller.length < 4) continue;
+      if (variantNoFiller.includes(keyNoFiller) || keyNoFiller.includes(variantNoFiller)) {
+        return mapping[key];
+      }
     }
   }
 
@@ -358,7 +380,7 @@ export class JotFormImporter {
         logger.info('Lógica condicional aplicada', { totalConditions });
       }
 
-      // 3.5. Buscar setor e stateIds do mapeamento estático (baseado nos prints do JotForm)
+      // 3.5. Buscar setor e stateIds do mapeamento estático (tem prioridade sobre labels)
       const mapping = loadJotformMapping();
       const mappingEntry = findMappingEntry(jotformForm.title || '', mapping);
       let resolvedSectorId = options?.sectorId || null;
@@ -366,31 +388,31 @@ export class JotFormImporter {
 
       if (mappingEntry) {
         resolvedStateIds = mappingEntry.stateIds;
-        if (!resolvedSectorId) {
-          try {
-            let sector = await prisma.sector.findFirst({
-              where: { name: { equals: mappingEntry.sector, mode: 'insensitive' } }
+        try {
+          let sector = await prisma.sector.findFirst({
+            where: { name: { equals: mappingEntry.sector, mode: 'insensitive' } }
+          });
+          if (!sector) {
+            sector = await prisma.sector.create({
+              data: { name: mappingEntry.sector, color: '#202121', isActive: true }
             });
-            if (!sector) {
-              sector = await prisma.sector.create({
-                data: { name: mappingEntry.sector, color: '#202121', isActive: true }
-              });
-              logger.info('Setor criado via mapeamento estático', { name: sector.name, id: sector.id });
-            }
-            resolvedSectorId = sector.id;
-          } catch (err: any) {
-            warnings.push(`Erro ao resolver setor "${mappingEntry.sector}": ${err.message}`);
+            logger.info('Setor criado via mapeamento estático', { name: sector.name, id: sector.id });
           }
+          resolvedSectorId = sector.id;
+        } catch (err: any) {
+          warnings.push(`Erro ao resolver setor "${mappingEntry.sector}": ${err.message}`);
         }
-        logger.info('Mapeamento estático aplicado', {
+        logger.info('Mapeamento estático aplicado (prioridade sobre label)', {
           title: jotformForm.title,
           sector: mappingEntry.sector,
-          stateIds: mappingEntry.stateIds
+          stateIds: mappingEntry.stateIds,
+          labelOverridden: !!options?.sectorId && options.sectorId !== resolvedSectorId
         });
       } else {
-        logger.debug('Formulário não encontrado no mapeamento estático', {
+        logger.debug('Formulário não encontrado no mapeamento estático, usando label/fallback', {
           title: jotformForm.title,
-          normalizedTitle: normalizeTitle(jotformForm.title || '')
+          normalizedTitle: normalizeTitle(jotformForm.title || ''),
+          labelSectorId: options?.sectorId || null
         });
       }
 
