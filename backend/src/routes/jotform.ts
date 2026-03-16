@@ -454,7 +454,6 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
 router.post('/update-integrations', authenticateToken, async (req: Request, res: Response) => {
   try {
     const { apiKey, customDomain } = req.body;
-    const userId = (req as any).user?.id;
     const isAdmin = (req as any).user?.role === 'admin';
 
     if (!isAdmin) {

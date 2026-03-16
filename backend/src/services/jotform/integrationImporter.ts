@@ -294,12 +294,15 @@ export class IntegrationImporter {
       originalName: jotformSlackIntegration.name
     });
 
-    return {
+    const result: SlackIntegrationConfig = {
       type: 'slack',
-      channels: normalizedChannels.length > 0 ? normalizedChannels : undefined,
-      channel: normalizedChannels[0] || undefined,
-      events
+      events,
     };
+    if (normalizedChannels.length > 0) {
+      result.channels = normalizedChannels;
+      result.channel = normalizedChannels[0] as string;
+    }
+    return result;
   }
 
   /**
