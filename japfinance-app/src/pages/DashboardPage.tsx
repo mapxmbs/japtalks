@@ -644,9 +644,9 @@ export const DashboardPage = () => {
     
     if (diffDays < 0) {
       const label = request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencido';
-      return { level: 'overdue', label, className: 'bg-error-50 text-error-700 border-error-200' };
+      return { level: 'overdue', label, className: 'bg-gray-100 text-japhub-text border-gray-200' };
     }
-    if (diffDays <= 3) return { level: 'urgent', label: 'Urgente', className: 'bg-warning-50 text-warning-700 border-warning-200' };
+    if (diffDays <= 3) return { level: 'urgent', label: 'Urgente', className: 'bg-gray-100 text-japhub-text border-gray-200' };
     return null;
   }, []);
 
@@ -867,11 +867,11 @@ export const DashboardPage = () => {
         />
       )}
 
-      {/* Seção Hero - KPIs Principais */}
+      {/* Seção Hero - KPIs Principais — padrão Japurá */}
       <section className="space-y-6 md:space-y-8" aria-labelledby="hero-heading">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 id="hero-heading" className="mb-2 font-sans text-4xl font-bold text-japhub-text">
+            <h1 id="hero-heading" className="mb-1 text-2xl sm:text-3xl font-bold text-japhub-text">
               Dashboard Financeiro
             </h1>
             <p className="text-sm text-japhub-gray-medium">
@@ -895,11 +895,12 @@ export const DashboardPage = () => {
               </div>
             )}
             <button
+              type="button"
               onClick={handleRefresh}
               disabled={isRefreshing}
               aria-label={isRefreshing ? 'Atualizando dados...' : 'Atualizar dashboard'}
               aria-busy={isRefreshing}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-white border border-neutral-200 text-sm font-medium text-japhub-text hover:bg-neutral-50 transition-all duration-200 hover:shadow-md disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Atualizar</span>
@@ -951,7 +952,7 @@ export const DashboardPage = () => {
       {/* Seção de Fluxo de Caixa */}
       <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-heading">
         <div>
-          <h2 id="cashflow-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+          <h2 id="cashflow-heading" className="mb-1 text-2xl font-bold text-japhub-text">
             Fluxo de Caixa
           </h2>
           <p className="text-sm text-japhub-gray-medium">
@@ -1039,7 +1040,7 @@ export const DashboardPage = () => {
       {canViewAll && cashFlowProjection && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-projection-heading">
           <div>
-            <h2 id="cashflow-projection-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="cashflow-projection-heading" className="mb-1 text-2xl font-bold text-japhub-text">
               Previsão de Caixa
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1092,7 +1093,7 @@ export const DashboardPage = () => {
       {canViewAll && budgetMetrics && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="budget-heading">
           <div>
-            <h2 id="budget-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="budget-heading" className="mb-1 text-2xl font-bold text-japhub-text">
               Orçamento e Planejamento
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1321,8 +1322,8 @@ export const DashboardPage = () => {
               <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
                 <div className="flex items-center justify-between mb-4">
                   <div className="flex items-center gap-3">
-                    <div className="rounded-xl bg-success-500 p-2 text-white">
-                      <CreditCard className="h-5 w-5" />
+                    <div className="rounded-xl bg-japhub-gray-light p-2.5">
+                      <CreditCard className="h-5 w-5 text-japhub-text" />
                     </div>
                     <div>
                       <h3 className="font-semibold text-lg text-japhub-text">Pagamentos Pendentes</h3>
@@ -1330,9 +1331,9 @@ export const DashboardPage = () => {
                     </div>
                   </div>
                   {paymentPendingRequests.length > 0 && (
-                    <span className="rounded-full bg-success-600 text-white text-xs font-semibold px-3 py-1">
+                    <span className="rounded-full bg-japhub-gray-dark text-white text-xs font-semibold px-3 py-1">
                       {paymentPendingRequests.length}
-                      </span>
+                    </span>
                   )}
                 </div>
                 {isLoadingPendingActions ? (

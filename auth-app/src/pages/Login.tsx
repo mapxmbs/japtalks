@@ -59,7 +59,9 @@ export const Login: React.FC = () => {
         redirectAfterLogin(token, refreshToken, user)
       }
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Erro ao fazer login')
+      const msg = error.response?.data?.message
+        || (error.code === 'ERR_NETWORK' || !error.response ? 'Falha de conexão. Verifique se o backend está rodando em http://localhost:3001' : 'Erro ao fazer login')
+      toast.error(msg)
     } finally {
       setIsLoading(false)
     }

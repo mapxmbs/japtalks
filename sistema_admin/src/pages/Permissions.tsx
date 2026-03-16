@@ -490,6 +490,7 @@ export const Permissions: React.FC = () => {
       dashboard: 'JAPForm Interno',
       submission: 'JAPForm',
       japfinance: 'JAPFinance',
+      vehicle: 'JAPLog',
     };
     return names[appName] || appName;
   };
@@ -652,7 +653,7 @@ export const Permissions: React.FC = () => {
                     <div className="relative z-10 space-y-3 mt-3">
                       <div>
                         <p className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide mb-2">
-                          Aplicativos com Acesso ({summary.appsCount}/4)
+                          Aplicativos com Acesso ({summary.appsCount}/{Object.keys(permissionDetails?.apps || {}).length})
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {Object.entries(permissionDetails.apps).map(([appName, hasAccess]) => (
@@ -729,7 +730,7 @@ export const Permissions: React.FC = () => {
                         1. Acesso aos Aplicativos
                       </h3>
                       <span className="inline-flex items-center rounded-full bg-japhub-gray-dark/10 px-2.5 py-0.5 text-xs font-medium text-japhub-gray-dark">
-                        {summary?.appsCount || 0}/4
+                        {summary?.appsCount || 0}/{Object.keys(permissionDetails?.apps || {}).length}
                       </span>
                     </div>
                     {isAppsExpanded ? <ChevronUp className="h-4 w-4 text-japhub-gray-medium" strokeWidth={2} /> : <ChevronDown className="h-4 w-4 text-japhub-gray-medium" strokeWidth={2} />}

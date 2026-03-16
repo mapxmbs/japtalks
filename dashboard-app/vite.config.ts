@@ -3,7 +3,8 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // base /dashboard/ em dev e build para funcionar atrás do proxy (5175/dashboard/)
   base: '/dashboard/',
   test: {
     globals: true,
@@ -47,10 +48,10 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,
     },
   },
-})
+}))

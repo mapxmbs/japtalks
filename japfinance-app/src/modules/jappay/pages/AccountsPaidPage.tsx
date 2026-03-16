@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, FileSpreadsheet } from 'lucide-react';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -29,8 +30,8 @@ const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHED
 type AccountsPaidFilterKey = 'to_launch' | 'launched_nf';
 
 const ACCOUNTS_PAID_TABS: FilterTab[] = [
-  { id: 'to_launch', label: 'A Lançar', variant: 'warning' },
-  { id: 'launched_nf', label: 'Lançados (NF)', variant: 'success' },
+  { id: 'to_launch', label: 'A Lançar' },
+  { id: 'launched_nf', label: 'Lançados (NF)' },
 ];
 
 export const AccountsPaidPage = () => {
@@ -66,6 +67,8 @@ export const AccountsPaidPage = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const handleDownloadReceipt = async (fileId: string, filename: string) => {
     try {
@@ -334,9 +337,14 @@ export const AccountsPaidPage = () => {
     };
   }, [fetchRequests]);
 
-  // Remover displayRequests - agora o backend já filtra por invoiceLaunched
-  // Usar requests diretamente já que vem filtrado da API
   const displayRequests = requests;
+
+  useEffect(() => {
+    if (displayRequests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(displayRequests[0].id));
+    }
+  }, [displayRequests.length]);
 
   const loadReceipts = useCallback(async (request: PaymentRequest) => {
     try {
@@ -653,15 +661,7 @@ export const AccountsPaidPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Cabeçalho Padronizado */}
-      <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-4">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-xl font-semibold text-japhub-text">Pagamentos Realizados</h1>
-            <p className="text-sm text-japhub-gray-medium">Visualize pagamentos concluídos e insira comprovantes.</p>
-          </div>
-        </div>
-
+      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
         <div className="flex flex-wrap items-center gap-4">
           <FilterTabs
             tabs={tabsWithCounts}
@@ -685,7 +685,7 @@ export const AccountsPaidPage = () => {
               Filtros
             </Button>
             <Button
-              variant="info"
+              variant="primary"
               size="sm"
               onClick={() => setShowReportGenerator(true)}
               title="Gerar relatório completo"
@@ -766,43 +766,54 @@ export const AccountsPaidPage = () => {
           )}
           <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
             {displayRequests.map((request) => {
-            // Encontrar schedule pago para mostrar data
             const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
             const hasInstallments = request.installments && request.installments.length > 0;
             const paidInstallments = hasInstallments 
               ? request.installments!.filter(i => i.paidAt !== null) 
               : [];
-            
+            const isExpanded = expandedCards.has(request.id);
             return (
-              <div key={request.id} className="relative">
-                <PaymentRequestCard
-                  request={request}
-                  onSchedule={() => openReceiptUpload(request)}
-                  onExecute={() => openReceiptUpload(request)}
-                  onOpenDetails={() => setSelectedRequestForDetails(request)}
-                  onViewHistory={() => setSelectedRequestForHistory(request)}
-                  onEditPayment={() => setSelectedRequestForEdit(request)}
-                  hidePrimaryAction={false}
-                  primaryActionLabel="Inserir Comprovantes"
-                  viewContext="paid"
-                />
-                
-                {/* Indicador de progresso de parcelas e data de pagamento */}
-                {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
-                  <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
-                    {hasInstallments && !isRequestCompleted(request) && (
-                      <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-info-100 text-info-700 border border-info-200">
-                        {paidInstallments.length} de {request.installments!.length} parcelas pagas
-                      </span>
-                    )}
-                    {paidSchedule && (
-                      <span className="text-xs text-japhub-gray-medium">
-                        Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                      </span>
-                    )}
-                  </div>
-                ) : null}
-              </div>
+              <CollapsibleRequestCard
+                key={request.id}
+                request={request}
+                expanded={isExpanded}
+                onToggle={() => {
+                  setExpandedCards((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(request.id)) next.delete(request.id);
+                    else next.add(request.id);
+                    return next;
+                  });
+                }}
+              >
+                <div className="relative">
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => openReceiptUpload(request)}
+                    onExecute={() => openReceiptUpload(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={() => setSelectedRequestForHistory(request)}
+                    onEditPayment={() => setSelectedRequestForEdit(request)}
+                    hidePrimaryAction={false}
+                    primaryActionLabel="Inserir Comprovantes"
+                    viewContext="paid"
+                  />
+                  {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
+                    <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
+                      {hasInstallments && !isRequestCompleted(request) && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-japhub-text border border-gray-200">
+                          {paidInstallments.length} de {request.installments!.length} parcelas pagas
+                        </span>
+                      )}
+                      {paidSchedule && (
+                        <span className="text-xs text-japhub-gray-medium">
+                          Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
+                        </span>
+                      )}
+                    </div>
+                  ) : null}
+                </div>
+              </CollapsibleRequestCard>
             );
           })}
           </div>

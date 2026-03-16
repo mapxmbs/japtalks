@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
@@ -6,6 +6,7 @@ import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet } from 'luci
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
+import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -69,6 +70,8 @@ export const AccountsPayablePage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
+  const hasInitialExpandedCard = useRef(false);
 
   const {
     register: registerPayment,
@@ -153,6 +156,13 @@ export const AccountsPayablePage = () => {
       setIsLoading(false);
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  useEffect(() => {
+    if (requests.length > 0 && !hasInitialExpandedCard.current) {
+      hasInitialExpandedCard.current = true;
+      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
+    }
+  }, [requests.length]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -432,7 +442,7 @@ export const AccountsPayablePage = () => {
             Filtros
           </Button>
           <Button
-            variant="info"
+            variant="primary"
             size="sm"
             onClick={() => setShowReportGenerator(true)}
             title="Gerar relatório"
@@ -498,21 +508,37 @@ export const AccountsPayablePage = () => {
               Carregando...
             </div>
           )}
-          <div className={`grid gap-6 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
-            {requests.map((request) => (
-              <PaymentRequestCard
-                key={request.id}
-                request={request}
-                onSchedule={() => openMarkAsPaid(request)}
-                onExecute={() => openMarkAsPaid(request)}
-                onOpenDetails={() => setSelectedRequestForDetails(request)}
-                onViewHistory={(req) => {
-                  setSelectedRequestForHistory(req);
-                }}
-                hidePrimaryAction={false}
-                viewContext="payable"
-              />
-            ))}
+          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+            {requests.map((request) => {
+              const isExpanded = expandedCards.has(request.id);
+              return (
+                <CollapsibleRequestCard
+                  key={request.id}
+                  request={request}
+                  expanded={isExpanded}
+                  onToggle={() => {
+                    setExpandedCards((prev) => {
+                      const next = new Set(prev);
+                      if (next.has(request.id)) next.delete(request.id);
+                      else next.add(request.id);
+                      return next;
+                    });
+                  }}
+                >
+                  <PaymentRequestCard
+                    request={request}
+                    onSchedule={() => openMarkAsPaid(request)}
+                    onExecute={() => openMarkAsPaid(request)}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    onViewHistory={(req) => {
+                      setSelectedRequestForHistory(req);
+                    }}
+                    hidePrimaryAction={false}
+                    viewContext="payable"
+                  />
+                </CollapsibleRequestCard>
+              );
+            })}
           </div>
           
           {/* Paginação */}

@@ -1,0 +1,61 @@
+import React from 'react';
+import type { TyrePosition } from '@/types/vehicle';
+
+const POSITION_LABELS: Record<TyrePosition, string> = {
+  FRONT_LEFT: 'Diant. Esq',
+  FRONT_RIGHT: 'Diant. Dir',
+  REAR_LEFT: 'Tras. Esq',
+  REAR_RIGHT: 'Tras. Dir',
+  REAR_LEFT_OUTER: 'Tras. Esq Ext',
+  REAR_LEFT_INNER: 'Tras. Esq Int',
+  REAR_RIGHT_OUTER: 'Tras. Dir Ext',
+  REAR_RIGHT_INNER: 'Tras. Dir Int',
+  SPARE: 'Estepe',
+  STOCK: 'Estoque',
+};
+
+const POSITION_SHORT: Record<TyrePosition, string> = {
+  FRONT_LEFT: 'DE',
+  FRONT_RIGHT: 'DD',
+  REAR_LEFT: 'TE',
+  REAR_RIGHT: 'TD',
+  REAR_LEFT_OUTER: 'TEE',
+  REAR_LEFT_INNER: 'TEI',
+  REAR_RIGHT_OUTER: 'TDE',
+  REAR_RIGHT_INNER: 'TDI',
+  SPARE: 'EST',
+  STOCK: 'STK',
+};
+
+interface TyrePositionBadgeProps {
+  position: TyrePosition;
+  short?: boolean;
+}
+
+export function TyrePositionBadge({ position, short = false }: TyrePositionBadgeProps) {
+  const label = short ? POSITION_SHORT[position] : POSITION_LABELS[position];
+  return (
+    <span style={{
+      display: 'inline-block',
+      padding: short ? '1px 5px' : '2px 8px',
+      background: '#f3f4f6',
+      border: '1px solid #d1d5db',
+      borderRadius: 4,
+      fontSize: short ? 10 : 12,
+      fontWeight: 600,
+      color: '#374151',
+      fontFamily: 'monospace',
+    }}>
+      {label}
+    </span>
+  );
+}
+
+/** Posições padrão para todos os veículos (dual-rear padronizado) */
+const STANDARD_POSITIONS: TyrePosition[] = [
+  'FRONT_LEFT', 'FRONT_RIGHT',
+  'REAR_LEFT_OUTER', 'REAR_LEFT_INNER', 'REAR_RIGHT_INNER', 'REAR_RIGHT_OUTER',
+  'SPARE',
+];
+
+export { POSITION_LABELS, POSITION_SHORT, STANDARD_POSITIONS };

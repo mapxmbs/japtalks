@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package, FileSpreadsheet } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -46,9 +46,9 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
 
 const STATUS_TABS: FilterTab[] = [
   { id: 'all', label: 'Todas' },
-  { id: 'pending', label: 'Pendentes', variant: 'info' },
-  { id: 'paid', label: 'Pagas', variant: 'success' },
-  { id: 'rejected', label: 'Reprovadas', variant: 'danger' },
+  { id: 'pending', label: 'Pendentes' },
+  { id: 'paid', label: 'Pagas' },
+  { id: 'rejected', label: 'Reprovadas' },
 ];
 
 export const CardExpensesPage = () => {
@@ -70,6 +70,8 @@ export const CardExpensesPage = () => {
   const [markingInvoiceAsPaid, setMarkingInvoiceAsPaid] = useState<string | null>(null);
   const [invoiceToMarkAsPaid, setInvoiceToMarkAsPaid] = useState<{ dueDate: string; expenses: PaymentRequest[]; cardId?: string; cardLastDigits?: string } | null>(null);
   const [paymentDate, setPaymentDate] = useState<string>('');
+  const [expandedMonths, setExpandedMonths] = useState<Set<string>>(new Set());
+  const hasInitialExpandedMonth = useRef(false);
 
   const fetchRequests = useCallback(async (page: number = 1) => {
     try {
@@ -323,6 +325,24 @@ export const CardExpensesPage = () => {
     }
   }, [groupedByDateAndCard]);
 
+  // Ao carregar dados pela primeira vez, expandir o primeiro mês (só uma vez, para não reabrir ao usuário recolher)
+  useEffect(() => {
+    if (groupedByDateAndCard.length > 0 && !hasInitialExpandedMonth.current) {
+      hasInitialExpandedMonth.current = true;
+      const firstMonth = groupedByDateAndCard[0][0];
+      setExpandedMonths((prev) => new Set(prev).add(firstMonth));
+    }
+  }, [groupedByDateAndCard]);
+
+  const toggleMonth = (monthYear: string) => {
+    setExpandedMonths((prev) => {
+      const next = new Set(prev);
+      if (next.has(monthYear)) next.delete(monthYear);
+      else next.add(monthYear);
+      return next;
+    });
+  };
+
   const toggleGroup = (key: string) => {
     setExpandedGroups((prev) => {
       const newSet = new Set(prev);
@@ -573,35 +593,25 @@ export const CardExpensesPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header Principal */}
-      <div className="flex flex-col gap-4">
-        <div>
-          <h1 className="text-3xl font-bold text-japhub-text">Despesas de Cartão</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1.5">
-            Gerencie todas as compras registradas no cartão. Estas despesas não contabilizam em contas a pagar.
-          </p>
-        </div>
-
-        {/* Filtros de Status */}
-        <FilterTabs
-          tabs={STATUS_TABS}
-          activeTab={statusFilter}
-          onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-          className="w-full"
-        />
-      </div>
+      {/* Filtros de Status — título fica só no header do layout */}
+      <FilterTabs
+        tabs={STATUS_TABS}
+        activeTab={statusFilter}
+        onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
+        className="w-full"
+      />
 
       {/* Aviso de Permissão */}
       {!canViewAllRequests() && (
-        <div className="rounded-xl border border-info-200 bg-info-50 p-4">
-          <p className="text-sm text-info-800">
+        <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
+          <p className="text-sm text-japhub-text">
             <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
           </p>
         </div>
       )}
 
-      {/* Métricas Resumidas */}
-      <section className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+      {/* Métricas Resumidas — grid padrão */}
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Total de Despesas"
           value={`${summary.total}`}
@@ -649,7 +659,7 @@ export const CardExpensesPage = () => {
               Filtros
             </Button>
             <Button
-              variant="info"
+              variant="primary"
               size="sm"
               onClick={() => setShowReportGenerator(true)}
               title="Gerar relatório"
@@ -731,22 +741,40 @@ export const CardExpensesPage = () => {
             return sortedMonths.map((monthYear) => {
               const monthExpenses = byMonth[monthYear];
               const formattedMonth = formatDate(monthYear);
+              const isMonthExpanded = expandedMonths.has(monthYear);
+              const totalDespesas = monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0);
               
               return (
-                <div key={monthYear} className="space-y-5 mb-8">
-                  {/* Header do Mês */}
-                  <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-sm border-b-2 border-neutral-300 pt-4 pb-4 mb-5 px-4">
-                    <h2 className="text-xl font-bold text-japhub-text flex items-center gap-2.5 mb-2">
-                      <Calendar className="h-5 w-5 text-info-600" />
-                      {formattedMonth}
-                    </h2>
-                    <p className="text-sm text-japhub-gray-medium">
-                      {monthExpenses.length} {monthExpenses.length === 1 ? 'cartão' : 'cartões'} • {monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0)} {monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0) === 1 ? 'despesa' : 'despesas'}
-                    </p>
-                  </div>
+                <div key={monthYear} className="mb-6 rounded-2xl border border-gray-200 bg-white shadow-md overflow-hidden">
+                  {/* Header do Mês — clicável para expandir/recolher */}
+                  <button
+                    type="button"
+                    onClick={() => toggleMonth(monthYear)}
+                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-gray-50/80 transition-colors rounded-2xl"
+                    aria-expanded={isMonthExpanded}
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="rounded-xl p-2.5 bg-japhub-gray-light text-japhub-text">
+                        <Calendar className="h-5 w-5" />
+                      </div>
+                      <div>
+                        <h2 className="text-lg font-bold text-japhub-text">
+                          {formattedMonth}
+                        </h2>
+                        <p className="text-sm text-japhub-gray-medium mt-0.5">
+                          {monthExpenses.length} {monthExpenses.length === 1 ? 'cartão' : 'cartões'} • {totalDespesas} {totalDespesas === 1 ? 'despesa' : 'despesas'}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="flex-shrink-0 text-japhub-gray-medium">
+                      {isMonthExpanded ? <ChevronUp className="h-5 w-5" /> : <ChevronDown className="h-5 w-5" />}
+                    </span>
+                  </button>
 
-                  {/* Cards de Fatura por Cartão */}
-                  <div className="space-y-4 pl-5 border-l-2 border-gray-200 ml-2">
+                  {/* Conteúdo do mês — só exibe quando expandido */}
+                  {isMonthExpanded && (
+                  <div className="border-t border-gray-100 pt-1 pb-5 px-5">
+                  <div className="space-y-4 mt-4">
                     {monthExpenses.map(([monthYearItem, cardIdentifier, expenses]) => {
                       const { cardLastDigits, monthYear: monthYearParsed, dateString } = parseGroupKey(monthYearItem, cardIdentifier);
                       const groupKey = `${monthYearItem}|${cardIdentifier}`;
@@ -772,14 +800,6 @@ export const CardExpensesPage = () => {
                         .sort()
                         .reverse();
                       const mostRecentPaidDate = paidDates[0] ? new Date(paidDates[0]) : null;
-                      
-                      const statusColors = {
-                        paid: 'border-success-300 bg-success-50',
-                        past: 'border-error-300 bg-error-50',
-                        current: 'border-warning-300 bg-warning-50',
-                        upcoming: 'border-info-200 bg-info-50/50',
-                        'no-date': 'border-neutral-300 bg-neutral-50',
-                      };
 
                       const statusLabels = {
                         paid: 'Fatura Paga',
@@ -791,25 +811,15 @@ export const CardExpensesPage = () => {
                       
                       return (
                         <div key={groupKey} className="mb-4">
-                          {/* Card de Fatura - Redesenhado */}
-                          <div className={clsx(
-                            'rounded-2xl border-2 shadow-lg transition-all hover:shadow-xl',
-                            statusColors[dateStatus]
-                          )}>
+                          {/* Card de Fatura — padrão Japurá */}
+                          <div className="rounded-2xl border border-gray-200 bg-white shadow-md transition-all hover:shadow-lg">
                             {/* Header da Fatura */}
                             <div className="p-5">
                               <div className="flex items-start justify-between gap-4">
                                 {/* Informações Principais */}
                                 <div className="flex items-start gap-4 flex-1">
                                   {/* Ícone de Status */}
-                                  <div className={clsx(
-                                    'rounded-xl p-3 flex-shrink-0',
-                                    dateStatus === 'paid' ? 'bg-success-100 text-success-700' :
-                                    dateStatus === 'past' ? 'bg-error-100 text-error-700' :
-                                    dateStatus === 'current' ? 'bg-warning-100 text-warning-700' :
-                                    dateStatus === 'upcoming' ? 'bg-info-100 text-info-700' :
-                                    'bg-neutral-100 text-neutral-700'
-                                  )}>
+                                  <div className="rounded-xl p-3 flex-shrink-0 bg-japhub-gray-light text-japhub-text">
                                     <Calendar className="h-6 w-6" />
                                   </div>
 
@@ -821,14 +831,7 @@ export const CardExpensesPage = () => {
                                           ? `Cartão ****${cardLastDigits}` 
                                           : 'Cartão não identificado'}
                                       </h3>
-                                      <span className={clsx(
-                                        'text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5',
-                                        dateStatus === 'paid' ? 'bg-success-200 text-success-800' :
-                                        dateStatus === 'past' ? 'bg-error-200 text-error-800' :
-                                        dateStatus === 'current' ? 'bg-warning-200 text-warning-800' :
-                                        dateStatus === 'upcoming' ? 'bg-info-200 text-info-800' :
-                                        'bg-neutral-200 text-neutral-800'
-                                      )}>
+                                      <span className="text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 bg-gray-200 text-japhub-text">
                                         {dateStatus === 'paid' && <Check className="h-3.5 w-3.5" />}
                                         {statusLabels[dateStatus]}
                                       </span>
@@ -845,7 +848,7 @@ export const CardExpensesPage = () => {
                                       </div>
                                       {isInvoicePaid && mostRecentPaidDate && (
                                         <div className="flex items-center gap-2">
-                                          <span className="text-sm text-success-700 font-medium">
+                                          <span className="text-sm text-japhub-text font-medium">
                                             Paga em {mostRecentPaidDate.toLocaleDateString('pt-BR')}
                                           </span>
                                         </div>
@@ -865,13 +868,13 @@ export const CardExpensesPage = () => {
                                 {/* Ações */}
                                 <div className="flex items-center gap-3 flex-shrink-0">
                                   {isInvoicePaid ? (
-                                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-success-100 text-success-700">
+                                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-japhub-gray-light text-japhub-text">
                                       <Check className="h-4 w-4" />
                                       <span className="text-sm font-semibold">Paga</span>
                                     </div>
                                   ) : hasUnpaidExpenses ? (
                                     <Button
-                                      variant="success"
+                                      variant="primary"
                                       size="md"
                                       onClick={(e) => {
                                         e.stopPropagation();
@@ -924,7 +927,7 @@ export const CardExpensesPage = () => {
                                       return (
                                         <div
                                           key={request.id}
-                                          className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-all hover:border-info-300"
+                                          className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-all hover:border-gray-300"
                                         >
                                           <div className="flex items-start justify-between gap-4">
                                             {/* Informações Principais */}
@@ -964,7 +967,7 @@ export const CardExpensesPage = () => {
                                                   </div>
                                                 )}
                                                 {installmentsForInvoice.length > 0 && (
-                                                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-info-100 text-info-700">
+                                                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-gray-100 text-japhub-text">
                                                     <Package className="h-3.5 w-3.5" />
                                                     <span className="text-xs font-medium">
                                                       {installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''} nesta fatura
@@ -987,7 +990,7 @@ export const CardExpensesPage = () => {
                                                   variant="ghost"
                                                   size="sm"
                                                   onClick={() => setSelectedRequestForDetails(request)}
-                                                  className="text-info-600 hover:text-info-700 hover:bg-info-50"
+                                                  className="text-japhub-text hover:bg-japhub-gray-light"
                                                   aria-label="Ver detalhes"
                                                   title="Ver detalhes"
                                                 >
@@ -1020,6 +1023,8 @@ export const CardExpensesPage = () => {
                       );
                     })}
                   </div>
+                  </div>
+                  )}
                 </div>
               );
             });
@@ -1082,7 +1087,7 @@ export const CardExpensesPage = () => {
               Cancelar
             </Button>
             <Button
-              variant="success"
+              variant="primary"
               onClick={handleConfirmMarkAsPaid}
               disabled={!paymentDate || markingInvoiceAsPaid === invoiceToMarkAsPaid?.dueDate}
               isLoading={markingInvoiceAsPaid === invoiceToMarkAsPaid?.dueDate}
@@ -1094,7 +1099,7 @@ export const CardExpensesPage = () => {
       >
         {invoiceToMarkAsPaid && (
           <div className="space-y-6">
-            <div className="rounded-xl border border-info-200 bg-info-50 p-4">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
               <h4 className="font-semibold text-japhub-text mb-2">Informações da Fatura</h4>
               <div className="space-y-1 text-sm text-japhub-gray-medium">
                 <p>
@@ -1135,8 +1140,8 @@ export const CardExpensesPage = () => {
               </p>
             </div>
 
-            <div className="rounded-xl border border-warning-200 bg-warning-50 p-4">
-              <p className="text-sm text-warning-800">
+            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
+              <p className="text-sm text-japhub-text">
                 <strong>Atenção:</strong> Ao confirmar, o valor total da fatura será movido de{' '}
                 <strong>comprometido</strong> para <strong>gasto</strong> no orçamento.
               </p>

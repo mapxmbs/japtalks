@@ -4,7 +4,8 @@ import path from 'path'
 import fs from 'fs'
 
 // https://vitejs.dev/config/
-export default defineConfig({
+export default defineConfig(({ command }) => ({
+  // base /submission/ em dev e build para funcionar atrás do proxy (5175/submission/)
   base: '/submission/',
   plugins: [
     react(),
@@ -64,7 +65,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,
@@ -73,4 +74,4 @@ export default defineConfig({
   define: {
     'import.meta.env': 'import.meta.env',
   },
-})
+}))

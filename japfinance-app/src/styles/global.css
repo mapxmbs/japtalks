@@ -12,9 +12,9 @@ html {
 }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: #F0EFEE;
-  color: #000000;
+  color: #202121;
   min-height: 100%;
   height: 100%;
   overflow: hidden;
@@ -28,19 +28,19 @@ body {
   flex-direction: column;
 }
 
+/* Card padrão Japurá — alinhado ao sistema_admin e auth-app */
 .glass-card {
   position: relative;
-  border-radius: 1.5rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F8F7F6 100%);
-  border: 1px solid rgba(130, 127, 127, 0.24);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(37, 99, 235, 0.25);
-  box-shadow: 0 25px 55px rgba(32, 33, 33, 0.18);
-  transform: translateY(-2px);
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .gradient-border {
@@ -63,17 +63,16 @@ body {
 
 .card-surface {
   position: relative;
-  border-radius: 1.5rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F7F6F4 100%);
-  border: 1px solid rgba(130, 127, 127, 0.18);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-  transition: all 0.3s ease;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .card-surface:hover {
-  border-color: rgba(37, 99, 235, 0.25);
-  box-shadow: 0 22px 45px rgba(32, 33, 33, 0.16);
-  transform: translateY(-2px);
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .scrollbar-thin::-webkit-scrollbar {

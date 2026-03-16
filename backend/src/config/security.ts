@@ -6,6 +6,8 @@ export const securityConfig = {
       'http://localhost:5174',
       'http://localhost:5175',
       'http://localhost:5176',
+      'http://localhost:5177',
+      'http://localhost:5178',
       'http://localhost:8080'
     ],
     production: [
@@ -13,7 +15,9 @@ export const securityConfig = {
       'https://dashboard.japhub.com.br',
       'https://forms.japhub.com.br',
       'https://auth.japhub.com.br',
-      'https://japhub-japfinance.vercel.app'
+      'https://japhub-japfinance.vercel.app',
+      'https://japhub-vehicle.vercel.app',
+      'https://vehicle.japhub.com.br'
     ]
   },
   
@@ -51,5 +55,14 @@ export const getAllowedOrigins = () => {
   // Caso contrário, usar as origens padrão baseadas no ambiente
   const isDev = process.env['NODE_ENV'] === 'development';
   return isDev ? securityConfig.cors.development : securityConfig.cors.production;
+};
+
+/** Verifica se a origin é permitida (lista fixa + CORS_ORIGINS + *.vercel.app em produção) */
+export const isOriginAllowed = (origin: string | undefined): boolean => {
+  if (!origin) return true;
+  const allowed = getAllowedOrigins();
+  if (allowed.includes(origin)) return true;
+  if (process.env['NODE_ENV'] === 'production' && /^https:\/\/[a-z0-9-]+\.vercel\.app$/i.test(origin)) return true;
+  return false;
 };
 

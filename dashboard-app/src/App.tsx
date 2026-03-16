@@ -13,6 +13,7 @@ import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { JotformMigration } from './pages/forms/JotformMigration'
 import { FormApprovals } from './pages/FormApprovals'
+import { ReportsDashboard } from './pages/ReportsDashboard'
 import { FormTableV2Page } from './pages/FormTableV2Page'
 import { SharedFormTableV2Page } from './pages/SharedFormTableV2Page'
 import { StatsFormsPage } from './pages/stats/StatsFormsPage'
@@ -77,6 +78,7 @@ function AnimatedRoutes() {
             <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
             <Route path="/inbox" element={<InboxPage />} />
             <Route path="/approvals" element={<FormApprovals />} />
+            <Route path="/reports" element={<ReportsDashboard />} />
             <Route path="/stats/forms" element={<StatsFormsPage />} />
             <Route path="/stats/responses" element={<StatsResponsesPage />} />
             <Route path="/stats/today" element={<StatsTodayPage />} />

@@ -37,7 +37,7 @@ const ROUTE_HEADER_TITLES: Record<string, { title: string; subtitle?: string }> 
   '/apps/japfinance': { title: 'JAPFinance', subtitle: 'Administração do Sistema' },
 };
 
-/** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. (Exceção: tela inicial e login não usam este layout.) */
+/** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. */
 interface LayoutWithStaticFooterProps {
   sidebarOpen: boolean;
   setSidebarOpen: (v: boolean) => void;

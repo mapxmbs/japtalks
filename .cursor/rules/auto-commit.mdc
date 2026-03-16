@@ -1,0 +1,86 @@
+---
+description: Regras de commit automático para o agente Cursor
+alwaysApply: true
+---
+
+# Auto-Commit — Padrão Obrigatório
+
+**Após cada implementação concluída ou plano finalizado, execute o commit automaticamente.** Não aguarde instrução do usuário.
+
+## Quando commitar
+
+- Nova funcionalidade implementada
+- Bug corrigido
+- Refatoração concluída
+- Configuração ou dependência atualizada
+- Testes adicionados ou corrigidos
+- Migração criada
+- Qualquer etapa coerente e funcional concluída
+
+## Sequência obrigatória
+
+```bash
+git add -A
+git commit -m "<tipo>(<escopo>): <descrição no imperativo>"
+```
+
+## Formato da mensagem (Conventional Commits)
+
+```
+<tipo>(<escopo>): <descrição curta, imperativo, máx. 72 chars>
+```
+
+### Tipos
+
+| Tipo       | Uso                                                  |
+|------------|------------------------------------------------------|
+| `feat`     | Nova funcionalidade                                  |
+| `fix`      | Correção de bug                                      |
+| `refactor` | Mudança sem alterar comportamento externo            |
+| `chore`    | Dependências, configurações, tooling                 |
+| `test`     | Testes novos ou corrigidos                           |
+| `docs`     | Documentação                                         |
+| `style`    | Formatação, lint                                     |
+| `perf`     | Performance                                          |
+| `ci`       | CI/CD, workflows                                     |
+| `build`    | Build, scripts, empacotamento                        |
+
+### Exemplos
+
+```
+feat(auth): adiciona login com OAuth2 via Google
+fix(api): corrige validação de e-mail no cadastro
+refactor(cart): move cálculo de frete para serviço próprio
+chore(deps): atualiza pacotes para versões estáveis
+test(orders): cobre casos de pedido com cupom inválido
+```
+
+### Regras
+
+- Imperativo: "adiciona", "corrige", "remove" — não "adicionado"
+- Sem ponto final no título
+- Escopo = módulo, rota ou componente afetado (opcional, mas recomendado)
+
+## Antes de commitar
+
+```bash
+git status
+git diff --staged
+```
+
+Remova do stage qualquer arquivo indesejado:
+
+```bash
+git reset HEAD <arquivo>
+```
+
+Nunca commite: `node_modules/`, `dist/`, `build/`, `.env*`, `__pycache__/`, arquivos temporários.
+
+## Output esperado ao usuário
+
+Após cada commit, informe:
+
+```
+✅ Commit realizado:
+   <hash> <tipo>(<escopo>): <descrição>
+```

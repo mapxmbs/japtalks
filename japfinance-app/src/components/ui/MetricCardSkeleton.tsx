@@ -7,16 +7,16 @@ interface MetricCardSkeletonProps {
 export const MetricCardSkeleton = ({ className }: MetricCardSkeletonProps) => (
   <div
     className={clsx(
-      'glass-card p-8 rounded-3xl animate-pulse',
+      'rounded-xl border border-gray-200 bg-white shadow-sm p-5 animate-pulse',
       className
     )}
   >
-    <div className="flex flex-col items-center justify-center gap-4 w-full">
-      <div className="w-16 h-16 rounded-2xl bg-neutral-200" />
-      <div className="w-24 h-3 bg-neutral-200 rounded" />
-      <div className="w-32 h-8 bg-neutral-200 rounded" />
-      <div className="w-48 h-3 bg-neutral-200 rounded" />
+    <div className="flex items-start justify-between gap-3 mb-3">
+      <div className="h-3 w-24 bg-gray-200 rounded" />
+      <div className="h-10 w-10 rounded-xl bg-gray-200" />
     </div>
+    <div className="h-6 w-32 bg-gray-200 rounded mb-2" />
+    <div className="h-3 w-full max-w-[80%] bg-gray-200 rounded" />
   </div>
 );
 

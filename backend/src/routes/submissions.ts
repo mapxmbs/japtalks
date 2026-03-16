@@ -135,7 +135,7 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
               email: true
             }
           }
-        },
+        } as any,
         orderBy: {
           createdAt: 'desc'
         }
@@ -367,7 +367,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
             email: true
           }
         }
-      }
+      } as any
     });
     
     if (!submission) {
@@ -382,10 +382,11 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
     const userPermissions = (req as any).user?.permissions || [];
     const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
     
-    const canView = 
+    const submissionWithForm = submission as typeof submission & { form?: { createdBy?: string; formSchema?: unknown } | null };
+    const canView =
       canViewAll || // Admin com permissão pode ver tudo
       submission.submittedBy === userId || // Usuário pode ver suas próprias submissões
-      (submission as any).form?.createdBy === userId; // Criador do formulário pode ver submissões
+      submissionWithForm.form?.createdBy === userId; // Criador do formulário pode ver submissões
     
     if (!canView) {
       res.status(403).json({
@@ -404,7 +405,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
     });
     
     // Mapear createdAt para submittedAt para compatibilidade com o frontend
-    const rawFormSchema = submission.form?.formSchema as any;
+    const rawFormSchema = submissionWithForm.form?.formSchema as any;
     const parsedSchema = rawFormSchema
       ? typeof rawFormSchema === 'string'
         ? JSON.parse(rawFormSchema)
@@ -415,9 +416,9 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
       ...submission,
       submittedAt: submission.createdAt,
       reviewedAt: submission.approvedAt,
-      form: submission.form
+      form: submissionWithForm.form
         ? {
-            ...submission.form,
+            ...submissionWithForm.form,
             formSchema: parsedSchema,
             approvalWorkflow: parsedSchema?.approvalWorkflow || null
           }

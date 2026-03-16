@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 import { notificationStreamService } from './notificationStreamService';
+import { SlackService } from './integrations/slackService';
 
 export interface CreateNotificationInput {
   userId: string;
@@ -13,6 +14,8 @@ export interface CreateNotificationInput {
     actionUrl?: string;
     [key: string]: any;
   };
+  slackBlocks?: object[];
+  slackAttachments?: object[];
 }
 
 export interface NotificationFilters {
@@ -104,6 +107,9 @@ export class NotificationService {
         });
       }
 
+      // Slack DM (fire-and-forget, não bloqueia)
+      this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks, input.slackAttachments).catch(() => undefined);
+
       return notification;
     } catch (error: any) {
       logger.error('Erro ao criar notificação:', {
@@ -111,6 +117,42 @@ export class NotificationService {
         input,
       });
       throw error;
+    }
+  }
+
+  /**
+   * Tentar enviar Slack DM se usuário tiver slackNotify=true.
+   * Se slackUserId não estiver definido, tenta lookup automático por e-mail e salva o resultado.
+   * Busca o bot token global da SystemSetting 'slack_org_bot_token'.
+   */
+  private static async trySlackDm(userId: string, text: string, blocks?: object[], attachments?: object[]): Promise<void> {
+    try {
+      const [user, setting] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: userId },
+          select: { email: true, slackUserId: true, slackNotify: true },
+        }),
+        prisma.systemSetting.findUnique({ where: { key: 'slack_org_bot_token' } }),
+      ]);
+      if (!user?.slackNotify) return;
+      const botToken = (setting?.value as { token?: string })?.token;
+      if (!botToken) return;
+
+      let slackUserId = user.slackUserId;
+
+      // Lookup automático por e-mail se ainda não tiver slackUserId
+      if (!slackUserId && user.email) {
+        slackUserId = await SlackService.lookupUserByEmail(botToken, user.email);
+        if (slackUserId) {
+          await prisma.user.update({ where: { id: userId }, data: { slackUserId } });
+          logger.info('Slack: slackUserId vinculado automaticamente', { userId, slackUserId });
+        }
+      }
+
+      if (!slackUserId) return;
+      await SlackService.sendDirectMessage(botToken, slackUserId, text, blocks, attachments);
+    } catch (err: any) {
+      logger.warn('trySlackDm: falhou (não crítico):', { userId, error: err.message });
     }
   }
 

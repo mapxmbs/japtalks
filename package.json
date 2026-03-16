@@ -29,7 +29,10 @@
     "db:setup": "cd database && npm run setup",
     "test": "npm run test:sistema_admin && npm run test:backend",
     "test:sistema_admin": "cd sistema_admin && npm test",
-    "test:backend": "cd backend && npm test"
+    "test:backend": "cd backend && npm test",
+    "test:japfleet": "npm run test:japfleet:backend && npm run test:japfleet:frontend",
+    "test:japfleet:backend": "cd backend && npm run test:japfleet",
+    "test:japfleet:frontend": "cd japfleet && npx vitest run"
   },
   "keywords": [
     "japhub",

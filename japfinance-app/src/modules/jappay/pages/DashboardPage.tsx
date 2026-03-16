@@ -9,7 +9,7 @@ import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { Button } from '../../../components/ui/Button';
 import toast from 'react-hot-toast';
 
-const PIE_COLORS = ['#202121', '#059669', '#2563EB', '#DC2626'];
+const PIE_COLORS = ['#202121', '#6B7280', '#9CA3AF', '#D1D5DB'];
 
 export const JAPPayDashboardPage = () => {
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
@@ -63,16 +63,11 @@ export const JAPPayDashboardPage = () => {
 
   if (isLoading || !metrics) {
     return (
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="glass-card animate-pulse bg-white/60 p-6"
-            style={{
-              backgroundImage:
-                'linear-gradient(110deg, rgba(255,255,255,0) 0%, rgba(242, 238, 233, 0.7) 40%, rgba(255,255,255,0) 60%)',
-              backgroundSize: '200% 100%',
-            }}
+            className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm animate-pulse"
           />
         ))}
       </div>
@@ -84,8 +79,8 @@ export const JAPPayDashboardPage = () => {
     .reduce((acc, curr) => acc + curr.count, 0);
 
   return (
-    <div className="space-y-10 px-4 py-6">
-      <section className="grid gap-6 lg:grid-cols-4 md:grid-cols-2">
+    <div className="space-y-6">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <MetricCard
           title="Solicitações totais"
           value={metrics.totalRequests.toString()}
@@ -98,14 +93,14 @@ export const JAPPayDashboardPage = () => {
           value={formatCurrencyBRL(metrics.amounts.gross)}
           caption="Somatório das requisições em aprovação e pagamento."
           icon={CalendarClock}
-          variant="info"
+          variant="neutral"
         />
         <MetricCard
           title="Pagamentos concluídos"
           value={approvedCount.toString()}
           caption="Solicitações finalizadas com comprovante."
           icon={CheckCircle2}
-          variant="success"
+          variant="neutral"
           trend={{
             value: formatPercent((approvedCount / Math.max(metrics.totalRequests, 1)) * 100),
             tone: 'up',
@@ -117,7 +112,7 @@ export const JAPPayDashboardPage = () => {
           value={`${metrics.overdueCount}`}
           caption="Solicitações fora do SLA ou sem disponibilidade."
           icon={AlertTriangle}
-          variant="danger"
+          variant="neutral"
           trend={{
             value: `${metrics.dueSoonCount} proximidades`,
             tone: metrics.overdueCount > 0 ? 'down' : 'neutral',
@@ -126,10 +121,10 @@ export const JAPPayDashboardPage = () => {
         />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-2">
-        <div className="glass-card p-8">
+      <section className="grid gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="font-sans text-2xl font-semibold text-japhub-text text-center mb-2">Distribuição por tipo</h3>
+            <h3 className="text-xl font-semibold text-japhub-text text-center mb-2">Distribuição por tipo</h3>
             <p className="text-sm text-japhub-gray-medium text-center mb-4">
               Proporção entre pagamentos internos e fornecedores.
             </p>
@@ -173,16 +168,16 @@ export const JAPPayDashboardPage = () => {
           </div>
         </div>
 
-        <div className="glass-card p-8">
+        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="font-sans text-2xl font-semibold text-japhub-text text-center">Status do fluxo</h3>
+            <h3 className="text-xl font-semibold text-japhub-text text-center">Status do fluxo</h3>
             <p className="text-sm text-japhub-gray-medium text-center mt-2">Monitore a evolução de cada etapa da jornada de pagamento.</p>
           </div>
           <div className="mt-6 grid gap-4">
             {requestStatusData.map((item) => (
               <div
                 key={item.status}
-                className="flex items-center justify-between rounded-2xl border border-neutral-200 bg-white px-6 py-4 shadow-sm"
+                className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-3 shadow-sm"
               >
                 <div className="flex flex-col gap-1">
                   <StatusBadge value={item.status} withDescription />

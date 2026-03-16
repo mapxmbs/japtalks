@@ -17,9 +17,12 @@ interface TopbarProps {
 
 export const Topbar = memo<TopbarProps>(({ title, subtitle, actions }: TopbarProps) => {
   return (
-    <header className="flex-shrink-0 flex items-center border-b bg-japhub-gray-light z-30 shadow-[0_2px_8px_rgba(0,0,0,0.04)]" style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}>
-      <div className="flex flex-wrap items-center justify-between gap-4 w-full px-6 lg:px-8 xl:px-10">
-        {/* Título da funcionalidade + descrição (nome da página em vez de "Olá, ...") */}
+    <header
+      className="flex-shrink-0 flex items-center bg-japhub-gray-light border-b w-full z-30 px-6 lg:px-8 xl:px-10"
+      style={{ height: 'var(--header-height, 120px)', borderBottomColor: 'rgba(32, 33, 33, 0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-4 w-full">
+        {/* Título + descrição — mesmo padrão do sistema_admin */}
         <div className="flex items-center gap-4 min-w-0 flex-1">
           <img
             src={icons.circuloJapurabilidade}
@@ -28,7 +31,7 @@ export const Topbar = memo<TopbarProps>(({ title, subtitle, actions }: TopbarPro
             aria-hidden
           />
           <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black truncate">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-text truncate">
               {title}
             </h1>
             {subtitle && (

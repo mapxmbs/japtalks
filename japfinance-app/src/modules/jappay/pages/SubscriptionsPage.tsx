@@ -335,13 +335,8 @@ export const SubscriptionsPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-bold text-japhub-text">Gestão de Assinaturas</h1>
-          <p className="text-gray-600 mt-1">Gerencie suas assinaturas recorrentes por cartão</p>
-        </div>
-        <div className="flex gap-2">
+      {/* Ações — título no header do layout */}
+      <div className="flex flex-wrap justify-end gap-2">
           <Button
             variant="outline"
             onClick={handleCreateCard}
@@ -358,7 +353,6 @@ export const SubscriptionsPage = () => {
             Nova Assinatura
           </Button>
         </div>
-      </div>
 
       {/* Estatísticas */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

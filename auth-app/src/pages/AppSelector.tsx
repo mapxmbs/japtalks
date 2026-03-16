@@ -38,6 +38,7 @@ interface AppAccess {
   dashboard: boolean
   submission: boolean
   japfinance: boolean
+  vehicle: boolean
 }
 
 // Mapeamento de nomes de apps
@@ -45,7 +46,8 @@ const APP_NAMES: Record<string, string> = {
   frontend: 'Admin do Sistema',
   dashboard: 'JAPForm Admin',
   submission: 'JAPForm',
-  japfinance: 'JAPFinance'
+  japfinance: 'JAPFinance',
+  vehicle: 'JAPLog'
 }
 
 /** Card de módulo ativo — tamanho padronizado e compacto (tela inicial) */
@@ -74,7 +76,32 @@ const AppCard: React.FC<{
   </button>
 )
 
-/** Card de módulo bloqueado — mesmo tamanho dos ativos (tela inicial) */
+/** Card de módulo sem acesso — app existe mas o user não tem permissão */
+const NoAccessCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
+    <div
+      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card opacity-60 cursor-not-allowed"
+      aria-disabled
+    >
+      <div className="w-full flex flex-col items-center flex-1 min-h-0">
+        <div className="w-9 h-9 flex items-center justify-center mb-2.5 shrink-0">
+          <img src={icons.aro2} alt="" className="w-full h-full object-contain" />
+        </div>
+        <h3 className="text-sm font-semibold text-japhub-gray-dark mb-0.5 leading-tight line-clamp-1">
+          {title}
+        </h3>
+        {description && (
+          <p className="text-xs text-japhub-gray-dark/90 leading-snug line-clamp-2">
+            {description}
+          </p>
+        )}
+        <p className="text-[10px] text-japhub-gray-medium mt-auto">
+          Sem acesso
+        </p>
+      </div>
+    </div>
+)
+
+/** Card de módulo em breve — app ainda não existe */
 const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
     <div
       className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card cursor-not-allowed"
@@ -140,6 +167,7 @@ export const AppSelector: React.FC = () => {
             dashboard: !!data.dashboard,
             submission: !!data.submission,
             japfinance: !!data.japfinance,
+            vehicle: !!data.vehicle,
           })
         }
       } catch (error) {
@@ -153,7 +181,7 @@ export const AppSelector: React.FC = () => {
     loadUserAndAccess()
   }, [navigate])
 
-  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance', _event: React.MouseEvent<HTMLButtonElement>) => {
+  const handleAppClick = (app: 'frontend' | 'dashboard' | 'submission' | 'japfinance' | 'vehicle', _event: React.MouseEvent<HTMLButtonElement>) => {
     pushRecentActivity(APP_NAMES[app] || app)
     // Passar token, refresh token e user via URL (payload em base64 evita quebra com & no JSON do user)
     const token = localStorage.getItem('japhub_token')
@@ -186,12 +214,14 @@ export const AppSelector: React.FC = () => {
           dashboard: '/dashboard/',
           submission: '/submission/',
           japfinance: '/japfinance/',
+          vehicle: '/japfleet/',
         }
       : {
           frontend: (isLocal ? `${base}:3000` : APP_CONFIG.FRONTEND_URL) || 'http://localhost:3000',
           dashboard: (isLocal ? `${base}:5173/dashboard` : APP_CONFIG.DASHBOARD_URL) || 'http://localhost:5173/dashboard',
           submission: (isLocal ? `${base}:5174/submission` : APP_CONFIG.SUBMISSION_URL) || 'http://localhost:5174/submission',
           japfinance: (isLocal ? `${base}:5176/japfinance` : APP_CONFIG.JAPFINANCE_URL) || 'http://localhost:5176/japfinance',
+          vehicle: (isLocal ? `${base}:5178` : APP_CONFIG.VEHICLE_URL) || 'http://localhost:5178',
         }
 
     const finalUrl = isUnified
@@ -239,7 +269,8 @@ export const AppSelector: React.FC = () => {
     access.frontend ||
     access.dashboard ||
     access.submission ||
-    access.japfinance
+    access.japfinance ||
+    access.vehicle
   )
 
   return (
@@ -304,7 +335,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.frontend && (
-                <LockedModuleCard title="Admin do Sistema" />
+                <NoAccessCard title="Admin do Sistema" description="Usuários, permissões e configurações do sistema" />
               )}
               {access?.dashboard && (
                 <AppCard
@@ -315,7 +346,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.dashboard && (
-                <LockedModuleCard title="JAPForm Admin" />
+                <NoAccessCard title="JAPForm Admin" description="Criar, gerenciar e aprovar formulários" />
               )}
               {access?.japfinance && (
                 <AppCard
@@ -326,7 +357,7 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.japfinance && (
-                <LockedModuleCard title="JAPFinance" />
+                <NoAccessCard title="JAPFinance" description="Contas a pagar, compliance e dashboard financeiro" />
               )}
               {access?.submission && (
                 <AppCard
@@ -337,10 +368,20 @@ export const AppSelector: React.FC = () => {
                 />
               )}
               {!access?.submission && (
-                <LockedModuleCard title="JAPForm" />
+                <NoAccessCard title="JAPForm" description="Preencher e enviar formulários" />
+              )}
+              {access?.vehicle && (
+                <AppCard
+                  iconSrc={icons.aro2}
+                  title="JAPLog"
+                  description="Logística, gestão de frotas, docas e distribuição"
+                  onClick={(e) => handleAppClick('vehicle', e)}
+                />
+              )}
+              {!access?.vehicle && (
+                <NoAccessCard title="JAPLog" description="Logística, gestão de frotas, docas e distribuição" />
               )}
               {[
-                { title: 'JAPLog', description: 'Log' },
                 { title: 'JAPBid', description: 'Licitação' },
                 { title: 'JAPAccounting', description: 'Contabilidade' },
                 { title: 'JAPTax', description: 'Fiscal' },
