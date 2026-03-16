@@ -615,7 +615,7 @@ router.post(
       const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
       const roleLabel: Record<string, string> = { viewer: 'Leitura', editor: 'Edição', admin: 'Admin' };
       const formTitle = form?.title || 'Formulário';
-      const dashboardUrl = process.env['FRONTEND_URL'] || process.env['DASHBOARD_URL'] || 'http://localhost:5173';
+      const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || process.env['DASHBOARD_URL'] || 'https://dashboard.japhub.com.br';
       const tableUrl = `${dashboardUrl}/table/${formId}`;
 
       NotificationService.createNotification({

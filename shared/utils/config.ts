@@ -131,9 +131,24 @@ export const APP_CONFIG = {
     'http://localhost:5177',
     'https://japhub-authapp.vercel.app'
   ),
-  FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
-  DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
-  SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
+  FRONTEND_URL: getServiceUrl(
+    'VITE_FRONTEND_URL',
+    'REACT_APP_FRONTEND_URL',
+    'http://localhost:3000',
+    'https://admin.japhub.com.br'
+  ),
+  DASHBOARD_URL: getServiceUrl(
+    'VITE_DASHBOARD_URL',
+    'REACT_APP_DASHBOARD_URL',
+    'http://localhost:5173',
+    'https://dashboard.japhub.com.br'
+  ),
+  SUBMISSION_URL: getServiceUrl(
+    'VITE_SUBMISSION_URL',
+    'REACT_APP_SUBMISSION_URL',
+    'http://localhost:5174',
+    'https://forms.japhub.com.br'
+  ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
 
