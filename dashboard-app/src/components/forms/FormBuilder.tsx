@@ -42,6 +42,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  type LucideIcon,
 } from 'lucide-react';
 import { formService } from '../../services/formService';
 import ApprovalConfigModal from '../ApprovalConfigModal';
@@ -79,7 +80,7 @@ type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | '
 interface TabConfig {
   id: ActiveTab;
   label: string;
-  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
+  icon: LucideIcon;
   badge?: number | string;
 }
 
