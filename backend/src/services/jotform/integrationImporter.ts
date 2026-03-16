@@ -254,20 +254,69 @@ export class IntegrationImporter {
       return null;
     }
 
+    // Log completo do objeto para debug — essencial para mapear campos corretos
+    logger.info('🔍 [Slack Import] Objeto completo da integração JotForm Slack', {
+      allKeys: Object.keys(jotformSlackIntegration),
+      fullObject: JSON.stringify(jotformSlackIntegration, null, 2).substring(0, 3000)
+    });
+
     const channels: string[] = [];
 
-    // Extrair canais da configuração do JotForm
-    // O JotForm pode armazenar canais em diferentes formatos
-    const channelField = jotformSlackIntegration.channel
-      || jotformSlackIntegration.channelName
-      || jotformSlackIntegration.slack_channel
-      || jotformSlackIntegration.webhook_channel;
+    // Lista de campos conhecidos onde o JotForm pode armazenar o canal
+    const channelFieldNames = [
+      'channel', 'channelName', 'channel_name', 'channelId', 'channel_id',
+      'slack_channel', 'slackChannel', 'webhook_channel',
+      'selectedChannel', 'selected_channel',
+      'target', 'destination', 'room',
+      'conversationId', 'conversation_id'
+    ];
 
-    if (channelField) {
-      if (Array.isArray(channelField)) {
-        channels.push(...channelField.map((c: string) => c.trim()).filter(Boolean));
-      } else if (typeof channelField === 'string') {
-        channels.push(...channelField.split(',').map(c => c.trim()).filter(Boolean));
+    // 1. Buscar em campos conhecidos (direto no objeto raiz)
+    for (const fieldName of channelFieldNames) {
+      const value = jotformSlackIntegration[fieldName];
+      if (value && typeof value === 'string' && value.trim()) {
+        channels.push(...value.split(',').map((c: string) => c.trim()).filter(Boolean));
+        logger.info(`🔍 [Slack Import] Canal encontrado em campo '${fieldName}': ${value}`);
+        break;
+      }
+      if (Array.isArray(value) && value.length > 0) {
+        channels.push(...value.map((c: any) => String(c).trim()).filter(Boolean));
+        logger.info(`🔍 [Slack Import] Canais encontrados em campo '${fieldName}': ${value.join(', ')}`);
+        break;
+      }
+    }
+
+    // 2. Se não achou, buscar em sub-objetos comuns (settings, config, webhook, etc.)
+    if (channels.length === 0) {
+      const subObjects = ['settings', 'config', 'configuration', 'webhook', 'incoming_webhook', 'slack'];
+      for (const subKey of subObjects) {
+        const sub = jotformSlackIntegration[subKey];
+        if (sub && typeof sub === 'object' && !Array.isArray(sub)) {
+          for (const fieldName of channelFieldNames) {
+            const value = sub[fieldName];
+            if (value && typeof value === 'string' && value.trim()) {
+              channels.push(...value.split(',').map((c: string) => c.trim()).filter(Boolean));
+              logger.info(`🔍 [Slack Import] Canal encontrado em '${subKey}.${fieldName}': ${value}`);
+              break;
+            }
+          }
+          if (channels.length > 0) break;
+        }
+      }
+    }
+
+    // 3. Último recurso: buscar qualquer valor string que pareça um canal Slack
+    if (channels.length === 0) {
+      const allValues = this.extractAllStringValues(jotformSlackIntegration);
+      for (const { key, value } of allValues) {
+        // Canal Slack: começa com # ou C (channel ID) seguido de letras/números
+        if (value.startsWith('#') && value.length > 1) {
+          channels.push(value);
+          logger.info(`🔍 [Slack Import] Canal detectado por padrão '#' em campo '${key}': ${value}`);
+        } else if (/^C[A-Z0-9]{8,}$/.test(value)) {
+          channels.push(value);
+          logger.info(`🔍 [Slack Import] Channel ID detectado em campo '${key}': ${value}`);
+        }
       }
     }
 
@@ -280,14 +329,14 @@ export class IntegrationImporter {
     });
 
     if (normalizedChannels.length === 0) {
-      logger.warn('Integração Slack do JotForm não tem canal configurado, usando canal da integração');
+      logger.warn('🔍 [Slack Import] Nenhum canal encontrado na integração. Verifique os logs acima para ver a estrutura do objeto.');
     }
 
     const events = this.mapJotFormEvents(
       jotformSlackIntegration.events || ['form_submit']
     );
 
-    logger.info('Integração Slack do JotForm convertida', {
+    logger.info('🔍 [Slack Import] Resultado da conversão', {
       channels: normalizedChannels,
       events,
       originalType: jotformSlackIntegration.type,
@@ -303,6 +352,27 @@ export class IntegrationImporter {
       result.channel = normalizedChannels[0] as string;
     }
     return result;
+  }
+
+  /**
+   * Extrair recursivamente todos os valores string de um objeto (para busca de canal)
+   */
+  private static extractAllStringValues(
+    obj: any,
+    prefix: string = '',
+    results: Array<{ key: string; value: string }> = []
+  ): Array<{ key: string; value: string }> {
+    if (!obj || typeof obj !== 'object') return results;
+
+    for (const [key, value] of Object.entries(obj)) {
+      const fullKey = prefix ? `${prefix}.${key}` : key;
+      if (typeof value === 'string' && value.trim()) {
+        results.push({ key: fullKey, value: value.trim() });
+      } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+        this.extractAllStringValues(value, fullKey, results);
+      }
+    }
+    return results;
   }
 
   /**

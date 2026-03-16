@@ -683,17 +683,21 @@ router.get('/debug/:formId', authenticateToken, async (req: Request, res: Respon
     const fid = formId as string;
 
     // Buscar todos os dados brutos em paralelo
-    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw] = await Promise.allSettled([
+    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw, integrationsRaw, webhooksRaw] = await Promise.allSettled([
       apiClient.getForm(fid),
       apiClient.getQuestions(fid),
       apiClient.getConditionalLogic(fid),
       apiClient.getFormProperties(fid),
+      apiClient.getAllIntegrations(fid),
+      apiClient.getWebhooks(fid),
     ]);
 
     const form     = formRaw.status       === 'fulfilled' ? formRaw.value       : { error: (formRaw as PromiseRejectedResult).reason?.message };
     const questions  = questionsRaw.status  === 'fulfilled' ? questionsRaw.value  : { error: (questionsRaw as PromiseRejectedResult).reason?.message };
     const conditions = conditionsRaw.status === 'fulfilled' ? conditionsRaw.value : { error: (conditionsRaw as PromiseRejectedResult).reason?.message };
     const properties = propertiesRaw.status === 'fulfilled' ? propertiesRaw.value : { error: (propertiesRaw as PromiseRejectedResult).reason?.message };
+    const integrations = integrationsRaw.status === 'fulfilled' ? integrationsRaw.value : { error: (integrationsRaw as PromiseRejectedResult).reason?.message };
+    const webhooks = webhooksRaw.status === 'fulfilled' ? webhooksRaw.value : { error: (webhooksRaw as PromiseRejectedResult).reason?.message };
 
     // Análise automática dos campos suspeitos
     const GENERIC_NAME_PREFIXES = [
@@ -749,6 +753,8 @@ router.get('/debug/:formId', authenticateToken, async (req: Request, res: Respon
       questions,
       conditions,
       properties,
+      integrations,
+      webhooks,
       fieldAnalysis,
       suspiciousFields,
       convertedFields,
