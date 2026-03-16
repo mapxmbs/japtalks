@@ -1065,7 +1065,6 @@ router.get(
 
       const where: any = {
         formId,
-        isTableInsert: { not: true },
         status: { not: 'draft' },
       };
       if (status && status !== 'all') where.status = status as string;
