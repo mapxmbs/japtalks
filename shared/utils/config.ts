@@ -147,7 +147,7 @@ export const APP_CONFIG = {
     'VITE_SUBMISSION_URL',
     'REACT_APP_SUBMISSION_URL',
     'http://localhost:5174',
-    'https://forms.japhub.com.br'
+    'https://submission-app-three.vercel.app'
   ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
