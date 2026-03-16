@@ -1,7 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   Save,
-  Users as UsersIcon,
   Check,
   X,
   ChevronDown,

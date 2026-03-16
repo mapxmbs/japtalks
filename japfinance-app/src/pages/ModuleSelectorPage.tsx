@@ -4,7 +4,7 @@ import { Wallet, Building2 } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { LoadingSpinner } from '@japhub/shared';
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string; strokeWidth?: number }>> = {
   jappay: Wallet,
   'cost-centers': Building2,
 };

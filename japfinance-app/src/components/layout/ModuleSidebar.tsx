@@ -32,7 +32,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sidebar-width', collapsed ? '4.5rem' : '18rem');
-    return () => document.documentElement.style.removeProperty('--sidebar-width');
+    return () => { document.documentElement.style.removeProperty('--sidebar-width'); };
   }, [collapsed]);
 
   useEffect(() => {

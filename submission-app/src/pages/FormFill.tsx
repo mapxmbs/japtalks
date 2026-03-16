@@ -13,7 +13,6 @@ import { icons } from '../config/icons'
 import {
   CheckCircle,
   ChevronLeft,
-  FileText,
   AlertCircle,
   Home,
   Send,

@@ -34,7 +34,7 @@ export const Home: React.FC = () => {
   const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({})
 
   // Buscar estados ativos da API (fallback para MOCK_STATES)
-  const { data: statesData, loading: statesLoading, error: statesError } = useGetWithConfig<{ id: string; name: string }[]>('/public/states', { immediate: true })
+  const { data: statesData, error: statesError } = useGetWithConfig<{ id: string; name: string }[]>('/public/states', { immediate: true })
   const statesTimedOut = loadingTimedOut || statesError.hasError
   const availableStates = (statesData && statesData.length > 0) ? statesData : (statesTimedOut ? MOCK_STATES : [])
 

@@ -21,7 +21,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   onChange,
   multiple = false,
   placeholder = 'Pesquisar e selecionar...',
-  required = false,
+  required: _required = false,
   id,
   disabled = false,
 }) => {

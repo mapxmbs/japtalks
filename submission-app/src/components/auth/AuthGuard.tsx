@@ -14,7 +14,7 @@ export const AuthGuard: React.FC<AuthGuardProps> = ({
   requireAuth = true 
 }) => {
   const { isAuthenticated, isLoading } = useAuth()
-  const location = useLocation()
+  useLocation()
 
   if (isLoading) {
     return <Loading />
