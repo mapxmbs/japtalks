@@ -111,38 +111,39 @@ export function JapReceiveLandingPage() {
 
   return (
     <section className="space-y-4">
-      <div>
-        <h2 className="text-[30px] leading-tight font-extrabold tracking-tight text-japhub-black">
-          Selecione uma seção
-        </h2>
-        <p className="text-sm text-japhub-gray-medium mt-1">
-          Acesse os painéis do JAPReceive no mesmo padrão dos outros módulos.
-        </p>
-      </div>
-
       {!activeSection ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {orderedSections.map((sectionId) => {
-            const meta = SECTION_META[sectionId];
-            const Icon = meta.icon;
-            return (
-              <button
-                key={sectionId}
-                type="button"
-                onClick={() => setActiveSection(sectionId)}
-                className="w-full text-left rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 hover:shadow-md hover:-translate-y-0.5"
-              >
-                <div className="flex items-start justify-between gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-japhub-gray-light">
-                    <Icon className="w-5 h-5 text-japhub-gray-dark" />
+        <>
+          <div>
+            <h2 className="text-[30px] leading-tight font-extrabold tracking-tight text-japhub-black">
+              Selecione uma seção
+            </h2>
+            <p className="text-sm text-japhub-gray-medium mt-1">
+              Acesse os painéis do JAPReceive no mesmo padrão dos outros módulos.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+            {orderedSections.map((sectionId) => {
+              const meta = SECTION_META[sectionId];
+              const Icon = meta.icon;
+              return (
+                <button
+                  key={sectionId}
+                  type="button"
+                  onClick={() => setActiveSection(sectionId)}
+                  className="w-full text-left rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 hover:shadow-md hover:-translate-y-0.5"
+                >
+                  <div className="flex items-start justify-between gap-3 mb-4">
+                    <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-japhub-gray-light">
+                      <Icon className="w-5 h-5 text-japhub-gray-dark" />
+                    </div>
                   </div>
-                </div>
-                <h3 className="text-2xl font-bold text-japhub-black mb-1">{meta.label}</h3>
-                <p className="text-sm text-japhub-gray-medium">{meta.description}</p>
-              </button>
-            );
-          })}
-        </div>
+                  <h3 className="text-2xl font-bold text-japhub-black mb-1">{meta.label}</h3>
+                  <p className="text-sm text-japhub-gray-medium">{meta.description}</p>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : (
         <div className="space-y-3">
           <button
