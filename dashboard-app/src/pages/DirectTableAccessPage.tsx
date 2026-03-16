@@ -1,8 +1,9 @@
 /**
  * DirectTableAccessPage - Acesso direto a uma tabela via ACL.
  * Rota: /table/:formId
- * Layout mínimo (sem sidebar do dashboard) para usuários que possuem
- * acesso à tabela mas não ao JAPForm Admin.
+ * Replica TODAS as funcionalidades de FormTableV2Page (grid, toolbar,
+ * filtros, views, share, export, context menu, properties panel, bulk actions),
+ * mas sem DashboardLayout — usa layout mínimo para quem não tem acesso admin.
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
@@ -15,9 +16,7 @@ import {
   Table2,
   ShieldAlert,
   RefreshCw,
-  Eye,
-  Edit2,
-  Crown,
+  ArrowLeft,
   Shield,
   Inbox,
 } from 'lucide-react'
@@ -27,19 +26,25 @@ import type {
   TableRow,
   SortState,
   ColumnFilter,
+  TableView,
   TableRole,
 } from '@japhub/shared'
 import { hasMinRole, redirectTo } from '@japhub/shared'
 import { tableV2Api, type TableMeta } from '../services/tableV2Api'
-import { DataGridV2 } from '../components/table-v2/DataGridV2'
+import { DataGridV2, type DataGridV2Handle } from '../components/table-v2/DataGridV2'
 import { GridToolbar } from '../components/table-v2/GridToolbar'
+import { GridPropertiesPanel } from '../components/table-v2/GridPropertiesPanel'
+import { GridContextMenu } from '../components/table-v2/GridContextMenu'
 import { FilterPanel } from '../components/table-v2/FilterPanel'
+import { ShareModal } from '../components/table-v2/ShareModal'
 import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailModal'
+import { AddColumnModal } from '../components/table-v2/AddColumnModal'
+import { useTableViews } from '../components/table-v2/hooks/useTableViews'
 
-const ROLE_BADGE: Record<string, { label: string; icon: React.ReactNode }> = {
-  admin: { label: 'Admin', icon: <Crown className="w-3 h-3" /> },
-  editor: { label: 'Edição', icon: <Edit2 className="w-3 h-3" /> },
-  viewer: { label: 'Leitura', icon: <Eye className="w-3 h-3" /> },
+const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
+  admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
+  editor: { label: 'Editor', cls: 'bg-blue-50 text-japhub-text border-gray-200' },
+  viewer: { label: 'Leitura', cls: 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200' },
 }
 
 export const DirectTableAccessPage: React.FC = () => {
@@ -53,34 +58,67 @@ export const DirectTableAccessPage: React.FC = () => {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
+  const gridRef = useRef<DataGridV2Handle>(null)
+
   const [searchInput, setSearchInput] = useState('')
   const [searchText, setSearchText] = useState('')
-  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [sorts, setSorts] = useState<SortState[]>([])
+  const [rowHeight, setRowHeight] = useState(36)
   const [filters, setFilters] = useState<ColumnFilter[]>([])
   const [showFilters, setShowFilters] = useState(false)
-  const [detailRowId, setDetailRowId] = useState<string | null>(null)
 
+  const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const handleSearchChange = useCallback((text: string) => {
     setSearchInput(text)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     searchTimerRef.current = setTimeout(() => setSearchText(text), 250)
   }, [])
 
+  const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set())
+  const [selectedColumnId, setSelectedColumnId] = useState<string | null>(null)
+  const [showShare, setShowShare] = useState(false)
+  const [showAddColumn, setShowAddColumn] = useState(false)
+  const [detailRowId, setDetailRowId] = useState<string | null>(null)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+
+  const [contextMenu, setContextMenu] = useState<{
+    x: number
+    y: number
+    target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }
+  } | null>(null)
+
+  const { views, activeViewId, saveView, applyView, setActiveViewId } = useTableViews({
+    formId: formId || '',
+    userId: user?.id,
+  })
+
   const userRole: TableRole = (meta?.userRole as TableRole) || 'viewer'
-  const badge = ROLE_BADGE[userRole] || ROLE_BADGE.viewer
+  const roleBadge = ROLE_BADGE[userRole] || ROLE_BADGE.viewer
+  const canEdit = hasMinRole(userRole, 'editor')
+
+  const stats = useMemo(() => {
+    let pending = 0, approved = 0, rejected = 0
+    for (const r of rows) {
+      const s = (r['_status'] ?? r['status']) as string | undefined
+      if (s === 'pending') pending++
+      else if (s === 'approved') approved++
+      else if (s === 'rejected') rejected++
+    }
+    return { total: rows.length, pending, approved, rejected }
+  }, [rows])
 
   const detailRow = useMemo(
     () => (detailRowId ? rows.find((r) => r.id === detailRowId) || null : null),
     [detailRowId, rows]
   )
 
+  // ============================================================================
+  // Load data
+  // ============================================================================
+
   useEffect(() => {
     if (authLoading) return
-    if (!isAuthenticated) {
-      redirectTo.login()
-      return
-    }
+    if (!isAuthenticated) { redirectTo.login(); return }
     if (!formId) return
     loadData()
   }, [isAuthenticated, authLoading, formId])
@@ -105,6 +143,10 @@ export const DirectTableAccessPage: React.FC = () => {
     }
   }, [formId])
 
+  // ============================================================================
+  // Cell change
+  // ============================================================================
+
   const handleCellChange = useCallback(
     async (rowId: string, columnKey: string, value: any) => {
       if (!formId) return
@@ -121,6 +163,10 @@ export const DirectTableAccessPage: React.FC = () => {
     [formId, loadData]
   )
 
+  // ============================================================================
+  // Insert row
+  // ============================================================================
+
   const handleInsertRow = useCallback(async () => {
     if (!formId) return
     try {
@@ -132,30 +178,370 @@ export const DirectTableAccessPage: React.FC = () => {
     }
   }, [formId])
 
-  const handleApprove = useCallback(
-    async (rowId: string, comments?: string) => {
-      try {
-        await tableV2Api.approveSubmission(rowId, comments)
-        toast.success('Aprovado')
-        loadData()
-      } catch (err: any) {
-        toast.error('Erro: ' + err.message)
+  // ============================================================================
+  // Column management
+  // ============================================================================
+
+  const handleColumnUpdate = useCallback(
+    async (columnId: string, updates: Partial<TableColumn>) => {
+      setColumns((prev) =>
+        prev.map((c) => (c.id === columnId ? { ...c, ...updates } : c))
+      )
+      const col = columns.find((c) => c.id === columnId)
+      if (formId && col?.isCustom) {
+        const PERSISTABLE_KEYS: (keyof TableColumn)[] = [
+          'label', 'visible', 'pinned', 'editable', 'options', 'colorConfig',
+        ]
+        const hasPersistableChange = PERSISTABLE_KEYS.some((k) => k in updates)
+        if (hasPersistableChange) {
+          try {
+            await tableV2Api.updateColumn(formId, columnId, updates as any)
+          } catch (err: any) {
+            toast.error('Erro ao salvar alteração na coluna: ' + err.message)
+            loadData()
+          }
+        }
       }
     },
-    [loadData]
+    [formId, loadData, columns]
+  )
+
+  const resizeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  const handleColumnResize = useCallback(
+    (columnId: string, width: number) => {
+      setColumns((prev) =>
+        prev.map((c) => (c.id === columnId ? { ...c, width } : c))
+      )
+      const col = columns.find((c) => c.id === columnId)
+      if (formId && col?.isCustom) {
+        if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
+        resizeDebounceRef.current = setTimeout(() => {
+          tableV2Api.updateColumnWidth(formId, columnId, width).catch((err: any) => {
+            console.warn('Erro ao salvar largura da coluna:', err.message)
+          })
+        }, 500)
+      }
+    },
+    [columns, formId]
+  )
+
+  const handleDeleteColumn = useCallback(
+    async (columnId: string) => {
+      if (!formId) return
+      try {
+        await tableV2Api.deleteColumn(formId, columnId)
+        setColumns((prev) => prev.filter((c) => c.id !== columnId))
+        setSelectedColumnId(null)
+        toast.success('Coluna excluída')
+      } catch (err: any) {
+        toast.error('Erro ao excluir coluna: ' + err.message)
+      }
+    },
+    [formId]
+  )
+
+  const handleAddColumn = useCallback(
+    async (newCol: {
+      label: string
+      key: string
+      type: TableColumn['type']
+      options?: string[]
+      colorConfig?: Record<string, { background: string; text: string; border: string }>
+      width: number
+    }) => {
+      if (!formId) return
+      const created = await tableV2Api.createColumn(formId, {
+        ...newCol,
+        visible: true,
+        pinned: false,
+        sortable: true,
+        editable: true,
+        isSystem: false,
+        isCustom: true,
+      })
+      setColumns((prev) => [...prev, created as TableColumn])
+      toast.success('Coluna adicionada com sucesso!')
+    },
+    [formId]
+  )
+
+  // ============================================================================
+  // Approve / Reject
+  // ============================================================================
+
+  const handleApprove = useCallback(
+    async (rowId: string) => {
+      if (!formId) return
+      setRows((prev) =>
+        prev.map((r) => (r.id === rowId ? { ...r, _status: 'approved', status: 'approved' } : r))
+      )
+      try {
+        await tableV2Api.approveSubmission(rowId)
+        toast.success('Submissão aprovada com sucesso')
+        setDetailRowId(null)
+      } catch (err: any) {
+        toast.error('Erro ao aprovar: ' + err.message)
+        loadData()
+      }
+    },
+    [formId, loadData]
   )
 
   const handleReject = useCallback(
-    async (rowId: string, comments?: string) => {
+    async (rowId: string) => {
+      if (!formId) return
+      setRows((prev) =>
+        prev.map((r) => (r.id === rowId ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+      )
       try {
-        await tableV2Api.rejectSubmission(rowId, comments)
-        toast.success('Rejeitado')
-        loadData()
+        await tableV2Api.rejectSubmission(rowId)
+        toast.success('Submissão rejeitada')
+        setDetailRowId(null)
       } catch (err: any) {
-        toast.error('Erro: ' + err.message)
+        toast.error('Erro ao rejeitar: ' + err.message)
+        loadData()
       }
     },
-    [loadData]
+    [formId, loadData]
+  )
+
+  // ============================================================================
+  // Bulk actions
+  // ============================================================================
+
+  const handleBulkApprove = useCallback(async () => {
+    if (!formId || selectedRowIds.size === 0) return
+    const count = selectedRowIds.size
+    if (!window.confirm(`Aprovar ${count} submissão(ões) selecionada(s)?`)) return
+    const ids = Array.from(selectedRowIds)
+    toast.loading(`Aprovando ${count} submissão(ões)...`, { id: 'bulk-approve' })
+    try {
+      const result = await tableV2Api.bulkApprove(ids)
+      if (result.succeeded.length > 0) {
+        const succeededSet = new Set(result.succeeded)
+        setRows((prev) =>
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'approved', status: 'approved' } : r))
+        )
+      }
+      if (result.failed.length === 0) {
+        toast.success(`${result.succeeded.length} submissão(ões) aprovada(s)`, { id: 'bulk-approve' })
+      } else if (result.succeeded.length === 0) {
+        toast.error(`Falha ao aprovar: ${result.failed[0].error}`, { id: 'bulk-approve' })
+      } else {
+        toast.success(`${result.succeeded.length} aprovada(s), ${result.failed.length} falha(s)`, { id: 'bulk-approve' })
+      }
+      setSelectedRowIds((prev) => {
+        const newSet = new Set(prev)
+        result.succeeded.forEach((id) => newSet.delete(id))
+        return newSet
+      })
+    } catch (err: any) {
+      toast.error('Erro ao aprovar em massa: ' + err.message, { id: 'bulk-approve' })
+      loadData()
+    }
+  }, [formId, selectedRowIds, loadData])
+
+  const handleBulkReject = useCallback(async () => {
+    if (!formId || selectedRowIds.size === 0) return
+    const count = selectedRowIds.size
+    if (!window.confirm(`Rejeitar ${count} submissão(ões) selecionada(s)?`)) return
+    const ids = Array.from(selectedRowIds)
+    toast.loading(`Rejeitando ${count} submissão(ões)...`, { id: 'bulk-reject' })
+    try {
+      const result = await tableV2Api.bulkReject(ids)
+      if (result.succeeded.length > 0) {
+        const succeededSet = new Set(result.succeeded)
+        setRows((prev) =>
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+        )
+      }
+      if (result.failed.length === 0) {
+        toast.success(`${result.succeeded.length} submissão(ões) rejeitada(s)`, { id: 'bulk-reject' })
+      } else if (result.succeeded.length === 0) {
+        toast.error(`Falha ao rejeitar: ${result.failed[0].error}`, { id: 'bulk-reject' })
+      } else {
+        toast.success(`${result.succeeded.length} rejeitada(s), ${result.failed.length} falha(s)`, { id: 'bulk-reject' })
+      }
+      setSelectedRowIds((prev) => {
+        const newSet = new Set(prev)
+        result.succeeded.forEach((id) => newSet.delete(id))
+        return newSet
+      })
+    } catch (err: any) {
+      toast.error('Erro ao rejeitar em massa: ' + err.message, { id: 'bulk-reject' })
+      loadData()
+    }
+  }, [formId, selectedRowIds, loadData])
+
+  const handleBulkDelete = useCallback(async () => {
+    if (!formId || selectedRowIds.size === 0) return
+    if (!window.confirm(`Apagar os dados de ${selectedRowIds.size} linha(s) selecionada(s)? Os campos editáveis serão esvaziados, mas as submissões permanecem no sistema.`)) return
+    const ids = Array.from(selectedRowIds)
+    try {
+      const rowMap = new Map(rows.map((r) => [r.id, r]))
+      await Promise.all(
+        ids.map((id) => {
+          const row = rowMap.get(id)
+          if (!row) return Promise.resolve()
+          const fields: Record<string, any> = {}
+          columns.filter((c) => !c.isSystem && c.editable !== false).forEach((c) => {
+            fields[c.key] = ''
+          })
+          return Object.keys(fields).length > 0
+            ? tableV2Api.updateRow(formId, id, fields)
+            : Promise.resolve()
+        })
+      )
+      toast.success(`${ids.length} linha(s) limpas`)
+      loadData()
+    } catch (err: any) {
+      toast.error('Erro: ' + err.message)
+      loadData()
+    }
+  }, [formId, selectedRowIds, rows, columns, loadData])
+
+  // ============================================================================
+  // Export CSV
+  // ============================================================================
+
+  const handleExportCSV = useCallback(() => {
+    const visibleCols = columns.filter((c) => c.visible)
+    const exportRows = gridRef.current?.getProcessedRows() ?? rows
+    const header = visibleCols.map((c) => `"${c.label.replace(/"/g, '""')}"`).join(',')
+    const csvRows = exportRows.map((row) =>
+      visibleCols
+        .map((col) => {
+          const val = row[col.key]
+          if (val == null) return '""'
+          const str = String(val).replace(/"/g, '""')
+          return `"${str}"`
+        })
+        .join(',')
+    )
+    const csv = [header, ...csvRows].join('\n')
+    const BOM = '\uFEFF'
+    const blob = new Blob([BOM + csv], { type: 'text/csv;charset=utf-8;' })
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `${meta?.title || 'tabela'}_${new Date().toISOString().split('T')[0]}.csv`
+    document.body.appendChild(link)
+    link.click()
+    document.body.removeChild(link)
+    URL.revokeObjectURL(url)
+    const filtered = exportRows.length !== rows.length
+    toast.success(filtered
+      ? `CSV exportado: ${exportRows.length} linha(s) filtrada(s) de ${rows.length} total`
+      : `CSV exportado com sucesso (${exportRows.length} linha(s))`
+    )
+  }, [columns, rows, meta, gridRef])
+
+  // ============================================================================
+  // Views
+  // ============================================================================
+
+  const handleSaveView = useCallback(() => {
+    const name = prompt('Nome da view:')
+    if (!name?.trim()) return
+    saveView(name.trim(), columns, filters, sorts[0] ?? null)
+    toast.success('View salva!')
+  }, [columns, filters, sorts, saveView])
+
+  const handleApplyView = useCallback(
+    (view: TableView) => {
+      const applied = applyView(view.id)
+      if (!applied) return
+      setColumns((prev) => {
+        const newCols = [...prev]
+        for (const vc of applied.columns) {
+          const idx = newCols.findIndex((c) => c.id === vc.id)
+          if (idx !== -1) {
+            newCols[idx] = { ...newCols[idx], visible: vc.visible, pinned: vc.pinned, width: vc.width }
+          }
+        }
+        return newCols
+      })
+      setFilters(applied.filters)
+      setSorts(applied.sort ? [applied.sort] : [])
+      toast.success(`View "${applied.name}" aplicada`)
+    },
+    [applyView]
+  )
+
+  // ============================================================================
+  // Context menu
+  // ============================================================================
+
+  const handleContextMenu = useCallback(
+    (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => {
+      setContextMenu({ x: e.clientX, y: e.clientY, target })
+    },
+    []
+  )
+
+  const selectedColumn = useMemo(
+    () => (selectedColumnId ? columns.find((c) => c.id === selectedColumnId) || null : null),
+    [selectedColumnId, columns]
+  )
+
+  // ============================================================================
+  // UI callbacks estáveis
+  // ============================================================================
+
+  const handleOpenShare = useCallback(() => setShowShare(true), [])
+  const handleCloseShare = useCallback(() => setShowShare(false), [])
+  const handleToggleFilters = useCallback(() => setShowFilters((v) => !v), [])
+  const handleCloseFilters = useCallback(() => setShowFilters(false), [])
+  const handleCloseSelectedColumn = useCallback(() => setSelectedColumnId(null), [])
+  const handleCloseDetailRow = useCallback(() => setDetailRowId(null), [])
+  const handleOpenAddColumn = useCallback(() => setShowAddColumn(true), [])
+  const handleCloseAddColumn = useCallback(() => setShowAddColumn(false), [])
+  const handleCloseContextMenu = useCallback(() => setContextMenu(null), [])
+
+  const handleToggleColumnVisibility = useCallback((colId: string) => {
+    setColumns((prev) =>
+      prev.map((c) => (c.id === colId ? { ...c, visible: !c.visible } : c))
+    )
+  }, [])
+
+  const handleGridCopy = useCallback(() => gridRef.current?.copySelection(), [])
+  const handleGridPaste = useCallback(() => gridRef.current?.pasteSelection(), [])
+  const handleGridClear = useCallback(() => gridRef.current?.clearSelection(), [])
+
+  const handleHideColumn = useCallback(
+    (id: string) => handleColumnUpdate(id, { visible: false }),
+    [handleColumnUpdate]
+  )
+  const handlePinColumn = useCallback(
+    (id: string) => handleColumnUpdate(id, { pinned: true }),
+    [handleColumnUpdate]
+  )
+  const handleUnpinColumn = useCallback(
+    (id: string) => handleColumnUpdate(id, { pinned: false }),
+    [handleColumnUpdate]
+  )
+  const handleEditColumnFromMenu = useCallback((id: string) => setSelectedColumnId(id), [])
+
+  const handleClearSorts = useCallback(() => setSorts([]), [])
+
+  const handleSortColumn = useCallback((id: string) => {
+    setSorts((prev) => {
+      const existing = prev.find((s) => s.columnId === id)
+      if (!existing) return [...prev, { columnId: id, direction: 'asc' }]
+      if (existing.direction === 'asc') return prev.map((s) => s.columnId === id ? { ...s, direction: 'desc' } : s)
+      return prev.filter((s) => s.columnId !== id)
+    })
+  }, [])
+
+  const handleNavInbox = useCallback(
+    () => navigate(`/inbox/${formId}`),
+    [navigate, formId]
+  )
+
+  const handleAddColumnForRole = useMemo(
+    () => (hasMinRole(userRole, 'admin') ? handleOpenAddColumn : undefined),
+    [userRole, handleOpenAddColumn]
   )
 
   // ── Auth loading ──────────────────────────────────────────────────────────
@@ -172,8 +558,6 @@ export const DirectTableAccessPage: React.FC = () => {
       </div>
     )
   }
-
-  // ── Not authenticated ─────────────────────────────────────────────────────
 
   if (!isAuthenticated) {
     return (
@@ -207,8 +591,6 @@ export const DirectTableAccessPage: React.FC = () => {
     )
   }
 
-  // ── Loading data ──────────────────────────────────────────────────────────
-
   if (isLoading) {
     return (
       <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
@@ -229,8 +611,6 @@ export const DirectTableAccessPage: React.FC = () => {
       </div>
     )
   }
-
-  // ── Error / Access denied ─────────────────────────────────────────────────
 
   if (error) {
     const isDenied = error.includes('não tem acesso') || error.includes('403') || error.includes('Permissão')
@@ -264,109 +644,147 @@ export const DirectTableAccessPage: React.FC = () => {
     )
   }
 
-  // ── Render ────────────────────────────────────────────────────────────────
+  // ============================================================================
+  // Render principal — idêntico ao FormTableV2Page, sem DashboardLayout
+  // ============================================================================
 
   return (
     <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
-      {/* Minimal header */}
-      <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6">
-        <div className="flex items-center justify-between h-12">
-          <div className="flex items-center gap-3 min-w-0">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-              <Table2 className="w-4 h-4 text-white" />
+      <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2 overflow-hidden">
+        <div
+          className={`flex flex-1 min-h-0 flex-col transition-[border-radius] overflow-hidden ${
+            isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
+          }`}
+        >
+          <div className="flex flex-1 min-h-0 flex-col rounded-2xl border-2 border-japhub-gray-dark overflow-hidden bg-japhub-gray-dark shadow-sm min-w-0">
+            <GridToolbar
+              title={meta?.title || 'Tabela'}
+              stats={stats}
+              requiresApproval={meta?.requiresApproval}
+              roleBadge={roleBadge}
+              onNavigateInbox={formId ? handleNavInbox : undefined}
+              searchText={searchInput}
+              onSearchChange={handleSearchChange}
+              userRole={userRole}
+              selectionCount={selectedRowIds.size}
+              views={views}
+              activeViewId={activeViewId}
+              onApplyView={handleApplyView}
+              onSaveView={handleSaveView}
+              onOpenShare={handleOpenShare}
+              onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}
+              onBulkReject={meta?.requiresApproval ? handleBulkReject : undefined}
+              onBulkDelete={handleBulkDelete}
+              filterCount={filters.length}
+              onToggleFilters={handleToggleFilters}
+              onRefresh={loadData}
+              onExportCSV={handleExportCSV}
+              columns={columns}
+              onToggleColumnVisibility={handleToggleColumnVisibility}
+              onAddColumn={handleAddColumnForRole}
+              sortCount={sorts.length}
+              onClearSorts={handleClearSorts}
+              rowHeight={rowHeight}
+              onRowHeightChange={setRowHeight}
+              embedded
+              isFullscreen={isFullscreen}
+              onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+            />
+
+            {showFilters && (
+              <FilterPanel
+                columns={columns}
+                filters={filters}
+                onFiltersChange={setFilters}
+                onClose={handleCloseFilters}
+              />
+            )}
+
+            <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden">
+              <div className="flex-1 min-w-0 min-h-0 overflow-hidden p-2 sm:p-3">
+                <DataGridV2
+                  ref={gridRef}
+                  columns={columns}
+                  rows={rows}
+                  userRole={userRole}
+                  config={{ rowHeight }}
+                  onCellChange={handleCellChange}
+                  onInsertRow={handleInsertRow}
+                  onContextMenu={handleContextMenu}
+                  onColumnSelect={setSelectedColumnId}
+                  onColumnResize={handleColumnResize}
+                  onSelectionChange={setSelectedRowIds}
+                  onRowClick={setDetailRowId}
+                  searchText={searchText}
+                  filters={filters}
+                  sorts={sorts}
+                  onSortsChange={setSorts}
+                  overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
+                />
+              </div>
+
+              {selectedColumn && (
+                <GridPropertiesPanel
+                  column={selectedColumn}
+                  userRole={userRole}
+                  onClose={handleCloseSelectedColumn}
+                  onUpdateColumn={handleColumnUpdate}
+                  onDeleteColumn={handleDeleteColumn}
+                />
+              )}
             </div>
-            <div className="min-w-0">
-              <h1 className="text-sm font-semibold text-japhub-black truncate">
-                {meta?.title || 'Tabela'}
-              </h1>
-            </div>
-            <span
-              className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1.5 flex-shrink-0 ${
-                userRole === 'admin'
-                  ? 'bg-amber-50 text-amber-700 border-amber-200'
-                  : userRole === 'editor'
-                  ? 'bg-blue-50 text-japhub-gray-dark border-gray-200'
-                  : 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200'
-              }`}
-            >
-              {badge.icon}
-              {badge.label}
-            </span>
-          </div>
-          <div className="flex items-center gap-3 flex-shrink-0">
-            <Link
-              to={`/inbox/${formId}`}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-japhub-gray-dark transition-colors"
-            >
-              <Inbox className="w-3.5 h-3.5" />
-              Inbox
-            </Link>
-            <div className="flex items-center gap-2 text-[11px] text-gray-400">
-              <Shield className="w-3 h-3" />
-              <span className="hidden sm:inline">
-                {user?.name || user?.email || ''}
-              </span>
-            </div>
+
+            {contextMenu && (
+              <GridContextMenu
+                x={contextMenu.x}
+                y={contextMenu.y}
+                target={contextMenu.target}
+                userRole={userRole}
+                onClose={handleCloseContextMenu}
+                onCopy={handleGridCopy}
+                onPaste={handleGridPaste}
+                onClear={handleGridClear}
+                onInsertRowBelow={handleInsertRow}
+                onHideColumn={handleHideColumn}
+                onPinColumn={handlePinColumn}
+                onUnpinColumn={handleUnpinColumn}
+                onEditColumn={handleEditColumnFromMenu}
+                onSortColumn={handleSortColumn}
+                isPinned={
+                  contextMenu.target.columnId
+                    ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
+                    : false
+                }
+              />
+            )}
+
+            <SubmissionDetailModal
+              isOpen={!!detailRowId}
+              onClose={handleCloseDetailRow}
+              row={detailRow}
+              columns={columns}
+              userRole={userRole}
+              requiresApproval={meta?.requiresApproval ?? false}
+              onApprove={handleApprove}
+              onReject={handleReject}
+            />
+
+            {formId && (
+              <ShareModal
+                formId={formId}
+                isOpen={showShare}
+                onClose={handleCloseShare}
+              />
+            )}
+
+            <AddColumnModal
+              isOpen={showAddColumn}
+              onClose={handleCloseAddColumn}
+              onAdd={handleAddColumn}
+            />
           </div>
         </div>
-      </div>
-
-      {/* Toolbar */}
-      <GridToolbar
-        title={meta?.title || 'Tabela'}
-        searchText={searchInput}
-        onSearchChange={handleSearchChange}
-        userRole={userRole}
-        selectionCount={0}
-        views={[]}
-        activeViewId={null}
-        onApplyView={() => {}}
-        onSaveView={() => {}}
-        onOpenShare={() => {}}
-        filterCount={filters.length}
-        onToggleFilters={() => setShowFilters((v) => !v)}
-        onRefresh={loadData}
-        sortCount={sorts.length}
-        onClearSorts={() => setSorts([])}
-      />
-
-      {/* Filter panel */}
-      {showFilters && (
-        <FilterPanel
-          columns={columns}
-          filters={filters}
-          onFiltersChange={setFilters}
-          onClose={() => setShowFilters(false)}
-        />
-      )}
-
-      {/* Grid */}
-      <div className="flex-1 min-h-0 p-2 sm:p-3">
-        <DataGridV2
-          columns={columns}
-          rows={rows}
-          userRole={userRole}
-          onCellChange={handleCellChange}
-          onInsertRow={hasMinRole(userRole, 'editor') ? handleInsertRow : undefined}
-          onRowClick={setDetailRowId}
-          searchText={searchText}
-          filters={filters}
-          sorts={sorts}
-          onSortsChange={setSorts}
-        />
-      </div>
-
-      {/* Submission detail modal */}
-      <SubmissionDetailModal
-        isOpen={!!detailRowId}
-        onClose={() => setDetailRowId(null)}
-        row={detailRow}
-        columns={columns}
-        userRole={userRole}
-        requiresApproval={meta?.requiresApproval ?? false}
-        onApprove={handleApprove}
-        onReject={handleReject}
-      />
+      </main>
     </div>
   )
 }
