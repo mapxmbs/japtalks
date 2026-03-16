@@ -104,7 +104,7 @@ const NoAccessCard: React.FC<{ title: string; description?: string }> = ({ title
 /** Card de módulo em breve — app ainda não existe */
 const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
     <div
-      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card cursor-not-allowed"
+      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card opacity-60 cursor-not-allowed"
       aria-disabled
     >
       <div className="w-full flex flex-col items-center flex-1 min-h-0">
@@ -114,16 +114,14 @@ const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ t
         <h3 className="text-sm font-semibold text-japhub-gray-dark mb-0.5 leading-tight line-clamp-1">
           {title}
         </h3>
-        <div className="flex flex-col items-center justify-center flex-1 min-h-0">
-          {description && (
-            <p className="text-xs text-japhub-gray-dark/90 mb-0.5 leading-tight line-clamp-1">
-              {description}
-            </p>
-          )}
-          <p className="text-xs text-japhub-gray-dark/80">
-            Em breve
+        {description && (
+          <p className="text-xs text-japhub-gray-dark/90 leading-snug line-clamp-2">
+            {description}
           </p>
-        </div>
+        )}
+        <p className="text-[10px] text-japhub-gray-medium mt-auto">
+          Em breve
+        </p>
       </div>
     </div>
 )
