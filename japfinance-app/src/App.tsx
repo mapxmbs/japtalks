@@ -1,7 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { FinanceLayout } from './components/layout/FinanceLayout';
 import { DashboardPage } from './pages/DashboardPage';
-import { ModuleSelectorPage } from './pages/ModuleSelectorPage';
+import { HomeDashboardPage } from './pages/HomeDashboardPage';
 import { PaymentRequestsPage } from './modules/jappay/pages/PaymentRequestsPage';
 import { PaymentRequestsTablePage } from './modules/jappay/pages/PaymentRequestsTablePage';
 import { ComplianceReviewPage } from './modules/jappay/pages/ComplianceReviewPage';
@@ -78,7 +78,7 @@ const App = () => {
                     path="/modules"
                     element={
                       <ModulePermissionGuard requireAccess moduleName="japfinance">
-                        <ModuleSelectorPage />
+                        <HomeDashboardPage />
                       </ModulePermissionGuard>
                     }
                   />
