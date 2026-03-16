@@ -170,7 +170,7 @@ export const Login: React.FC = () => {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full pl-12 pr-5 py-4 rounded-xl border border-gray-300 bg-gray-50 text-japhub-gray-dark text-base placeholder-[#827F7F] focus:ring-2 focus:ring-[#202121]/20 focus:border-[#202121] focus:outline-none transition-colors"
-                  placeholder="admin@japura.com.br"
+                  placeholder="seu.email@empresa.com"
                   required
                   disabled={isLoading}
                 />
