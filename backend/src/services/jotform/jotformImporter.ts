@@ -94,14 +94,14 @@ function findMappingEntry(
   for (const variant of variants) {
     const noFiller = stripFillerWords(variant);
     for (const key of keys) {
-      if (stripFillerWords(key) === noFiller) return mapping[key];
+      if (stripFillerWords(key) === noFiller) return mapping[key] ?? null;
     }
   }
 
   for (const key of keys) {
     for (const variant of variants) {
       if (variant.startsWith(key + ' ') || variant.startsWith(key + ' - ')) {
-        return mapping[key];
+        return mapping[key] ?? null;
       }
     }
   }
@@ -113,7 +113,7 @@ function findMappingEntry(
       const variantNoFiller = stripFillerWords(variant);
       if (variantNoFiller.length < 4) continue;
       if (variantNoFiller.includes(keyNoFiller) || keyNoFiller.includes(variantNoFiller)) {
-        return mapping[key];
+        return mapping[key] ?? null;
       }
     }
   }

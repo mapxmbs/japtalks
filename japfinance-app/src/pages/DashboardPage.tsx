@@ -1145,7 +1145,7 @@ export const DashboardPage = () => {
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
               <h3 className="mb-4 text-lg font-semibold text-japhub-text">Top Setores — Orçamento Gasto</h3>
               <div className="space-y-3">
-                {[...budgetMetrics.topCostCenters].sort((a, b) => (b.totalAmount ?? 0) - (a.totalAmount ?? 0)).slice(0, 10).map((cc, index) => (
+                {budgetMetrics.topCostCenters.slice(0, 10).map((cc, index) => (
                   <div
                     key={cc.costCenterCode}
                     className="flex items-center justify-between p-3 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
