@@ -198,7 +198,17 @@ router.post('/verify', async (req, res) => {
           userId: user.id,
           error
         })
-        // Não falhar o login se houver erro na permissão
+      }
+
+      // Conceder acesso ao JAPForm (submission-app) por padrão
+      try {
+        await prisma.appAccess.upsert({
+          where: { userId_appName: { userId: user.id, appName: 'submission' } },
+          update: { hasAccess: true },
+          create: { userId: user.id, appName: 'submission', hasAccess: true },
+        })
+      } catch (error) {
+        logger.warn('Erro ao conceder acesso padrão ao JAPForm (não crítico)', { userId: user.id, error })
       }
     } else {
       // Verificar se é um usuário pendente (criado antes da autenticação Google)
@@ -252,6 +262,22 @@ router.post('/verify', async (req, res) => {
             })
           }
         }
+
+        // Garantir acesso ao JAPForm (submission-app)
+        const hasSubmissionAccess = user.appAccess.some(
+          (a: any) => a.appName === 'submission' && a.hasAccess
+        )
+        if (!hasSubmissionAccess) {
+          try {
+            await prisma.appAccess.upsert({
+              where: { userId_appName: { userId: user.id, appName: 'submission' } },
+              update: { hasAccess: true },
+              create: { userId: user.id, appName: 'submission', hasAccess: true },
+            })
+          } catch (error) {
+            logger.warn('Erro ao conceder acesso padrão ao JAPForm (não crítico)', { userId: user.id, error })
+          }
+        }
       } else {
         // Atualizar dados do usuário existente (já autenticado anteriormente)
         user = await prisma.user.update({
@@ -274,6 +300,22 @@ router.post('/verify', async (req, res) => {
           name: user.name,
           googleId: user.googleId
         })
+
+        // Garantir acesso ao JAPForm (submission-app) para usuários existentes
+        const hasSubmissionAccess = user.appAccess.some(
+          (a: any) => a.appName === 'submission' && a.hasAccess
+        )
+        if (!hasSubmissionAccess) {
+          try {
+            await prisma.appAccess.upsert({
+              where: { userId_appName: { userId: user.id, appName: 'submission' } },
+              update: { hasAccess: true },
+              create: { userId: user.id, appName: 'submission', hasAccess: true },
+            })
+          } catch (error) {
+            logger.warn('Erro ao conceder acesso padrão ao JAPForm (não crítico)', { userId: user.id, error })
+          }
+        }
       }
     }
 

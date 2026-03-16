@@ -447,6 +447,221 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
 });
 
 /**
+ * GET /api/jotform/imported-forms
+ * Lista formulários JAPFORM que foram importados do JotForm (possuem jotformFormId no metadata)
+ */
+router.get('/imported-forms', authenticateToken, async (_req: Request, res: Response) => {
+  try {
+    const forms = await prisma.form.findMany({
+      select: { id: true, title: true, formSchema: true, isActive: true, isPublished: true }
+    });
+
+    const importedForms = forms
+      .filter((f: any) => {
+        const metadata = (f.formSchema as any)?.metadata;
+        return metadata?.jotformFormId;
+      })
+      .map((f: any) => ({
+        id: f.id,
+        title: f.title,
+        jotformFormId: (f.formSchema as any).metadata.jotformFormId,
+        isActive: f.isActive,
+        isPublished: f.isPublished
+      }));
+
+    return res.json({
+      success: true,
+      data: importedForms
+    });
+  } catch (error: any) {
+    logger.error('Erro ao listar formulários importados:', error);
+    return res.status(500).json({
+      success: false,
+      error: {
+        type: 'INTERNAL_ERROR',
+        message: error.message || 'Erro interno do servidor',
+        userMessage: 'Erro ao listar formulários importados.',
+        statusCode: 500
+      }
+    });
+  }
+});
+
+/**
+ * POST /api/jotform/update-integrations
+ * Atualizar integrações de TODOS os formulários já importados do JotForm
+ * Busca integrações (Slack, N8N, Email, Google Sheets) e cria apenas as que não existem
+ */
+router.post('/update-integrations', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { apiKey, customDomain } = req.body;
+    const isAdmin = (req as any).user?.role === 'admin';
+
+    if (!isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'FORBIDDEN',
+          message: 'Apenas administradores podem atualizar integrações em massa',
+          userMessage: 'Você precisa ser administrador para executar esta ação',
+          statusCode: 403
+        }
+      });
+    }
+
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          type: 'MISSING_API_KEY',
+          message: 'API key do JotForm é obrigatória',
+          userMessage: 'Por favor, forneça a API key do JotForm',
+          statusCode: 400
+        }
+      });
+    }
+
+    const importer = new JotFormImporter(apiKey, customDomain);
+    const results = await importer.updateAllFormIntegrations();
+
+    const totalCreated = results.reduce((sum, r) => sum + r.created.length, 0);
+    const totalSkipped = results.reduce((sum, r) => sum + r.skipped.length, 0);
+    const totalErrors = results.reduce((sum, r) => sum + r.errors.length, 0);
+
+    return res.json({
+      success: true,
+      data: {
+        results,
+        summary: {
+          formsProcessed: results.length,
+          integrationsCreated: totalCreated,
+          integrationsSkipped: totalSkipped,
+          errors: totalErrors
+        },
+        message: `${results.length} formulário(s) processado(s). ${totalCreated} integração(ões) criada(s), ${totalSkipped} já existente(s).`
+      }
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar integrações:', error);
+    return res.status(500).json({
+      success: false,
+      error: {
+        type: 'INTERNAL_ERROR',
+        message: error.message || 'Erro interno do servidor',
+        userMessage: 'Erro ao atualizar integrações. Tente novamente mais tarde.',
+        statusCode: 500
+      }
+    });
+  }
+});
+
+/**
+ * POST /api/jotform/update-integrations/:formId
+ * Atualizar integrações de um formulário específico já importado
+ */
+router.post('/update-integrations/:formId', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const { formId } = req.params;
+    const { apiKey, customDomain } = req.body;
+    const userId = (req as any).user?.id;
+
+    if (!formId) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          type: 'MISSING_FORM_ID',
+          message: 'ID do formulário JAPFORM é obrigatório',
+          userMessage: 'Por favor, forneça o ID do formulário',
+          statusCode: 400
+        }
+      });
+    }
+
+    if (!apiKey) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          type: 'MISSING_API_KEY',
+          message: 'API key do JotForm é obrigatória',
+          userMessage: 'Por favor, forneça a API key do JotForm',
+          statusCode: 400
+        }
+      });
+    }
+
+    // Buscar formulário e verificar permissão
+    const form = await prisma.form.findUnique({
+      where: { id: formId },
+      select: { id: true, title: true, formSchema: true, createdBy: true }
+    });
+
+    if (!form) {
+      return res.status(404).json({
+        success: false,
+        error: {
+          type: 'FORM_NOT_FOUND',
+          message: 'Formulário não encontrado',
+          userMessage: 'Formulário não encontrado',
+          statusCode: 404
+        }
+      });
+    }
+
+    const isCreator = form.createdBy === userId;
+    const isAdmin = (req as any).user?.role === 'admin';
+    if (!isCreator && !isAdmin) {
+      return res.status(403).json({
+        success: false,
+        error: {
+          type: 'FORBIDDEN',
+          message: 'Sem permissão para atualizar este formulário',
+          userMessage: 'Você não tem permissão para atualizar este formulário',
+          statusCode: 403
+        }
+      });
+    }
+
+    const jotformFormId = (form.formSchema as any)?.metadata?.jotformFormId;
+    if (!jotformFormId) {
+      return res.status(400).json({
+        success: false,
+        error: {
+          type: 'NOT_JOTFORM_IMPORT',
+          message: 'Este formulário não foi importado do JotForm',
+          userMessage: 'Este formulário não foi importado do JotForm e não pode ter integrações atualizadas por esta rota.',
+          statusCode: 400
+        }
+      });
+    }
+
+    const importer = new JotFormImporter(apiKey, customDomain);
+    const result = await importer.updateFormIntegrations(jotformFormId, formId);
+
+    return res.json({
+      success: true,
+      data: {
+        formId,
+        formTitle: form.title,
+        jotformFormId,
+        ...result,
+        message: `${result.created.length} integração(ões) criada(s), ${result.skipped.length} já existente(s).`
+      }
+    });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar integrações do formulário:', error);
+    return res.status(500).json({
+      success: false,
+      error: {
+        type: 'INTERNAL_ERROR',
+        message: error.message || 'Erro interno do servidor',
+        userMessage: 'Erro ao atualizar integrações. Tente novamente mais tarde.',
+        statusCode: 500
+      }
+    });
+  }
+});
+
+/**
  * GET /api/jotform/debug/:formId
  * Captura o JSON bruto do JotForm para um formulário específico, salva em disco e retorna para análise.
  * Útil para debugar problemas de mapeamento de campos (ex: campo vindo como "InsiraUma").
@@ -468,17 +683,21 @@ router.get('/debug/:formId', authenticateToken, async (req: Request, res: Respon
     const fid = formId as string;
 
     // Buscar todos os dados brutos em paralelo
-    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw] = await Promise.allSettled([
+    const [formRaw, questionsRaw, conditionsRaw, propertiesRaw, integrationsRaw, webhooksRaw] = await Promise.allSettled([
       apiClient.getForm(fid),
       apiClient.getQuestions(fid),
       apiClient.getConditionalLogic(fid),
       apiClient.getFormProperties(fid),
+      apiClient.getAllIntegrations(fid),
+      apiClient.getWebhooks(fid),
     ]);
 
     const form     = formRaw.status       === 'fulfilled' ? formRaw.value       : { error: (formRaw as PromiseRejectedResult).reason?.message };
     const questions  = questionsRaw.status  === 'fulfilled' ? questionsRaw.value  : { error: (questionsRaw as PromiseRejectedResult).reason?.message };
     const conditions = conditionsRaw.status === 'fulfilled' ? conditionsRaw.value : { error: (conditionsRaw as PromiseRejectedResult).reason?.message };
     const properties = propertiesRaw.status === 'fulfilled' ? propertiesRaw.value : { error: (propertiesRaw as PromiseRejectedResult).reason?.message };
+    const integrations = integrationsRaw.status === 'fulfilled' ? integrationsRaw.value : { error: (integrationsRaw as PromiseRejectedResult).reason?.message };
+    const webhooks = webhooksRaw.status === 'fulfilled' ? webhooksRaw.value : { error: (webhooksRaw as PromiseRejectedResult).reason?.message };
 
     // Análise automática dos campos suspeitos
     const GENERIC_NAME_PREFIXES = [
@@ -534,6 +753,8 @@ router.get('/debug/:formId', authenticateToken, async (req: Request, res: Respon
       questions,
       conditions,
       properties,
+      integrations,
+      webhooks,
       fieldAnalysis,
       suspiciousFields,
       convertedFields,

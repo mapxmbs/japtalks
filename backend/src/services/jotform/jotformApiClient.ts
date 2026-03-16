@@ -512,16 +512,14 @@ export class JotFormApiClient {
   }
 
   /**
-   * Obter integrações do Google Sheets (se configuradas)
+   * Obter TODAS as integrações de um formulário (Slack, Google Sheets, etc.)
    */
-  async getGoogleSheetsIntegration(formId: string): Promise<any> {
+  async getAllIntegrations(formId: string): Promise<any[]> {
     try {
-      // A API do JotForm pode ter endpoints específicos para integrações
-      // Verificar documentação para o endpoint correto
       const response = await this.client.get(`form/${formId}/integrations`);
 
       if (response.data.responseCode !== 200) {
-        return null;
+        return [];
       }
 
       const content = response.data.content;
@@ -533,7 +531,31 @@ export class JotFormApiClient {
         integrations = Object.values(content);
       }
 
-      // Procurar Google Sheets
+      logger.debug('Integrações encontradas no JotForm', {
+        formId,
+        count: integrations.length,
+        types: integrations.map((i: any) => i.type || i.name || 'unknown')
+      });
+
+      return integrations;
+    } catch (error: any) {
+      logger.warn('Erro ao obter integrações do JotForm (pode não existir):', {
+        formId,
+        error: error.message,
+        status: error.response?.status,
+        responseData: error.response?.data
+      });
+      return [];
+    }
+  }
+
+  /**
+   * Obter integrações do Google Sheets (se configuradas)
+   */
+  async getGoogleSheetsIntegration(formId: string): Promise<any> {
+    try {
+      const integrations = await this.getAllIntegrations(formId);
+
       const googleSheets = integrations.find((integration: any) => 
         integration.type === 'googlesheets' || 
         integration.type === 'google_sheets' ||
@@ -551,6 +573,27 @@ export class JotFormApiClient {
         responseData: error.response?.data
       });
       return null;
+    }
+  }
+
+  /**
+   * Obter integrações do Slack (se configuradas)
+   */
+  async getSlackIntegrations(formId: string): Promise<any[]> {
+    try {
+      const integrations = await this.getAllIntegrations(formId);
+
+      return integrations.filter((integration: any) =>
+        integration.type === 'slack' ||
+        integration.type === 'Slack' ||
+        integration.name?.toLowerCase().includes('slack')
+      );
+    } catch (error: any) {
+      logger.warn('Erro ao obter integrações Slack do JotForm:', {
+        formId,
+        error: error.message
+      });
+      return [];
     }
   }
 

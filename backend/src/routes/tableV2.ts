@@ -20,6 +20,7 @@ import {
 } from '../middleware/tableAuth';
 import { logger } from '../utils/logger';
 import { NotificationService } from '../services/notificationService';
+import { ModulePermissionService } from '../services/modulePermissionService';
 
 const router = Router();
 
@@ -595,9 +596,38 @@ router.post(
         return res.status(400).json({ success: false, message: 'role inválido' });
       }
 
-      const user = await prisma.user.findUnique({ where: { email } });
+      let user = await prisma.user.findUnique({ where: { email } });
+
       if (!user) {
-        return res.status(404).json({ success: false, message: 'Usuário não encontrado com este email' });
+        const namePart = email.split('@')[0] || email;
+        const formattedName = namePart
+          .replace(/[._-]/g, ' ')
+          .replace(/\b\w/g, (c: string) => c.toUpperCase());
+
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: formattedName,
+            passwordHash: 'pending-google-auth',
+            role: 'user',
+            isActive: true,
+          },
+        });
+        logger.info('Usuário criado automaticamente ao compartilhar tabela', {
+          userId: user.id, email, createdBy: authReq.user!.id,
+        });
+
+        ModulePermissionService.createDefaultModulePermissions(user.id).catch((err: any) => {
+          logger.warn('Falha ao criar permissões padrão para usuário auto-criado (não crítico):', { error: err?.message });
+        });
+
+        prisma.appAccess.upsert({
+          where: { userId_appName: { userId: user.id, appName: 'submission' } },
+          update: { hasAccess: true },
+          create: { userId: user.id, appName: 'submission', hasAccess: true },
+        }).catch((err: any) => {
+          logger.warn('Falha ao conceder acesso JAPForm para usuário auto-criado (não crítico):', { error: err?.message });
+        });
       }
 
       const entry = await db.formTableAccess.upsert({
@@ -1035,7 +1065,6 @@ router.get(
 
       const where: any = {
         formId,
-        isTableInsert: { not: true },
         status: { not: 'draft' },
       };
       if (status && status !== 'all') where.status = status as string;

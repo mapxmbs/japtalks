@@ -136,6 +136,50 @@ class JotFormService {
   }
 
   /**
+   * Listar formulários JAPFORM importados do JotForm
+   */
+  async getImportedForms(): Promise<Array<{
+    id: string;
+    title: string;
+    jotformFormId: string;
+    isActive: boolean;
+    isPublished: boolean;
+  }>> {
+    try {
+      const response = await sharedApiClient.get<any[]>('/jotform/imported-forms');
+      return response || [];
+    } catch (error: any) {
+      console.error('Erro ao listar formulários importados:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar integrações de um formulário específico já importado
+   */
+  async updateFormIntegrations(formId: string, apiKey: string, customDomain?: string): Promise<{
+    formId: string;
+    formTitle: string;
+    jotformFormId: string;
+    created: any[];
+    skipped: string[];
+    warnings: string[];
+    errors: string[];
+    message: string;
+  }> {
+    try {
+      const response = await sharedApiClient.post<any>(
+        `/jotform/update-integrations/${formId}`,
+        { apiKey, customDomain }
+      );
+      return response;
+    } catch (error: any) {
+      console.error('Erro ao atualizar integrações do formulário:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Importar múltiplos formulários do JotForm
    */
   async importForms(formIds: string[], apiKey: string, customDomain?: string): Promise<BatchImportResult> {
