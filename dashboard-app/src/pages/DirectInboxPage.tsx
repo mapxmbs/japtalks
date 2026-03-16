@@ -175,12 +175,10 @@ export const DirectInboxPage: React.FC = () => {
   // ── Auth loading ──────────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-14 h-14 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
-            <Loader2 className="w-7 h-7 text-blue-500 animate-spin" />
-          </div>
-          <p className="text-sm text-gray-400">Verificando autenticação...</p>
+      <div className="fixed inset-0 z-[100] bg-japhub-gray-light flex items-center justify-center font-sans">
+        <div className="text-center">
+          <img src={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/icons/LOGO%20JAPHUB%20SVG.svg`} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" />
+          <p className="text-japhub-text text-sm font-medium">Carregando</p>
         </div>
       </div>
     )
@@ -214,20 +212,10 @@ export const DirectInboxPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
-        <div className="flex flex-col items-center gap-4">
-          <div className="relative">
-            <div className="w-16 h-16 rounded-2xl bg-white shadow-lg shadow-gray-200/50 flex items-center justify-center">
-              <Inbox className="w-8 h-8 text-blue-500" />
-            </div>
-            <div className="absolute -bottom-1 -right-1 w-7 h-7 rounded-full bg-japhub-gray-dark flex items-center justify-center shadow-sm">
-              <Loader2 className="w-4 h-4 text-white animate-spin" />
-            </div>
-          </div>
-          <div className="text-center">
-            <p className="text-sm font-medium text-japhub-gray-dark">Carregando inbox...</p>
-            <p className="text-[12px] text-gray-400 mt-1">Verificando permissões</p>
-          </div>
+      <div className="fixed inset-0 z-[100] bg-japhub-gray-light flex items-center justify-center font-sans">
+        <div className="text-center">
+          <img src={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/icons/LOGO%20JAPHUB%20SVG.svg`} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" />
+          <p className="text-japhub-text text-sm font-medium">Carregando</p>
         </div>
       </div>
     )
