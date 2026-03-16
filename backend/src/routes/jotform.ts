@@ -450,7 +450,7 @@ router.post('/import/batch', authenticateToken, async (req: Request, res: Respon
  * GET /api/jotform/imported-forms
  * Lista formulários JAPFORM que foram importados do JotForm (possuem jotformFormId no metadata)
  */
-router.get('/imported-forms', authenticateToken, async (req: Request, res: Response) => {
+router.get('/imported-forms', authenticateToken, async (_req: Request, res: Response) => {
   try {
     const forms = await prisma.form.findMany({
       select: { id: true, title: true, formSchema: true, isActive: true, isPublished: true }
