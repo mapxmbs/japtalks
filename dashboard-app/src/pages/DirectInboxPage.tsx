@@ -30,6 +30,7 @@ import {
 import toast from 'react-hot-toast'
 import { redirectTo } from '@japhub/shared'
 import { tableV2Api, type InboxSubmission, type InboxResponse } from '../services/tableV2Api'
+import { DirectSidebar } from '../components/layout/DirectSidebar'
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected'
 
@@ -254,7 +255,9 @@ export const DirectInboxPage: React.FC = () => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:120px]" style={{ ['--header-height' as string]: '120px' }}>
+      <DirectSidebar defaultCollapsed />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       {/* Header */}
       <div className="flex-shrink-0 bg-white border-b border-gray-200 px-4 sm:px-6">
         <div className="flex items-center justify-between h-12">
@@ -453,6 +456,7 @@ export const DirectInboxPage: React.FC = () => {
             </div>
           )}
         </div>
+      </div>
       </div>
     </div>
   )

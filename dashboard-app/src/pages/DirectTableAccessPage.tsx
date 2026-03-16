@@ -40,6 +40,7 @@ import { ShareModal } from '../components/table-v2/ShareModal'
 import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailModal'
 import { AddColumnModal } from '../components/table-v2/AddColumnModal'
 import { useTableViews } from '../components/table-v2/hooks/useTableViews'
+import { DirectSidebar } from '../components/layout/DirectSidebar'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
   admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
@@ -649,7 +650,9 @@ export const DirectTableAccessPage: React.FC = () => {
   // ============================================================================
 
   return (
-    <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
+    <div className="flex h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:120px]" style={{ ['--header-height' as string]: '120px' }}>
+      <DirectSidebar defaultCollapsed />
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2 overflow-hidden">
         <div
           className={`flex flex-1 min-h-0 flex-col transition-[border-radius] overflow-hidden ${
@@ -785,6 +788,7 @@ export const DirectTableAccessPage: React.FC = () => {
           </div>
         </div>
       </main>
+      </div>
     </div>
   )
 }
