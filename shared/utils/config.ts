@@ -141,7 +141,7 @@ export const APP_CONFIG = {
     'VITE_DASHBOARD_URL',
     'REACT_APP_DASHBOARD_URL',
     'http://localhost:5173',
-    'https://dashboard.japhub.com.br'
+    'https://dashboard-app-kappa-six.vercel.app'
   ),
   SUBMISSION_URL: getServiceUrl(
     'VITE_SUBMISSION_URL',
