@@ -7,7 +7,7 @@ import { PageHeader } from '../../components/layout/PageHeader'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
 import { FormSubmission } from '../../types/form'
-import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType } from '@japhub/shared'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import {
   TrendingUp,
@@ -84,7 +84,8 @@ export const StatsTodayPage: React.FC = () => {
       setForms(Array.isArray(formsData) ? formsData : [])
       setSectors(sectorsData ?? [])
     } catch (e) {
-      showError(e as Error)
+      const err = e as Error
+      showError(new ApiError({ message: err.message, userMessage: err.message, type: ErrorType.UNKNOWN_ERROR, timestamp: new Date().toISOString() }))
     } finally {
       setIsLoading(false)
     }

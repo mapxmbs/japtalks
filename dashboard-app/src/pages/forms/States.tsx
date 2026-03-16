@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { MapPin, Save, Loader2, RefreshCw, Check } from 'lucide-react';
+import { Save, Loader2, RefreshCw, Check } from 'lucide-react';
 import { PageTransition } from '../../components/ui';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -118,9 +118,9 @@ export const States: React.FC = () => {
     <PageTransition>
       <DashboardLayout user={user}>
         <PageHeader
+          variant="screen"
           title="Estados"
-          subtitle="Gerencie quais estados aparecem no app de formulários"
-          icon={MapPin}
+          description="Gerencie quais estados aparecem no app de formulários"
         />
 
         <div className="p-6 lg:p-8 xl:p-10">

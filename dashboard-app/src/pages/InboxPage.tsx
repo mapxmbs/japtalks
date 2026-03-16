@@ -428,7 +428,7 @@ export const InboxPage: React.FC = () => {
 
   if (authLoading) {
     return (
-      <DashboardLayout user={user ?? undefined} fullWidthContent>
+      <DashboardLayout user={user ?? null} fullWidthContent>
         <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
           <LoadingSpinner />
         </div>
@@ -438,7 +438,7 @@ export const InboxPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <DashboardLayout user={user ?? undefined} fullWidthContent>
+      <DashboardLayout user={user ?? null} fullWidthContent>
         <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
           <LoadingSpinner />
         </div>

@@ -79,7 +79,7 @@ type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | '
 interface TabConfig {
   id: ActiveTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: React.ComponentType<{ className?: string; strokeWidth?: number }>;
   badge?: number | string;
 }
 
@@ -112,7 +112,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.',
     sectorId: (initialForm as any)?.sectorId || '',
     stateIds: Array.isArray((initialForm?.formSchema as any)?.settings?.stateIds)
-      ? (initialForm.formSchema as any).settings.stateIds
+      ? (initialForm!.formSchema as any).settings.stateIds
       : []
   };
   
