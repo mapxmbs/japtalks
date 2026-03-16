@@ -17,6 +17,7 @@ import { ReportsDashboard } from './pages/ReportsDashboard'
 import { FormTableV2Page } from './pages/FormTableV2Page'
 import { SharedFormTableV2Page } from './pages/SharedFormTableV2Page'
 import { DirectTableAccessPage } from './pages/DirectTableAccessPage'
+import { DirectInboxPage } from './pages/DirectInboxPage'
 import { StatsFormsPage } from './pages/stats/StatsFormsPage'
 import { StatsResponsesPage } from './pages/stats/StatsResponsesPage'
 import { StatsTodayPage } from './pages/stats/StatsTodayPage'
@@ -76,6 +77,7 @@ function AnimatedRoutes() {
             <Route path="/forms/:formId/table" element={<FormTableV2Page />} />
             <Route path="/t/:shareToken" element={<SharedFormTableV2Page />} />
             <Route path="/table/:formId" element={<DirectTableAccessPage />} />
+            <Route path="/inbox/:formId" element={<DirectInboxPage />} />
             <Route path="/forms/:formId/inbox" element={<InboxPage />} />
             <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
             <Route path="/inbox" element={<InboxPage />} />

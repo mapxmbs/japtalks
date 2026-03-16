@@ -6,7 +6,7 @@
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useParams, useNavigate } from 'react-router-dom'
+import { useParams, useNavigate, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import {
   Loader2,
@@ -19,6 +19,7 @@ import {
   Edit2,
   Crown,
   Shield,
+  Inbox,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import type {
@@ -292,11 +293,20 @@ export const DirectTableAccessPage: React.FC = () => {
               {badge.label}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-gray-400 flex-shrink-0">
-            <Shield className="w-3 h-3" />
-            <span className="hidden sm:inline">
-              {user?.name || user?.email || ''}
-            </span>
+          <div className="flex items-center gap-3 flex-shrink-0">
+            <Link
+              to={`/inbox/${formId}`}
+              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-japhub-gray-dark transition-colors"
+            >
+              <Inbox className="w-3.5 h-3.5" />
+              Inbox
+            </Link>
+            <div className="flex items-center gap-2 text-[11px] text-gray-400">
+              <Shield className="w-3 h-3" />
+              <span className="hidden sm:inline">
+                {user?.name || user?.email || ''}
+              </span>
+            </div>
           </div>
         </div>
       </div>

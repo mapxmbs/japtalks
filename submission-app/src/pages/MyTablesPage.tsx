@@ -26,6 +26,9 @@ interface TableEntry {
   description: string | null
   role: string
   grantedAt: string
+  requiresApproval?: boolean
+  isApprover?: boolean
+  pendingCount?: number
 }
 
 interface MyTablesData {
@@ -44,41 +47,70 @@ function getTableUrl(formId: string): string {
   return `${base.replace(/\/$/, '')}/table/${formId}`
 }
 
+function getInboxUrl(formId: string): string {
+  const base = APP_CONFIG.DASHBOARD_URL || 'http://localhost:5173'
+  return `${base.replace(/\/$/, '')}/inbox/${formId}`
+}
+
 const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
   const role = ROLE_CONFIG[entry.role] || ROLE_CONFIG.viewer
-  const url = getTableUrl(entry.formId)
+  const tableUrl = getTableUrl(entry.formId)
+  const inboxUrl = getInboxUrl(entry.formId)
 
   return (
-    <a
-      href={url}
-      target="_blank"
-      rel="noopener noreferrer"
-      className="group flex items-center gap-4 bg-white rounded-2xl border border-gray-200 px-5 py-4 hover:border-gray-300 hover:shadow-md transition-all duration-150"
-    >
-      <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
-        <Table2 className="w-5 h-5 text-white" />
-      </div>
-      <div className="flex-1 min-w-0">
-        <h3 className="text-sm font-semibold text-japhub-text truncate group-hover:text-blue-700 transition-colors">
-          {entry.title}
-        </h3>
-        {entry.description && (
-          <p className="text-[12px] text-gray-400 truncate mt-0.5">{entry.description}</p>
-        )}
-        <div className="flex items-center gap-2 mt-1.5">
-          <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${role.cls}`}>
-            {role.icon}
-            {role.label}
-          </span>
-          {entry.grantedAt && (
-            <span className="text-[11px] text-gray-400">
-              {new Date(entry.grantedAt).toLocaleDateString('pt-BR')}
-            </span>
+    <div className="group bg-white rounded-2xl border border-gray-200 px-5 py-4 hover:border-gray-300 hover:shadow-md transition-all duration-150">
+      <div className="flex items-center gap-4">
+        <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center flex-shrink-0 shadow-sm">
+          <Table2 className="w-5 h-5 text-white" />
+        </div>
+        <div className="flex-1 min-w-0">
+          <h3 className="text-sm font-semibold text-japhub-text truncate">
+            {entry.title}
+          </h3>
+          {entry.description && (
+            <p className="text-[12px] text-gray-400 truncate mt-0.5">{entry.description}</p>
           )}
+          <div className="flex items-center gap-2 mt-1.5">
+            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${role.cls}`}>
+              {role.icon}
+              {role.label}
+            </span>
+            {entry.grantedAt && (
+              <span className="text-[11px] text-gray-400">
+                {new Date(entry.grantedAt).toLocaleDateString('pt-BR')}
+              </span>
+            )}
+          </div>
+        </div>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          <a
+            href={inboxUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="relative inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-japhub-gray-dark transition-colors"
+            title="Inbox"
+          >
+            <Inbox className="w-3.5 h-3.5" />
+            Inbox
+            {(entry.pendingCount ?? 0) > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-amber-500 rounded-full">
+                {entry.pendingCount}
+              </span>
+            )}
+          </a>
+          <a
+            href={tableUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors"
+            title="Abrir tabela"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            Tabela
+          </a>
         </div>
       </div>
-      <ExternalLink className="w-4 h-4 text-gray-300 group-hover:text-blue-500 transition-colors flex-shrink-0" />
-    </a>
+    </div>
   )
 }
 

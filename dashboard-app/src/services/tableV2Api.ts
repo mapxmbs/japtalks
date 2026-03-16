@@ -35,7 +35,33 @@ export interface TableMeta {
   title: string
   description?: string
   requiresApproval: boolean
+  isApprover?: boolean
   userRole: 'viewer' | 'editor' | 'admin'
+}
+
+export interface InboxSubmission {
+  id: string
+  formId: string
+  submissionData: Record<string, any>
+  status: string
+  submittedAt: string
+  submitter: { id?: string; name?: string; email?: string; picture?: string }
+  isApproved?: boolean
+  approvedBy?: string
+  approvedAt?: string
+  comments?: string
+  isNew?: boolean
+}
+
+export interface InboxResponse {
+  formTitle: string
+  requiresApproval: boolean
+  isApprover: boolean
+  userRole: string
+  submissions: InboxSubmission[]
+  total: number
+  hasNextPage: boolean
+  page: number
 }
 
 export interface TableColumnDTO {
@@ -239,6 +265,24 @@ export const tableV2Api = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ token }),
     }).then((r) => handleResponse<ShareResolveResult>(r)),
+
+  // ============================================================================
+  // Inbox (submissões para quem tem acesso à tabela)
+  // ============================================================================
+
+  getInbox: (
+    formId: string,
+    params?: { status?: string; page?: number; pageSize?: number }
+  ): Promise<InboxResponse> => {
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set('status', params.status)
+    if (params?.page) qs.set('page', String(params.page))
+    if (params?.pageSize) qs.set('pageSize', String(params.pageSize))
+    const query = qs.toString() ? `?${qs.toString()}` : ''
+    return fetch(`${API_BASE}/forms/${formId}/inbox${query}`, {
+      headers: getAuthHeaders(),
+    }).then((r) => handleResponse<InboxResponse>(r))
+  },
 
   // ============================================================================
   // Approval Actions (usa endpoints dedicados para consistência)

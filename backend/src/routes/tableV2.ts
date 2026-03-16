@@ -490,7 +490,7 @@ router.get(
 
       const form = await prisma.form.findUnique({
         where: { id: formId },
-        select: { id: true, title: true, description: true, formSchema: true },
+        select: { id: true, title: true, description: true, formSchema: true, createdBy: true },
       });
 
       if (!form) {
@@ -498,6 +498,11 @@ router.get(
       }
 
       const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === authReq.user!.id ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(authReq.user!.id));
 
       return res.json({
         success: true,
@@ -505,8 +510,8 @@ router.get(
           id: form.id,
           title: form.title,
           description: form.description,
-          requiresApproval:
-            schema?.approvalWorkflow?.requiresApproval || schema?.requiresApproval || false,
+          requiresApproval: reqApproval,
+          isApprover,
           userRole: authReq.tableRole,
         },
       });
@@ -914,6 +919,7 @@ router.post(
 /**
  * GET /api/v2/my-tables
  * Retorna tabelas compartilhadas via ACL + tabelas criadas pelo usuário.
+ * Inclui info de aprovação: requiresApproval, isApprover, pendingCount.
  * Requer: autenticação
  */
 router.get(
@@ -928,40 +934,158 @@ router.get(
         db.formTableAccess.findMany({
           where: { userId },
           include: {
-            form: { select: { id: true, title: true, description: true, createdAt: true } },
+            form: { select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true } },
           },
           orderBy: { createdAt: 'desc' },
         }) as Promise<any[]>,
         prisma.form.findMany({
           where: { createdBy: userId },
-          select: { id: true, title: true, description: true, createdAt: true },
+          select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true },
           orderBy: { createdAt: 'desc' },
         }),
       ]);
+
+      const allFormIds = [
+        ...sharedEntries.map((e: any) => e.formId),
+        ...ownedForms.map((f: any) => f.id),
+      ];
+      const uniqueFormIds = [...new Set(allFormIds)];
+
+      // Contar pendentes em uma única query
+      const pendingCounts = await prisma.formSubmission.groupBy({
+        by: ['formId'],
+        where: { formId: { in: uniqueFormIds }, status: 'pending' },
+        _count: { id: true },
+      });
+      const pendingMap = new Map(pendingCounts.map((p: any) => [p.formId, p._count.id]));
+
+      function enrichEntry(form: any, role: string, grantedAt: any) {
+        const schema = form?.formSchema as any;
+        const workflow = schema?.approvalWorkflow;
+        const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+        const isApprover =
+          form?.createdBy === userId ||
+          (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+        return {
+          formId: form?.id || '',
+          title: form?.title || 'Formulário',
+          description: form?.description || null,
+          role,
+          grantedAt: grantedAt?.toISOString?.() || grantedAt,
+          requiresApproval: reqApproval,
+          isApprover,
+          pendingCount: pendingMap.get(form?.id) || 0,
+        };
+      }
 
       const ownedIds = new Set(ownedForms.map((f: any) => f.id));
 
       const shared = sharedEntries
         .filter((e: any) => !ownedIds.has(e.formId))
-        .map((e: any) => ({
-          formId: e.formId,
-          title: e.form?.title || 'Formulário',
-          description: e.form?.description || null,
-          role: e.role,
-          grantedAt: e.createdAt?.toISOString(),
-        }));
+        .map((e: any) => enrichEntry(e.form, e.role, e.createdAt));
 
-      const owned = ownedForms.map((f: any) => ({
-        formId: f.id,
-        title: f.title || 'Formulário',
-        description: f.description || null,
-        role: 'admin',
-        grantedAt: f.createdAt?.toISOString(),
-      }));
+      const owned = ownedForms.map((f: any) => enrichEntry(f, 'admin', f.createdAt));
 
       return res.json({ success: true, data: { shared, owned } });
     } catch (error: any) {
       logger.error('Erro ao listar my-tables:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// INBOX — submissões do form para quem tem acesso à tabela
+// ============================================================================
+
+/**
+ * GET /api/v2/forms/:formId/inbox
+ * Retorna submissões do form para visualização de inbox.
+ * Quem tem acesso à tabela (viewer+) pode ver; apenas approvers podem aprovar.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/inbox',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+      const userId = authReq.user!.id;
+      const { status, page = '1', pageSize = '50' } = req.query;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { id: true, title: true, formSchema: true, createdBy: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === userId ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+      const where: any = {
+        formId,
+        isTableInsert: { not: true },
+        status: { not: 'draft' },
+      };
+      if (status && status !== 'all') where.status = status as string;
+
+      const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+      const limit = Math.min(100, parseInt(pageSize as string, 10) || 50);
+
+      const [submissions, total] = await Promise.all([
+        prisma.formSubmission.findMany({
+          where,
+          include: {
+            submitter: { select: { id: true, name: true, email: true, picture: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: (pageNum - 1) * limit,
+          take: limit + 1,
+        }),
+        prisma.formSubmission.count({ where }),
+      ]);
+
+      const hasNextPage = submissions.length > limit;
+      const data = submissions.slice(0, limit).map((s: any) => ({
+        id: s.id,
+        formId: s.formId,
+        submissionData: s.submissionData,
+        status: s.status,
+        submittedAt: s.createdAt,
+        submitter: s.submitter || { name: s.submittedBy, email: s.submittedBy },
+        isApproved: s.isApproved,
+        approvedBy: s.approvedBy,
+        approvedAt: s.approvedAt,
+        comments: s.comments,
+        isNew: false,
+      }));
+
+      return res.json({
+        success: true,
+        data: {
+          formTitle: form.title,
+          requiresApproval: reqApproval,
+          isApprover,
+          userRole: authReq.tableRole,
+          submissions: data,
+          total,
+          hasNextPage,
+          page: pageNum,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao buscar inbox do form:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
     }
   }
