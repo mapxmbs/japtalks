@@ -620,6 +620,14 @@ router.post(
         ModulePermissionService.createDefaultModulePermissions(user.id).catch((err: any) => {
           logger.warn('Falha ao criar permissões padrão para usuário auto-criado (não crítico):', { error: err?.message });
         });
+
+        prisma.appAccess.upsert({
+          where: { userId_appName: { userId: user.id, appName: 'submission' } },
+          update: { hasAccess: true },
+          create: { userId: user.id, appName: 'submission', hasAccess: true },
+        }).catch((err: any) => {
+          logger.warn('Falha ao conceder acesso JAPForm para usuário auto-criado (não crítico):', { error: err?.message });
+        });
       }
 
       const entry = await db.formTableAccess.upsert({
