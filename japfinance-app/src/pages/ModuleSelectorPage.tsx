@@ -1,32 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Building2, CreditCard, ArrowLeft, Package } from 'lucide-react';
-import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { redirectTo } from '@japhub/shared';
+import { Building2, Package, Wallet } from 'lucide-react';
 import confetti from 'canvas-confetti';
+import { useModuleSidebar } from '../hooks/useModuleSidebar';
 
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
   japreceive: Package,
-};
-
-const MODULE_COLORS: Record<string, { gradient: string; border: string; bar: string }> = {
-  jappay: {
-    gradient: 'linear-gradient(135deg, #C00074 0%, #099268 100%)',
-    border: '#C00074',
-    bar: 'linear-gradient(135deg, #C00074 0%, #099268 100%)',
-  },
-  'cost-centers': {
-    gradient: 'linear-gradient(135deg, #2563EB 0%, #1E40AF 100%)',
-    border: '#2563EB',
-    bar: '#2563EB',
-  },
-  japreceive: {
-    gradient: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-    border: '#059669',
-    bar: '#059669',
-  },
 };
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
@@ -35,174 +16,127 @@ const MODULE_DESCRIPTIONS: Record<string, string> = {
   japreceive: 'Gestão de cobrança, metas e desempenho de colaboradores.',
 };
 
+const MODULE_THEME: Record<string, { iconBg: string; iconText: string; border: string; accent: string }> = {
+  jappay: {
+    iconBg: 'bg-fuchsia-100',
+    iconText: 'text-fuchsia-700',
+    border: 'border-fuchsia-200',
+    accent: 'text-fuchsia-600',
+  },
+  'cost-centers': {
+    iconBg: 'bg-blue-100',
+    iconText: 'text-blue-700',
+    border: 'border-blue-200',
+    accent: 'text-blue-600',
+  },
+  japreceive: {
+    iconBg: 'bg-emerald-100',
+    iconText: 'text-emerald-700',
+    border: 'border-emerald-200',
+    accent: 'text-emerald-600',
+  },
+};
+
 export const ModuleSelectorPage: React.FC = () => {
   const navigate = useNavigate();
   const { filteredModules, getFirstAvailableRoute, isLoading } = useModuleSidebar();
 
   const handleModuleClick = (moduleId: string, event: React.MouseEvent<HTMLButtonElement>) => {
-    // Cores do confetti baseadas no módulo
     const colors = {
       jappay: ['#C00074', '#8E3B72', '#099268'],
       'cost-centers': ['#2563EB', '#1E40AF', '#3B82F6'],
       japreceive: ['#059669', '#047857', '#10B981'],
     };
-
-    // Capturar a posição do card clicado
     const rect = event.currentTarget.getBoundingClientRect();
     const x = (rect.left + rect.width / 2) / window.innerWidth;
     const y = (rect.top + rect.height / 2) / window.innerHeight;
-
-    // Confetti sutil e elegante a partir do card clicado
     confetti({
-      particleCount: 50,
-      spread: 70,
+      particleCount: 34,
+      spread: 56,
       origin: { x, y },
       colors: colors[moduleId as keyof typeof colors] || colors.jappay,
-      ticks: 200,
+      ticks: 170,
       gravity: 1,
-      decay: 0.94,
-      startVelocity: 30,
+      decay: 0.93,
+      startVelocity: 24,
     });
 
-    // Navegar para a primeira rota disponível do módulo
-    const firstRoute = getFirstAvailableRoute(
-      filteredModules.find((m) => m.id === moduleId)!
-    );
-    
-    setTimeout(() => {
-      navigate(firstRoute);
-    }, 300);
-  };
-
-  const handleReturnToApps = () => {
-    redirectTo.apps('japfinance');
+    const targetModule = filteredModules.find((m) => m.id === moduleId);
+    if (!targetModule) return;
+    const firstRoute = getFirstAvailableRoute(targetModule);
+    setTimeout(() => navigate(firstRoute), 180);
   };
 
   if (isLoading) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
-      >
-        <div className="text-center">
-          <p className="text-lg font-medium" style={{ color: '#827F7F' }}>
-            Carregando módulos...
-          </p>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-[34px] leading-tight font-extrabold tracking-tight text-japhub-black">Selecione um módulo</h2>
+          <p className="text-sm text-japhub-gray-medium mt-1">Escolha o módulo que deseja acessar</p>
         </div>
-      </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-card">
+          <p className="text-sm text-japhub-gray-medium">Carregando módulos...</p>
+        </div>
+      </section>
     );
   }
 
   if (filteredModules.length === 0) {
     return (
-      <div
-        className="min-h-screen p-8"
-        style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
-      >
-        <div className="max-w-6xl mx-auto">
-          <div
-            className="bg-white rounded-2xl shadow-lg p-12 text-center animate-fade-in-up"
-            style={{ border: '1px solid #827F7F' }}
-          >
-            <div
-              className="w-20 h-20 rounded-full mx-auto mb-6 flex items-center justify-center"
-              style={{ backgroundColor: '#F0EFEE' }}
-            >
-              <Wallet className="w-10 h-10" style={{ color: '#827F7F' }} />
-            </div>
-            <h3 className="text-2xl font-bold mb-3" style={{ color: '#000000' }}>
-              Sem Acesso aos Módulos
-            </h3>
-            <p className="text-lg mb-6" style={{ color: '#827F7F' }}>
-              Você não tem permissão para acessar nenhum módulo.
-              <br />
-              Entre em contato com o administrador do sistema.
-            </p>
-          </div>
+      <section className="space-y-4">
+        <div>
+          <h2 className="text-[34px] leading-tight font-extrabold tracking-tight text-japhub-black">Selecione um módulo</h2>
+          <p className="text-sm text-japhub-gray-medium mt-1">Escolha o módulo que deseja acessar</p>
         </div>
-      </div>
+        <div className="rounded-2xl border border-gray-200 bg-white p-10 text-center shadow-card">
+          <p className="text-base font-semibold text-japhub-black">Sem acesso aos módulos</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Entre em contato com o administrador para liberar permissões.</p>
+        </div>
+      </section>
     );
   }
 
   return (
-    <div
-      className="min-h-screen p-8"
-      style={{ background: 'linear-gradient(135deg, #F0EFEE 0%, #FFFFFF 100%)' }}
-    >
-      <div className="max-w-6xl mx-auto">
-        {/* Breadcrumb - Voltar para apps */}
-        <div
-          className="mb-6 px-6 py-4 rounded-lg flex items-center justify-between animate-fade-in-up"
-          style={{
-            backgroundColor: '#FFFFFF',
-            border: '1px solid #827F7F',
-          }}
-        >
-          <button
-            onClick={handleReturnToApps}
-            className="flex items-center gap-3 hover:opacity-80 transition-opacity"
-          >
-            <ArrowLeft className="w-5 h-5" style={{ color: '#827F7F' }} />
-            <span style={{ color: '#827F7F' }}>
-              Voltar para seleção de aplicativos
-            </span>
-          </button>
-        </div>
-
-        {/* Header */}
-        <div className="mb-12 animate-fade-in-up animate-delay-100">
-          <h1 className="text-5xl font-bold mb-2" style={{ color: '#000000' }}>
-            Selecione um Módulo
-          </h1>
-          <p className="text-lg" style={{ color: '#827F7F' }}>
-            Escolha o módulo que deseja acessar
-          </p>
-        </div>
-
-        {/* Module Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {filteredModules.map((module, index) => {
-            const Icon = MODULE_ICONS[module.id] || Wallet;
-            const colors = MODULE_COLORS[module.id] || MODULE_COLORS.jappay;
-            const description = MODULE_DESCRIPTIONS[module.id] || '';
-
-            return (
-              <button
-                key={module.id}
-                onClick={(e) => handleModuleClick(module.id, e)}
-                className="relative bg-white rounded-2xl shadow-lg p-8 text-center transition-all duration-200 hover:shadow-2xl hover:-translate-y-1 group animate-fade-in-up flex flex-col items-center"
-                style={{
-                  border: `1px solid ${colors.border}`,
-                  animationDelay: `${150 + index * 75}ms`,
-                }}
-              >
-                {/* Ícone */}
-                <div
-                  className="w-20 h-20 rounded-xl flex items-center justify-center mb-6 shadow-md transition-transform duration-200 group-hover:scale-110"
-                  style={{ background: colors.gradient }}
-                >
-                  <Icon className="w-10 h-10 text-white" />
-                </div>
-
-                {/* Conteúdo */}
-                <h3 className="text-2xl font-bold mb-2" style={{ color: '#000000' }}>
-                  {module.label}
-                </h3>
-                <p className="text-base" style={{ color: '#827F7F' }}>
-                  {description}
-                </p>
-
-                {/* Barra inferior de progresso (decorativa) */}
-                <div
-                  className="absolute bottom-0 left-0 right-0 h-1 rounded-b-2xl transition-transform duration-200 origin-left group-hover:scale-x-100 scale-x-0"
-                  style={{ background: colors.bar }}
-                />
-              </button>
-            );
-          })}
-        </div>
+    <section className="space-y-6">
+      <div>
+        <h2 className="text-[34px] leading-tight font-extrabold tracking-tight text-japhub-black">Selecione um módulo</h2>
+        <p className="text-sm text-japhub-gray-medium mt-1">Escolha o módulo que deseja acessar</p>
       </div>
-    </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+        {filteredModules.map((module) => {
+          const Icon = MODULE_ICONS[module.id] || Wallet;
+          const theme = MODULE_THEME[module.id] || MODULE_THEME.jappay;
+          const description = MODULE_DESCRIPTIONS[module.id] || '';
+          const sectionsCount = module.routes.filter((route) => route.hasAccess !== false).length;
+
+          return (
+            <button
+              key={module.id}
+              type="button"
+              onClick={(e) => handleModuleClick(module.id, e)}
+              className={`group w-full text-left rounded-2xl border ${theme.border} bg-white p-5 shadow-card hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
+            >
+              <div className="flex items-start justify-between gap-3 mb-4">
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${theme.iconBg}`}>
+                  <Icon className={`w-5 h-5 ${theme.iconText}`} />
+                </div>
+                <span className="text-[11px] font-semibold uppercase tracking-widest text-japhub-gray-medium">Acessar</span>
+              </div>
+
+              <h3 className="text-[32px] leading-none font-extrabold tracking-tight text-japhub-black mb-2">{module.label}</h3>
+              <p className="text-sm text-japhub-gray-medium min-h-[42px]">{description}</p>
+
+              <div className="mt-4">
+                <span className={`text-xs font-semibold ${theme.accent}`}>
+                  {sectionsCount} {sectionsCount === 1 ? 'seção' : 'seções'}
+                </span>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 };
 

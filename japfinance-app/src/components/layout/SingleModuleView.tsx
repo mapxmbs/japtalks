@@ -13,6 +13,7 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/accounts-paid': Receipt,
   '/jappay/card-expenses': CreditCard,
   '/cost-centers': Building2,
+  '/japreceive': Package,
   '/japreceive/admin': Settings,
   '/japreceive/user': User,
 };
@@ -32,6 +33,7 @@ interface SingleModuleViewProps {
     hasAccess?: boolean;
   }>;
   onNavigate?: () => void; // Callback para fechar sidebar mobile ao navegar
+  darkMode?: boolean;
 }
 
 export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate }) => {
@@ -49,7 +51,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <div>
             <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
             <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e colaboradores' : 'Área de centro de custo por gestor'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Cobrança, títulos e conciliação' : 'Área de centro de custo por gestor'}
             </p>
           </div>
         </div>

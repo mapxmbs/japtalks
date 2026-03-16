@@ -85,7 +85,7 @@ export const MetricCard = ({
       title={caption || title}
     >
       <div className="flex items-start justify-between gap-3 mb-3">
-        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide flex-1 min-w-0">
+        <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide flex-1 min-w-0 line-clamp-2">
           {title}
         </p>
         <div className="rounded-xl bg-japhub-gray-light p-2.5 flex items-center justify-center flex-shrink-0">

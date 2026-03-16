@@ -1,6 +1,6 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, type ComponentType } from 'react';
+import { ClipboardCheck, DollarSign, FileText, Gavel, LayoutDashboard, Receipt, Scale, Shield, ArrowDownToLine, ArrowLeft } from 'lucide-react';
 import { getUser } from '@japhub/shared';
-import { JapReceiveSidebar } from '../components/JapReceiveSidebar';
 import { AdminDashboard } from '../components/AdminDashboard';
 import { AdminCollectionPanel } from '../components/AdminCollectionPanel';
 import { UserCollectionPanel } from '../components/UserCollectionPanel';
@@ -14,9 +14,19 @@ import { AuditoriaPanel } from '../components/AuditoriaPanel';
 import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
 import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissionsForSidebar';
-import { JAPRECEIVE_PAGE_BG } from '../theme';
 
 const SECTION_ORDER = ['dashboard', 'titulos', 'collection', 'recebiveis', 'conciliacao', 'baixas', 'serasa', 'juridico', 'auditoria'] as const;
+const SECTION_META: Record<string, { label: string; description: string; icon: ComponentType<{ className?: string }> }> = {
+  dashboard: { label: 'Dashboard', description: 'Visão geral de cobrança e desempenho.', icon: LayoutDashboard },
+  titulos: { label: 'Títulos', description: 'Gestão dos títulos e status atuais.', icon: FileText },
+  collection: { label: 'Cobrança', description: 'Painel operacional de cobrança.', icon: DollarSign },
+  recebiveis: { label: 'Recebíveis', description: 'Acompanhamento de recebíveis.', icon: Receipt },
+  conciliacao: { label: 'Conciliação', description: 'Conciliação financeira e bancária.', icon: Scale },
+  baixas: { label: 'Baixas', description: 'Baixas manuais e automáticas.', icon: ArrowDownToLine },
+  serasa: { label: 'Serasa', description: 'Consulta e tratamento de risco.', icon: Shield },
+  juridico: { label: 'Jurídico', description: 'Casos e encaminhamentos jurídicos.', icon: Gavel },
+  auditoria: { label: 'Auditoria', description: 'Trilhas e conferências de processo.', icon: ClipboardCheck },
+};
 
 /**
  * Página única do JAPReceive.
@@ -46,19 +56,26 @@ export function JapReceiveLandingPage() {
     return ids;
   }, [japfinance, isAdmin, canAccessCobranca]);
 
-  const firstAllowedSection = allowedSectionIds[0] ?? 'dashboard';
-  const [activeSection, setActiveSection] = useState<string>('dashboard');
+  const [activeSection, setActiveSection] = useState<string | null>(null);
 
   useEffect(() => {
-    if (isLoading || allowedSectionIds.length === 0) return;
-    if (!allowedSectionIds.includes(activeSection)) {
-      setActiveSection(firstAllowedSection);
+    if (isLoading) return;
+    if (allowedSectionIds.length === 0) {
+      setActiveSection(null);
+      return;
     }
-  }, [isLoading, allowedSectionIds, activeSection, firstAllowedSection]);
+    if (activeSection && !allowedSectionIds.includes(activeSection)) {
+      setActiveSection(null);
+    }
+  }, [isLoading, allowedSectionIds, activeSection]);
 
-  const hasAccessToCurrentSection = allowedSectionIds.includes(activeSection);
+  const hasAccessToCurrentSection = !!activeSection && allowedSectionIds.includes(activeSection);
+  const orderedSections = SECTION_ORDER.filter((sectionId) => allowedSectionIds.includes(sectionId));
 
   const renderContent = () => {
+    if (!activeSection) {
+      return null;
+    }
     if (!hasAccessToCurrentSection) {
       return <AccessDenied message="Sem permissão para esta seção." />;
     }
@@ -86,17 +103,62 @@ export function JapReceiveLandingPage() {
     }
   };
 
+  if (!isLoading && orderedSections.length === 0) {
+    return <AccessDenied message="Sem permissão para acessar o JAPReceive." />;
+  }
+
+  const selectedMeta = activeSection ? SECTION_META[activeSection] : null;
+
   return (
-    <div className={`flex h-screen w-full ${JAPRECEIVE_PAGE_BG} overflow-hidden`}>
-      <JapReceiveSidebar
-        activeSection={activeSection}
-        setActiveSection={setActiveSection}
-        variant="user"
-        allowedSectionIds={allowedSectionIds.length > 0 ? allowedSectionIds : undefined}
-      />
-      <main className="flex-1 overflow-y-auto min-w-0 scrollbar-aviso-card">
-        {renderContent()}
-      </main>
-    </div>
+    <section className="space-y-4">
+      <div>
+        <h2 className="text-[30px] leading-tight font-extrabold tracking-tight text-japhub-black">
+          Selecione uma seção
+        </h2>
+        <p className="text-sm text-japhub-gray-medium mt-1">
+          Acesse os painéis do JAPReceive no mesmo padrão dos outros módulos.
+        </p>
+      </div>
+
+      {!activeSection ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+          {orderedSections.map((sectionId) => {
+            const meta = SECTION_META[sectionId];
+            const Icon = meta.icon;
+            return (
+              <button
+                key={sectionId}
+                type="button"
+                onClick={() => setActiveSection(sectionId)}
+                className="w-full text-left rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 hover:shadow-md hover:-translate-y-0.5"
+              >
+                <div className="flex items-start justify-between gap-3 mb-4">
+                  <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-japhub-gray-light">
+                    <Icon className="w-5 h-5 text-japhub-gray-dark" />
+                  </div>
+                </div>
+                <h3 className="text-2xl font-bold text-japhub-black mb-1">{meta.label}</h3>
+                <p className="text-sm text-japhub-gray-medium">{meta.description}</p>
+              </button>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <button
+            type="button"
+            onClick={() => setActiveSection(null)}
+            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Voltar para seleção de seção
+          </button>
+          {selectedMeta && (
+            <h3 className="text-2xl font-bold text-japhub-black">{selectedMeta.label}</h3>
+          )}
+          <div className="pt-1">{renderContent()}</div>
+        </div>
+      )}
+    </section>
   );
 }

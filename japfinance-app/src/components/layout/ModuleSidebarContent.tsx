@@ -3,6 +3,7 @@ import {
   Wallet,
   LayoutGrid,
   Building2,
+  Package,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -130,8 +131,12 @@ export const ModuleSidebarContent = ({
         ) : (
           <>
             {filteredModules.map((module) => {
-              const isJappay = module.id === 'jappay';
-              const Icon = isJappay ? Wallet : Building2;
+              const iconByModule: Record<string, any> = {
+                jappay: Wallet,
+                'cost-centers': Building2,
+                japreceive: Package,
+              };
+              const Icon = iconByModule[module.id] || Wallet;
               const isActive = currentModule?.id === module.id;
               const isExpanded = !!expandedModules[module.id];
               return (

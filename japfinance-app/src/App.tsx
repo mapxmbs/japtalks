@@ -46,24 +46,6 @@ const App = () => {
             }
           />
           
-          {/* Rota de seleção de módulos - sem sidebar */}
-          <Route
-            path="/modules"
-            element={<ModuleSelectorPage />}
-          />
-
-          {/* JAPReceive - página única: Dashboard, Títulos, Recebíveis, etc. iguais para todos; só Cobrança difere (Admin vs Cobrador) */}
-          <Route
-            path="/japreceive"
-            element={
-              <ModulePermissionGuard requireAccess moduleName="japfinance">
-                <JapReceiveLandingPage />
-              </ModulePermissionGuard>
-            }
-          />
-          <Route path="/japreceive/admin" element={<Navigate to="/japreceive" replace />} />
-          <Route path="/japreceive/user" element={<Navigate to="/japreceive" replace />} />
-          <Route path="/japreceive/user/me" element={<Navigate to="/japreceive" replace />} />
           <Route
             path="/japreceive/user/:userId"
             element={
@@ -92,6 +74,25 @@ const App = () => {
                   {/* Redirecionar rotas antigas para o seletor de módulos */}
                   <Route path="/dashboard" element={<Navigate to="/modules" replace />} />
                   <Route path="/jappay" element={<Navigate to="/modules" replace />} />
+                  <Route
+                    path="/modules"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <ModuleSelectorPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route
+                    path="/japreceive"
+                    element={
+                      <ModulePermissionGuard requireAccess moduleName="japfinance">
+                        <JapReceiveLandingPage />
+                      </ModulePermissionGuard>
+                    }
+                  />
+                  <Route path="/japreceive/admin" element={<Navigate to="/japreceive" replace />} />
+                  <Route path="/japreceive/user" element={<Navigate to="/japreceive" replace />} />
+                  <Route path="/japreceive/user/me" element={<Navigate to="/japreceive" replace />} />
                   <Route 
                     path="/jappay/dashboard" 
                     element={

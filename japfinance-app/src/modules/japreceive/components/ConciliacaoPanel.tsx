@@ -801,7 +801,7 @@ export function ConciliacaoPanel({ onNavigate }: ConciliacaoPanelProps) {
                   </h3>
                   <p className="text-[14px] text-red-700">{selectedTransacao.motivoErro}</p>
                   
-                  {selectedTransacao.status === 'erro' && (
+                  {selectedTransacao.status !== 'TUDO_CONCILIADO' && (
                     <div className="mt-4 pt-4 border-t border-red-200">
                       <p className="text-[12px] font-semibold text-red-900 mb-2">Ações recomendadas:</p>
                       <ul className="space-y-1 text-[12px] text-red-700">
@@ -839,7 +839,7 @@ export function ConciliacaoPanel({ onNavigate }: ConciliacaoPanelProps) {
               )}
 
               {/* Histórico de Conciliação */}
-              {selectedTransacao.status === 'conciliado' && (
+              {selectedTransacao.status === 'TUDO_CONCILIADO' && (
                 <div className="bg-[#F0EFEE] rounded-[20px] p-5 border border-[#F0EFEE]">
                   <h3 className="text-[14px] font-bold text-black mb-3">Histórico de Conciliação</h3>
                   <div className="space-y-3">

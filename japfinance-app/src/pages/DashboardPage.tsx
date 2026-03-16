@@ -729,19 +729,19 @@ export const DashboardPage = () => {
       <div className="space-y-12">
         {/* Seção de Métricas do Usuário */}
         <section className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div>
-              <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-text">Minhas Solicitações</h2>
+              <h2 className="mb-1 font-sans text-2xl sm:text-3xl font-bold text-japhub-text">Minhas Solicitações</h2>
               <p className="text-sm text-japhub-gray-medium">Acompanhe o status das suas solicitações de pagamento</p>
             </div>
-            <Link to="/jappay/requests">
+            <Link to="/jappay/requests" className="flex-shrink-0">
               <Button>
                 <PlusCircle className="mr-2 h-4 w-4" />
                 Nova Solicitação
               </Button>
             </Link>
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 sm:gap-6 sm:grid-cols-2 lg:grid-cols-3">
             <MetricCard
               title="Solicitações pendentes"
               value={pendingCount.toString()}
@@ -800,17 +800,17 @@ export const DashboardPage = () => {
                   className="rounded-xl border border-gray-200 bg-white shadow-sm block p-6 transition-all duration-300 hover:shadow-xl hover:-translate-y-1 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:ring-offset-2 rounded-xl"
                   aria-label={`Ver solicitação ${displayTitle} de ${formatCurrencyBRL(request.amount || 0)}`}
                 >
-                  <div className="flex items-center justify-between">
-                    <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-1">
-                          <p className="font-semibold text-lg text-japhub-text">{displayTitle}</p>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2 mb-1 min-w-0">
+                          <p className="font-semibold text-base text-japhub-text truncate">{displayTitle}</p>
                           {urgency && (
-                            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${urgency.className}`}>
+                            <span className={`flex-shrink-0 text-xs font-semibold px-2 py-0.5 rounded-full border ${urgency.className}`}>
                               {urgency.label}
                             </span>
                           )}
                         </div>
-                      <p className="text-sm text-japhub-gray-medium">
+                      <p className="text-sm text-japhub-gray-medium truncate">
                         {request.costCenter} • {formatCurrencyBRL(request.amount || 0)}
                       </p>
                     </div>
@@ -1150,18 +1150,18 @@ export const DashboardPage = () => {
                     key={cc.costCenterCode}
                     className="flex items-center justify-between p-3 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
                   >
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-japhub-gray-light text-japhub-text font-bold text-xs border border-gray-200">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="flex items-center justify-center w-8 h-8 rounded-full bg-japhub-gray-light text-japhub-text font-bold text-xs border border-gray-200 flex-shrink-0">
                         {index + 1}
                       </div>
-                      <div>
-                        <p className="font-medium text-japhub-text">{cc.costCenterName}</p>
-                        <p className="text-xs text-japhub-gray-medium">{cc.costCenterCode}</p>
+                      <div className="min-w-0">
+                        <p className="font-medium text-japhub-text truncate">{cc.costCenterName}</p>
+                        <p className="text-xs text-japhub-gray-medium truncate">{cc.costCenterCode}</p>
                       </div>
                     </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-japhub-text">{formatCurrencyBRL(cc.totalAmount)}</p>
-                      <p className="text-xs text-japhub-gray-medium">{formatPercent(cc.utilizationRate)} do orçamento</p>
+                    <div className="text-right flex-shrink-0 ml-2">
+                      <p className="font-semibold text-japhub-text whitespace-nowrap">{formatCurrencyBRL(cc.totalAmount)}</p>
+                      <p className="text-xs text-japhub-gray-medium whitespace-nowrap">{formatPercent(cc.utilizationRate)} do orçamento</p>
                     </div>
                   </div>
                 ))}
@@ -1290,7 +1290,7 @@ export const DashboardPage = () => {
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-sm text-japhub-text truncate">{displayTitle}</p>
-                              <p className="text-xs text-japhub-gray-medium mt-1">
+                              <p className="text-xs text-japhub-gray-medium mt-1 truncate">
                                 {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
                               </p>
                               {urgency && (
@@ -1371,7 +1371,7 @@ export const DashboardPage = () => {
                           <div className="flex items-start justify-between gap-3">
                             <div className="flex-1 min-w-0">
                               <p className="font-medium text-sm text-japhub-text truncate">{displayTitle}</p>
-                              <p className="text-xs text-japhub-gray-medium mt-1">
+                              <p className="text-xs text-japhub-gray-medium mt-1 truncate">
                                 {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
                               </p>
                               {urgency && (
@@ -1420,19 +1420,19 @@ export const DashboardPage = () => {
                   key={supplier.supplierName}
                   className="flex items-center justify-between p-4 border border-neutral-200 rounded-lg hover:border-info-300 transition-colors"
                 >
-                  <div className="flex items-center gap-4">
-                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-japhub-gray-light text-japhub-text font-bold text-sm border border-gray-200">
+                  <div className="flex items-center gap-4 min-w-0">
+                    <div className="flex items-center justify-center w-10 h-10 rounded-full bg-japhub-gray-light text-japhub-text font-bold text-sm border border-gray-200 flex-shrink-0">
                       {index + 1}
                     </div>
-                    <div>
-                      <p className="font-semibold text-japhub-text">{supplier.supplierName}</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-japhub-text truncate">{supplier.supplierName}</p>
                       <p className="text-sm text-japhub-gray-medium">
                         {supplier.count} solicitação{supplier.count !== 1 ? 'ões' : ''}
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="font-bold text-lg text-japhub-text">
+                  <div className="text-right flex-shrink-0 ml-2">
+                    <p className="font-bold text-base text-japhub-text whitespace-nowrap">
                       {formatCurrencyBRL(supplier.totalAmount)}
                     </p>
                     <p className="text-xs text-japhub-gray-medium">
