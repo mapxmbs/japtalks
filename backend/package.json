@@ -5,9 +5,9 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "nodemon src/index.ts",
-    "build": "prisma generate && prisma db push --skip-generate && tsc",
+    "build": "prisma generate && tsc",
     "build:check": "tsc --noEmit",
-    "start": "node dist/index.js",
+    "start": "prisma db push --skip-generate && node dist/index.js",
     "postinstall": "prisma generate",
     "test": "jest",
     "test:japfleet": "jest --testPathPattern=\"vehicle|maintenance\" --testPathIgnorePattern=\"jotform|japfinance|integrations|conditionalLogic\"",
