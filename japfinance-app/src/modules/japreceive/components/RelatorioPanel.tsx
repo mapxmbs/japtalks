@@ -52,7 +52,7 @@ const MODULOS_USER = [
 
 function getCorClasseUser(cor: RelatorioUser['cor'], tipo: 'bg' | 'text' | 'border' | 'borderCard' | 'bgCard' | 'fromGradient'): string {
   const map: Record<RelatorioUser['cor'], Record<string, string>> = {
-    gray: { bg: 'bg-gray-500', text: 'text-gray-600', border: 'border-gray-200', borderCard: 'border-gray-200', bgCard: 'bg-gray-50', fromGradient: 'from-gray-50' },
+    gray: { bg: 'bg-gray-500', text: 'text-[#827F7F]', border: 'border-[#F0EFEE]', borderCard: 'border-[#F0EFEE]', bgCard: 'bg-[#F0EFEE]', fromGradient: 'from-[#F0EFEE]' },
     green: { bg: 'bg-green-500', text: 'text-green-600', border: 'border-green-200', borderCard: 'border-green-200', bgCard: 'bg-green-50', fromGradient: 'from-green-50' },
     purple: { bg: 'bg-purple-500', text: 'text-purple-600', border: 'border-purple-200', borderCard: 'border-purple-200', bgCard: 'bg-purple-50', fromGradient: 'from-purple-50' },
     blue: { bg: 'bg-blue-500', text: 'text-blue-600', border: 'border-blue-200', borderCard: 'border-blue-200', bgCard: 'bg-blue-50', fromGradient: 'from-blue-50' },
@@ -119,7 +119,6 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
   const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
 
   const handleExport = () => {
-    // Em produção: chamar API para exportar (CSV/Excel)
     alert('Exportar: em breve integração com backend.');
   };
 
@@ -164,71 +163,71 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
     return (
       <div className="p-8">
         <div className="mb-8 flex items-center gap-4">
-          <button type="button" onClick={onBack} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-            <ArrowLeft className="w-6 h-6 text-gray-700" />
+          <button type="button" onClick={onBack} className="p-2 hover:bg-[#F0EFEE] rounded-[12px] transition-colors">
+            <ArrowLeft className="w-6 h-6 text-[#827F7F]" />
           </button>
           <div className="flex-1">
-            <h2 className="text-3xl font-semibold text-gray-900">RELATÓRIOS</h2>
-            <p className="text-gray-600 mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
+            <h2 className="text-[30px] font-semibold text-black">RELATÓRIOS</h2>
+            <p className="text-[#827F7F] mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
           </div>
-          <div className="flex items-center gap-3 bg-white rounded-xl border-2 border-gray-200 p-4 shadow-md">
-            <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-              <FileText className="w-6 h-6 text-white" />
+          <div className="flex items-center gap-3 bg-white rounded-[20px] border-2 border-[#F0EFEE] p-4 shadow-sm">
+            <div className="w-10 h-10 bg-black rounded-[12px] flex items-center justify-center">
+              <FileText className="w-5 h-5 text-white" />
             </div>
             <div>
-              <p className="font-semibold text-gray-900">João Silva</p>
-              <p className="text-sm text-gray-600">Cobrador</p>
+              <p className="font-semibold text-black">João Silva</p>
+              <p className="text-[14px] text-[#827F7F]">Cobrador</p>
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-lg">
+          <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-                <FileText className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 bg-black rounded-[12px] flex items-center justify-center">
+                <FileText className="w-5 h-5 text-white" />
               </div>
             </div>
-            <p className="text-sm text-gray-600 mb-1">Total de Relatórios</p>
-            <p className="text-3xl font-bold text-gray-900">{historicoUser.length}</p>
+            <p className="text-[14px] text-[#827F7F] mb-1">Total de Relatórios</p>
+            <p className="text-[24px] font-bold text-black">{historicoUser.length}</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-lg">
+          <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-                <Download className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 bg-black rounded-[12px] flex items-center justify-center">
+                <Download className="w-5 h-5 text-white" />
               </div>
             </div>
-            <p className="text-sm text-gray-600 mb-1">Downloads este Mês</p>
-            <p className="text-3xl font-bold text-blue-600">12</p>
+            <p className="text-[14px] text-[#827F7F] mb-1">Downloads este Mês</p>
+            <p className="text-[24px] font-bold text-blue-600">12</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-lg">
+          <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-                <Calendar className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 bg-black rounded-[12px] flex items-center justify-center">
+                <Calendar className="w-5 h-5 text-white" />
               </div>
             </div>
-            <p className="text-sm text-gray-600 mb-1">Último Relatório</p>
-            <p className="text-lg font-bold text-green-600">Hoje</p>
+            <p className="text-[14px] text-[#827F7F] mb-1">Último Relatório</p>
+            <p className="text-[18px] font-bold text-green-600">Hoje</p>
           </div>
-          <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-lg">
+          <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
-              <div className="w-12 h-12 bg-black rounded-xl flex items-center justify-center">
-                <TrendingUp className="w-6 h-6 text-white" />
+              <div className="w-10 h-10 bg-black rounded-[12px] flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 text-white" />
               </div>
             </div>
-            <p className="text-sm text-gray-600 mb-1">Módulos Disponíveis</p>
-            <p className="text-3xl font-bold text-purple-600">{MODULOS_USER.length}</p>
+            <p className="text-[14px] text-[#827F7F] mb-1">Módulos Disponíveis</p>
+            <p className="text-[24px] font-bold text-purple-600">{MODULOS_USER.length}</p>
           </div>
         </div>
 
-        <div className="bg-gradient-to-br from-blue-50 to-white rounded-xl border-2 border-blue-200 p-8 shadow-lg mb-8">
-          <h3 className="text-2xl font-semibold text-gray-900 mb-6 flex items-center gap-2">
+        <div className="bg-gradient-to-br from-blue-50 to-white rounded-[20px] border-2 border-blue-200 p-8 shadow-sm mb-8">
+          <h3 className="text-[24px] font-semibold text-black mb-6 flex items-center gap-2">
             <Filter className="w-6 h-6 text-blue-600" />
             Gerar Novo Relatório
           </h3>
 
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-gray-700 mb-3">Selecione o Módulo</label>
+            <label className="block text-[14px] font-semibold text-[#827F7F] mb-3">Selecione o Módulo</label>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
               {MODULOS_USER.map((modulo) => {
                 const Icone = modulo.icone;
@@ -238,14 +237,14 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                     key={modulo.id}
                     type="button"
                     onClick={() => setModuloSelecionadoUser(modulo.id)}
-                    className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
-                      selected ? `${getCorClasseUser(modulo.cor, 'border')} shadow-md scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-gray-200 bg-white hover:border-gray-300'
+                    className={`p-4 rounded-[20px] border-2 transition-all flex flex-col items-center gap-2 ${
+                      selected ? `${getCorClasseUser(modulo.cor, 'border')} shadow-md scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-[#F0EFEE] bg-white hover:border-[#827F7F]'
                     }`}
                   >
-                    <div className={`w-12 h-12 ${selected ? 'bg-black' : 'bg-gray-200'} rounded-xl flex items-center justify-center`}>
-                      <Icone className={`w-6 h-6 ${selected ? 'text-white' : 'text-gray-600'}`} />
+                    <div className={`w-10 h-10 ${selected ? 'bg-black' : 'bg-[#F0EFEE]'} rounded-[12px] flex items-center justify-center`}>
+                      <Icone className={`w-5 h-5 ${selected ? 'text-white' : 'text-[#827F7F]'}`} />
                     </div>
-                    <span className={`text-xs font-medium text-center ${selected ? getCorClasseUser(modulo.cor, 'text') : 'text-gray-600'}`}>
+                    <span className={`text-[12px] font-medium text-center ${selected ? getCorClasseUser(modulo.cor, 'text') : 'text-[#827F7F]'}`}>
                       {modulo.nome}
                     </span>
                   </button>
@@ -255,7 +254,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
           </div>
 
           <div className="mb-6">
-            <label className="block text-sm font-semibold text-gray-700 mb-3">Selecione o Período</label>
+            <label className="block text-[14px] font-semibold text-[#827F7F] mb-3">Selecione o Período</label>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {[
                 { id: 'mensal' as const, label: 'Por Mês', sub: 'Relatório mensal completo', Icon: Calendar },
@@ -266,16 +265,16 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                   key={id}
                   type="button"
                   onClick={() => setTipoFiltroUser(id)}
-                  className={`p-4 rounded-xl border-2 transition-all text-left flex items-center gap-3 ${
-                    tipoFiltroUser === id ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-white shadow-md' : 'border-gray-200 bg-white hover:border-gray-300'
+                  className={`p-4 rounded-[20px] border-2 transition-all text-left flex items-center gap-3 ${
+                    tipoFiltroUser === id ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-white shadow-md' : 'border-[#F0EFEE] bg-white hover:border-[#827F7F]'
                   }`}
                 >
-                  <div className={`w-10 h-10 ${tipoFiltroUser === id ? 'bg-black' : 'bg-gray-200'} rounded-lg flex items-center justify-center shrink-0`}>
-                    <Icon className={`w-5 h-5 ${tipoFiltroUser === id ? 'text-white' : 'text-gray-600'}`} />
+                  <div className={`w-10 h-10 ${tipoFiltroUser === id ? 'bg-black' : 'bg-[#F0EFEE]'} rounded-[12px] flex items-center justify-center shrink-0`}>
+                    <Icon className={`w-5 h-5 ${tipoFiltroUser === id ? 'text-white' : 'text-[#827F7F]'}`} />
                   </div>
                   <div>
-                    <p className={`font-semibold ${tipoFiltroUser === id ? 'text-blue-600' : 'text-gray-900'}`}>{label}</p>
-                    <p className="text-xs text-gray-600">{sub}</p>
+                    <p className={`font-semibold ${tipoFiltroUser === id ? 'text-blue-600' : 'text-black'}`}>{label}</p>
+                    <p className="text-[12px] text-[#827F7F]">{sub}</p>
                   </div>
                 </button>
               ))}
@@ -285,45 +284,45 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
           <div className="mb-6">
             {tipoFiltroUser === 'mensal' && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Selecione o Mês</label>
+                <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Selecione o Mês</label>
                 <input
                   type="month"
                   value={mesSelecionadoUser}
                   onChange={(e) => setMesSelecionadoUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-lg"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-blue-500 focus:border-transparent text-[18px]"
                 />
               </div>
             )}
             {tipoFiltroUser === 'periodo' && (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Data Início</label>
+                  <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Data Início</label>
                   <input
                     type="date"
                     value={dataInicioUser}
                     onChange={(e) => setDataInicioUser(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 h-11 border-2 border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Data Fim</label>
+                  <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Data Fim</label>
                   <input
                     type="date"
                     value={dataFimUser}
                     onChange={(e) => setDataFimUser(e.target.value)}
-                    className="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="w-full px-4 py-3 h-11 border-2 border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                   />
                 </div>
               </div>
             )}
             {tipoFiltroUser === 'data' && (
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Selecione a Data</label>
+                <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Selecione a Data</label>
                 <input
                   type="date"
                   value={dataEspecificaUser}
                   onChange={(e) => setDataEspecificaUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                 />
               </div>
             )}
@@ -333,7 +332,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
             <button
               type="button"
               onClick={handleGerarRelatorioUser}
-              className="px-8 py-3 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-semibold shadow-lg transition-colors text-lg"
+              className="px-8 py-3 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 flex items-center gap-2 font-semibold shadow-sm transition-colors text-[18px]"
             >
               <FileText className="w-5 h-5" />
               Gerar Relatório
@@ -341,14 +340,14 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
           </div>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-gray-200 shadow-lg">
-          <div className="bg-black text-white p-6 rounded-t-xl flex items-center justify-between">
+        <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] shadow-sm">
+          <div className="bg-black text-white p-6 rounded-t-[20px] flex items-center justify-between">
             <div>
-              <h3 className="text-xl font-semibold flex items-center gap-2">
+              <h3 className="text-[20px] font-semibold flex items-center gap-2">
                 <Clock className="w-6 h-6" />
                 Histórico de Relatórios
               </h3>
-              <p className="text-sm text-gray-300 mt-1">
+              <p className="text-[14px] text-gray-300 mt-1">
                 {relatoriosFiltradosUser.length} {relatoriosFiltradosUser.length === 1 ? 'relatório' : 'relatórios'}
                 {moduloSelecionadoUser !== 'todos' && ` de ${MODULOS_USER.find((m) => m.id === moduloSelecionadoUser)?.nome}`}
               </p>
@@ -357,11 +356,11 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
           <div className="p-6">
             {relatoriosFiltradosUser.length === 0 ? (
               <div className="text-center py-12">
-                <div className="w-20 h-20 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <FileText className="w-10 h-10 text-gray-400" />
+                <div className="w-20 h-20 bg-[#F0EFEE] rounded-full flex items-center justify-center mx-auto mb-4">
+                  <FileText className="w-10 h-10 text-[#827F7F]" />
                 </div>
-                <p className="text-gray-600 text-lg mb-2">Nenhum relatório encontrado</p>
-                <p className="text-gray-500 text-sm">Gere seu primeiro relatório usando os filtros acima</p>
+                <p className="text-[#827F7F] text-[18px] mb-2">Nenhum relatório encontrado</p>
+                <p className="text-[#827F7F] text-[14px]">Gere seu primeiro relatório usando os filtros acima</p>
               </div>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -370,19 +369,19 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                   return (
                     <div
                       key={relatorio.id}
-                      className={`border-2 ${getCorClasseUser(relatorio.cor, 'borderCard')} bg-gradient-to-br ${getCorClasseUser(relatorio.cor, 'fromGradient')} to-white rounded-xl p-5 shadow-md hover:shadow-lg transition-shadow`}
+                      className={`border-2 ${getCorClasseUser(relatorio.cor, 'borderCard')} bg-gradient-to-br ${getCorClasseUser(relatorio.cor, 'fromGradient')} to-white rounded-[20px] p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all`}
                     >
                       <div className="flex items-start gap-4">
-                        <div className="w-14 h-14 bg-black rounded-xl flex items-center justify-center flex-shrink-0">
+                        <div className="w-14 h-14 bg-black rounded-[12px] flex items-center justify-center flex-shrink-0">
                           <Icone className="w-7 h-7 text-white" />
                         </div>
                         <div className="flex-1 min-w-0">
-                          <h4 className="font-semibold text-gray-900 mb-1 truncate">{relatorio.titulo}</h4>
-                          <div className="flex items-center gap-2 text-sm text-gray-600 mb-2">
+                          <h4 className="font-semibold text-black mb-1 truncate">{relatorio.titulo}</h4>
+                          <div className="flex items-center gap-2 text-[14px] text-[#827F7F] mb-2">
                             <Calendar className="w-4 h-4" />
                             <span>{relatorio.periodo}</span>
                           </div>
-                          <div className="flex items-center gap-4 text-xs text-gray-500 mb-3">
+                          <div className="flex items-center gap-4 text-[12px] text-[#827F7F] mb-3">
                             <span>Gerado em {relatorio.dataGeracao}</span>
                             <span>•</span>
                             <span>{relatorio.formato}</span>
@@ -393,7 +392,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                             <button
                               type="button"
                               onClick={() => handleDownloadUser(relatorio)}
-                              className="flex-1 px-4 py-2 bg-black text-white rounded-lg hover:bg-gray-800 flex items-center justify-center gap-2 font-medium transition-colors text-sm"
+                              className="flex-1 px-4 py-2 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 flex items-center justify-center gap-2 font-medium transition-colors text-[14px]"
                             >
                               <Download className="w-4 h-4" />
                               Baixar
@@ -404,7 +403,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                                 setRelatorioPreviewUser(relatorio);
                                 setShowPreviewUser(true);
                               }}
-                              className="px-4 py-2 border-2 border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 flex items-center gap-2 font-medium transition-colors text-sm"
+                              className="px-4 py-2 h-11 border-2 border-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#F0EFEE] flex items-center gap-2 font-medium transition-colors text-[14px]"
                             >
                               <Eye className="w-4 h-4" />
                               Visualizar
@@ -421,56 +420,56 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
         </div>
 
         {showPreviewUser && relatorioPreviewUser && (
-          <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
-            <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-xl sticky top-0 z-10">
-                <h2 className="text-2xl font-semibold mb-2">Visualização do Relatório</h2>
+          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
+            <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+                <h2 className="text-[24px] font-semibold mb-2">Visualização do Relatório</h2>
                 <p className="text-blue-100">{relatorioPreviewUser.titulo}</p>
               </div>
               <div className="p-8">
-                <div className="bg-gray-50 rounded-lg p-6 mb-6">
+                <div className="bg-[#F0EFEE] rounded-[20px] p-6 mb-6">
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Período</p>
-                      <p className="font-semibold text-gray-900">{relatorioPreviewUser.periodo}</p>
+                      <p className="text-[14px] text-[#827F7F] mb-1">Período</p>
+                      <p className="font-semibold text-black">{relatorioPreviewUser.periodo}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Data de Geração</p>
-                      <p className="font-semibold text-gray-900">{relatorioPreviewUser.dataGeracao}</p>
+                      <p className="text-[14px] text-[#827F7F] mb-1">Data de Geração</p>
+                      <p className="font-semibold text-black">{relatorioPreviewUser.dataGeracao}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Formato</p>
-                      <p className="font-semibold text-gray-900">{relatorioPreviewUser.formato}</p>
+                      <p className="text-[14px] text-[#827F7F] mb-1">Formato</p>
+                      <p className="font-semibold text-black">{relatorioPreviewUser.formato}</p>
                     </div>
                     <div>
-                      <p className="text-sm text-gray-600 mb-1">Tamanho</p>
-                      <p className="font-semibold text-gray-900">{relatorioPreviewUser.tamanho}</p>
+                      <p className="text-[14px] text-[#827F7F] mb-1">Tamanho</p>
+                      <p className="font-semibold text-black">{relatorioPreviewUser.tamanho}</p>
                     </div>
                   </div>
                 </div>
-                <div className="border-2 border-gray-200 rounded-lg p-8 bg-white mb-6">
+                <div className="border-2 border-[#F0EFEE] rounded-[20px] p-8 bg-white mb-6">
                   <div className="text-center mb-8">
-                    <div className="w-20 h-20 bg-black rounded-xl flex items-center justify-center mx-auto mb-4">
+                    <div className="w-20 h-20 bg-black rounded-[12px] flex items-center justify-center mx-auto mb-4">
                       <FileText className="w-10 h-10 text-white" />
                     </div>
-                    <h3 className="text-2xl font-bold text-gray-900 mb-2">{relatorioPreviewUser.titulo}</h3>
-                    <p className="text-gray-600">Usuário: João Silva • Cobrador</p>
+                    <h3 className="text-[24px] font-bold text-black mb-2">{relatorioPreviewUser.titulo}</h3>
+                    <p className="text-[#827F7F]">Usuário: João Silva • Cobrador</p>
                   </div>
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
+                  <div className="bg-yellow-50 border border-yellow-200 rounded-[12px] p-4 flex items-start gap-3">
                     <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
                     <div>
                       <p className="font-semibold text-yellow-900 mb-1">Prévia do Relatório</p>
-                      <p className="text-sm text-yellow-800">
+                      <p className="text-[14px] text-yellow-800">
                         Esta é uma visualização resumida. O relatório completo contém gráficos detalhados, tabelas de dados e análises aprofundadas.
                       </p>
                     </div>
                   </div>
                 </div>
                 <div className="flex justify-end gap-3">
-                  <button type="button" onClick={() => setShowPreviewUser(false)} className="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 font-medium transition-colors">
+                  <button type="button" onClick={() => setShowPreviewUser(false)} className="px-6 py-2 h-11 border border-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#F0EFEE] font-medium transition-colors">
                     Fechar
                   </button>
-                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 bg-black text-white rounded-lg hover:bg-gray-800 font-medium transition-colors flex items-center gap-2">
+                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 font-medium transition-colors flex items-center gap-2">
                     <Download className="w-5 h-5" />
                     Baixar Relatório Completo
                   </button>
@@ -485,26 +484,26 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
 
   // ---------- Variante ADMIN: Relatórios de Cobrança (tabela/gráfico) ----------
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
+    <div className="min-h-screen bg-[#F0EFEE] p-8">
       <div className="mb-8">
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 transition-colors font-medium"
+          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors font-medium"
         >
           <ArrowLeft className="w-5 h-5" />
           Voltar
         </button>
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Relatórios de Cobrança</h1>
-            <p className="text-gray-600 mt-1">Dados desde 2013 (Sanpro)</p>
+            <h1 className="text-[30px] font-bold text-black">Relatórios de Cobrança</h1>
+            <p className="text-[#827F7F] mt-1">Dados desde 2013 (Sanpro)</p>
           </div>
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 transition-colors font-medium"
             >
               <Filter className="w-4 h-4" />
               {showFilters ? 'Ocultar Filtros' : 'Exibir Filtros'}
@@ -512,7 +511,7 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
             <button
               type="button"
               onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 transition-colors font-medium"
             >
               <Download className="w-4 h-4" />
               Exportar
@@ -522,14 +521,14 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
       </div>
 
       {showFilters && (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 mb-6">
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Período</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Período</label>
               <select
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-black focus:border-transparent bg-white"
               >
                 <option>2024</option>
                 <option>2023</option>
@@ -537,11 +536,11 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Cliente</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Cliente</label>
               <select
                 value={cliente}
                 onChange={(e) => setCliente(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-black focus:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Transportadora XYZ</option>
@@ -550,11 +549,11 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Filiais</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Filiais</label>
               <select
                 value={filial}
                 onChange={(e) => setFilial(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-black focus:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Filial 01</option>
@@ -563,11 +562,11 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Empresa</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Empresa</label>
               <select
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-black focus:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Japurá Pneus</option>
@@ -578,15 +577,15 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
         </div>
       )}
 
-      <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-6 mb-6">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="flex flex-wrap items-end gap-6">
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Agrupar por:</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Agrupar por:</label>
               <select
                 value={agruparPor}
                 onChange={(e) => setAgruparPor(e.target.value)}
-                className="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-black focus:border-transparent bg-white"
               >
                 <option value="Usuario">Usuário</option>
                 <option value="Cliente">Cliente</option>
@@ -594,17 +593,17 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Métricas:</label>
+              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Métricas:</label>
               <div className="flex flex-wrap gap-2">
                 {['Saldo', 'Ano', 'Estab', 'Pessoa', 'Situação'].map((metrica) => (
                   <button
                     key={metrica}
                     type="button"
                     onClick={() => setMetricaSelecionada(metrica)}
-                    className={`px-4 py-2 rounded-lg font-medium transition-colors ${
+                    className={`px-4 py-2 h-11 rounded-[12px] font-medium transition-colors ${
                       metricaSelecionada === metrica
                         ? 'bg-black text-white'
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
+                        : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'
                     }`}
                   >
                     {metrica}
@@ -613,12 +612,12 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
               </div>
             </div>
           </div>
-          <div className="flex items-center gap-2 bg-gray-100 rounded-lg p-1">
+          <div className="flex items-center gap-2 bg-[#F0EFEE] rounded-[12px] p-1">
             <button
               type="button"
               onClick={() => setViewMode('table')}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === 'table' ? 'bg-black text-white' : 'text-gray-600 hover:text-gray-900'
+              className={`p-2 rounded-[12px] transition-colors ${
+                viewMode === 'table' ? 'bg-black text-white' : 'text-[#827F7F] hover:text-black'
               }`}
               title="Visualizar Tabela"
             >
@@ -627,8 +626,8 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
             <button
               type="button"
               onClick={() => setViewMode('chart')}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === 'chart' ? 'bg-black text-white' : 'text-gray-600 hover:text-gray-900'
+              className={`p-2 rounded-[12px] transition-colors ${
+                viewMode === 'chart' ? 'bg-black text-white' : 'text-[#827F7F] hover:text-black'
               }`}
               title="Visualizar Gráfico"
             >
@@ -640,78 +639,78 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
 
       {/* Cards de resumo */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <div className="bg-blue-50 rounded-xl border-2 border-blue-200 p-6 shadow-sm">
+        <div className="bg-blue-50 rounded-[20px] border-2 border-blue-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[12px] bg-blue-100 flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-blue-700" />
             </div>
-            <p className="text-sm font-medium text-gray-700">Saldo Total</p>
+            <p className="text-[14px] font-medium text-[#827F7F]">Saldo Total</p>
           </div>
-          <p className="text-2xl font-bold text-blue-800">
+          <p className="text-[24px] font-bold text-blue-800">
             {formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}
           </p>
         </div>
-        <div className="bg-yellow-50 rounded-xl border-2 border-yellow-200 p-6 shadow-sm">
+        <div className="bg-yellow-50 rounded-[20px] border-2 border-yellow-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-yellow-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[12px] bg-yellow-100 flex items-center justify-center">
               <Hourglass className="w-5 h-5 text-yellow-700" />
             </div>
-            <p className="text-sm font-medium text-gray-700">Títulos Pendentes</p>
+            <p className="text-[14px] font-medium text-[#827F7F]">Títulos Pendentes</p>
           </div>
-          <p className="text-2xl font-bold text-yellow-800">{pendentes}</p>
+          <p className="text-[24px] font-bold text-yellow-800">{pendentes}</p>
         </div>
-        <div className="bg-red-50 rounded-xl border-2 border-red-200 p-6 shadow-sm">
+        <div className="bg-red-50 rounded-[20px] border-2 border-red-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[12px] bg-red-100 flex items-center justify-center">
               <AlertTriangle className="w-5 h-5 text-red-700" />
             </div>
-            <p className="text-sm font-medium text-gray-700">Títulos Vencidos</p>
+            <p className="text-[14px] font-medium text-[#827F7F]">Títulos Vencidos</p>
           </div>
-          <p className="text-2xl font-bold text-red-800">{vencidos}</p>
+          <p className="text-[24px] font-bold text-red-800">{vencidos}</p>
         </div>
-        <div className="bg-green-50 rounded-xl border-2 border-green-200 p-6 shadow-sm">
+        <div className="bg-green-50 rounded-[20px] border-2 border-green-200 p-6 shadow-sm">
           <div className="flex items-center gap-3 mb-2">
-            <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-[12px] bg-green-100 flex items-center justify-center">
               <CheckCircle className="w-5 h-5 text-green-700" />
             </div>
-            <p className="text-sm font-medium text-gray-700">Títulos Pagos</p>
+            <p className="text-[14px] font-medium text-[#827F7F]">Títulos Pagos</p>
           </div>
-          <p className="text-2xl font-bold text-green-800">{pagos}</p>
+          <p className="text-[24px] font-bold text-green-800">{pagos}</p>
         </div>
       </div>
 
       {viewMode === 'table' ? (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 overflow-hidden">
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[900px]">
-              <thead className="bg-gray-50 border-b border-gray-200">
+              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">ESTAB</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">USUÁRIO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">CLIENTE</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">PESSOA</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">T.P. DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">N° DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">SITUAÇÃO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">EMISSÃO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">VENCIMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">DIAS VENCIDOS</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">VENDEDOR</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-700 uppercase tracking-wider">SALDO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">ESTAB</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">USUÁRIO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">CLIENTE</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">PESSOA</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">T.P. DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">N° DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">SITUAÇÃO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">EMISSÃO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">VENCIMENTO</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">DIAS VENCIDOS</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">VENDEDOR</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase tracking-wider">SALDO</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-[#F0EFEE]">
                 {reportData.map((row) => (
-                  <tr key={row.id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.estab}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.usuario}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.cliente}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.pessoa}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.tpDocumento}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.nDocumento}</td>
+                  <tr key={row.id} className="hover:bg-[#F0EFEE]">
+                    <td className="px-6 py-4 text-[14px] text-black">{row.estab}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.usuario}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.cliente}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.pessoa}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.tpDocumento}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.nDocumento}</td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[12px] font-medium ${
                           row.situacao === 'Pago'
                             ? 'bg-green-100 text-green-800 border border-green-200'
                             : row.situacao === 'Pendente'
@@ -722,17 +721,17 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
                         {row.situacao}
                       </span>
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.emissao}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.vencimento}</td>
-                    <td className="px-6 py-4 text-sm">
+                    <td className="px-6 py-4 text-[14px] text-black">{row.emissao}</td>
+                    <td className="px-6 py-4 text-[14px] text-black">{row.vencimento}</td>
+                    <td className="px-6 py-4 text-[14px]">
                       {row.diasVencidos > 0 ? (
                         <span className="text-red-600 font-semibold">{row.diasVencidos}</span>
                       ) : (
-                        <span className="text-gray-500">-</span>
+                        <span className="text-[#827F7F]">-</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">{row.vendedor}</td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">
+                    <td className="px-6 py-4 text-[14px] text-black">{row.vendedor}</td>
+                    <td className="px-6 py-4 text-[14px] font-semibold text-black">
                       {row.saldo > 0 ? formatSaldo(row.saldo) : '-'}
                     </td>
                   </tr>
@@ -742,23 +741,23 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
           </div>
         </div>
       ) : (
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-8">
-          <h3 className="text-lg font-semibold text-gray-900 mb-6">Desempenho por Cobrador - Saldo</h3>
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-8">
+          <h3 className="text-[18px] font-semibold text-black mb-6">Desempenho por Cobrador - Saldo</h3>
           <div className="space-y-6">
             {EMPTY_CHART_DATA.map((item, index) => {
               const pct = (item.saldo / maxChartValue) * 100;
               return (
                 <div key={index}>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-sm font-medium text-gray-700">{item.name}</span>
-                    <span className="text-sm font-bold text-gray-900">{formatSaldo(item.saldo)}</span>
+                    <span className="text-[14px] font-medium text-[#827F7F]">{item.name}</span>
+                    <span className="text-[14px] font-bold text-black">{formatSaldo(item.saldo)}</span>
                   </div>
-                  <div className="w-full bg-gray-200 rounded-full h-8 overflow-hidden">
+                  <div className="w-full bg-[#F0EFEE] rounded-full h-8 overflow-hidden">
                     <div
                       className="bg-blue-500 h-8 rounded-full flex items-center justify-end px-3 transition-all duration-500 min-w-[4rem]"
                       style={{ width: `${Math.max(pct, 4)}%` }}
                     >
-                      <span className="text-white text-xs font-semibold">{pct.toFixed(1)}%</span>
+                      <span className="text-white text-[12px] font-semibold">{pct.toFixed(1)}%</span>
                     </div>
                   </div>
                 </div>

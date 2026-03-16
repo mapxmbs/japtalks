@@ -5,9 +5,12 @@ import { requireJapReceiveAccess } from '../middleware/modulePermission';
 import { ModulePermissionService } from '../services/modulePermissionService';
 import { getGoToService } from '../services/japreceive/gotoService';
 import { INTERACAO_CANAL, INTERACAO_ORIGEM, REGUA_ETAPAS } from '../services/japreceive/reguaConstants';
-import { listTitulosForN8n, type TitulosForN8nFilters } from '../services/japreceive/teste/titulosForN8n';
+import { calcularDiasRelativos } from '../services/japreceive/reguaEngineService';
+import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
+import { calcularStatusTitulo } from '../services/japreceive/tituloStatusUtils';
 import { SisproIngestionService } from '../services/japreceive/sisproIngestionService';
 import { getResumoCobradores, getDetalheCobrador, upsertCobradorMeta } from '../services/japreceive/cobradorResumoService';
+import { runReguaCarteiraSemanal } from '../services/japreceive/reguaJobs';
 import { z } from 'zod';
 
 /**
@@ -16,6 +19,23 @@ import { z } from 'zod';
  */
 const router = Router();
 void [prisma, ModulePermissionService];
+const SOLUTI_CUTOFF = new Date('2025-12-31T23:59:59.999Z');
+let perfilSchemaReadyCache: boolean | null = null;
+
+async function isPerfilSchemaReady(): Promise<boolean> {
+  if (perfilSchemaReadyCache !== null) return perfilSchemaReadyCache;
+  try {
+    const rows = await prisma.$queryRawUnsafe<Array<{ perfil: string | null; perfil_usuario: string | null }>>(
+      "SELECT to_regclass('public.jap_receive_cobrador_perfil')::text AS perfil, to_regclass('public.jap_receive_cobrador_perfil_usuario')::text AS perfil_usuario"
+    );
+    const first = rows[0];
+    perfilSchemaReadyCache = Boolean(first?.perfil && first?.perfil_usuario);
+    return perfilSchemaReadyCache;
+  } catch {
+    perfilSchemaReadyCache = false;
+    return false;
+  }
+}
 
 router.use(authenticateToken);
 router.use(requireJapReceiveAccess);
@@ -51,6 +71,104 @@ router.get('/config', (_req: Request, res: Response) => {
       },
     },
   });
+});
+
+// ========================
+// Jobs manuais (admin)
+// ========================
+
+// GET /api/japreceive/admin/jobs/carteira-semanal/diagnostico — mostra o que o job faria (sem criar nada)
+router.get('/admin/jobs/carteira-semanal/diagnostico', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role: string } };
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
+    if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
+      res.status(403).json({ success: false, message: 'Acesso negado' });
+      return;
+    }
+
+    const hoje = new Date();
+    const dia = hoje.getDay();
+    const diasAteSegundaAtual = dia === 0 ? 6 : dia - 1;
+    const segundaAtual = new Date(hoje);
+    segundaAtual.setDate(hoje.getDate() - diasAteSegundaAtual);
+    segundaAtual.setHours(0, 0, 0, 0);
+    const domingo = new Date(segundaAtual);
+    domingo.setDate(segundaAtual.getDate() - 1);
+    domingo.setHours(23, 59, 59, 999);
+    const segunda = new Date(domingo);
+    segunda.setDate(domingo.getDate() - 6);
+    segunda.setHours(0, 0, 0, 0);
+
+    const CORTE = new Date('2025-12-31T23:59:59.999Z');
+
+    const titulos = await prisma.japReceiveTitulo.findMany({
+      where: {
+        vencimento: { gte: segunda, lte: domingo, gt: CORTE },
+        dataLiquidacao: null,
+        saldo: { gt: 0 },
+      },
+      select: {
+        id: true,
+        vencimento: true,
+        valor: true,
+        saldo: true,
+        tipoDocumento: true,
+        situacaoCobranca: true,
+        cliente: { select: { nome: true, doc: true } },
+      },
+    });
+
+    const perfis = await prisma.japReceiveCobradorPerfil.findMany({
+      where: { ativo: true },
+      select: { codigo: true, usuarios: { where: { ativo: true }, select: { userId: true } } },
+    });
+    const perfilMap = Object.fromEntries(perfis.map((p) => [p.codigo, p.usuarios.map((u) => u.userId)]));
+
+    const resultado = await Promise.all(titulos.map(async (t) => {
+      const jaAtivo = await prisma.japReceiveTituloAtribuicao.findFirst({
+        where: { tituloId: t.id, statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
+        select: { id: true, cobradorId: true },
+      });
+      return {
+        tituloId: t.id,
+        vencimento: t.vencimento,
+        valor: Number(t.valor),
+        cliente: t.cliente?.nome,
+        tipoDocumento: t.tipoDocumento,
+        situacaoCobranca: t.situacaoCobranca,
+        jaAtribuido: !!jaAtivo,
+        atribuidoPara: jaAtivo?.cobradorId ?? null,
+      };
+    }));
+
+    res.json({
+      success: true,
+      janela: { de: segunda.toISOString().slice(0, 10), ate: domingo.toISOString().slice(0, 10) },
+      totalTitulos: titulos.length,
+      perfisConfigurados: perfilMap,
+      titulos: resultado,
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro no diagnóstico' });
+  }
+});
+
+// POST /api/japreceive/admin/jobs/carteira-semanal — dispara manualmente a distribuição semanal de títulos
+router.post('/admin/jobs/carteira-semanal', authenticateToken, async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role: string } };
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
+    if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
+      res.status(403).json({ success: false, message: 'Acesso negado' });
+      return;
+    }
+    // Roda em background para não segurar o response
+    runReguaCarteiraSemanal().catch(() => {});
+    res.json({ success: true, message: 'Job carteira semanal disparado. Atribuições serão criadas em instantes.' });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao disparar job' });
+  }
 });
 
 // ========================
@@ -154,23 +272,15 @@ router.post('/integrations/sispro/titulos/baixas', async (req: Request, res: Res
 router.get('/dashboard/stats', async (_req: Request, res: Response) => {
   try {
     const now = new Date();
-    const [titulosAbertos, titulosPagosTotal, somaSaldoAberto, somaVencido, somaSerasa, somaJuridico, tarefasPendentes, ligacoesReativasPendentes, atribuicoesPendentes, totalNegativados, totalJuridico, atribuicoesAtivas] = await Promise.all([
-      prisma.japReceiveTitulo.count({ where: { status: { in: ['ABERTO', 'PARCIAL'] } } }),
-      prisma.japReceiveTitulo.count({ where: { status: 'PAGO' } }),
+    const [titulosAbertos, titulosPagosTotal, somaSaldoAberto, somaVencido, tarefasPendentes, ligacoesReativasPendentes, atribuicoesPendentes, atribuicoesAtivas] = await Promise.all([
+      prisma.japReceiveTitulo.count({ where: { saldo: { gt: 0 } } }),
+      prisma.japReceiveTitulo.count({ where: { saldo: { equals: 0 } } }),
       prisma.japReceiveTitulo.aggregate({
-        where: { status: { in: ['ABERTO', 'PARCIAL'] } },
+        where: { saldo: { gt: 0 } },
         _sum: { saldo: true },
       }).then((r) => Number(r._sum.saldo ?? 0)),
       prisma.japReceiveTitulo.aggregate({
-        where: { status: { in: ['ABERTO', 'PARCIAL'] }, vencimento: { lt: now } },
-        _sum: { saldo: true },
-      }).then((r) => Number(r._sum.saldo ?? 0)),
-      prisma.japReceiveTitulo.aggregate({
-        where: { status: 'CANCELADO' },
-        _sum: { saldo: true },
-      }).then((r) => Number(r._sum.saldo ?? 0)),
-      prisma.japReceiveTitulo.aggregate({
-        where: { status: 'RENEGOCIADO' },
+        where: { saldo: { gt: 0 }, vencimento: { lt: now } },
         _sum: { saldo: true },
       }).then((r) => Number(r._sum.saldo ?? 0)),
       prisma.japReceiveTarefaCobrador.count({ where: { status: 'PENDENTE' } }),
@@ -178,16 +288,14 @@ router.get('/dashboard/stats', async (_req: Request, res: Response) => {
       prisma.japReceiveTituloAtribuicao.count({
         where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
       }),
-      prisma.japReceiveTitulo.count({ where: { status: 'CANCELADO' } }),
-      prisma.japReceiveTitulo.count({ where: { status: 'RENEGOCIADO' } }),
       prisma.japReceiveTituloAtribuicao.findMany({
         where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
-        select: { titulo: { select: { status: true, saldo: true } } },
+        select: { titulo: { select: { saldo: true } } },
       }),
     ]);
     const emCobrancaAtiva = atribuicoesAtivas.reduce((s, a) => {
       const t = a.titulo;
-      if (!t || !['ABERTO', 'PARCIAL'].includes(t.status)) return s;
+      if (!t || Number(t.saldo ?? 0) <= 0) return s;
       return s + Number(t.saldo ?? 0);
     }, 0);
 
@@ -197,14 +305,14 @@ router.get('/dashboard/stats', async (_req: Request, res: Response) => {
         previsaoEntrada: somaSaldoAberto,
         totalVencido: somaVencido,
         emCobrancaAtiva,
-        emSerasa: somaSerasa,
-        emJuridicoValor: somaJuridico,
+        emSerasa: 0,
+        emJuridicoValor: 0,
         totalTitulosAbertos: titulosAbertos,
         totalCobrancas: titulosAbertos + titulosPagosTotal,
         cobrancasPendentes: atribuicoesPendentes,
         tarefasPendentes,
-        totalNegativados,
-        totalJuridico,
+        totalNegativados: 0,
+        totalJuridico: 0,
         totalTitulosPagos: titulosPagosTotal,
         ligacoesReativasPendentes,
       },
@@ -237,8 +345,16 @@ router.get('/regua/tarefas', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
+    // Cobranças manuais começam no D+10 — não exibir títulos com menos de 10 dias de atraso.
+    const dezDiasAtras = new Date();
+    dezDiasAtras.setDate(dezDiasAtras.getDate() - 10);
+    const scopeUserIds = await getPerfilScopeUserIds(userId);
     const tarefas = await prisma.japReceiveTarefaCobrador.findMany({
-      where: { responsavelId: userId, status: 'PENDENTE' },
+      where: {
+        responsavelId: { in: scopeUserIds },
+        status: 'PENDENTE',
+        titulo: { vencimento: { gt: SOLUTI_CUTOFF, lte: dezDiasAtras } },
+      },
       include: {
         titulo: {
           include: {
@@ -300,6 +416,22 @@ function mapStatusCobrancaToTituloStatus(value: CobrancaStatusLabel): string {
   return 'ABERTO';
 }
 
+async function getPerfilScopeUserIds(userId: string): Promise<string[]> {
+  // Se o usuário pertence a algum perfil compartilhado (ex.: APRENDIZ com 2 turnos),
+  // retorna todos os userIds do mesmo perfil para que vejam as mesmas atribuições.
+  const links = await prisma.japReceiveCobradorPerfilUsuario.findMany({
+    where: { userId, ativo: true },
+    select: { perfilId: true },
+  });
+  if (links.length === 0) return [userId];
+  const perfilIds = links.map((l) => l.perfilId);
+  const colegas = await prisma.japReceiveCobradorPerfilUsuario.findMany({
+    where: { perfilId: { in: perfilIds }, ativo: true },
+    select: { userId: true },
+  });
+  return [...new Set([userId, ...colegas.map((c) => c.userId)])];
+}
+
 // POST /api/japreceive/cobrancas/historico — registra avanço/manual de cobrança (cobrador)
 router.post('/cobrancas/historico', async (req: Request, res: Response) => {
   try {
@@ -323,11 +455,13 @@ router.post('/cobrancas/historico', async (req: Request, res: Response) => {
       return;
     }
 
+    const scopeUserIds = await getPerfilScopeUserIds(userId);
     const atribuicao = await prisma.japReceiveTituloAtribuicao.findFirst({
       where: {
         tituloId,
-        cobradorId: userId,
+        cobradorId: { in: scopeUserIds },
         statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] },
+        titulo: { vencimento: { gt: SOLUTI_CUTOFF } },
       },
       orderBy: { dataAtribuicao: 'desc' },
     });
@@ -385,7 +519,6 @@ router.post('/cobrancas/historico', async (req: Request, res: Response) => {
       await tx.japReceiveTitulo.update({
         where: { id: tituloId },
         data: {
-          status: statusTitulo,
           ...(valorRecuperado > 0 || statusTitulo === 'PAGO' ? { saldo: statusTitulo === 'PAGO' ? 0 : saldoCalculado } : {}),
         },
       });
@@ -422,11 +555,13 @@ router.get('/historicos', async (req: Request, res: Response) => {
       return;
     }
 
+    const scopeUserIds = isAdmin ? [] : await getPerfilScopeUserIds(userId);
     const atribuicoes = await prisma.japReceiveTituloAtribuicao.findMany({
       where: {
+        titulo: { vencimento: { gt: SOLUTI_CUTOFF } },
         ...(isAdmin
           ? (qCobradorId && qCobradorId !== 'todos' ? { cobradorId: qCobradorId } : {})
-          : { cobradorId: userId }),
+          : { cobradorId: { in: scopeUserIds } }),
       },
       orderBy: { dataAtribuicao: 'desc' },
       take: 1000,
@@ -478,7 +613,12 @@ router.get('/historicos', async (req: Request, res: Response) => {
       const statusFromInteracao = latest?.status?.startsWith('COBRANCA:')
         ? latest.status.split(':')[1]?.split('|')[0]?.trim()
         : undefined;
-      const statusCobranca = normalizeStatusCobranca(statusFromInteracao ?? t?.status ?? undefined);
+      const statusCobranca = normalizeStatusCobranca(
+        statusFromInteracao ??
+          (t && Number(t.saldo ?? 0) === 0
+            ? 'Pago'
+            : undefined)
+      );
       const vencimento = t?.vencimento ? new Date(t.vencimento).toISOString().slice(0, 10) : '—';
       const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
       return {
@@ -487,7 +627,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
         doc: t?.doc ?? t?.cliente?.doc ?? undefined,
         valor: t ? Number(t.valor) : 0,
         vencimento,
-        diasAtraso: t?.diasAtraso ?? 0,
+        diasAtraso: t?.vencimento ? calcularDiasRelativos(t.vencimento) : 0,
         empresa: (nomeEmpresa && nomeEmpresa.trim() !== '') ? nomeEmpresa : (t?.estabelecimento ?? '—'),
         estabelecimento: t?.estabelecimento ?? '—',
         situacaoTitulo: 'normal' as const,
@@ -564,10 +704,15 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
+    // Cobranças manuais começam no D+10 — não exibir títulos com menos de 10 dias de atraso.
+    const dezDiasAtras = new Date();
+    dezDiasAtras.setDate(dezDiasAtras.getDate() - 10);
+    const scopeUserIds = await getPerfilScopeUserIds(userId);
     const list = await prisma.japReceiveTituloAtribuicao.findMany({
       where: {
-        cobradorId: userId, // usuário logado: quando o admin atribui a um cobrador, esse cobrador vê aqui ao fazer login
+        cobradorId: { in: scopeUserIds }, // perfil compartilhado (ex.: APRENDIZ) enxerga a mesma atividade
         statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] },
+        titulo: { vencimento: { gt: SOLUTI_CUTOFF, lte: dezDiasAtras } },
       },
       orderBy: { dataAtribuicao: 'desc' },
       take: 500,
@@ -584,15 +729,16 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
       const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
       const empresa = (nomeEmpresa && nomeEmpresa.trim() !== '') ? nomeEmpresa : (t?.estabelecimento ?? '—');
       const venc = t?.vencimento ? new Date(t.vencimento).toISOString().slice(0, 10) : '—';
-      const statusCobranca =
-        (a as { statusCobranca?: string | null }).statusCobranca ?? t?.status ?? 'EM_ANDAMENTO';
+    const statusCobranca =
+      (a as { statusCobranca?: string | null }).statusCobranca ??
+      (t && Number(t.saldo ?? 0) === 0 ? 'Pago' : 'EM_ANDAMENTO');
       return {
         id: t?.id ?? a.id,
         cliente: t?.cliente?.nome ?? '—',
         empresa,
         valor: t ? Number(t.valor) : 0,
         vencimento: venc,
-        diasAtraso: t?.diasAtraso ?? 0,
+        diasAtraso: t?.vencimento ? calcularDiasRelativos(t.vencimento) : 0,
         estabelecimento: t?.estabelecimento ?? undefined,
         doc: t?.doc ?? t?.cliente?.doc ?? undefined,
         statusCobranca,
@@ -646,12 +792,10 @@ router.get('/ligacoes-reativas', async (req: Request, res: Response) => {
 router.get('/teste/titulos', async (req: Request, res: Response) => {
   try {
     const limitRaw = req.query['limit'] != null ? Number(req.query['limit']) : undefined;
-    const statusRaw = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
     const diasMinRaw = req.query['diasMin'] != null ? Number(req.query['diasMin']) : undefined;
     const diasMaxRaw = req.query['diasMax'] != null ? Number(req.query['diasMax']) : undefined;
     const limit = limitRaw != null && !Number.isNaN(limitRaw) ? limitRaw : 100;
     const filters: Parameters<typeof listTitulosForN8n>[1] = { limit };
-    if (statusRaw) filters.status = statusRaw;
     if (diasMinRaw != null && !Number.isNaN(diasMinRaw)) filters.diasMin = diasMinRaw;
     if (diasMaxRaw != null && !Number.isNaN(diasMaxRaw)) filters.diasMax = diasMaxRaw;
     const { items, total } = await listTitulosForN8n(prisma, filters);
@@ -682,16 +826,113 @@ router.get('/titulos', async (req: Request, res: Response) => {
     const page = pageRaw >= 1 && !Number.isNaN(pageRaw) ? pageRaw : 1;
     const pageSize = pageSizeRaw >= 1 && pageSizeRaw <= 500 && !Number.isNaN(pageSizeRaw) ? pageSizeRaw : 20;
     const statusRaw = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
-    const diasMinRaw = req.query['diasMin'] != null ? Number(req.query['diasMin']) : undefined;
-    const diasMaxRaw = req.query['diasMax'] != null ? Number(req.query['diasMax']) : undefined;
-    const filters: TitulosForN8nFilters = { page, pageSize };
-    if (statusRaw) filters.status = statusRaw;
-    if (diasMinRaw != null && !Number.isNaN(diasMinRaw)) filters.diasMin = diasMinRaw;
-    if (diasMaxRaw != null && !Number.isNaN(diasMaxRaw)) filters.diasMax = diasMaxRaw;
-    const { items, total } = await listTitulosForN8n(prisma, filters);
+    const sitRaw = typeof req.query['situacaoCobranca'] === 'string' ? req.query['situacaoCobranca'] : undefined;
+
+    const clienteNome = typeof req.query['clienteNome'] === 'string' ? req.query['clienteNome'] : undefined;
+    const where: any = {};
+    if (sitRaw) where.situacaoCobranca = sitRaw;
+    if (clienteNome) {
+      where.cliente = {
+        nome: { contains: clienteNome, mode: 'insensitive' },
+      };
+    }
+    if (statusRaw === 'PAGO') {
+      where.dataLiquidacao = { not: null };
+      where.saldo = 0;
+    } else if (statusRaw === 'ABERTO') {
+      where.dataLiquidacao = null;
+      where.saldo = { not: 0 };
+    } else if (statusRaw === 'ESTORNADO') {
+      where.dataLiquidacao = null;
+      where.saldo = 0;
+    }
+
+    const [rows, total] = await Promise.all([
+      prisma.japReceiveTitulo.findMany({
+        where,
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        orderBy: [{ vencimento: 'asc' }, { createdAt: 'desc' }],
+        include: {
+          cliente: {
+            select: {
+              id: true,
+              nome: true,
+              doc: true,
+              externalId: true,
+            },
+          },
+        },
+      }),
+      prisma.japReceiveTitulo.count({ where }),
+    ]);
+
+    const items = rows.map((t) => ({
+      id: t.id,
+      externalId: t.externalId,
+      valor: Number(t.valor),
+      vencimento: t.vencimento,
+      status: calcularStatusTitulo({
+        dataLiquidacao: t.dataLiquidacao,
+        saldo: t.saldo,
+        valorNominal: t.valorNominal,
+        valor: t.valor,
+      }),
+      saldo: Number(t.saldo),
+      diasAtraso: calcularDiasRelativos(t.vencimento),
+      tipoDocumento: t.tipoDocumento ?? undefined,
+      estabelecimento: t.estabelecimento ?? undefined,
+      numeroDocumento: t.numeroDocumento ?? undefined,
+      nomeEmpresa: t.nomeEmpresa ?? undefined,
+      doc: t.doc ?? undefined,
+      situacaoCobranca: t.situacaoCobranca ?? undefined,
+      cliente: t.cliente
+        ? {
+            id: t.cliente.id,
+            nome: t.cliente.nome,
+            doc: t.cliente.doc,
+            externalId: t.cliente.externalId,
+          }
+        : null,
+    }));
+
     res.json({ success: true, data: items, total });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar títulos' });
+  }
+});
+
+// GET /api/japreceive/soluti/titulos — títulos SOLUTI (fora da fila interna), para aba dedicada
+router.get('/soluti/titulos', async (_req: Request, res: Response) => {
+  try {
+    const rows = await prisma.japReceiveTitulo.findMany({
+      where: { vencimento: { lte: SOLUTI_CUTOFF } },
+      orderBy: { vencimento: 'asc' },
+      take: 1000,
+      include: {
+        cliente: { select: { nome: true, doc: true } },
+      },
+    });
+    res.json({
+      success: true,
+      data: rows.map((t) => ({
+        id: t.id,
+        cliente: t.cliente?.nome ?? '—',
+        doc: t.doc ?? t.cliente?.doc ?? undefined,
+        empresa: (t as { nomeEmpresa?: string | null }).nomeEmpresa ?? t.estabelecimento ?? '—',
+        valor: Number(t.valor ?? 0),
+        saldo: Number(t.saldo ?? 0),
+        vencimento: new Date(t.vencimento).toISOString().slice(0, 10),
+        status: calcularStatusTitulo({
+          dataLiquidacao: t.dataLiquidacao,
+          saldo: t.saldo,
+          valorNominal: t.valorNominal,
+          valor: t.valor,
+        }),
+      })),
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar títulos SOLUTI' });
   }
 });
 
@@ -740,6 +981,149 @@ router.get('/cobradores', async (req: Request, res: Response) => {
     res.json({ success: true, data: cobradores });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar cobradores' });
+  }
+});
+
+// GET /api/japreceive/cobradores/perfis — lista perfis de cobrança e vínculos
+router.get('/cobradores/perfis', async (req: Request, res: Response) => {
+  try {
+    const auth = await requireJapReceiveAdmin(req, res);
+    if (!auth) return;
+    if (!(await isPerfilSchemaReady())) {
+      res.status(409).json({ success: false, message: 'Schema de perfis não aplicado no banco' });
+      return;
+    }
+    const perfis = await prisma.japReceiveCobradorPerfil.findMany({
+      where: { ativo: true },
+      orderBy: { codigo: 'asc' },
+      include: {
+        usuarios: {
+          where: { ativo: true },
+          orderBy: { createdAt: 'asc' },
+        },
+      },
+    });
+    const userIds = [...new Set(perfis.flatMap((p) => p.usuarios.map((u) => u.userId).concat(p.userResponsavelId ? [p.userResponsavelId] : [])))];
+    const users = userIds.length > 0
+      ? await prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true, email: true } })
+      : [];
+    const userMap = new Map(users.map((u) => [u.id, u]));
+
+    res.json({
+      success: true,
+      data: perfis.map((p) => ({
+        id: p.id,
+        codigo: p.codigo,
+        nome: p.nome,
+        carteira: p.carteira,
+        tipoResponsavel: p.tipoResponsavel,
+        userResponsavelId: p.userResponsavelId,
+        userResponsavel: p.userResponsavelId ? userMap.get(p.userResponsavelId) ?? null : null,
+        usuarios: p.usuarios.map((u) => ({
+          id: u.id,
+          userId: u.userId,
+          turno: u.turno,
+          user: userMap.get(u.userId) ?? null,
+        })),
+      })),
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar perfis de cobrança' });
+  }
+});
+
+// POST /api/japreceive/cobradores/perfis — cria/atualiza perfil de cobrança
+router.post('/cobradores/perfis', async (req: Request, res: Response) => {
+  try {
+    const auth = await requireJapReceiveAdmin(req, res);
+    if (!auth) return;
+    if (!(await isPerfilSchemaReady())) {
+      res.status(409).json({ success: false, message: 'Schema de perfis não aplicado no banco' });
+      return;
+    }
+    const body = req.body as {
+      codigo?: string;
+      nome?: string;
+      carteira?: string;
+      tipoResponsavel?: 'USER' | 'PROFILE';
+      userResponsavelId?: string | null;
+      ativo?: boolean;
+    };
+    const codigo = String(body.codigo ?? '').trim().toUpperCase();
+    const nome = String(body.nome ?? '').trim();
+    const carteira = String(body.carteira ?? '').trim().toUpperCase();
+    if (!codigo || !nome || !carteira) {
+      res.status(400).json({ success: false, message: 'codigo, nome e carteira são obrigatórios' });
+      return;
+    }
+    const perfil = await prisma.japReceiveCobradorPerfil.upsert({
+      where: { codigo },
+      create: {
+        codigo,
+        nome,
+        carteira,
+        tipoResponsavel: body.tipoResponsavel === 'PROFILE' ? 'PROFILE' : 'USER',
+        userResponsavelId: body.userResponsavelId ?? null,
+        ativo: body.ativo ?? true,
+      },
+      update: {
+        nome,
+        carteira,
+        tipoResponsavel: body.tipoResponsavel === 'PROFILE' ? 'PROFILE' : 'USER',
+        userResponsavelId: body.userResponsavelId ?? null,
+        ...(typeof body.ativo === 'boolean' ? { ativo: body.ativo } : {}),
+      },
+    });
+    res.json({ success: true, data: perfil });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao salvar perfil de cobrança' });
+  }
+});
+
+// PUT /api/japreceive/cobradores/perfis/:codigo/usuarios — substitui vínculos de usuários do perfil
+router.put('/cobradores/perfis/:codigo/usuarios', async (req: Request, res: Response) => {
+  try {
+    const auth = await requireJapReceiveAdmin(req, res);
+    if (!auth) return;
+    if (!(await isPerfilSchemaReady())) {
+      res.status(409).json({ success: false, message: 'Schema de perfis não aplicado no banco' });
+      return;
+    }
+    const codigo = String(req.params['codigo'] ?? '').trim().toUpperCase();
+    const usuarios: unknown[] = Array.isArray(req.body?.usuarios) ? req.body.usuarios : [];
+    if (!codigo) {
+      res.status(400).json({ success: false, message: 'codigo do perfil obrigatório' });
+      return;
+    }
+    const perfil = await prisma.japReceiveCobradorPerfil.findUnique({ where: { codigo }, select: { id: true } });
+    if (!perfil) {
+      res.status(404).json({ success: false, message: 'Perfil não encontrado' });
+      return;
+    }
+    const normalized = usuarios
+      .filter((u: unknown): u is { userId: string; turno?: string } => typeof (u as { userId?: unknown })?.userId === 'string')
+      .map((u: { userId: string; turno?: string }) => ({ userId: u.userId, turno: typeof u.turno === 'string' ? u.turno : null }));
+
+    await prisma.$transaction(async (tx) => {
+      await tx.japReceiveCobradorPerfilUsuario.updateMany({
+        where: { perfilId: perfil.id, ativo: true },
+        data: { ativo: false },
+      });
+      if (normalized.length > 0) {
+        await tx.japReceiveCobradorPerfilUsuario.createMany({
+          data: normalized.map((u: { userId: string; turno: string | null }) => ({
+            perfilId: perfil.id,
+            userId: u.userId,
+            turno: u.turno,
+            ativo: true,
+          })),
+          skipDuplicates: true,
+        });
+      }
+    });
+    res.json({ success: true });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao vincular usuários ao perfil' });
   }
 });
 

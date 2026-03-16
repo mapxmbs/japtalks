@@ -1226,8 +1226,6 @@ model JapReceiveTitulo {
   saldo                 Decimal   @db.Decimal(14, 2)        // VS_TITULO -> Saldo_Titulo
   dataLiquidacao        DateTime? @map("data_liquidacao")  // DT_LIQUIDACAO -> Data_Liquidacao
   dataVctoConsiderado   DateTime? @map("data_vcto_considerado") // DT_VCTO_CONSIDERADO
-  diasAtraso            Int?      @map("dias_atraso")      // QT_DIA_VENCIDO_CALC -> Dias_Vencidos (exibição)
-  regraCobranca         String?   @map("regra_cobranca")    // REGRA_COBRANCA -> Regra_Cobrança
   // --- Cliente/Pessoa (denormalizado na tabela para uso geral) ---
   doc                   String?   @map("doc")              // ex-pessoa_2 / AN_CGC_CPF -> doc (CPF/CNPJ ou id)
   fisicoJuridico        String?   @map("fisico_juridico")  // IN_F_J -> Fisico_Juridico
@@ -1242,7 +1240,6 @@ model JapReceiveTitulo {
   telefone              String?   @map("telefone")         // TELEFONE -> Telefone
   email                 String?   @map("email")             // EMAIL -> email
   // --- Legado / compatibilidade ---
-  status                String    // ABERTO | PAGO | CANCELADO | RENEGOCIADO | PARCIAL (Situação)
   numeroDocumento       String?   @map("numero_documento") // número do documento para exibição
   createdAt             DateTime  @default(now()) @map("created_at")
   updatedAt             DateTime  @updatedAt @map("updated_at")
@@ -1258,7 +1255,6 @@ model JapReceiveTitulo {
 
   @@index([clienteId])
   @@index([vencimento])
-  @@index([status])
   @@map("jap_receive_titulos")
 }
 
@@ -1463,4 +1459,58 @@ model JapReceiveNotaCobrador {
   @@index([cobradorId])
   @@index([status])
   @@map("jap_receive_nota_cobrador")
+}
+
+/// Perfil de cobrança (permite carteira por responsável e perfis compartilhados como APRENDIZ)
+model JapReceiveCobradorPerfil {
+  id                String   @id @default(uuid())
+  codigo            String   @unique @map("codigo") // APRENDIZ (compartilhado, N usuários) | REBECCA | ANDRE | KAMILLA | JOANNE
+  nome              String   @map("nome")
+  carteira          String   @map("carteira") // PADRAO | CONVENIO | 50_MAIORES
+  tipoResponsavel   String   @default("USER") @map("tipo_responsavel") // USER | PROFILE
+  userResponsavelId String?  @map("user_responsavel_id") // quando tipo = USER
+  ativo             Boolean  @default(true) @map("ativo")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  usuarios JapReceiveCobradorPerfilUsuario[]
+
+  @@index([codigo])
+  @@index([carteira])
+  @@index([ativo])
+  @@map("jap_receive_cobrador_perfil")
+}
+
+/// Vínculo usuário <-> perfil de cobrança (N:N)
+model JapReceiveCobradorPerfilUsuario {
+  id        String   @id @default(uuid())
+  perfilId  String   @map("perfil_id")
+  userId    String   @map("user_id")
+  turno     String?  @map("turno") // MANHA | TARDE (opcional para APRENDIZ)
+  ativo     Boolean  @default(true) @map("ativo")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  perfil JapReceiveCobradorPerfil @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+
+  @@unique([perfilId, userId])
+  @@index([perfilId])
+  @@index([userId])
+  @@index([ativo])
+  @@map("jap_receive_cobrador_perfil_usuario")
+}
+
+/// Mapeamento de carteira por cliente (ex.: 50_MAIORES, CONVENIO, PADRAO)
+model JapReceiveCarteiraCliente {
+  id        String   @id @default(uuid())
+  doc       String   @map("doc") // CPF/CNPJ ou identificador único do cliente
+  carteira  String   @map("carteira") // 50_MAIORES | CONVENIO | PADRAO | ...
+  nome      String?  @map("nome") // opcional, ajuda na administração
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([doc, carteira])
+  @@index([doc])
+  @@index([carteira])
+  @@map("jap_receive_carteira_cliente")
 }

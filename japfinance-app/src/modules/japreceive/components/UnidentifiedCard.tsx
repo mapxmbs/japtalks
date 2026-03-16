@@ -430,26 +430,26 @@ export function UnidentifiedCard() {
     <>
       {/* Tela de Pendentes */}
       {showUnidentifiedPending && (
-        <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
+        <div className="min-h-screen bg-[#F0EFEE] p-4 sm:p-6 lg:p-8">
           <div className="max-w-7xl mx-auto">
             <button
               onClick={() => setShowUnidentifiedPending(false)}
-              className="flex items-center gap-2 text-gray-500 hover:text-black mb-4 transition-colors"
+              className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
             >
               <ArrowLeft className="w-5 h-5" />
-              <span className="text-sm font-medium">Voltar</span>
+              <span className="text-[14px] font-medium">Voltar</span>
             </button>
 
-            <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
+            <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
               {/* Header */}
               <div className="bg-red-600 text-white px-6 py-5 flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-semibold">Transações Pendentes</h2>
+                  <h2 className="text-[24px] font-semibold">Transações Pendentes</h2>
                   <p className="text-red-100 mt-1">Aguardando identificação e vinculação</p>
                 </div>
-                <div className="bg-white/20 backdrop-blur-sm rounded-xl px-5 py-3">
-                  <p className="text-xs text-red-100">Total Pendente</p>
-                  <p className="text-3xl font-bold">{pendingTransactions.length}</p>
+                <div className="bg-white/20 backdrop-blur-sm rounded-[12px] px-5 py-3">
+                  <p className="text-[12px] text-red-100">Total Pendente</p>
+                  <p className="text-[30px] font-bold">{pendingTransactions.length}</p>
                 </div>
               </div>
 
@@ -458,27 +458,27 @@ export function UnidentifiedCard() {
                 {pendingTransactions.map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="bg-gradient-to-br from-gray-50 to-red-50 border-2 border-red-200 rounded-xl p-5 hover:shadow-md transition-shadow"
+                    className="bg-gradient-to-br from-[#F0EFEE] to-red-50 border-2 border-red-200 rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
                   >
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="flex items-center gap-3 mb-2">
-                          <span className="px-3 py-1 bg-red-600 text-white text-xs font-bold rounded-full">
+                          <span className="px-3 py-1 bg-red-600 text-white text-[12px] font-bold rounded-full">
                             ID: {transaction.id}
                           </span>
-                          <span className="text-sm text-gray-600">{transaction.dataBoleto}</span>
-                          <span className="text-sm text-gray-600">{transaction.banco}</span>
+                          <span className="text-[14px] text-[#827F7F]">{transaction.dataBoleto}</span>
+                          <span className="text-[14px] text-[#827F7F]">{transaction.banco}</span>
                         </div>
-                        <p className="text-sm text-gray-700 mb-1">
+                        <p className="text-[14px] text-[#827F7F] mb-1">
                           <span className="font-semibold">Documento:</span> {transaction.documento}
                         </p>
-                        <p className="text-lg font-bold text-red-600">
+                        <p className="text-[18px] font-bold text-red-600">
                           R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
                       </div>
                       <button
                         onClick={() => openSimilarTitles(transaction)}
-                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg transition-colors"
+                        className="px-4 py-2 h-11 bg-red-600 hover:bg-red-700 text-white rounded-[12px] transition-colors"
                       >
                         Ver Títulos Semelhantes
                       </button>
@@ -492,17 +492,17 @@ export function UnidentifiedCard() {
           {/* Modal de Títulos Semelhantes */}
           {showSimilarTitlesModal && selectedTransaction && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-white rounded-[24px] shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-gradient-to-r from-red-600 to-orange-600 text-white p-6 rounded-t-2xl sticky top-0 z-10">
+                <div className="bg-gradient-to-r from-red-600 to-orange-600 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl font-bold">Títulos Semelhantes - Transação #{selectedTransaction.id}</h2>
+                      <h2 className="text-[24px] font-bold">Títulos Semelhantes - Transação #{selectedTransaction.id}</h2>
                       <p className="text-red-100 mt-1">{selectedTransaction.similarTitles.length} títulos encontrados</p>
                     </div>
                     <button
                       onClick={() => setShowSimilarTitlesModal(false)}
-                      className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                      className="p-2 hover:bg-white/20 rounded-[12px] transition-colors"
                     >
                       <X className="w-6 h-6" />
                     </button>
@@ -514,43 +514,43 @@ export function UnidentifiedCard() {
                   <div className="overflow-x-auto">
                     <table className="w-full">
                       <thead>
-                        <tr className="bg-gray-100 border-b-2 border-gray-200">
+                        <tr className="bg-[#F0EFEE] border-b-2 border-[#F0EFEE]">
                           <th className="px-4 py-3 text-left">
                             <input
                               type="checkbox"
                               checked={selectedTitles.length === selectedTransaction.similarTitles.length}
                               onChange={() => selectAllTitles(selectedTransaction.similarTitles.map((t: any) => t.id))}
-                              className="w-4 h-4 rounded border-gray-300"
+                              className="w-4 h-4 rounded border-[#F0EFEE]"
                             />
                           </th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Nº Título</th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Cliente</th>
-                          <th className="px-4 py-3 text-left text-sm font-semibold text-gray-700">Vencimento</th>
-                          <th className="px-4 py-3 text-right text-sm font-semibold text-gray-700">Valor</th>
-                          <th className="px-4 py-3 text-center text-sm font-semibold text-gray-700">Ações</th>
+                          <th className="px-4 py-3 text-left text-[14px] font-semibold text-[#827F7F]">Nº Título</th>
+                          <th className="px-4 py-3 text-left text-[14px] font-semibold text-[#827F7F]">Cliente</th>
+                          <th className="px-4 py-3 text-left text-[14px] font-semibold text-[#827F7F]">Vencimento</th>
+                          <th className="px-4 py-3 text-right text-[14px] font-semibold text-[#827F7F]">Valor</th>
+                          <th className="px-4 py-3 text-center text-[14px] font-semibold text-[#827F7F]">Ações</th>
                         </tr>
                       </thead>
                       <tbody>
                         {selectedTransaction.similarTitles.map((title: any) => (
-                          <tr key={title.id} className="border-b border-gray-200 hover:bg-gray-50 transition-colors">
+                          <tr key={title.id} className="border-b border-[#F0EFEE] hover:bg-[#F0EFEE] transition-colors">
                             <td className="px-4 py-4">
                               <input
                                 type="checkbox"
                                 checked={selectedTitles.includes(title.id)}
                                 onChange={() => toggleTitleSelection(title.id)}
-                                className="w-4 h-4 rounded border-gray-300"
+                                className="w-4 h-4 rounded border-[#F0EFEE]"
                               />
                             </td>
-                            <td className="px-4 py-4 text-sm font-medium text-gray-900">{title.nmTitulo}</td>
-                            <td className="px-4 py-4 text-sm text-gray-700">{title.cliente}</td>
-                            <td className="px-4 py-4 text-sm text-gray-700">{title.vencimento}</td>
-                            <td className="px-4 py-4 text-sm font-bold text-green-600 text-right">
+                            <td className="px-4 py-4 text-[14px] font-medium text-black">{title.nmTitulo}</td>
+                            <td className="px-4 py-4 text-[14px] text-[#827F7F]">{title.cliente}</td>
+                            <td className="px-4 py-4 text-[14px] text-[#827F7F]">{title.vencimento}</td>
+                            <td className="px-4 py-4 text-[14px] font-bold text-green-600 text-right">
                               R$ {title.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                             </td>
                             <td className="px-4 py-4 text-center">
                               <button
                                 onClick={() => openTitleDetails(title)}
-                                className="p-2 bg-blue-100 hover:bg-blue-200 rounded-lg transition-colors"
+                                className="p-2 bg-blue-100 hover:bg-blue-200 rounded-[12px] transition-colors"
                                 title="Ver detalhes"
                               >
                                 <Eye className="w-5 h-5 text-blue-600" />
@@ -564,8 +564,8 @@ export function UnidentifiedCard() {
 
                   {/* Informação sobre seleção */}
                   {selectedTitles.length > 0 && (
-                    <div className="mt-4 bg-blue-50 border border-blue-200 rounded-lg p-4">
-                      <p className="text-sm text-blue-900">
+                    <div className="mt-4 bg-blue-50 border border-blue-200 rounded-[12px] p-4">
+                      <p className="text-[14px] text-blue-900">
                         <span className="font-semibold">{selectedTitles.length}</span> {selectedTitles.length === 1 ? 'título selecionado' : 'títulos selecionados'}
                       </p>
                     </div>
@@ -573,10 +573,10 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer com botão Voltar */}
-                <div className="bg-gray-50 border-t border-gray-200 p-6 flex items-center justify-start gap-4">
+                <div className="bg-[#F0EFEE] border-t border-[#F0EFEE] p-6 flex items-center justify-start gap-4 rounded-b-[24px]">
                   <button
                     onClick={() => setShowSimilarTitlesModal(false)}
-                    className="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 font-semibold transition-colors flex items-center gap-2"
+                    className="px-6 py-3 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 font-semibold transition-colors flex items-center gap-2"
                   >
                     <ArrowLeft className="w-5 h-5" />
                     Voltar
@@ -589,17 +589,17 @@ export function UnidentifiedCard() {
           {/* Modal de Detalhes do Título */}
           {showTitleDetailsModal && selectedTitle && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4" onClick={() => setShowTitleDetailsModal(false)}>
-              <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-6 rounded-t-xl sticky top-0 z-10">
+                <div className="bg-black text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl font-bold">Detalhes do Título</h2>
-                      <p className="text-gray-300 text-sm mt-1">{selectedTitle.cliente}</p>
+                      <h2 className="text-[24px] font-bold">Detalhes do Título</h2>
+                      <p className="text-gray-300 text-[14px] mt-1">{selectedTitle.cliente}</p>
                     </div>
                     <button
                       onClick={() => setShowTitleDetailsModal(false)}
-                      className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                      className="p-2 hover:bg-white/10 rounded-[12px] transition-colors"
                     >
                       <X className="w-6 h-6" />
                     </button>
@@ -608,68 +608,68 @@ export function UnidentifiedCard() {
 
                 <div className="p-6 space-y-6">
                   {/* Dados do Boleto */}
-                  <div className="bg-blue-50 rounded-xl border-2 border-blue-200 p-5">
-                    <h3 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
+                  <div className="bg-blue-50 rounded-[20px] border-2 border-blue-200 p-5">
+                    <h3 className="text-[18px] font-bold text-blue-900 mb-4 flex items-center gap-2">
                       <FileText className="w-5 h-5" />
                       Dados do Boleto
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">Nº Título</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.nmTitulo}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Nº Título</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.nmTitulo}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">Vencimento</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.vencimento}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Vencimento</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.vencimento}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200 md:col-span-2">
-                        <p className="text-xs text-gray-500 mb-1">Valor</p>
-                        <p className="text-lg font-bold text-green-600">R$ {selectedTitle.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200 md:col-span-2">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Valor</p>
+                        <p className="text-[18px] font-bold text-green-600">R$ {selectedTitle.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Dados do Cliente */}
-                  <div className="bg-purple-50 rounded-xl border-2 border-purple-200 p-5">
-                    <h3 className="text-lg font-bold text-purple-900 mb-4 flex items-center gap-2">
+                  <div className="bg-purple-50 rounded-[20px] border-2 border-purple-200 p-5">
+                    <h3 className="text-[18px] font-bold text-purple-900 mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Dados do Cliente
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-white rounded-lg p-3 border border-purple-200 md:col-span-2">
-                        <p className="text-xs text-gray-500 mb-1">Razão Social</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.cliente}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-purple-200 md:col-span-2">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Razão Social</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.cliente}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-purple-200">
-                        <p className="text-xs text-gray-500 mb-1">CPF/CNPJ</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.doc}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.doc}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-purple-200">
-                        <p className="text-xs text-gray-500 mb-1">Endereço</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.endereco}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Endereço</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.endereco}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-purple-200">
-                        <p className="text-xs text-gray-500 mb-1">Bairro</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.bairro}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Bairro</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.bairro}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-purple-200">
-                        <p className="text-xs text-gray-500 mb-1">CEP</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedTitle.cep}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">CEP</p>
+                        <p className="text-[14px] font-bold text-black">{selectedTitle.cep}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Dados Contato - Editável */}
-                  <div className="bg-green-50 rounded-xl border-2 border-green-200 p-5">
+                  <div className="bg-green-50 rounded-[20px] border-2 border-green-200 p-5">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-bold text-green-900 flex items-center gap-2">
+                      <h3 className="text-[18px] font-bold text-green-900 flex items-center gap-2">
                         <CreditCard className="w-5 h-5" />
                         Dados de Contato
                       </h3>
                       {!isEditingContact ? (
                         <button
                           onClick={() => setIsEditingContact(true)}
-                          className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                          className="px-4 py-2 h-11 bg-green-600 hover:bg-green-700 text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
                         >
                           <Edit2 className="w-4 h-4" />
                           Editar
@@ -678,7 +678,7 @@ export function UnidentifiedCard() {
                         <div className="flex gap-2">
                           <button
                             onClick={saveContactChanges}
-                            className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                            className="px-4 py-2 h-11 bg-green-600 hover:bg-green-700 text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
                           >
                             <Save className="w-4 h-4" />
                             Salvar
@@ -689,7 +689,7 @@ export function UnidentifiedCard() {
                               setEditedPhone(selectedTitle.telefone || '');
                               setEditedEmail(selectedTitle.email || '');
                             }}
-                            className="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors text-sm font-medium"
+                            className="px-4 py-2 h-11 bg-[#827F7F] hover:bg-black text-white rounded-[12px] transition-colors text-[14px] font-medium"
                           >
                             Cancelar
                           </button>
@@ -697,30 +697,30 @@ export function UnidentifiedCard() {
                       )}
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-white rounded-lg p-3 border border-green-200">
-                        <p className="text-xs text-gray-500 mb-2">Telefone</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-green-200">
+                        <p className="text-[12px] text-[#827F7F] mb-2">Telefone</p>
                         {!isEditingContact ? (
-                          <p className="text-sm font-bold text-gray-900">{selectedTitle.telefone}</p>
+                          <p className="text-[14px] font-bold text-black">{selectedTitle.telefone}</p>
                         ) : (
                           <input
                             type="text"
                             value={editedPhone}
                             onChange={(e) => setEditedPhone(e.target.value)}
-                            className="w-full px-3 py-2 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-green-300 rounded-[12px] focus:outline-none focus:ring-2 focus:ring-green-500 text-[14px]"
                             placeholder="(00) 00000-0000"
                           />
                         )}
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-green-200">
-                        <p className="text-xs text-gray-500 mb-2">E-mail</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-green-200">
+                        <p className="text-[12px] text-[#827F7F] mb-2">E-mail</p>
                         {!isEditingContact ? (
-                          <p className="text-sm font-bold text-gray-900">{selectedTitle.email}</p>
+                          <p className="text-[14px] font-bold text-black">{selectedTitle.email}</p>
                         ) : (
                           <input
                             type="email"
                             value={editedEmail}
                             onChange={(e) => setEditedEmail(e.target.value)}
-                            className="w-full px-3 py-2 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-green-300 rounded-[12px] focus:outline-none focus:ring-2 focus:ring-green-500 text-[14px]"
                             placeholder="email@exemplo.com"
                           />
                         )}
@@ -730,10 +730,10 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-gray-50 border-t border-gray-200 p-6 rounded-b-xl flex justify-end">
+                <div className="bg-[#F0EFEE] border-t border-[#F0EFEE] p-6 rounded-b-[24px] flex justify-end">
                   <button
                     onClick={() => setShowTitleDetailsModal(false)}
-                    className="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-11 bg-black hover:bg-gray-800 text-white rounded-[12px] transition-colors font-medium"
                   >
                     Fechar
                   </button>
@@ -747,39 +747,39 @@ export function UnidentifiedCard() {
       {/* Tela de Resolvidos */}
       {showUnidentifiedResolved && (
         <>
-          <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
+          <div className="min-h-screen bg-[#F0EFEE] p-4 sm:p-6 lg:p-8">
             <div className="max-w-7xl mx-auto">
               <button
                 onClick={() => setShowUnidentifiedResolved(false)}
-                className="flex items-center gap-2 text-gray-500 hover:text-black mb-4 transition-colors"
+                className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
               >
                 <ArrowLeft className="w-5 h-5" />
-                <span className="text-sm font-medium">Voltar</span>
+                <span className="text-[14px] font-medium">Voltar</span>
               </button>
 
-              <div className="bg-white rounded-2xl border border-gray-200 shadow-lg overflow-hidden">
+              <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
                 {/* Header */}
                 <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl font-bold">Transações Resolvidas</h2>
+                      <h2 className="text-[24px] font-bold">Transações Resolvidas</h2>
                       <p className="text-green-100 mt-1">Relatórios e logs de auditoria completos</p>
                     </div>
-                    <div className="bg-white/20 backdrop-blur-sm rounded-xl px-6 py-3">
-                      <p className="text-xs text-green-100">Total Resolvido</p>
-                      <p className="text-3xl font-bold">{resolvedTransactions.length}</p>
+                    <div className="bg-white/20 backdrop-blur-sm rounded-[12px] px-6 py-3">
+                      <p className="text-[12px] text-green-100">Total Resolvido</p>
+                      <p className="text-[30px] font-bold">{resolvedTransactions.length}</p>
                     </div>
                   </div>
 
                   {/* Barra de Busca */}
                   <div className="mt-6 relative">
-                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                    <Search className="absolute left-4 top-1/2 transform -translate-y-1/2 w-5 h-5 text-[#827F7F]" />
                     <input
                       type="text"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       placeholder="Buscar por ID, documento ou responsável..."
-                      className="w-full pl-12 pr-4 py-3 rounded-xl border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus:outline-none focus:border-white/50 transition-all"
+                      className="w-full pl-12 pr-4 py-3 h-11 rounded-[12px] border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus:outline-none focus:border-white/50 transition-all"
                     />
                   </div>
                 </div>
@@ -788,36 +788,36 @@ export function UnidentifiedCard() {
                 <div className="p-6">
                   {filteredResolved.length === 0 ? (
                     <div className="text-center py-12">
-                      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-gray-100 flex items-center justify-center">
-                        <Search className="w-10 h-10 text-gray-400" />
+                      <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-[#F0EFEE] flex items-center justify-center">
+                        <Search className="w-10 h-10 text-[#827F7F]" />
                       </div>
-                      <p className="text-gray-600">Nenhuma transação encontrada</p>
+                      <p className="text-[#827F7F]">Nenhuma transação encontrada</p>
                     </div>
                   ) : (
                     <div className="space-y-4">
                       {filteredResolved.map((transaction) => (
                         <div
                           key={transaction.id}
-                          className="bg-gradient-to-br from-gray-50 to-green-50 border-2 border-green-200 rounded-xl p-5 hover:shadow-lg transition-all"
+                          className="bg-gradient-to-br from-[#F0EFEE] to-green-50 border-2 border-green-200 rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
                         >
                           {/* Cabeçalho da Transação */}
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex-1">
                               <div className="flex items-center gap-3 mb-2">
-                                <span className="px-3 py-1 bg-green-600 text-white text-xs font-bold rounded-full">
+                                <span className="px-3 py-1 bg-green-600 text-white text-[12px] font-bold rounded-full">
                                   ID: {transaction.id}
                                 </span>
-                                <span className="text-sm text-gray-600 flex items-center gap-1">
+                                <span className="text-[14px] text-[#827F7F] flex items-center gap-1">
                                   <Calendar className="w-4 h-4" />
                                   {transaction.dataBoleto}
                                 </span>
-                                <span className="text-sm text-gray-600">{transaction.banco}</span>
+                                <span className="text-[14px] text-[#827F7F]">{transaction.banco}</span>
                               </div>
                               <div className="flex items-center gap-4">
-                                <p className="text-sm text-gray-700">
+                                <p className="text-[14px] text-[#827F7F]">
                                   <span className="font-semibold">Documento:</span> {transaction.documento}
                                 </p>
-                                <p className="text-lg font-bold text-green-600 flex items-center gap-1">
+                                <p className="text-[18px] font-bold text-green-600 flex items-center gap-1">
                                   <DollarSign className="w-5 h-5" />
                                   R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                 </p>
@@ -826,7 +826,7 @@ export function UnidentifiedCard() {
 
                             <button
                               onClick={() => setSelectedResolvedTransaction(transaction)}
-                              className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                              className="px-4 py-2 h-11 bg-green-600 hover:bg-green-700 text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
                             >
                               <Eye className="w-4 h-4" />
                               Ver Detalhes
@@ -834,20 +834,20 @@ export function UnidentifiedCard() {
                           </div>
 
                           {/* Info de Resolução */}
-                          <div className="bg-white rounded-lg p-4 border border-green-200">
+                          <div className="bg-white rounded-[12px] p-4 border border-green-200">
                             <div className="flex items-center justify-between">
                               <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-2 text-sm text-gray-700">
+                                <div className="flex items-center gap-2 text-[14px] text-[#827F7F]">
                                   <CheckCircle2 className="w-4 h-4 text-green-600" />
                                   <span className="font-semibold">Resolvido por:</span>
                                   <span className="text-green-700 font-bold">{transaction.resolvidoPor}</span>
                                 </div>
-                                <div className="flex items-center gap-2 text-sm text-gray-600">
+                                <div className="flex items-center gap-2 text-[14px] text-[#827F7F]">
                                   <Clock className="w-4 h-4" />
                                   {transaction.dataResolucao}
                                 </div>
                               </div>
-                              <div className="text-sm text-gray-600">
+                              <div className="text-[14px] text-[#827F7F]">
                                 <span className="font-semibold">{transaction.titulosAssociados.length}</span> {transaction.titulosAssociados.length === 1 ? 'título associado' : 'títulos associados'}
                               </div>
                             </div>
@@ -864,17 +864,17 @@ export function UnidentifiedCard() {
           {/* Modal de Detalhes com Logs */}
           {selectedResolvedTransaction && (
             <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-white rounded-[24px] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-6 rounded-t-2xl sticky top-0 z-10">
+                <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h2 className="text-2xl font-bold">Relatório Completo - Transação #{selectedResolvedTransaction.id}</h2>
+                      <h2 className="text-[24px] font-bold">Relatório Completo - Transação #{selectedResolvedTransaction.id}</h2>
                       <p className="text-green-100 mt-1">Logs de auditoria e histórico de ações</p>
                     </div>
                     <button
                       onClick={() => setSelectedResolvedTransaction(null)}
-                      className="p-2 hover:bg-white/20 rounded-lg transition-colors"
+                      className="p-2 hover:bg-white/20 rounded-[12px] transition-colors"
                     >
                       <X className="w-6 h-6" />
                     </button>
@@ -883,53 +883,53 @@ export function UnidentifiedCard() {
 
                 <div className="p-6 space-y-6">
                   {/* Informações da Transação */}
-                  <div className="bg-blue-50 rounded-xl border-2 border-blue-200 p-5">
-                    <h3 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
+                  <div className="bg-blue-50 rounded-[20px] border-2 border-blue-200 p-5">
+                    <h3 className="text-[18px] font-bold text-blue-900 mb-4 flex items-center gap-2">
                       <FileText className="w-5 h-5" />
                       Informações da Transação
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">ID</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedResolvedTransaction.id}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">ID</p>
+                        <p className="text-[14px] font-bold text-black">{selectedResolvedTransaction.id}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">Data Boleto</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedResolvedTransaction.dataBoleto}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Data Boleto</p>
+                        <p className="text-[14px] font-bold text-black">{selectedResolvedTransaction.dataBoleto}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">Documento</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedResolvedTransaction.documento}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Documento</p>
+                        <p className="text-[14px] font-bold text-black">{selectedResolvedTransaction.documento}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200">
-                        <p className="text-xs text-gray-500 mb-1">Banco</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedResolvedTransaction.banco}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Banco</p>
+                        <p className="text-[14px] font-bold text-black">{selectedResolvedTransaction.banco}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200 md:col-span-2">
-                        <p className="text-xs text-gray-500 mb-1">Valor</p>
-                        <p className="text-lg font-bold text-green-600">R$ {selectedResolvedTransaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200 md:col-span-2">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Valor</p>
+                        <p className="text-[18px] font-bold text-green-600">R$ {selectedResolvedTransaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200 md:col-span-2">
-                        <p className="text-xs text-gray-500 mb-1">Data de Resolução</p>
-                        <p className="text-sm font-bold text-gray-900">{selectedResolvedTransaction.dataResolucao}</p>
+                      <div className="bg-white rounded-[12px] p-3 border border-blue-200 md:col-span-2">
+                        <p className="text-[12px] text-[#827F7F] mb-1">Data de Resolução</p>
+                        <p className="text-[14px] font-bold text-black">{selectedResolvedTransaction.dataResolucao}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Títulos Associados */}
-                  <div className="bg-purple-50 rounded-xl border-2 border-purple-200 p-5">
-                    <h3 className="text-lg font-bold text-purple-900 mb-4 flex items-center gap-2">
+                  <div className="bg-purple-50 rounded-[20px] border-2 border-purple-200 p-5">
+                    <h3 className="text-[18px] font-bold text-purple-900 mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Títulos Associados ({selectedResolvedTransaction.titulosAssociados.length})
                     </h3>
                     <div className="space-y-3">
                       {selectedResolvedTransaction.titulosAssociados.map((titulo: any, idx: number) => (
-                        <div key={idx} className="bg-white rounded-lg p-4 border border-purple-200 flex items-center justify-between">
+                        <div key={idx} className="bg-white rounded-[12px] p-4 border border-purple-200 flex items-center justify-between">
                           <div>
-                            <p className="font-bold text-gray-900">{titulo.nmTitulo}</p>
-                            <p className="text-sm text-gray-600">{titulo.cliente}</p>
+                            <p className="font-bold text-black">{titulo.nmTitulo}</p>
+                            <p className="text-[14px] text-[#827F7F]">{titulo.cliente}</p>
                           </div>
-                          <p className="text-lg font-bold text-green-600">
+                          <p className="text-[18px] font-bold text-green-600">
                             R$ {titulo.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </p>
                         </div>
@@ -938,42 +938,42 @@ export function UnidentifiedCard() {
                   </div>
 
                   {/* Logs de Auditoria */}
-                  <div className="bg-amber-50 rounded-xl border-2 border-amber-200 p-5">
-                    <h3 className="text-lg font-bold text-amber-900 mb-4 flex items-center gap-2">
+                  <div className="bg-amber-50 rounded-[20px] border-2 border-amber-200 p-5">
+                    <h3 className="text-[18px] font-bold text-amber-900 mb-4 flex items-center gap-2">
                       <Clock className="w-5 h-5" />
                       Logs de Auditoria ({selectedResolvedTransaction.logs.length} ações)
                     </h3>
                     <div className="space-y-3">
                       {selectedResolvedTransaction.logs.map((log: any, idx: number) => (
-                        <div key={idx} className="bg-white rounded-lg p-4 border-l-4 border-amber-400">
+                        <div key={idx} className="bg-white rounded-[12px] p-4 border-l-4 border-amber-400">
                           <div className="flex items-start justify-between mb-2">
                             <div className="flex items-center gap-3">
-                              <div className={`p-2 rounded-lg ${
+                              <div className={`p-2 rounded-[12px] ${
                                 log.acao === 'Resolução' ? 'bg-green-100' :
                                 log.acao === 'Edição' ? 'bg-blue-100' :
-                                'bg-gray-100'
+                                'bg-[#F0EFEE]'
                               }`}>
                                 {log.acao === 'Resolução' ? (
                                   <CheckCircle2 className="w-5 h-5 text-green-600" />
                                 ) : log.acao === 'Edição' ? (
                                   <Edit2 className="w-5 h-5 text-blue-600" />
                                 ) : (
-                                  <Eye className="w-5 h-5 text-gray-600" />
+                                  <Eye className="w-5 h-5 text-[#827F7F]" />
                                 )}
                               </div>
                               <div>
-                                <p className="font-bold text-gray-900">{log.acao}</p>
-                                <p className="text-sm text-gray-600 flex items-center gap-2 mt-1">
+                                <p className="font-bold text-black">{log.acao}</p>
+                                <p className="text-[14px] text-[#827F7F] flex items-center gap-2 mt-1">
                                   <User className="w-4 h-4" />
                                   {log.usuario}
-                                  <span className="text-gray-400">•</span>
+                                  <span className="text-[#827F7F]">•</span>
                                   <Clock className="w-4 h-4" />
                                   {log.data}
                                 </p>
                               </div>
                             </div>
                           </div>
-                          <p className="text-sm text-gray-700 ml-14">{log.detalhes}</p>
+                          <p className="text-[14px] text-[#827F7F] ml-14">{log.detalhes}</p>
                         </div>
                       ))}
                     </div>
@@ -981,10 +981,10 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-gray-50 border-t border-gray-200 p-6 rounded-b-2xl flex justify-end">
+                <div className="bg-[#F0EFEE] border-t border-[#F0EFEE] p-6 rounded-b-[24px] flex justify-end">
                   <button
                     onClick={() => setSelectedResolvedTransaction(null)}
-                    className="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-11 bg-black hover:bg-gray-800 text-white rounded-[12px] transition-colors font-medium"
                   >
                     Fechar
                   </button>
@@ -1000,23 +1000,23 @@ export function UnidentifiedCard() {
         <>
           <div
             onClick={() => setShowUnidentifiedModal(true)}
-            className="bg-red-50 rounded-2xl border-2 border-red-200 p-8 text-center hover:shadow-lg transition-all cursor-pointer group"
+            className="bg-red-50 rounded-[20px] border-2 border-red-200 p-8 text-center hover:shadow-lg hover:-translate-y-1 duration-200 transition-all cursor-pointer group"
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-red-600 flex items-center justify-center group-hover:scale-110 transition-transform">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-red-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <HelpCircle className="w-8 h-8 text-white" />
             </div>
-            <h3 className="text-xl font-semibold text-gray-900 mb-2">Não Identificados</h3>
-            <p className="text-gray-600 text-sm">
+            <h3 className="text-[20px] font-semibold text-black mb-2">Não Identificados</h3>
+            <p className="text-[#827F7F] text-[14px]">
               Gerencie pagamentos e transações não identificadas no sistema.
             </p>
           </div>
 
           {/* Modal Não Identificados */}
           {showUnidentifiedModal && (
-            <div className="fixed inset-0 bg-gray-900 bg-opacity-30 flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
-              <div className="bg-white rounded-xl shadow-2xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-                <div className="bg-red-600 text-white p-6 rounded-t-xl">
-                  <h2 className="text-2xl font-semibold">Não Identificados</h2>
+            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
+              <div className="bg-white rounded-[24px] shadow-2xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+                <div className="bg-red-600 text-white p-6 rounded-t-[24px]">
+                  <h2 className="text-[24px] font-semibold">Não Identificados</h2>
                   <p className="text-red-100 mt-1">Escolha uma opção para visualizar</p>
                 </div>
                 <div className="p-8">
@@ -1028,15 +1028,15 @@ export function UnidentifiedCard() {
                         setShowUnidentifiedModal(false);
                         setShowUnidentifiedPending(true);
                       }}
-                      className="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-xl p-8 hover:shadow-lg hover:scale-105 transition-all group"
+                      className="bg-gradient-to-br from-yellow-50 to-orange-50 border-2 border-yellow-300 rounded-[20px] p-8 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all group"
                     >
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-yellow-500 flex items-center justify-center group-hover:bg-yellow-600 transition-colors">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-yellow-500 flex items-center justify-center group-hover:bg-yellow-600 transition-colors">
                         <AlertTriangle className="w-8 h-8 text-white" />
                       </div>
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">Pendentes</h3>
-                      <p className="text-gray-600 text-sm mb-4">Transações aguardando identificação</p>
-                      <div className="text-3xl font-bold text-yellow-600">8</div>
-                      <p className="text-xs text-gray-500 mt-1">transações</p>
+                      <h3 className="text-[20px] font-semibold text-black mb-2">Pendentes</h3>
+                      <p className="text-[#827F7F] text-[14px] mb-4">Transações aguardando identificação</p>
+                      <div className="text-[30px] font-bold text-yellow-600">8</div>
+                      <p className="text-[12px] text-[#827F7F] mt-1">transações</p>
                     </button>
 
                     {/* Botão Resolvidos */}
@@ -1045,15 +1045,15 @@ export function UnidentifiedCard() {
                         setShowUnidentifiedModal(false);
                         setShowUnidentifiedResolved(true);
                       }}
-                      className="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-8 hover:shadow-lg hover:scale-105 transition-all group"
+                      className="bg-gradient-to-br from-green-50 to-emerald-50 border-2 border-green-300 rounded-[20px] p-8 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all group"
                     >
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-green-500 flex items-center justify-center group-hover:bg-green-600 transition-colors">
+                      <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-green-500 flex items-center justify-center group-hover:bg-green-600 transition-colors">
                         <CheckSquare className="w-8 h-8 text-white" />
                       </div>
-                      <h3 className="text-xl font-semibold text-gray-900 mb-2">Resolvidos</h3>
-                      <p className="text-gray-600 text-sm mb-4">Transações já identificadas</p>
-                      <div className="text-3xl font-bold text-green-600">5</div>
-                      <p className="text-xs text-gray-500 mt-1">transações</p>
+                      <h3 className="text-[20px] font-semibold text-black mb-2">Resolvidos</h3>
+                      <p className="text-[#827F7F] text-[14px] mb-4">Transações já identificadas</p>
+                      <div className="text-[30px] font-bold text-green-600">5</div>
+                      <p className="text-[12px] text-[#827F7F] mt-1">transações</p>
                     </button>
                   </div>
 
@@ -1061,7 +1061,7 @@ export function UnidentifiedCard() {
                   <div className="mt-6 flex justify-end">
                     <button
                       onClick={() => setShowUnidentifiedModal(false)}
-                      className="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 font-medium transition-colors"
+                      className="px-6 py-2 h-11 bg-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#F0EFEE] font-medium transition-colors"
                     >
                       Fechar
                     </button>

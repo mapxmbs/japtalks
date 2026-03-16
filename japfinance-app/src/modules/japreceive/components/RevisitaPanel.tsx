@@ -103,119 +103,119 @@ export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'concluido':
-        return <span className="rounded px-2 py-1 text-xs font-medium bg-green-500 text-white">Concluído</span>;
+        return <span className="rounded px-2 py-1 text-[12px] font-medium bg-green-500 text-white">Concluído</span>;
       case 'em_andamento':
-        return <span className="rounded px-2 py-1 text-xs font-medium bg-amber-500 text-white">Em Andamento</span>;
+        return <span className="rounded px-2 py-1 text-[12px] font-medium bg-amber-500 text-white">Em Andamento</span>;
       default:
-        return <span className="rounded px-2 py-1 text-xs font-medium bg-gray-400 text-white">Pendente</span>;
+        return <span className="rounded px-2 py-1 text-[12px] font-medium bg-[#827F7F] text-white">Pendente</span>;
     }
   };
 
   return (
     <div className="p-8">
       <div className="mb-8 flex items-center gap-4">
-        <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-gray-100">
-          <ArrowLeft className="h-6 w-6 text-gray-700" />
+        <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
+          <ArrowLeft className="h-6 w-6 text-[#827F7F]" />
         </button>
         <div className="flex-1">
-          <h2 className="text-3xl font-semibold text-gray-900">REVISITA</h2>
-          <p className="mt-2 text-gray-600">Semana {semanaInicio} a {semanaFim} • 2025</p>
+          <h2 className="text-[30px] font-semibold text-black">REVISITA</h2>
+          <p className="mt-2 text-[#827F7F]">Semana {semanaInicio} a {semanaFim} • 2025</p>
         </div>
         <div className="text-right">
-          <p className="text-sm text-gray-600">Valor Total</p>
-          <p className="text-2xl font-bold text-gray-900">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-[14px] text-[#827F7F]">Valor Total</p>
+          <p className="text-[24px] font-bold text-black">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
         </div>
       </div>
 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
+        <div className="rounded-[20px] border-2 border-[#F0EFEE] bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <Calendar className="h-6 w-6 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-black">
+              <Calendar className="h-5 w-5 text-white" />
             </div>
           </div>
-          <p className="mb-1 text-sm text-gray-600">Total de Revisitas</p>
-          <p className="text-3xl font-bold text-gray-900">{totalRevisitas}</p>
+          <p className="mb-1 text-[14px] text-[#827F7F]">Total de Revisitas</p>
+          <p className="text-[24px] font-bold text-black">{totalRevisitas}</p>
         </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
+        <div className="rounded-[20px] border-2 border-[#F0EFEE] bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <TrendingUp className="h-6 w-6 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-black">
+              <TrendingUp className="h-5 w-5 text-white" />
             </div>
           </div>
-          <p className="mb-1 text-sm text-gray-600">Valor Recuperado</p>
-          <p className="text-2xl font-bold text-green-600">R$ {valorRecuperadoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="mb-1 text-[14px] text-[#827F7F]">Valor Recuperado</p>
+          <p className="text-[24px] font-bold text-green-600">R$ {valorRecuperadoTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
         </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
+        <div className="rounded-[20px] border-2 border-[#F0EFEE] bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <CheckCircle className="h-6 w-6 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-black">
+              <CheckCircle className="h-5 w-5 text-white" />
             </div>
           </div>
-          <p className="mb-1 text-sm text-gray-600">Concluídas</p>
-          <p className="text-3xl font-bold text-green-600">{revisitasConcluidas}</p>
+          <p className="mb-1 text-[14px] text-[#827F7F]">Concluídas</p>
+          <p className="text-[24px] font-bold text-green-600">{revisitasConcluidas}</p>
         </div>
-        <div className="rounded-xl border-2 border-gray-200 bg-white p-6 shadow-lg">
+        <div className="rounded-[20px] border-2 border-[#F0EFEE] bg-white p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-black">
-              <Clock className="h-6 w-6 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-black">
+              <Clock className="h-5 w-5 text-white" />
             </div>
           </div>
-          <p className="mb-1 text-sm text-gray-600">Pendentes</p>
-          <p className="text-3xl font-bold text-orange-600">{revisitasPendentes}</p>
+          <p className="mb-1 text-[14px] text-[#827F7F]">Pendentes</p>
+          <p className="text-[24px] font-bold text-orange-600">{revisitasPendentes}</p>
         </div>
       </div>
 
-      <div className="rounded-xl border-2 border-gray-200 bg-white shadow-lg">
-        <div className="flex items-center justify-between rounded-t-xl bg-black p-4 text-white">
+      <div className="rounded-[20px] border-2 border-[#F0EFEE] bg-white shadow-sm">
+        <div className="flex items-center justify-between rounded-t-[20px] bg-black p-4 text-white">
           <div>
-            <h3 className="text-xl font-semibold">REVISITA 2025</h3>
-            <p className="text-sm text-gray-300">Semana {semanaInicio} a {semanaFim}</p>
+            <h3 className="text-[20px] font-semibold">REVISITA 2025</h3>
+            <p className="text-[14px] text-gray-300">Semana {semanaInicio} a {semanaFim}</p>
           </div>
           <div className="text-right">
-            <p className="text-sm text-gray-300">Valor Total</p>
-            <p className="text-xl font-bold">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p className="text-[14px] text-gray-300">Valor Total</p>
+            <p className="text-[20px] font-bold">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           </div>
         </div>
         <div className="overflow-x-auto overflow-y-auto max-h-[60vh] scrollbar-aviso-card">
           <table className="w-full">
-            <thead className="border-b-2 border-gray-200 bg-gray-50">
+            <thead className="border-b-2 border-[#F0EFEE] bg-[#F0EFEE]">
               <tr>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Est#</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Usuá</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Cliente</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Pass</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Tp Docto</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Situação</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Emissão</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Vencto</th>
-                <th className="px-3 py-3 text-left text-xs font-semibold text-gray-700">Vendedor</th>
-                <th className="px-3 py-3 text-right text-xs font-semibold text-gray-700">Saldo</th>
-                <th className="px-3 py-3 text-center text-xs font-semibold text-gray-700">Status</th>
-                <th className="px-3 py-3 text-center text-xs font-semibold text-gray-700">Ações</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Est#</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Usuá</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Cliente</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Pass</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Tp Docto</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Situação</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Emissão</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Vencto</th>
+                <th className="px-3 py-3 text-left text-[12px] font-semibold text-[#827F7F]">Vendedor</th>
+                <th className="px-3 py-3 text-right text-[12px] font-semibold text-[#827F7F]">Saldo</th>
+                <th className="px-3 py-3 text-center text-[12px] font-semibold text-[#827F7F]">Status</th>
+                <th className="px-3 py-3 text-center text-[12px] font-semibold text-[#827F7F]">Ações</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-[#F0EFEE]">
               {revisitas.map((revisita) => (
                 <tr key={revisita.id} className={`${getStatusRowBg(revisita.status)} transition-opacity hover:opacity-80`}>
-                  <td className="px-3 py-3 text-sm text-gray-900">{revisita.estabelecimento}</td>
-                  <td className="px-3 py-3 text-sm text-gray-900">{revisita.usuario}</td>
-                  <td className="px-3 py-3 text-sm font-medium text-gray-900">{revisita.cliente}</td>
-                  <td className="px-3 py-3 text-sm text-gray-700">{revisita.pass}</td>
-                  <td className="px-3 py-3 text-sm text-gray-700">{revisita.tipoDocto}</td>
-                  <td className="px-3 py-3 text-sm text-gray-700">{revisita.situacao}</td>
-                  <td className="px-3 py-3 text-sm text-gray-700">{revisita.emissao}</td>
-                  <td className="px-3 py-3 text-sm">
-                    <span className="rounded bg-red-100 px-2 py-1 text-xs font-medium text-red-800">{revisita.vencto}</span>
+                  <td className="px-3 py-3 text-[14px] text-black">{revisita.estabelecimento}</td>
+                  <td className="px-3 py-3 text-[14px] text-black">{revisita.usuario}</td>
+                  <td className="px-3 py-3 text-[14px] font-medium text-black">{revisita.cliente}</td>
+                  <td className="px-3 py-3 text-[14px] text-[#827F7F]">{revisita.pass}</td>
+                  <td className="px-3 py-3 text-[14px] text-[#827F7F]">{revisita.tipoDocto}</td>
+                  <td className="px-3 py-3 text-[14px] text-[#827F7F]">{revisita.situacao}</td>
+                  <td className="px-3 py-3 text-[14px] text-[#827F7F]">{revisita.emissao}</td>
+                  <td className="px-3 py-3 text-[14px]">
+                    <span className="rounded bg-red-100 px-2 py-1 text-[12px] font-medium text-red-800">{revisita.vencto}</span>
                   </td>
-                  <td className="px-3 py-3 text-sm text-gray-700">{revisita.vendedor}</td>
-                  <td className="px-3 py-3 text-right text-sm font-semibold text-gray-900">R$ {revisita.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                  <td className="px-3 py-3 text-[14px] text-[#827F7F]">{revisita.vendedor}</td>
+                  <td className="px-3 py-3 text-right text-[14px] font-semibold text-black">R$ {revisita.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
                   <td className="px-3 py-3 text-center">{getStatusBadge(revisita.status)}</td>
                   <td className="px-3 py-3 text-center">
                     <button
                       type="button"
                       onClick={() => handleEditClick(revisita)}
-                      className="inline-flex items-center gap-1 rounded-lg bg-black px-3 py-1.5 text-sm text-white transition-colors hover:bg-gray-800"
+                      className="inline-flex items-center gap-1 rounded-[12px] bg-black px-3 py-1.5 text-[14px] text-white transition-colors hover:bg-gray-800"
                     >
                       <Edit className="h-4 w-4" />
                       Atualizar
@@ -224,10 +224,10 @@ export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
                 </tr>
               ))}
             </tbody>
-            <tfoot className="border-t-2 border-gray-200 bg-gray-50">
+            <tfoot className="border-t-2 border-[#F0EFEE] bg-[#F0EFEE]">
               <tr>
-                <td colSpan={9} className="px-3 py-4 text-sm font-bold text-gray-900">TOTAL GERAL</td>
-                <td className="px-3 py-4 text-right text-sm font-bold text-gray-900">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
+                <td colSpan={9} className="px-3 py-4 text-[14px] font-bold text-black">TOTAL GERAL</td>
+                <td className="px-3 py-4 text-right text-[14px] font-bold text-black">R$ {valorTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td>
                 <td colSpan={2} />
               </tr>
             </tfoot>
@@ -237,54 +237,54 @@ export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
 
       {showEditModal && selectedRevisita && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-gray-900/50 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
           onClick={() => setShowEditModal(false)}
           role="dialog"
           aria-modal="true"
         >
-          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-xl bg-white shadow-2xl scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 z-10 rounded-t-xl bg-gradient-to-r from-purple-600 to-purple-700 p-6 text-white">
-              <h2 className="text-2xl font-semibold">Atualizar Revisita</h2>
+          <div className="max-h-[90vh] w-full max-w-4xl overflow-y-auto rounded-[24px] bg-white shadow-2xl scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 z-10 rounded-t-[24px] bg-gradient-to-r from-purple-600 to-purple-700 p-6 text-white">
+              <h2 className="text-[24px] font-semibold">Atualizar Revisita</h2>
               <p className="mt-1 text-purple-100">Cliente: {selectedRevisita.cliente}</p>
             </div>
             <div className="p-6">
-              <div className="mb-6 rounded-lg bg-gray-50 p-4">
-                <h3 className="mb-3 font-semibold text-gray-900">Informações do Título</h3>
-                <div className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
+              <div className="mb-6 rounded-[20px] bg-[#F0EFEE] p-4">
+                <h3 className="mb-3 font-semibold text-black">Informações do Título</h3>
+                <div className="grid grid-cols-2 gap-4 text-[14px] md:grid-cols-4">
                   <div>
-                    <p className="text-gray-600">Tipo Documento:</p>
-                    <p className="font-semibold text-gray-900">{selectedRevisita.tipoDocto}</p>
+                    <p className="text-[#827F7F]">Tipo Documento:</p>
+                    <p className="font-semibold text-black">{selectedRevisita.tipoDocto}</p>
                   </div>
                   <div>
-                    <p className="text-gray-600">Vencimento:</p>
+                    <p className="text-[#827F7F]">Vencimento:</p>
                     <p className="font-semibold text-red-600">{selectedRevisita.vencto}</p>
                   </div>
                   <div>
-                    <p className="text-gray-600">Saldo:</p>
-                    <p className="font-semibold text-gray-900">R$ {selectedRevisita.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-[#827F7F]">Saldo:</p>
+                    <p className="font-semibold text-black">R$ {selectedRevisita.saldo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
-                    <p className="text-gray-600">Status Atual:</p>
+                    <p className="text-[#827F7F]">Status Atual:</p>
                     {getStatusBadge(selectedRevisita.status)}
                   </div>
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data Prevista / Atualizado</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Data Prevista / Atualizado</label>
                   <input
                     type="date"
                     value={editForm.dataPrevistaAtualizado}
                     onChange={(e) => setEditForm({ ...editForm, dataPrevistaAtualizado: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Tipo de Cobrança</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Tipo de Cobrança</label>
                   <select
                     value={editForm.tipoCobranca}
                     onChange={(e) => setEditForm({ ...editForm, tipoCobranca: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                   >
                     <option value="">Selecione...</option>
                     <option value="Telefone">Telefone</option>
@@ -294,51 +294,51 @@ export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
                   </select>
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Valor de Cobrança</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Valor de Cobrança</label>
                   <input
                     type="number"
                     step="0.01"
                     value={editForm.valorCobranca}
                     onChange={(e) => setEditForm({ ...editForm, valorCobranca: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                     placeholder="0.00"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Valor Recuperado</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Valor Recuperado</label>
                   <input
                     type="number"
                     step="0.01"
                     value={editForm.valorRecuperado}
                     onChange={(e) => setEditForm({ ...editForm, valorRecuperado: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                     placeholder="0.00"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data Revisita</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Data Revisita</label>
                   <input
                     type="date"
                     value={editForm.dataRevisita}
                     onChange={(e) => setEditForm({ ...editForm, dataRevisita: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Data</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Data</label>
                   <input
                     type="date"
                     value={editForm.data}
                     onChange={(e) => setEditForm({ ...editForm, data: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                   />
                 </div>
                 <div className="md:col-span-2">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">Histórico</label>
+                  <label className="mb-2 block text-[14px] font-medium text-[#827F7F]">Histórico</label>
                   <textarea
                     value={editForm.historico}
                     onChange={(e) => setEditForm({ ...editForm, historico: e.target.value })}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-purple-500"
                     rows={4}
                     placeholder="Descreva o histórico da revisita..."
                   />
@@ -348,14 +348,14 @@ export function RevisitaPanel({ onBack }: RevisitaPanelProps) {
                 <button
                   type="button"
                   onClick={() => setShowEditModal(false)}
-                  className="rounded-lg border border-gray-300 px-6 py-2 font-medium text-gray-700 transition-colors hover:bg-gray-50"
+                  className="rounded-[12px] border border-[#F0EFEE] px-6 py-2 h-11 font-medium text-[#827F7F] transition-colors hover:bg-[#F0EFEE]"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={handleSaveEdit}
-                  className="rounded-lg bg-purple-600 px-6 py-2 font-medium text-white transition-colors hover:bg-purple-700"
+                  className="rounded-[12px] bg-purple-600 px-6 py-2 h-11 font-medium text-white transition-colors hover:bg-purple-700"
                 >
                   Salvar Atualização
                 </button>

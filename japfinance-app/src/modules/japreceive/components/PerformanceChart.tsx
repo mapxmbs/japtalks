@@ -22,11 +22,11 @@ export function PerformanceChart() {
   return (
     <>
       <div
-        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer shadow-sm hover:shadow-md transition-shadow"
+        className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 cursor-pointer shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
         onClick={() => setIsModalOpen(true)}
       >
-        <h3 className="font-semibold text-lg text-gray-900 mb-4">Desempenho por Categoria</h3>
-        <p className="text-sm text-gray-500 mb-4">Clique para ver detalhes</p>
+        <h3 className="font-semibold text-[18px] text-black mb-4">Desempenho por Categoria</h3>
+        <p className="text-[14px] text-[#827F7F] mb-4">Clique para ver detalhes</p>
         <ResponsiveContainer width="100%" height={250}>
           <PieChart>
             <Pie
@@ -50,19 +50,19 @@ export function PerformanceChart() {
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
+          <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+            <div className="sticky top-0 bg-white border-b border-[#F0EFEE] p-6 flex items-center justify-between rounded-t-[24px]">
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900">Desempenho Detalhado por Categoria</h2>
-                <p className="text-gray-600 mt-1">Análise completa dos colaboradores</p>
+                <h2 className="text-[24px] font-semibold text-black">Desempenho Detalhado por Categoria</h2>
+                <p className="text-[#827F7F] mt-1">Análise completa dos colaboradores</p>
               </div>
-              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-gray-100 rounded-lg transition-colors">
-                <X className="w-6 h-6 text-gray-600" />
+              <button onClick={() => setIsModalOpen(false)} className="p-2 hover:bg-[#F0EFEE] rounded-[12px] transition-colors">
+                <X className="w-6 h-6 text-[#827F7F]" />
               </button>
             </div>
             <div className="p-6">
-              <div className="bg-gray-50 rounded-lg p-6 mb-6">
+              <div className="bg-[#F0EFEE] rounded-[20px] p-6 mb-6">
                 <ResponsiveContainer width="100%" height={400}>
                   <PieChart>
                     <Pie
@@ -84,17 +84,17 @@ export function PerformanceChart() {
                 </ResponsiveContainer>
               </div>
               <div className="space-y-6">
-                <h3 className="font-semibold text-lg text-gray-900">Colaboradores por Categoria</h3>
+                <h3 className="font-semibold text-[18px] text-black">Colaboradores por Categoria</h3>
                 {performanceData.map((category, index) => (
-                  <div key={index} className="border border-gray-200 rounded-lg p-4">
+                  <div key={index} className="border border-[#F0EFEE] rounded-[20px] p-4">
                     <div className="flex items-center gap-3 mb-3">
                       <div className="w-4 h-4 rounded-full" style={{ backgroundColor: category.color }} />
-                      <h4 className="font-semibold text-gray-900">{category.name}</h4>
-                      <span className="text-sm text-gray-500">({category.value} colaboradores)</span>
+                      <h4 className="font-semibold text-black">{category.name}</h4>
+                      <span className="text-[14px] text-[#827F7F]">({category.value} colaboradores)</span>
                     </div>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                       {category.users.map((user, userIndex) => (
-                        <div key={userIndex} className="bg-gray-50 px-3 py-2 rounded text-sm text-gray-700">
+                        <div key={userIndex} className="bg-[#F0EFEE] px-3 py-2 rounded-[12px] text-[14px] text-[#827F7F]">
                           {user}
                         </div>
                       ))}
@@ -102,24 +102,24 @@ export function PerformanceChart() {
                   </div>
                 ))}
               </div>
-              <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
+              <div className="mt-6 bg-blue-50 border border-blue-200 rounded-[20px] p-4">
                 <h3 className="font-semibold text-blue-900 mb-3">Resumo</h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div>
-                    <p className="text-sm text-gray-600">Total de Colaboradores</p>
-                    <p className="text-2xl font-semibold text-gray-900">32</p>
+                    <p className="text-[14px] text-[#827F7F]">Total de Colaboradores</p>
+                    <p className="text-[24px] font-semibold text-black">32</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Média de Desempenho</p>
-                    <p className="text-2xl font-semibold text-gray-900">82%</p>
+                    <p className="text-[14px] text-[#827F7F]">Média de Desempenho</p>
+                    <p className="text-[24px] font-semibold text-black">82%</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Acima da Meta</p>
-                    <p className="text-2xl font-semibold text-green-600">20</p>
+                    <p className="text-[14px] text-[#827F7F]">Acima da Meta</p>
+                    <p className="text-[24px] font-semibold text-green-600">20</p>
                   </div>
                   <div>
-                    <p className="text-sm text-gray-600">Abaixo da Meta</p>
-                    <p className="text-2xl font-semibold text-red-600">3</p>
+                    <p className="text-[14px] text-[#827F7F]">Abaixo da Meta</p>
+                    <p className="text-[24px] font-semibold text-red-600">3</p>
                   </div>
                 </div>
               </div>

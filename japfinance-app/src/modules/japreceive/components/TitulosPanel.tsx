@@ -8,9 +8,18 @@ const STATUS_OPTIONS = [
   { value: '', label: 'Todos os status' },
   { value: 'ABERTO', label: 'Aberto' },
   { value: 'PAGO', label: 'Pago' },
-  { value: 'CANCELADO', label: 'Cancelado' },
-  { value: 'RENEGOCIADO', label: 'Renegociado' },
-  { value: 'PARCIAL', label: 'Parcial' },
+  { value: 'ESTORNADO', label: 'Estornado' },
+];
+
+const SITUACAO_OPTIONS = [
+  { value: '', label: 'Todas as Situações' },
+  { value: 'NORMAL', label: 'NORMAL' },
+  { value: 'SPC', label: 'SPC' },
+  { value: 'CARTÃO', label: 'CARTÃO' },
+  { value: 'CONVEN', label: 'CONVEN' },
+  { value: 'FUNC', label: 'FUNC' },
+  { value: 'ORGPUB', label: 'ORGPUB' },
+  { value: 'PROTES', label: 'PROTES' },
 ];
 
 function formatCurrency(value: number): string {
@@ -31,8 +40,8 @@ export function TitulosPanel() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
-  const [diasMin, setDiasMin] = useState<string>('');
-  const [diasMax, setDiasMax] = useState<string>('');
+  const [situacaoCobranca, setSituacaoCobranca] = useState('');
+  const [clienteNome, setClienteNome] = useState('');
 
   const fetchTitulos = useCallback(async () => {
     setLoading(true);
@@ -42,10 +51,8 @@ export function TitulosPanel() {
         pageSize: PAGE_SIZE,
       };
       if (status) params.status = status;
-      const dMin = diasMin !== '' ? Number(diasMin) : undefined;
-      const dMax = diasMax !== '' ? Number(diasMax) : undefined;
-      if (dMin != null && !Number.isNaN(dMin)) params.diasMin = dMin;
-      if (dMax != null && !Number.isNaN(dMax)) params.diasMax = dMax;
+      if (situacaoCobranca) params.situacaoCobranca = situacaoCobranca;
+      if (clienteNome.trim()) params.clienteNome = clienteNome.trim();
       const { items: list, total: t } = await japreceiveApi.getTitulos(params);
       setItems(list);
       setTotal(t);
@@ -55,7 +62,7 @@ export function TitulosPanel() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, diasMin, diasMax]);
+  }, [page, status, situacaoCobranca, clienteNome]);
 
   useEffect(() => {
     fetchTitulos();
@@ -72,8 +79,8 @@ export function TitulosPanel() {
 
   const handleClearFilters = () => {
     setStatus('');
-    setDiasMin('');
-    setDiasMax('');
+    setSituacaoCobranca('');
+    setClienteNome('');
     setPage(1);
   };
 
@@ -82,23 +89,23 @@ export function TitulosPanel() {
   const end = Math.min(page * PAGE_SIZE, total);
 
   return (
-    <div className="p-6 max-w-[1400px] mx-auto">
+    <div className="px-10 py-8 max-w-[1440px] mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-2xl font-semibold text-[#111827] flex items-center gap-2">
-          <FileText className="size-7 text-[#374151]" />
+        <h1 className="text-[24px] font-semibold text-black flex items-center gap-2">
+          <FileText className="w-6 h-6 text-[#827F7F]" />
           Títulos
         </h1>
       </div>
 
-      <div className="bg-white rounded-xl border border-[#E5E7EB] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#E5E7EB] bg-[#F9FAFB]">
+      <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
+        <div className="p-4 border-b border-[#F0EFEE] bg-[#F0EFEE]">
           <div className="flex flex-wrap items-end gap-3">
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#6B7280]">Status</label>
+              <label className="text-[12px] font-medium text-[#827F7F]">Status</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
-                className="rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -108,39 +115,41 @@ export function TitulosPanel() {
               </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#6B7280]">Dias atraso (mín)</label>
-              <input
-                type="number"
-                min={0}
-                value={diasMin}
-                onChange={(e) => setDiasMin(e.target.value)}
-                placeholder="—"
-                className="w-24 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
+              <label className="text-[12px] font-medium text-[#827F7F]">Sit. de cobrança</label>
+              <select
+                value={situacaoCobranca}
+                onChange={(e) => setSituacaoCobranca(e.target.value)}
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              >
+                {SITUACAO_OPTIONS.map((opt) => (
+                  <option key={opt.value || 'all'} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-[#6B7280]">Dias atraso (máx)</label>
+              <label className="text-[12px] font-medium text-[#827F7F]">Nome do cliente</label>
               <input
-                type="number"
-                min={0}
-                value={diasMax}
-                onChange={(e) => setDiasMax(e.target.value)}
-                placeholder="—"
-                className="w-24 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                type="text"
+                value={clienteNome}
+                onChange={(e) => setClienteNome(e.target.value)}
+                placeholder="Digite o nome"
+                className="w-48 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
             <button
               type="button"
               onClick={handleApplyFilters}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#111827] px-4 py-2 text-sm font-medium text-white hover:bg-[#374151]"
+              className="inline-flex items-center gap-2 h-11 rounded-[12px] bg-black px-4 py-2 text-[14px] font-medium text-white hover:bg-[#3E3F40]"
             >
-              <Filter className="size-4" />
+              <Filter className="w-4 h-4" />
               Filtrar
             </button>
             <button
               type="button"
               onClick={handleClearFilters}
-              className="inline-flex items-center rounded-lg border border-[#E5E7EB] px-4 py-2 text-sm font-medium text-[#6B7280] hover:bg-[#F3F4F6]"
+              className="inline-flex items-center h-11 rounded-[12px] border border-[#F0EFEE] px-4 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE]"
             >
               Limpar
             </button>
@@ -149,37 +158,37 @@ export function TitulosPanel() {
 
         <div className="overflow-x-auto">
           {loading ? (
-            <div className="p-12 text-center text-[#6B7280]">Carregando títulos...</div>
+            <div className="p-12 text-center text-[#827F7F]">Carregando títulos...</div>
           ) : items.length === 0 ? (
-            <div className="p-12 text-center text-[#6B7280]">Nenhum título encontrado.</div>
+            <div className="p-12 text-center text-[#827F7F]">Nenhum título encontrado.</div>
           ) : (
-            <table className="w-full text-left text-sm">
-              <thead className="bg-[#F9FAFB] border-b border-[#E5E7EB]">
+            <table className="w-full text-left text-[14px]">
+              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
                 <tr>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Cliente</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Documento</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Vencimento</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Valor</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Saldo</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Status</th>
-                  <th className="px-4 py-3 font-semibold text-[#374151]">Dias atraso</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Cliente</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Documento</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Vencimento</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Valor</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Saldo</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Status</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Sit. cobrança</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB]">
+              <tbody className="divide-y divide-[#F0EFEE]">
                 {items.map((t) => (
-                  <tr key={t.id} className="hover:bg-[#F9FAFB]">
-                    <td className="px-4 py-3 text-[#111827] font-medium">
+                  <tr key={t.id} className="hover:bg-[#F0EFEE]">
+                    <td className="px-4 py-3 text-black font-medium">
                       {t.cliente?.nome ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#6B7280]">
+                    <td className="px-4 py-3 text-[#827F7F]">
                       {t.numeroDocumento ?? t.externalId ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#6B7280]">{formatDate(t.vencimento)}</td>
-                    <td className="px-4 py-3 text-[#111827] font-medium">{formatCurrency(t.valor)}</td>
-                    <td className="px-4 py-3 text-[#111827]">{formatCurrency(t.saldo)}</td>
+                    <td className="px-4 py-3 text-[#827F7F]">{formatDate(t.vencimento)}</td>
+                    <td className="px-4 py-3 text-black font-medium">{formatCurrency(t.valor)}</td>
+                    <td className="px-4 py-3 text-black">{formatCurrency(t.saldo)}</td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
+                        className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ${
                           t.status === 'PAGO'
                             ? 'bg-green-100 text-green-800'
                             : t.status === 'ABERTO'
@@ -190,8 +199,8 @@ export function TitulosPanel() {
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#6B7280]">
-                      {t.diasAtraso != null ? String(t.diasAtraso) : '—'}
+                    <td className="px-4 py-3 text-[#827F7F]">
+                      {t.situacaoCobranca ?? '—'}
                     </td>
                   </tr>
                 ))}
@@ -201,33 +210,33 @@ export function TitulosPanel() {
         </div>
 
         {!loading && total > 0 && (
-          <div className="p-4 border-t border-[#E5E7EB] bg-[#F9FAFB]">
+          <div className="p-4 border-t border-[#F0EFEE] bg-[#F0EFEE]">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span className="text-sm text-[#6B7280]">
-                Mostrando <span className="font-medium text-[#111827]">{start}-{end}</span> de{' '}
-                <span className="font-medium text-[#111827]">{total}</span> títulos
+              <span className="text-[14px] text-[#827F7F]">
+                Mostrando <span className="font-medium text-black">{start}-{end}</span> de{' '}
+                <span className="font-medium text-black">{total}</span> títulos
               </span>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
                 >
-                  <ChevronLeft className="size-4" />
+                  <ChevronLeft className="w-4 h-4" />
                   Anterior
                 </button>
-                <span className="text-sm text-[#6B7280] px-2">
+                <span className="text-[14px] text-[#827F7F] px-2">
                   Página {page} de {totalPages || 1}
                 </span>
                 <button
                   type="button"
                   onClick={() => handlePageChange(page + 1)}
                   disabled={page >= totalPages}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#E5E7EB] bg-white px-3 py-2 text-sm font-medium text-[#374151] hover:bg-[#F3F4F6] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
                 >
                   Próxima
-                  <ChevronRight className="size-4" />
+                  <ChevronRight className="w-4 h-4" />
                 </button>
               </div>
             </div>

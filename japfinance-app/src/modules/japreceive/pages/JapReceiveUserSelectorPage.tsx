@@ -42,31 +42,31 @@ export function JapReceiveUserSelectorPage() {
         <button
           type="button"
           onClick={() => navigate('/japreceive')}
-          className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-gray-200 hover:border-gray-400 hover:bg-gray-50 text-gray-600 hover:text-gray-900 transition-colors shrink-0"
+          className="flex items-center justify-center w-10 h-10 rounded-[12px] border-2 border-[#F0EFEE] hover:border-[#827F7F] hover:bg-[#F0EFEE] text-[#827F7F] hover:text-black transition-colors shrink-0"
           title="Voltar para Cobrança"
         >
           <ArrowLeft className="w-5 h-5" />
         </button>
         <div>
-          <h2 className="text-2xl font-semibold text-gray-900">Área do usuário</h2>
-          <p className="text-gray-600 mt-1">Selecione o cobrador para visualizar a tela dele</p>
+          <h2 className="text-[24px] font-semibold text-black">Área do usuário</h2>
+          <p className="text-[#827F7F] mt-1">Selecione o cobrador para visualizar a tela dele</p>
         </div>
       </div>
 
       {loading && (
         <div className="flex items-center justify-center py-16">
-          <Loader2 className="w-8 h-8 animate-spin text-slate-500" />
+          <Loader2 className="w-8 h-8 animate-spin text-[#827F7F]" />
         </div>
       )}
 
       {error && (
-        <div className="rounded-lg border border-red-200 bg-red-50 p-4 text-red-800 text-sm">
+        <div className="rounded-[12px] border border-red-200 bg-red-50 p-4 text-red-800 text-[14px]">
           {error}
         </div>
       )}
 
       {!loading && !error && cobradores.length === 0 && (
-        <div className="rounded-lg border border-gray-200 bg-gray-50 p-8 text-center text-gray-600">
+        <div className="rounded-[20px] border border-[#F0EFEE] bg-[#F0EFEE] p-8 text-center text-[#827F7F]">
           Nenhum cobrador encontrado com acesso ao módulo.
         </div>
       )}
@@ -78,14 +78,14 @@ export function JapReceiveUserSelectorPage() {
               key={c.id}
               type="button"
               onClick={() => navigate(`/japreceive/user/${c.id}`)}
-              className="flex items-center gap-4 rounded-xl border-2 border-gray-200 bg-white p-6 text-left hover:border-slate-400 hover:shadow-md transition-all"
+              className="flex items-center gap-4 rounded-[20px] border-2 border-[#F0EFEE] bg-white p-6 text-left hover:border-[#827F7F] hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
             >
-              <div className="w-12 h-12 rounded-full bg-slate-800 text-white flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-full bg-black text-white flex items-center justify-center shrink-0">
                 <User className="w-6 h-6" />
               </div>
               <div className="min-w-0">
-                <p className="font-semibold text-gray-900 truncate">{c.name}</p>
-                <p className="text-sm text-gray-500 truncate">{c.email}</p>
+                <p className="font-semibold text-black truncate">{c.name}</p>
+                <p className="text-[14px] text-[#827F7F] truncate">{c.email}</p>
               </div>
             </button>
           ))}

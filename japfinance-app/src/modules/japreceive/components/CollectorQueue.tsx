@@ -47,17 +47,16 @@ export interface LigacaoReativaFila {
   descricao: string;
 }
 
-// Paleta: fundo padrão JAPReceive (theme), borda #E5E5E5, texto #000000, muted #6B7280, botão primário #000000 hover #3F3F40
 const palette = {
   bg: JAPRECEIVE_PAGE_BG,
-  card: 'bg-white border border-[#E5E5E5]',
-  text: 'text-[#000000]',
-  muted: 'text-[#6B7280]',
-  primary: 'bg-[#000000] hover:bg-[#3F3F40] text-white',
-  primaryOutline: 'border border-[#000000] text-[#000000] hover:bg-[#000000] hover:text-white',
-  inputBg: 'bg-[#D1D5DB]',
-  tabActive: 'bg-[#000000] text-white',
-  tabList: 'bg-white border border-[#E5E5E5]',
+  card: 'bg-white border border-[#F0EFEE]',
+  text: 'text-black',
+  muted: 'text-[#827F7F]',
+  primary: 'bg-[#3E3F40] hover:bg-black text-white',
+  primaryOutline: 'border border-black text-black hover:bg-black hover:text-white',
+  inputBg: 'bg-[#F0EFEE]',
+  tabActive: 'bg-[#3E3F40] text-white',
+  tabList: 'bg-white border border-[#F0EFEE]',
 };
 
 function cobrancaSemanalToFila(c: CobrancaSemanalItem): CobrancaFila {
@@ -338,14 +337,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-lg p-2 transition-colors hover:bg-white/80"
+          className="rounded-[12px] p-2 transition-colors hover:bg-white/80"
           aria-label="Voltar"
         >
-          <ArrowLeft className="h-6 w-6 text-[#000000]" />
+          <ArrowLeft className="h-6 w-6 text-black" />
         </button>
         <div>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-[#000000]">Fila do Cobrador</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">Títulos e ligações reativas para cobrança manual</p>
+          <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Fila do Cobrador</h2>
+          <p className="mt-1 text-[14px] text-[#827F7F]">Títulos e ligações reativas para cobrança manual</p>
         </div>
       </div>
 
@@ -354,72 +353,72 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         <button
           type="button"
           onClick={() => handleOpenResumo('semanais')}
-          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <FileText className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#000000] mt-1">{cobrancas.length}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Semanais</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-black mt-1">{cobrancas.length}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('resgatar')}
-          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <TrendingUp className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-2xl font-semibold text-[#000000] mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Valor a Resgatar</p>
+              <p className="text-[20px] sm:text-[24px] font-semibold text-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('realizadas')}
-          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <CheckCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Realizadas</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('pendentes')}
-          className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <AlertCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Pendentes</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>
       </div>
 
       {/* Tabs */}
-      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-3 mb-4`}>
+      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-3 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'cobrancas' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
+            activeTab === 'cobrancas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <FileText className="size-3 sm:size-4" />
@@ -429,8 +428,8 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         <button
           type="button"
           onClick={() => setActiveTab('ligacoes')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'ligacoes' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
+            activeTab === 'ligacoes' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <Bell className="size-3 sm:size-4" />
@@ -445,8 +444,8 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         <button
           type="button"
           onClick={() => setActiveTab('historico')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'historico' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
+            activeTab === 'historico' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <History className="size-3 sm:size-4" />
@@ -457,15 +456,15 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
 
       {/* Tab: Cobranças Semanais */}
       {activeTab === 'cobrancas' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Títulos para Cobrança</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Títulos para Cobrança</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
           </div>
           <div className="space-y-3">
-            {loadingCobrancas && <p className="text-sm text-[#6B7280] py-4">Carregando títulos...</p>}
+            {loadingCobrancas && <p className="text-[14px] text-[#827F7F] py-4">Carregando títulos...</p>}
             {!loadingCobrancas && cobrancas.length === 0 && (
-              <p className="text-sm text-[#6B7280] py-4">Nenhum título na sua fila de cobrança no momento.</p>
+              <p className="text-[14px] text-[#827F7F] py-4">Nenhum título na sua fila de cobrança no momento.</p>
             )}
             {!loadingCobrancas && cobrancas.map((cobranca) => (
               <div
@@ -474,31 +473,31 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 tabIndex={0}
                 onClick={() => handleSelectCobranca(cobranca)}
                 onKeyDown={(e) => e.key === 'Enter' && handleSelectCobranca(cobranca)}
-                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-lg p-3 sm:p-4`}
+                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-[12px] p-3 sm:p-4`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1">
-                    <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
-                      <FileText className="size-4 sm:size-5 text-[#000000]" />
+                    <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                      <FileText className="size-4 sm:size-5 text-black" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-                        <h3 className="font-semibold text-sm sm:text-base text-[#000000] truncate">{cobranca.cliente}</h3>
-                        <span className="text-xs border border-[#E5E5E5] rounded px-2 py-0.5 w-fit">{cobranca.empresa}</span>
+                        <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{cobranca.cliente}</h3>
+                        <span className="text-[12px] border border-[#F0EFEE] rounded px-2 py-0.5 w-fit">{cobranca.empresa}</span>
                       </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-[#6B7280]">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
                         <span>Vencimento: {formatDate(cobranca.vencimento)}</span>
                         <span className="text-red-600">• {cobranca.diasAtraso} dias em atraso</span>
                       </div>
                     </div>
                   </div>
                   <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-4">
-                    <p className="text-base sm:text-lg lg:text-xl font-semibold text-[#000000]">{formatCurrency(cobranca.valor)}</p>
+                    <p className="text-[16px] sm:text-[18px] lg:text-[20px] font-semibold text-black">{formatCurrency(cobranca.valor)}</p>
                     <div className="flex gap-2">
                       <Button
                         variant="outline"
                         size="sm"
-                        className="!rounded-lg border-[#000000] text-[#000000] hover:!bg-[#000000] hover:!text-white p-2"
+                        className="!rounded-[12px] border-black text-black hover:!bg-black hover:!text-white p-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectCobranca(cobranca);
@@ -509,7 +508,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="!rounded-lg border-[#3F3F40] text-[#3F3F40] hover:!bg-[#3F3F40] hover:!text-white p-2"
+                        className="!rounded-[12px] border-[#3E3F40] text-[#3E3F40] hover:!bg-[#3E3F40] hover:!text-white p-2"
                         onClick={(e) => {
                           e.stopPropagation();
                           handleSelectCobranca(cobranca);
@@ -528,21 +527,21 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
 
       {/* Tab: Ligações Reativas */}
       {activeTab === 'ligacoes' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Ligações Reativas</h2>
-              <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Clientes que entraram em contato solicitando atendimento</p>
+              <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Ligações Reativas</h2>
+              <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Clientes que entraram em contato solicitando atendimento</p>
             </div>
-            <Button variant="outline" size="sm" className="border-[#E5E5E5] text-[#6B7280] w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
+            <Button variant="outline" size="sm" className="border-[#F0EFEE] text-[#827F7F] w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
               <Bell className="size-4 mr-2" />
               Registrar Ligação
             </Button>
           </div>
           <div className="space-y-3">
-            {loadingReativas && <p className="text-sm text-[#6B7280] py-4">Carregando ligações reativas...</p>}
+            {loadingReativas && <p className="text-[14px] text-[#827F7F] py-4">Carregando ligações reativas...</p>}
             {!loadingReativas && ligacoesReativas.length === 0 && (
-              <p className="text-sm text-[#6B7280] py-4">Nenhuma ligação reativa no momento.</p>
+              <p className="text-[14px] text-[#827F7F] py-4">Nenhuma ligação reativa no momento.</p>
             )}
             {!loadingReativas && ligacoesReativas.map((ligacao) => (
               <div
@@ -551,30 +550,30 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 tabIndex={0}
                 onClick={() => setSelectedLigacao(ligacao)}
                 onKeyDown={(e) => e.key === 'Enter' && setSelectedLigacao(ligacao)}
-                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-lg p-3 sm:p-4`}
+                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-[12px] p-3 sm:p-4`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                    <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
-                      <Phone className="size-4 sm:size-5 text-[#000000]" />
+                    <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                      <Phone className="size-4 sm:size-5 text-black" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 mb-1">
-                        <h3 className="font-semibold text-sm sm:text-base text-[#000000] truncate">{ligacao.cliente}</h3>
-                        {ligacao.doc && <span className="text-xs text-[#6B7280] truncate">• {ligacao.doc}</span>}
+                        <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{ligacao.cliente}</h3>
+                        {ligacao.doc && <span className="text-[12px] text-[#827F7F] truncate">• {ligacao.doc}</span>}
                       </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-[#6B7280]">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
                         <span className="flex items-center gap-1">
                           <Clock className="size-3 flex-shrink-0" />
                           {formatDateTime(ligacao.dataLigacao)}
                         </span>
                         <span>• {tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</span>
                       </div>
-                      <p className="text-xs sm:text-sm text-[#6B7280] mt-2 line-clamp-2">{ligacao.descricao}</p>
+                      <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-2 line-clamp-2">{ligacao.descricao}</p>
                     </div>
                   </div>
                   <div className="self-start lg:self-center">
-                    <span className={`inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || ''}`}>
+                    <span className={`inline-flex items-center rounded-[12px] border px-2 py-1 text-[12px] font-medium ${statusReativaMap[ligacao.status]?.color || ''}`}>
                       {statusReativaMap[ligacao.status]?.label || ligacao.status}
                     </span>
                   </div>
@@ -587,45 +586,45 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
 
       {/* Tab: Histórico de Cobranças */}
       {activeTab === 'historico' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Histórico de Cobranças</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Ações e interações dos títulos atribuídos a você</p>
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Histórico de Cobranças</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Ações e interações dos títulos atribuídos a você</p>
           </div>
           <div className="space-y-3">
             {erroHistoricos && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                 {erroHistoricos}
               </div>
             )}
             {loadingHistoricos ? (
-              <p className="text-[#6B7280] py-8 text-center">Carregando histórico...</p>
+              <p className="text-[#827F7F] py-8 text-center">Carregando histórico...</p>
             ) : historicos.length === 0 ? (
-              <p className="text-[#6B7280] py-8 text-center">Nenhum registro de histórico no momento.</p>
+              <p className="text-[#827F7F] py-8 text-center">Nenhum registro de histórico no momento.</p>
             ) : (
               historicos.map((h) => (
                 <div
                   key={h.id}
-                  className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow"
+                  className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow"
                 >
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
                     <div className="min-w-0">
-                      <h3 className="font-semibold text-[#000000] truncate">{h.cliente}</h3>
-                      <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+                      <h3 className="font-semibold text-black truncate">{h.cliente}</h3>
+                      <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
                         {h.empresa} {h.estabelecimento ? `• ${h.estabelecimento}` : ''}
                       </p>
-                      <p className="text-xs text-[#6B7280] mt-1">{h.ultimaAcao}</p>
-                      <p className="text-xs text-[#6B7280] mt-0.5">
+                      <p className="text-[12px] text-[#827F7F] mt-1">{h.ultimaAcao}</p>
+                      <p className="text-[12px] text-[#827F7F] mt-0.5">
                         {new Date(h.dataUltimaAcao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-                      <span className="font-semibold text-[#000000]">{formatCurrency(h.valor)}</span>
-                      <span className="inline-flex items-center rounded-md border border-[#E5E5E5] px-2 py-0.5 text-xs text-[#6B7280]">
+                      <span className="font-semibold text-black">{formatCurrency(h.valor)}</span>
+                      <span className="inline-flex items-center rounded-[12px] border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">
                         {h.statusCobranca}
                       </span>
                       {h.diasAtraso > 0 && (
-                        <span className="text-xs text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
+                        <span className="text-[12px] text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
                       )}
                     </div>
                   </div>
@@ -653,18 +652,18 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       >
         {selectedCobranca && (
           <>
-            <div className="flex gap-2 mb-4 border-b border-[#E5E5E5] pb-2">
+            <div className="flex gap-2 mb-4 border-b border-[#F0EFEE] pb-2">
               <button
                 type="button"
                 onClick={() => setCobrancaModalTab('contato')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? palette.tabActive : 'bg-[#F3F4F6] text-[#6B7280] hover:bg-[#E5E7EB]'}`}
+                className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'contato' ? palette.tabActive : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'}`}
               >
                 Contato
               </button>
               <button
                 type="button"
                 onClick={() => setCobrancaModalTab('informacoes')}
-                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? palette.tabActive : 'bg-[#F3F4F6] text-[#6B7280] hover:bg-[#E5E7EB]'}`}
+                className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'informacoes' ? palette.tabActive : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'}`}
               >
                 Informações
               </button>
@@ -673,9 +672,9 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
               <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
                 <div className="flex-1 space-y-4">
                   {mostrarAlertaTelefone && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-[12px]">
                       <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-800">
+                      <p className="text-[14px] text-red-800">
                         Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.
                       </p>
                     </div>
@@ -685,12 +684,12 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       <Phone className="size-4 mr-2" />
                       Ligar
                     </Button>
-                    <Button className="flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white" size="lg" onClick={handleWhatsApp}>
+                    <Button className="flex-1 bg-[#3E3F40] hover:bg-black text-white" size="lg" onClick={handleWhatsApp}>
                       <MessageSquare className="size-4 mr-2" />
                       WhatsApp
                     </Button>
                     <Button
-                      className="flex-1 bg-[#111827] hover:bg-[#000000] text-white"
+                      className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
                       type="button"
                       onClick={() => {
                         setMostrarAlertaTelefone(false);
@@ -701,28 +700,28 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     </Button>
                   </div>
                   {selectedCobranca.telefone && (
-                    <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg`}>
-                      <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
-                      <p className="text-base sm:text-lg font-semibold text-[#000000] mt-1">{selectedCobranca.telefone}</p>
+                    <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-[12px]`}>
+                      <label className="text-[12px] sm:text-[14px] text-[#827F7F]">Telefone do Cliente</label>
+                      <p className="text-[16px] sm:text-[18px] font-semibold text-black mt-1">{selectedCobranca.telefone}</p>
                     </div>
                   )}
-                <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg space-y-2`}>
-                  <h4 className="font-semibold text-sm sm:text-base text-[#000000]">Detalhes do Título</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
+                <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-[12px] space-y-2`}>
+                  <h4 className="font-semibold text-[14px] sm:text-[16px] text-black">Detalhes do Título</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-[12px] sm:text-[14px]">
                     <div>
-                      <span className="text-[#4B5563]">Cliente</span>
-                      <p className="text-[#000000] font-medium">{selectedCobranca.cliente}</p>
+                      <span className="text-[#827F7F]">Cliente</span>
+                      <p className="text-black font-medium">{selectedCobranca.cliente}</p>
                     </div>
                     <div>
-                      <span className="text-[#4B5563]">Empresa</span>
-                      <p className="text-[#000000] font-medium">{selectedCobranca.empresa}</p>
+                      <span className="text-[#827F7F]">Empresa</span>
+                      <p className="text-black font-medium">{selectedCobranca.empresa}</p>
                     </div>
                     <div>
-                      <span className="text-[#4B5563]">Valor</span>
-                      <p className="text-[#000000] font-medium">{formatCurrency(selectedCobranca.valor)}</p>
+                      <span className="text-[#827F7F]">Valor</span>
+                      <p className="text-black font-medium">{formatCurrency(selectedCobranca.valor)}</p>
                     </div>
                     <div>
-                      <span className="text-[#4B5563]">Dias em Atraso</span>
+                      <span className="text-[#827F7F]">Dias em Atraso</span>
                       <p className="text-red-600 font-medium">{selectedCobranca.diasAtraso} dias</p>
                     </div>
                   </div>
@@ -730,27 +729,27 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="w-full mt-2 text-[#000000] hover:bg-[#9CA3AF]"
+                    className="w-full mt-2 text-black hover:bg-[#F0EFEE]"
                     onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)}
                   >
                     {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
                   </Button>
                   {exibirMaisDetalhes && (
-                    <div className="mt-3 pt-3 border-t border-[#9CA3AF] max-h-48 overflow-y-auto">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
+                    <div className="mt-3 pt-3 border-t border-[#F0EFEE] max-h-48 overflow-y-auto">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px] sm:text-[14px]">
                         {selectedCobranca.emissao && (
                           <div>
-                            <span className="text-[#4B5563]">Emissão</span>
-                            <p className="text-[#000000] font-medium">{formatDate(selectedCobranca.emissao)}</p>
+                            <span className="text-[#827F7F]">Emissão</span>
+                            <p className="text-black font-medium">{formatDate(selectedCobranca.emissao)}</p>
                           </div>
                         )}
                         <div>
-                          <span className="text-[#4B5563]">Vencimento</span>
-                          <p className="text-[#000000] font-medium">{formatDate(selectedCobranca.vencimento)}</p>
+                          <span className="text-[#827F7F]">Vencimento</span>
+                          <p className="text-black font-medium">{formatDate(selectedCobranca.vencimento)}</p>
                         </div>
                         {selectedCobranca.situacaoTitulo && (
                           <div>
-                            <span className="text-[#4B5563]">Situação</span>
+                            <span className="text-[#827F7F]">Situação</span>
                             <p className={selectedCobranca.situacaoTitulo === 'spc' ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
                               {selectedCobranca.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
                             </p>
@@ -758,14 +757,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                         )}
                         {selectedCobranca.estabelecimento && (
                           <div>
-                            <span className="text-[#4B5563]">Estabelecimento</span>
-                            <p className="text-[#000000] font-medium">{selectedCobranca.estabelecimento}</p>
+                            <span className="text-[#827F7F]">Estabelecimento</span>
+                            <p className="text-black font-medium">{selectedCobranca.estabelecimento}</p>
                           </div>
                         )}
                         {selectedCobranca.doc && (
                           <div className="sm:col-span-2">
-                            <span className="text-[#4B5563]">CPF/CNPJ</span>
-                            <p className="text-[#000000] font-medium">{selectedCobranca.doc}</p>
+                            <span className="text-[#827F7F]">CPF/CNPJ</span>
+                            <p className="text-black font-medium">{selectedCobranca.doc}</p>
                           </div>
                         )}
                       </div>
@@ -774,17 +773,17 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 </div>
                 </div>
                 {showDialer && (
-                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#D1D5DB] rounded-xl shadow-md p-3 sm:p-4 space-y-3">
+                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#F0EFEE] rounded-[20px] shadow-md p-3 sm:p-4 space-y-3">
                     <div className="flex items-center justify-between mb-1">
                       <div>
-                        <p className="text-xs sm:text-sm text-[#6B7280]">Número para discar</p>
-                        <p className="text-lg sm:text-xl font-semibold text-[#000000] mt-1">
+                        <p className="text-[12px] sm:text-[14px] text-[#827F7F]">Número para discar</p>
+                        <p className="text-[18px] sm:text-[20px] font-semibold text-black mt-1">
                           {telefoneManual || 'Digite o número'}
                         </p>
                       </div>
                       <button
                         type="button"
-                        className="ml-2 text-[#6B7280] hover:text-[#000000]"
+                        className="ml-2 text-[#827F7F] hover:text-black"
                         onClick={() => { setShowDialer(false); setTelefoneManual(''); }}
                       >
                         ✕
@@ -795,7 +794,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                         <button
                           key={n}
                           type="button"
-                          className="py-2 rounded-full bg-white border border-[#E5E5E5] text-base font-semibold text-[#000000] hover:bg-[#F3F4F6] transition-colors"
+                          className="py-2 rounded-full bg-white border border-[#F0EFEE] text-[16px] font-semibold text-black hover:bg-[#F0EFEE] transition-colors"
                           onClick={() => handleDialerKey(n)}
                         >
                           {n}
@@ -806,7 +805,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
                         onClick={handleDialerBackspace}
                       >
                         Apagar
@@ -814,7 +813,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
                         onClick={handleDialerClear}
                       >
                         Limpar
@@ -822,7 +821,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     </div>
                     <Button
                       type="button"
-                      className="w-full bg-[#111827] hover:bg-[#000000] text-white"
+                      className="w-full bg-[#3E3F40] hover:bg-black text-white"
                       onClick={() => {
                         setMostrarAlertaTelefone(false);
                         // aqui você pluga a integração real de chamada usando telefoneManual
@@ -838,22 +837,22 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
             {cobrancaModalTab === 'informacoes' && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs sm:text-sm mb-1">Telefone Atualizado</label>
+                  <label className="block text-[12px] sm:text-[14px] mb-1">Telefone Atualizado</label>
                   <input
                     type="text"
                     placeholder="(00) 00000-0000"
                     value={formCobranca.telefoneAtualizado}
                     onChange={(e) => setFormCobranca({ ...formCobranca, telefoneAtualizado: e.target.value })}
-                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs sm:text-sm mb-1">Tipo de Cobrança</label>
+                    <label className="block text-[12px] sm:text-[14px] mb-1">Tipo de Cobrança</label>
                     <select
                       value={formCobranca.tipoCobranca}
                       onChange={(e) => setFormCobranca({ ...formCobranca, tipoCobranca: e.target.value })}
-                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                     >
                       <option value="">Selecione</option>
                       <option value="ligacao">Ligação</option>
@@ -862,11 +861,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm mb-1">Situação</label>
+                    <label className="block text-[12px] sm:text-[14px] mb-1">Situação</label>
                     <select
                       value={formCobranca.situacao}
                       onChange={(e) => setFormCobranca({ ...formCobranca, situacao: e.target.value })}
-                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                     >
                       <option value="">Selecione</option>
                       <option value="Em Andamento">Em Andamento</option>
@@ -879,42 +878,42 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs sm:text-sm mb-1">Valor Recuperado (R$)</label>
+                    <label className="block text-[12px] sm:text-[14px] mb-1">Valor Recuperado (R$)</label>
                     <input
                       type="number"
                       placeholder="0,00"
                       value={formCobranca.valorRecuperado}
                       onChange={(e) => setFormCobranca({ ...formCobranca, valorRecuperado: e.target.value })}
-                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs sm:text-sm mb-1">Data da Cobrança</label>
+                    <label className="block text-[12px] sm:text-[14px] mb-1">Data da Cobrança</label>
                     <input
                       type="date"
                       value={formCobranca.dataCobranca}
                       onChange={(e) => setFormCobranca({ ...formCobranca, dataCobranca: e.target.value })}
-                      className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm mb-1">Data de Previsão do Cliente</label>
+                  <label className="block text-[12px] sm:text-[14px] mb-1">Data de Previsão do Cliente</label>
                   <input
                     type="date"
                     value={formCobranca.dataPrevisao}
                     onChange={(e) => setFormCobranca({ ...formCobranca, dataPrevisao: e.target.value })}
-                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs sm:text-sm mb-1">Histórico</label>
+                  <label className="block text-[12px] sm:text-[14px] mb-1">Histórico</label>
                   <textarea
                     placeholder="Registre as informações da conversa com o cliente..."
                     rows={5}
                     value={formCobranca.historico}
                     onChange={(e) => setFormCobranca({ ...formCobranca, historico: e.target.value })}
-                    className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
                   />
                 </div>
               </div>
@@ -934,41 +933,41 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         {selectedLigacao && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className={`inline-flex items-center rounded-md border px-2 py-1 text-sm font-medium ${statusReativaMap[selectedLigacao.status]?.color || ''}`}>
+              <span className={`inline-flex items-center rounded-[12px] border px-2 py-1 text-[14px] font-medium ${statusReativaMap[selectedLigacao.status]?.color || ''}`}>
                 {statusReativaMap[selectedLigacao.status]?.label || selectedLigacao.status}
               </span>
-              <p className="text-xs sm:text-sm text-[#6B7280]">{formatDateTime(selectedLigacao.dataLigacao)}</p>
+              <p className="text-[12px] sm:text-[14px] text-[#827F7F]">{formatDateTime(selectedLigacao.dataLigacao)}</p>
             </div>
             <div>
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
                 <User className="size-4" />
                 Informações do Cliente
               </h3>
-              <div className="bg-[#F3F4F6] border border-[#E5E5E5] rounded-lg p-4 space-y-3">
+              <div className="bg-[#F0EFEE] border border-[#F0EFEE] rounded-[12px] p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-[#6B7280] mb-1">Nome do Cliente</p>
-                    <p className="font-semibold text-[#000000]">{selectedLigacao.cliente}</p>
+                    <p className="text-[12px] text-[#827F7F] mb-1">Nome do Cliente</p>
+                    <p className="font-semibold text-black">{selectedLigacao.cliente}</p>
                   </div>
                   {selectedLigacao.doc && (
                     <div>
-                      <p className="text-xs text-[#6B7280] mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-[#000000]">{selectedLigacao.doc}</p>
+                      <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
+                      <p className="font-semibold text-black">{selectedLigacao.doc}</p>
                     </div>
                   )}
                 </div>
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
                 <FileText className="size-4" />
                 Motivo do Contato
               </h3>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-blue-900 mb-2">
+              <div className="bg-blue-50 border border-blue-200 rounded-[12px] p-4">
+                <p className="text-[14px] font-semibold text-blue-900 mb-2">
                   {tipoSolicitacaoMap[selectedLigacao.tipoSolicitacao] || selectedLigacao.tipoSolicitacao}
                 </p>
-                <p className="text-sm text-blue-800">{selectedLigacao.descricao}</p>
+                <p className="text-[14px] text-blue-800">{selectedLigacao.descricao}</p>
               </div>
             </div>
             <div className="space-y-3">
@@ -983,14 +982,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     <Phone className="size-4 mr-2" />
                     Atender Agora
                   </Button>
-                  <Button variant="outline" className="flex-1 border-[#000000] text-[#000000] hover:bg-[#F3F4F6]" size="lg" onClick={() => handleColocarNaFila(selectedLigacao.id)}>
+                  <Button variant="outline" className="flex-1 border-black text-black hover:bg-[#F0EFEE]" size="lg" onClick={() => handleColocarNaFila(selectedLigacao.id)}>
                     <Clock className="size-4 mr-2" />
                     Colocar na Fila
                   </Button>
                 </div>
               ) : (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
-                  <p className="text-sm font-medium text-green-800">
+                <div className="p-4 bg-green-50 border border-green-200 rounded-[12px] text-center">
+                  <p className="text-[14px] font-medium text-green-800">
                     Esta ligação já foi {selectedLigacao.status === 'atendido' ? 'atendida' : 'resolvida'}
                   </p>
                 </div>
@@ -1009,7 +1008,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         size="lg"
         footer={
           <>
-            <Button variant="outline" className="border-[#E5E5E5]" onClick={() => setRegistrarReativaOpen(false)}>
+            <Button variant="outline" className="border-[#F0EFEE]" onClick={() => setRegistrarReativaOpen(false)}>
               Cancelar
             </Button>
             <Button className={palette.primary} onClick={handleRegistrarReativa}>
@@ -1020,52 +1019,52 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-xs sm:text-sm mb-1">Data da Ligação *</label>
+            <label className="block text-[12px] sm:text-[14px] mb-1">Data da Ligação *</label>
             <input
               type="datetime-local"
               value={formReativa.dataLigacao}
               onChange={(e) => setFormReativa({ ...formReativa, dataLigacao: e.target.value })}
-              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
             />
           </div>
           <div>
-            <label className="block text-xs sm:text-sm mb-1">Nome do Cliente *</label>
+            <label className="block text-[12px] sm:text-[14px] mb-1">Nome do Cliente *</label>
             <input
               type="text"
               placeholder="Digite o nome completo do cliente"
               value={formReativa.nomeCliente}
               onChange={(e) => setFormReativa({ ...formReativa, nomeCliente: e.target.value })}
-              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs sm:text-sm mb-1">CPF ou CNPJ</label>
+              <label className="block text-[12px] sm:text-[14px] mb-1">CPF ou CNPJ</label>
               <input
                 type="text"
                 placeholder="000.000.000-00"
                 value={formReativa.doc}
                 onChange={(e) => setFormReativa({ ...formReativa, doc: e.target.value })}
-                className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
               />
             </div>
             <div>
-              <label className="block text-xs sm:text-sm mb-1">E-mail</label>
+              <label className="block text-[12px] sm:text-[14px] mb-1">E-mail</label>
               <input
                 type="email"
                 placeholder="cliente@email.com"
                 value={formReativa.email}
                 onChange={(e) => setFormReativa({ ...formReativa, email: e.target.value })}
-                className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
               />
             </div>
           </div>
           <div>
-            <label className="block text-xs sm:text-sm mb-1">Tipo de Solicitação *</label>
+            <label className="block text-[12px] sm:text-[14px] mb-1">Tipo de Solicitação *</label>
             <select
               value={formReativa.tipoSolicitacao}
               onChange={(e) => setFormReativa({ ...formReativa, tipoSolicitacao: e.target.value })}
-              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
             >
               <option value="">Selecione o motivo da ligação</option>
               <option value="informacao-divida">Informação sobre Dívida</option>
@@ -1078,13 +1077,13 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
             </select>
           </div>
           <div>
-            <label className="block text-xs sm:text-sm mb-1">Descrição / Motivo da Ligação *</label>
+            <label className="block text-[12px] sm:text-[14px] mb-1">Descrição / Motivo da Ligação *</label>
             <textarea
               placeholder="Descreva detalhadamente o motivo da ligação e as ações tomadas..."
               rows={6}
               value={formReativa.descricao}
               onChange={(e) => setFormReativa({ ...formReativa, descricao: e.target.value })}
-              className="w-full rounded-lg border border-[#E5E5E5] px-4 py-2"
+              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
             />
           </div>
         </div>
@@ -1124,32 +1123,32 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         {resumoTipo === 'semanais' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
-                <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
-                <p className="text-2xl font-bold text-blue-900">{cobrancas.length}</p>
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-[12px] p-4">
+                <p className="text-[12px] text-blue-600 font-medium mb-1">Total de Títulos</p>
+                <p className="text-[24px] font-bold text-blue-900">{cobrancas.length}</p>
               </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
-                <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
-                <p className="text-2xl font-bold text-green-900">{cobrancasRealizadas}</p>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-4">
+                <p className="text-[12px] text-green-600 font-medium mb-1">Realizadas</p>
+                <p className="text-[24px] font-bold text-green-900">{cobrancasRealizadas}</p>
               </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4">
-                <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
-                <p className="text-2xl font-bold text-orange-900">{cobrancasPendentes}</p>
+              <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-[12px] p-4">
+                <p className="text-[12px] text-orange-600 font-medium mb-1">Pendentes</p>
+                <p className="text-[24px] font-bold text-orange-900">{cobrancasPendentes}</p>
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
                 <TrendingUp className="size-4" />
                 Progresso da Semana
               </h3>
               <div className="space-y-2">
-                <div className="flex justify-between text-sm mb-1">
-                  <span className="text-[#6B7280]">Taxa de Conclusão</span>
-                  <span className="font-semibold text-[#000000]">
+                <div className="flex justify-between text-[14px] mb-1">
+                  <span className="text-[#827F7F]">Taxa de Conclusão</span>
+                  <span className="font-semibold text-black">
                     {cobrancas.length > 0 ? Math.round((cobrancasRealizadas / cobrancas.length) * 100) : 0}%
                   </span>
                 </div>
-                <div className="h-3 bg-[#E5E7EB] rounded-full overflow-hidden">
+                <div className="h-3 bg-[#F0EFEE] rounded-full overflow-hidden">
                   <div
                     className="h-full bg-green-500 rounded-full transition-all"
                     style={{ width: `${cobrancas.length > 0 ? Math.min((cobrancasRealizadas / cobrancas.length) * 100, 100) : 0}%` }}
@@ -1161,17 +1160,17 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         )}
         {resumoTipo === 'resgatar' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-6">
+            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-[12px] p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
-                  <p className="text-3xl font-bold text-purple-900">{formatCurrency(1500000)}</p>
+                  <p className="text-[14px] text-purple-600 font-medium mb-1">Meta Semanal</p>
+                  <p className="text-[30px] font-bold text-purple-900">{formatCurrency(1500000)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs text-purple-600 font-medium mb-1">Valor a Resgatar</p>
-                  <p className="text-xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
+                  <p className="text-[12px] text-purple-600 font-medium mb-1">Valor a Resgatar</p>
+                  <p className="text-[20px] font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
                 </div>
               </div>
             </div>
@@ -1179,11 +1178,11 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         )}
         {resumoTipo === 'realizadas' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-6">
+            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
-                  <p className="text-4xl font-bold text-green-900">{cobrancasRealizadas}</p>
+                  <p className="text-[14px] text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
+                  <p className="text-[36px] font-bold text-green-900">{cobrancasRealizadas}</p>
                 </div>
                 <CheckCircle className="size-12 text-green-400" />
               </div>
@@ -1192,33 +1191,33 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         )}
         {resumoTipo === 'pendentes' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-6">
+            <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-[12px] p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
-                  <p className="text-4xl font-bold text-red-900">{cobrancasPendentes}</p>
+                  <p className="text-[14px] text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
+                  <p className="text-[36px] font-bold text-red-900">{cobrancasPendentes}</p>
                 </div>
                 <AlertCircle className="size-12 text-red-400" />
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
                 <Building2 className="size-4" />
                 Títulos Pendentes
               </h3>
               <div className="space-y-3">
                 {cobrancas.slice(0, 5).map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                  <div key={item.id} className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px]">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="min-w-0">
-                        <p className="font-medium text-[#000000] text-sm truncate">{item.cliente}</p>
-                        <p className="text-xs text-[#6B7280]">{item.empresa}</p>
+                        <p className="font-medium text-black text-[14px] truncate">{item.cliente}</p>
+                        <p className="text-[12px] text-[#827F7F]">{item.empresa}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-semibold text-[#000000] text-sm">{formatCurrency(item.valor)}</p>
-                        <p className="text-xs text-red-600">{item.diasAtraso} dias</p>
+                        <p className="font-semibold text-black text-[14px]">{formatCurrency(item.valor)}</p>
+                        <p className="text-[12px] text-red-600">{item.diasAtraso} dias</p>
                       </div>
                     </div>
                   </div>

@@ -78,10 +78,10 @@ export class ReguaEngineService {
         cliente: { include: { contatos: true } },
       },
     });
-    if (!titulo || titulo.status !== 'ABERTO') return { created: 0, updated: 0 };
+    // Só recalcula etapas para títulos com saldo em aberto.
+    if (!titulo || Number(titulo.saldo ?? 0) <= 0) return { created: 0, updated: 0 };
 
     const vencimento = new Date(titulo.vencimento);
-    void (titulo.diasAtraso ?? calcularDiasRelativos(vencimento)); // usado quando filtrar etapas por dia
     let created = 0;
     let updated = 0;
 
@@ -277,9 +277,7 @@ export class ReguaEngineService {
             clienteId: cliente.id,
             valor: t.valor,
             vencimento: new Date(t.vencimento),
-            status: t.status,
             saldo: t.saldo,
-            diasAtraso: t.dias_atraso ?? null,
             externalId: t.titulo_id,
           },
         });
@@ -289,9 +287,7 @@ export class ReguaEngineService {
           data: {
             valor: t.valor,
             vencimento: new Date(t.vencimento),
-            status: t.status,
             saldo: t.saldo,
-            diasAtraso: t.dias_atraso ?? null,
           },
         });
       }

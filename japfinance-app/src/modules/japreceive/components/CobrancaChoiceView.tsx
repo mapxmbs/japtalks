@@ -18,28 +18,28 @@ export function CobrancaChoiceView() {
   return (
     <div className="p-8 flex flex-col items-center min-h-[60vh] justify-center">
       <div className="mb-10 text-center">
-        <h2 className="text-3xl font-semibold text-gray-900">Cobrança</h2>
-        <p className="text-gray-600 mt-2">Escolha o painel de acordo com sua permissão</p>
+        <h2 className="text-[30px] font-semibold text-black">Cobrança</h2>
+        <p className="text-[#827F7F] mt-2">Escolha o painel de acordo com sua permissão</p>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-2xl w-full justify-items-center">
         <button
           type="button"
           onClick={() => canAccessAdmin && navigate('/japreceive/admin')}
           disabled={!canAccessAdmin}
-          className={`rounded-2xl border-2 p-12 text-center transition-all flex flex-col items-center gap-6 w-full max-w-[340px] min-h-[280px] ${
+          className={`rounded-[20px] border-2 p-12 text-center transition-all flex flex-col items-center gap-6 w-full max-w-[340px] min-h-[280px] ${
             canAccessAdmin
-              ? 'border-slate-800 bg-white hover:shadow-lg hover:border-slate-900 cursor-pointer'
-              : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-60'
+              ? 'border-black bg-white hover:shadow-lg hover:-translate-y-1 duration-200 hover:border-black cursor-pointer'
+              : 'border-[#F0EFEE] bg-[#F0EFEE] cursor-not-allowed opacity-60'
           }`}
         >
-          <div className={`w-28 h-28 rounded-2xl flex items-center justify-center ${canAccessAdmin ? 'bg-slate-900 text-white' : 'bg-gray-300 text-gray-500'}`}>
+          <div className={`w-28 h-28 rounded-[20px] flex items-center justify-center ${canAccessAdmin ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F]'}`}>
             <Shield className="w-14 h-14" />
           </div>
-          <h3 className="text-2xl font-semibold text-gray-900">Administrador</h3>
-          <p className="text-base text-gray-600">
+          <h3 className="text-[24px] font-semibold text-black">Administrador</h3>
+          <p className="text-[16px] text-[#827F7F]">
             {canAccessAdmin ? 'Painel de administração e regras de cobrança' : 'Sem permissão de acesso'}
           </p>
-          {!canAccessAdmin && <Lock className="w-5 h-5 text-gray-400" />}
+          {!canAccessAdmin && <Lock className="w-5 h-5 text-[#827F7F]" />}
         </button>
 
         <button
@@ -50,20 +50,20 @@ export function CobrancaChoiceView() {
             else navigate('/japreceive/user/me');
           }}
           disabled={!canAccessUser}
-          className={`rounded-2xl border-2 p-12 text-center transition-all flex flex-col items-center gap-6 w-full max-w-[340px] min-h-[280px] ${
+          className={`rounded-[20px] border-2 p-12 text-center transition-all flex flex-col items-center gap-6 w-full max-w-[340px] min-h-[280px] ${
             canAccessUser
-              ? 'border-slate-800 bg-white hover:shadow-lg hover:border-slate-900 cursor-pointer'
-              : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-60'
+              ? 'border-black bg-white hover:shadow-lg hover:-translate-y-1 duration-200 hover:border-black cursor-pointer'
+              : 'border-[#F0EFEE] bg-[#F0EFEE] cursor-not-allowed opacity-60'
           }`}
         >
-          <div className={`w-28 h-28 rounded-2xl flex items-center justify-center ${canAccessUser ? 'bg-slate-900 text-white' : 'bg-gray-300 text-gray-500'}`}>
+          <div className={`w-28 h-28 rounded-[20px] flex items-center justify-center ${canAccessUser ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F]'}`}>
             <User className="w-14 h-14" />
           </div>
-          <h3 className="text-2xl font-semibold text-gray-900">Usuário</h3>
-          <p className="text-base text-gray-600">
+          <h3 className="text-[24px] font-semibold text-black">Usuário</h3>
+          <p className="text-[16px] text-[#827F7F]">
             {canAccessUser ? 'Área do cobrador: metas, fila e regras' : 'Sem permissão de acesso'}
           </p>
-          {!canAccessUser && <Lock className="w-5 h-5 text-gray-400" />}
+          {!canAccessUser && <Lock className="w-5 h-5 text-[#827F7F]" />}
         </button>
       </div>
     </div>

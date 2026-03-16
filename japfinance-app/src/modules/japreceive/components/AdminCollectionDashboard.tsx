@@ -88,11 +88,11 @@ export function AdminCollectionDashboard() {
     .slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-transparent p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen p-6 lg:px-10 lg:py-8" style={{ maxWidth: 1440, margin: '0 auto' }}>
+      <div>
         <div className="mb-8">
-          <h1 className="text-4xl font-bold text-gray-900">Dashboard de Cobranca</h1>
-          <p className="text-sm text-gray-500 mt-1">Resumo geral da operacao de cobranca para administracao</p>
+          <h1 className="text-[30px] font-bold text-black tracking-tight">Dashboard de Cobrança</h1>
+          <p className="text-[14px] text-[#827F7F] mt-1">Resumo geral da operação de cobrança para administração</p>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
@@ -101,19 +101,19 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+                className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
-                    <Icon className="w-6 h-6 text-green-600" />
+                  <div className="w-10 h-10 rounded-[12px] bg-green-100 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-green-600" />
                   </div>
-                  <div className="text-green-600 text-sm font-semibold inline-flex items-center gap-1">
+                  <div className="text-green-600 text-[14px] font-semibold inline-flex items-center gap-1">
                     <TrendingUp className="w-4 h-4" />
                     {c.trend}
                   </div>
                 </div>
-                <p className="text-sm text-gray-600">{c.label}</p>
-                <p className="text-3xl font-bold text-gray-900 mt-1">{c.value}</p>
+                <p className="text-[14px] text-[#827F7F]">{c.label}</p>
+                <p className="text-[24px] font-bold text-black mt-1">{c.value}</p>
               </div>
             );
           })}
@@ -125,35 +125,35 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:-translate-y-0.5"
+                className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
               >
-                <div className="w-12 h-12 rounded-xl bg-gray-100 flex items-center justify-center mb-3">
-                  <Icon className="w-6 h-6 text-gray-700" />
+                <div className="w-10 h-10 rounded-[12px] bg-[#F0EFEE] flex items-center justify-center mb-3">
+                  <Icon className="w-5 h-5 text-[#3E3F40]" />
                 </div>
-                <p className="text-sm text-gray-600">{c.label}</p>
-                <p className="text-3xl font-bold text-gray-900 mt-1">{c.value}</p>
+                <p className="text-[14px] text-[#827F7F]">{c.label}</p>
+                <p className="text-[24px] font-bold text-black mt-1">{c.value}</p>
               </div>
             );
           })}
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-md">
-            <h3 className="text-3xl font-semibold text-gray-900 mb-4">Atividades Recentes de Cobranca</h3>
+          <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+            <h3 className="text-[20px] font-semibold text-black mb-4">Atividades Recentes de Cobrança</h3>
             <div className="space-y-4">
               {recentActivities.length === 0 ? (
-                <p className="text-sm text-gray-500">Nenhuma atividade recente.</p>
+                <p className="text-[14px] text-[#827F7F]">Nenhuma atividade recente.</p>
               ) : (
                 recentActivities.map((a) => (
-                  <div key={a.id} className="flex items-start gap-3 pb-4 border-b border-gray-100 last:border-0 last:pb-0 transition-colors duration-150 hover:bg-gray-50 rounded-lg px-2">
-                    <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center text-white text-sm font-semibold">
+                  <div key={a.id} className="flex items-start gap-3 pb-4 border-b border-[#F0EFEE] last:border-0 last:pb-0 transition-colors duration-150 hover:bg-[#F0EFEE] rounded-[12px] px-2">
+                    <div className="w-10 h-10 rounded-full bg-[#3E3F40] flex items-center justify-center text-white text-[14px] font-semibold flex-shrink-0">
                       {(a.cobrador || 'A').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm text-gray-900">
-                        <span className="font-medium">{a.cobrador || 'Cobrador'}</span> {a.ultimaAcao || 'Atualizou cobranca'}
+                      <p className="text-[14px] text-black">
+                        <span className="font-medium">{a.cobrador || 'Cobrador'}</span> {a.ultimaAcao || 'Atualizou cobrança'}
                       </p>
-                      <p className="text-sm text-gray-500">{a.empresa} - {a.cliente}</p>
+                      <p className="text-[12px] text-[#827F7F]">{a.empresa} - {a.cliente}</p>
                     </div>
                   </div>
                 ))
@@ -161,9 +161,9 @@ export function AdminCollectionDashboard() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-md">
-            <h3 className="text-3xl font-semibold text-gray-900 mb-1">Desempenho por Categoria</h3>
-            <p className="text-sm text-gray-500 mb-4">Click para ver detalhes</p>
+          <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+            <h3 className="text-[20px] font-semibold text-black mb-1">Desempenho por Categoria</h3>
+            <p className="text-[14px] text-[#827F7F] mb-4">Clique para ver detalhes</p>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
@@ -176,12 +176,12 @@ export function AdminCollectionDashboard() {
                 </PieChart>
               </ResponsiveContainer>
             </div>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-sm">
+            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-2 text-[14px]">
               {perfCategory.map((item) => (
                 <div key={item.id} className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                  <span className="text-gray-700">{item.name}</span>
-                  <span className="font-semibold text-gray-900">{percent(item.value)}%</span>
+                  <span className="text-[#827F7F]">{item.name}</span>
+                  <span className="font-semibold text-black">{percent(item.value)}%</span>
                 </div>
               ))}
             </div>

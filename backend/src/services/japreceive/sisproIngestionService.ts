@@ -80,9 +80,7 @@ export class SisproIngestionService {
           clienteId: cliente.id,
           valor: t.valor,
           vencimento,
-          status: t.statusFinanceiro,
           saldo,
-          diasAtraso: t.diasAtraso ?? null,
           externalId: t.externalId,
           tipoDocumento,
           estabelecimento,
@@ -93,9 +91,7 @@ export class SisproIngestionService {
           clienteId: cliente.id,
           valor: t.valor,
           vencimento,
-          status: t.statusFinanceiro,
           saldo,
-          diasAtraso: t.diasAtraso ?? null,
           tipoDocumento,
           estabelecimento,
           nomeEmpresa,
@@ -154,7 +150,6 @@ export class SisproIngestionService {
       await prisma.japReceiveTitulo.update({
         where: { id: titulo.id },
         data: {
-          status: b.statusFinanceiro,
           saldo,
         },
       });

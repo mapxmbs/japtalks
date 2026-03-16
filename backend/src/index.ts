@@ -33,7 +33,7 @@ import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
 import { tableV2Routes } from './routes/tableV2';
 import { prisma } from './lib/prisma';
-import { runReguaJobDiario, runReguaJobContinuo } from './services/japreceive/reguaJobs';
+import { runReguaJobDiario, runReguaJobContinuo, runReguaCarteiraSemanal } from './services/japreceive/reguaJobs';
 
 // Carregar variáveis de ambiente
 dotenv.config();
@@ -325,10 +325,13 @@ async function startServer() {
       logger.info(`🗄️ Banco: Supabase PostgreSQL conectado`);
       logger.info(`🌍 Ambiente: ${process.env['NODE_ENV'] || 'development'}`);
 
-      // Régua de cobrança: job diário (após 1 min) e a cada 24h; job contínuo a cada 10 min
+      // Régua de cobrança: jobs em horários diferentes para não esgotar o pool de conexões ao mesmo tempo
       setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
-      setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
       setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
+      setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
+      setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
+      setTimeout(() => runReguaCarteiraSemanal().catch(() => {}), 3 * 60_000);
+      setInterval(() => runReguaCarteiraSemanal().catch(() => {}), 60 * 60 * 1000);
     });
   } catch (error) {
     logger.error('❌ Erro ao iniciar servidor:', error);

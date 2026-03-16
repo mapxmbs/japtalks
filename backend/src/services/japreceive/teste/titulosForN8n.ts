@@ -1,9 +1,25 @@
 /**
  * Serviço de teste: listar títulos para consumo no N8N (dados reais da base local).
+ * dias_atraso foi removido da tabela; calculamos em tempo real a partir de vencimento.
  * Ref.: backend/src/services/japreceive/teste/README.md
  */
 
 import { PrismaClient } from '@prisma/client';
+import { calcularStatusTitulo } from '../tituloStatusUtils';
+
+function diasAtrasoFromVencimento(vencimento: Date): number {
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const v = new Date(vencimento);
+  v.setHours(0, 0, 0, 0);
+  return Math.floor((hoje.getTime() - v.getTime()) / (24 * 60 * 60 * 1000));
+}
+
+function addDays(d: Date, days: number): Date {
+  const out = new Date(d);
+  out.setDate(out.getDate() + days);
+  return out;
+}
 
 export interface TitulosForN8nFilters {
   limit?: number;
@@ -12,7 +28,9 @@ export interface TitulosForN8nFilters {
   /** Paginação: itens por página. Usado com page. */
   pageSize?: number;
   status?: string;
+  /** Mínimo de dias em atraso (vencimento <= hoje - diasMin). */
   diasMin?: number;
+  /** Máximo de dias em atraso (vencimento >= hoje - diasMax). */
   diasMax?: number;
 }
 
@@ -25,22 +43,20 @@ export async function listTitulosForN8n(
     ? Math.min(Math.max(1, filters.pageSize!), 500)
     : Math.min(Math.max(1, filters.limit ?? 100), 500);
   const skip = usePagination ? (filters.page! - 1) * limit : 0;
-  const where: {
-    status?: string;
-    diasAtraso?: { gte?: number; lte?: number };
-  } = {};
-
-  if (filters.status) where.status = filters.status;
+  const where: { vencimento?: { gte?: Date; lte?: Date } } = {};
+  const hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
   if (filters.diasMin != null || filters.diasMax != null) {
-    where.diasAtraso = {};
-    if (filters.diasMin != null) where.diasAtraso.gte = filters.diasMin;
-    if (filters.diasMax != null) where.diasAtraso.lte = filters.diasMax;
+    // Dias atraso = hoje - vencimento (positivo = atrasado). diasMin <= atraso <= diasMax
+    // atraso >= diasMin => vencimento <= hoje - diasMin
+    // atraso <= diasMax => vencimento >= hoje - diasMax
+    where.vencimento = {};
+    if (filters.diasMin != null) where.vencimento.lte = addDays(hoje, -filters.diasMin);
+    if (filters.diasMax != null) where.vencimento.gte = addDays(hoje, -filters.diasMax);
   }
 
-  // Modelo japReceiveTitulo existe no schema; use "npx prisma generate" se o tipo não for reconhecido.
-  const japTitulo = (prisma as unknown as { japReceiveTitulo: { findMany: (args: unknown) => Promise<unknown[]>; count: (args: unknown) => Promise<number> } }).japReceiveTitulo;
   const [items, total] = await Promise.all([
-    japTitulo.findMany({
+    prisma.japReceiveTitulo.findMany({
       where,
       skip,
       take: limit,
@@ -67,7 +83,7 @@ export async function listTitulosForN8n(
         },
       },
     }),
-    japTitulo.count({ where }),
+    prisma.japReceiveTitulo.count({ where }),
   ]);
 
   interface TituloRow {
@@ -75,9 +91,10 @@ export async function listTitulosForN8n(
     externalId: string | null;
     valor: unknown;
     vencimento: Date;
-    status: string;
     saldo: unknown;
-    diasAtraso: number | null;
+    dataLiquidacao: Date | null;
+    valorNominal: unknown;
+    situacaoCobranca: string | null;
     tipoDocumento?: string | null;
     estabelecimento?: string | null;
     numeroDocumento?: string | null;
@@ -99,14 +116,22 @@ export async function listTitulosForN8n(
   }
   const data = (items as TituloRow[]).map((t) => {
     const contato = t.cliente?.contatos?.[0];
+    const diasAtraso = diasAtrasoFromVencimento(t.vencimento);
+    const statusCalculado = calcularStatusTitulo({
+      dataLiquidacao: t.dataLiquidacao,
+      saldo: t.saldo as any,
+      valorNominal: t.valorNominal as any,
+      valor: t.valor as any,
+    });
     return {
       id: t.id,
       externalId: t.externalId,
       valor: Number(t.valor),
       vencimento: t.vencimento,
-      status: t.status,
+      status: statusCalculado,
       saldo: Number(t.saldo),
-      diasAtraso: t.diasAtraso,
+      diasAtraso,
+      situacaoCobranca: t.situacaoCobranca ?? undefined,
       tipoDocumento: t.tipoDocumento ?? undefined,
       estabelecimento: t.estabelecimento ?? undefined,
       numeroDocumento: t.numeroDocumento ?? undefined,

@@ -68,16 +68,16 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <p className="text-gray-500">Carregando...</p>
+      <div className="min-h-screen bg-[#F0EFEE] flex items-center justify-center">
+        <p className="text-[#827F7F]">Carregando...</p>
       </div>
     );
   }
 
   if (error || !detalhe) {
     return (
-      <div className="min-h-screen bg-gray-50 p-8">
-        <div className="rounded-lg bg-red-50 text-red-700 p-4">{error ?? 'Dados não encontrados'}</div>
+      <div className="min-h-screen bg-[#F0EFEE] p-8">
+        <div className="rounded-[12px] bg-red-50 text-red-700 p-4">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
   }
@@ -85,7 +85,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   const trendLabel = detalhe.performance >= 0 ? `+${detalhe.performance.toFixed(1)}%` : `${detalhe.performance.toFixed(1)}%`;
   const trendUp = detalhe.performance >= 0;
 
-  // Primeira linha: dados reais da API
   const metricsCobranca = [
     {
       label: 'Total Cobrado Hoje',
@@ -142,7 +141,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
     orange: 'bg-orange-100',
     cyan: 'bg-cyan-100',
     indigo: 'bg-indigo-100',
-    gray: 'bg-gray-100',
+    gray: 'bg-[#F0EFEE]',
   };
   const iconColorMap = {
     green: 'text-green-600',
@@ -151,93 +150,88 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
     orange: 'text-orange-600',
     cyan: 'text-cyan-600',
     indigo: 'text-indigo-600',
-    gray: 'text-gray-600',
+    gray: 'text-[#827F7F]',
   };
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header - idêntico ao design DashboardCobranca */}
-      <div className="bg-white border-b border-gray-200 px-8 py-6">
+    <div className="min-h-screen bg-[#F0EFEE]">
+      <div className="bg-white border-b border-[#F0EFEE] px-8 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">Dashboard de Cobrança</h1>
-            <p className="text-sm text-gray-500 mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
+            <h1 className="text-[30px] font-bold text-black">Dashboard de Cobrança</h1>
+            <p className="text-[14px] text-[#827F7F] mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
           </div>
         </div>
       </div>
 
-      {/* Content - Todo o dashboard dentro de um card */}
       <div className="p-8">
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8">
-          {/* Primeira Linha de Métricas */}
+        <div className="bg-white rounded-[20px] shadow-sm border border-[#F0EFEE] p-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             {metricsCobranca.map((metric, index) => {
               const Icon = metric.icon;
               return (
                 <div
                   key={index}
-                  className="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow"
+                  className="bg-white border border-[#F0EFEE] rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <div className={`w-12 h-12 rounded-xl ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
-                      <Icon className={`w-6 h-6 ${iconColorMap[metric.colorClass]}`} />
+                    <div className={`w-10 h-10 rounded-[12px] ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
+                      <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
                     </div>
                     {metric.trend && (
                       <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-green-600' : 'text-red-600'}`}>
                         <TrendingUp className={`w-4 h-4 ${!metric.trendUp ? 'rotate-180' : ''}`} />
-                        <span className="text-sm font-semibold">{metric.trend}</span>
+                        <span className="text-[14px] font-semibold">{metric.trend}</span>
                       </div>
                     )}
                   </div>
-                  <p className="text-sm text-gray-600 mb-1">{metric.label}</p>
-                  <p className="text-2xl font-bold text-gray-900">{metric.value}</p>
+                  <p className="text-[14px] text-[#827F7F] mb-1">{metric.label}</p>
+                  <p className="text-[24px] font-bold text-black">{metric.value}</p>
                 </div>
               );
             })}
           </div>
 
-          {/* Segunda Linha de Métricas */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {secondRowMetrics.map((metric, index) => {
               const Icon = metric.icon;
               return (
                 <div
                   key={index}
-                  className="bg-white border border-gray-200 rounded-xl p-5 hover:shadow-md transition-shadow"
+                  className="bg-white border border-[#F0EFEE] rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-12 h-12 rounded-xl ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
-                      <Icon className={`w-6 h-6 ${iconColorMap[metric.colorClass]}`} />
+                    <div className={`w-10 h-10 rounded-[12px] ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
+                      <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
                     </div>
                   </div>
-                  <p className="text-sm text-gray-600 mb-1">{metric.label}</p>
-                  <p className="text-2xl font-bold text-gray-900">{metric.value}</p>
+                  <p className="text-[14px] text-[#827F7F] mb-1">{metric.label}</p>
+                  <p className="text-[24px] font-bold text-black">{metric.value}</p>
                 </div>
               );
             })}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Atividades Recentes - mesmo layout do design */}
-            <div className="bg-white rounded-lg border border-gray-200 p-6">
-              <h3 className="font-semibold text-lg text-gray-900 mb-4">Atividades Recentes de Cobrança</h3>
+            <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6">
+              <h3 className="font-semibold text-[18px] text-black mb-4">Atividades Recentes de Cobrança</h3>
               <div className="space-y-4">
                 {recentActivities.length === 0 ? (
-                  <p className="text-sm text-gray-500">Nenhuma tarefa recente na fila.</p>
+                  <p className="text-[14px] text-[#827F7F]">Nenhuma tarefa recente na fila.</p>
                 ) : (
                   recentActivities.map((activity, index) => (
                     <div
                       key={index}
-                      className="flex items-start gap-3 pb-4 border-b border-gray-100 last:border-0 last:pb-0"
+                      className="flex items-start gap-3 pb-4 border-b border-[#F0EFEE] last:border-0 last:pb-0"
                     >
                       <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center flex-shrink-0">
-                        <span className="text-white font-semibold text-sm">{activity.user.charAt(0)}</span>
+                        <span className="text-white font-semibold text-[14px]">{activity.user.charAt(0)}</span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm text-gray-900">
+                        <p className="text-[14px] text-black">
                           <span className="font-medium">{activity.user}</span> {activity.action}
                         </p>
-                        <p className="text-sm text-gray-500">
+                        <p className="text-[14px] text-[#827F7F]">
                           {activity.target} • {activity.time}
                         </p>
                       </div>
@@ -247,7 +241,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
               </div>
             </div>
 
-            {/* Gráfico de desempenho - mantém dados reais */}
             <UserPerformanceChart
               monthlyData={detalhe.monthlyPerformance.map((m) => ({
                 month: m.month.length >= 3 ? m.month.slice(0, 3) : m.month,

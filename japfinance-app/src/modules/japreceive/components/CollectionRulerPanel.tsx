@@ -7,7 +7,6 @@ import {
   AlertCircle,
   Bell,
   Clock,
-  UserPlus,
   History,
   Mail,
   MessageCircle,
@@ -56,13 +55,12 @@ interface ReguaTitulo {
   situacaoTitulo: SituacaoTitulo;
 }
 
-// Paleta igual à Fila do Cobrador e ao designer
 const palette = {
   bg: JAPRECEIVE_PAGE_BG,
-  card: 'bg-white border border-[#E5E5E5]',
-  text: 'text-[#000000]',
-  muted: 'text-[#6B7280]',
-  tabActive: 'bg-[#000000] text-white',
+  card: 'bg-white border border-[#F0EFEE]',
+  text: 'text-black',
+  muted: 'text-[#827F7F]',
+  tabActive: 'bg-[#3E3F40] text-white',
 };
 
 const regrasInfo: Record<RegraAtual, { nome: string; descricao: string }> = {
@@ -136,7 +134,8 @@ interface TituloAtribuir {
   empresa: string;
   estabelecimento: string;
   situacaoTitulo: 'normal' | 'spc';
-  regraCobranca: string;
+  /** Carteira/regra (ex.: 50_MAIORES). Removido do banco; exibição opcional. */
+  regraCobranca?: string;
   atribuido: boolean;
   cobradorId?: string;
 }
@@ -577,7 +576,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       'Jurídico': 'bg-purple-100 text-purple-800 border-purple-200',
       'Aguardando': 'bg-yellow-100 text-yellow-800 border-yellow-200',
     };
-    return colors[label] || colors[status] || 'bg-[#F9FAFB] text-[#6B7280] border-[#E5E5E5]';
+    return colors[label] || colors[status] || 'bg-[#F0EFEE] text-[#827F7F] border-[#F0EFEE]';
   };
 
   const handleLimparFiltrosHist = () => {
@@ -607,7 +606,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     if (filtroValorAtrib === 'acima20k') matchValor = titulo.valor >= 20000;
     else if (filtroValorAtrib === 'abaixo20k') matchValor = titulo.valor < 20000;
     const matchSituacao = filtroSituacaoAtrib === 'todos' || titulo.situacaoTitulo === filtroSituacaoAtrib;
-    const matchRegra = filtroRegraAtrib === 'todos' || titulo.regraCobranca === filtroRegraAtrib;
+    const matchRegra = filtroRegraAtrib === 'todos' || (titulo.regraCobranca ?? '—') === filtroRegraAtrib;
     return matchBusca && matchValor && matchSituacao && matchRegra;
   });
 
@@ -660,7 +659,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       'D+5': 'bg-red-100 text-red-800 border-red-200',
       'D+10': 'bg-purple-100 text-purple-800 border-purple-200',
     };
-    return colors[regra] || 'bg-[#F9FAFB] text-[#6B7280] border-[#E5E5E5]';
+    return colors[regra] || 'bg-[#F0EFEE] text-[#827F7F] border-[#F0EFEE]';
   };
 
   const getStatusColor = (status: string) => {
@@ -669,7 +668,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       Pendente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
       Erro: 'bg-red-100 text-red-800 border-red-200',
     };
-    return colors[status] || 'bg-[#F9FAFB] text-[#6B7280] border-[#E5E5E5]';
+    return colors[status] || 'bg-[#F0EFEE] text-[#827F7F] border-[#F0EFEE]';
   };
 
   const handleClearFilters = () => {
@@ -687,72 +686,72 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         <button
           type="button"
           onClick={onBack}
-          className="rounded-lg p-2 transition-colors hover:bg-white/80"
+          className="rounded-[12px] p-2 transition-colors hover:bg-white/80"
           aria-label="Voltar"
         >
-          <ArrowLeft className="h-6 w-6 text-[#000000]" />
+          <ArrowLeft className="h-6 w-6 text-black" />
         </button>
         <div>
-          <h2 className="text-2xl sm:text-3xl font-semibold text-[#000000]">Régua de Cobrança</h2>
-          <p className="mt-1 text-sm text-[#6B7280]">Resumo, réguas automáticas e gestão de títulos</p>
+          <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Régua de Cobrança</h2>
+          <p className="mt-1 text-[14px] text-[#827F7F]">Resumo, réguas automáticas e gestão de títulos</p>
         </div>
       </div>
 
       {/* Summary Cards – 4 cards clicáveis abrem ResumoModal (designer) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
-        <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}>
+        <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <FileText className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-[#000000] mt-1">{cobrancasSemanais.length}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Semanais</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-black mt-1">{cobrancasSemanais.length}</p>
             </div>
           </div>
         </button>
-        <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}>
+        <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <TrendingUp className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-2xl font-semibold text-[#000000] mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Valor a Resgatar</p>
+              <p className="text-[20px] sm:text-[24px] font-semibold text-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
             </div>
           </div>
         </button>
-        <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}>
+        <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <CheckCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Realizadas</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>
-        <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-md transition-all cursor-pointer hover:scale-[1.02] text-left rounded-lg p-4 sm:p-6`}>
+        <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-[#000000] p-2 sm:p-3">
+            <div className="rounded-[12px] bg-black p-2 sm:p-3">
               <AlertCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
+              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Pendentes</p>
+              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>
       </div>
 
       {/* Tabs – 5 abas como na imagem (designer) */}
-      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 mb-4`}>
+      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas-semanais')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'cobrancas-semanais' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
+            activeTab === 'cobrancas-semanais' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <FileText className="size-3 sm:size-4" />
@@ -762,8 +761,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         <button
           type="button"
           onClick={() => setActiveTab('ligacoes-reativas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'ligacoes-reativas' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
+            activeTab === 'ligacoes-reativas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <Bell className="size-3 sm:size-4" />
@@ -778,30 +777,20 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         <button
           type="button"
           onClick={() => setActiveTab('regua-automatica')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'regua-automatica' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
+            activeTab === 'regua-automatica' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <Clock className="size-3 sm:size-4" />
           <span className="hidden sm:inline">Régua Automática</span>
           <span className="sm:hidden">Régua</span>
         </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('atribuir-titulos')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'atribuir-titulos' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
-          }`}
-        >
-          <UserPlus className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Atribuir Títulos</span>
-          <span className="sm:hidden">Atribuir</span>
-        </button>
+        {/* Aba "Atribuir Títulos" removida: atribuição é automática (carteira semanal + régua). */}
         <button
           type="button"
           onClick={() => setActiveTab('historicos')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-md text-xs sm:text-sm font-medium transition-colors ${
-            activeTab === 'historicos' ? palette.tabActive : 'text-[#6B7280] hover:bg-[#F3F4F6]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
+            activeTab === 'historicos' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
           }`}
         >
           <History className="size-3 sm:size-4" />
@@ -812,10 +801,10 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
       {/* Conteúdo: Cobranças Semanais – lista em cards (designer CobrancasList) */}
       {activeTab === 'cobrancas-semanais' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Títulos para Cobrança</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Títulos para Cobrança</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
               {cobrancasSemanais.length > 0
                 ? `${cobrancasSemanais.length} título(s) atribuído(s) a você para cobrança`
                 : 'Lista de clientes atribuídos para cobrança esta semana'}
@@ -823,16 +812,16 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           </div>
           <div className="space-y-3">
             {erroCobrancasSemanais && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                 {erroCobrancasSemanais}
               </div>
             )}
             {loadingCobrancasSemanais ? (
-              <p className="text-[#6B7280] py-12 text-center">Carregando cobranças semanais...</p>
+              <p className="text-[#827F7F] py-12 text-center">Carregando cobranças semanais...</p>
             ) : cobrancasSemanais.length === 0 ? (
               <div className="py-12 text-center space-y-2">
-                <p className="text-[#6B7280]">Nenhum título atribuído a você esta semana.</p>
-                <p className="text-sm text-[#6B7280]">Para aparecer aqui, o admin deve ir na aba <strong>Atribuir Títulos</strong>, escolher <strong>seu perfil</strong> como cobrador e atribuir os títulos. Cada cobrador vê só os títulos atribuídos a ele.</p>
+                <p className="text-[#827F7F]">Nenhum título atribuído a você esta semana.</p>
+                <p className="text-[14px] text-[#827F7F]">Os títulos são atribuídos automaticamente: todo sábado a <strong>carteira semanal</strong> distribui os vencidos na semana anterior; a <strong>régua de cobrança</strong> atribui por etapa (50 maiores → Joane, Convênio → Kamilla, padrão por etapa → Aprendiz, Rebeca, André). Cada cobrador vê só os títulos atribuídos a ele.</p>
               </div>
             ) : (
             cobrancasSemanais.map((c) => (
@@ -842,29 +831,29 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 tabIndex={0}
                 onClick={() => openModalCobranca(c)}
                 onKeyDown={(e) => e.key === 'Enter' && openModalCobranca(c)}
-                className="border border-[#E5E5E5] rounded-lg p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:shadow-md transition-shadow cursor-pointer"
+                className="border border-[#F0EFEE] rounded-[12px] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 hover:shadow-md transition-shadow cursor-pointer"
               >
                 <div className="flex items-start sm:items-center gap-3 flex-1 min-w-0">
-                  <div className="rounded-lg bg-[#F3F4F6] p-2.5 flex-shrink-0">
-                    <FileText className="size-5 text-[#6B7280]" />
+                  <div className="rounded-[12px] bg-[#F0EFEE] p-2.5 flex-shrink-0">
+                    <FileText className="size-5 text-[#827F7F]" />
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-semibold text-[#000000]">{c.cliente}</h3>
-                    <span className="inline-flex mt-1 rounded-full bg-[#F3F4F6] px-2 py-0.5 text-xs text-[#6B7280]">{c.empresa}</span>
-                    <p className="text-sm text-[#6B7280] mt-1">
+                    <h3 className="font-semibold text-black">{c.cliente}</h3>
+                    <span className="inline-flex mt-1 rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">{c.empresa}</span>
+                    <p className="text-[14px] text-[#827F7F] mt-1">
                       Vencimento: {formatDateBR(c.vencimento)}
                       <span className="text-red-600 font-medium ml-1">• {c.diasAtraso} dias em atraso</span>
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 flex-shrink-0">
-                  <span className="font-semibold text-[#000000]">{formatCurrency(c.valor)}</span>
+                  <span className="font-semibold text-black">{formatCurrency(c.valor)}</span>
                   <div className="flex gap-2">
-                    <button type="button" className="p-2 rounded-lg border border-[#E5E5E5] hover:bg-[#F9FAFB]" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                      <Phone className="size-4 text-[#6B7280]" />
+                    <button type="button" className="p-2 rounded-[12px] border border-[#F0EFEE] hover:bg-[#F0EFEE]" aria-label="Ligar" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                      <Phone className="size-4 text-[#827F7F]" />
                     </button>
-                    <button type="button" className="p-2 rounded-lg border border-[#E5E5E5] hover:bg-[#F9FAFB]" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
-                      <MessageSquare className="size-4 text-[#6B7280]" />
+                    <button type="button" className="p-2 rounded-[12px] border border-[#F0EFEE] hover:bg-[#F0EFEE]" aria-label="Mensagem" onClick={(e) => { e.stopPropagation(); openModalCobranca(c); }}>
+                      <MessageSquare className="size-4 text-[#827F7F]" />
                     </button>
                   </div>
                 </div>
@@ -877,27 +866,27 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
       {/* Conteúdo: Ligações Reativas – lista em cards (designer LigacoesReativasList) */}
       {activeTab === 'ligacoes-reativas' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Ligações Reativas</h2>
-              <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Clientes que entraram em contato solicitando atendimento</p>
+              <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Ligações Reativas</h2>
+              <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Clientes que entraram em contato solicitando atendimento</p>
             </div>
-            <Button className="bg-[#000000] hover:bg-[#3F3F40] text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
+            <Button className="bg-[#3E3F40] hover:bg-black text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
               <Bell className="size-4 mr-2" />
               Simular Nova Ligação
             </Button>
           </div>
           <div className="space-y-3">
             {erroLigacoes && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                 {erroLigacoes}
               </div>
             )}
             {loadingLigacoes ? (
-              <p className="text-[#6B7280] py-12 text-center">Carregando ligações reativas...</p>
+              <p className="text-[#827F7F] py-12 text-center">Carregando ligações reativas...</p>
             ) : ligacoesReativas.length === 0 ? (
-              <p className="text-[#6B7280] py-12 text-center">Nenhuma ligação reativa no momento.</p>
+              <p className="text-[#827F7F] py-12 text-center">Nenhuma ligação reativa no momento.</p>
             ) : (
             ligacoesReativas.map((ligacao) => (
               <div
@@ -906,25 +895,25 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 tabIndex={0}
                 onClick={() => { setLigacaoSelecionada(ligacao); setModalLigacaoViewOpen(true); }}
                 onKeyDown={(e) => e.key === 'Enter' && (setLigacaoSelecionada(ligacao), setModalLigacaoViewOpen(true))}
-                className="border border-[#E5E5E5] rounded-lg p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 hover:shadow-md transition-shadow cursor-pointer"
+                className="border border-[#F0EFEE] rounded-[12px] p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 hover:shadow-md transition-shadow cursor-pointer"
               >
                 <div className="flex items-start gap-3 flex-1 min-w-0">
-                  <div className="rounded-lg bg-[#D1D5DB] p-2 flex-shrink-0">
-                    <Phone className="size-4 text-[#000000]" />
+                  <div className="rounded-[12px] bg-[#F0EFEE] p-2 flex-shrink-0">
+                    <Phone className="size-4 text-black" />
                   </div>
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1">
-                      <h3 className="font-semibold text-[#000000]">{ligacao.cliente}</h3>
-                      {ligacao.doc && <span className="text-xs text-[#6B7280]">• {ligacao.doc}</span>}
+                      <h3 className="font-semibold text-black">{ligacao.cliente}</h3>
+                      {ligacao.doc && <span className="text-[12px] text-[#827F7F]">• {ligacao.doc}</span>}
                     </div>
-                    <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+                    <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
                       {new Date(ligacao.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       {' • '}{tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}
                     </p>
-                    <p className="text-sm text-[#6B7280] mt-2 line-clamp-2">{ligacao.descricao}</p>
+                    <p className="text-[14px] text-[#827F7F] mt-2 line-clamp-2">{ligacao.descricao}</p>
                   </div>
                 </div>
-                <span className={`self-start lg:self-center inline-flex items-center rounded-md border px-2 py-1 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || 'bg-[#F9FAFB] text-[#6B7280]'}`}>
+                <span className={`self-start lg:self-center inline-flex items-center rounded-[12px] border px-2 py-1 text-[12px] font-medium ${statusReativaMap[ligacao.status]?.color || 'bg-[#F0EFEE] text-[#827F7F]'}`}>
                   {statusReativaMap[ligacao.status]?.label || ligacao.status}
                 </span>
               </div>
@@ -936,29 +925,29 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
       {/* Conteúdo: Régua Automática – interface completa do designer */}
       {activeTab === 'regua-automatica' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 shadow-sm">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Régua Automática de Cobrança</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 shadow-sm">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Régua Automática de Cobrança</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
               Visualização de títulos em cobrança automática (D-7 até D+10) via Marketing Cloud
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#827F7F]" />
               <input
                 type="text"
                 placeholder="Buscar cliente..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E5E5] focus:ring-2 focus:ring-[#000000] focus:border-transparent text-sm bg-white"
+                className="w-full pl-9 pr-4 py-2 rounded-[12px] border border-[#F0EFEE] focus:ring-2 focus:ring-black focus:border-transparent text-[14px] bg-white"
               />
             </div>
             <select
               value={filtroRegra}
               onChange={(e) => setFiltroRegra(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] focus:border-transparent text-[#000000]"
+              className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black"
             >
               <option value="todos">Todas as Réguas</option>
               {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
@@ -968,7 +957,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <select
               value={filtroCanal}
               onChange={(e) => setFiltroCanal(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] focus:border-transparent text-[#000000]"
+              className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black"
             >
               <option value="todos">Todos os Canais</option>
               <option value="Email">Email</option>
@@ -977,7 +966,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <select
               value={filtroStatus}
               onChange={(e) => setFiltroStatus(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] focus:border-transparent text-[#000000]"
+              className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black"
             >
               <option value="todos">Todos os Status</option>
               <option value="Enviado">Enviado</option>
@@ -987,13 +976,13 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <select
               value={filtroSituacaoTitulo}
               onChange={(e) => setFiltroSituacaoTitulo(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] focus:border-transparent text-[#000000]"
+              className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black"
             >
               <option value="todos">Situação Título</option>
               <option value="normal">Normal</option>
               <option value="spc">SPC / Negativado</option>
             </select>
-            <Button variant="outline" className="w-full border-[#E5E5E5] text-[#6B7280]" onClick={handleClearFilters}>
+            <Button variant="outline" className="w-full border-[#F0EFEE] text-[#827F7F]" onClick={handleClearFilters}>
               <Filter className="size-4 mr-2" />
               Limpar Filtros
             </Button>
@@ -1001,63 +990,63 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
           <div className="space-y-3">
             {erroTitulos && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                 {erroTitulos}
               </div>
             )}
             {loadingTitulos ? (
               <div className="text-center py-12">
-                <p className="text-[#6B7280]">Carregando títulos...</p>
+                <p className="text-[#827F7F]">Carregando títulos...</p>
               </div>
             ) : titulosFiltrados.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-[#6B7280]">Nenhum título encontrado com os filtros aplicados</p>
+                <p className="text-[#827F7F]">Nenhum título encontrado com os filtros aplicados</p>
               </div>
             ) : (
               titulosFiltrados.map((titulo) => (
-                <div key={titulo.id} className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div key={titulo.id} className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow">
                   <div className="flex-1 space-y-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-[#000000]">{titulo.cliente}</h3>
-                      <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getRegraColor(titulo.regraAtual)}`}>
+                      <h3 className="font-semibold text-black">{titulo.cliente}</h3>
+                      <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getRegraColor(titulo.regraAtual)}`}>
                         {titulo.regraAtual}
                       </span>
-                      <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusColor(titulo.statusEnvio)}`}>
+                      <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getStatusColor(titulo.statusEnvio)}`}>
                         {titulo.statusEnvio}
                       </span>
                       {titulo.situacaoTitulo === 'spc' && (
-                        <span className="inline-flex items-center gap-1 rounded-md border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
+                        <span className="inline-flex items-center gap-1 rounded-[12px] border border-red-300 bg-red-50 px-2 py-0.5 text-[12px] font-medium text-red-800">
                           <AlertTriangle className="size-3" />
                           SPC
                         </span>
                       )}
                       {titulo.canalEnvio === 'WhatsApp' ? (
-                        <div className="flex items-center gap-1 text-xs text-green-600">
+                        <div className="flex items-center gap-1 text-[12px] text-green-600">
                           <MessageCircle className="size-3" />
                           WhatsApp
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-xs text-blue-600">
+                        <div className="flex items-center gap-1 text-[12px] text-blue-600">
                           <Mail className="size-3" />
                           Email
                         </div>
                       )}
                     </div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                      <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.doc ?? '—'}</span></div>
-                      <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(titulo.valor)}</span></div>
-                      <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(titulo.vencimento)}</span></div>
-                      <div><span className="text-[#6B7280]">Último Envio: </span><span className="text-[#000000]">{formatDateTimeBR(titulo.dataUltimoEnvio)}</span></div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
+                      <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{titulo.doc ?? '—'}</span></div>
+                      <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(titulo.valor)}</span></div>
+                      <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{formatDateBR(titulo.vencimento)}</span></div>
+                      <div><span className="text-[#827F7F]">Último Envio: </span><span className="text-black">{formatDateTimeBR(titulo.dataUltimoEnvio)}</span></div>
                     </div>
-                    <div className="text-xs text-[#6B7280]">
+                    <div className="text-[12px] text-[#827F7F]">
                       <span className="font-medium">{titulo.estabelecimento}</span> • {titulo.empresa}
                     </div>
-                    <div className="flex items-start gap-2 bg-[#F9FAFB] p-2 rounded border border-[#E5E5E5]">
-                      <Info className="size-4 text-[#6B7280] mt-0.5 flex-shrink-0" />
-                      <div className="text-xs">
-                        <p className="font-medium text-[#000000]">{regrasInfo[titulo.regraAtual].nome}</p>
-                        <p className="text-[#6B7280]">{regrasInfo[titulo.regraAtual].descricao}</p>
-                        <p className="text-[#6B7280] mt-1">
+                    <div className="flex items-start gap-2 bg-[#F0EFEE] p-2 rounded border border-[#F0EFEE]">
+                      <Info className="size-4 text-[#827F7F] mt-0.5 flex-shrink-0" />
+                      <div className="text-[12px]">
+                        <p className="font-medium text-black">{regrasInfo[titulo.regraAtual].nome}</p>
+                        <p className="text-[#827F7F]">{regrasInfo[titulo.regraAtual].descricao}</p>
+                        <p className="text-[#827F7F] mt-1">
                           <strong>Critério de Canal:</strong>{' '}
                           {titulo.valor >= 20000 ? 'Valor ≥ R$ 20.000 → WhatsApp' : 'Valor < R$ 20.000 → Email'}
                         </p>
@@ -1069,23 +1058,23 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             )}
           </div>
 
-          <div className="mt-6 pt-4 border-t border-[#E5E5E5]">
+          <div className="mt-6 pt-4 border-t border-[#F0EFEE]">
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-[#000000]">{titulosFiltrados.length}</p>
-                <p className="text-xs text-[#6B7280]">Títulos Total</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-black">{titulosFiltrados.length}</p>
+                <p className="text-[12px] text-[#827F7F]">Títulos Total</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-green-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
-                <p className="text-xs text-[#6B7280]">Enviados</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-green-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
+                <p className="text-[12px] text-[#827F7F]">Enviados</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-[#000000]">{formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0))}</p>
-                <p className="text-xs text-[#6B7280]">Valor Total</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-black">{formatCurrency(titulosFiltrados.reduce((sum, t) => sum + t.valor, 0))}</p>
+                <p className="text-[12px] text-[#827F7F]">Valor Total</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-blue-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
-                <p className="text-xs text-[#6B7280]">Via WhatsApp</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-blue-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
+                <p className="text-[12px] text-[#827F7F]">Via WhatsApp</p>
               </div>
             </div>
           </div>
@@ -1094,23 +1083,23 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
       {/* Conteúdo: Atribuir Títulos – duas telas (designer AtribuirTitulosInterface) */}
       {activeTab === 'atribuir-titulos' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
           {!cobradorSelecionado ? (
             <>
-              <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-                <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Atribuir Títulos aos Cobradores</h2>
-                <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione um cobrador para atribuir títulos em lote</p>
+              <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+                <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Atribuir Títulos aos Cobradores</h2>
+                <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Selecione um cobrador para atribuir títulos em lote</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {erroCobradores && (
-                  <div className="col-span-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <div className="col-span-full rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                     {erroCobradores}
                   </div>
                 )}
                 {loadingCobradores ? (
-                  <p className="text-[#6B7280] col-span-full py-8 text-center">Carregando cobradores...</p>
+                  <p className="text-[#827F7F] col-span-full py-8 text-center">Carregando cobradores...</p>
                 ) : cobradores.length === 0 ? (
-                  <p className="text-[#6B7280] col-span-full py-8 text-center">Nenhum cobrador encontrado.</p>
+                  <p className="text-[#827F7F] col-span-full py-8 text-center">Nenhum cobrador encontrado.</p>
                 ) : (
                 cobradores.map((cob) => (
                   <div
@@ -1119,32 +1108,32 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     tabIndex={0}
                     onClick={() => setCobradorSelecionado(cob)}
                     onKeyDown={(e) => e.key === 'Enter' && setCobradorSelecionado(cob)}
-                    className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
+                    className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow cursor-pointer"
                   >
                     <div className="flex items-center gap-3 mb-3">
-                      <div className="size-12 rounded-full bg-[#D1D5DB] flex items-center justify-center flex-shrink-0">
-                        <User className="size-6 text-[#6B7280]" />
+                      <div className="size-12 rounded-full bg-[#F0EFEE] flex items-center justify-center flex-shrink-0">
+                        <User className="size-6 text-[#827F7F]" />
                       </div>
                       <div>
-                        <h3 className="font-semibold text-[#000000]">{cob.nome}</h3>
-                        <p className="text-xs text-[#6B7280]">Cobrador {cob.nivel}</p>
+                        <h3 className="font-semibold text-black">{cob.nome}</h3>
+                        <p className="text-[12px] text-[#827F7F]">Cobrador {cob.nivel}</p>
                       </div>
                     </div>
-                    <div className="space-y-2 text-sm">
+                    <div className="space-y-2 text-[14px]">
                       <div className="flex justify-between">
-                        <span className="text-[#6B7280]">Cobranças Ativas:</span>
-                        <span className="font-semibold text-[#000000]">{cob.cobrancasAtivas}</span>
+                        <span className="text-[#827F7F]">Cobranças Ativas:</span>
+                        <span className="font-semibold text-black">{cob.cobrancasAtivas}</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#6B7280]">Taxa Sucesso:</span>
+                        <span className="text-[#827F7F]">Taxa Sucesso:</span>
                         <span className="font-semibold text-green-600">{cob.taxaSucesso}%</span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-[#6B7280]">Recuperado:</span>
-                        <span className="font-semibold text-[#000000]">{formatCurrency(cob.valorRecuperado)}</span>
+                        <span className="text-[#827F7F]">Recuperado:</span>
+                        <span className="font-semibold text-black">{formatCurrency(cob.valorRecuperado)}</span>
                       </div>
                     </div>
-                    <Button className="w-full mt-3 bg-[#000000] hover:bg-[#3F3F40] text-white" size="sm" onClick={(e) => { e.stopPropagation(); setCobradorSelecionado(cob); }}>
+                    <Button className="w-full mt-3 bg-[#3E3F40] hover:bg-black text-white" size="sm" onClick={(e) => { e.stopPropagation(); setCobradorSelecionado(cob); }}>
                       Atribuir Títulos
                     </Button>
                   </div>
@@ -1154,13 +1143,13 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </>
           ) : (
             <>
-              <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+              <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
                 <div className="flex items-center justify-between mb-2">
                   <div>
-                    <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Atribuir Títulos para {cobradorSelecionado.nome}</h2>
-                    <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Selecione os títulos e o cobrador. Os títulos atribuídos aparecerão na aba Cobranças Semanais do cobrador escolhido quando ele fizer login.</p>
+                    <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Atribuir Títulos para {cobradorSelecionado.nome}</h2>
+                    <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Selecione os títulos e o cobrador. Os títulos atribuídos aparecerão na aba Cobranças Semanais do cobrador escolhido quando ele fizer login.</p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={handleVoltarCobrador} className="border-[#E5E5E5] text-[#6B7280]">
+                  <Button variant="outline" size="sm" onClick={handleVoltarCobrador} className="border-[#F0EFEE] text-[#827F7F]">
                     <ArrowLeft className="size-4 mr-2" />
                     Voltar
                   </Button>
@@ -1168,12 +1157,12 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               </div>
 
               {mensagemAtribuicaoSucesso && (
-                <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                <div className="mb-4 rounded-[12px] border border-green-200 bg-green-50 p-3 text-[14px] text-green-800">
                   {mensagemAtribuicaoSucesso}
                 </div>
               )}
               {erroAtribuicao && (
-                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <div className="mb-4 rounded-[12px] border border-red-200 bg-red-50 p-3 text-[14px] text-red-800">
                   {erroAtribuicao}
                 </div>
               )}
@@ -1181,52 +1170,52 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               {/* Filtros */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
                 <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]" />
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#827F7F]" />
                   <input
                     type="text"
                     placeholder="Buscar cliente..."
                     value={buscaAtrib}
                     onChange={(e) => setBuscaAtrib(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E5E5] focus:ring-2 focus:ring-[#000000] focus:border-transparent text-sm bg-white"
+                    className="w-full pl-9 pr-4 py-2 rounded-[12px] border border-[#F0EFEE] focus:ring-2 focus:ring-black focus:border-transparent text-[14px] bg-white"
                   />
                 </div>
-                <select value={filtroValorAtrib} onChange={(e) => setFiltroValorAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+                <select value={filtroValorAtrib} onChange={(e) => setFiltroValorAtrib(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
                   <option value="todos">Todos os Valores</option>
                   <option value="acima20k">Acima de R$ 20.000</option>
                   <option value="abaixo20k">Abaixo de R$ 20.000</option>
                 </select>
-                <select value={filtroSituacaoAtrib} onChange={(e) => setFiltroSituacaoAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+                <select value={filtroSituacaoAtrib} onChange={(e) => setFiltroSituacaoAtrib(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
                   <option value="todos">Todas as Situações</option>
                   <option value="normal">Normal</option>
                   <option value="spc">SPC</option>
                 </select>
-                <select value={filtroRegraAtrib} onChange={(e) => setFiltroRegraAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+                <select value={filtroRegraAtrib} onChange={(e) => setFiltroRegraAtrib(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
                   <option value="todos">Todas as Réguas</option>
                   <option value="D+15">D+15</option>
                   <option value="D+20">D+20</option>
                   <option value="D+27">D+27</option>
                 </select>
-                <Button variant="outline" className="border-[#E5E5E5] text-[#6B7280]" onClick={handleLimparFiltrosAtrib}>
+                <Button variant="outline" className="border-[#F0EFEE] text-[#827F7F]" onClick={handleLimparFiltrosAtrib}>
                   <Filter className="size-4 mr-2" />
                   Limpar Filtros
                 </Button>
               </div>
 
               {/* Ações em lote */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-[#F9FAFB] rounded-lg border border-[#E5E5E5]">
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-[#F0EFEE] rounded-[12px] border border-[#F0EFEE]">
                 <div className="flex items-center gap-3">
                   <input
                     type="checkbox"
                     id="select-all-atrib"
                     checked={titulosFiltradosAtrib.length > 0 && titulosSelecionados.length === titulosFiltradosAtrib.length}
                     onChange={handleToggleTodosAtrib}
-                    className="rounded border-[#E5E5E5] text-[#000000] focus:ring-[#000000]"
+                    className="rounded border-[#F0EFEE] text-black focus:ring-black"
                   />
-                  <label htmlFor="select-all-atrib" className="text-sm font-medium text-[#000000] cursor-pointer">
+                  <label htmlFor="select-all-atrib" className="text-[14px] font-medium text-black cursor-pointer">
                     Selecionar Todos ({titulosFiltradosAtrib.length})
                   </label>
                   {titulosSelecionados.length > 0 && (
-                    <span className="inline-flex items-center rounded-md bg-[#000000] px-2 py-0.5 text-xs font-medium text-white">
+                    <span className="inline-flex items-center rounded-[12px] bg-black px-2 py-0.5 text-[12px] font-medium text-white">
                       {titulosSelecionados.length} selecionado(s)
                     </span>
                   )}
@@ -1234,7 +1223,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 <Button
                   onClick={handleAtribuirTitulos}
                   disabled={titulosSelecionados.length === 0}
-                  className="bg-[#000000] hover:bg-[#3F3F40] text-white"
+                  className="bg-[#3E3F40] hover:bg-black text-white"
                   size="sm"
                 >
                   <Check className="size-4 mr-2" />
@@ -1245,17 +1234,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               {/* Lista de títulos */}
               <div className="space-y-3">
                 {erroTitulos && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
                     {erroTitulos}
                   </div>
                 )}
                 {loadingTitulos ? (
                   <div className="text-center py-12">
-                    <p className="text-[#6B7280]">Carregando títulos...</p>
+                    <p className="text-[#827F7F]">Carregando títulos...</p>
                   </div>
                 ) : titulosFiltradosAtrib.length === 0 ? (
                   <div className="text-center py-12">
-                    <p className="text-[#6B7280]">Nenhum título disponível para atribuição</p>
+                    <p className="text-[#827F7F]">Nenhum título disponível para atribuição</p>
                   </div>
                 ) : (
                   titulosFiltradosAtrib.map((titulo) => (
@@ -1265,8 +1254,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       tabIndex={0}
                       onClick={() => handleToggleTituloAtrib(titulo.id)}
                       onKeyDown={(e) => e.key === 'Enter' && handleToggleTituloAtrib(titulo.id)}
-                      className={`border rounded-lg p-4 transition-all cursor-pointer ${
-                        titulosSelecionados.includes(titulo.id) ? 'border-[#000000] bg-[#F9FAFB] shadow-md' : 'border-[#E5E5E5] hover:shadow-md'
+                      className={`border rounded-[12px] p-4 transition-all cursor-pointer ${
+                        titulosSelecionados.includes(titulo.id) ? 'border-black bg-[#F0EFEE] shadow-md' : 'border-[#F0EFEE] hover:shadow-md'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -1275,25 +1264,25 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                           checked={titulosSelecionados.includes(titulo.id)}
                           onChange={() => handleToggleTituloAtrib(titulo.id)}
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-1 rounded border-[#E5E5E5] text-[#000000] focus:ring-[#000000]"
+                          className="mt-1 rounded border-[#F0EFEE] text-black focus:ring-black"
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <h3 className="font-semibold text-[#000000]">{titulo.cliente}</h3>
-                            <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${titulo.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
+                            <h3 className="font-semibold text-black">{titulo.cliente}</h3>
+                            <span className={`inline-flex rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${titulo.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
                               {titulo.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
                             </span>
-                            <span className="inline-flex rounded-md border px-2 py-0.5 text-xs font-medium bg-purple-100 text-purple-800 border-purple-200">
-                              {titulo.regraCobranca}
+                            <span className="inline-flex rounded-[12px] border px-2 py-0.5 text-[12px] font-medium bg-purple-100 text-purple-800 border-purple-200">
+                              {titulo.regraCobranca ?? '—'}
                             </span>
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                            <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{titulo.doc ?? '—'}</span></div>
-                            <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(titulo.valor)}</span></div>
-                            <div><span className="text-[#6B7280]">Dias Atraso: </span><span className="text-red-600 font-semibold">{titulo.diasAtraso} dias</span></div>
-                            <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(titulo.vencimento)}</span></div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
+                            <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{titulo.doc ?? '—'}</span></div>
+                            <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(titulo.valor)}</span></div>
+                            <div><span className="text-[#827F7F]">Dias Atraso: </span><span className="text-red-600 font-semibold">{titulo.diasAtraso} dias</span></div>
+                            <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{formatDateBR(titulo.vencimento)}</span></div>
                           </div>
-                          <div className="text-xs text-[#6B7280] mt-2">
+                          <div className="text-[12px] text-[#827F7F] mt-2">
                             <span className="font-medium">{titulo.estabelecimento}</span> • {titulo.empresa}
                           </div>
                         </div>
@@ -1304,25 +1293,25 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               </div>
 
               {/* Resumo */}
-              <div className="mt-6 pt-4 border-t border-[#E5E5E5]">
+              <div className="mt-6 pt-4 border-t border-[#F0EFEE]">
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-                  <div className="bg-[#F9FAFB] rounded-lg p-3">
-                    <p className="text-2xl font-bold text-[#000000]">{titulosDisponiveisAtrib.length}</p>
-                    <p className="text-xs text-[#6B7280]">Disponíveis</p>
+                  <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                    <p className="text-[24px] font-bold text-black">{titulosDisponiveisAtrib.length}</p>
+                    <p className="text-[12px] text-[#827F7F]">Disponíveis</p>
                   </div>
-                  <div className="bg-[#F9FAFB] rounded-lg p-3">
-                    <p className="text-2xl font-bold text-blue-600">{titulosSelecionados.length}</p>
-                    <p className="text-xs text-[#6B7280]">Selecionados</p>
+                  <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                    <p className="text-[24px] font-bold text-blue-600">{titulosSelecionados.length}</p>
+                    <p className="text-[12px] text-[#827F7F]">Selecionados</p>
                   </div>
-                  <div className="bg-[#F9FAFB] rounded-lg p-3">
-                    <p className="text-2xl font-bold text-[#000000]">
+                  <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                    <p className="text-[24px] font-bold text-black">
                       {formatCurrency(titulosFiltradosAtrib.filter((t) => titulosSelecionados.includes(t.id)).reduce((sum, t) => sum + t.valor, 0))}
                     </p>
-                    <p className="text-xs text-[#6B7280]">Valor Selecionado</p>
+                    <p className="text-[12px] text-[#827F7F]">Valor Selecionado</p>
                   </div>
-                  <div className="bg-[#F9FAFB] rounded-lg p-3">
-                    <p className="text-2xl font-bold text-green-600">{titulosAtribuir.filter((t) => t.atribuido).length}</p>
-                    <p className="text-xs text-[#6B7280]">Já Atribuídos</p>
+                  <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                    <p className="text-[24px] font-bold text-green-600">{titulosAtribuir.filter((t) => t.atribuido).length}</p>
+                    <p className="text-[12px] text-[#827F7F]">Já Atribuídos</p>
                   </div>
                 </div>
               </div>
@@ -1333,25 +1322,25 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
       {/* Conteúdo: Históricos – regras de negócio e interface (HistoricosInterface) */}
       {activeTab === 'historicos' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#E5E5E5] bg-gradient-to-r from-[#F9FAFB] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-lg sm:text-xl font-semibold text-[#000000]">Histórico de Cobranças</h2>
-            <p className="text-xs sm:text-sm text-[#6B7280] mt-1">Visualize todos os títulos e histórico de ações de cada cobrador</p>
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Histórico de Cobranças</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Visualize todos os títulos e histórico de ações de cada cobrador</p>
           </div>
 
           {/* Filtros */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
             <div className="relative lg:col-span-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#6B7280]" />
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#827F7F]" />
               <input
                 type="text"
                 placeholder="Buscar cliente ou CPF/CNPJ..."
                 value={buscaHist}
                 onChange={(e) => setBuscaHist(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-lg border border-[#E5E5E5] focus:ring-2 focus:ring-[#000000] focus:border-transparent text-sm bg-white"
+                className="w-full pl-9 pr-4 py-2 rounded-[12px] border border-[#F0EFEE] focus:ring-2 focus:ring-black focus:border-transparent text-[14px] bg-white"
               />
             </div>
-            <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+            <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
               <option value="todos">Todos os Status</option>
               <option value="Em Andamento">Em Andamento</option>
               <option value="Pago">Pago</option>
@@ -1359,18 +1348,18 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               <option value="Juridico">Jurídico</option>
               <option value="Aguardando">Aguardando</option>
             </select>
-            <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+            <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
               <option value="todos">Todos os Cobradores</option>
               {cobradoresHist.map((c) => (
                 <option key={c.id} value={c.id}>{c.nome}</option>
               ))}
             </select>
-            <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+            <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
               <option value="todos">Todas as Situações</option>
               <option value="normal">Normal</option>
               <option value="spc">SPC</option>
             </select>
-            <Button variant="outline" className="border-[#E5E5E5] text-[#6B7280]" onClick={handleLimparFiltrosHist}>
+            <Button variant="outline" className="border-[#F0EFEE] text-[#827F7F]" onClick={handleLimparFiltrosHist}>
               <Filter className="size-4 mr-2" />
               Limpar
             </Button>
@@ -1378,7 +1367,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
           {/* Filtros adicionais: Régua e Valor */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+            <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
               <option value="todos">Todas as Réguas</option>
               <option value="D+15">D+15</option>
               <option value="D+20">D+20</option>
@@ -1389,7 +1378,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               <option value="D+90">D+90</option>
               <option value="Finalizado">Finalizado</option>
             </select>
-            <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]">
+            <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
               <option value="todos">Todos os Valores</option>
               <option value="acima20k">Acima de R$ 20.000</option>
               <option value="abaixo20k">Abaixo de R$ 20.000</option>
@@ -1399,71 +1388,71 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           {/* Filtros de data */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
             <div>
-              <label className="text-xs font-medium text-[#6B7280] mb-1 block">Data Início</label>
-              <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]" />
+              <label className="text-[12px] font-medium text-[#827F7F] mb-1 block">Data Início</label>
+              <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
             </div>
             <div>
-              <label className="text-xs font-medium text-[#6B7280] mb-1 block">Data Fim</label>
-              <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm focus:ring-2 focus:ring-[#000000] text-[#000000]" />
+              <label className="text-[12px] font-medium text-[#827F7F] mb-1 block">Data Fim</label>
+              <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
             </div>
           </div>
 
           {/* Lista de históricos em cards */}
           <div className="space-y-3">
             {erroHistoricos && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 mb-4">
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800 mb-4">
                 {erroHistoricos}
               </div>
             )}
             {loadingHistoricos ? (
               <div className="text-center py-12">
-                <p className="text-[#6B7280]">Carregando histórico...</p>
+                <p className="text-[#827F7F]">Carregando histórico...</p>
               </div>
             ) : historicosFiltrados.length === 0 ? (
               <div className="text-center py-12">
-                <p className="text-[#6B7280]">Nenhum histórico encontrado com os filtros aplicados</p>
+                <p className="text-[#827F7F]">Nenhum histórico encontrado com os filtros aplicados</p>
               </div>
             ) : (
               historicosFiltrados.map((historico) => (
-                <div key={historico.id} className="border border-[#E5E5E5] rounded-lg p-4 hover:shadow-md transition-shadow">
+                <div key={historico.id} className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex-1 space-y-2">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-semibold text-[#000000]">{historico.cliente}</h3>
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${getStatusColorHist(historico.statusCobranca)}`}>
+                        <h3 className="font-semibold text-black">{historico.cliente}</h3>
+                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getStatusColorHist(historico.statusCobranca)}`}>
                           {statusHistLabel(historico.statusCobranca)}
                         </span>
-                        <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
+                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
                           {historico.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
                         </span>
-                        <span className="inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium bg-purple-100 text-purple-800 border-purple-200">
+                        <span className="inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium bg-purple-100 text-purple-800 border-purple-200">
                           {historico.reguaAtual}
                         </span>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                        <div><span className="text-[#6B7280]">CPF/CNPJ: </span><span className="text-[#000000] font-medium">{historico.doc ?? '—'}</span></div>
-                        <div><span className="text-[#6B7280]">Valor: </span><span className="text-[#000000] font-semibold">{formatCurrency(historico.valor)}</span></div>
-                        <div><span className="text-[#6B7280]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
-                        <div><span className="text-[#6B7280]">Vencimento: </span><span className="text-[#000000]">{formatDateBR(historico.vencimento)}</span></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
+                        <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{historico.doc ?? '—'}</span></div>
+                        <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(historico.valor)}</span></div>
+                        <div><span className="text-[#827F7F]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
+                        <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{formatDateBR(historico.vencimento)}</span></div>
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-sm">
-                        <div><span className="text-[#6B7280]">Cobrador: </span><span className="text-[#000000] font-medium">{historico.cobrador}</span></div>
-                        <div><span className="text-[#6B7280]">Tentativas: </span><span className="text-[#000000] font-medium">{historico.tentativasContato}x</span></div>
-                        <div><span className="text-[#6B7280]">Último Canal: </span><span className="text-[#000000] font-medium">{historico.canalUltimoContato}</span></div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
+                        <div><span className="text-[#827F7F]">Cobrador: </span><span className="text-black font-medium">{historico.cobrador}</span></div>
+                        <div><span className="text-[#827F7F]">Tentativas: </span><span className="text-black font-medium">{historico.tentativasContato}x</span></div>
+                        <div><span className="text-[#827F7F]">Último Canal: </span><span className="text-black font-medium">{historico.canalUltimoContato}</span></div>
                       </div>
-                      <div className="text-xs text-[#6B7280]">
+                      <div className="text-[12px] text-[#827F7F]">
                         <span className="font-medium">{historico.estabelecimento}</span> • {historico.empresa}
                       </div>
-                      <div className="flex items-start gap-2 bg-[#F9FAFB] p-2 rounded border border-[#E5E5E5]">
-                        <Calendar className="size-4 text-[#6B7280] mt-0.5 flex-shrink-0" />
-                        <div className="text-xs flex-1">
-                          <p className="font-medium text-[#000000]">Última Ação:</p>
-                          <p className="text-[#6B7280]">{historico.ultimaAcao}</p>
-                          <p className="text-[#6B7280] mt-1">
+                      <div className="flex items-start gap-2 bg-[#F0EFEE] p-2 rounded border border-[#F0EFEE]">
+                        <Calendar className="size-4 text-[#827F7F] mt-0.5 flex-shrink-0" />
+                        <div className="text-[12px] flex-1">
+                          <p className="font-medium text-black">Última Ação:</p>
+                          <p className="text-[#827F7F]">{historico.ultimaAcao}</p>
+                          <p className="text-[#827F7F] mt-1">
                             {new Date(historico.dataUltimaAcao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </p>
                         </div>
-                        <Button variant="outline" size="sm" className="border-[#E5E5E5] text-[#6B7280]">
+                        <Button variant="outline" size="sm" className="border-[#F0EFEE] text-[#827F7F]">
                           <Eye className="size-4 mr-1" />
                           Detalhes
                         </Button>
@@ -1476,31 +1465,31 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           </div>
 
           {/* Resumo */}
-          <div className="mt-6 pt-4 border-t border-[#E5E5E5]">
+          <div className="mt-6 pt-4 border-t border-[#F0EFEE]">
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-4 text-center">
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-[#000000]">{historicosFiltrados.length}</p>
-                <p className="text-xs text-[#6B7280]">Total</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-black">{historicosFiltrados.length}</p>
+                <p className="text-[12px] text-[#827F7F]">Total</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-blue-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
-                <p className="text-xs text-[#6B7280]">Em Andamento</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-blue-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
+                <p className="text-[12px] text-[#827F7F]">Em Andamento</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-green-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
-                <p className="text-xs text-[#6B7280]">Pagos</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-green-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
+                <p className="text-[12px] text-[#827F7F]">Pagos</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-red-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
-                <p className="text-xs text-[#6B7280]">Negativados</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-red-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
+                <p className="text-[12px] text-[#827F7F]">Negativados</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-purple-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
-                <p className="text-xs text-[#6B7280]">Jurídico</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-purple-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
+                <p className="text-[12px] text-[#827F7F]">Jurídico</p>
               </div>
-              <div className="bg-[#F9FAFB] rounded-lg p-3">
-                <p className="text-2xl font-bold text-[#000000]">{formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0))}</p>
-                <p className="text-xs text-[#6B7280]">Valor Total</p>
+              <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                <p className="text-[24px] font-bold text-black">{formatCurrency(historicosFiltrados.reduce((sum, h) => sum + h.valor, 0))}</p>
+                <p className="text-[12px] text-[#827F7F]">Valor Total</p>
               </div>
             </div>
           </div>
@@ -1518,54 +1507,54 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         {ligacaoSelecionada && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className={`inline-flex rounded-md border px-2 py-1 text-sm font-medium ${statusReativaMap[ligacaoSelecionada.status]?.color || ''}`}>
+              <span className={`inline-flex rounded-[12px] border px-2 py-1 text-[14px] font-medium ${statusReativaMap[ligacaoSelecionada.status]?.color || ''}`}>
                 {statusReativaMap[ligacaoSelecionada.status]?.label || ligacaoSelecionada.status}
               </span>
-              <p className="text-sm text-[#6B7280]">
+              <p className="text-[14px] text-[#827F7F]">
                 {new Date(ligacaoSelecionada.dataLigacao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               </p>
             </div>
-            <div className="border-t border-[#E5E5E5] pt-4">
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><User className="size-4" /> Informações do Cliente</h3>
-              <div className="bg-[#F3F4F6] border border-[#E5E5E5] rounded-lg p-4 space-y-3">
+            <div className="border-t border-[#F0EFEE] pt-4">
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><User className="size-4" /> Informações do Cliente</h3>
+              <div className="bg-[#F0EFEE] border border-[#F0EFEE] rounded-[12px] p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-[#6B7280] mb-1">Nome do Cliente</p>
-                    <p className="font-semibold text-[#000000]">{ligacaoSelecionada.cliente}</p>
+                    <p className="text-[12px] text-[#827F7F] mb-1">Nome do Cliente</p>
+                    <p className="font-semibold text-black">{ligacaoSelecionada.cliente}</p>
                   </div>
                   {ligacaoSelecionada.doc && (
                     <div>
-                      <p className="text-xs text-[#6B7280] mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-[#000000]">{ligacaoSelecionada.doc}</p>
+                      <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
+                      <p className="font-semibold text-black">{ligacaoSelecionada.doc}</p>
                     </div>
                   )}
                 </div>
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><FileText className="size-4" /> Motivo do Contato</h3>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-blue-900 mb-2">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
-                <p className="text-sm text-blue-800">{ligacaoSelecionada.descricao}</p>
+              <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><FileText className="size-4" /> Motivo do Contato</h3>
+              <div className="bg-blue-50 border border-blue-200 rounded-[12px] p-4">
+                <p className="text-[14px] font-semibold text-blue-900 mb-2">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
+                <p className="text-[14px] text-blue-800">{ligacaoSelecionada.descricao}</p>
               </div>
             </div>
-            <div className="border-t border-[#E5E5E5] pt-4 space-y-3">
+            <div className="border-t border-[#F0EFEE] pt-4 space-y-3">
               {ligacaoSelecionada.status === 'fila-espera' ? (
-                <Button className="w-full bg-[#000000] hover:bg-[#3F3F40] text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                <Button className="w-full bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
                   <Phone className="size-4 mr-2" /> Retornar Ligação
                 </Button>
               ) : ligacaoSelecionada.status === 'pendente' ? (
                 <div className="flex flex-col sm:flex-row gap-3">
-                  <Button className="flex-1 bg-[#000000] hover:bg-[#3F3F40] text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                  <Button className="flex-1 bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
                     <Phone className="size-4 mr-2" /> Atender Agora
                   </Button>
-                  <Button variant="outline" className="flex-1 border-[#000000] text-[#000000] hover:bg-[#F3F4F6]" onClick={() => handleColocarNaFila(ligacaoSelecionada.id)}>
+                  <Button variant="outline" className="flex-1 border-black text-black hover:bg-[#F0EFEE]" onClick={() => handleColocarNaFila(ligacaoSelecionada.id)}>
                     <Clock className="size-4 mr-2" /> Colocar na Fila
                   </Button>
                 </div>
               ) : (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
-                  <p className="text-sm font-medium text-green-800">
+                <div className="p-4 bg-green-50 border border-green-200 rounded-[12px] text-center">
+                  <p className="text-[14px] font-medium text-green-800">
                     Esta ligação já foi {ligacaoSelecionada.status === 'atendido' ? 'atendida' : 'resolvida'}
                   </p>
                 </div>
@@ -1584,33 +1573,33 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
         size="lg"
         footer={
           <>
-            <Button variant="outline" onClick={() => setModalNovaLigacaoOpen(false)} className="border-[#E5E5E5]">Cancelar</Button>
-            <Button onClick={handleSalvarNovaLigacao} className="bg-[#000000] hover:bg-[#3F3F40] text-white" disabled={!formNovaLigacao.nomeCliente.trim() || !formNovaLigacao.tipoSolicitacao}>Salvar Registro</Button>
+            <Button variant="outline" onClick={() => setModalNovaLigacaoOpen(false)} className="border-[#F0EFEE]">Cancelar</Button>
+            <Button onClick={handleSalvarNovaLigacao} className="bg-[#3E3F40] hover:bg-black text-white" disabled={!formNovaLigacao.nomeCliente.trim() || !formNovaLigacao.tipoSolicitacao}>Salvar Registro</Button>
           </>
         }
       >
         <div className="space-y-4">
           <div>
-            <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">Data da Ligação *</label>
-            <input type="datetime-local" value={formNovaLigacao.dataLigacao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, dataLigacao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
+            <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Data da Ligação *</label>
+            <input type="datetime-local" value={formNovaLigacao.dataLigacao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, dataLigacao: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
           </div>
           <div>
-            <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">Nome do Cliente *</label>
-            <input type="text" placeholder="Digite o nome completo do cliente" value={formNovaLigacao.nomeCliente} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, nomeCliente: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
+            <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Nome do Cliente *</label>
+            <input type="text" placeholder="Digite o nome completo do cliente" value={formNovaLigacao.nomeCliente} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, nomeCliente: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">CPF ou CNPJ</label>
-              <input type="text" placeholder="000.000.000-00" value={formNovaLigacao.doc} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, doc: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
+              <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">CPF ou CNPJ</label>
+              <input type="text" placeholder="000.000.000-00" value={formNovaLigacao.doc} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, doc: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
             </div>
             <div>
-              <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">E-mail</label>
-              <input type="email" placeholder="cliente@email.com" value={formNovaLigacao.email} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, email: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm" />
+              <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">E-mail</label>
+              <input type="email" placeholder="cliente@email.com" value={formNovaLigacao.email} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, email: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
             </div>
           </div>
           <div>
-            <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">Tipo de Solicitação *</label>
-            <select value={formNovaLigacao.tipoSolicitacao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, tipoSolicitacao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm">
+            <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Tipo de Solicitação *</label>
+            <select value={formNovaLigacao.tipoSolicitacao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, tipoSolicitacao: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]">
               <option value="">Selecione o motivo da ligação</option>
               <option value="informacao-divida">Informação sobre Dívida</option>
               <option value="boleto">Solicitação de Boleto</option>
@@ -1622,8 +1611,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </select>
           </div>
           <div>
-            <label className="text-xs sm:text-sm font-medium text-[#6B7280] block mb-1">Descrição / Motivo da Ligação *</label>
-            <textarea placeholder="Descreva detalhadamente o motivo da ligação e as ações tomadas..." rows={4} value={formNovaLigacao.descricao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, descricao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] bg-white text-sm resize-y" />
+            <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Descrição / Motivo da Ligação *</label>
+            <textarea placeholder="Descreva detalhadamente o motivo da ligação e as ações tomadas..." rows={4} value={formNovaLigacao.descricao} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, descricao: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] resize-y" />
           </div>
         </div>
       </OverlayModal>
@@ -1641,44 +1630,44 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             {tipoResumo === 'semanais' && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
-                    <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
-                    <p className="text-2xl font-bold text-blue-900">{cobrancasSemanais.length}</p>
+                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-[12px] p-4">
+                    <p className="text-[12px] text-blue-600 font-medium mb-1">Total de Títulos</p>
+                    <p className="text-[24px] font-bold text-blue-900">{cobrancasSemanais.length}</p>
                   </div>
-                  <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
-                    <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
-                    <p className="text-2xl font-bold text-green-900">{cobrancasRealizadas}</p>
+                  <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-4">
+                    <p className="text-[12px] text-green-600 font-medium mb-1">Realizadas</p>
+                    <p className="text-[24px] font-bold text-green-900">{cobrancasRealizadas}</p>
                   </div>
-                  <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4">
-                    <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
-                    <p className="text-2xl font-bold text-orange-900">{cobrancasPendentes}</p>
+                  <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-[12px] p-4">
+                    <p className="text-[12px] text-orange-600 font-medium mb-1">Pendentes</p>
+                    <p className="text-[24px] font-bold text-orange-900">{cobrancasPendentes}</p>
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Semana</h3>
+                  <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Semana</h3>
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-[#6B7280]">Taxa de Conclusão</span>
-                      <span className="font-semibold text-[#000000]">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
+                    <div className="flex justify-between text-[14px] mb-1">
+                      <span className="text-[#827F7F]">Taxa de Conclusão</span>
+                      <span className="font-semibold text-black">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
                     </div>
-                    <div className="h-3 bg-[#E5E5E5] rounded-full overflow-hidden">
-                      <div className="h-full bg-[#000000] rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
+                    <div className="h-3 bg-[#F0EFEE] rounded-full overflow-hidden">
+                      <div className="h-full bg-black rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
-                <div className="border-t border-[#E5E5E5] pt-4">
-                  <h3 className="font-semibold text-[#000000] mb-3">Distribuição por Empresa</h3>
+                <div className="border-t border-[#F0EFEE] pt-4">
+                  <h3 className="font-semibold text-black mb-3">Distribuição por Empresa</h3>
                   <div className="space-y-3">
                     {cobrancasSemanais.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                      <div key={c.id} className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px]">
                         <div className="flex items-center gap-3">
-                          <Building2 className="size-4 text-[#6B7280]" />
+                          <Building2 className="size-4 text-[#827F7F]" />
                           <div>
-                            <p className="font-medium text-[#000000] text-sm">{c.cliente}</p>
-                            <p className="text-xs text-[#6B7280]">1 título(s)</p>
+                            <p className="font-medium text-black text-[14px]">{c.cliente}</p>
+                            <p className="text-[12px] text-[#827F7F]">1 título(s)</p>
                           </div>
                         </div>
-                        <p className="font-semibold text-[#000000]">{formatCurrency(c.valor)}</p>
+                        <p className="font-semibold text-black">{formatCurrency(c.valor)}</p>
                       </div>
                     ))}
                   </div>
@@ -1687,67 +1676,67 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             )}
             {tipoResumo === 'resgatar' && (
               <>
-                <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-6">
+                <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-[12px] p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
-                      <p className="text-3xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
+                      <p className="text-[14px] text-purple-600 font-medium mb-1">Meta Semanal</p>
+                      <p className="text-[30px] font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
                     </div>
                     <DollarSign className="size-12 text-purple-400" />
                   </div>
                   <div className="border-t border-purple-200 my-4" />
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-xs text-purple-600 font-medium mb-1">Recuperado</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(valorRecuperadoTotal)}</p>
+                      <p className="text-[12px] text-purple-600 font-medium mb-1">Recuperado</p>
+                      <p className="text-[20px] font-bold text-purple-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-purple-600 font-medium mb-1">Faltante</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
+                      <p className="text-[12px] text-purple-600 font-medium mb-1">Faltante</p>
+                      <p className="text-[20px] font-bold text-purple-900">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
                     </div>
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Meta</h3>
+                  <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><TrendingUp className="size-4" /> Progresso da Meta</h3>
                   <div className="space-y-2">
-                    <div className="flex justify-between text-sm mb-1">
-                      <span className="text-[#6B7280]">Percentual Atingido</span>
-                      <span className="font-semibold text-[#000000]">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
+                    <div className="flex justify-between text-[14px] mb-1">
+                      <span className="text-[#827F7F]">Percentual Atingido</span>
+                      <span className="font-semibold text-black">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
                     </div>
-                    <div className="h-3 bg-[#E5E5E5] rounded-full overflow-hidden">
+                    <div className="h-3 bg-[#F0EFEE] rounded-full overflow-hidden">
                       <div className="h-full bg-purple-600 rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
-                <div className="border-t border-[#E5E5E5] pt-4">
-                  <h3 className="font-semibold text-[#000000] mb-3">Valores por Status</h3>
+                <div className="border-t border-[#F0EFEE] pt-4">
+                  <h3 className="font-semibold text-black mb-3">Valores por Status</h3>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-[12px]">
                       <div className="flex items-center gap-3">
                         <CheckCircle className="size-4 text-green-600" />
                         <div>
-                          <p className="font-medium text-green-900 text-sm">Recuperado</p>
-                          <p className="text-xs text-green-600">Cobranças com êxito</p>
+                          <p className="font-medium text-green-900 text-[14px]">Recuperado</p>
+                          <p className="text-[12px] text-green-600">Cobranças com êxito</p>
                         </div>
                       </div>
                       <p className="font-semibold text-green-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-[12px]">
                       <div className="flex items-center gap-3">
                         <AlertCircle className="size-4 text-yellow-600" />
                         <div>
-                          <p className="font-medium text-yellow-900 text-sm">Em Negociação</p>
-                          <p className="text-xs text-yellow-600">Promessas de pagamento</p>
+                          <p className="font-medium text-yellow-900 text-[14px]">Em Negociação</p>
+                          <p className="text-[12px] text-yellow-600">Promessas de pagamento</p>
                         </div>
                       </div>
                       <p className="font-semibold text-yellow-900">{formatCurrency(valorEmNegociacao)}</p>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-[12px]">
                       <div className="flex items-center gap-3">
                         <AlertCircle className="size-4 text-red-600" />
                         <div>
-                          <p className="font-medium text-red-900 text-sm">Pendente</p>
-                          <p className="text-xs text-red-600">Aguardando contato</p>
+                          <p className="font-medium text-red-900 text-[14px]">Pendente</p>
+                          <p className="text-[12px] text-red-600">Aguardando contato</p>
                         </div>
                       </div>
                       <p className="font-semibold text-red-900">{formatCurrency(valorPendenteTotal)}</p>
@@ -1758,45 +1747,45 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             )}
             {tipoResumo === 'realizadas' && (
               <>
-                <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-6">
+                <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
-                      <p className="text-4xl font-bold text-green-900">{cobrancasRealizadas}</p>
+                      <p className="text-[14px] text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
+                      <p className="text-[36px] font-bold text-green-900">{cobrancasRealizadas}</p>
                     </div>
                     <CheckCircle className="size-12 text-green-400" />
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><Calendar className="size-4" /> Histórico Recente</h3>
+                  <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><Calendar className="size-4" /> Histórico Recente</h3>
                   <div className="space-y-3">
                     {historicosRecentes.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                      <div key={item.id} className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px]">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <User className="size-4 text-[#6B7280] flex-shrink-0" />
+                          <User className="size-4 text-[#827F7F] flex-shrink-0" />
                           <div className="min-w-0">
-                            <p className="font-medium text-[#000000] text-sm truncate">{item.cliente}</p>
-                            <p className="text-xs text-[#6B7280]">{formatDateBR(item.dataUltimaAcao)}</p>
+                            <p className="font-medium text-black text-[14px] truncate">{item.cliente}</p>
+                            <p className="text-[12px] text-[#827F7F]">{formatDateBR(item.dataUltimaAcao)}</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <p className="font-semibold text-[#000000] text-sm">{formatCurrency(item.valor)}</p>
-                          <span className={`inline-flex rounded-md border px-2 py-0.5 text-xs font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-100 text-blue-800 border-blue-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
+                          <p className="font-semibold text-black text-[14px]">{formatCurrency(item.valor)}</p>
+                          <span className={`inline-flex rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-100 text-blue-800 border-blue-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
                         </div>
                       </div>
                     ))}
                   </div>
                 </div>
-                <div className="border-t border-[#E5E5E5] pt-4">
-                  <h3 className="font-semibold text-[#000000] mb-3">Estatísticas</h3>
+                <div className="border-t border-[#F0EFEE] pt-4">
+                  <h3 className="font-semibold text-black mb-3">Estatísticas</h3>
                   <div className="grid grid-cols-2 gap-4">
-                    <div className="border border-[#E5E5E5] rounded-lg p-4">
-                      <p className="text-xs text-[#6B7280] mb-1">Taxa de Sucesso</p>
-                      <p className="text-2xl font-bold text-green-600">{taxaSucessoReal}%</p>
+                    <div className="border border-[#F0EFEE] rounded-[12px] p-4">
+                      <p className="text-[12px] text-[#827F7F] mb-1">Taxa de Sucesso</p>
+                      <p className="text-[24px] font-bold text-green-600">{taxaSucessoReal}%</p>
                     </div>
-                    <div className="border border-[#E5E5E5] rounded-lg p-4">
-                      <p className="text-xs text-[#6B7280] mb-1">Valor Médio</p>
-                      <p className="text-2xl font-bold text-[#000000]">{formatCurrency(valorMedioReal)}</p>
+                    <div className="border border-[#F0EFEE] rounded-[12px] p-4">
+                      <p className="text-[12px] text-[#827F7F] mb-1">Valor Médio</p>
+                      <p className="text-[24px] font-bold text-black">{formatCurrency(valorMedioReal)}</p>
                     </div>
                   </div>
                 </div>
@@ -1804,56 +1793,56 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             )}
             {tipoResumo === 'pendentes' && (
               <>
-                <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-6">
+                <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-[12px] p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
-                      <p className="text-4xl font-bold text-red-900">{cobrancasPendentes}</p>
+                      <p className="text-[14px] text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
+                      <p className="text-[36px] font-bold text-red-900">{cobrancasPendentes}</p>
                     </div>
                     <AlertCircle className="size-12 text-red-400" />
                   </div>
                 </div>
                 <div>
-                  <h3 className="font-semibold text-[#000000] mb-3 flex items-center gap-2"><AlertCircle className="size-4" /> Urgência por Atraso</h3>
+                  <h3 className="font-semibold text-black mb-3 flex items-center gap-2"><AlertCircle className="size-4" /> Urgência por Atraso</h3>
                   <div className="space-y-3">
                     <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-red-900">Crítico (&gt; 30 dias)</p>
-                        <span className="bg-red-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
+                        <span className="bg-red-600 text-white text-[12px] font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-red-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-[14px] text-red-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                     <div className="p-4 bg-orange-50 border-l-4 border-orange-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-orange-900">Alto (15-30 dias)</p>
-                        <span className="bg-orange-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
+                        <span className="bg-orange-600 text-white text-[12px] font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-orange-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-[14px] text-orange-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                     <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
                         <p className="font-semibold text-yellow-900">Médio (7-14 dias)</p>
-                        <span className="bg-yellow-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
+                        <span className="bg-yellow-600 text-white text-[12px] font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-yellow-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-[14px] text-yellow-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                   </div>
                 </div>
-                <div className="border-t border-[#E5E5E5] pt-4">
-                  <h3 className="font-semibold text-[#000000] mb-3">Títulos Pendentes</h3>
+                <div className="border-t border-[#F0EFEE] pt-4">
+                  <h3 className="font-semibold text-black mb-3">Títulos Pendentes</h3>
                   <div className="space-y-3">
                     {cobrancasSemanais.map((c) => (
-                      <div key={c.id} className="flex items-center justify-between p-3 bg-[#F3F4F6] rounded-lg">
+                      <div key={c.id} className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px]">
                         <div className="flex items-center gap-3 flex-1 min-w-0">
-                          <Building2 className="size-4 text-[#6B7280] flex-shrink-0" />
+                          <Building2 className="size-4 text-[#827F7F] flex-shrink-0" />
                           <div className="min-w-0">
-                            <p className="font-medium text-[#000000] text-sm truncate">{c.cliente}</p>
-                            <p className="text-xs text-[#6B7280]">{c.empresa}</p>
+                            <p className="font-medium text-black text-[14px] truncate">{c.cliente}</p>
+                            <p className="text-[12px] text-[#827F7F]">{c.empresa}</p>
                           </div>
                         </div>
                         <div className="text-right">
-                          <p className="font-semibold text-[#000000] text-sm">{formatCurrency(c.valor)}</p>
-                          <p className="text-xs text-red-600">{c.diasAtraso} dias</p>
+                          <p className="font-semibold text-black text-[14px]">{formatCurrency(c.valor)}</p>
+                          <p className="text-[12px] text-red-600">{c.diasAtraso} dias</p>
                         </div>
                       </div>
                     ))}
@@ -1875,23 +1864,23 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       >
         {cobrancaSelecionada && (
           <div className="space-y-4">
-            <div className="flex gap-2 border-b border-[#E5E5E5] pb-2">
-              <button type="button" onClick={() => setCobrancaModalTab('contato')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? 'bg-[#000000] text-white' : 'bg-[#F3F4F6] text-[#6B7280]'}`}>Contato</button>
-              <button type="button" onClick={() => setCobrancaModalTab('informacoes')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? 'bg-[#000000] text-white' : 'bg-[#F3F4F6] text-[#6B7280]'}`}>Informações</button>
+            <div className="flex gap-2 border-b border-[#F0EFEE] pb-2">
+              <button type="button" onClick={() => setCobrancaModalTab('contato')} className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'contato' ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F]'}`}>Contato</button>
+              <button type="button" onClick={() => setCobrancaModalTab('informacoes')} className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'informacoes' ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F]'}`}>Informações</button>
             </div>
 
             {cobrancaModalTab === 'contato' && (
               <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
                 <div className="flex-1 space-y-4">
                   {mostrarAlertaTelefone && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-[12px]">
                       <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
+                      <p className="text-[14px] text-red-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
                     </div>
                   )}
                   <div className="flex flex-col sm:flex-row gap-3">
                   <Button
-                    className="flex-1 bg-[#000000] hover:bg-[#3F3F40] text-white"
+                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
                     onClick={() => {
                       if (!cobrancaSelecionada.telefone) {
                         setMostrarAlertaTelefone(true);
@@ -1904,7 +1893,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <Phone className="size-4 mr-2" /> Ligar
                   </Button>
                   <Button
-                    className="flex-1 bg-[#3F3F40] hover:bg-[#000000] text-white"
+                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
                     onClick={() => {
                       if (!cobrancaSelecionada.telefone) {
                         setMostrarAlertaTelefone(true);
@@ -1917,7 +1906,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <MessageSquare className="size-4 mr-2" /> WhatsApp
                   </Button>
                   <Button
-                    className="flex-1 bg-[#111827] hover:bg-[#000000] text-white"
+                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
                     type="button"
                     onClick={() => {
                       setMostrarAlertaTelefone(false);
@@ -1928,30 +1917,30 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   </Button>
                   </div>
                   {cobrancaSelecionada.telefone && (
-                    <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg">
-                      <label className="text-xs sm:text-sm text-[#4B5563]">Telefone do Cliente</label>
-                      <p className="text-base font-semibold text-[#000000] mt-1">{cobrancaSelecionada.telefone}</p>
+                    <div className="p-3 sm:p-4 bg-[#F0EFEE] rounded-[12px]">
+                      <label className="text-[12px] sm:text-[14px] text-[#827F7F]">Telefone do Cliente</label>
+                      <p className="text-[16px] font-semibold text-black mt-1">{cobrancaSelecionada.telefone}</p>
                     </div>
                   )}
-                  <div className="p-3 sm:p-4 bg-[#D1D5DB] rounded-lg space-y-2">
-                    <h4 className="font-semibold text-sm text-[#000000]">Detalhes do Título</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                      <div><span className="text-[#4B5563]">Cliente</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.cliente}</p></div>
-                      <div><span className="text-[#4B5563]">Empresa</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.empresa}</p></div>
-                      <div><span className="text-[#4B5563]">Valor</span><p className="font-medium text-[#000000]">{formatCurrency(cobrancaSelecionada.valor)}</p></div>
-                      <div><span className="text-[#4B5563]">Dias em Atraso</span><p className="font-medium text-red-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
+                  <div className="p-3 sm:p-4 bg-[#F0EFEE] rounded-[12px] space-y-2">
+                    <h4 className="font-semibold text-[14px] text-black">Detalhes do Título</h4>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[14px]">
+                      <div><span className="text-[#827F7F]">Cliente</span><p className="font-medium text-black">{cobrancaSelecionada.cliente}</p></div>
+                      <div><span className="text-[#827F7F]">Empresa</span><p className="font-medium text-black">{cobrancaSelecionada.empresa}</p></div>
+                      <div><span className="text-[#827F7F]">Valor</span><p className="font-medium text-black">{formatCurrency(cobrancaSelecionada.valor)}</p></div>
+                      <div><span className="text-[#827F7F]">Dias em Atraso</span><p className="font-medium text-red-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
                     </div>
-                    <Button type="button" variant="outline" size="sm" onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)} className="w-full mt-2 text-[#000000] hover:bg-[#9CA3AF] border-[#E5E5E5]">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)} className="w-full mt-2 text-black hover:bg-[#F0EFEE] border-[#F0EFEE]">
                       {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
                     </Button>
                     {exibirMaisDetalhes && (
-                      <div className="mt-3 pt-3 border-t border-[#9CA3AF] max-h-48 overflow-y-auto">
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
-                          {cobrancaSelecionada.emissao && <div><span className="text-[#4B5563]">Emissão</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.emissao)}</p></div>}
-                          <div><span className="text-[#4B5563]">Vencimento</span><p className="font-medium text-[#000000]">{formatDateBR(cobrancaSelecionada.vencimento)}</p></div>
-                          {cobrancaSelecionada.situacaoTitulo && <div><span className="text-[#4B5563]">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-red-600' : 'text-green-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
-                          {cobrancaSelecionada.estabelecimento && <div><span className="text-[#4B5563]">Estabelecimento</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.estabelecimento}</p></div>}
-                          {cobrancaSelecionada.doc && <div className="sm:col-span-2"><span className="text-[#4B5563]">CPF/CNPJ</span><p className="font-medium text-[#000000]">{cobrancaSelecionada.doc}</p></div>}
+                      <div className="mt-3 pt-3 border-t border-[#F0EFEE] max-h-48 overflow-y-auto">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[14px]">
+                          {cobrancaSelecionada.emissao && <div><span className="text-[#827F7F]">Emissão</span><p className="font-medium text-black">{formatDateBR(cobrancaSelecionada.emissao)}</p></div>}
+                          <div><span className="text-[#827F7F]">Vencimento</span><p className="font-medium text-black">{formatDateBR(cobrancaSelecionada.vencimento)}</p></div>
+                          {cobrancaSelecionada.situacaoTitulo && <div><span className="text-[#827F7F]">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-red-600' : 'text-green-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
+                          {cobrancaSelecionada.estabelecimento && <div><span className="text-[#827F7F]">Estabelecimento</span><p className="font-medium text-black">{cobrancaSelecionada.estabelecimento}</p></div>}
+                          {cobrancaSelecionada.doc && <div className="sm:col-span-2"><span className="text-[#827F7F]">CPF/CNPJ</span><p className="font-medium text-black">{cobrancaSelecionada.doc}</p></div>}
                         </div>
                       </div>
                     )}
@@ -1959,17 +1948,17 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 </div>
 
                 {showDialer && (
-                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#D1D5DB] rounded-xl shadow-md p-3 sm:p-4 space-y-3">
+                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#F0EFEE] rounded-[20px] shadow-md p-3 sm:p-4 space-y-3">
                     <div className="flex items-center justify-between mb-1">
                       <div>
-                        <p className="text-xs sm:text-sm text-[#6B7280]">Número para discar</p>
-                        <p className="text-lg sm:text-xl font-semibold text-[#000000] mt-1">
+                        <p className="text-[12px] sm:text-[14px] text-[#827F7F]">Número para discar</p>
+                        <p className="text-[18px] sm:text-[20px] font-semibold text-black mt-1">
                           {telefoneManual || 'Digite o número'}
                         </p>
                       </div>
                       <button
                         type="button"
-                        className="ml-2 text-[#6B7280] hover:text-[#000000]"
+                        className="ml-2 text-[#827F7F] hover:text-black"
                         onClick={() => { setShowDialer(false); setTelefoneManual(''); }}
                       >
                         ✕
@@ -1980,7 +1969,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                         <button
                           key={n}
                           type="button"
-                          className="py-2 rounded-full bg-white border border-[#E5E5E5] text-base font-semibold text-[#000000] hover:bg-[#F3F4F6] transition-colors"
+                          className="py-2 rounded-full bg-white border border-[#F0EFEE] text-[16px] font-semibold text-black hover:bg-[#F0EFEE] transition-colors"
                           onClick={() => handleDialerKey(n)}
                         >
                           {n}
@@ -1991,7 +1980,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
                         onClick={handleDialerBackspace}
                       >
                         Apagar
@@ -1999,7 +1988,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#E5E5E5] text-[#6B7280]"
+                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
                         onClick={handleDialerClear}
                       >
                         Limpar
@@ -2007,7 +1996,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     </div>
                     <Button
                       type="button"
-                      className="w-full bg-[#111827] hover:bg-[#000000] text-white"
+                      className="w-full bg-[#3E3F40] hover:bg-black text-white"
                       onClick={() => {
                         setMostrarAlertaTelefone(false);
                         // aqui você pluga a integração real de chamada usando telefoneManual
@@ -2024,13 +2013,13 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             {cobrancaModalTab === 'informacoes' && (
               <div className="space-y-4">
                 <div>
-                  <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Telefone Atualizado</label>
-                  <input type="text" placeholder="(00) 00000-0000" value={formCobranca.telefoneAtualizado} onChange={(e) => setFormCobranca((f) => ({ ...f, telefoneAtualizado: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm" />
+                  <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Telefone Atualizado</label>
+                  <input type="text" placeholder="(00) 00000-0000" value={formCobranca.telefoneAtualizado} onChange={(e) => setFormCobranca((f) => ({ ...f, telefoneAtualizado: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]" />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Tipo de Cobrança</label>
-                    <select value={formCobranca.tipoCobranca} onChange={(e) => setFormCobranca((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm">
+                    <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Tipo de Cobrança</label>
+                    <select value={formCobranca.tipoCobranca} onChange={(e) => setFormCobranca((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]">
                       <option value="">Selecione</option>
                       <option value="ligacao">Ligação</option>
                       <option value="mensagem">Mensagem</option>
@@ -2038,8 +2027,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     </select>
                   </div>
                   <div>
-                    <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Situação</label>
-                    <select value={formCobranca.situacao} onChange={(e) => setFormCobranca((f) => ({ ...f, situacao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm">
+                    <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Situação</label>
+                    <select value={formCobranca.situacao} onChange={(e) => setFormCobranca((f) => ({ ...f, situacao: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]">
                       <option value="">Selecione</option>
                       <option value="Em Andamento">Em Andamento</option>
                       <option value="Pago">Pago</option>
@@ -2051,23 +2040,23 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Valor Recuperado (R$)</label>
-                    <input type="number" placeholder="0,00" value={formCobranca.valorRecuperado} onChange={(e) => setFormCobranca((f) => ({ ...f, valorRecuperado: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm" />
+                    <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Valor Recuperado (R$)</label>
+                    <input type="number" placeholder="0,00" value={formCobranca.valorRecuperado} onChange={(e) => setFormCobranca((f) => ({ ...f, valorRecuperado: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]" />
                   </div>
                   <div>
-                    <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Data da Cobrança</label>
-                    <input type="date" value={formCobranca.dataCobranca} onChange={(e) => setFormCobranca((f) => ({ ...f, dataCobranca: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm" />
+                    <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Data da Cobrança</label>
+                    <input type="date" value={formCobranca.dataCobranca} onChange={(e) => setFormCobranca((f) => ({ ...f, dataCobranca: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]" />
                   </div>
                 </div>
                 <div>
-                  <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Data de Previsão do Cliente</label>
-                  <input type="date" value={formCobranca.dataPrevisao} onChange={(e) => setFormCobranca((f) => ({ ...f, dataPrevisao: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm" />
+                  <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Data de Previsão do Cliente</label>
+                  <input type="date" value={formCobranca.dataPrevisao} onChange={(e) => setFormCobranca((f) => ({ ...f, dataPrevisao: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px]" />
                 </div>
                 <div>
-                  <label className="text-xs sm:text-sm text-[#6B7280] block mb-1">Histórico</label>
-                  <textarea placeholder="Registre as informações da conversa com o cliente..." rows={4} value={formCobranca.historico} onChange={(e) => setFormCobranca((f) => ({ ...f, historico: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-[#E5E5E5] text-sm resize-y" />
+                  <label className="text-[12px] sm:text-[14px] text-[#827F7F] block mb-1">Histórico</label>
+                  <textarea placeholder="Registre as informações da conversa com o cliente..." rows={4} value={formCobranca.historico} onChange={(e) => setFormCobranca((f) => ({ ...f, historico: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] text-[14px] resize-y" />
                 </div>
-                <Button onClick={handleSalvarInformacoesCobranca} className="w-full bg-[#000000] hover:bg-[#3F3F40] text-white">Salvar Informações</Button>
+                <Button onClick={handleSalvarInformacoesCobranca} className="w-full bg-[#3E3F40] hover:bg-black text-white">Salvar Informações</Button>
               </div>
             )}
           </div>

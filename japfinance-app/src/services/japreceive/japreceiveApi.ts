@@ -110,15 +110,15 @@ export const japreceiveApi = {
 
   /** Listagem de títulos (tela Títulos). Requer canAccessJapReceiveTitulos. */
   async getTitulos(
-    params?: { page?: number; pageSize?: number; status?: string; diasMin?: number; diasMax?: number },
+    params?: { page?: number; pageSize?: number; status?: string; situacaoCobranca?: string; clienteNome?: string },
     signal?: AbortSignal
   ): Promise<{ items: import('./types').JapReceiveTituloListItem[]; total: number }> {
     const searchParams = new URLSearchParams();
     if (params?.page != null) searchParams.set('page', String(params.page));
     if (params?.pageSize != null) searchParams.set('pageSize', String(params.pageSize));
     if (params?.status) searchParams.set('status', params.status);
-    if (params?.diasMin != null) searchParams.set('diasMin', String(params.diasMin));
-    if (params?.diasMax != null) searchParams.set('diasMax', String(params.diasMax));
+    if (params?.situacaoCobranca) searchParams.set('situacaoCobranca', params.situacaoCobranca);
+    if (params?.clienteNome) searchParams.set('clienteNome', params.clienteNome);
     const qs = searchParams.toString();
     const res = await api.get<{ success: boolean; data?: import('./types').JapReceiveTituloListItem[]; total?: number }>(
       `${PREFIX}/titulos${qs ? `?${qs}` : ''}`,

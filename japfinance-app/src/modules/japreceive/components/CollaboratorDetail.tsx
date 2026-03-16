@@ -130,37 +130,37 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
+    <div className="min-h-screen bg-[#F0EFEE] p-8">
       <div className="mb-8">
         <button
           type="button"
           onClick={onBack}
-          className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-4 transition-colors font-medium"
+          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors font-medium"
         >
           <ArrowLeft className="w-5 h-5" />
           Voltar ao Painel
         </button>
 
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-8">
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-8">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6">
               <div className="w-24 h-24 rounded-full bg-black flex items-center justify-center text-white font-bold text-4xl">
                 {collaborator.avatar}
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">{collaborator.name}</h1>
+                <h1 className="text-[30px] font-bold text-black mb-2">{collaborator.name}</h1>
                 <div className="flex items-center gap-3">
-                  <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold ${getPerformanceColor(currentLevel)} text-white`}>
+                  <span className={`inline-flex items-center px-4 py-2 rounded-full text-[14px] font-bold ${getPerformanceColor(currentLevel)} text-white`}>
                     {currentLevel}
                   </span>
-                  <span className="text-2xl font-bold text-gray-900">{collaborator.performance}%</span>
+                  <span className="text-[24px] font-bold text-black">{collaborator.performance}%</span>
                 </div>
               </div>
             </div>
             <button
               type="button"
               onClick={handleExportReport}
-              className="flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 transition-colors font-medium shadow-sm"
             >
               <Download className="w-4 h-4" />
               Exportar Relatório
@@ -170,50 +170,50 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
-              <DollarSign className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-[12px] bg-black flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-white" />
             </div>
-            <TrendingUp className="w-6 h-6 text-green-500" />
+            <TrendingUp className="w-5 h-5 text-green-500" />
           </div>
-          <p className="text-sm text-gray-600 mb-1">Arrecadado no Mês</p>
-          <p className="text-2xl font-bold text-gray-900">R$ {collaborator.collected.toLocaleString('pt-BR')}</p>
-          <p className="text-xs text-gray-500 mt-1">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
+          <p className="text-[14px] text-[#827F7F] mb-1">Arrecadado no Mês</p>
+          <p className="text-[24px] font-bold text-black">R$ {collaborator.collected.toLocaleString('pt-BR')}</p>
+          <p className="text-[12px] text-[#827F7F] mt-1">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
-              <Phone className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-[12px] bg-black flex items-center justify-center">
+              <Phone className="w-5 h-5 text-white" />
             </div>
           </div>
-          <p className="text-sm text-gray-600 mb-1">Total de Ligações</p>
-          <p className="text-2xl font-bold text-gray-900">{collaborator.totalCalls}</p>
-          <p className="text-xs text-gray-500 mt-1">Últimos 30 dias</p>
+          <p className="text-[14px] text-[#827F7F] mb-1">Total de Ligações</p>
+          <p className="text-[24px] font-bold text-black">{collaborator.totalCalls}</p>
+          <p className="text-[12px] text-[#827F7F] mt-1">Últimos 30 dias</p>
         </div>
 
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
+        <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-12 h-12 rounded-xl bg-black flex items-center justify-center">
-              <CheckCircle className="w-6 h-6 text-white" />
+            <div className="w-10 h-10 rounded-[12px] bg-black flex items-center justify-center">
+              <CheckCircle className="w-5 h-5 text-white" />
             </div>
           </div>
-          <p className="text-sm text-gray-600 mb-1">Taxa de Sucesso</p>
-          <p className="text-2xl font-bold text-gray-900">{collaborator.successRate}%</p>
-          <p className="text-xs text-gray-500 mt-1">Acordos fechados</p>
+          <p className="text-[14px] text-[#827F7F] mb-1">Taxa de Sucesso</p>
+          <p className="text-[24px] font-bold text-black">{collaborator.successRate}%</p>
+          <p className="text-[12px] text-[#827F7F] mt-1">Acordos fechados</p>
         </div>
       </div>
 
       {/* Status da Meta */}
       <div className="mb-6">
-        <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
-            <Target className="w-5 h-5 text-gray-700" />
+        <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm">
+          <h2 className="text-[18px] font-bold text-black mb-4 flex items-center gap-2">
+            <Target className="w-5 h-5 text-[#827F7F]" />
             Status da Meta
           </h2>
           <div
-            className={`rounded-lg border-2 p-4 flex items-center gap-4 ${
+            className={`rounded-[12px] border-2 p-4 flex items-center gap-4 ${
               metaCumprida ? 'bg-green-50 border-green-300' : 'bg-red-50 border-red-300'
             }`}
           >
@@ -224,7 +224,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 </div>
                 <div>
                   <p className="font-bold text-green-900">Meta cumprida</p>
-                  <p className="text-sm text-green-800">
+                  <p className="text-[14px] text-green-800">
                     Arrecadado R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
                   </p>
                 </div>
@@ -236,7 +236,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 </div>
                 <div>
                   <p className="font-bold text-red-900">Meta não cumprida</p>
-                  <p className="text-sm text-red-800">
+                  <p className="text-[14px] text-red-800">
                     Arrecadado R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
                   </p>
                 </div>
@@ -246,22 +246,22 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         </div>
       </div>
 
-      {/* Notas enviadas ao supervisor (único bloco de notas — evita duplicar o amarelo) */}
-      <div className="bg-white rounded-xl border-2 border-gray-200 p-6 shadow-sm mb-6">
-        <h2 className="text-lg font-bold text-gray-900 mb-4 flex items-center gap-2">
+      {/* Notas enviadas ao supervisor */}
+      <div className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-6 shadow-sm mb-6">
+        <h2 className="text-[18px] font-bold text-black mb-4 flex items-center gap-2">
           <StickyNote className="w-5 h-5 text-blue-600" />
           Notas enviadas ao supervisor
         </h2>
         {loadingNotas ? (
-          <p className="text-gray-500">Carregando...</p>
+          <p className="text-[#827F7F]">Carregando...</p>
         ) : notasEnviadas.length === 0 ? (
-          <p className="text-gray-500 italic">Nenhuma nota enviada por este cobrador ainda.</p>
+          <p className="text-[#827F7F] italic">Nenhuma nota enviada por este cobrador ainda.</p>
         ) : (
           <div className="space-y-3 max-h-[280px] overflow-y-auto">
             {notasEnviadas.map((nota) => (
-              <div key={nota.id} className="rounded-lg border border-blue-200 bg-blue-50/50 p-4">
-                <p className="text-sm text-gray-800 whitespace-pre-wrap">{nota.descricao}</p>
-                <p className="text-xs text-gray-500 mt-2">
+              <div key={nota.id} className="rounded-[12px] border border-blue-200 bg-blue-50/50 p-4">
+                <p className="text-[14px] text-black whitespace-pre-wrap">{nota.descricao}</p>
+                <p className="text-[12px] text-[#827F7F] mt-2">
                   {nota.data} {nota.horario}
                   {nota.dataEnvio && <> • Enviado em {nota.dataEnvio}</>}
                 </p>
@@ -272,16 +272,16 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       </div>
 
       {/* Regras de Desempenho */}
-      <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 mb-6">
+      <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-6 mb-6">
         <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
           <div>
-            <h2 className="text-xl font-bold text-gray-900">Regras de Desempenho</h2>
-            <p className="text-sm text-gray-600 mt-1">Configure os critérios de avaliação de desempenho</p>
+            <h2 className="text-[20px] font-bold text-black">Regras de Desempenho</h2>
+            <p className="text-[14px] text-[#827F7F] mt-1">Configure os critérios de avaliação de desempenho</p>
           </div>
           <button
             type="button"
             onClick={() => setIsEditingRules(!isEditingRules)}
-            className="flex items-center gap-2 px-4 py-2.5 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+            className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 transition-colors font-medium"
           >
             {isEditingRules ? (
               <>
@@ -300,71 +300,71 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         {isEditingRules ? (
           <div className="space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-red-50 border-2 border-red-300 rounded-lg p-4">
-                <label className="block text-sm font-semibold text-red-900 mb-2">Ruim (≤ %)</label>
+              <div className="bg-red-50 border-2 border-red-300 rounded-[12px] p-4">
+                <label className="block text-[14px] font-semibold text-red-900 mb-2">Ruim (≤ %)</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={performanceRules.ruim}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 border border-red-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-red-300 rounded-[12px] focus:ring-2 focus:ring-red-500 focus:border-transparent bg-white"
                 />
-                <p className="text-xs text-red-700 mt-2">Desempenho inferior ou igual a este valor</p>
+                <p className="text-[12px] text-red-700 mt-2">Desempenho inferior ou igual a este valor</p>
               </div>
 
-              <div className="bg-yellow-50 border-2 border-yellow-300 rounded-lg p-4">
-                <label className="block text-sm font-semibold text-yellow-900 mb-2">Bom (≥ %)</label>
+              <div className="bg-yellow-50 border-2 border-yellow-300 rounded-[12px] p-4">
+                <label className="block text-[14px] font-semibold text-yellow-900 mb-2">Bom (≥ %)</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={performanceRules.bom}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 border border-yellow-300 rounded-lg focus:ring-2 focus:ring-yellow-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-yellow-300 rounded-[12px] focus:ring-2 focus:ring-yellow-500 focus:border-transparent bg-white"
                 />
-                <p className="text-xs text-yellow-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-[12px] text-yellow-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
 
-              <div className="bg-blue-50 border-2 border-blue-300 rounded-lg p-4">
-                <label className="block text-sm font-semibold text-blue-900 mb-2">Ótimo (≥ %)</label>
+              <div className="bg-blue-50 border-2 border-blue-300 rounded-[12px] p-4">
+                <label className="block text-[14px] font-semibold text-blue-900 mb-2">Ótimo (≥ %)</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={performanceRules.otimo}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 border border-blue-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-blue-300 rounded-[12px] focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
                 />
-                <p className="text-xs text-blue-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-[12px] text-blue-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
 
-              <div className="bg-green-50 border-2 border-green-300 rounded-lg p-4">
-                <label className="block text-sm font-semibold text-green-900 mb-2">Excelente (≥ %)</label>
+              <div className="bg-green-50 border-2 border-green-300 rounded-[12px] p-4">
+                <label className="block text-[14px] font-semibold text-green-900 mb-2">Excelente (≥ %)</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={performanceRules.excelente}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 border border-green-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-green-300 rounded-[12px] focus:ring-2 focus:ring-green-500 focus:border-transparent bg-white"
                 />
-                <p className="text-xs text-green-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-[12px] text-green-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
             </div>
 
-            <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+            <div className="flex justify-end gap-3 pt-4 border-t border-[#F0EFEE]">
               <button
                 type="button"
                 onClick={() => setIsEditingRules(false)}
-                className="px-6 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                className="px-6 py-2 h-11 bg-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#e5e4e3] transition-colors font-medium"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleSaveRules}
-                className="flex items-center gap-2 px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors font-medium"
+                className="flex items-center gap-2 px-6 py-2 h-11 bg-green-600 text-white rounded-[12px] hover:bg-green-700 transition-colors font-medium"
               >
                 <Save className="w-4 h-4" />
                 Salvar Regras
@@ -373,52 +373,52 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-red-50 border-2 border-red-200 rounded-lg p-4">
+            <div className="bg-red-50 border-2 border-red-200 rounded-[12px] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-red-900">Ruim</span>
+                <span className="text-[14px] font-semibold text-red-900">Ruim</span>
                 <AlertTriangle className="w-5 h-5 text-red-600" />
               </div>
-              <p className="text-2xl font-bold text-red-900">≤ {performanceRules.ruim}%</p>
-              <p className="text-xs text-red-700 mt-1">Precisa melhorar</p>
+              <p className="text-[24px] font-bold text-red-900">≤ {performanceRules.ruim}%</p>
+              <p className="text-[12px] text-red-700 mt-1">Precisa melhorar</p>
             </div>
 
-            <div className="bg-yellow-50 border-2 border-yellow-200 rounded-lg p-4">
+            <div className="bg-yellow-50 border-2 border-yellow-200 rounded-[12px] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-yellow-900">Bom</span>
+                <span className="text-[14px] font-semibold text-yellow-900">Bom</span>
                 <Target className="w-5 h-5 text-yellow-600" />
               </div>
-              <p className="text-2xl font-bold text-yellow-900">≥ {performanceRules.bom}%</p>
-              <p className="text-xs text-yellow-700 mt-1">No caminho certo</p>
+              <p className="text-[24px] font-bold text-yellow-900">≥ {performanceRules.bom}%</p>
+              <p className="text-[12px] text-yellow-700 mt-1">No caminho certo</p>
             </div>
 
-            <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+            <div className="bg-blue-50 border-2 border-blue-200 rounded-[12px] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-blue-900">Ótimo</span>
+                <span className="text-[14px] font-semibold text-blue-900">Ótimo</span>
                 <TrendingUp className="w-5 h-5 text-blue-600" />
               </div>
-              <p className="text-2xl font-bold text-blue-900">≥ {performanceRules.otimo}%</p>
-              <p className="text-xs text-blue-700 mt-1">Acima da média</p>
+              <p className="text-[24px] font-bold text-blue-900">≥ {performanceRules.otimo}%</p>
+              <p className="text-[12px] text-blue-700 mt-1">Acima da média</p>
             </div>
 
-            <div className="bg-green-50 border-2 border-green-200 rounded-lg p-4">
+            <div className="bg-green-50 border-2 border-green-200 rounded-[12px] p-4">
               <div className="flex items-center justify-between mb-2">
-                <span className="text-sm font-semibold text-green-900">Excelente</span>
+                <span className="text-[14px] font-semibold text-green-900">Excelente</span>
                 <CheckCircle className="w-5 h-5 text-green-600" />
               </div>
-              <p className="text-2xl font-bold text-green-900">≥ {performanceRules.excelente}%</p>
-              <p className="text-xs text-green-700 mt-1">Performance máxima</p>
+              <p className="text-[24px] font-bold text-green-900">≥ {performanceRules.excelente}%</p>
+              <p className="text-[12px] text-green-700 mt-1">Performance máxima</p>
             </div>
           </div>
         )}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6 flex items-center gap-2">
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-6">
+          <h2 className="text-[20px] font-bold text-black mb-6 flex items-center gap-2">
             <Calendar className="w-5 h-5" />
             Desempenho Mensal
           </h2>
-          <p className="text-sm text-gray-600 mb-4">Clique em um mês para ver metas e cobranças por semana.</p>
+          <p className="text-[14px] text-[#827F7F] mb-4">Clique em um mês para ver metas e cobranças por semana.</p>
           <div className="space-y-4">
             {monthlyPerformance.map((month, index) => {
               const level = getPerformanceLevel(month.percentage);
@@ -427,24 +427,24 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   type="button"
                   key={index}
                   onClick={() => setSelectedMonthWeeks(month.month)}
-                  className="w-full text-left border border-gray-200 rounded-lg p-4 hover:border-gray-300 hover:bg-gray-50 transition-colors group"
+                  className="w-full text-left border border-[#F0EFEE] rounded-[12px] p-4 hover:border-[#F0EFEE] hover:bg-[#F0EFEE] transition-colors group"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <span className="font-semibold text-gray-900">{month.month}</span>
+                    <span className="font-semibold text-black">{month.month}</span>
                     <div className="flex items-center gap-2">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${getPerformanceColor(level)} text-white`}>
+                      <span className={`px-3 py-1 rounded-full text-[12px] font-bold ${getPerformanceColor(level)} text-white`}>
                         {level} {month.percentage}%
                       </span>
-                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-gray-600" />
+                      <ChevronRight className="w-4 h-4 text-[#827F7F] group-hover:text-black" />
                     </div>
                   </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                  <div className="h-2 bg-[#F0EFEE] rounded-full overflow-hidden">
                     <div
                       className={`h-full ${getPerformanceColor(level)} transition-all duration-500`}
                       style={{ width: `${Math.min(month.percentage, 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-xs text-gray-600 mt-2">
+                  <div className="flex justify-between text-[12px] text-[#827F7F] mt-2">
                     <span>R$ {month.collected.toLocaleString('pt-BR')}</span>
                     <span>Meta: R$ {month.meta.toLocaleString('pt-BR')}</span>
                   </div>
@@ -454,19 +454,19 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
         </div>
 
-        <div className="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6">
-          <h2 className="text-xl font-bold text-gray-900 mb-6">Atividades Recentes</h2>
+        <div className="bg-white rounded-[20px] shadow-sm border-2 border-[#F0EFEE] p-6">
+          <h2 className="text-[20px] font-bold text-black mb-6">Atividades Recentes</h2>
           <div className="space-y-4">
             {recentActivitiesData.map((activity, index) => (
-              <div key={index} className="border-l-4 border-blue-500 bg-blue-50 rounded-r-lg p-4">
+              <div key={index} className="border-l-4 border-blue-500 bg-blue-50 rounded-r-[12px] p-4">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1">
-                    <p className="font-semibold text-gray-900">{activity.action}</p>
-                    <p className="text-sm text-gray-600 mt-1">{activity.client}</p>
+                    <p className="font-semibold text-black">{activity.action}</p>
+                    <p className="text-[14px] text-[#827F7F] mt-1">{activity.client}</p>
                   </div>
-                  <span className="text-xs text-gray-500 whitespace-nowrap ml-2">{activity.date}</span>
+                  <span className="text-[12px] text-[#827F7F] whitespace-nowrap ml-2">{activity.date}</span>
                 </div>
-                <p className="text-sm text-blue-900 font-medium">{activity.result}</p>
+                <p className="text-[14px] text-blue-900 font-medium">{activity.result}</p>
               </div>
             ))}
           </div>
@@ -476,35 +476,35 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       {/* Modal: Metas por Semana (ao clicar em um mês) */}
       {selectedMonthWeeks && semanalPorMes[selectedMonthWeeks] && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 overflow-y-auto">
-          <div className="bg-white rounded-xl shadow-xl border-2 border-gray-200 max-w-4xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="sticky top-0 bg-white border-b border-gray-200 px-6 py-4 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-gray-900 flex items-center gap-2">
+          <div className="bg-white rounded-[24px] shadow-xl border-2 border-[#F0EFEE] max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="sticky top-0 bg-white border-b border-[#F0EFEE] px-6 py-4 flex items-center justify-between">
+              <h2 className="text-[20px] font-bold text-black flex items-center gap-2">
                 <Calendar className="w-5 h-5" />
                 Metas por Semana — {selectedMonthWeeks}
               </h2>
               <button
                 type="button"
                 onClick={() => setSelectedMonthWeeks(null)}
-                className="p-2 rounded-lg hover:bg-gray-100 text-gray-600 hover:text-gray-900"
+                className="p-2 rounded-[12px] hover:bg-[#F0EFEE] text-[#827F7F] hover:text-black"
                 aria-label="Fechar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="p-6 space-y-6">
-              <p className="text-sm text-gray-600">
+              <p className="text-[14px] text-[#827F7F]">
                 Cobranças são semanais; cada semana tem clientes e metas diferentes. Abaixo: clientes cobrados, pendentes, ligações reativas (cliente ligou precisando de apoio), meta e notas.
               </p>
               {semanalPorMes[selectedMonthWeeks].map((semana, idx) => (
                 <div
                   key={idx}
-                  className="border-2 border-gray-200 rounded-xl p-5 bg-gray-50/50 hover:bg-gray-50 transition-colors"
+                  className="border-2 border-[#F0EFEE] rounded-[20px] p-5 bg-[#F0EFEE]/50 hover:bg-[#F0EFEE] transition-colors"
                 >
                   <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
-                    <h3 className="font-bold text-gray-900">{semana.semanaLabel}</h3>
-                    <span className="text-sm text-gray-500">{semana.periodo}</span>
+                    <h3 className="font-bold text-black">{semana.semanaLabel}</h3>
+                    <span className="text-[14px] text-[#827F7F]">{semana.periodo}</span>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      className={`px-3 py-1 rounded-full text-[12px] font-bold ${
                         semana.metaCumprida ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                       }`}
                     >
@@ -512,53 +512,53 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                     </span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-4">
-                    <div className="bg-white rounded-lg p-3 border border-gray-200">
-                      <div className="flex items-center gap-2 text-gray-600 mb-1">
+                    <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
+                      <div className="flex items-center gap-2 text-[#827F7F] mb-1">
                         <CheckCircle className="w-4 h-4 text-green-600" />
-                        <span className="text-xs font-medium">Clientes cobrados</span>
+                        <span className="text-[12px] font-medium">Clientes cobrados</span>
                       </div>
-                      <p className="text-lg font-bold text-gray-900">{semana.clientesCobrados}</p>
+                      <p className="text-[18px] font-bold text-black">{semana.clientesCobrados}</p>
                     </div>
-                    <div className="bg-white rounded-lg p-3 border border-gray-200">
-                      <div className="flex items-center gap-2 text-gray-600 mb-1">
+                    <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
+                      <div className="flex items-center gap-2 text-[#827F7F] mb-1">
                         <Clock className="w-4 h-4 text-amber-600" />
-                        <span className="text-xs font-medium">Pendentes</span>
+                        <span className="text-[12px] font-medium">Pendentes</span>
                       </div>
-                      <p className="text-lg font-bold text-gray-900">{semana.clientesPendentes}</p>
+                      <p className="text-[18px] font-bold text-black">{semana.clientesPendentes}</p>
                     </div>
-                    <div className="bg-white rounded-lg p-3 border border-gray-200">
-                      <div className="flex items-center gap-2 text-gray-600 mb-1">
+                    <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
+                      <div className="flex items-center gap-2 text-[#827F7F] mb-1">
                         <PhoneIncoming className="w-4 h-4 text-blue-600" />
-                        <span className="text-xs font-medium">Ligações reativas</span>
+                        <span className="text-[12px] font-medium">Ligações reativas</span>
                       </div>
-                      <p className="text-lg font-bold text-gray-900">{semana.ligacoesReativas}</p>
-                      <p className="text-xs text-gray-500 mt-0.5">Cliente ligou precisando de apoio</p>
+                      <p className="text-[18px] font-bold text-black">{semana.ligacoesReativas}</p>
+                      <p className="text-[12px] text-[#827F7F] mt-0.5">Cliente ligou precisando de apoio</p>
                     </div>
-                    <div className="bg-white rounded-lg p-3 border border-gray-200">
-                      <div className="flex items-center gap-2 text-gray-600 mb-1">
-                        <Target className="w-4 h-4 text-gray-600" />
-                        <span className="text-xs font-medium">Meta da semana</span>
+                    <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
+                      <div className="flex items-center gap-2 text-[#827F7F] mb-1">
+                        <Target className="w-4 h-4 text-[#827F7F]" />
+                        <span className="text-[12px] font-medium">Meta da semana</span>
                       </div>
-                      <p className="text-sm font-bold text-gray-900">R$ {semana.valorArrecadado.toLocaleString('pt-BR')}</p>
-                      <p className="text-xs text-gray-500">Meta: R$ {semana.metaValor.toLocaleString('pt-BR')}</p>
+                      <p className="text-[14px] font-bold text-black">R$ {semana.valorArrecadado.toLocaleString('pt-BR')}</p>
+                      <p className="text-[12px] text-[#827F7F]">Meta: R$ {semana.metaValor.toLocaleString('pt-BR')}</p>
                     </div>
                   </div>
                   {semana.notas ? (
-                    <div className="flex gap-2 rounded-lg bg-amber-50 border border-amber-200 p-3">
+                    <div className="flex gap-2 rounded-[12px] bg-amber-50 border border-amber-200 p-3">
                       <StickyNote className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-gray-800 whitespace-pre-wrap">{semana.notas}</p>
+                      <p className="text-[14px] text-black whitespace-pre-wrap">{semana.notas}</p>
                     </div>
                   ) : (
-                    <p className="text-sm text-gray-500 italic">Nenhuma nota para esta semana.</p>
+                    <p className="text-[14px] text-[#827F7F] italic">Nenhuma nota para esta semana.</p>
                   )}
                 </div>
               ))}
             </div>
-            <div className="sticky bottom-0 bg-gray-50 border-t border-gray-200 px-6 py-4 flex justify-end">
+            <div className="sticky bottom-0 bg-[#F0EFEE] border-t border-[#F0EFEE] px-6 py-4 flex justify-end">
               <button
                 type="button"
                 onClick={() => setSelectedMonthWeeks(null)}
-                className="px-6 py-2.5 bg-gray-800 text-white rounded-lg hover:bg-gray-900 font-medium transition-colors"
+                className="px-6 py-2.5 h-11 bg-black text-white rounded-[12px] hover:bg-gray-800 font-medium transition-colors"
               >
                 Fechar
               </button>

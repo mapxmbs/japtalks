@@ -24,7 +24,8 @@ export const REGUA_ETAPAS: ReadonlyArray<{
   { code: 'D0', diaOffset: 0, tipo: 'AUTO', nome: 'Vencimento hoje', objetivo: 'Aviso de vencimento hoje' },
   { code: 'D+1', diaOffset: 1, tipo: 'AUTO', nome: 'Pós-vencimento 1', objetivo: 'Primeira mensagem pós-vencimento' },
   { code: 'D+5', diaOffset: 5, tipo: 'AUTO', nome: 'Mensagem gentil', objetivo: 'Oferta de suporte' },
-  { code: 'D+10', diaOffset: 10, tipo: 'AUTO', nome: 'Cobrança leve', objetivo: 'Buscar previsão de pagamento mantendo relacionamento' },
+  // Regra nova: automação encerra em D+5. De D+10 em diante é humano.
+  { code: 'D+10', diaOffset: 10, tipo: 'MANUAL', nome: 'Cobrança leve', objetivo: 'Buscar previsão de pagamento mantendo relacionamento' },
   { code: 'D+15', diaOffset: 15, tipo: 'MANUAL', nome: 'Reforço pessoal', objetivo: 'Cobrança humana, clara e acolhedora' },
   { code: 'D+20', diaOffset: 20, tipo: 'MANUAL', nome: 'Cuidado e proximidade', objetivo: 'Proximidade e cuidado com cliente' },
   { code: 'D+27', diaOffset: 27, tipo: 'MANUAL', nome: 'Aviso pré-Serasa/SPC', objetivo: 'Aviso crítico com transparência' },

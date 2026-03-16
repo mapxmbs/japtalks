@@ -12,6 +12,8 @@ export interface JapReceiveTituloListItem {
   status: string;
   saldo: number;
   diasAtraso?: number | null;
+  /** Situação de cobrança vinda do ERP (situacao_cobranca) */
+  situacaoCobranca?: string;
   tipoDocumento?: string;
   nomeEmpresa?: string;
   estabelecimento?: string;

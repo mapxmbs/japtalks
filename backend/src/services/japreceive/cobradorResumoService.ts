@@ -4,6 +4,7 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import { calcularStatusTitulo } from './tituloStatusUtils';
 
 const PERIODOS_MESES_NOME: Record<string, string> = {
   '01': 'Janeiro', '02': 'Fevereiro', '03': 'Março', '04': 'Abril',
@@ -85,12 +86,16 @@ function performanceLevel(percentage: number): 'Ruim' | 'Bom' | 'Ótimo' | 'Exce
   return 'Ruim';
 }
 
-function recoveredFromTitulo(titulo?: { valor?: unknown; saldo?: unknown; status?: string } | null): number {
+function recoveredFromTitulo(titulo?: { valor?: unknown; saldo?: unknown; dataLiquidacao?: Date | null; valorNominal?: unknown } | null): number {
   if (!titulo) return 0;
   const valor = Number(titulo.valor ?? 0);
-  const saldo = Number(titulo.saldo ?? titulo.valor ?? 0);
-  if (titulo.status === 'PAGO') return valor;
-  if (titulo.status === 'PARCIAL') return Math.max(0, valor - saldo);
+  const status = calcularStatusTitulo({
+    dataLiquidacao: titulo.dataLiquidacao ?? null,
+    saldo: titulo.saldo as any,
+    valorNominal: titulo.valorNominal as any,
+    valor: titulo.valor as any,
+  });
+  if (status === 'PAGO') return valor;
   return 0;
 }
 
@@ -155,7 +160,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
           cobradorId: userId,
           updatedAt: { gte: periodoStart, lte: periodoEnd },
         },
-        select: { tituloId: true, titulo: { select: { valor: true, saldo: true, status: true } } },
+        select: { tituloId: true, titulo: { select: { valor: true, saldo: true } } },
       }),
     ]);
 
@@ -172,7 +177,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
     const performance = meta > 0 ? Math.round((collected / meta) * 100) : 0;
     const metaCumprida = meta > 0 && collected >= meta;
     const successRate = concluidas > 0
-      ? Math.round((titulosPeriodo.filter((a) => ['PAGO', 'PARCIAL'].includes(String(a.titulo?.status))).length / concluidas) * 100)
+      ? Math.round((titulosPeriodo.filter((a) => Number(a.titulo?.saldo ?? 0) === 0).length / concluidas) * 100)
       : 0;
 
     result.push({
@@ -235,7 +240,7 @@ export async function getDetalheCobrador(
       select: {
         dataConclusao: true,
         updatedAt: true,
-        titulo: { select: { valor: true, saldo: true, status: true } },
+        titulo: { select: { valor: true, saldo: true } },
       },
     });
 

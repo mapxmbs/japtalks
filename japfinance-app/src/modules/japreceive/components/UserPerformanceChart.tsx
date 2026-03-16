@@ -43,41 +43,41 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
   return (
     <>
       <div
-        className="bg-white rounded-lg border border-gray-200 p-6 cursor-pointer shadow-sm hover:shadow-md transition-shadow"
+        className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 cursor-pointer shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200"
         onClick={() => setIsModalOpen(true)}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-lg text-gray-900">Desempenho Individual</h3>
-          <span className="text-xs text-gray-500 bg-gray-100 px-3 py-1 rounded-full">Clique para detalhes</span>
+          <h3 className="font-semibold text-[18px] text-black">Desempenho Individual</h3>
+          <span className="text-[12px] text-[#827F7F] bg-[#F0EFEE] px-3 py-1 rounded-full">Clique para detalhes</span>
         </div>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={monthlyData}>
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
             <XAxis dataKey="month" tick={{ fontSize: 12 }} />
             <YAxis tick={{ fontSize: 12 }} />
-            <Tooltip formatter={(value: number) => `R$ ${Number(value).toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+            <Tooltip formatter={(value: number) => `R$ ${Number(value).toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
             <Legend />
             <Bar dataKey="cobrado" fill="#3b82f6" name="Cobrado" radius={[8, 8, 0, 0]} />
             <Bar dataKey="meta" fill="#e5e7eb" name="Meta" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
-        <div className="mt-4 pt-4 border-t border-gray-200">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-gray-600">Meta do Mês</span>
-            <span className="font-semibold text-gray-900">R$ {metaAtual.toLocaleString('pt-BR')}</span>
+        <div className="mt-4 pt-4 border-t border-[#F0EFEE]">
+          <div className="flex items-center justify-between text-[14px]">
+            <span className="text-[#827F7F]">Meta do Mês</span>
+            <span className="font-semibold text-black">R$ {metaAtual.toLocaleString('pt-BR')}</span>
           </div>
-          <div className="flex items-center justify-between text-sm mt-2">
-            <span className="text-gray-600">Alcançado</span>
+          <div className="flex items-center justify-between text-[14px] mt-2">
+            <span className="text-[#827F7F]">Alcançado</span>
             <span className="font-semibold text-green-600">R$ {alcancado.toLocaleString('pt-BR')} ({percentual}%)</span>
           </div>
         </div>
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-gray-900/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-t-xl">
-              <h2 className="text-3xl font-semibold">Desempenho Detalhado</h2>
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
+          <div className="bg-white rounded-[24px] shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-t-[24px]">
+              <h2 className="text-[30px] font-semibold">Desempenho Detalhado</h2>
               <p className="text-blue-100 mt-2">Análise completa do seu desempenho individual</p>
             </div>
             <div className="p-8">
@@ -87,46 +87,46 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                   const bg = stat.color === 'green' ? 'bg-green-100' : stat.color === 'blue' ? 'bg-blue-100' : 'bg-purple-100';
                   const text = stat.color === 'green' ? 'text-green-600' : stat.color === 'blue' ? 'text-blue-600' : 'text-purple-600';
                   return (
-                    <div key={index} className="bg-gradient-to-br from-gray-50 to-white border border-gray-200 rounded-lg p-4">
-                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${bg}`}>
+                    <div key={index} className="bg-gradient-to-br from-[#F0EFEE] to-white border border-[#F0EFEE] rounded-[20px] p-4">
+                      <div className={`w-10 h-10 rounded-[12px] flex items-center justify-center mb-3 ${bg}`}>
                         <Icon className={`w-5 h-5 ${text}`} />
                       </div>
-                      <p className="text-sm text-gray-600">{stat.label}</p>
-                      <p className="text-2xl font-semibold text-gray-900 mt-1">{stat.value}</p>
+                      <p className="text-[14px] text-[#827F7F]">{stat.label}</p>
+                      <p className="text-[24px] font-semibold text-black mt-1">{stat.value}</p>
                     </div>
                   );
                 })}
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-                <div className="bg-gray-50 rounded-lg p-6">
-                  <h3 className="font-semibold text-lg text-gray-900 mb-4">Desempenho Mensal</h3>
+                <div className="bg-[#F0EFEE] rounded-[20px] p-6">
+                  <h3 className="font-semibold text-[18px] text-black mb-4">Desempenho Mensal</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <LineChart data={monthlyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                       <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
                       <Legend />
                       <Line type="monotone" dataKey="cobrado" stroke="#3b82f6" strokeWidth={3} name="Cobrado" />
                       <Line type="monotone" dataKey="meta" stroke="#9ca3af" strokeWidth={2} strokeDasharray="5 5" name="Meta" />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
-                <div className="bg-gray-50 rounded-lg p-6">
-                  <h3 className="font-semibold text-lg text-gray-900 mb-4">Desempenho Semanal (Junho)</h3>
+                <div className="bg-[#F0EFEE] rounded-[20px] p-6">
+                  <h3 className="font-semibold text-[18px] text-black mb-4">Desempenho Semanal (Junho)</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={weeklyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                       <XAxis dataKey="week" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
-                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb' }} />
+                      <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
                       <Bar dataKey="cobrado" fill="#8b5cf6" name="Cobrado" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
               </div>
-              <div className="bg-gray-50 rounded-lg p-6">
-                <h3 className="font-semibold text-lg text-gray-900 mb-4">Distribuição por Categoria</h3>
+              <div className="bg-[#F0EFEE] rounded-[20px] p-6">
+                <h3 className="font-semibold text-[18px] text-black mb-4">Distribuição por Categoria</h3>
                 <div className="flex items-center justify-center gap-12">
                   <ResponsiveContainer width="50%" height={300}>
                     <PieChart>
@@ -143,8 +143,8 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                       <div key={index} className="flex items-center gap-4">
                         <div className="w-4 h-4 rounded-full" style={{ backgroundColor: category.color }} />
                         <div>
-                          <p className="font-medium text-gray-900">{category.name}</p>
-                          <p className="text-sm text-gray-600">{category.value} cobranças</p>
+                          <p className="font-medium text-black">{category.name}</p>
+                          <p className="text-[14px] text-[#827F7F]">{category.value} cobranças</p>
                         </div>
                       </div>
                     ))}
@@ -152,7 +152,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                 </div>
               </div>
               <div className="mt-8 flex justify-end">
-                <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 h-11 bg-blue-600 text-white rounded-[12px] hover:bg-blue-700 font-semibold">
                   Fechar
                 </button>
               </div>

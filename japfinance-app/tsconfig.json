@@ -17,7 +17,9 @@
     "noFallthroughCasesInSwitch": true,
     "baseUrl": ".",
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@japhub/shared": ["../shared/index.ts"],
+      "@japhub/shared/*": ["../shared/*"]
     }
   },
   "include": ["src"],

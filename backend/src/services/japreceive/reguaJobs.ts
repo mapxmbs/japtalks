@@ -13,18 +13,232 @@ import { decidirCanalAutomatico } from './reguaEngineService';
 import { logger } from '../../utils/logger';
 
 const engine = new ReguaEngineService(prisma);
+const CORTE_SOLUTI = new Date('2025-12-31T23:59:59.999Z');
 
-/** Intervalo de vencimento para pull SISPRO: D-7 a D+90 */
+/** Intervalo de vencimento para pull SISPRO: D-7 a D+5 (automação). */
 function getSisproFiltros(): { dataVencimentoDe: string; dataVencimentoAte: string } {
   const hoje = new Date();
   const de = new Date(hoje);
   de.setDate(de.getDate() - 7);
   const ate = new Date(hoje);
-  ate.setDate(ate.getDate() + 90);
+  ate.setDate(ate.getDate() + 5);
   return {
     dataVencimentoDe: de.toISOString().slice(0, 10),
     dataVencimentoAte: ate.toISOString().slice(0, 10),
   };
+}
+
+function isConvenio(titulo: { tipoDocumento?: string | null; situacaoCobranca?: string | null }): boolean {
+  const situacao = normalizarNomeParaMatch(titulo.situacaoCobranca ?? '');
+  if (situacao.startsWith('CONVEN')) return true;
+  const tipo = normalizarNomeParaMatch(titulo.tipoDocumento ?? '');
+  return tipo.startsWith('CONVEN');
+}
+
+function getPrioridadeByEtapa(etapaCode: string): number {
+  if (etapaCode === 'D+75') return 3;
+  if (etapaCode === 'D+27' || etapaCode === 'D+47') return 2;
+  return 1;
+}
+
+/** Lista fixa dos 50 maiores clientes (fonte: clientes maiores.pdf). Mapeia para JOANNE. */
+const NOMES_50_MAIORES: ReadonlyArray<string> = [
+  'DRIVE AUTO CENTER COMERCIO DE PNEUS LTDA',
+  'ADUKARGO TRANSPORTES LOGISTICA E SERV.ARMAZ.GER. LTDA',
+  'ARMAC LOCACAO, LOGISTICA E SERVICOS S.A.',
+  'ATACADAO DISTRIBUICAO COMERCIO E INDUSTRIA LTDA',
+  'AUTO ONIBUS LIDER LTDA',
+  'AVB MINERACAO LTDA.',
+  'BENCHIMOL IRMAO E CIA LTDA',
+  'ENTEC - MAQUINAS E EQUIPAMENTOS LTDA',
+  'BURITIS COMERCIO DE PNEUS LTDA EPP',
+  'BV PNEUS COMERCIO LTDA ME',
+  'CAPITAL DO CAFE TRANSPORTE COLETIVO DE PASSAGEIROS LTDA',
+  'CATTANI SA TRANSPORTES E TURISMO',
+  'CHIBATAO NAVEGACAO E COMERCIO LTDA',
+  'COEMA CONSTRUTORA LTDA',
+  'CONSTRUFORT CONSTRUCAO E PAVIMENTACAO LTDA',
+  'CONSTRUTORA APIA S/A',
+  'CONSTRUTORA ETAM LTDA',
+  'COOP. DE TRANSPORTES DE RONDONIA - CTR',
+  'DECAR COMERCIO E IMPORTACAO DE AUTO PECAS LTDA',
+  'ECOPOSTOS LUBRIFICANTES E PNEUS LTDA',
+  'EXPRESSO TRANSAMAZONICA LTDA',
+  'F PELEGRINELLI EIRELI',
+  'FACCIO ALIMENTOS LTDA',
+  'FAST & AGILE SERVICOS DE TRANSPORTE DE CARGAS E LOGISTICA LTDA',
+  'FIDENS CONSTRUCOES S/A.',
+  'FOX PNEUS LTDA',
+  'GBIM IMP. EXP. E COMERCIALIZACAO DE ACESSORIOS P/ VEICULOS LTDA-ME',
+  'HL SERVICOS DE ALINHAMENTO E BALANCEAMENTO DE VEIC',
+  'IMARAL PNEUS E PECAS LTDA',
+  'INTEGRACAO TRANSPORTES LTDA',
+  'ITALUX LUBRIFICANTES E ACUMULADORES LTDA',
+  'KAELE LTDA- ME',
+  'L G ALIMENTOS DO BRASIL LTDA',
+  'L B CONSTRUCOES LTDA',
+  'LETS RENT A CAR S/A',
+  'MINERACAO PARAGOMINAS S.A.',
+  'MINERACAO TABOCA S/A',
+  'MOTO HONDA DA AMAZONIA LTDA',
+  'PARENTE ANDRADE LTDA',
+  'PAU RAINHA GERACAO E COMERCIO DE ENERGIA SPE S/A',
+  'PIONEIRO COMBUSTIVEIS LTDA',
+  'POLIMIX CONCRETO LTDA',
+  'RIGON & CIA',
+  'SOCIEDADE FOGAS LTDA',
+  'SOLIMOES TRANSPORTES DE PASSAGEIROS E CARGAS LTDA',
+  'SUPERMERCADO DB LTDA',
+  'TEMA TRANSPORTES ESPECIAIS DE MANAUS LTDA',
+  'TODOBRASIL TRANSPORTES LTDA',
+  'U E M MINERACAO E CONSTRUCAO S/A',
+  'UM MINERACAO E CONSTRUCAO S A',
+  'VIACAO SAO PEDRO LTDA',
+  'VILHENORTE COMERCIO DE PNEUS E TRANSPORTADORA LTDA',
+];
+
+function normalizarNomeParaMatch(nome: string): string {
+  return (nome ?? '')
+    .trim()
+    .toUpperCase()
+    .replace(/\s+/g, ' ')
+    .replace(/[Ç]/g, 'C')
+    .replace(/[ÃÂÁÀ]/g, 'A')
+    .replace(/[ÊÉÈ]/g, 'E')
+    .replace(/[ÎÍÌ]/g, 'I')
+    .replace(/[ÔÕÓÒ]/g, 'O')
+    .replace(/[ÛÚÙ]/g, 'U');
+}
+
+type PerfilCobrador = 'APRENDIZ' | 'APRENDIZ2' | 'REBECCA' | 'ANDRE' | 'KAMILLA' | 'JOANNE';
+
+/**
+ * Divide títulos do perfil APRENDIZ entre APRENDIZ (1) e APRENDIZ2 de forma
+ * determinística por clienteId — mesmo cliente sempre vai para o mesmo cobrador.
+ */
+function splitAprendiz(clienteId: string): 'APRENDIZ' | 'APRENDIZ2' {
+  const hex = clienteId.replace(/-/g, '');
+  const lastByte = parseInt(hex.slice(-2), 16);
+  return lastByte % 2 === 0 ? 'APRENDIZ' : 'APRENDIZ2';
+}
+
+/** Verifica se o cliente é um dos 50 maiores (lista fixa no código). */
+function isCliente50Maiores(clienteNome: string | null | undefined): boolean {
+  if (!clienteNome?.trim()) return false;
+  const norm = normalizarNomeParaMatch(clienteNome);
+  return NOMES_50_MAIORES.some(
+    (n) => n === norm || norm.includes(n) || n.includes(norm)
+  );
+}
+
+async function getPerfilByTituloEtapa(
+  titulo: {
+    id: string;
+    clienteId: string;
+    tipoDocumento?: string | null;
+    situacaoCobranca?: string | null;
+    vencimento: Date;
+    doc?: string | null;
+    cliente?: { doc?: string | null; nome?: string | null } | null;
+  },
+  etapa: { code: string; diaOffset: number }
+): Promise<PerfilCobrador | null> {
+  // SOLUTI não entra em fila interna.
+  if (new Date(titulo.vencimento) <= CORTE_SOLUTI) return null;
+
+  const is50Maiores = isCliente50Maiores(titulo.cliente?.nome);
+  // 50 Maiores: apenas etapas MANUAIS (D+10 em diante) → JOANNE.
+  // Etapas AUTO (D-7, D-3, D0, D+1, D+5) continuam indo para o Marketing Cloud.
+  if (is50Maiores && etapa.diaOffset >= 10) return 'JOANNE';
+
+  // Convênio: apenas etapas MANUAIS (D+10 em diante) → KAMILLA.
+  if (isConvenio(titulo) && etapa.diaOffset >= 10) return 'KAMILLA';
+
+  // Carteira padrão por etapa — divide igualmente entre APRENDIZ e APRENDIZ2.
+  if (['D+10', 'D+15', 'D+20'].includes(etapa.code)) return splitAprendiz(titulo.clienteId);
+  if (['D+27', 'D+33', 'D+40'].includes(etapa.code)) return 'REBECCA';
+  if (['D+47', 'D+60', 'D+75', 'D+90'].includes(etapa.code)) return 'ANDRE';
+  return null;
+}
+
+const PERFIL_EMAIL_MAP: Record<PerfilCobrador, string> = {
+  APRENDIZ: 'aprendiz@japura.com.br',
+  APRENDIZ2: 'aprendiz2@japura.com.br',
+  REBECCA: 'rebeca.cbr@japura.com.br',
+  ANDRE: 'andre@japura.com.br',
+  KAMILLA: 'kamilla.crt@japura.com.br',
+  JOANNE: 'joane.cbr@japura.com.br',
+};
+
+const PERFIL_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutos
+const perfilUserCache = new Map<string, { userId: string | null; expiresAt: number }>();
+
+async function resolveResponsavelUserIdByPerfil(
+  perfilCodigo: PerfilCobrador
+): Promise<string | null> {
+  const cached = perfilUserCache.get(perfilCodigo);
+  if (cached !== undefined && cached.expiresAt > Date.now()) return cached.userId;
+
+  // 1) Prioridade: perfil cadastrado na tabela jap_receive_cobrador_perfil_usuario
+  const perfil = await prisma.japReceiveCobradorPerfil.findFirst({
+    where: { codigo: perfilCodigo, ativo: true },
+    select: {
+      usuarios: {
+        where: { ativo: true },
+        select: { userId: true },
+        take: 1,
+      },
+    },
+  });
+  const userIdViaPerfil = perfil?.usuarios?.[0]?.userId ?? null;
+  if (userIdViaPerfil) {
+    perfilUserCache.set(perfilCodigo, { userId: userIdViaPerfil, expiresAt: Date.now() + PERFIL_CACHE_TTL_MS });
+    return userIdViaPerfil;
+  }
+
+  // 2) Fallback: busca por email (compatibilidade com sistemas sem perfil cadastrado)
+  const email = PERFIL_EMAIL_MAP[perfilCodigo];
+  if (!email) {
+    perfilUserCache.set(perfilCodigo, { userId: null, expiresAt: Date.now() + PERFIL_CACHE_TTL_MS });
+    return null;
+  }
+  const user = await prisma.user.findFirst({
+    where: { email: email.toLowerCase(), isActive: true },
+    select: { id: true },
+  });
+  const userId = user?.id ?? null;
+  perfilUserCache.set(perfilCodigo, { userId, expiresAt: Date.now() + PERFIL_CACHE_TTL_MS });
+  return userId;
+}
+
+async function ensureAtribuicaoEResponsavel(
+  tituloId: string,
+  etapaCode: string,
+  responsavelId: string
+): Promise<void> {
+  const active = await prisma.japReceiveTituloAtribuicao.findFirst({
+    where: { tituloId, statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
+    select: { id: true },
+  });
+  if (!active) {
+    await prisma.japReceiveTituloAtribuicao.create({
+      data: {
+        tituloId,
+        cobradorId: responsavelId,
+        origem: 'REGUA',
+        prioridade: getPrioridadeByEtapa(etapaCode),
+        statusFila: 'PENDENTE',
+        statusCobranca: 'EM_ANDAMENTO',
+      },
+    });
+  }
+  const existingTask = await prisma.japReceiveTarefaCobrador.findFirst({
+    where: { tituloId, etapaCode, responsavelId, status: 'PENDENTE' },
+    select: { id: true },
+  });
+  if (!existingTask) {
+    await engine.criarTarefaCobrador(tituloId, etapaCode, responsavelId);
+  }
 }
 
 /**
@@ -37,7 +251,7 @@ export async function runReguaJobDiario(): Promise<void> {
     const filtros = getSisproFiltros();
     const syncResult = await engine.syncFromSispro(filtros);
     const titulosAbertos = await prisma.japReceiveTitulo.findMany({
-      where: { status: 'ABERTO' },
+      where: { saldo: { gt: 0 } },
       select: { id: true },
     });
     let created = syncResult.created;
@@ -80,12 +294,33 @@ export async function runReguaJobContinuo(): Promise<void> {
           continue;
         }
 
+        const titulo = await prisma.japReceiveTitulo.findUnique({
+          where: { id: p.tituloId },
+          include: { cliente: { include: { contatos: true } } },
+        });
+        if (!titulo) continue;
+        if (new Date(titulo.vencimento) <= CORTE_SOLUTI) {
+          // SOLUTI: título fora da fila interna.
+          await engine.atualizarStatusExecucao(p.id, 'CANCELADO');
+          processados++;
+          continue;
+        }
+
+        const perfilTarget = etapa ? await getPerfilByTituloEtapa(titulo, etapa) : null;
+        if (perfilTarget) {
+          const responsavelId = await resolveResponsavelUserIdByPerfil(perfilTarget);
+          if (responsavelId) {
+            await ensureAtribuicaoEResponsavel(p.tituloId, p.etapaCode, responsavelId);
+            await engine.atualizarStatusExecucao(p.id, 'DISPARADO');
+          } else {
+            await engine.atualizarStatusExecucao(p.id, 'FALHOU');
+            logger.warn('[Regua] Perfil sem responsável ativo', { perfilTarget, tituloId: p.tituloId, etapaCode: p.etapaCode });
+          }
+          processados++;
+          continue;
+        }
+
         if (etapa?.tipo === REGUA_TIPO.AUTO) {
-          const titulo = await prisma.japReceiveTitulo.findUnique({
-            where: { id: p.tituloId },
-            include: { cliente: { include: { contatos: true } } },
-          });
-          if (!titulo) continue;
           const contato = titulo.cliente?.contatos?.[0];
           const canal = decidirCanalAutomatico(Number(titulo.valor), {
             email: contato?.email ?? null,
@@ -125,20 +360,22 @@ export async function runReguaJobContinuo(): Promise<void> {
         }
 
         if (etapa?.tipo === REGUA_TIPO.MANUAL) {
-          const cobradores = await prisma.modulePermission.findMany({
+          // Etapa manual sem perfil resolvido explicitamente: fallback para primeiro cobrador ativo.
+          const fallback = await prisma.modulePermission.findFirst({
             where: {
               moduleName: 'japfinance',
               canAccessJapReceive: true,
               user: { isActive: true },
             },
-            take: 1,
+            orderBy: { createdAt: 'asc' },
             select: { userId: true },
           });
-          const responsavelId = cobradores[0]?.userId;
-          if (responsavelId) {
-            await engine.criarTarefaCobrador(p.tituloId, p.etapaCode, responsavelId);
+          if (fallback?.userId) {
+            await ensureAtribuicaoEResponsavel(p.tituloId, p.etapaCode, fallback.userId);
+            await engine.atualizarStatusExecucao(p.id, 'DISPARADO');
+          } else {
+            await engine.atualizarStatusExecucao(p.id, 'FALHOU');
           }
-          await engine.atualizarStatusExecucao(p.id, 'DISPARADO');
           processados++;
         }
       } catch (err) {
@@ -155,5 +392,105 @@ export async function runReguaJobContinuo(): Promise<void> {
     }
   } catch (e) {
     logger.error('[Regua] Job contínuo falhou', { error: (e as Error)?.message, durationMs: Date.now() - start });
+  }
+}
+
+/** Retorna segunda 00:00 e domingo 23:59:59 da semana anterior (seg–dom). */
+function getSemanaAnteriorSegundaDomingo(referencia: Date): { segunda: Date; domingo: Date } {
+  const d = new Date(referencia);
+  d.setHours(0, 0, 0, 0);
+  const dia = d.getDay(); // 0 dom .. 6 sáb
+  // Volta até a segunda-feira mais recente, depois pega a semana anterior completa
+  const diasAtéSegundaAtual = dia === 0 ? 6 : dia - 1;
+  const segundaAtual = new Date(d);
+  segundaAtual.setDate(d.getDate() - diasAtéSegundaAtual);
+  const domingo = new Date(segundaAtual);
+  domingo.setDate(segundaAtual.getDate() - 1);
+  domingo.setHours(23, 59, 59, 999);
+  const segunda = new Date(domingo);
+  segunda.setDate(domingo.getDate() - 6);
+  segunda.setHours(0, 0, 0, 0);
+  return { segunda, domingo };
+}
+
+/** Primeira etapa manual da régua (D+10) para entrada na carteira semanal. */
+const ETAPA_CARTEIRA_SEMANAL = { code: 'D+10', diaOffset: 10 };
+
+/**
+ * Job carteira semanal: todo sábado junta os títulos que venceram na semana passada (seg–sex)
+ * e cria atribuições para a semana seguinte, conforme a regra do PDF (50 Maiores → Joanne,
+ * Convênio → Kamilla, padrão por etapa → Aprendiz/Rebecca/André).
+ * Deve rodar todo sábado (ex.: 06:00).
+ */
+export async function runReguaCarteiraSemanal(): Promise<void> {
+  const start = Date.now();
+  const hoje = new Date();
+  try {
+    const { segunda, domingo } = getSemanaAnteriorSegundaDomingo(hoje);
+
+    // Garante que apenas títulos com pelo menos D+10 de atraso entram na carteira.
+    const dezDiasAtras = new Date(hoje);
+    dezDiasAtras.setDate(hoje.getDate() - 10);
+    dezDiasAtras.setHours(23, 59, 59, 999);
+    const lteVencimento = domingo < dezDiasAtras ? domingo : dezDiasAtras;
+
+    const titulos = await prisma.japReceiveTitulo.findMany({
+      where: {
+        vencimento: { gte: segunda, lte: lteVencimento, gt: CORTE_SOLUTI },
+        dataLiquidacao: null,
+        saldo: { gt: 0 },
+      },
+      include: {
+        cliente: { select: { doc: true, nome: true } },
+      },
+    });
+
+    let atribuidos = 0;
+    let ignorados = 0;
+
+    for (const titulo of titulos) {
+      const jaAtivo = await prisma.japReceiveTituloAtribuicao.findFirst({
+        where: { tituloId: titulo.id, statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
+        select: { id: true },
+      });
+      if (jaAtivo) {
+        ignorados++;
+        continue;
+      }
+
+      const perfil = await getPerfilByTituloEtapa(titulo, ETAPA_CARTEIRA_SEMANAL);
+      if (!perfil) {
+        ignorados++;
+        continue;
+      }
+
+      const responsavelId = await resolveResponsavelUserIdByPerfil(perfil);
+      if (!responsavelId) {
+        ignorados++;
+        continue;
+      }
+
+      await prisma.japReceiveTituloAtribuicao.create({
+        data: {
+          tituloId: titulo.id,
+          cobradorId: responsavelId,
+          origem: 'CARTEIRA_SEMANAL',
+          prioridade: getPrioridadeByEtapa(ETAPA_CARTEIRA_SEMANAL.code),
+          statusFila: 'PENDENTE',
+          statusCobranca: 'EM_ANDAMENTO',
+        },
+      });
+      atribuidos++;
+    }
+
+    logger.info('[Regua] Carteira semanal concluída', {
+      semanaVencimento: `${segunda.toISOString().slice(0, 10)} a ${domingo.toISOString().slice(0, 10)}`,
+      titulosEncontrados: titulos.length,
+      atribuidos,
+      ignorados,
+      durationMs: Date.now() - start,
+    });
+  } catch (e) {
+    logger.error('[Regua] Carteira semanal falhou', { error: (e as Error)?.message, durationMs: Date.now() - start });
   }
 }

@@ -51,7 +51,6 @@ const mockReceivablesDetailed = [
     banco: 'Bradesco', 
     txid: 'E12345678901234567890123456789012', 
     status: 'Previsto',
-    // Dados do Boleto
     empresa: 'JAPURA',
     estabelecimento: 'Matriz',
     tipoDoc: 'DUP',
@@ -60,14 +59,12 @@ const mockReceivablesDetailed = [
     vlNominal: 45000,
     vlTitulo: 45000,
     saldoTitulo: 45000,
-    // Dados Cliente
     doc: '12.345.678/0001-90',
     tipoPessoa: 'Jurídica',
     razaoSocial: 'Bemol Comércio e Indústria LTDA',
     endereco: 'Av. Torquato Tapajós, 7950',
     bairro: 'Flores',
     cep: '69058-830',
-    // Dados Contato
     telefone: '(92) 3655-3000',
     email: 'financeiro@bemol.com.br'
   },
@@ -199,12 +196,10 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
   };
 
   const saveContactChanges = () => {
-    // Aqui você pode fazer a lógica de salvar no backend
     console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
   };
 
-  // Previsões do dia por tipo
   const previsaoDiaPixBoleto = mockReceivables
     .filter(r => r.tipo === 'Boleto/Pix' && r.dataPrevisao === '05/03/2026')
     .reduce((sum, r) => sum + r.valor, 0);
@@ -219,7 +214,6 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
   
   const totalGeral = mockReceivables.reduce((sum, r) => sum + r.valor, 0);
 
-  // Dados para o gráfico de barras (Diário/Semanal/Mensal)
   const barChartData = [
     { name: '03/03', valor: 45000 },
     { name: '04/03', valor: 25000 },
@@ -229,7 +223,6 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
     { name: '10/03', valor: 15000 },
   ];
 
-  // Dados para o gráfico de pizza (Por tipo)
   const pieChartData = [
     { name: 'Cartão', value: 35, color: '#3B82F6' },
     { name: 'Boleto/Pix', value: 40, color: '#10B981' },
@@ -268,27 +261,27 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-[1600px] mx-auto">
+    <div className="min-h-screen bg-[#F0EFEE] px-10 py-8">
+      <div className="max-w-[1440px] mx-auto">
         {/* Header Compacto */}
         <div className="mb-6">
           {onNavigate && (
             <button
               onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-2 text-gray-600 hover:text-black mb-4 transition-colors"
+              className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span className="text-sm font-medium">Voltar ao Dashboard</span>
+              <span className="text-[14px] font-medium">Voltar ao Dashboard</span>
             </button>
           )}
           <div className="flex items-center justify-between">
             <div>
-              <h1 className="text-3xl font-bold text-gray-900">Recebíveis</h1>
-              <p className="text-sm text-gray-500 mt-1">Consulta e gestão de recebimentos</p>
+              <h1 className="text-[30px] font-bold text-black">Recebíveis</h1>
+              <p className="text-[14px] text-[#827F7F] mt-1">Consulta e gestão de recebimentos</p>
             </div>
             <button
               onClick={() => setShowTypesInfo(!showTypesInfo)}
-              className="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+              className="px-4 py-2 h-11 bg-[#F0EFEE] hover:bg-[#F0EFEE] text-[#827F7F] rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
             >
               <Info className="w-4 h-4" />
               Sobre Tipos de Recebíveis
@@ -298,56 +291,56 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
 
         {/* Info Tipos de Recebíveis (Colapsável) */}
         {showTypesInfo && (
-          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm mb-6">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm mb-6">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-gray-900">Tipos de Recebíveis</h2>
-              <button onClick={() => setShowTypesInfo(false)} className="text-gray-400 hover:text-gray-600">
+              <h2 className="text-[18px] font-bold text-black">Tipos de Recebíveis</h2>
+              <button onClick={() => setShowTypesInfo(false)} className="text-[#827F7F] hover:text-[#827F7F]">
                 <X className="w-5 h-5" />
               </button>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-lg p-4">
+              <div className="bg-gradient-to-br from-blue-600 to-blue-700 text-white rounded-[12px] p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <CreditCard className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Cartão</h3>
+                  <h3 className="font-bold text-[14px]">Cartão</h3>
                 </div>
-                <ul className="text-xs space-y-1 text-blue-100">
+                <ul className="text-[12px] space-y-1 text-blue-100">
                   <li>• Parcelas futuras</li>
                   <li>• Datas previstas</li>
                   <li>• Taxas e antecipações</li>
                 </ul>
               </div>
 
-              <div className="bg-gradient-to-br from-green-600 to-green-700 text-white rounded-lg p-4">
+              <div className="bg-gradient-to-br from-green-600 to-green-700 text-white rounded-[12px] p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <FileText className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Boleto / Pix</h3>
+                  <h3 className="font-bold text-[14px]">Boleto / Pix</h3>
                 </div>
-                <ul className="text-xs space-y-1 text-green-100">
+                <ul className="text-[12px] space-y-1 text-green-100">
                   <li>• Emissão e retorno bancário</li>
                   <li>• Identificação automática</li>
                   <li>• Título baixado automaticamente</li>
                 </ul>
               </div>
 
-              <div className="bg-gradient-to-br from-orange-600 to-orange-700 text-white rounded-lg p-4">
+              <div className="bg-gradient-to-br from-orange-600 to-orange-700 text-white rounded-[12px] p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <TrendingUp className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
+                  <h3 className="font-bold text-[14px]">Crédito Fornecedor</h3>
                 </div>
-                <ul className="text-xs space-y-1 text-orange-100">
+                <ul className="text-[12px] space-y-1 text-orange-100">
                   <li>• Rebates e bonificações</li>
                   <li>• Notas de crédito</li>
                   <li>• Não gera cobrança</li>
                 </ul>
               </div>
 
-              <div className="bg-gradient-to-br from-purple-600 to-purple-700 text-white rounded-lg p-4">
+              <div className="bg-gradient-to-br from-purple-600 to-purple-700 text-white rounded-[12px] p-4">
                 <div className="flex items-center gap-2 mb-3">
                   <Building className="w-5 h-5" />
-                  <h3 className="font-bold text-sm">Transferência</h3>
+                  <h3 className="font-bold text-[14px]">Transferência</h3>
                 </div>
-                <ul className="text-xs space-y-1 text-purple-100">
+                <ul className="text-[12px] space-y-1 text-purple-100">
                   <li>• Lançamento manual</li>
                   <li>• Vinculação ao extrato</li>
                   <li>• Link com título</li>
@@ -360,51 +353,51 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
         {/* Cards de Métricas - Previsão do Dia */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           {/* Previsão Pix/Boleto */}
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[12px] bg-green-600 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">Hoje</span>
+              <span className="text-[12px] font-medium text-green-600 bg-green-50 px-2 py-1 rounded">Hoje</span>
             </div>
-            <p className="text-2xl font-bold text-gray-900">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-xs text-gray-500 mt-1">Previsão Pix/Boleto</p>
+            <p className="text-[24px] font-bold text-black">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p className="text-[12px] text-[#827F7F] mt-1">Previsão Pix/Boleto</p>
           </div>
 
           {/* Previsão Cartão */}
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[12px] bg-blue-600 flex items-center justify-center">
                 <CreditCard className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded">Hoje</span>
+              <span className="text-[12px] font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded">Hoje</span>
             </div>
-            <p className="text-2xl font-bold text-gray-900">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-xs text-gray-500 mt-1">Previsão Cartão</p>
+            <p className="text-[24px] font-bold text-black">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p className="text-[12px] text-[#827F7F] mt-1">Previsão Cartão</p>
           </div>
 
           {/* Previsão TED */}
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[12px] bg-purple-600 flex items-center justify-center">
                 <Building className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xs font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded">Hoje</span>
+              <span className="text-[12px] font-medium text-purple-600 bg-purple-50 px-2 py-1 rounded">Hoje</span>
             </div>
-            <p className="text-2xl font-bold text-gray-900">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-xs text-gray-500 mt-1">Previsão TED</p>
+            <p className="text-[24px] font-bold text-black">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p className="text-[12px] text-[#827F7F] mt-1">Previsão TED</p>
           </div>
 
           {/* Total Geral */}
-          <div className="bg-gradient-to-br from-gray-900 to-gray-800 rounded-xl border border-gray-200 p-5 shadow-sm hover:shadow-md transition-shadow">
+          <div className="bg-[#3E3F40] rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-[12px] bg-white/10 flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-white" />
               </div>
-              <span className="text-xs font-medium text-white bg-white/10 px-2 py-1 rounded">Total</span>
+              <span className="text-[12px] font-medium text-white bg-white/10 px-2 py-1 rounded">Total</span>
             </div>
-            <p className="text-2xl font-bold text-white">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-            <p className="text-xs text-gray-300 mt-1">Todos os recebíveis</p>
+            <p className="text-[24px] font-bold text-white">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+            <p className="text-[12px] text-gray-300 mt-1">Todos os recebíveis</p>
           </div>
         </div>
 
@@ -414,18 +407,18 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
         </div>
 
         {/* Barra de Ferramentas de Consulta */}
-        <div className="bg-white rounded-xl border border-gray-200 p-4 shadow-sm mb-6">
+        <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-4 shadow-sm mb-6">
           <div className="flex flex-col lg:flex-row gap-4">
             {/* Busca */}
             <div className="flex-1">
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
+                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-[#827F7F]" />
                 <input
                   type="text"
                   placeholder="Buscar por descrição, banco, identificação..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full pl-10 pr-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm"
+                  className="w-full h-11 pl-10 pr-4 py-2.5 border border-[#F0EFEE] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500 text-[14px]"
                 />
               </div>
             </div>
@@ -435,7 +428,7 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white min-w-[180px]"
+                className="h-11 px-4 py-2.5 border border-[#F0EFEE] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500 text-[14px] bg-white min-w-[180px]"
               >
                 <option value="todos">Todos os Tipos</option>
                 <option value="Cartão">Cartão</option>
@@ -447,7 +440,7 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="px-4 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 text-sm bg-white min-w-[160px]"
+                className="h-11 px-4 py-2.5 border border-[#F0EFEE] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-blue-500 text-[14px] bg-white min-w-[160px]"
               >
                 <option value="todos">Todos Status</option>
                 <option value="Previsto">Previsto</option>
@@ -458,14 +451,14 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
 
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="px-4 py-2.5 bg-black hover:bg-gray-800 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="h-11 px-4 py-2.5 bg-black hover:bg-[#3E3F40] text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
 
               <button
-                className="px-4 py-2.5 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                className="h-11 px-4 py-2.5 bg-[#F0EFEE] hover:bg-[#F0EFEE] text-[#827F7F] rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
               >
                 <RefreshCw className="w-4 h-4" />
               </button>
@@ -476,33 +469,33 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
         {/* Gráficos - Layout Horizontal Compacto */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
           {/* Gráfico de Barras */}
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+              <h3 className="text-[14px] font-bold text-black flex items-center gap-2">
                 <BarChart3 className="w-4 h-4" />
                 Previsão de Recebimentos
               </h3>
               <div className="flex gap-1">
                 <button
                   onClick={() => setSelectedPeriod('dia')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'dia' ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  className={`px-3 py-1 rounded text-[12px] font-medium transition-all ${
+                    selectedPeriod === 'dia' ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'
                   }`}
                 >
                   Dia
                 </button>
                 <button
                   onClick={() => setSelectedPeriod('semana')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'semana' ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  className={`px-3 py-1 rounded text-[12px] font-medium transition-all ${
+                    selectedPeriod === 'semana' ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'
                   }`}
                 >
                   Semana
                 </button>
                 <button
                   onClick={() => setSelectedPeriod('mes')}
-                  className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'mes' ? 'bg-black text-white' : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
+                  className={`px-3 py-1 rounded text-[12px] font-medium transition-all ${
+                    selectedPeriod === 'mes' ? 'bg-black text-white' : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'
                   }`}
                 >
                   Mês
@@ -521,8 +514,8 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
           </div>
 
           {/* Gráfico de Pizza */}
-          <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
-            <h3 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm">
+            <h3 className="text-[14px] font-bold text-black mb-4 flex items-center gap-2">
               <PieChart className="w-4 h-4" />
               Distribuição por Tipo
             </h3>
@@ -551,17 +544,17 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
         </div>
 
         {/* Tabela de Recebíveis */}
-        <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-          <div className="px-6 py-4 bg-gray-50 border-b border-gray-200">
+        <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
+          <div className="px-6 py-4 bg-[#F0EFEE] border-b border-[#F0EFEE]">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-gray-900">
+              <h2 className="text-[18px] font-bold text-black">
                 Lista de Recebíveis
-                <span className="ml-3 text-sm font-normal text-gray-500">
+                <span className="ml-3 text-[14px] font-normal text-[#827F7F]">
                   {mockReceivables.length} registros
                 </span>
               </h2>
               <div className="flex gap-2">
-                <button className="px-3 py-1.5 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 text-xs font-medium text-gray-700">
+                <button className="px-3 py-1.5 bg-white border border-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] text-[12px] font-medium text-[#827F7F]">
                   Visualização: Tabela
                 </button>
               </div>
@@ -570,52 +563,52 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
 
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-gray-50 border-b border-gray-200">
+              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Tipo</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Descrição</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Valor</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Previsão</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Banco</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Identificação</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-gray-600 uppercase">Status</th>
-                  <th className="px-6 py-3 text-center text-xs font-semibold text-gray-600 uppercase">Ações</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Tipo</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Descrição</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Valor</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Previsão</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Banco</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Identificação</th>
+                  <th className="px-6 py-3 text-left text-[12px] font-semibold text-[#827F7F] uppercase">Status</th>
+                  <th className="px-6 py-3 text-center text-[12px] font-semibold text-[#827F7F] uppercase">Ações</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-[#F0EFEE]">
                 {mockReceivables.map((item) => (
-                  <tr key={item.id} className="hover:bg-gray-50 transition-colors">
+                  <tr key={item.id} className="hover:bg-[#F0EFEE] transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-8 h-8 rounded-lg bg-gray-900 flex items-center justify-center text-white">
+                        <div className="w-10 h-10 rounded-[12px] bg-[#3E3F40] flex items-center justify-center text-white">
                           {getTipoIcon(item.tipo)}
                         </div>
-                        <span className="text-sm font-medium text-gray-900">{item.tipo}</span>
+                        <span className="text-[14px] font-medium text-black">{item.tipo}</span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm text-gray-700">{item.descricao}</span>
+                      <span className="text-[14px] text-[#827F7F]">{item.descricao}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm font-bold text-gray-900">
+                      <span className="text-[14px] font-bold text-black">
                         R$ {item.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm text-gray-700">{item.dataPrevisao}</span>
+                      <span className="text-[14px] text-[#827F7F]">{item.dataPrevisao}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <span className="text-sm text-gray-700">{item.banco}</span>
+                      <span className="text-[14px] text-[#827F7F]">{item.banco}</span>
                     </td>
                     <td className="px-6 py-4">
-                      <div className="text-xs text-gray-600 font-mono">
+                      <div className="text-[12px] text-[#827F7F] font-mono">
                         {item.nsu && <div>NSU: {item.nsu}</div>}
                         {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
                         {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-2.5 py-1 text-xs font-semibold rounded-md ${getStatusColor(item.status)}`}>
+                      <span className={`px-2.5 py-1 text-[12px] font-semibold rounded-md ${getStatusColor(item.status)}`}>
                         {item.status}
                       </span>
                     </td>
@@ -623,7 +616,7 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
                       <div className="flex items-center justify-center gap-2">
                         <button 
                           onClick={() => openDetailsModal(item)}
-                          className="p-2 bg-gray-900 hover:bg-gray-800 rounded-lg transition-colors shadow-sm"
+                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-[12px] transition-colors shadow-sm"
                           title="Visualizar detalhes"
                         >
                           <Eye className="w-4 h-4 text-white" />
@@ -637,19 +630,19 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
           </div>
 
           {/* Footer com Paginação */}
-          <div className="px-6 py-4 bg-gray-50 border-t border-gray-200">
+          <div className="px-6 py-4 bg-[#F0EFEE] border-t border-[#F0EFEE]">
             <div className="flex items-center justify-between">
-              <p className="text-sm text-gray-600">
+              <p className="text-[14px] text-[#827F7F]">
                 Mostrando <span className="font-medium">1</span> a <span className="font-medium">5</span> de <span className="font-medium">5</span> resultados
               </p>
               <div className="flex gap-2">
-                <button className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                <button className="px-3 py-1.5 border border-[#F0EFEE] rounded-[12px] text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                   Anterior
                 </button>
-                <button className="px-3 py-1.5 bg-black text-white rounded-lg text-sm font-medium">
+                <button className="px-3 py-1.5 bg-black text-white rounded-[12px] text-[14px] font-medium">
                   1
                 </button>
-                <button className="px-3 py-1.5 border border-gray-300 rounded-lg text-sm font-medium text-gray-700 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                <button className="px-3 py-1.5 border border-[#F0EFEE] rounded-[12px] text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                   Próxima
                 </button>
               </div>
@@ -661,17 +654,17 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
       {/* Modal de Detalhes do Título */}
       {showDetailsModal && selectedReceivable && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowDetailsModal(false)}>
-          <div className="bg-white rounded-xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+          <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
-            <div className="bg-gradient-to-r from-gray-900 to-gray-800 text-white p-6 rounded-t-xl sticky top-0 z-10">
+            <div className="bg-[#3E3F40] text-white p-6 rounded-t-[24px] sticky top-0 z-10">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-2xl font-bold">Detalhes do Título</h2>
-                  <p className="text-gray-300 text-sm mt-1">{selectedReceivable.descricao}</p>
+                  <h2 className="text-[24px] font-bold">Detalhes do Título</h2>
+                  <p className="text-gray-300 text-[14px] mt-1">{selectedReceivable.descricao}</p>
                 </div>
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  className="p-2 hover:bg-white/10 rounded-[12px] transition-colors"
                 >
                   <X className="w-6 h-6" />
                 </button>
@@ -680,96 +673,96 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
 
             <div className="p-6 space-y-6">
               {/* Dados do Boleto */}
-              <div className="bg-blue-50 rounded-xl border-2 border-blue-200 p-5">
-                <h3 className="text-lg font-bold text-blue-900 mb-4 flex items-center gap-2">
+              <div className="bg-blue-50 rounded-[20px] border-2 border-blue-200 p-5">
+                <h3 className="text-[18px] font-bold text-blue-900 mb-4 flex items-center gap-2">
                   <FileText className="w-5 h-5" />
                   Dados do Boleto
                 </h3>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Empresa</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.empresa}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Empresa</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.empresa}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Estab</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.estabelecimento}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Estab</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.estabelecimento}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Tipo Doc</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.tipoDoc}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Tipo Doc</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.tipoDoc}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">NM Título</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.nmTitulo}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">NM Título</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.nmTitulo}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Sit de Cobrança</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.sitCobranca}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Sit de Cobrança</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.sitCobranca}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">VL Nominal</p>
-                    <p className="text-sm font-bold text-green-600">R$ {selectedReceivable.vlNominal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">VL Nominal</p>
+                    <p className="text-[14px] font-bold text-green-600">R$ {selectedReceivable.vlNominal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">VL Título</p>
-                    <p className="text-sm font-bold text-green-600">R$ {selectedReceivable.vlTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">VL Título</p>
+                    <p className="text-[14px] font-bold text-green-600">R$ {selectedReceivable.vlTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Saldo Título</p>
-                    <p className="text-sm font-bold text-green-600">R$ {selectedReceivable.saldoTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Saldo Título</p>
+                    <p className="text-[14px] font-bold text-green-600">R$ {selectedReceivable.saldoTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-blue-200">
-                    <p className="text-xs text-gray-500 mb-1">Banco</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.banco}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-blue-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Banco</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.banco}</p>
                   </div>
                 </div>
               </div>
 
               {/* Dados Cliente */}
-              <div className="bg-purple-50 rounded-xl border-2 border-purple-200 p-5">
-                <h3 className="text-lg font-bold text-purple-900 mb-4 flex items-center gap-2">
+              <div className="bg-purple-50 rounded-[20px] border-2 border-purple-200 p-5">
+                <h3 className="text-[18px] font-bold text-purple-900 mb-4 flex items-center gap-2">
                   <Building className="w-5 h-5" />
                   Dados do Cliente
                 </h3>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-purple-200">
-                    <p className="text-xs text-gray-500 mb-1">CPF/CNPJ</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.doc}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.doc}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-purple-200">
-                    <p className="text-xs text-gray-500 mb-1">Tipo Pessoa</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.tipoPessoa}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Tipo Pessoa</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.tipoPessoa}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-purple-200 md:col-span-2">
-                    <p className="text-xs text-gray-500 mb-1">Razão Social</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.razaoSocial}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200 md:col-span-2">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Razão Social</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.razaoSocial}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-purple-200 md:col-span-2">
-                    <p className="text-xs text-gray-500 mb-1">Endereço</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.endereco}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200 md:col-span-2">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Endereço</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.endereco}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-purple-200">
-                    <p className="text-xs text-gray-500 mb-1">Bairro</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.bairro}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">Bairro</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.bairro}</p>
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-purple-200">
-                    <p className="text-xs text-gray-500 mb-1">CEP</p>
-                    <p className="text-sm font-bold text-gray-900">{selectedReceivable.cep}</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-purple-200">
+                    <p className="text-[12px] text-[#827F7F] mb-1">CEP</p>
+                    <p className="text-[14px] font-bold text-black">{selectedReceivable.cep}</p>
                   </div>
                 </div>
               </div>
 
               {/* Dados Contato - Editável */}
-              <div className="bg-green-50 rounded-xl border-2 border-green-200 p-5">
+              <div className="bg-green-50 rounded-[20px] border-2 border-green-200 p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-lg font-bold text-green-900 flex items-center gap-2">
+                  <h3 className="text-[18px] font-bold text-green-900 flex items-center gap-2">
                     <CreditCard className="w-5 h-5" />
                     Dados de Contato
                   </h3>
                   {!isEditingContact ? (
                     <button
                       onClick={() => setIsEditingContact(true)}
-                      className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                      className="px-4 py-2 h-11 bg-green-600 hover:bg-green-700 text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
                     >
                       <Edit2 className="w-4 h-4" />
                       Editar
@@ -778,7 +771,7 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
                     <div className="flex gap-2">
                       <button
                         onClick={saveContactChanges}
-                        className="px-4 py-2 bg-green-600 hover:bg-green-700 text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                        className="px-4 py-2 h-11 bg-green-600 hover:bg-green-700 text-white rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
                       >
                         <Save className="w-4 h-4" />
                         Salvar
@@ -789,7 +782,7 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
                           setEditedPhone(selectedReceivable.telefone || '');
                           setEditedEmail(selectedReceivable.email || '');
                         }}
-                        className="px-4 py-2 bg-gray-500 hover:bg-gray-600 text-white rounded-lg transition-colors text-sm font-medium"
+                        className="px-4 py-2 h-11 bg-[#3E3F40] hover:bg-[#3E3F40] text-white rounded-[12px] transition-colors text-[14px] font-medium"
                       >
                         Cancelar
                       </button>
@@ -797,30 +790,30 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
                   )}
                 </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-white rounded-lg p-3 border border-green-200">
-                    <p className="text-xs text-gray-500 mb-2">Telefone</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-green-200">
+                    <p className="text-[12px] text-[#827F7F] mb-2">Telefone</p>
                     {!isEditingContact ? (
-                      <p className="text-sm font-bold text-gray-900">{selectedReceivable.telefone}</p>
+                      <p className="text-[14px] font-bold text-black">{selectedReceivable.telefone}</p>
                     ) : (
                       <input
                         type="text"
                         value={editedPhone}
                         onChange={(e) => setEditedPhone(e.target.value)}
-                        className="w-full px-3 py-2 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                        className="w-full h-11 px-3 py-2 border border-green-300 rounded-[12px] focus:outline-none focus:ring-2 focus:ring-green-500 text-[14px]"
                         placeholder="(00) 00000-0000"
                       />
                     )}
                   </div>
-                  <div className="bg-white rounded-lg p-3 border border-green-200">
-                    <p className="text-xs text-gray-500 mb-2">E-mail</p>
+                  <div className="bg-white rounded-[12px] p-3 border border-green-200">
+                    <p className="text-[12px] text-[#827F7F] mb-2">E-mail</p>
                     {!isEditingContact ? (
-                      <p className="text-sm font-bold text-gray-900">{selectedReceivable.email}</p>
+                      <p className="text-[14px] font-bold text-black">{selectedReceivable.email}</p>
                     ) : (
                       <input
                         type="email"
                         value={editedEmail}
                         onChange={(e) => setEditedEmail(e.target.value)}
-                        className="w-full px-3 py-2 border border-green-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-sm"
+                        className="w-full h-11 px-3 py-2 border border-green-300 rounded-[12px] focus:outline-none focus:ring-2 focus:ring-green-500 text-[14px]"
                         placeholder="email@exemplo.com"
                       />
                     )}
@@ -830,10 +823,10 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
             </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 border-t border-gray-200 p-6 rounded-b-xl flex justify-end">
+            <div className="bg-[#F0EFEE] border-t border-[#F0EFEE] p-6 rounded-b-[24px] flex justify-end">
               <button
                 onClick={() => setShowDetailsModal(false)}
-                className="px-6 py-3 bg-gray-600 hover:bg-gray-700 text-white rounded-lg transition-colors font-medium"
+                className="px-6 py-3 h-11 bg-[#3E3F40] hover:bg-[#3E3F40] text-white rounded-[12px] transition-colors font-medium"
               >
                 Fechar
               </button>

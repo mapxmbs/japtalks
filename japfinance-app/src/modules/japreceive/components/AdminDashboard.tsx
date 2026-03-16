@@ -98,87 +98,50 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
   ];
 
   return (
-    <div className="min-h-screen bg-gray-100 p-4 sm:p-6 lg:p-8">
-      <div className="max-w-7xl mx-auto">
+    <div className="min-h-screen p-6 lg:px-10 lg:py-8" style={{ maxWidth: 1440, margin: '0 auto' }}>
+      <div>
         <div className="mb-8">
-          <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-black tracking-tight">Dashboard</h1>
-          <p className="text-sm text-gray-500 mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
+          <h1 className="text-[30px] font-bold text-black tracking-tight">Dashboard</h1>
+          <p className="text-[14px] text-[#827F7F] mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
         </div>
 
         {loadingStats && (
-          <p className="text-gray-500 mb-4">Carregando estatísticas...</p>
+          <p className="text-[14px] text-[#827F7F] mb-4">Carregando estatísticas...</p>
         )}
 
         <div className="mb-6">
-          <h2 className="text-base font-bold text-black mb-4">Cards superiores:</h2>
+          <h2 className="text-[18px] font-semibold text-black mb-4">Cards superiores</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-12 h-12 rounded-2xl bg-blue-600 flex items-center justify-center">
-                  <DollarSign className="w-6 h-6 text-white" />
+            {[
+              { label: 'Total a receber', value: formatMoney(totalAReceber), color: 'text-blue-600', iconBg: 'bg-blue-600', icon: DollarSign },
+              { label: 'Total vencido', value: formatMoney(totalVencido), color: 'text-red-600', iconBg: 'bg-red-600', icon: TrendingDown },
+              { label: 'Em cobrança ativa', value: formatMoney(emCobrancaAtiva), color: 'text-orange-600', iconBg: 'bg-orange-600', icon: FileText },
+              { label: 'Em Serasa', value: formatMoney(emSerasa), color: 'text-yellow-600', iconBg: 'bg-yellow-600', icon: AlertTriangle },
+              { label: 'Em Jurídico', value: formatMoney(emJuridico), color: 'text-purple-600', iconBg: 'bg-purple-600', icon: Scale },
+            ].map((card) => {
+              const Icon = card.icon;
+              return (
+                <div key={card.label} className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                  <div className="flex items-start justify-between mb-3">
+                    <div className={`w-10 h-10 rounded-[12px] ${card.iconBg} flex items-center justify-center`}>
+                      <Icon className="w-5 h-5 text-white" />
+                    </div>
+                  </div>
+                  <div className="text-center">
+                    <p className={`text-[18px] font-bold mb-2 ${card.color}`}>{card.value}</p>
+                    <p className="text-[12px] text-[#827F7F] font-medium">{card.label}</p>
+                  </div>
                 </div>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-blue-600 mb-2">{formatMoney(totalAReceber)}</p>
-                <p className="text-xs text-gray-600 font-medium">Total a receber</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-12 h-12 rounded-2xl bg-red-600 flex items-center justify-center">
-                  <TrendingDown className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-red-600 mb-2">{formatMoney(totalVencido)}</p>
-                <p className="text-xs text-gray-600 font-medium">Total vencido</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-12 h-12 rounded-2xl bg-orange-600 flex items-center justify-center">
-                  <FileText className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-orange-600 mb-2">{formatMoney(emCobrancaAtiva)}</p>
-                <p className="text-xs text-gray-600 font-medium">Em cobrança ativa</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-12 h-12 rounded-2xl bg-yellow-600 flex items-center justify-center">
-                  <AlertTriangle className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-yellow-600 mb-2">{formatMoney(emSerasa)}</p>
-                <p className="text-xs text-gray-600 font-medium">Em Serasa</p>
-              </div>
-            </div>
-
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <div className="flex items-start justify-between mb-3">
-                <div className="w-12 h-12 rounded-2xl bg-purple-600 flex items-center justify-center">
-                  <Scale className="w-6 h-6 text-white" />
-                </div>
-              </div>
-              <div className="text-center">
-                <p className="text-lg font-bold text-purple-600 mb-2">{formatMoney(emJuridico)}</p>
-                <p className="text-xs text-gray-600 font-medium">Em Jurídico</p>
-              </div>
-            </div>
+              );
+            })}
           </div>
         </div>
 
         <div className="mb-6">
-          <h2 className="text-base font-bold text-black mb-4">Gráficos:</h2>
+          <h2 className="text-[18px] font-semibold text-black mb-4">Gráficos</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-black mb-4">• Aging</h3>
+            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-[14px] font-bold text-black mb-4">• Aging</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="aging-pie-chart">
                   <Pie
@@ -201,10 +164,10 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
               </ResponsiveContainer>
               <div className="mt-4 space-y-2">
                 {agingData.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-xs">
+                  <div key={item.id} className="flex items-center justify-between text-[12px]">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-gray-700">{item.name}</span>
+                      <span className="text-[#827F7F]">{item.name}</span>
                     </div>
                     <span className="font-bold text-black">{formatMoney(item.valor)}</span>
                   </div>
@@ -212,13 +175,13 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
               </div>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-black mb-4">• Recuperação do mês</h3>
+            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-[14px] font-bold text-black mb-4">• Recuperação do mês</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={recuperacaoData} id="recuperacao-chart">
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                  <XAxis dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
-                  <YAxis stroke="#6B7280" style={{ fontSize: '11px' }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEE" />
+                  <XAxis dataKey="name" stroke="#827F7F" style={{ fontSize: '12px' }} />
+                  <YAxis stroke="#827F7F" style={{ fontSize: '12px' }} />
                   <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} />
                   <Bar dataKey="previsto" fill="#94A3B8" name="Previsto" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="realizado" fill="#000000" name="Realizado" radius={[4, 4, 0, 0]} isAnimationActive={false} />
@@ -226,8 +189,8 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-              <h3 className="text-sm font-bold text-black mb-4">• Promessas cumpridas x quebradas</h3>
+            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-[14px] font-bold text-black mb-4">• Promessas cumpridas x quebradas</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="promessas-pie-chart">
                   <Pie
@@ -250,22 +213,22 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
                 </PieChart>
               </ResponsiveContainer>
               <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-[12px]">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-green-600" />
-                    <span className="text-gray-700">Cumpridas</span>
+                    <span className="text-[#827F7F]">Cumpridas</span>
                   </div>
                   <span className="font-bold text-green-600">{promessasCumpridas}</span>
                 </div>
-                <div className="flex items-center justify-between text-xs">
+                <div className="flex items-center justify-between text-[12px]">
                   <div className="flex items-center gap-2">
                     <XCircle className="w-4 h-4 text-red-600" />
-                    <span className="text-gray-700">Quebradas</span>
+                    <span className="text-[#827F7F]">Quebradas</span>
                   </div>
                   <span className="font-bold text-red-600">{promessasQuebradas}</span>
                 </div>
-                <div className="pt-2 border-t border-gray-200">
-                  <p className="text-xs text-gray-600 text-center">
+                <div className="pt-2 border-t border-[#F0EFEE]">
+                  <p className="text-[12px] text-[#827F7F] text-center">
                     Taxa de cumprimento: <span className="font-bold text-black">{taxaCumprimento}%</span>
                   </p>
                 </div>
@@ -275,7 +238,7 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
         </div>
 
         <div className="mb-6">
-          <h2 className="text-base font-bold text-black mb-4">Botões</h2>
+          <h2 className="text-[18px] font-semibold text-black mb-4">Botões</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { id: 'b1', label: 'Ver Cobrança', icon: FileText, iconBg: 'bg-blue-600' },
@@ -285,19 +248,19 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
             ].map((action) => {
               const Icon = action.icon;
               return (
-                <div key={action.id} className="bg-white rounded-2xl border border-gray-200 p-6 shadow-sm">
-                  <div className={`w-12 h-12 rounded-2xl ${action.iconBg} flex items-center justify-center mb-4`}>
-                    <Icon className="w-6 h-6 text-white" />
+                <div key={action.id} className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                  <div className={`w-10 h-10 rounded-[12px] ${action.iconBg} flex items-center justify-center mb-4`}>
+                    <Icon className="w-5 h-5 text-white" />
                   </div>
-                  <p className="text-lg font-semibold text-gray-900">{action.label}</p>
+                  <p className="text-[18px] font-semibold text-black">{action.label}</p>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="mt-6 text-xs text-gray-500">
-          Cobradores monitorados: <strong>{cobradores.length}</strong>
+        <div className="mt-6 text-[12px] text-[#827F7F]">
+          Cobradores monitorados: <strong className="text-black">{cobradores.length}</strong>
         </div>
       </div>
     </div>
