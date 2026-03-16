@@ -326,8 +326,8 @@ export const DirectTableAccessPage: React.FC = () => {
         filterCount={filters.length}
         onToggleFilters={() => setShowFilters((v) => !v)}
         onRefresh={loadData}
-        sorts={sorts}
-        onSortsChange={setSorts}
+        sortCount={sorts.length}
+        onClearSorts={() => setSorts([])}
       />
 
       {/* Filter panel */}
