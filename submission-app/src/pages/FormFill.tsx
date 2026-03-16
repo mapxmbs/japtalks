@@ -157,8 +157,19 @@ export const FormFill: React.FC = () => {
     }).length
   }, [visibleFields, formData])
 
+  const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
+
+  const allRequiredFilled = useMemo(() => {
+    return requiredFields.every(f => {
+      const v = formData[f.id]
+      if (v === undefined || v === null || v === '') return false
+      if (Array.isArray(v) && v.length === 0) return false
+      return true
+    })
+  }, [requiredFields, formData])
+
   const progress = visibleFields.length > 0 ? (filledCount / visibleFields.length) * 100 : 0
-  const canSubmit = visibleFields.length > 0 && filledCount === visibleFields.length && validation.isValid
+  const canSubmit = visibleFields.length > 0 && allRequiredFilled && validation.isValid
 
   const handleSubmit = async () => {
     if (!form || !canSubmit) return
@@ -356,9 +367,9 @@ export const FormFill: React.FC = () => {
             </div>
           </div>
           <div className="px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-            {!canSubmit && filledCount < visibleFields.length && (
+            {!canSubmit && !allRequiredFilled && (
               <p className="text-sm text-japhub-gray-medium">
-                Preencha todos os campos para habilitar o envio.
+                Preencha os campos obrigatórios (*) para habilitar o envio.
               </p>
             )}
             <div className="flex gap-3 ml-auto">
