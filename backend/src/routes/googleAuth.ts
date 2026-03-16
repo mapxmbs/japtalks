@@ -277,11 +277,11 @@ router.post('/verify', async (req, res) => {
       }
     }
 
-    // Gerar JWT
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    // Gerar JWT (usar 'id' para manter compatibilidade com /api/auth/me)
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
     const jwtToken = jwt.sign(
       { 
-        userId: user.id, 
+        id: user.id, 
         email: user.email,
         role: user.role 
       },
@@ -289,10 +289,11 @@ router.post('/verify', async (req, res) => {
       { expiresIn: '8h' }
     )
 
-    // Gerar refresh token
+    // Gerar refresh token (usar JWT_REFRESH_SECRET para compatibilidade com /api/auth/refresh)
+    const jwtRefreshSecret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024'
     const refreshToken = jwt.sign(
-      { userId: user.id, type: 'refresh' },
-      jwtSecret,
+      { userId: user.id, id: user.id, type: 'refresh' },
+      jwtRefreshSecret,
       { expiresIn: '7d' }
     )
 
@@ -324,9 +325,13 @@ router.post('/verify', async (req, res) => {
       }
     })
   } catch (error) {
-    logger.error('Erro na verificação do token Google', { error })
+    logger.error('❌ Erro na verificação do token Google', { 
+      error,
+      errorMessage: (error as Error)?.message,
+      errorName: (error as Error)?.name,
+      errorStack: (error as Error)?.stack?.substring(0, 500)
+    })
     
-    // Tratamento específico para erros do Google Auth
     if (error instanceof Error) {
       if (error.message.includes('No pem found for envelope')) {
         return res.status(400).json({
@@ -338,6 +343,17 @@ router.post('/verify', async (req, res) => {
         return res.status(400).json({
           success: false,
           message: 'Formato de token inválido'
+        })
+      }
+      if (error.message.includes('Invalid value') || error.message.includes('prisma')) {
+        logger.error('❌ Erro de banco de dados no Google Auth', { 
+          message: error.message,
+          name: error.name 
+        })
+        return res.status(500).json({
+          success: false,
+          message: 'Erro ao processar dados do usuário',
+          error: isDevelopment ? error.message : undefined
         })
       }
     }
@@ -362,10 +378,11 @@ router.post('/refresh', async (req, res) => {
       })
     }
 
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
+    const jwtRefreshSecret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024'
     
     try {
-      const decoded = jwt.verify(refreshToken, jwtSecret) as any
+      const decoded = jwt.verify(refreshToken, jwtRefreshSecret) as any
       
       if (decoded.type !== 'refresh') {
         return res.status(400).json({
@@ -374,9 +391,9 @@ router.post('/refresh', async (req, res) => {
         })
       }
 
-      // Buscar usuário no banco de dados
+      const userId = decoded.id || decoded.userId
       const user = await prisma.user.findUnique({
-        where: { id: decoded.userId }
+        where: { id: userId }
       })
 
       if (!user || !user.isActive) {
@@ -386,10 +403,9 @@ router.post('/refresh', async (req, res) => {
         })
       }
 
-      // Gerar novo token
       const newToken = jwt.sign(
         { 
-          userId: user.id, 
+          id: user.id, 
           email: user.email,
           role: user.role 
         },
@@ -433,13 +449,14 @@ router.get('/me', async (req, res) => {
     }
 
     const token = authHeader.substring(7)
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
     
     try {
       const decoded = jwt.verify(token, jwtSecret) as any
       
+      const userId = decoded.id || decoded.userId
       const user = await prisma.user.findUnique({
-        where: { id: decoded.userId }
+        where: { id: userId }
       })
 
       if (!user || !user.isActive) {
