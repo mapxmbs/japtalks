@@ -146,7 +146,7 @@ export const APP_CONFIG = {
   SUBMISSION_URL: getServiceUrl(
     'VITE_SUBMISSION_URL',
     'REACT_APP_SUBMISSION_URL',
-    'http://localhost:5174',
+    'http://localhost:5174/submission',
     'https://submission-app-three.vercel.app'
   ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
