@@ -263,9 +263,10 @@ export const AppSelector: React.FC = () => {
     setModalPerfil(true)
   }
 
+  const isAdmin = user?.role === 'admin'
   const hasAnyAccess = !!access && (
-    access.frontend ||
-    access.dashboard ||
+    (isAdmin && access.frontend) ||
+    (isAdmin && access.dashboard) ||
     access.submission ||
     access.japfinance ||
     access.vehicle
@@ -324,7 +325,7 @@ export const AppSelector: React.FC = () => {
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-              {access?.frontend && (
+              {user?.role === 'admin' && access?.frontend && (
                 <AppCard
                   iconSrc={icons.aro2}
                   title="Admin do Sistema"
@@ -332,19 +333,13 @@ export const AppSelector: React.FC = () => {
                   onClick={(e) => handleAppClick('frontend', e)}
                 />
               )}
-              {!access?.frontend && (
-                <NoAccessCard title="Admin do Sistema" description="Usuários, permissões e configurações do sistema" />
-              )}
-              {access?.dashboard && (
+              {user?.role === 'admin' && access?.dashboard && (
                 <AppCard
                   iconSrc={icons.aro2}
                   title="JAPForm Admin"
                   description="Criar, gerenciar e aprovar formulários"
                   onClick={(e) => handleAppClick('dashboard', e)}
                 />
-              )}
-              {!access?.dashboard && (
-                <NoAccessCard title="JAPForm Admin" description="Criar, gerenciar e aprovar formulários" />
               )}
               {access?.japfinance && (
                 <AppCard
