@@ -136,6 +136,40 @@ class JotFormService {
   }
 
   /**
+   * Atualizar integrações de todos os formulários já importados do JotForm
+   * Busca integrações (Slack, N8N, Email, Google Sheets) e cria apenas as que não existem
+   */
+  async updateAllIntegrations(apiKey: string, customDomain?: string): Promise<{
+    results: Array<{
+      japformFormId: string;
+      japformTitle: string;
+      jotformFormId: string;
+      created: any[];
+      skipped: string[];
+      warnings: string[];
+      errors: string[];
+    }>;
+    summary: {
+      formsProcessed: number;
+      integrationsCreated: number;
+      integrationsSkipped: number;
+      errors: number;
+    };
+    message: string;
+  }> {
+    try {
+      const response = await sharedApiClient.post<any>(
+        '/jotform/update-integrations',
+        { apiKey, customDomain }
+      );
+      return response;
+    } catch (error: any) {
+      console.error('Erro ao atualizar integrações:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Importar múltiplos formulários do JotForm
    */
   async importForms(formIds: string[], apiKey: string, customDomain?: string): Promise<BatchImportResult> {

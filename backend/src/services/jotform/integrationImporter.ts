@@ -1,5 +1,5 @@
 import { logger } from '../../utils/logger';
-import { N8NIntegrationConfig, EmailIntegrationConfig } from '../integrations/integrationService';
+import { N8NIntegrationConfig, EmailIntegrationConfig, SlackIntegrationConfig } from '../integrations/integrationService';
 
 /**
  * Importador de integrações do JotForm para JAPFORM
@@ -242,6 +242,63 @@ export class IntegrationImporter {
         subject: jotformEmail.subject || jotformEmail.emailSubject || 'Nova submissão de formulário',
         body: jotformEmail.body || jotformEmail.emailBody || jotformEmail.message || 'Uma nova submissão foi recebida.'
       }
+    };
+  }
+
+  /**
+   * Converter integração Slack do JotForm para JAPFORM
+   * Extrai canal, eventos. OAuth precisará ser reautorizado no JAPFORM.
+   */
+  static convertJotFormSlack(jotformSlackIntegration: any): SlackIntegrationConfig | null {
+    if (!jotformSlackIntegration) {
+      return null;
+    }
+
+    const channels: string[] = [];
+
+    // Extrair canais da configuração do JotForm
+    // O JotForm pode armazenar canais em diferentes formatos
+    const channelField = jotformSlackIntegration.channel
+      || jotformSlackIntegration.channelName
+      || jotformSlackIntegration.slack_channel
+      || jotformSlackIntegration.webhook_channel;
+
+    if (channelField) {
+      if (Array.isArray(channelField)) {
+        channels.push(...channelField.map((c: string) => c.trim()).filter(Boolean));
+      } else if (typeof channelField === 'string') {
+        channels.push(...channelField.split(',').map(c => c.trim()).filter(Boolean));
+      }
+    }
+
+    // Normalizar: garantir que canais públicos tenham prefixo #
+    const normalizedChannels = channels.map(ch => {
+      if (!ch.startsWith('#') && !ch.startsWith('@') && !ch.startsWith('C') && !ch.startsWith('U')) {
+        return `#${ch}`;
+      }
+      return ch;
+    });
+
+    if (normalizedChannels.length === 0) {
+      logger.warn('Integração Slack do JotForm não tem canal configurado, usando canal da integração');
+    }
+
+    const events = this.mapJotFormEvents(
+      jotformSlackIntegration.events || ['form_submit']
+    );
+
+    logger.info('Integração Slack do JotForm convertida', {
+      channels: normalizedChannels,
+      events,
+      originalType: jotformSlackIntegration.type,
+      originalName: jotformSlackIntegration.name
+    });
+
+    return {
+      type: 'slack',
+      channels: normalizedChannels.length > 0 ? normalizedChannels : undefined,
+      channel: normalizedChannels[0] || undefined,
+      events
     };
   }
 

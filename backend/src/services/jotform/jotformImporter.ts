@@ -248,7 +248,7 @@ export class JotFormImporter {
         jotformConditionalLogic,
         jotformWebhooks,
         jotformEmailSettings,
-        jotformGoogleSheets,
+        jotformAllIntegrations,
         jotformProperties,
       ] = await Promise.all([
         this.apiClient.getConditionalLogic(jotformFormId).catch((e: any) => {
@@ -263,9 +263,9 @@ export class JotFormImporter {
           warnings.push(`Configurações de email não puderam ser importadas: ${e.message}`);
           return null;
         }),
-        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch(() => {
-          logger.debug('Google Sheets integration não disponível', { formId: jotformFormId });
-          return null;
+        this.apiClient.getAllIntegrations(jotformFormId).catch(() => {
+          logger.debug('Integrações não disponíveis', { formId: jotformFormId });
+          return [] as any[];
         }),
         this.apiClient.getFormProperties(jotformFormId).catch((e: any) => {
           warnings.push(`Propriedades do formulário não puderam ser importadas: ${e.message}`);
@@ -273,11 +273,21 @@ export class JotFormImporter {
         }),
       ]);
 
+      // Extrair Google Sheets das integrações gerais
+      const jotformGoogleSheets = jotformAllIntegrations.find((i: any) =>
+        i.type === 'googlesheets' || i.type === 'google_sheets' || i.type === 'Google Sheets' ||
+        i.name?.toLowerCase().includes('google sheets')
+      ) || null;
+
       logger.debug('Integrações encontradas no JotForm', {
         jotformFormId,
         webhooksCount: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
         hasEmailSettings: !!jotformEmailSettings,
-        hasGoogleSheets: !!jotformGoogleSheets
+        hasGoogleSheets: !!jotformGoogleSheets,
+        allIntegrationsCount: jotformAllIntegrations.length,
+        slackCount: jotformAllIntegrations.filter((i: any) =>
+          i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
+        ).length
       });
 
       // 2. Converter campos e preservar nomes únicos
@@ -610,6 +620,38 @@ export class JotFormImporter {
         }
       }
 
+      // 5.4. Slack integrations
+      const jotformSlackIntegrations = (jotformAllIntegrations || []).filter((i: any) =>
+        i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
+      );
+
+      for (const slackIntegration of jotformSlackIntegrations) {
+        try {
+          const slackConfig = IntegrationImporter.convertJotFormSlack(slackIntegration);
+          if (slackConfig) {
+            const integration = await tx.formIntegration.create({
+              data: {
+                formId: createdForm.id,
+                type: 'slack',
+                config: slackConfig as any,
+                isActive: false
+              }
+            });
+
+            createdIntegrations.push(integration);
+            warnings.push(`Integração Slack importada (canal: ${slackConfig.channel || slackConfig.channels?.[0] || 'não especificado'}), mas precisa ser autorizada via OAuth`);
+            logger.info('Integração Slack criada (pendente OAuth)', {
+              integrationId: integration.id,
+              channels: slackConfig.channels
+            });
+          }
+        } catch (error: any) {
+          const errorMsg = `Erro ao importar integração Slack: ${error.message}`;
+          errors.push(errorMsg);
+          logger.error(errorMsg, { error: error.message });
+        }
+      }
+
       } // fim do bloco de integrações habilitadas
 
         return { form: createdForm, integrations: createdIntegrations };
@@ -634,6 +676,323 @@ export class JotFormImporter {
         error: error.message,
         stack: error.stack
       });
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar integrações de formulários já importados (sem duplicar formulários)
+   * Busca integrações do JotForm e cria apenas as que não existem no JAPFORM.
+   */
+  async updateFormIntegrations(
+    jotformFormId: string,
+    japformFormId: string
+  ): Promise<{ created: any[]; skipped: string[]; warnings: string[]; errors: string[] }> {
+    const created: any[] = [];
+    const skipped: string[] = [];
+    const warnings: string[] = [];
+    const errors: string[] = [];
+
+    try {
+      logger.info('Atualizando integrações do formulário', { jotformFormId, japformFormId });
+
+      // 1. Buscar formulário JAPFORM com schema (para fieldNameMap)
+      const japformForm = await prisma.form.findUnique({
+        where: { id: japformFormId },
+        select: { id: true, title: true, formSchema: true }
+      });
+
+      if (!japformForm) {
+        errors.push(`Formulário JAPFORM ${japformFormId} não encontrado`);
+        return { created, skipped, warnings, errors };
+      }
+
+      const formSchema = japformForm.formSchema as any;
+      const jotformQidMapping = formSchema?.metadata?.jotformQidMapping || {};
+      const fieldNameMap = new Map<string, string>(Object.entries(jotformQidMapping));
+
+      // 2. Buscar integrações existentes no JAPFORM
+      const existingIntegrations = await prisma.formIntegration.findMany({
+        where: { formId: japformFormId }
+      });
+
+      const existingTypes = existingIntegrations.map(i => i.type);
+      const existingConfigs = existingIntegrations.map(i => ({
+        type: i.type,
+        config: i.config as any
+      }));
+
+      logger.info('Integrações existentes no JAPFORM', {
+        count: existingIntegrations.length,
+        types: existingTypes
+      });
+
+      // 3. Buscar dados do JotForm
+      const [jotformWebhooks, jotformEmailSettings, jotformAllIntegrations] = await Promise.all([
+        this.apiClient.getWebhooks(jotformFormId).catch((e: any) => {
+          warnings.push(`Webhooks não puderam ser obtidos: ${e.message}`);
+          return [] as any[];
+        }),
+        this.apiClient.getEmailSettings(jotformFormId).catch((e: any) => {
+          warnings.push(`Configurações de email não puderam ser obtidas: ${e.message}`);
+          return null;
+        }),
+        this.apiClient.getAllIntegrations(jotformFormId).catch((e: any) => {
+          warnings.push(`Integrações não puderam ser obtidas: ${e.message}`);
+          return [] as any[];
+        })
+      ]);
+
+      // Extrair Google Sheets e Slack das integrações gerais
+      const jotformGoogleSheets = jotformAllIntegrations.find((i: any) =>
+        i.type === 'googlesheets' || i.type === 'google_sheets' || i.type === 'Google Sheets' ||
+        i.name?.toLowerCase().includes('google sheets')
+      );
+
+      const jotformSlackIntegrations = jotformAllIntegrations.filter((i: any) =>
+        i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
+      );
+
+      logger.info('Integrações encontradas no JotForm', {
+        webhooks: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
+        hasEmail: !!jotformEmailSettings,
+        hasGoogleSheets: !!jotformGoogleSheets,
+        slackCount: jotformSlackIntegrations.length
+      });
+
+      // 4. Processar Webhooks → N8N
+      let webhooksArray = Array.isArray(jotformWebhooks)
+        ? jotformWebhooks
+        : (jotformWebhooks && typeof jotformWebhooks === 'object'
+            ? Object.values(jotformWebhooks) : []);
+
+      webhooksArray = webhooksArray.map((webhook: any) => {
+        if (typeof webhook === 'string') {
+          return { url: webhook, status: 'ENABLED', events: ['form_submit'] };
+        }
+        return webhook;
+      });
+
+      for (const webhook of webhooksArray) {
+        const webhookUrl = typeof webhook === 'string' ? webhook : webhook.url;
+        if (!webhookUrl) continue;
+
+        // Verificar duplicata: mesmo tipo + mesma URL
+        const isDuplicate = existingConfigs.some(
+          e => e.type === 'n8n' && e.config?.webhookUrl === webhookUrl
+        );
+
+        if (isDuplicate) {
+          skipped.push(`N8N webhook (${webhookUrl}) - já existe`);
+          continue;
+        }
+
+        try {
+          const webhookObj = typeof webhook === 'string'
+            ? { url: webhook, status: 'ENABLED', events: ['form_submit'] }
+            : webhook;
+
+          const n8nConfig = IntegrationImporter.convertJotFormWebhookToN8N(webhookObj, fieldNameMap);
+          const integration = await prisma.formIntegration.create({
+            data: {
+              formId: japformFormId,
+              type: 'n8n',
+              config: n8nConfig as any,
+              isActive: true
+            }
+          });
+          created.push(integration);
+          existingConfigs.push({ type: 'n8n', config: n8nConfig });
+        } catch (e: any) {
+          errors.push(`Erro ao criar webhook N8N: ${e.message}`);
+        }
+      }
+
+      // 5. Processar Email
+      const emailSettingsArray = Array.isArray(jotformEmailSettings)
+        ? jotformEmailSettings
+        : (jotformEmailSettings ? [jotformEmailSettings] : []);
+
+      for (const emailSetting of emailSettingsArray) {
+        if (!emailSetting || !emailSetting.enabled) continue;
+
+        try {
+          const emailConfig = IntegrationImporter.convertJotFormEmail(emailSetting);
+          if (emailConfig.recipients.length === 0) continue;
+
+          // Verificar duplicata: mesmo tipo + mesmos destinatários
+          const isDuplicate = existingConfigs.some(
+            e => e.type === 'email' &&
+              JSON.stringify((e.config?.recipients || []).sort()) === JSON.stringify(emailConfig.recipients.sort())
+          );
+
+          if (isDuplicate) {
+            skipped.push(`Email (${emailConfig.recipients.join(', ')}) - já existe`);
+            continue;
+          }
+
+          const integration = await prisma.formIntegration.create({
+            data: {
+              formId: japformFormId,
+              type: 'email',
+              config: emailConfig as any,
+              isActive: true
+            }
+          });
+          created.push(integration);
+          existingConfigs.push({ type: 'email', config: emailConfig });
+        } catch (e: any) {
+          errors.push(`Erro ao criar integração email: ${e.message}`);
+        }
+      }
+
+      // 6. Processar Google Sheets
+      if (jotformGoogleSheets) {
+        const hasGoogleSheets = existingConfigs.some(e => e.type === 'google_sheets');
+        if (hasGoogleSheets) {
+          skipped.push('Google Sheets - já existe');
+        } else {
+          try {
+            const sheetsConfig = IntegrationImporter.convertJotFormGoogleSheets(jotformGoogleSheets);
+            if (sheetsConfig) {
+              const integration = await prisma.formIntegration.create({
+                data: {
+                  formId: japformFormId,
+                  type: 'google_sheets',
+                  config: sheetsConfig as any,
+                  isActive: false
+                }
+              });
+              created.push(integration);
+              warnings.push('Integração Google Sheets importada, mas precisa ser reautorizada (OAuth)');
+            }
+          } catch (e: any) {
+            errors.push(`Erro ao criar integração Google Sheets: ${e.message}`);
+          }
+        }
+      }
+
+      // 7. Processar Slack
+      for (const slackIntegration of jotformSlackIntegrations) {
+        try {
+          const slackConfig = IntegrationImporter.convertJotFormSlack(slackIntegration);
+          if (!slackConfig) continue;
+
+          // Verificar duplicata: mesmo tipo + mesmo canal
+          const isDuplicate = existingConfigs.some(e => {
+            if (e.type !== 'slack') return false;
+            const existingChannel = e.config?.channel || e.config?.channels?.[0];
+            const newChannel = slackConfig.channel || slackConfig.channels?.[0];
+            return existingChannel && newChannel && existingChannel === newChannel;
+          });
+
+          if (isDuplicate) {
+            skipped.push(`Slack (${slackConfig.channel || slackConfig.channels?.[0] || 'sem canal'}) - já existe`);
+            continue;
+          }
+
+          const integration = await prisma.formIntegration.create({
+            data: {
+              formId: japformFormId,
+              type: 'slack',
+              config: slackConfig as any,
+              isActive: false
+            }
+          });
+          created.push(integration);
+          existingConfigs.push({ type: 'slack', config: slackConfig });
+          warnings.push(`Integração Slack importada (canal: ${slackConfig.channel || slackConfig.channels?.[0] || 'não especificado'}), mas precisa ser autorizada via OAuth`);
+        } catch (e: any) {
+          errors.push(`Erro ao criar integração Slack: ${e.message}`);
+        }
+      }
+
+      logger.info('Atualização de integrações concluída', {
+        jotformFormId,
+        japformFormId,
+        created: created.length,
+        skipped: skipped.length,
+        warnings: warnings.length,
+        errors: errors.length
+      });
+
+      return { created, skipped, warnings, errors };
+    } catch (error: any) {
+      logger.error('Erro ao atualizar integrações', {
+        jotformFormId,
+        japformFormId,
+        error: error.message,
+        stack: error.stack
+      });
+      errors.push(`Erro geral: ${error.message}`);
+      return { created, skipped, warnings, errors };
+    }
+  }
+
+  /**
+   * Atualizar integrações de TODOS os formulários já importados do JotForm
+   */
+  async updateAllFormIntegrations(): Promise<Array<{
+    japformFormId: string;
+    japformTitle: string;
+    jotformFormId: string;
+    created: any[];
+    skipped: string[];
+    warnings: string[];
+    errors: string[];
+  }>> {
+    const results: Array<{
+      japformFormId: string;
+      japformTitle: string;
+      jotformFormId: string;
+      created: any[];
+      skipped: string[];
+      warnings: string[];
+      errors: string[];
+    }> = [];
+
+    try {
+      // Buscar todos os formulários que possuem jotformFormId no metadata
+      const forms = await prisma.form.findMany({
+        select: { id: true, title: true, formSchema: true }
+      });
+
+      const importedForms = forms.filter((f: any) => {
+        const metadata = (f.formSchema as any)?.metadata;
+        return metadata?.jotformFormId;
+      });
+
+      logger.info('Formulários importados encontrados para atualização de integrações', {
+        total: importedForms.length
+      });
+
+      for (let i = 0; i < importedForms.length; i++) {
+        const form = importedForms[i] as any;
+        const jotformFormId = (form.formSchema as any)?.metadata?.jotformFormId;
+
+        logger.info(`Atualizando integrações ${i + 1}/${importedForms.length}`, {
+          japformFormId: form.id,
+          japformTitle: form.title,
+          jotformFormId
+        });
+
+        const result = await this.updateFormIntegrations(jotformFormId, form.id);
+        results.push({
+          japformFormId: form.id,
+          japformTitle: form.title,
+          jotformFormId,
+          ...result
+        });
+
+        // Delay para evitar rate limiting da API JotForm
+        if (i < importedForms.length - 1) {
+          await this.delay(1000);
+        }
+      }
+
+      return results;
+    } catch (error: any) {
+      logger.error('Erro ao atualizar integrações em massa', { error: error.message });
       throw error;
     }
   }
