@@ -26,12 +26,77 @@ function loadJotformMapping(): Record<string, MappingEntry> {
   }
 }
 
+const STATE_CODES = ['ac', 'am', 'ap', 'ro', 'rr', 'pa'];
+const FILLER_WORDS = ['de', 'do', 'da', 'dos', 'das', 'e', 'ou', 'para', 'com', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'a', 'o', 'as', 'os'];
+
 function normalizeTitle(title: string): string {
   return title
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .trim();
+}
+
+function stripStateFromTitle(normalized: string): string {
+  return normalized
+    .replace(/\s*[-–—]\s*(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .replace(/\s*\((?:ac|am|ap|ro|rr|pa)\)\s*$/i, '')
+    .replace(/\s+(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .trim();
+}
+
+function stripFillerWords(normalized: string): string {
+  return normalized
+    .split(/\s+/)
+    .filter(w => !FILLER_WORDS.includes(w))
+    .join(' ');
+}
+
+function findMappingEntry(
+  title: string,
+  mapping: Record<string, MappingEntry>
+): MappingEntry | null {
+  const normalized = normalizeTitle(title);
+  const keys = Object.keys(mapping);
+
+  if (mapping[normalized]) return mapping[normalized];
+
+  const withoutState = stripStateFromTitle(normalized);
+  if (withoutState !== normalized && mapping[withoutState]) return mapping[withoutState];
+
+  const normalizedNoFiller = stripFillerWords(normalized);
+  for (const key of keys) {
+    if (stripFillerWords(key) === normalizedNoFiller) return mapping[key];
+  }
+
+  const withoutStateNoFiller = stripFillerWords(withoutState);
+  for (const key of keys) {
+    if (stripFillerWords(key) === withoutStateNoFiller) return mapping[key];
+  }
+
+  for (const key of keys) {
+    if (normalized.startsWith(key + ' ') || normalized.startsWith(key + ' - ')) {
+      return mapping[key];
+    }
+  }
+
+  for (const key of keys) {
+    if (withoutState.startsWith(key + ' ') || withoutState.startsWith(key + ' - ')) {
+      return mapping[key];
+    }
+  }
+
+  for (const key of keys) {
+    const keyNoFiller = stripFillerWords(key);
+    if (
+      normalizedNoFiller.includes(keyNoFiller) ||
+      keyNoFiller.includes(normalizedNoFiller)
+    ) {
+      return mapping[key];
+    }
+  }
+
+  return null;
 }
 
 export interface ImportOptions {
@@ -295,8 +360,7 @@ export class JotFormImporter {
 
       // 3.5. Buscar setor e stateIds do mapeamento estático (baseado nos prints do JotForm)
       const mapping = loadJotformMapping();
-      const normalizedTitle = normalizeTitle(jotformForm.title || '');
-      const mappingEntry = mapping[normalizedTitle];
+      const mappingEntry = findMappingEntry(jotformForm.title || '', mapping);
       let resolvedSectorId = options?.sectorId || null;
       let resolvedStateIds: string[] = [];
 
@@ -326,7 +390,7 @@ export class JotFormImporter {
       } else {
         logger.debug('Formulário não encontrado no mapeamento estático', {
           title: jotformForm.title,
-          normalizedTitle
+          normalizedTitle: normalizeTitle(jotformForm.title || '')
         });
       }
 
