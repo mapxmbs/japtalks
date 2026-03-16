@@ -577,27 +577,6 @@ export class JotFormApiClient {
   }
 
   /**
-   * Obter integrações do Slack (se configuradas)
-   */
-  async getSlackIntegrations(formId: string): Promise<any[]> {
-    try {
-      const integrations = await this.getAllIntegrations(formId);
-
-      return integrations.filter((integration: any) =>
-        integration.type === 'slack' ||
-        integration.type === 'Slack' ||
-        integration.name?.toLowerCase().includes('slack')
-      );
-    } catch (error: any) {
-      logger.warn('Erro ao obter integrações Slack do JotForm:', {
-        formId,
-        error: error.message
-      });
-      return [];
-    }
-  }
-
-  /**
    * Obter submissões de um formulário (para migração de dados históricos)
    */
   async getSubmissions(formId: string, limit: number = 100, offset: number = 0): Promise<any[]> {
