@@ -1,12 +1,37 @@
+const path = require('path');
+
+const sharedPath = path.resolve(__dirname, '../shared');
+
 module.exports = {
   webpack: {
     configure: (webpackConfig) => {
       webpackConfig.resolve.symlinks = true;
-      // Garantir publicPath /admin em dev para funcionar atrás do proxy (5175/admin)
+
+      // Incluir ../shared no babel-loader para transpilar TS/TSX fora de src/
+      const oneOfRule = webpackConfig.module.rules.find((rule) => rule.oneOf);
+      if (oneOfRule) {
+        oneOfRule.oneOf.forEach((rule) => {
+          if (
+            rule.test &&
+            rule.test.toString().includes('tsx') &&
+            rule.include
+          ) {
+            if (Array.isArray(rule.include)) {
+              rule.include.push(sharedPath);
+            } else {
+              rule.include = [rule.include, sharedPath];
+            }
+          }
+        });
+      }
+
       if (process.env.PUBLIC_URL) {
         webpackConfig.output = webpackConfig.output || {};
-        webpackConfig.output.publicPath = process.env.PUBLIC_URL.endsWith('/') ? process.env.PUBLIC_URL : process.env.PUBLIC_URL + '/';
+        webpackConfig.output.publicPath = process.env.PUBLIC_URL.endsWith('/')
+          ? process.env.PUBLIC_URL
+          : process.env.PUBLIC_URL + '/';
       }
+
       return webpackConfig;
     },
   },
