@@ -8,6 +8,7 @@ import { MainDashboard } from './pages/MainDashboard'
 import { FormsPage } from './pages/FormsPage'
 import { InboxPage } from './pages/InboxPage'
 import { Sectors } from './pages/forms/Sectors'
+import { States } from './pages/forms/States'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { JotformMigration } from './pages/forms/JotformMigration'
@@ -66,6 +67,7 @@ function AnimatedRoutes() {
             <Route path="/forms" element={<FormsPage />} />
             <Route path="/forms/manage" element={<ManageForms />} />
             <Route path="/forms/sectors" element={<Sectors />} />
+            <Route path="/forms/states" element={<States />} />
             <Route path="/forms/builder/new" element={<FormBuilder />} />
             <Route path="/forms/builder/:id" element={<FormBuilder />} />
             <Route path="/forms/migration" element={<JotformMigration />} />

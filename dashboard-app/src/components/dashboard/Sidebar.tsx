@@ -7,6 +7,7 @@ import {
   Menu,
   LayoutGrid,
   Building2,
+  MapPin,
   Plus,
   Settings,
   CheckCircle,
@@ -59,6 +60,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     { name: 'Gerenciar Formulários', href: '/forms/manage', icon: Settings, permission: 'view_responses' as const },
     { name: 'Formulários', href: '/forms', icon: FileText, permission: 'view_responses' as const },
     { name: 'Setores', href: '/forms/sectors', icon: Building2, permission: 'view_responses' as const },
+    { name: 'Estados', href: '/forms/states', icon: MapPin, permission: 'view_responses' as const },
     { name: 'Inbox', href: '/inbox', icon: Inbox, permission: 'approve_submissions' as const },
     { name: 'Sistemas de Aprovação', href: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
   ]

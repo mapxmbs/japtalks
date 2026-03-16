@@ -1,13 +1,14 @@
 import express from 'express'
 import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
+import { ESTADOS_BR, readActiveStates } from './states'
 
 const router = express.Router()
 
 // GET /api/public/forms - Listar formulários públicos
 router.get('/forms', async (req, res) => {
   try {
-    const { page = 1, limit, sector, search } = req.query
+    const { page = 1, limit, sector, search, state } = req.query
     
     // Se limit não for especificado, buscar todos os formulários (sem limite)
     const limitValue = limit ? Number(limit) : undefined;
@@ -21,6 +22,13 @@ router.get('/forms', async (req, res) => {
     
     if (sector) {
       where.sectorId = sector
+    }
+
+    if (state) {
+      where.formSchema = {
+        path: ['settings', 'stateIds'],
+        array_contains: state as string
+      }
     }
     
     if (search) {
@@ -387,6 +395,18 @@ router.get('/submissions/user/:userId', async (req, res) => {
       success: false,
       message: 'Erro interno do servidor'
     })
+  }
+})
+
+// GET /api/public/states - Listar estados ativos para o submission-app
+router.get('/states', (_req, res) => {
+  try {
+    const activeIds = readActiveStates()
+    const data = ESTADOS_BR.filter((e) => activeIds.includes(e.id))
+    return res.json({ success: true, data })
+  } catch (error) {
+    logger.error('Erro ao buscar estados:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
   }
 })
 

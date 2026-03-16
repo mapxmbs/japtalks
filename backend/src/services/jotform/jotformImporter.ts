@@ -1,9 +1,38 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import { JotFormApiClient } from './jotformApiClient';
 import { FieldMapper } from './fieldMapper';
 import { ConditionalLogicConverter } from './conditionalLogicConverter';
 import { IntegrationImporter } from './integrationImporter';
+
+type MappingEntry = { sector: string; stateIds: string[] };
+let _jotformMapping: Record<string, MappingEntry> | null = null;
+
+function loadJotformMapping(): Record<string, MappingEntry> {
+  if (_jotformMapping) return _jotformMapping;
+  try {
+    const raw = fs.readFileSync(
+      path.resolve(__dirname, '../../../config/jotform-mapping.json'),
+      'utf-8'
+    );
+    _jotformMapping = JSON.parse(raw);
+    return _jotformMapping!;
+  } catch {
+    logger.warn('jotform-mapping.json não encontrado, mapeamento automático desabilitado');
+    _jotformMapping = {};
+    return _jotformMapping;
+  }
+}
+
+function normalizeTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
 
 export interface ImportOptions {
   importIntegrations?: boolean;
@@ -264,12 +293,50 @@ export class JotFormImporter {
         logger.info('Lógica condicional aplicada', { totalConditions });
       }
 
+      // 3.5. Buscar setor e stateIds do mapeamento estático (baseado nos prints do JotForm)
+      const mapping = loadJotformMapping();
+      const normalizedTitle = normalizeTitle(jotformForm.title || '');
+      const mappingEntry = mapping[normalizedTitle];
+      let resolvedSectorId = options?.sectorId || null;
+      let resolvedStateIds: string[] = [];
+
+      if (mappingEntry) {
+        resolvedStateIds = mappingEntry.stateIds;
+        if (!resolvedSectorId) {
+          try {
+            let sector = await prisma.sector.findFirst({
+              where: { name: { equals: mappingEntry.sector, mode: 'insensitive' } }
+            });
+            if (!sector) {
+              sector = await prisma.sector.create({
+                data: { name: mappingEntry.sector, color: '#202121', isActive: true }
+              });
+              logger.info('Setor criado via mapeamento estático', { name: sector.name, id: sector.id });
+            }
+            resolvedSectorId = sector.id;
+          } catch (err: any) {
+            warnings.push(`Erro ao resolver setor "${mappingEntry.sector}": ${err.message}`);
+          }
+        }
+        logger.info('Mapeamento estático aplicado', {
+          title: jotformForm.title,
+          sector: mappingEntry.sector,
+          stateIds: mappingEntry.stateIds
+        });
+      } else {
+        logger.debug('Formulário não encontrado no mapeamento estático', {
+          title: jotformForm.title,
+          normalizedTitle
+        });
+      }
+
       // 4. Criar formulário no JAPFORM
       // Extrair configurações de tema e estilo do JotForm (se disponível)
       const formSettings: any = {
         allowMultipleSubmissions: jotformForm.allowMultipleSubmissions !== false,
         successMessage: jotformForm.successMessage || jotformProperties?.successMessage || 'Formulário enviado com sucesso!',
-        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null
+        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null,
+        stateIds: resolvedStateIds
       };
 
       // Adicionar propriedades de tema se disponíveis
@@ -308,7 +375,7 @@ export class JotFormImporter {
               }
             },
             createdBy: targetUserId,
-            sectorId: options?.sectorId || null,
+            sectorId: resolvedSectorId,
             isPublished: options?.importAsPublished === false ? false : jotformForm.status === 'ENABLED',
             isActive: true
           }
