@@ -4,8 +4,7 @@ import path from 'path';
 
 export default defineConfig(({ command }) => ({
   plugins: [react()],
-  // base /japfinance/ em dev e build para funcionar atrás do proxy (5175/japfinance/)
-  base: '/japfinance/',
+  base: process.env.VERCEL ? '/' : '/japfinance/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
