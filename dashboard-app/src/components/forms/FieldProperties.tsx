@@ -397,7 +397,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                       <div className="relative">
                         <input
                           type="checkbox"
-                          checked={field.properties?.useSearchDropdown !== false}
+                          checked={
+                            field.type === 'radio' || field.type === 'checkbox'
+                              ? field.properties?.useSearchDropdown === true
+                              : field.properties?.useSearchDropdown !== false
+                          }
                           onChange={(e) => handleUpdate({
                             properties: { ...field.properties, useSearchDropdown: e.target.checked }
                           })}

@@ -16,9 +16,16 @@ function isYesNoField(field: FormFieldInterface): boolean {
   )
 }
 
-/** Deve exibir como pesquisa com dropdown? (padrão sim, exceto Sim/Não e se desligado no dashboard) */
+/** Deve exibir como pesquisa com dropdown?
+ *  - select: padrão sim (dropdown pesquisável)
+ *  - radio/checkbox: padrão não (controles nativos), exceto se explicitamente habilitado
+ *  - Sim/Não: nunca usar dropdown
+ */
 function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
   if (isYesNoField(field)) return false
+  if (field.type === 'radio' || field.type === 'checkbox') {
+    return field.properties?.useSearchDropdown === true
+  }
   return field.properties?.useSearchDropdown !== false
 }
 
