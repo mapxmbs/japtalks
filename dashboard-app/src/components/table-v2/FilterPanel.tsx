@@ -93,7 +93,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
         </div>
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-0">
         {filters.map((filter, idx) => {
           const col = columns.find((c) => c.id === filter.columnId)
           const operator = OPERATORS.find((o) => o.value === filter.operator)
@@ -106,8 +106,25 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
             : 'text'
           const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
 
+          const prevFilter = idx > 0 ? filters[idx - 1] : null
+          const isSameColumnAsPrev = prevFilter != null && prevFilter.columnId === filter.columnId
+          const connectorLabel = isSameColumnAsPrev ? 'ou' : 'e'
+
           return (
-            <div key={`${filter.columnId}-${filter.operator}-${idx}`} className="flex items-center gap-2 flex-wrap">
+            <React.Fragment key={`${filter.columnId}-${filter.operator}-${idx}`}>
+              {idx > 0 && (
+                <div className="flex items-center gap-2 py-0.5 pl-2">
+                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded ${
+                    isSameColumnAsPrev
+                      ? 'text-blue-600 bg-blue-50'
+                      : 'text-amber-600 bg-amber-50'
+                  }`}>
+                    {connectorLabel}
+                  </span>
+                  <div className="flex-1 border-t border-dashed border-gray-200" />
+                </div>
+              )}
+              <div className="flex items-center gap-2 flex-wrap py-0.5">
               {/* Coluna */}
               <select
                 className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all min-w-[130px]"
@@ -205,6 +222,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
+            </React.Fragment>
           )
         })}
       </div>

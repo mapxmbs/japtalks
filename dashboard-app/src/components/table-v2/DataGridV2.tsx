@@ -1386,11 +1386,16 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       )
     }
 
-    for (const f of filters) {
-      const col = columns.find((c) => c.id === f.columnId)
-      if (!col) continue
-      result = result.filter((row) => {
-        const val = String(row[col.key] ?? '')
+    // Lógica híbrida: mesma coluna = OR, colunas diferentes = AND
+    if (filters.length > 0) {
+      const grouped = new Map<string, ColumnFilter[]>()
+      for (const f of filters) {
+        const list = grouped.get(f.columnId) ?? []
+        list.push(f)
+        grouped.set(f.columnId, list)
+      }
+
+      const matchesFilter = (val: string, f: ColumnFilter): boolean => {
         switch (f.operator) {
           case 'contains': return val.toLowerCase().includes(f.value.toLowerCase())
           case 'equals': return val.toLowerCase() === f.value.toLowerCase()
@@ -1403,6 +1408,17 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           case 'between': return Number(val) >= Number(f.value) && Number(val) <= Number(f.valueTo ?? f.value)
           default: return true
         }
+      }
+
+      result = result.filter((row) => {
+        for (const [columnId, groupFilters] of grouped) {
+          const col = columns.find((c) => c.id === columnId)
+          if (!col) continue
+          const val = String(row[col.key] ?? '')
+          const passesGroup = groupFilters.some((f) => matchesFilter(val, f))
+          if (!passesGroup) return false
+        }
+        return true
       })
     }
 
