@@ -5,7 +5,7 @@ import { AuthProvider } from './contexts/AuthContext'
 import { PermissionProvider } from './contexts/PermissionContext'
 import { DashboardProvider } from './contexts/DashboardContext'
 import { MainDashboard } from './pages/MainDashboard'
-import { FormsPage } from './pages/FormsPage'
+
 import { InboxPage } from './pages/InboxPage'
 import { Sectors } from './pages/forms/Sectors'
 import { States } from './pages/forms/States'
@@ -68,7 +68,6 @@ function AnimatedRoutes() {
             <Route path="/" element={<MainDashboard />} />
 
             {/* Novas rotas - Estilo Jotform */}
-            <Route path="/forms" element={<FormsPage />} />
             <Route path="/forms/manage" element={<ManageForms />} />
             <Route path="/forms/sectors" element={<Sectors />} />
             <Route path="/forms/states" element={<States />} />

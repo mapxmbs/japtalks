@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
-  FileText,
   Inbox,
   Menu,
   LayoutGrid,
@@ -59,7 +58,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, permission: null },
     { name: 'Criar Formulário', href: '/forms/builder/new', icon: Plus, permission: 'view_responses' as const },
     { name: 'Gerenciar Formulários', href: '/forms/manage', icon: Settings, permission: 'view_responses' as const },
-    { name: 'Formulários', href: '/forms', icon: FileText, permission: 'view_responses' as const },
     { name: 'Setores', href: '/forms/sectors', icon: Building2, permission: 'view_responses' as const },
     { name: 'Estados', href: '/forms/states', icon: MapPin, permission: 'view_responses' as const },
     { name: 'Construtor de Layout', href: '/forms/layout-builder', icon: Layers, permission: 'view_responses' as const },
