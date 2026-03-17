@@ -96,6 +96,7 @@ export interface Form {
       redirectUrl?: string;
       successPageTitle?: string;
       successPageDescription?: string;
+      stateIds?: string[];
     };
   };
   isPublished: boolean;

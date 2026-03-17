@@ -12,6 +12,7 @@ import { States } from './pages/forms/States'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { JotformMigration } from './pages/forms/JotformMigration'
+import { FormLayoutBuilder } from './pages/forms/FormLayoutBuilder'
 import { FormApprovals } from './pages/FormApprovals'
 import { ReportsDashboard } from './pages/ReportsDashboard'
 import { FormTableV2Page } from './pages/FormTableV2Page'
@@ -71,6 +72,7 @@ function AnimatedRoutes() {
             <Route path="/forms/manage" element={<ManageForms />} />
             <Route path="/forms/sectors" element={<Sectors />} />
             <Route path="/forms/states" element={<States />} />
+            <Route path="/forms/layout-builder" element={<FormLayoutBuilder />} />
             <Route path="/forms/builder/new" element={<FormBuilder />} />
             <Route path="/forms/builder/:id" element={<FormBuilder />} />
             <Route path="/forms/migration" element={<JotformMigration />} />

@@ -580,6 +580,60 @@ router.post('/:id/unpublish', authenticateToken, requireRole(['admin']), async (
   }
 });
 
+// PATCH /api/forms/:id/assignment — atualiza setor e/ou estados do formulário (layout builder)
+router.patch('/:id/assignment', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { sectorId, stateIds } = req.body;
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    }
+
+    const existingForm = await prisma.form.findUnique({ where: { id } });
+    if (!existingForm) {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+    }
+
+    const updateData: any = { updatedAt: new Date() };
+
+    if (sectorId !== undefined) {
+      updateData.sectorId = sectorId || null;
+    }
+
+    if (stateIds !== undefined) {
+      if (!Array.isArray(stateIds)) {
+        return res.status(400).json({ success: false, message: 'stateIds deve ser um array de strings' });
+      }
+      const currentSchema = (existingForm.formSchema as any) || { fields: [], settings: {} };
+      updateData.formSchema = {
+        ...currentSchema,
+        settings: {
+          ...(currentSchema.settings || {}),
+          stateIds,
+        },
+      };
+    }
+
+    const updated = await prisma.form.update({
+      where: { id },
+      data: updateData,
+      include: {
+        creator: { select: { id: true, name: true, email: true } },
+        sector: { select: { id: true, name: true, color: true, icon: true } },
+      },
+    });
+
+    return res.json({ success: true, data: updated });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar assignment do formulário:', error);
+    if (error.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+    }
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
 // DELETE /api/forms/:id
 router.delete('/:id', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
