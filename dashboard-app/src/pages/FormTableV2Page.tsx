@@ -22,6 +22,7 @@ import { tableV2Api, type TableMeta } from '../services/tableV2Api'
 import { DataGridV2, type DataGridV2Handle } from '../components/table-v2/DataGridV2'
 import { GridToolbar } from '../components/table-v2/GridToolbar'
 import { GridPropertiesPanel } from '../components/table-v2/GridPropertiesPanel'
+import { ColumnHeaderMenu } from '../components/table-v2/ColumnHeaderMenu'
 import { GridContextMenu } from '../components/table-v2/GridContextMenu'
 import { FilterPanel } from '../components/table-v2/FilterPanel'
 import { ShareModal } from '../components/table-v2/ShareModal'
@@ -86,6 +87,12 @@ export const FormTableV2Page: React.FC = () => {
     x: number
     y: number
     target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }
+  } | null>(null)
+
+  // Column header dropdown
+  const [columnMenu, setColumnMenu] = useState<{
+    columnId: string
+    anchorRect: { x: number; y: number; bottom: number }
   } | null>(null)
 
   // Views
@@ -554,6 +561,11 @@ export const FormTableV2Page: React.FC = () => {
     [selectedColumnId, columns]
   )
 
+  const columnMenuTarget = useMemo(
+    () => (columnMenu ? columns.find((c) => c.id === columnMenu.columnId) || null : null),
+    [columnMenu, columns]
+  )
+
   // ============================================================================
   // UI callbacks estáveis (evitam re-renders de sub-componentes memoizados)
   // ============================================================================
@@ -716,6 +728,39 @@ export const FormTableV2Page: React.FC = () => {
     })
   }, [])
 
+  const handleSortColumnAsc = useCallback((id: string) => {
+    setSorts((prev) => {
+      const without = prev.filter((s) => s.columnId !== id)
+      return [...without, { columnId: id, direction: 'asc' as const }]
+    })
+  }, [])
+
+  const handleSortColumnDesc = useCallback((id: string) => {
+    setSorts((prev) => {
+      const without = prev.filter((s) => s.columnId !== id)
+      return [...without, { columnId: id, direction: 'desc' as const }]
+    })
+  }, [])
+
+  const handleRenameColumn = useCallback((id: string) => {
+    const col = columns.find((c) => c.id === id)
+    if (!col) return
+    const newLabel = window.prompt('Novo nome da coluna:', col.label)
+    if (newLabel && newLabel.trim() && newLabel.trim() !== col.label) {
+      handleColumnUpdate(id, { label: newLabel.trim() })
+    }
+  }, [columns, handleColumnUpdate])
+
+  const handleOpenColumnMenu = useCallback((columnId: string, anchorRect?: { x: number; y: number; bottom: number }) => {
+    if (anchorRect) {
+      setColumnMenu({ columnId, anchorRect })
+    } else {
+      setSelectedColumnId(columnId)
+    }
+  }, [])
+
+  const handleCloseColumnMenu = useCallback(() => setColumnMenu(null), [])
+
   const handleNavForms = useCallback(() => navigate('/forms'), [navigate])
   const handleNavInbox = useCallback(
     () => navigate(`/forms/${formId}/inbox`),
@@ -846,7 +891,7 @@ export const FormTableV2Page: React.FC = () => {
                     onCellChange={handleCellChange}
                     onInsertRow={handleInsertRow}
                     onContextMenu={handleContextMenu}
-                    onColumnSelect={setSelectedColumnId}
+                    onColumnSelect={handleOpenColumnMenu}
                     onColumnResize={handleColumnResize}
                     onColumnReorder={handleColumnReorder}
                     onSelectionChange={setSelectedRowIds}
@@ -855,11 +900,11 @@ export const FormTableV2Page: React.FC = () => {
                     filters={filters}
                     sorts={sorts}
                     onSortsChange={setSorts}
-                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
+                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu}
                   />
                 </div>
 
-                {/* Properties panel */}
+                {/* Properties panel (aberto via "Editar Preferências" no dropdown) */}
                 {selectedColumn && (
                   <GridPropertiesPanel
                     column={selectedColumn}
@@ -870,6 +915,28 @@ export const FormTableV2Page: React.FC = () => {
                   />
                 )}
               </div>
+
+              {/* Column header dropdown menu */}
+              {columnMenu && columnMenuTarget && (
+                <ColumnHeaderMenu
+                  column={columnMenuTarget}
+                  anchorRect={columnMenu.anchorRect}
+                  userRole={userRole}
+                  isFirstColumn={columns.filter((c) => c.visible)[0]?.id === columnMenuTarget.id}
+                  isLastColumn={columns.filter((c) => c.visible).at(-1)?.id === columnMenuTarget.id}
+                  onClose={handleCloseColumnMenu}
+                  onSortAsc={handleSortColumnAsc}
+                  onSortDesc={handleSortColumnDesc}
+                  onMoveLeft={handleMoveColumnLeft}
+                  onMoveRight={handleMoveColumnRight}
+                  onPin={handlePinColumn}
+                  onUnpin={handleUnpinColumn}
+                  onHide={handleHideColumn}
+                  onRename={handleRenameColumn}
+                  onOpenProperties={handleEditColumnFromMenu}
+                  onDelete={handleDeleteColumn}
+                />
+              )}
 
               {/* Context menu */}
               {contextMenu && (

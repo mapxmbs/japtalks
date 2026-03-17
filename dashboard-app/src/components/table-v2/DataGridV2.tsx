@@ -123,7 +123,7 @@ export interface DataGridV2Props {
   onCellChange?: (rowId: string, columnKey: string, value: any) => void
   onInsertRow?: () => void
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
-  onColumnSelect?: (columnId: string) => void
+  onColumnSelect?: (columnId: string, anchorRect?: { x: number; y: number; bottom: number }) => void
   onColumnResize?: (columnId: string, width: number) => void
   /** Callback para reordenar colunas via drag & drop (recebe id da coluna arrastada e id da coluna destino) */
   onColumnReorder?: (sourceColumnId: string, targetColumnId: string) => void
@@ -1887,7 +1887,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                       className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded flex items-center justify-center hover:bg-japhub-gray-light transition-all duration-100 flex-shrink-0"
                       onClick={(e) => {
                         e.stopPropagation()
-                        onColumnSelect?.(col.id)
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        onColumnSelect?.(col.id, { x: rect.left, y: rect.top, bottom: rect.bottom })
                       }}
                       title="Configurar coluna"
                     >
