@@ -6,30 +6,23 @@ const logFormat = winston.format.combine(
   winston.format.json()
 );
 
+const isProduction = process.env['NODE_ENV'] === 'production';
+
 export const logger = winston.createLogger({
   level: process.env['LOG_LEVEL'] || 'info',
   format: logFormat,
   defaultMeta: { service: 'japhub-backend' },
   transports: [
-    // Error log file
-    new winston.transports.File({
-      filename: 'logs/error.log',
-      level: 'error'
+    new winston.transports.Console({
+      format: isProduction
+        ? logFormat
+        : winston.format.combine(winston.format.colorize(), winston.format.simple())
     }),
-    
-    // Combined log file
-    new winston.transports.File({
-      filename: 'logs/combined.log'
-    })
+    ...(isProduction
+      ? []
+      : [
+          new winston.transports.File({ filename: 'logs/error.log', level: 'error' }),
+          new winston.transports.File({ filename: 'logs/combined.log' })
+        ])
   ],
 });
-
-// Se não estivermos em produção, também logamos no console
-if (process.env['NODE_ENV'] !== 'production') {
-  logger.add(new winston.transports.Console({
-    format: winston.format.combine(
-      winston.format.colorize(),
-      winston.format.simple()
-    )
-  }));
-}
