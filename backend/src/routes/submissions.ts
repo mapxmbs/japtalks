@@ -914,6 +914,14 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
             await NotificationService.notifySubmitterOfDecision(
               existingSubmission.submittedBy, userName, formTitle, id, true
             );
+
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (titleLower === 'credito') {
+              const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
+              NotificationService.sendCreditAnalysisSlackDm(
+                existingSubmission.submittedBy, formSchema, rawData, true, comments
+              ).catch(e => logger.error('Erro Slack DM crédito (não crítico):', e));
+            }
           }
         } else if (result.finalStatus === 'pending' && workflow?.approvalType === 'sequential') {
           const nextStepIdx = result.updatedHistory.length;
@@ -1048,6 +1056,14 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
             await NotificationService.notifySubmitterOfDecision(
               existingSubmission.submittedBy, userName, formTitle, id, false
             );
+
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            if (titleLower === 'credito') {
+              const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
+              NotificationService.sendCreditAnalysisSlackDm(
+                existingSubmission.submittedBy, formSchema, rawData, false, comments
+              ).catch(e => logger.error('Erro Slack DM crédito (não crítico):', e));
+            }
           }
         }
       } catch (e: any) {
