@@ -821,13 +821,32 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
   const [rect, setRect] = useState<{
     top: number; left: number; height: number; width: number; maxWidth: number
   } | null>(null)
+  const [visible, setVisible] = useState(true)
 
   const measure = useCallback(() => {
     if (!anchorRef.current) return
     let el: HTMLElement | null = anchorRef.current
     while (el && !el.hasAttribute('data-cell-container')) el = el.parentElement
     if (!el) return
+
     const r = el.getBoundingClientRect()
+
+    // Find the scroll container to check if the cell is clipped by the header
+    let scrollContainer: HTMLElement | null = el.parentElement
+    while (scrollContainer && !scrollContainer.hasAttribute('data-grid-scroll')) {
+      scrollContainer = scrollContainer.parentElement
+    }
+
+    if (scrollContainer) {
+      const scrollRect = scrollContainer.getBoundingClientRect()
+      // Cell is scrolled behind the header or below the viewport
+      if (r.top < scrollRect.top || r.bottom > scrollRect.bottom + 2) {
+        setVisible(false)
+        return
+      }
+    }
+
+    setVisible(true)
     const maxWidth = Math.min(600, window.innerWidth - r.left - 16)
     setRect(prev =>
       prev?.top === r.top && prev?.left === r.left && prev?.height === r.height
@@ -866,7 +885,7 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
   return (
     <>
       <span ref={anchorRef} style={{ display: 'none' }} />
-      {rect && createPortal(
+      {rect && visible && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -875,7 +894,7 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
             minHeight: rect.height,
             minWidth: rect.width,
             maxWidth: rect.maxWidth,
-            zIndex: 9999,
+            zIndex: 50,
             display: 'flex',
             alignItems: 'flex-start',
             background: 'white',
@@ -1792,7 +1811,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       onMouseDown={() => gridRef.current?.focus()}
     >
       {/* Scroll container */}
-      <div ref={scrollRef} className="flex-1 overflow-auto relative">
+      <div ref={scrollRef} data-grid-scroll className="flex-1 overflow-auto relative">
         <div style={{ minWidth: Math.max(totalWidth, 0), width: '100%' }}>
           {/* ─── Header ─── */}
           <div

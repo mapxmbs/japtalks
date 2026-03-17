@@ -964,7 +964,7 @@ export const DirectTableAccessPage: React.FC = () => {
                   filters={filters}
                   sorts={sorts}
                   onSortsChange={setSorts}
-                  overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu}
+                  overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu || !!detailRowId}
                 />
               </div>
 
