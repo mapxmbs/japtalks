@@ -1018,12 +1018,16 @@ router.post('/:formId/columns', authenticateToken, requireAdminOrFormOwner, asyn
     const formSchema = form.formSchema as any;
     const customColumns = formSchema?.customColumns || [];
     
-    // Criar nova coluna
+    // Sanitizar key para evitar conflito com campos do sistema
+    const RESERVED_KEYS = new Set(['id', 'status', 'submittedAt', 'submitter.name', 'submitter.email']);
+    let safeKey: string = columnData.key || `col_${Date.now()}`;
+    if (RESERVED_KEYS.has(safeKey)) safeKey = `custom_${safeKey}`;
+
     const newColumn = {
       id: columnData.id || `col_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       formId: formId,
       label: columnData.label,
-      key: columnData.key,
+      key: safeKey,
       type: columnData.type || 'text',
       width: columnData.width || 150,
       visible: columnData.visible !== undefined ? columnData.visible : true,
