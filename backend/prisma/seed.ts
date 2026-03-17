@@ -593,6 +593,15 @@ async function main() {
   console.log('🎉 Seed de centros de custo concluído!');
   // ========== FIM ==========
 
+  // ========== JAPSTATION ==========
+  try {
+    const { seedJapStation } = await import('./seeds/japstation.seed');
+    await seedJapStation(prisma);
+  } catch (e) {
+    console.warn('⚠️ Seed JapStation falhou (migrations do JapStation aplicadas?):', e);
+  }
+  // ========== FIM JAPSTATION ==========
+
   console.log('🎉 Seed executado com sucesso!');
   console.log('');
   console.log('📋 Credenciais de acesso:');

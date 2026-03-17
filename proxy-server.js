@@ -67,6 +67,13 @@ app.use('/japfleet', createProxyMiddleware({
   ws: true,
 }));
 
+// JapStation - gestão de projetos (5179, base /japstation/)
+app.use('/japstation', createProxyMiddleware({
+  target: 'http://localhost:5179',
+  changeOrigin: true,
+  ws: true,
+}));
+
 // Auth-app (login + seletor de apps) - por último para pegar /
 app.use('/', createProxyMiddleware({
   target: 'http://localhost:5177',

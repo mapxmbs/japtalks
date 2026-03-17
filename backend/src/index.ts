@@ -56,6 +56,7 @@ import { finesRoutes } from './routes/fines';
 import { routeRoutes } from './routes/routes';
 import { tyreRoutes } from './routes/tyres';
 import homeContactRoutes from './routes/homeContact';
+import { japStationRoutes } from './routes/japstation';
 import { prisma } from './lib/prisma';
 
 const app = express();
@@ -242,6 +243,7 @@ app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas 
 app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestão de rotas e entregas
 app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
 app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
+app.use('/api/jap', japStationRoutes); // JapStation - Gestão de Projetos de Inovação
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {
@@ -300,6 +302,7 @@ app.all('*', (req, res) => {
       '/api/submissions',
       '/api/dashboard',
       '/api/public',
+      '/api/jap',
       '/api/japfinance',
       '/api/cost-centers',
       '/api/governance'

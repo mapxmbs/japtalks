@@ -136,6 +136,7 @@ export const APP_CONFIG = {
   SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
+  JAPSTATION_URL: getEnvVar('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation'),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),
@@ -222,6 +223,13 @@ export const redirectTo = {
    */
   vehicle: (): void => {
     window.location.href = APP_CONFIG.VEHICLE_URL;
+  },
+
+  /**
+   * Redireciona para o JapStation
+   */
+  japstation: (): void => {
+    window.location.href = APP_CONFIG.JAPSTATION_URL;
   },
 };
 
@@ -480,6 +488,7 @@ if (APP_CONFIG.IS_DEVELOPMENT) {
     submissionUrl: APP_CONFIG.SUBMISSION_URL,
     japfinanceUrl: APP_CONFIG.JAPFINANCE_URL,
     vehicleUrl: APP_CONFIG.VEHICLE_URL,
+    japstationUrl: APP_CONFIG.JAPSTATION_URL,
   });
 }
 

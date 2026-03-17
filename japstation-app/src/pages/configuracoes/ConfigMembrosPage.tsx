@@ -1,0 +1,298 @@
+import React, { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Plus, Trash2, ArrowLeft, Eye, Pencil } from 'lucide-react';
+import toast from 'react-hot-toast';
+import type { MockMember, MemberRoleKey } from '@/data/mockConfiguracoes';
+import { MOCK_MEMBERS as INITIAL_MEMBERS } from '@/data/mockConfiguracoes';
+import { Modal } from '@/components/ui/Modal';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+
+const ROLE_LABELS: Record<MemberRoleKey, string> = {
+  HEAD: 'Head',
+  DIRETORA: 'Diretora',
+  DESENVOLVEDOR: 'Desenvolvedor',
+  ESTAGIARIO: 'Estagiário',
+  SUPORTE: 'Suporte',
+  VISUALIZADOR: 'Visualizador',
+};
+
+const ROLE_OPTIONS: MemberRoleKey[] = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
+
+export function ConfigMembrosPage() {
+  const [members, setMembers] = useState<MockMember[]>(() => [...INITIAL_MEMBERS]);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [deleteTarget, setDeleteTarget] = useState<MockMember | null>(null);
+  const [viewMember, setViewMember] = useState<MockMember | null>(null);
+  const [editMember, setEditMember] = useState<MockMember | null>(null);
+  const [form, setForm] = useState({ name: '', email: '', role: 'DESENVOLVEDOR' as MemberRoleKey });
+  const [editForm, setEditForm] = useState<{ name: string; email: string; role: MemberRoleKey } | null>(null);
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!form.name.trim() || !form.email.trim()) {
+      toast.error('Preencha nome e e-mail.');
+      return;
+    }
+    const newMember: MockMember = {
+      id: `m-${Date.now()}`,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      role: form.role,
+      addedAt: new Date().toISOString(),
+    };
+    setMembers((prev) => [...prev, newMember]);
+    setForm({ name: '', email: '', role: 'DESENVOLVEDOR' });
+    setShowAddModal(false);
+    toast.success('Membro adicionado.');
+  };
+
+  const handleDelete = () => {
+    if (!deleteTarget) return;
+    setMembers((prev) => prev.filter((m) => m.id !== deleteTarget.id));
+    setDeleteTarget(null);
+    toast.success('Membro removido.');
+  };
+
+  const openEdit = (m: MockMember) => {
+    setEditMember(m);
+    setEditForm({ name: m.name, email: m.email, role: m.role });
+  };
+
+  const saveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editMember || !editForm) return;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === editMember.id ? { ...m, name: editForm.name.trim(), email: editForm.email.trim(), role: editForm.role } : m
+      )
+    );
+    setEditMember(null);
+    setEditForm(null);
+    toast.success('Membro atualizado.');
+  };
+
+  const isCurrentUser = (m: MockMember) => m.email === 'admin@japura.com.br';
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between gap-4">
+        <Link
+          to="/configuracoes"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+          title="Voltar"
+          aria-label="Voltar"
+        >
+          <ArrowLeft className="h-5 w-5" />
+        </Link>
+        <button
+          type="button"
+          onClick={() => setShowAddModal(true)}
+          className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        >
+          <Plus className="h-4 w-4" />
+          Adicionar membro
+        </button>
+      </div>
+
+      <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-zinc-200 bg-zinc-100">
+                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Nome</th>
+                <th className="text-left py-3 px-4 font-semibold text-zinc-800">E-mail</th>
+                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Perfil</th>
+                <th className="text-right py-3 px-4 font-semibold text-zinc-800">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              {members.map((m) => (
+                <tr key={m.id} className="border-b border-zinc-100 hover:bg-zinc-50/50">
+                  <td className="py-3 px-4 font-medium text-zinc-900">{m.name}</td>
+                  <td className="py-3 px-4 text-zinc-600">{m.email}</td>
+                  <td className="py-3 px-4">
+                    <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
+                      {ROLE_LABELS[m.role]}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4 text-right">
+                    <div className="flex items-center justify-end gap-1">
+                      <button
+                        type="button"
+                        onClick={() => setViewMember(m)}
+                        className="p-2 rounded-lg hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900"
+                        title="Visualizar"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => openEdit(m)}
+                        className="p-2 rounded-lg hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900"
+                        title="Editar"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      {!isCurrentUser(m) && (
+                        <button
+                          type="button"
+                          onClick={() => setDeleteTarget(m)}
+                          className="p-2 rounded-lg hover:bg-red-50 text-zinc-600 hover:text-red-600"
+                          title="Excluir"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {showAddModal && (
+        <Modal open title="Adicionar membro" onClose={() => setShowAddModal(false)}>
+          <form onSubmit={handleAdd} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">Nome</label>
+              <input
+                type="text"
+                value={form.name}
+                onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                placeholder="Ex: Carla Souza"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">E-mail</label>
+              <input
+                type="email"
+                value={form.email}
+                onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                placeholder="carla@empresa.com"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">Perfil</label>
+              <select
+                value={form.role}
+                onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as MemberRoleKey }))}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+              >
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button type="button" onClick={() => setShowAddModal(false)} className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-200">
+                Cancelar
+              </button>
+              <button type="submit" className="rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                Adicionar
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      {viewMember && (
+        <Modal open title="Visualizar membro" onClose={() => setViewMember(null)}>
+          <div className="space-y-4">
+            <div>
+              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Nome</p>
+              <p className="mt-0.5 font-medium text-zinc-900">{viewMember.name}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">E-mail</p>
+              <p className="mt-0.5 text-zinc-700">{viewMember.email}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Perfil</p>
+              <p className="mt-1">
+                <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
+                  {ROLE_LABELS[viewMember.role]}
+                </span>
+              </p>
+            </div>
+            <div className="flex justify-end pt-2">
+              <button
+                type="button"
+                onClick={() => setViewMember(null)}
+                className="rounded-xl bg-zinc-700 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+              >
+                Fechar
+              </button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {editMember && editForm && (
+        <Modal open title="Editar membro" onClose={() => { setEditMember(null); setEditForm(null); }}>
+          <form onSubmit={saveEdit} className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">Nome</label>
+              <input
+                type="text"
+                value={editForm.name}
+                onChange={(e) => setEditForm((f) => f ? { ...f, name: e.target.value } : null)}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">E-mail</label>
+              <input
+                type="email"
+                value={editForm.email}
+                onChange={(e) => setEditForm((f) => f ? { ...f, email: e.target.value } : null)}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-800">Perfil</label>
+              <select
+                value={editForm.role}
+                onChange={(e) => setEditForm((f) => f ? { ...f, role: e.target.value as MemberRoleKey } : null)}
+                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+              >
+                {ROLE_OPTIONS.map((r) => (
+                  <option key={r} value={r}>{ROLE_LABELS[r]}</option>
+                ))}
+              </select>
+            </div>
+            <div className="flex justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => { setEditMember(null); setEditForm(null); }}
+                className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-200"
+              >
+                Cancelar
+              </button>
+              <button type="submit" className="rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+                Salvar
+              </button>
+            </div>
+          </form>
+        </Modal>
+      )}
+
+      <ConfirmDialog
+        open={!!deleteTarget}
+        onClose={() => setDeleteTarget(null)}
+        onConfirm={handleDelete}
+        title="Excluir membro"
+        message={deleteTarget ? <>Remover <strong>{deleteTarget.name}</strong> do módulo? Esta ação não pode ser desfeita.</> : ''}
+        confirmLabel="Excluir"
+        variant="danger"
+      />
+    </div>
+  );
+}

@@ -1,0 +1,360 @@
+import { Router, Response } from 'express';
+import { prisma } from '../../lib/prisma';
+import { authenticateToken, AuthRequest } from '../../middleware/auth';
+import { requireJapStationAccess } from './japstationAuth';
+import {
+  validateStatusTransition,
+  JapStationRulesError,
+} from '../../services/japstation/rules.service';
+import type { JapTaskStatus, JapPrioridade } from '@prisma/client';
+import { logger } from '../../utils/logger';
+
+const router = Router();
+
+router.use(authenticateToken);
+router.use(requireJapStationAccess);
+
+// In-memory active timers: userId -> { taskId, startedAt }
+const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
+
+// POST /api/jap/tasks — criar tarefa
+router.post('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const body = req.body as Record<string, unknown>;
+    const projetoId = body['projetoId'] as string | undefined;
+    if (!projetoId) {
+      return res.status(400).json({ success: false, message: 'projetoId é obrigatório' });
+    }
+    const task = await prisma.japTask.create({
+      data: {
+        projetoId,
+        titulo: (body['titulo'] as string) ?? 'Nova tarefa',
+        descricao: (body['descricao'] as string) ?? null,
+        milestoneId: (body['milestoneId'] as string) || null,
+        responsavelId: (body['responsavelId'] as string) || null,
+        revisadoPorId: (body['revisadoPorId'] as string) || null,
+        especialidadeRequerida: (body['especialidadeRequerida'] as string) ?? null,
+        status: ((body['status'] as JapTaskStatus) ?? 'NAO_INICIADA') as JapTaskStatus,
+        prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
+        dataInicio: body['dataInicio'] ? new Date(body['dataInicio'] as string) : null,
+        prazo: body['prazo'] ? new Date(body['prazo'] as string) : null,
+        estimativaHoras: (body['estimativaHoras'] as number) ?? null,
+        horasRealizadas: (body['horasRealizadas'] as number) ?? null,
+        checklist: (body['checklist'] as object) ?? null,
+        camposCustomizados: (body['camposCustomizados'] as object) ?? null,
+        tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
+        taskPaiId: (body['taskPaiId'] as string) || null,
+      },
+      include: {
+        responsavel: { select: { id: true, name: true, email: true } },
+        milestone: { select: { id: true, nome: true, ordem: true } },
+      },
+    });
+    return res.status(201).json({ success: true, data: task });
+  } catch (e: any) {
+    logger.error('JapStation create task', { error: e?.message });
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao criar tarefa' });
+  }
+});
+
+// GET /api/jap/tasks/:id — tarefa completa
+router.get('/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const task = await prisma.japTask.findUnique({
+      where: { id },
+      include: {
+        projeto: { select: { id: true, nome: true, codigoInterno: true } },
+        milestone: { select: { id: true, nome: true, ordem: true } },
+        responsavel: { select: { id: true, name: true, email: true } },
+        revisadoPor: { select: { id: true, name: true, email: true } },
+        taskPai: { select: { id: true, titulo: true } },
+        subtarefas: true,
+        colaboradores: { include: { user: { select: { id: true, name: true } } } },
+        dependencias: { include: { dependeDe: { select: { id: true, titulo: true } } } },
+        comentarios: {
+          include: { autor: { select: { id: true, name: true } } },
+          orderBy: { criadoEm: 'desc' },
+        },
+      },
+    });
+    if (!task) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    return res.json({ success: true, data: task });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar tarefa' });
+  }
+});
+
+// PATCH /api/jap/tasks/:id — atualizar campos (não status)
+router.patch('/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const body = req.body as Record<string, unknown>;
+    const allowed = [
+      'titulo', 'descricao', 'milestoneId', 'responsavelId', 'revisadoPorId', 'especialidadeRequerida',
+      'prioridade', 'dataInicio', 'prazo', 'estimativaHoras', 'horasRealizadas', 'checklist',
+      'camposCustomizados', 'tags', 'taskPaiId',
+    ];
+    const data: any = {};
+    for (const k of allowed) {
+      const v = body[k];
+      if (v !== undefined) {
+        if (k === 'dataInicio' || k === 'prazo') {
+          data[k] = v ? new Date(v as string) : null;
+        } else {
+          data[k] = v;
+        }
+      }
+    }
+    const task = await prisma.japTask.update({
+      where: { id },
+      data,
+      include: {
+        responsavel: { select: { id: true, name: true } },
+        milestone: { select: { id: true, nome: true } },
+      },
+    });
+    return res.json({ success: true, data: task });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar tarefa' });
+  }
+});
+
+// PATCH /api/jap/tasks/:id/status — atualizar status (regras de negócio)
+router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const status = (req.body as { status?: JapTaskStatus })['status'];
+    const userId = req.user!.id;
+    if (!status) {
+      return res.status(400).json({ success: false, message: 'status é obrigatório' });
+    }
+    await validateStatusTransition(id, status, userId);
+    const task = await prisma.japTask.update({
+      where: { id },
+      data: { status },
+      include: {
+        responsavel: { select: { id: true, name: true } },
+        projeto: { select: { id: true } },
+      },
+    });
+    if (status === 'CONCLUIDA') {
+      const dependents = await prisma.japTaskDependency.findMany({
+        where: { dependeDeId: id },
+        include: { task: { include: { responsavel: { select: { id: true } } } } },
+      });
+      for (const d of dependents) {
+        const respId = d.task.responsavelId;
+        if (respId) {
+          await prisma.japNotification.create({
+            data: {
+              userId: respId,
+              tipo: 'task_dependency_unblocked',
+              conteudo: `A tarefa "${task.titulo}" que bloqueava sua tarefa foi concluída.`,
+              referenciaId: d.taskId,
+              referenciaTipo: 'task',
+              projetoId: task.projeto?.id ?? undefined,
+            },
+          });
+        }
+      }
+    }
+    return res.json({ success: true, data: task });
+  } catch (e: any) {
+    if (e instanceof JapStationRulesError) {
+      return res.status(e.statusCode).json({
+        success: false,
+        message: e.message,
+        code: e.code,
+        details: e.details,
+      });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar status' });
+  }
+});
+
+// POST /api/jap/tasks/:id/comments — adicionar comentário
+router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const body = req.body as { conteudo?: string; parentId?: string };
+    const conteudo = body.conteudo;
+    const parentId = body.parentId;
+    const autorId = req.user!.id;
+    if (!conteudo || typeof conteudo !== 'string' || !conteudo.trim()) {
+      return res.status(400).json({ success: false, message: 'conteudo é obrigatório' });
+    }
+    const task = await prisma.japTask.findUnique({ where: { id }, select: { projetoId: true } });
+    if (!task) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    const comment = await prisma.japComment.create({
+      data: {
+        conteudo: conteudo.trim(),
+        autorId,
+        taskId: id,
+        projetoId: task.projetoId,
+        parentId: parentId ?? null,
+      },
+      include: {
+        autor: { select: { id: true, name: true } },
+      },
+    });
+    return res.status(201).json({ success: true, data: comment });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar comentário' });
+  }
+});
+
+// POST /api/jap/tasks/:id/timer/start — iniciar timer
+router.post('/:id/timer/start', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const userId = req.user!.id;
+    const task = await prisma.japTask.findUnique({ where: { id } });
+    if (!task) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    const existing = activeTimers.get(userId);
+    if (existing) {
+      return res.status(409).json({
+        success: false,
+        message: 'Você já possui um timer em andamento. Pare-o antes de iniciar outro.',
+      });
+    }
+    activeTimers.set(userId, { taskId: id, startedAt: new Date() });
+    return res.json({ success: true, data: { taskId: id, startedAt: new Date() } });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao iniciar timer' });
+  }
+});
+
+// POST /api/jap/tasks/:id/timer/stop — parar timer e salvar TimeEntry
+router.post('/:id/timer/stop', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const userId = req.user!.id;
+    const task = await prisma.japTask.findUnique({ where: { id } });
+    if (!task) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    const timer = activeTimers.get(userId);
+    if (!timer || timer.taskId !== id) {
+      return res.status(409).json({
+        success: false,
+        message: 'Nenhum timer ativo para esta tarefa.',
+      });
+    }
+    activeTimers.delete(userId);
+    const fim = new Date();
+    const duracaoMinutos = Math.round((fim.getTime() - timer.startedAt.getTime()) / 60000);
+    const entry = await prisma.japTimeEntry.create({
+      data: {
+        taskId: id,
+        userId,
+        inicio: timer.startedAt,
+        fim,
+        duracaoMinutos,
+        lancadoManualmente: false,
+      },
+    });
+    const currentHours = (task.horasRealizadas ?? 0) + duracaoMinutos / 60;
+    await prisma.japTask.update({
+      where: { id },
+      data: { horasRealizadas: currentHours },
+    });
+    return res.json({ success: true, data: entry });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao parar timer' });
+  }
+});
+
+// POST /api/jap/tasks/:id/dependencies — adicionar dependência (esta tarefa depende de outra)
+router.post('/:id/dependencies', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const dependeDeId = (req.body as { dependeDeId?: string })['dependeDeId'];
+    if (!id || !dependeDeId) {
+      return res.status(400).json({ success: false, message: 'id e dependeDeId são obrigatórios' });
+    }
+    if (id === dependeDeId) {
+      return res.status(400).json({ success: false, message: 'Uma tarefa não pode depender de si mesma' });
+    }
+    const [task, bloqueante] = await Promise.all([
+      prisma.japTask.findUnique({ where: { id }, select: { projetoId: true } }),
+      prisma.japTask.findUnique({ where: { id: dependeDeId }, select: { projetoId: true } }),
+    ]);
+    if (!task || !bloqueante) {
+      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    }
+    if (task.projetoId !== bloqueante.projetoId) {
+      return res.status(400).json({ success: false, message: 'Tarefas devem ser do mesmo projeto' });
+    }
+    const existing = await prisma.japTaskDependency.findUnique({
+      where: { taskId_dependeDeId: { taskId: id, dependeDeId } },
+    });
+    if (existing) {
+      return res.status(400).json({ success: false, message: 'Dependência já existe' });
+    }
+    let queue: string[] = [dependeDeId];
+    const visited = new Set<string>();
+    while (queue.length) {
+      const next = queue.shift()!;
+      if (next === id) {
+        return res.status(422).json({ success: false, message: 'Dependência circular detectada' });
+      }
+      if (visited.has(next)) continue;
+      visited.add(next);
+      const out = await prisma.japTaskDependency.findMany({
+        where: { taskId: next },
+        select: { dependeDeId: true },
+      });
+      queue.push(...out.map((o) => o.dependeDeId));
+    }
+    await prisma.japTaskDependency.create({
+      data: { taskId: id, dependeDeId },
+    });
+    const updated = await prisma.japTask.findUnique({
+      where: { id },
+      include: {
+        dependencias: { include: { dependeDe: { select: { id: true, titulo: true } } } },
+      },
+    });
+    return res.status(201).json({ success: true, data: updated });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar dependência' });
+  }
+});
+
+// DELETE /api/jap/tasks/:id/dependencies/:dependeDeId
+router.delete('/:id/dependencies/:dependeDeId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const dependeDeId = req.params['dependeDeId'];
+    if (!id || !dependeDeId) {
+      return res.status(400).json({ success: false, message: 'id e dependeDeId são obrigatórios' });
+    }
+    await prisma.japTaskDependency.delete({
+      where: { taskId_dependeDeId: { taskId: id, dependeDeId } },
+    });
+    return res.json({ success: true });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Dependência não encontrada' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover dependência' });
+  }
+});
+
+export const japStationTasksRoutes = router;

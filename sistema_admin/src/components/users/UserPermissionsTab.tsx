@@ -19,7 +19,9 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
     frontend: false,
     dashboard: false,
     submission: false,
-    japfinance: false
+    japfinance: false,
+    vehicle: false,
+    japstation: false
   })
 
   useEffect(() => {
@@ -41,7 +43,9 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
           frontend: !!apps.frontend,
           dashboard: !!apps.dashboard,
           submission: !!apps.submission,
-          japfinance: !!apps.japfinance
+          japfinance: !!apps.japfinance,
+          vehicle: !!apps.vehicle,
+          japstation: !!apps.japstation
         })
       }
     } catch (error) {
@@ -164,6 +168,32 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">JAPFinance</p>
                 <p className="text-sm text-gray-600">Contas a pagar, compliance e dashboards financeiros</p>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={appAccess.vehicle}
+                onChange={(e) => setAppAccess({ ...appAccess, vehicle: e.target.checked })}
+                className="w-5 h-5 text-amber-600 rounded focus:ring-2 focus:ring-amber-500"
+              />
+              <div className="flex-1">
+                <p className="font-medium text-japhub-text">JAPLog</p>
+                <p className="text-sm text-gray-600">Logística, gestão de frotas, mapa e checklist</p>
+              </div>
+            </label>
+
+            <label className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={appAccess.japstation}
+                onChange={(e) => setAppAccess({ ...appAccess, japstation: e.target.checked })}
+                className="w-5 h-5 text-indigo-600 rounded focus:ring-2 focus:ring-indigo-500"
+              />
+              <div className="flex-1">
+                <p className="font-medium text-japhub-text">JapStation</p>
+                <p className="text-sm text-gray-600">Gestão de projetos de inovação</p>
               </div>
             </label>
           </div>
