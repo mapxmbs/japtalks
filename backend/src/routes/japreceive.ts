@@ -38,6 +38,39 @@ async function isPerfilSchemaReady(): Promise<boolean> {
   }
 }
 
+// ========================
+// GoTo Connect - OAuth helper (rotas públicas — antes do auth middleware)
+// ========================
+
+router.get('/goto/authorize', (_req: Request, res: Response) => {
+  const clientId = process.env['GOTO_CLIENT_ID'];
+  const redirectUri = process.env['GOTO_REDIRECT_URI'];
+  const scope = encodeURIComponent('admin:all');
+  if (!clientId) {
+    res.status(503).json({ success: false, message: 'GOTO_CLIENT_ID não configurado' });
+    return;
+  }
+  const callback = encodeURIComponent(
+    redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
+  );
+  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
+  res.redirect(authorizeUrl);
+});
+
+router.get('/goto/callback', async (req: Request, res: Response) => {
+  try {
+    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    if (!code) {
+      res.status(400).send('Missing code in callback URL');
+      return;
+    }
+    await exchangeCodeForTokens(code);
+    res.send('GoTo autorizado com sucesso. Você pode fechar esta aba.');
+  } catch (e: any) {
+    res.status(500).send(e?.message || 'Erro ao processar callback do GoTo');
+  }
+});
+
 router.use(authenticateToken);
 router.use(requireJapReceiveAccess);
 
@@ -72,39 +105,6 @@ router.get('/config', (_req: Request, res: Response) => {
       },
     },
   });
-});
-
-// ========================
-// GoTo Connect - OAuth helper (uso interno / setup)
-// ========================
-
-router.get('/goto/authorize', (_req: Request, res: Response) => {
-  const clientId = process.env['GOTO_CLIENT_ID'];
-  const redirectUri = process.env['GOTO_REDIRECT_URI'];
-  const scope = encodeURIComponent('admin:all');
-  if (!clientId) {
-    res.status(503).json({ success: false, message: 'GOTO_CLIENT_ID não configurado' });
-    return;
-  }
-  const callback = encodeURIComponent(
-    redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
-  );
-  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
-  res.redirect(authorizeUrl);
-});
-
-router.get('/goto/callback', async (req: Request, res: Response) => {
-  try {
-    const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
-    if (!code) {
-      res.status(400).send('Missing code in callback URL');
-      return;
-    }
-    await exchangeCodeForTokens(code);
-    res.send('GoTo autorizado com sucesso. Você pode fechar esta aba.');
-  } catch (e: any) {
-    res.status(500).send(e?.message || 'Erro ao processar callback do GoTo');
-  }
 });
 
 // ========================
