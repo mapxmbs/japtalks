@@ -79,22 +79,28 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
     
     if (!canViewAll) {
-      // Usuários normais só veem suas próprias submissões
-      // Managers podem ver submissões dos formulários que criaram
-      const userForms = await prisma.form.findMany({
-        where: { createdBy: userId },
-        select: { id: true }
-      });
+      const [createdForms, sharedForms] = await Promise.all([
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true }
+        }),
+        prisma.formTableAccess.findMany({
+          where: { userId },
+          select: { formId: true }
+        })
+      ]);
       
-      const userFormIds = userForms.map((form: any) => form.id);
+      const userFormIds = [
+        ...createdForms.map((f: any) => f.id),
+        ...sharedForms.map((f: any) => f.formId)
+      ];
       
       if (userFormIds.length > 0) {
         where.OR = [
-          { submittedBy: userId }, // Suas próprias submissões
-          { formId: { in: userFormIds } } // Submissões de formulários que criou
+          { submittedBy: userId },
+          { formId: { in: userFormIds } }
         ];
       } else {
-        // Usuários normais só veem suas próprias submissões
         where.submittedBy = userId;
       }
     }
@@ -219,14 +225,29 @@ router.get('/unread-count', authenticateToken, async (req: Request, res: Respons
     
     const userRole = (req as any).user?.role;
 
-    // Filtrar apenas submissões acessíveis ao usuário
     const submissionWhere: any = { status: { not: 'draft' } };
     if (userRole !== 'admin') {
-      const userPermissions = await prisma.permission.findMany({
-        where: { userId },
-        select: { formId: true },
-      });
-      const allowedFormIds = userPermissions.map(p => p.formId);
+      const [userPermissions, createdForms, sharedForms] = await Promise.all([
+        prisma.permission.findMany({
+          where: { userId },
+          select: { formId: true },
+        }),
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true },
+        }),
+        prisma.formTableAccess.findMany({
+          where: { userId },
+          select: { formId: true },
+        })
+      ]);
+      const allowedFormIds = [
+        ...new Set([
+          ...userPermissions.map(p => p.formId),
+          ...createdForms.map(f => f.id),
+          ...sharedForms.map(f => f.formId)
+        ])
+      ];
       submissionWhere.formId = { in: allowedFormIds };
     }
 
