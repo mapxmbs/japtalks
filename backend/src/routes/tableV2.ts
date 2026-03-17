@@ -178,9 +178,68 @@ router.get(
         }
       }
 
+      // Aplicar ordem salva se existir
+      const savedOrder: string[] | undefined = schema?.columnOrder;
+      if (savedOrder && Array.isArray(savedOrder) && savedOrder.length > 0) {
+        const orderMap = new Map(savedOrder.map((id: string, idx: number) => [id, idx]));
+        columns.sort((a: any, b: any) => {
+          const ia = orderMap.get(a.id);
+          const ib = orderMap.get(b.id);
+          if (ia !== undefined && ib !== undefined) return ia - ib;
+          if (ia !== undefined) return -1;
+          if (ib !== undefined) return 1;
+          return 0;
+        });
+      }
+
       return res.json({ success: true, data: columns });
     } catch (error: any) {
       logger.error('Erro ao buscar colunas V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/columns/order
+ * Salva a ordem das colunas no formSchema.columnOrder.
+ * Body: { columnOrder: string[] }
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/columns/order',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const { columnOrder } = req.body;
+
+      if (!Array.isArray(columnOrder)) {
+        return res.status(400).json({ success: false, message: 'columnOrder deve ser um array de IDs' });
+      }
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      schema.columnOrder = columnOrder;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnOrder } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar ordem das colunas:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
     }
   }

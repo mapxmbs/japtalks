@@ -208,6 +208,14 @@ export const tableV2Api = {
     return { succeeded, failed }
   },
 
+  /** Salva a ordem das colunas */
+  updateColumnOrder: (formId: string, columnOrder: string[]): Promise<{ columnOrder: string[] }> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/order`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ columnOrder }),
+    }).then((r) => handleResponse<{ columnOrder: string[] }>(r)),
+
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
     fetch(`${API_BASE_V1}/forms/${formId}/columns`, {

@@ -349,7 +349,7 @@ export class SubmissionValidator {
         break;
         
       case 'file':
-        if (typeof value !== 'string' && !(value instanceof File)) {
+        if (typeof value !== 'string' && typeof value !== 'object') {
           errors.push({
             field: field.id,
             message: `Campo '${field.label}' deve ser um arquivo`,
