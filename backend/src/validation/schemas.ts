@@ -4,14 +4,15 @@ import { z } from 'zod';
 export const FieldSchema = z.object({
   id: z.string().min(1, 'ID do campo é obrigatório'),
   type: z.enum([
-    'text', 'email', 'number', 'radio', 'select', 'checkbox', 
-    'textarea', 'date', 'time', 'datetime', 'file', 'signature', 
+    'text', 'email', 'number', 'radio', 'select', 'checkbox',
+    'textarea', 'date', 'time', 'datetime', 'file', 'signature',
     'table', 'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj',
-    'geolocation', 'address'
+    'geolocation', 'address', 'hidden'
   ], {
     errorMap: () => ({ message: 'Tipo de campo inválido' })
   }),
   label: z.string().min(1, 'Label é obrigatório').max(100, 'Label muito longo'),
+  name: z.string().optional(),
   placeholder: z.string().optional(),
   required: z.boolean().optional().default(false),
   validation: z.object({
@@ -45,10 +46,27 @@ export const FieldSchema = z.object({
     signatureWidth: z.number().optional(),
     signatureHeight: z.number().optional()
   }).optional(),
-  conditional: z.object({
-    field: z.string().min(1, 'Campo de referência é obrigatório'),
-    operator: z.enum(['equals', 'not_equals', 'contains', 'not_contains']),
+  conditionalLogic: z.object({
+    fieldId: z.string(),
+    operator: z.string(),
     value: z.string()
+  }).optional(),
+  conditional: z.object({
+    field: z.string().optional(),
+    operator: z.string().optional(),
+    value: z.string().optional(),
+    rules: z.array(z.object({
+      id: z.string(),
+      field: z.string(),
+      operator: z.string(),
+      value: z.string()
+    })).optional(),
+    logic: z.enum(['AND', 'OR']).optional(),
+    actions: z.array(z.object({
+      type: z.enum(['show', 'hide', 'set_value', 'clear_value']),
+      targetField: z.string(),
+      value: z.string().optional()
+    })).optional()
   }).optional(),
   defaultValue: z.string().optional()
 });
