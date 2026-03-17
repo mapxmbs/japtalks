@@ -1114,14 +1114,22 @@ router.delete('/:id', validateParams(ParamsSchema), authenticateToken, async (re
       return;
     }
     
-    // Verificar se usuário pode deletar baseado em permissões configuradas e propriedade
+    // Verificar se usuário pode deletar baseado em permissões, propriedade ou ACL da tabela
     const userPermissions = (req as any).user?.permissions || [];
     const canDeleteAll = userPermissions.includes(Permission.DELETE_SUBMISSIONS);
     
+    // Verificar acesso via FormTableAccess (ACL) — editor/admin podem deletar
+    const tableAccess = await prisma.formTableAccess.findFirst({
+      where: { formId: existingSubmission.formId, userId },
+      select: { role: true },
+    });
+    const hasTableDeleteAccess = tableAccess?.role === 'admin' || tableAccess?.role === 'editor';
+    
     const canDelete = 
-      canDeleteAll || // Admin com permissão pode deletar tudo
-      existingSubmission?.submittedBy === userId || // Usuário pode deletar suas próprias submissões
-      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode deletar submissões
+      canDeleteAll ||
+      existingSubmission?.submittedBy === userId ||
+      (existingSubmission as any).form?.createdBy === userId ||
+      hasTableDeleteAccess;
     
     if (!canDelete) {
       res.status(403).json({

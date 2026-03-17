@@ -176,17 +176,22 @@ export const DirectTableAccessPage: React.FC = () => {
   const handleCellChange = useCallback(
     async (rowId: string, columnKey: string, value: any) => {
       if (!formId) return
-      setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: value } : r))
-      )
+      let previousValue: any
+      setRows((prev) => {
+        const row = prev.find((r) => r.id === rowId)
+        previousValue = row?.[columnKey]
+        return prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: value } : r))
+      })
       try {
         await tableV2Api.updateRow(formId, rowId, { [columnKey]: value })
       } catch (err: any) {
         toast.error('Erro ao salvar: ' + err.message)
-        loadData()
+        setRows((prev) =>
+          prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: previousValue } : r))
+        )
       }
     },
-    [formId, loadData]
+    [formId]
   )
 
   // ============================================================================
