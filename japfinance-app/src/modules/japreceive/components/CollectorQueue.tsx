@@ -14,13 +14,14 @@ import {
   User,
   Building2,
   History,
+  RotateCcw,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
-import type { CobrancaSemanalItem, JapReceiveHistoricoItem, JapReceiveLigacaoReativaItem } from '../../../services/japreceive/types';
+import type { CobrancaSemanalItem, JapReceiveHistoricoItem, JapReceiveLigacaoReativaItem, RevisitaItem } from '../../../services/japreceive/types';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -137,7 +138,10 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   const [historicos, setHistoricos] = useState<JapReceiveHistoricoItem[]>([]);
   const [loadingHistoricos, setLoadingHistoricos] = useState(true);
   const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes' | 'historico'>('cobrancas');
+  const [revisitas, setRevisitas] = useState<RevisitaItem[]>([]);
+  const [loadingRevisitas, setLoadingRevisitas] = useState(false);
+  const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'cobrancas' | 'ligacoes' | 'historico' | 'revisitas'>('cobrancas');
 
   useEffect(() => {
     japreceiveApi
@@ -179,6 +183,18 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
           setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
         })
         .finally(() => setLoadingHistoricos(false));
+    }
+    if (activeTab === 'revisitas') {
+      setErroRevisitas(null);
+      setLoadingRevisitas(true);
+      japreceiveApi
+        .getRevisitas()
+        .then((list) => setRevisitas(Array.isArray(list) ? list : []))
+        .catch((err) => {
+          setRevisitas([]);
+          setErroRevisitas(err?.response?.data?.message || err?.message || 'Erro ao carregar revisitas.');
+        })
+        .finally(() => setLoadingRevisitas(false));
     }
   }, [activeTab]);
 
@@ -413,7 +429,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       </div>
 
       {/* Tabs */}
-      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-3 mb-4`}>
+      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-4 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas')}
@@ -451,6 +467,22 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
           <History className="size-3 sm:size-4" />
           <span className="hidden sm:inline">Histórico</span>
           <span className="sm:hidden">Histórico</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('revisitas')}
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
+            activeTab === 'revisitas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          }`}
+        >
+          <RotateCcw className="size-3 sm:size-4" />
+          <span className="hidden sm:inline">Revisitas</span>
+          <span className="sm:hidden">Revisitas</span>
+          {revisitas.length > 0 && (
+            <span className="ml-1 bg-orange-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+              {revisitas.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -625,6 +657,64 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       </span>
                       {h.diasAtraso > 0 && (
                         <span className="text-[12px] text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Tab: Revisitas */}
+      {activeTab === 'revisitas' && (
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Revisitas</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
+          </div>
+          <div className="space-y-3">
+            {erroRevisitas && (
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+                {erroRevisitas}
+              </div>
+            )}
+            {loadingRevisitas ? (
+              <p className="text-[#827F7F] py-8 text-center">Carregando revisitas...</p>
+            ) : revisitas.length === 0 ? (
+              <p className="text-[#827F7F] py-8 text-center">Nenhum título em revisita no momento.</p>
+            ) : (
+              revisitas.map((r) => (
+                <div
+                  key={r.id}
+                  className="border border-[#F0EFEE] rounded-[12px] p-3 sm:p-4 hover:shadow-md transition-shadow"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                      <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                        <RotateCcw className="size-4 sm:size-5 text-black" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
+                          <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{r.cliente}</h3>
+                          <span className="text-[12px] border border-[#F0EFEE] rounded px-2 py-0.5 w-fit truncate">{r.empresa}</span>
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
+                          <span>Vencimento: {formatDate(r.vencimento)}</span>
+                          <span className="text-orange-600">• {r.diasAtraso} dias em atraso</span>
+                          {r.dataMovido && (
+                            <span className="text-[#827F7F]">• Movido em: {formatDate(r.dataMovido)}</span>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-4 flex-shrink-0">
+                      <p className="text-[16px] sm:text-[18px] font-semibold text-black">{formatCurrency(r.valor)}</p>
+                      {r.statusCobranca && (
+                        <span className="inline-flex items-center rounded-[12px] border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">
+                          {r.statusCobranca}
+                        </span>
                       )}
                     </div>
                   </div>

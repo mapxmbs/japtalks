@@ -24,12 +24,13 @@ import {
   ChevronUp,
   Building2,
   DollarSign,
+  RotateCcw,
 } from 'lucide-react';
 import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
-import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
+import type { JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
@@ -205,7 +206,7 @@ function formatDateTimeBR(iso: string) {
   return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos';
+type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos' | 'revisitas';
 
 function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
   const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
@@ -453,6 +454,26 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao salvar histórico da cobrança.');
     }
   };
+
+  // Revisitas
+  const [revisitas, setRevisitas] = useState<RevisitaItem[]>([]);
+  const [loadingRevisitas, setLoadingRevisitas] = useState(false);
+  const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (activeTab === 'revisitas') {
+      setErroRevisitas(null);
+      setLoadingRevisitas(true);
+      japreceiveApi
+        .getRevisitas()
+        .then((list) => setRevisitas(Array.isArray(list) ? list : []))
+        .catch((err) => {
+          setRevisitas([]);
+          setErroRevisitas(err?.response?.data?.message || err?.message || 'Erro ao carregar revisitas.');
+        })
+        .finally(() => setLoadingRevisitas(false));
+    }
+  }, [activeTab]);
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
   const [historicos, setHistoricos] = useState<HistoricoTitulo[]>([]);
@@ -746,7 +767,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       </div>
 
       {/* Tabs – 5 abas como na imagem (designer) */}
-      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 mb-4`}>
+      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas-semanais')}
@@ -796,6 +817,22 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
           <History className="size-3 sm:size-4" />
           <span className="hidden sm:inline">Históricos</span>
           <span className="sm:hidden">Histórico</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('revisitas')}
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
+            activeTab === 'revisitas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          }`}
+        >
+          <RotateCcw className="size-3 sm:size-4" />
+          <span className="hidden sm:inline">Revisitas</span>
+          <span className="sm:hidden">Revisitas</span>
+          {revisitas.length > 0 && (
+            <span className="ml-1 bg-orange-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+              {revisitas.length}
+            </span>
+          )}
         </button>
       </div>
 
@@ -1493,6 +1530,90 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
               </div>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Conteúdo: Revisitas */}
+      {activeTab === 'revisitas' && (
+        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Revisitas</h2>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
+          </div>
+          <div className="space-y-3">
+            {erroRevisitas && (
+              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+                {erroRevisitas}
+              </div>
+            )}
+            {loadingRevisitas ? (
+              <p className="text-[#827F7F] py-12 text-center">Carregando revisitas...</p>
+            ) : revisitas.length === 0 ? (
+              <p className="text-[#827F7F] py-12 text-center">Nenhum título em revisita no momento.</p>
+            ) : (
+              revisitas.map((r) => (
+                <div
+                  key={r.id}
+                  className="border border-[#F0EFEE] rounded-[12px] p-3 sm:p-4 hover:shadow-md transition-shadow"
+                >
+                  <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
+                    <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
+                      <div className={`rounded-[12px] bg-[#F0EFEE] p-2 sm:p-3 flex-shrink-0`}>
+                        <RotateCcw className="size-4 sm:size-5 text-black" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
+                          <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{r.cliente}</h3>
+                          {r.doc && <span className="text-[12px] text-[#827F7F]">• {r.doc}</span>}
+                          <span className="text-[12px] border border-[#F0EFEE] rounded px-2 py-0.5 w-fit truncate">{r.empresa}</span>
+                        </div>
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
+                          <span>Venc.: {new Date(r.vencimento).toLocaleDateString('pt-BR')}</span>
+                          <span className="text-orange-600">• {r.diasAtraso} dias em atraso</span>
+                          {r.estabelecimento && <span>• {r.estabelecimento}</span>}
+                          {r.dataMovido && <span>• Movido: {new Date(r.dataMovido).toLocaleDateString('pt-BR')}</span>}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between lg:justify-end gap-3 flex-shrink-0">
+                      <p className="text-[16px] sm:text-[18px] font-semibold text-black">
+                        {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)}
+                      </p>
+                      {r.statusCobranca && (
+                        <span className="inline-flex items-center rounded-[12px] border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">
+                          {r.statusCobranca}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+          {revisitas.length > 0 && (
+            <div className="mt-6 pt-4 border-t border-[#F0EFEE]">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-center">
+                <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                  <p className="text-[24px] font-bold text-black">{revisitas.length}</p>
+                  <p className="text-[12px] text-[#827F7F]">Total em Revisita</p>
+                </div>
+                <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                  <p className="text-[24px] font-bold text-orange-600">
+                    {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+                      revisitas.reduce((s, r) => s + r.valor, 0)
+                    )}
+                  </p>
+                  <p className="text-[12px] text-[#827F7F]">Valor Total</p>
+                </div>
+                <div className="bg-[#F0EFEE] rounded-[12px] p-3">
+                  <p className="text-[24px] font-bold text-red-600">
+                    {Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length)}
+                  </p>
+                  <p className="text-[12px] text-[#827F7F]">Média de Dias Atraso</p>
+                </div>
+              </div>
+            </div>
+          )}
         </div>
       )}
 

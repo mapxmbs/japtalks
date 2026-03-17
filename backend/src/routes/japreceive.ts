@@ -757,6 +757,58 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
   }
 });
 
+// GET /api/japreceive/revisitas — títulos em MOVIDO_REVISITA para o cobrador logado
+router.get('/revisitas', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string } };
+    const userId = authReq.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+    const scopeUserIds = await getPerfilScopeUserIds(userId);
+    const list = await prisma.japReceiveTituloAtribuicao.findMany({
+      where: {
+        cobradorId: { in: scopeUserIds },
+        statusFila: 'MOVIDO_REVISITA',
+      },
+      orderBy: { dataAtribuicao: 'desc' },
+      take: 500,
+      include: {
+        titulo: {
+          include: {
+            cliente: { select: { nome: true, doc: true } },
+          },
+        },
+      },
+    });
+    const data = list.map((a) => {
+      const t = a.titulo;
+      const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
+      const empresa = (nomeEmpresa && nomeEmpresa.trim() !== '') ? nomeEmpresa : (t?.estabelecimento ?? '—');
+      const venc = t?.vencimento ? new Date(t.vencimento).toISOString().slice(0, 10) : '—';
+      const statusCobranca =
+        (a as { statusCobranca?: string | null }).statusCobranca ??
+        (t && Number(t.saldo ?? 0) === 0 ? 'Pago' : 'EM_ANDAMENTO');
+      return {
+        id: t?.id ?? a.id,
+        cliente: t?.cliente?.nome ?? '—',
+        empresa,
+        valor: t ? Number(t.valor) : 0,
+        vencimento: venc,
+        diasAtraso: t?.vencimento ? calcularDiasRelativos(t.vencimento) : 0,
+        estabelecimento: t?.estabelecimento ?? undefined,
+        doc: t?.doc ?? t?.cliente?.doc ?? undefined,
+        statusCobranca,
+        dataMovido: a.dataAtribuicao?.toISOString() ?? null,
+      };
+    });
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar revisitas' });
+  }
+});
+
 // GET /api/japreceive/ligacoes-reativas — ligações reativas (pendentes/atribuídas ao cobrador)
 router.get('/ligacoes-reativas', async (req: Request, res: Response) => {
   try {

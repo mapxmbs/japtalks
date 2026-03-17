@@ -166,6 +166,20 @@ export interface CobrancaSemanalItem {
   doc?: string;
 }
 
+/** Item de revisita (título movido para fora da fila semanal — statusFila = MOVIDO_REVISITA) */
+export interface RevisitaItem {
+  id: string;
+  cliente: string;
+  empresa: string;
+  valor: number;
+  vencimento: string;
+  diasAtraso: number;
+  statusCobranca?: string;
+  estabelecimento?: string;
+  doc?: string;
+  dataMovido?: string | null;
+}
+
 /** Ligação reativa (cliente ligou) */
 export interface JapReceiveLigacaoReativaItem {
   id: string;

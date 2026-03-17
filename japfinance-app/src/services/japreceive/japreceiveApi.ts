@@ -163,6 +163,13 @@ export const japreceiveApi = {
     return list;
   },
 
+  /** Revisitas: títulos movidos para fora da carteira semanal (statusFila = MOVIDO_REVISITA). */
+  async getRevisitas(signal?: AbortSignal): Promise<import('./types').RevisitaItem[]> {
+    const res = await api.get<{ success?: boolean; data?: import('./types').RevisitaItem[] }>(`${PREFIX}/revisitas`, { signal });
+    const body = res.data;
+    return body && Array.isArray(body.data) ? body.data : [];
+  },
+
   /** Histórico de cobrança (interações) para o admin. */
   async getHistoricos(
     params?: { cobradorId?: string },

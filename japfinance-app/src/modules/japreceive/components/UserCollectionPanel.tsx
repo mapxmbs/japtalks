@@ -1,12 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, RotateCcw, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { CollectorQueue } from './CollectorQueue';
 import { UserDashboard } from './UserDashboard';
 import { RelatorioPanel } from './RelatorioPanel';
-import { RevisitaPanel } from './RevisitaPanel';
 import { MetasPanel } from './MetasPanel';
 import { NotasPanel } from './NotasPanel';
 import { NoticeBoard } from './NoticeBoard';
@@ -24,7 +23,6 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
   const [showRulesModal, setShowRulesModal] = useState(false);
   const [showCollectorQueue, setShowCollectorQueue] = useState(false);
   const [showRelatorioPanel, setShowRelatorioPanel] = useState(false);
-  const [showRevisitaPanel, setShowRevisitaPanel] = useState(false);
   const [showMetasPanel, setShowMetasPanel] = useState(false);
   const [showNotasPanel, setShowNotasPanel] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
@@ -60,7 +58,6 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
 
   if (showCollectorQueue) return <CollectorQueue onBack={() => setShowCollectorQueue(false)} />;
   if (showRelatorioPanel) return <RelatorioPanel onBack={() => setShowRelatorioPanel(false)} variant="user" />;
-  if (showRevisitaPanel) return <RevisitaPanel onBack={() => setShowRevisitaPanel(false)} />;
   if (showMetasPanel) return <MetasPanel onBack={() => setShowMetasPanel(false)} />;
   if (showNotasPanel) return <NotasPanel onBack={() => setShowNotasPanel(false)} />;
   if (showDashboard) {
@@ -232,8 +229,8 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         </div>
       </div>
 
-      {/* Dashboard, Relatórios, Revisita, Metas e Notas */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6 mb-6">
+      {/* Dashboard, Relatórios, Metas e Notas */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <button type="button" onClick={() => setShowDashboard(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <LayoutDashboard className="w-8 h-8" />
@@ -250,15 +247,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           <p className="text-[#827F7F] text-[14px]">Acesse relatórios detalhados do seu desempenho.</p>
         </button>
 
-        <button type="button" onClick={() => setShowRevisitaPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
-            <RotateCcw className="w-8 h-8" />
-          </div>
-          <h3 className="text-[20px] font-semibold text-black mb-2">Revisita</h3>
-          <p className="text-[#827F7F] text-[14px]">Gerencie clientes para retomada de contato.</p>
-        </button>
-
-        <button type="button" onClick={() => setShowMetasPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
+<button type="button" onClick={() => setShowMetasPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Target className="w-8 h-8" />
           </div>
