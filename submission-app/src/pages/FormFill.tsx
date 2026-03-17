@@ -18,6 +18,7 @@ import {
   Send,
   Cloud,
   CloudOff,
+  Info,
 } from 'lucide-react'
 
 /** Estado de onde veio (ex.: sigla do estado na home) para "Voltar" retornar à tela correta */
@@ -333,6 +334,18 @@ export const FormFill: React.FC = () => {
               </div>
             </div>
           </div>
+
+          {/* Banner informativo (ex.: Ouvidoria, Bem-Estar) */}
+          {form.formSchema?.settings?.sidebarDescription && (
+            <div className="px-6 py-4 bg-blue-50 border-b-2 border-blue-100">
+              <div className="flex gap-3">
+                <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <p className="text-sm text-blue-800 leading-relaxed">
+                  {form.formSchema.settings.sidebarDescription}
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Campos — fundo branco, divisores visíveis para hierarquia */}
           <div className="divide-y divide-japhub-gray-medium/25">

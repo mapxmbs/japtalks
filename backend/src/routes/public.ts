@@ -93,6 +93,29 @@ router.get('/forms', async (req, res) => {
   }
 })
 
+// GET /api/public/pinned-forms - Formulários fixados na sidebar
+router.get('/pinned-forms', async (_req, res) => {
+  try {
+    const forms = await prisma.form.findMany({
+      where: { isPublished: true, isActive: true },
+      select: { id: true, title: true, description: true, formSchema: true }
+    })
+
+    const pinned = forms
+      .filter((f: any) => (f.formSchema as any)?.settings?.pinnedInSidebar === true)
+      .map((f: any) => ({
+        id: f.id,
+        title: f.title,
+        description: f.description,
+      }))
+
+    return res.json({ success: true, data: pinned })
+  } catch (error) {
+    logger.error('Erro ao buscar formulários fixados:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
+  }
+})
+
 // GET /api/public/forms/:id - Buscar formulário específico
 router.get('/forms/:id', async (req, res) => {
   try {
