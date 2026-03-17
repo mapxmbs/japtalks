@@ -140,27 +140,9 @@ async function main() {
 
   console.log(`Total de linhas detalhadas: ${allRows.length}`);
 
-  // ──────────────────────────────────────────────
-  // Construir a planilha ÚNICA com seções
-  // ──────────────────────────────────────────────
   const wb = XLSX.utils.book_new();
-  const sheetData = [];
-
-  const EMPTY = {};
-  const addEmpty = (n = 1) => { for (let i = 0; i < n; i++) sheetData.push(EMPTY); };
-
-  // ═══ CABEÇALHO DO RELATÓRIO ═══
   const now = new Date();
-  const dateStr = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
-  const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
 
-  sheetData.push({ A: '═══════════════════════════════════════════════════════════════════════════' });
-  sheetData.push({ A: 'RELATÓRIO JAPPAY — GASTOS POR ITEM E SETOR', B: '', C: '', D: `Gerado em: ${dateStr} às ${timeStr}` });
-  sheetData.push({ A: `Banco de Produção • ${requests.length} solicitações • ${allRows.length} linhas detalhadas` });
-  sheetData.push({ A: '═══════════════════════════════════════════════════════════════════════════' });
-  addEmpty();
-
-  // ═══ SEÇÃO 1: RESUMO EXECUTIVO ═══
   const totalGross = requests.reduce((s, r) => s + num(r.gross_amount), 0);
   const paidReqs = requests.filter(r => ['PAID', 'CLOSED'].includes(r.status));
   const paidAmount = paidReqs.reduce((s, r) => s + num(r.gross_amount), 0);
@@ -169,19 +151,89 @@ async function main() {
   const rejectedReqs = requests.filter(r => ['BUDGET_REJECTED','COMPLIANCE_REJECTED','CANCELED'].includes(r.status));
   const rejectedAmount = rejectedReqs.reduce((s, r) => s + num(r.gross_amount), 0);
 
-  sheetData.push({ A: '▌ RESUMO EXECUTIVO' });
-  sheetData.push({ A: 'Métrica', B: 'Quantidade', C: 'Valor (R$)' });
-  sheetData.push({ A: 'Total de Solicitações', B: requests.length, C: totalGross });
-  sheetData.push({ A: 'Pagas / Fechadas', B: paidReqs.length, C: paidAmount });
-  sheetData.push({ A: 'Pendentes', B: pendingReqs.length, C: pendingAmount });
-  sheetData.push({ A: 'Rejeitadas / Canceladas', B: rejectedReqs.length, C: rejectedAmount });
-  sheetData.push({ A: 'Valor Médio por Solicitação', B: '', C: requests.length > 0 ? totalGross / requests.length : 0 });
-  addEmpty(2);
+  // ═══ ABA 1: LISTAGEM COMPLETA ═══
+  console.log('Gerando aba: Listagem Completa...');
+  const listData = allRows.map(r => ({
+    'ID': r.requestId.slice(-8).toUpperCase(),
+    'Data Criação': fmtDate(r.date),
+    'Solicitante': r.requester,
+    'Tipo': r.type,
+    'Status': r.status,
+    'Setor': r.department,
+    'Centro de Custo': r.costCenter,
+    'Item': r.item,
+    'Código Item': r.itemCode,
+    'Categoria Item': r.itemCategory,
+    'Empresa': r.company,
+    'Fornecedor': r.supplier,
+    'CNPJ': r.cnpj,
+    'Valor (R$)': r.amount,
+    'Método Pgto': r.method,
+    'Vencimento': fmtDate(r.dueDate),
+    'Dt Pagamento': fmtDate(r.paymentDate),
+    'Descrição': r.description,
+  }));
+  const listSheet = XLSX.utils.json_to_sheet(listData);
+  listSheet['!cols'] = [
+    { wch: 10 }, { wch: 13 }, { wch: 25 }, { wch: 12 }, { wch: 22 },
+    { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 14 }, { wch: 20 },
+    { wch: 18 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 16 },
+    { wch: 13 }, { wch: 13 }, { wch: 40 },
+  ];
+  XLSX.utils.book_append_sheet(wb, listSheet, 'Listagem Completa');
 
-  // ═══ SEÇÃO 2: TOTAIS POR SETOR ═══
-  sheetData.push({ A: '▌ TOTAIS POR SETOR (DEPARTAMENTO)' });
-  sheetData.push({ A: 'Setor', B: 'Qtd', C: 'Valor Total (R$)', D: 'Valor Pago (R$)', E: 'Valor Pendente (R$)', F: '% do Total' });
+  // ═══ ABA 2: RESUMO EXECUTIVO ═══
+  console.log('Gerando aba: Resumo Executivo...');
+  const uniqueDepts = new Set(requests.map(r => r.department_name).filter(Boolean));
+  const uniqueItems = new Set();
+  allRows.forEach(r => { if (r.item) uniqueItems.add(r.item); });
+  const uniqueSuppliers = new Set(requests.map(r => r.supplier_name).filter(Boolean));
+  const dateStr2 = fmtDate(now.toISOString());
+  const summaryRows = [
+    { 'Métrica': 'Total de Solicitações', 'Valor': requests.length },
+    { 'Métrica': 'Valor Total (R$)', 'Valor': totalGross },
+    { 'Métrica': 'Valor Médio por Solicitação (R$)', 'Valor': requests.length > 0 ? totalGross / requests.length : 0 },
+    { 'Métrica': '', 'Valor': '' },
+    { 'Métrica': 'Solicitações Pagas/Fechadas', 'Valor': paidReqs.length },
+    { 'Métrica': 'Valor Pago (R$)', 'Valor': paidAmount },
+    { 'Métrica': '', 'Valor': '' },
+    { 'Métrica': 'Solicitações Pendentes', 'Valor': pendingReqs.length },
+    { 'Métrica': 'Valor Pendente (R$)', 'Valor': pendingAmount },
+    { 'Métrica': '', 'Valor': '' },
+    { 'Métrica': 'Solicitações Rejeitadas/Canceladas', 'Valor': rejectedReqs.length },
+    { 'Métrica': 'Valor Rejeitado/Cancelado (R$)', 'Valor': rejectedAmount },
+    { 'Métrica': '', 'Valor': '' },
+    { 'Métrica': 'Total de Setores', 'Valor': uniqueDepts.size },
+    { 'Métrica': 'Total de Itens Distintos', 'Valor': uniqueItems.size },
+    { 'Métrica': 'Total de Fornecedores', 'Valor': uniqueSuppliers.size },
+  ];
+  const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
+  summarySheet['!cols'] = [{ wch: 40 }, { wch: 22 }];
+  XLSX.utils.book_append_sheet(wb, summarySheet, 'Resumo Executivo');
 
+  // ═══ ABA 3: POR ITEM ═══
+  console.log('Gerando aba: Por Item...');
+  const itemMap = {};
+  allRows.forEach(r => {
+    const key = `${r.item || 'Sem Item'}||${r.itemCode}||${r.itemCategory}`;
+    if (!itemMap[key]) itemMap[key] = { item: r.item || 'Sem Item', code: r.itemCode, category: r.itemCategory, company: r.company, count: 0, total: 0 };
+    itemMap[key].count++;
+    itemMap[key].total += r.amount;
+  });
+  const totalAllItems = allRows.reduce((s, r) => s + r.amount, 0);
+  const itemData = Object.values(itemMap)
+    .sort((a, b) => b.total - a.total)
+    .map(v => ({
+      'Item': v.item, 'Código': v.code, 'Categoria': v.category, 'Empresa': v.company,
+      'Qtd Solicitações': v.count, 'Valor Total (R$)': v.total,
+      '% do Total': totalAllItems > 0 ? ((v.total / totalAllItems) * 100).toFixed(1) + '%' : '0%',
+    }));
+  const itemSheet = XLSX.utils.json_to_sheet(itemData);
+  itemSheet['!cols'] = [{ wch: 35 }, { wch: 14 }, { wch: 22 }, { wch: 20 }, { wch: 16 }, { wch: 18 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, itemSheet, 'Por Item');
+
+  // ═══ ABA 4: POR SETOR ═══
+  console.log('Gerando aba: Por Setor...');
   const deptMap = {};
   requests.forEach(r => {
     const d = r.department_name || 'Sem Setor';
@@ -191,43 +243,19 @@ async function main() {
     if (['PAID','CLOSED'].includes(r.status)) deptMap[d].paid += num(r.gross_amount);
     if (['SUBMITTED','BUDGET_APPROVED','BUDGET_WARNING','COMPLIANCE_PENDING','COMPLIANCE_APPROVED','AWAITING_SCHEDULING','SCHEDULED'].includes(r.status)) deptMap[d].pending += num(r.gross_amount);
   });
-
-  Object.entries(deptMap)
+  const deptData = Object.entries(deptMap)
     .sort(([,a],[,b]) => b.total - a.total)
-    .forEach(([name, v]) => {
-      sheetData.push({
-        A: name, B: v.count, C: v.total, D: v.paid, E: v.pending,
-        F: totalGross > 0 ? ((v.total / totalGross) * 100).toFixed(1) + '%' : '0%',
-      });
-    });
-  addEmpty(2);
+    .map(([name, v]) => ({
+      'Setor': name, 'Qtd Solicitações': v.count, 'Valor Total (R$)': v.total,
+      'Valor Pago (R$)': v.paid, 'Valor Pendente (R$)': v.pending,
+      '% do Total': totalGross > 0 ? ((v.total / totalGross) * 100).toFixed(1) + '%' : '0%',
+    }));
+  const deptSheet = XLSX.utils.json_to_sheet(deptData);
+  deptSheet['!cols'] = [{ wch: 28 }, { wch: 16 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 12 }];
+  XLSX.utils.book_append_sheet(wb, deptSheet, 'Por Setor');
 
-  // ═══ SEÇÃO 3: TOTAIS POR ITEM ═══
-  sheetData.push({ A: '▌ TOTAIS POR ITEM' });
-  sheetData.push({ A: 'Item', B: 'Código', C: 'Categoria', D: 'Qtd', E: 'Valor Total (R$)', F: '% do Total' });
-
-  const itemMap = {};
-  allRows.forEach(r => {
-    const key = `${r.item || 'Sem Item'}||${r.itemCode}||${r.itemCategory}`;
-    if (!itemMap[key]) itemMap[key] = { item: r.item || 'Sem Item', code: r.itemCode, category: r.itemCategory, count: 0, total: 0 };
-    itemMap[key].count++;
-    itemMap[key].total += r.amount;
-  });
-
-  Object.values(itemMap)
-    .sort((a, b) => b.total - a.total)
-    .forEach(v => {
-      const totalAllItems = allRows.reduce((s, r) => s + r.amount, 0);
-      sheetData.push({
-        A: v.item, B: v.code, C: v.category, D: v.count, E: v.total,
-        F: totalAllItems > 0 ? ((v.total / totalAllItems) * 100).toFixed(1) + '%' : '0%',
-      });
-    });
-  addEmpty(2);
-
-  // ═══ SEÇÃO 4: TABELA CRUZADA ITEM x SETOR ═══
-  sheetData.push({ A: '▌ ITEM x SETOR (TABELA CRUZADA — VALORES EM R$)' });
-
+  // ═══ ABA 5: ITEM x SETOR ═══
+  console.log('Gerando aba: Item x Setor...');
   const pivotMap = {};
   const allDepts = new Set();
   allRows.forEach(r => {
@@ -238,43 +266,35 @@ async function main() {
     if (!pivotMap[item][dept]) pivotMap[item][dept] = 0;
     pivotMap[item][dept] += r.amount;
   });
-
   const sortedDepts = [...allDepts].sort();
-  const pivotHeader = { A: 'Item \\ Setor' };
-  sortedDepts.forEach((d, i) => { pivotHeader[String.fromCharCode(66 + i)] = d; });
-  pivotHeader[String.fromCharCode(66 + sortedDepts.length)] = 'TOTAL';
-  sheetData.push(pivotHeader);
-
-  const pivotEntries = Object.entries(pivotMap)
+  const pivotData = Object.entries(pivotMap)
     .map(([item, depts]) => {
+      const row = { 'Item': item };
       let rowTotal = 0;
-      sortedDepts.forEach(d => { rowTotal += (depts[d] || 0); });
-      return { item, depts, rowTotal };
+      sortedDepts.forEach(d => { row[d] = depts[d] || 0; rowTotal += (depts[d] || 0); });
+      row['TOTAL'] = rowTotal;
+      return { row, rowTotal };
     })
-    .sort((a, b) => b.rowTotal - a.rowTotal);
-
-  pivotEntries.forEach(({ item, depts, rowTotal }) => {
-    const row = { A: item };
-    sortedDepts.forEach((d, i) => { row[String.fromCharCode(66 + i)] = depts[d] || 0; });
-    row[String.fromCharCode(66 + sortedDepts.length)] = rowTotal;
-    sheetData.push(row);
-  });
-
-  const totalPivotRow = { A: 'TOTAL GERAL' };
+    .sort((a, b) => b.rowTotal - a.rowTotal)
+    .map(r => r.row);
+  const totalPivotRow = { 'Item': 'TOTAL GERAL' };
   let pivotGrandTotal = 0;
-  sortedDepts.forEach((d, i) => {
-    const deptTotal = pivotEntries.reduce((s, e) => s + (e.depts[d] || 0), 0);
-    totalPivotRow[String.fromCharCode(66 + i)] = deptTotal;
-    pivotGrandTotal += deptTotal;
+  sortedDepts.forEach(d => {
+    const t = Object.values(pivotMap).reduce((s, depts) => s + (depts[d] || 0), 0);
+    totalPivotRow[d] = t;
+    pivotGrandTotal += t;
   });
-  totalPivotRow[String.fromCharCode(66 + sortedDepts.length)] = pivotGrandTotal;
-  sheetData.push(totalPivotRow);
-  addEmpty(2);
+  totalPivotRow['TOTAL'] = pivotGrandTotal;
+  pivotData.push(totalPivotRow);
+  const pivotSheet = XLSX.utils.json_to_sheet(pivotData);
+  const pivotCols = [{ wch: 35 }];
+  sortedDepts.forEach(() => pivotCols.push({ wch: 18 }));
+  pivotCols.push({ wch: 18 });
+  pivotSheet['!cols'] = pivotCols;
+  XLSX.utils.book_append_sheet(wb, pivotSheet, 'Item x Setor');
 
-  // ═══ SEÇÃO 5: POR CENTRO DE CUSTO ═══
-  sheetData.push({ A: '▌ TOTAIS POR CENTRO DE CUSTO' });
-  sheetData.push({ A: 'Centro de Custo', B: 'Setor', C: 'Qtd', D: 'Valor Total (R$)', E: 'Valor Pago (R$)' });
-
+  // ═══ ABA 6: POR CENTRO DE CUSTO ═══
+  console.log('Gerando aba: Por Centro de Custo...');
   const ccMap = {};
   requests.forEach(r => {
     const cc = r.cost_center || 'Sem CC';
@@ -283,16 +303,15 @@ async function main() {
     ccMap[cc].total += num(r.gross_amount);
     if (['PAID','CLOSED'].includes(r.status)) ccMap[cc].paid += num(r.gross_amount);
   });
-
-  Object.entries(ccMap)
+  const ccData = Object.entries(ccMap)
     .sort(([,a],[,b]) => b.total - a.total)
-    .forEach(([cc, v]) => { sheetData.push({ A: cc, B: v.dept, C: v.count, D: v.total, E: v.paid }); });
-  addEmpty(2);
+    .map(([cc, v]) => ({ 'Centro de Custo': cc, 'Setor': v.dept, 'Qtd Solicitações': v.count, 'Valor Total (R$)': v.total, 'Valor Pago (R$)': v.paid }));
+  const ccSheet = XLSX.utils.json_to_sheet(ccData);
+  ccSheet['!cols'] = [{ wch: 28 }, { wch: 22 }, { wch: 16 }, { wch: 18 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, ccSheet, 'Por Centro de Custo');
 
-  // ═══ SEÇÃO 6: POR FORNECEDOR ═══
-  sheetData.push({ A: '▌ TOTAIS POR FORNECEDOR' });
-  sheetData.push({ A: 'Fornecedor', B: 'CNPJ', C: 'Qtd', D: 'Valor Total (R$)' });
-
+  // ═══ ABA 7: POR FORNECEDOR ═══
+  console.log('Gerando aba: Por Fornecedor...');
   const suppMap = {};
   requests.forEach(r => {
     const s = r.supplier_name;
@@ -301,97 +320,55 @@ async function main() {
     suppMap[s].count++;
     suppMap[s].total += num(r.gross_amount);
   });
-
-  Object.entries(suppMap)
+  const suppData = Object.entries(suppMap)
     .sort(([,a],[,b]) => b.total - a.total)
-    .forEach(([name, v]) => { sheetData.push({ A: name, B: v.cnpj, C: v.count, D: v.total }); });
-  addEmpty(2);
+    .map(([name, v]) => ({ 'Fornecedor': name, 'CNPJ': v.cnpj, 'Qtd Solicitações': v.count, 'Valor Total (R$)': v.total }));
+  const suppSheet = XLSX.utils.json_to_sheet(suppData);
+  suppSheet['!cols'] = [{ wch: 35 }, { wch: 20 }, { wch: 16 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, suppSheet, 'Por Fornecedor');
 
-  // ═══ SEÇÃO 7: POR STATUS ═══
-  sheetData.push({ A: '▌ TOTAIS POR STATUS' });
-  sheetData.push({ A: 'Status', B: 'Qtd', C: 'Valor Total (R$)' });
-
+  // ═══ ABA 8: POR STATUS ═══
+  console.log('Gerando aba: Por Status...');
   const statMap = {};
   requests.forEach(r => {
     if (!statMap[r.status]) statMap[r.status] = { count: 0, total: 0 };
     statMap[r.status].count++;
     statMap[r.status].total += num(r.gross_amount);
   });
-
-  Object.entries(statMap)
+  const statData = Object.entries(statMap)
     .sort(([,a],[,b]) => b.total - a.total)
-    .forEach(([st, v]) => { sheetData.push({ A: statusLabels[st] || st, B: v.count, C: v.total }); });
-  addEmpty(2);
+    .map(([st, v]) => ({ 'Status': statusLabels[st] || st, 'Qtd Solicitações': v.count, 'Valor Total (R$)': v.total }));
+  const statSheet = XLSX.utils.json_to_sheet(statData);
+  statSheet['!cols'] = [{ wch: 25 }, { wch: 16 }, { wch: 18 }];
+  XLSX.utils.book_append_sheet(wb, statSheet, 'Por Status');
 
-  // ═══ SEÇÃO 8: LISTAGEM DETALHADA ═══
-  sheetData.push({ A: '▌ LISTAGEM DETALHADA — TODOS OS ITENS' });
-  sheetData.push({
-    A: 'ID', B: 'Data', C: 'Solicitante', D: 'Tipo', E: 'Status',
-    F: 'Setor', G: 'Centro de Custo', H: 'Item', I: 'Cód. Item',
-    J: 'Categoria', K: 'Fornecedor', L: 'CNPJ', M: 'Valor (R$)',
-    N: 'Método Pgto', O: 'Vencimento', P: 'Dt Pagamento', Q: 'Descrição',
-  });
-
-  allRows.forEach(r => {
-    sheetData.push({
-      A: r.requestId.slice(-8).toUpperCase(),
-      B: fmtDate(r.date),
-      C: r.requester,
-      D: r.type,
-      E: r.status,
-      F: r.department,
-      G: r.costCenter,
-      H: r.item,
-      I: r.itemCode,
-      J: r.itemCategory,
-      K: r.supplier,
-      L: r.cnpj,
-      M: r.amount,
-      N: r.method,
-      O: fmtDate(r.dueDate),
-      P: fmtDate(r.paymentDate),
-      Q: r.description,
-    });
-  });
-
-  // ──────────────────────────────────────────────
-  // Converter para worksheet
-  // ──────────────────────────────────────────────
-  const allCols = 'ABCDEFGHIJKLMNOPQ'.split('');
-  const wsData = sheetData.map(row => {
-    if (row === EMPTY) return allCols.map(() => '');
-    return allCols.map(c => row[c] !== undefined ? row[c] : '');
-  });
-
-  const ws = XLSX.utils.aoa_to_sheet(wsData);
-
-  ws['!cols'] = [
-    { wch: 32 }, // A
-    { wch: 18 }, // B
-    { wch: 25 }, // C
-    { wch: 14 }, // D
-    { wch: 24 }, // E
-    { wch: 22 }, // F
-    { wch: 22 }, // G
-    { wch: 32 }, // H
-    { wch: 14 }, // I
-    { wch: 20 }, // J
-    { wch: 30 }, // K
-    { wch: 18 }, // L
-    { wch: 16 }, // M
-    { wch: 18 }, // N
-    { wch: 14 }, // O
-    { wch: 14 }, // P
-    { wch: 40 }, // Q
+  // ═══ ABA 9: ITENS DETALHADOS ═══
+  console.log('Gerando aba: Itens Detalhados...');
+  const detailData = allRows.map(r => ({
+    'ID Solicitação': r.requestId.slice(-8).toUpperCase(),
+    'Data': fmtDate(r.date),
+    'Setor': r.department,
+    'Centro de Custo': r.costCenter,
+    'Fornecedor': r.supplier,
+    'Status': r.status,
+    'Item': r.item,
+    'Código Item': r.itemCode,
+    'Categoria': r.itemCategory,
+    'Valor Item (R$)': r.amount,
+  }));
+  const detailSheet = XLSX.utils.json_to_sheet(detailData);
+  detailSheet['!cols'] = [
+    { wch: 14 }, { wch: 13 }, { wch: 22 }, { wch: 22 }, { wch: 28 },
+    { wch: 22 }, { wch: 32 }, { wch: 14 }, { wch: 20 }, { wch: 16 },
   ];
-
-  XLSX.utils.book_append_sheet(wb, ws, 'Relatório JAPPAY');
+  XLSX.utils.book_append_sheet(wb, detailSheet, 'Itens Detalhados');
 
   // ──────────────────────────────────────────────
   // SALVAR
   // ──────────────────────────────────────────────
   const fileDate = now.toISOString().split('T')[0];
-  const filename = `Relatorio_JAPPAY_Producao_${fileDate}.xlsx`;
+  const timeStamp = `${String(now.getHours()).padStart(2,'0')}${String(now.getMinutes()).padStart(2,'0')}`;
+  const filename = `Relatorio_JAPPAY_Producao_${fileDate}_${timeStamp}.xlsx`;
   const outputPath = path.join(__dirname, '..', '..', filename);
 
   XLSX.writeFile(wb, outputPath);
