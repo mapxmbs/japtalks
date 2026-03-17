@@ -576,6 +576,14 @@ export const FormTableV2Page: React.FC = () => {
     [applyView]
   )
 
+  const handleResetView = useCallback(() => {
+    setActiveViewId(null)
+    setFilters([])
+    setSorts([])
+    loadData()
+    toast.success('View desselecionada')
+  }, [setActiveViewId, loadData])
+
   // ============================================================================
   // Context menu
   // ============================================================================
@@ -879,6 +887,7 @@ export const FormTableV2Page: React.FC = () => {
                 views={views}
                 activeViewId={activeViewId}
                 onApplyView={handleApplyView}
+                onResetView={handleResetView}
                 onSaveView={handleSaveView}
                 onOpenShare={handleOpenShare}
                 onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}

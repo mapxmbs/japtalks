@@ -37,6 +37,7 @@ interface GridToolbarProps {
   views: TableView[]
   activeViewId: string | null
   onApplyView: (view: TableView) => void
+  onResetView?: () => void
   onSaveView: () => void
   onOpenShare: () => void
   onBulkDelete?: () => void
@@ -73,6 +74,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
   views,
   activeViewId,
   onApplyView,
+  onResetView,
   onSaveView,
   onOpenShare,
   onBulkDelete,
@@ -374,7 +376,16 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                     ))
                   )}
                 </div>
-                <div className="border-t border-gray-100 p-1.5">
+                <div className="border-t border-gray-100 p-1.5 flex flex-col gap-0.5">
+                  {activeViewId && onResetView && (
+                    <button
+                      className="w-full flex items-center gap-2 px-3 py-2 text-sm text-amber-600 rounded-lg hover:bg-amber-50 font-medium transition-colors"
+                      onClick={() => { onResetView(); setShowViews(false) }}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                      Desselecionar view
+                    </button>
+                  )}
                   <button
                     className="w-full flex items-center gap-2 px-3 py-2 text-sm text-japhub-gray-dark rounded-lg hover:bg-japhub-gray-light font-medium transition-colors"
                     onClick={() => { onSaveView(); setShowViews(false) }}
