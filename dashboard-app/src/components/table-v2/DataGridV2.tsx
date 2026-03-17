@@ -483,30 +483,27 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   if (col.type === 'checkbox') {
     const arr = Array.isArray(value) ? value : (typeof value === 'string' && value.startsWith('[') ? (() => { try { return JSON.parse(value) } catch { return null } })() : null)
     if (arr && Array.isArray(arr) && arr.length > 0) {
-      if (isExpanded) {
-        return (
-          <div className="flex flex-wrap gap-1">
-            {arr.map((v: string, i: number) => {
-              const optIdx = col.options?.indexOf(v) ?? i
-              const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
-              const style = col.colorConfig?.[v]
-                ? { backgroundColor: col.colorConfig[v].background, color: col.colorConfig[v].text }
-                : { backgroundColor: auto.background, color: auto.text }
-              return (
-                <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap" style={style}>
-                  {String(v)}
-                </span>
-              )
-            })}
-          </div>
-        )
-      }
+      const maxVisible = isExpanded ? arr.length : 2
+      const visible = arr.slice(0, maxVisible)
+      const remaining = arr.length - maxVisible
       return (
-        <span className="inline-flex items-center gap-1 text-[12px] text-japhub-text select-none">
-          <CheckSquare className="w-3 h-3 text-gray-400 flex-shrink-0" />
-          <span className="font-medium">{arr.length}</span>
-          <span className="text-japhub-gray-medium">selecionado{arr.length > 1 ? 's' : ''}</span>
-        </span>
+        <div className={`flex ${isExpanded ? 'flex-wrap' : 'flex-nowrap overflow-hidden'} gap-1 items-center`}>
+          {visible.map((v: string, i: number) => {
+            const optIdx = col.options?.indexOf(v) ?? i
+            const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
+            const style = col.colorConfig?.[v]
+              ? { backgroundColor: col.colorConfig[v].background, color: col.colorConfig[v].text }
+              : { backgroundColor: auto.background, color: auto.text }
+            return (
+              <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isExpanded ? '' : 'truncate max-w-[140px]'} whitespace-nowrap`} style={style}>
+                {String(v)}
+              </span>
+            )
+          })}
+          {remaining > 0 && (
+            <span className="text-[10px] text-japhub-gray-medium font-medium whitespace-nowrap flex-shrink-0">+{remaining}</span>
+          )}
+        </div>
       )
     }
     if (arr && Array.isArray(arr) && arr.length === 0) {
