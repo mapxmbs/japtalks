@@ -53,8 +53,13 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
       return `📍 ${value.lat.toFixed(4)}, ${value.lng.toFixed(4)}`
     }
     
-    if (field.type === 'file' && value?.originalName) {
-      return `📎 ${value.originalName}`
+    if (field.type === 'file') {
+      if (Array.isArray(value)) {
+        return value.map((f: any) => `📎 ${f.originalName || 'arquivo'}`).join('\n')
+      }
+      if (value?.originalName) {
+        return `📎 ${value.originalName}`
+      }
     }
 
     return String(value)

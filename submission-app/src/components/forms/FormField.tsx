@@ -697,7 +697,8 @@ export const FormField: React.FC<FormFieldProps> = ({
 }
 
 /**
- * Componente especializado para upload de arquivos
+ * Componente especializado para upload de arquivos.
+ * Suporta modo single (padrão) e multiple (field.properties.multiple).
  */
 interface FileUploadFieldProps {
   field: FormFieldInterface
@@ -712,122 +713,151 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   onChange,
   error
 }) => {
+  const isMultiple = !!field.properties?.multiple
   const [uploading, setUploading] = useState(false)
-  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(
-    typeof value === 'object' && value?.id ? value : null
-  )
+
+  const uploadedFiles: UploadedFile[] = React.useMemo(() => {
+    if (!value) return []
+    if (Array.isArray(value)) return value.filter((v: any) => v?.id)
+    if (typeof value === 'object' && value?.id) return [value]
+    return []
+  }, [value])
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+    const files = e.target.files
+    if (!files || files.length === 0) return
 
-    // Validar arquivo
     const maxSizeMB = field.properties?.maxSize || 10
-    const acceptedTypes = field.properties?.accept 
-      ? field.properties.accept.split(',').map(t => t.trim())
+    const acceptedTypes = field.properties?.accept
+      ? field.properties.accept.split(',').map((t: string) => t.trim())
       : undefined
 
-    const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
-    if (!validation.valid) {
-      toast.error(validation.error || 'Arquivo inválido')
-      e.target.value = '' // Limpar input
-      return
+    for (const file of Array.from(files)) {
+      const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
+      if (!validation.valid) {
+        toast.error(`${file.name}: ${validation.error || 'Arquivo inválido'}`)
+        e.target.value = ''
+        return
+      }
     }
 
-    // Fazer upload
     try {
       setUploading(true)
-      const uploaded = await fileUploadService.uploadFile(file)
-      setUploadedFile(uploaded)
-      onChange(uploaded) // Armazenar objeto com ID do arquivo
-      toast.success('Arquivo enviado com sucesso!')
-    } catch (error: any) {
-      console.error('Erro ao fazer upload:', error)
-      toast.error(error.message || 'Erro ao fazer upload do arquivo')
-      e.target.value = '' // Limpar input em caso de erro
+      const newUploaded = await fileUploadService.uploadFiles(Array.from(files))
+
+      if (isMultiple) {
+        const merged = [...uploadedFiles, ...newUploaded]
+        onChange(merged)
+        toast.success(
+          newUploaded.length === 1
+            ? 'Arquivo enviado com sucesso!'
+            : `${newUploaded.length} arquivos enviados com sucesso!`
+        )
+      } else {
+        onChange(newUploaded[0])
+        toast.success('Arquivo enviado com sucesso!')
+      }
+    } catch (err: any) {
+      console.error('Erro ao fazer upload:', err)
+      toast.error(err.message || 'Erro ao fazer upload do arquivo')
     } finally {
       setUploading(false)
+      e.target.value = ''
     }
   }
 
-  const handleRemove = () => {
-    setUploadedFile(null)
-    onChange(null)
+  const handleRemove = (fileId?: string) => {
+    if (isMultiple && fileId) {
+      const remaining = uploadedFiles.filter((f) => f.id !== fileId)
+      onChange(remaining.length > 0 ? remaining : null)
+    } else {
+      onChange(null)
+    }
   }
 
   const fileInputId = `file-${field.id}`
+  const hasFiles = uploadedFiles.length > 0
 
   return (
     <div className="space-y-4">
-      <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
-        error 
-          ? 'border-danger-300 bg-danger-50' 
-          : uploading
-          ? 'border-primary-300 bg-primary-50'
-          : uploadedFile
-          ? 'border-success-300 bg-success-50'
-          : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
-      }`}>
-        {uploading ? (
-          <div className="flex flex-col items-center">
-            <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
-              <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
-            </div>
-            <p className="text-lg font-medium text-primary-700">Enviando arquivo...</p>
-            <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
-          </div>
-        ) : uploadedFile ? (
-          <div className="flex flex-col items-center">
-            <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mb-4">
-              <CheckCircle className="w-8 h-8 text-success-600" />
-            </div>
-            <p className="text-lg font-semibold text-success-900 mb-1">
-              {uploadedFile.originalName}
-            </p>
-            <p className="text-sm text-success-600 mb-4">
-              {fileUploadService.formatFileSize(uploadedFile.size)}
-            </p>
-            <button
-              type="button"
-              onClick={handleRemove}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-danger-600 hover:text-danger-700 bg-danger-50 hover:bg-danger-100 rounded-xl transition-colors"
+      {/* Lista de arquivos já enviados */}
+      {hasFiles && (
+        <div className="space-y-2">
+          {uploadedFiles.map((file) => (
+            <div
+              key={file.id}
+              className="flex items-center gap-3 p-3 bg-success-50 border border-success-200 rounded-xl"
             >
-              <X className="w-4 h-4" />
-              Remover arquivo
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Upload className="w-8 h-8 text-neutral-400" />
+              <CheckCircle className="w-5 h-5 text-success-600 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-success-900 truncate">{file.originalName}</p>
+                <p className="text-xs text-success-600">{fileUploadService.formatFileSize(file.size)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleRemove(file.id)}
+                className="p-1.5 text-danger-500 hover:text-danger-700 hover:bg-danger-50 rounded-lg transition-colors flex-shrink-0"
+                title="Remover"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <input
-              type="file"
-              id={fileInputId}
-              onChange={handleFileSelect}
-              required={field.required}
-              accept={field.properties?.accept}
-              className="hidden"
-            />
-            <label
-              htmlFor={fileInputId}
-              className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
-            >
-              Escolher Arquivo
-            </label>
-            <p className="mt-4 text-sm text-neutral-500">
-              {field.properties?.maxSize 
-                ? `Tamanho máximo: ${field.properties.maxSize}MB` 
-                : 'Tamanho máximo: 10MB'}
-            </p>
-            {field.properties?.accept && (
-              <p className="mt-1 text-xs text-neutral-400">
-                Formatos: {field.properties.accept}
+          ))}
+        </div>
+      )}
+
+      {/* Área de upload (sempre visível em multi, ou se não tem arquivo em single) */}
+      {(isMultiple || !hasFiles) && (
+        <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
+          error
+            ? 'border-danger-300 bg-danger-50'
+            : uploading
+            ? 'border-primary-300 bg-primary-50'
+            : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
+        }`}>
+          {uploading ? (
+            <div className="flex flex-col items-center">
+              <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
+                <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
+              </div>
+              <p className="text-lg font-medium text-primary-700">Enviando arquivo{isMultiple ? 's' : ''}...</p>
+              <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
+            </div>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Upload className="w-8 h-8 text-neutral-400" />
+              </div>
+              <input
+                type="file"
+                id={fileInputId}
+                onChange={handleFileSelect}
+                required={field.required && !hasFiles}
+                accept={field.properties?.accept}
+                multiple={isMultiple}
+                className="hidden"
+              />
+              <label
+                htmlFor={fileInputId}
+                className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
+              >
+                {hasFiles ? 'Adicionar mais arquivos' : `Escolher Arquivo${isMultiple ? 's' : ''}`}
+              </label>
+              <p className="mt-4 text-sm text-neutral-500">
+                {field.properties?.maxSize
+                  ? `Tamanho máximo por arquivo: ${field.properties.maxSize}MB`
+                  : 'Tamanho máximo por arquivo: 10MB'}
               </p>
-            )}
-          </>
-        )}
-      </div>
+              {field.properties?.accept && (
+                <p className="mt-1 text-xs text-neutral-400">
+                  Formatos: {field.properties.accept}
+                </p>
+              )}
+            </>
+          )}
+        </div>
+      )}
+
       {error && (
         <div className="flex items-center gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl">
           <X className="w-4 h-4 text-danger-500" />
