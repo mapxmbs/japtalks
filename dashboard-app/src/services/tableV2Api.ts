@@ -168,6 +168,46 @@ export const tableV2Api = {
       body: JSON.stringify({}),
     }).then((r) => handleResponse<TableRowDTO>(r)),
 
+  /** Exclui uma submissão/linha */
+  deleteRow: (submissionId: string): Promise<void> =>
+    fetch(`${API_BASE_V1}/submissions/${submissionId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    }).then((r) => handleResponse<void>(r)),
+
+  /**
+   * Exclui múltiplas submissões/linhas em lote.
+   * Usa Promise.allSettled para continuar mesmo se algumas falharem.
+   */
+  bulkDelete: async (
+    submissionIds: string[]
+  ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const results = await Promise.allSettled(
+      submissionIds.map((id) =>
+        fetch(`${API_BASE_V1}/submissions/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        }).then((r) => handleResponse<void>(r))
+      )
+    )
+
+    const succeeded: string[] = []
+    const failed: { id: string; error: string }[] = []
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        succeeded.push(submissionIds[index])
+      } else {
+        failed.push({
+          id: submissionIds[index],
+          error: result.reason?.message || 'Erro desconhecido',
+        })
+      }
+    })
+
+    return { succeeded, failed }
+  },
+
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
     fetch(`${API_BASE_V1}/forms/${formId}/columns`, {

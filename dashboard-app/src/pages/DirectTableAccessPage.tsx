@@ -396,30 +396,38 @@ export const DirectTableAccessPage: React.FC = () => {
 
   const handleBulkDelete = useCallback(async () => {
     if (!formId || selectedRowIds.size === 0) return
-    if (!window.confirm(`Apagar os dados de ${selectedRowIds.size} linha(s) selecionada(s)? Os campos editáveis serão esvaziados, mas as submissões permanecem no sistema.`)) return
+    const count = selectedRowIds.size
+    if (!window.confirm(`Excluir permanentemente ${count} linha(s) selecionada(s)? Esta ação não pode ser desfeita.`)) return
     const ids = Array.from(selectedRowIds)
+    toast.loading(`Excluindo ${count} linha(s)...`, { id: 'bulk-delete' })
     try {
-      const rowMap = new Map(rows.map((r) => [r.id, r]))
-      await Promise.all(
-        ids.map((id) => {
-          const row = rowMap.get(id)
-          if (!row) return Promise.resolve()
-          const fields: Record<string, any> = {}
-          columns.filter((c) => !c.isSystem && c.editable !== false).forEach((c) => {
-            fields[c.key] = ''
-          })
-          return Object.keys(fields).length > 0
-            ? tableV2Api.updateRow(formId, id, fields)
-            : Promise.resolve()
+      const result = await tableV2Api.bulkDelete(ids)
+
+      if (result.succeeded.length > 0) {
+        const succeededSet = new Set(result.succeeded)
+        setRows((prev) => prev.filter((r) => !succeededSet.has(r.id)))
+        setSelectedRowIds((prev) => {
+          const newSet = new Set(prev)
+          result.succeeded.forEach((id) => newSet.delete(id))
+          return newSet
         })
-      )
-      toast.success(`${ids.length} linha(s) limpas`)
-      loadData()
+      }
+
+      if (result.failed.length === 0) {
+        toast.success(`${result.succeeded.length} linha(s) excluída(s)`, { id: 'bulk-delete' })
+      } else if (result.succeeded.length === 0) {
+        toast.error(`Falha ao excluir: ${result.failed[0].error}`, { id: 'bulk-delete' })
+      } else {
+        toast.success(
+          `${result.succeeded.length} excluída(s), ${result.failed.length} falha(s)`,
+          { id: 'bulk-delete' }
+        )
+      }
     } catch (err: any) {
-      toast.error('Erro: ' + err.message)
+      toast.error('Erro ao excluir: ' + err.message, { id: 'bulk-delete' })
       loadData()
     }
-  }, [formId, selectedRowIds, rows, columns, loadData])
+  }, [formId, selectedRowIds, loadData])
 
   // ============================================================================
   // Export CSV
@@ -528,6 +536,25 @@ export const DirectTableAccessPage: React.FC = () => {
   const handleGridCopy = useCallback(() => gridRef.current?.copySelection(), [])
   const handleGridPaste = useCallback(() => gridRef.current?.pasteSelection(), [])
   const handleGridClear = useCallback(() => gridRef.current?.clearSelection(), [])
+
+  const handleDeleteRow = useCallback(
+    async (rowId: string) => {
+      if (!window.confirm('Excluir esta linha permanentemente? Esta ação não pode ser desfeita.')) return
+      try {
+        await tableV2Api.deleteRow(rowId)
+        setRows((prev) => prev.filter((r) => r.id !== rowId))
+        setSelectedRowIds((prev) => {
+          const newSet = new Set(prev)
+          newSet.delete(rowId)
+          return newSet
+        })
+        toast.success('Linha excluída')
+      } catch (err: any) {
+        toast.error('Erro ao excluir linha: ' + err.message)
+      }
+    },
+    []
+  )
 
   const handleHideColumn = useCallback(
     (id: string) => handleColumnUpdate(id, { visible: false }),
@@ -755,6 +782,7 @@ export const DirectTableAccessPage: React.FC = () => {
                 onPaste={handleGridPaste}
                 onClear={handleGridClear}
                 onInsertRowBelow={handleInsertRow}
+                onDeleteRow={canEdit ? handleDeleteRow : undefined}
                 onHideColumn={handleHideColumn}
                 onPinColumn={handlePinColumn}
                 onUnpinColumn={handleUnpinColumn}

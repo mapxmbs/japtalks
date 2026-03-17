@@ -36,6 +36,7 @@ interface GridContextMenuProps {
   onPaste: () => void
   onClear: () => void
   onInsertRowBelow?: () => void
+  onDeleteRow?: (rowId: string) => void
   onHideColumn?: (columnId: string) => void
   onPinColumn?: (columnId: string) => void
   onUnpinColumn?: (columnId: string) => void
@@ -54,6 +55,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onPaste,
   onClear,
   onInsertRowBelow,
+  onDeleteRow,
   onHideColumn,
   onPinColumn,
   onUnpinColumn,
@@ -154,6 +156,9 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             <MenuItem icon={<ArrowDownFromLine className="w-4 h-4" />} label="Inserir nova linha" onClick={onInsertRowBelow} />
           )}
           <MenuItem icon={<Trash2 className="w-4 h-4" />} label="Limpar células" shortcut="Del" onClick={onClear} destructive />
+          {onDeleteRow && target.rowId && (
+            <MenuItem icon={<Trash2 className="w-4 h-4" />} label="Excluir linha" onClick={() => onDeleteRow(target.rowId!)} destructive />
+          )}
         </>
       )}
 
