@@ -208,18 +208,55 @@ export const DirectTableAccessPage: React.FC = () => {
   // Column management
   // ============================================================================
 
+  const configDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingConfigRef = useRef<Record<string, any>>({})
+
+  const flushColumnConfig = useCallback(() => {
+    if (!formId) return
+    const pending = { ...pendingConfigRef.current }
+    if (Object.keys(pending).length === 0) return
+    pendingConfigRef.current = {}
+    tableV2Api.updateColumnConfig(formId, pending).catch((err: any) => {
+      console.warn('Erro ao salvar config de colunas:', err.message)
+    })
+  }, [formId])
+
+  const persistColumnConfig = useCallback(
+    (columnId: string, cfg: Record<string, any>) => {
+      pendingConfigRef.current[columnId] = {
+        ...(pendingConfigRef.current[columnId] || {}),
+        ...cfg,
+      }
+      if (configDebounceRef.current) clearTimeout(configDebounceRef.current)
+      configDebounceRef.current = setTimeout(flushColumnConfig, 500)
+    },
+    [flushColumnConfig]
+  )
+
   const handleColumnUpdate = useCallback(
     async (columnId: string, updates: Partial<TableColumn>) => {
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, ...updates } : c))
       )
+
+      if (!formId) return
+
       const col = columns.find((c) => c.id === columnId)
-      if (formId && col?.isCustom) {
-        const PERSISTABLE_KEYS: (keyof TableColumn)[] = [
-          'label', 'visible', 'pinned', 'editable', 'options', 'colorConfig',
-        ]
-        const hasPersistableChange = PERSISTABLE_KEYS.some((k) => k in updates)
-        if (hasPersistableChange) {
+
+      const globalCfg: Record<string, any> = {}
+      if ('pinned' in updates) globalCfg.pinned = updates.pinned
+      if ('visible' in updates) globalCfg.visible = updates.visible
+      if ('width' in updates) globalCfg.width = updates.width
+      if ('label' in updates) globalCfg.labelOverride = updates.label
+
+      if (Object.keys(globalCfg).length > 0) {
+        persistColumnConfig(columnId, globalCfg)
+      }
+
+      if (col?.isCustom) {
+        const CUSTOM_KEYS: (keyof TableColumn)[] = ['editable', 'options', 'colorConfig']
+        const hasCustomChange = CUSTOM_KEYS.some((k) => k in updates)
+        if (hasCustomChange) {
           try {
             await tableV2Api.updateColumn(formId, columnId, updates as any)
           } catch (err: any) {
@@ -229,7 +266,7 @@ export const DirectTableAccessPage: React.FC = () => {
         }
       }
     },
-    [formId, loadData, columns]
+    [formId, loadData, columns, persistColumnConfig]
   )
 
   const resizeDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
@@ -239,17 +276,13 @@ export const DirectTableAccessPage: React.FC = () => {
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, width } : c))
       )
-      const col = columns.find((c) => c.id === columnId)
-      if (formId && col?.isCustom) {
-        if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
-        resizeDebounceRef.current = setTimeout(() => {
-          tableV2Api.updateColumnWidth(formId, columnId, width).catch((err: any) => {
-            console.warn('Erro ao salvar largura da coluna:', err.message)
-          })
-        }, 500)
-      }
+      if (!formId) return
+      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
+      resizeDebounceRef.current = setTimeout(() => {
+        persistColumnConfig(columnId, { width })
+      }, 500)
     },
-    [columns, formId]
+    [formId, persistColumnConfig]
   )
 
   const handleDeleteColumn = useCallback(

@@ -216,6 +216,17 @@ export const tableV2Api = {
       body: JSON.stringify({ columnOrder }),
     }).then((r) => handleResponse<{ columnOrder: string[] }>(r)),
 
+  /** Salva configuração global de colunas (pinned, visible, width, labelOverride) */
+  updateColumnConfig: (
+    formId: string,
+    config: Record<string, { pinned?: boolean; visible?: boolean; width?: number; labelOverride?: string }>
+  ): Promise<void> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/config`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(config),
+    }).then((r) => handleResponse<void>(r)),
+
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
     fetch(`${API_BASE_V1}/forms/${formId}/columns`, {

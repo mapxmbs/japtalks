@@ -178,6 +178,19 @@ router.get(
         }
       }
 
+      // Aplicar configurações salvas (pinned, visible, width, label override)
+      const savedConfig: Record<string, any> | undefined = schema?.columnConfig;
+      if (savedConfig && typeof savedConfig === 'object') {
+        for (const col of columns) {
+          const cfg = savedConfig[col.id];
+          if (!cfg) continue;
+          if (cfg.pinned !== undefined) col.pinned = cfg.pinned;
+          if (cfg.visible !== undefined) col.visible = cfg.visible;
+          if (cfg.width !== undefined) col.width = cfg.width;
+          if (cfg.labelOverride) col.label = cfg.labelOverride;
+        }
+      }
+
       // Aplicar ordem salva se existir
       const savedOrder: string[] | undefined = schema?.columnOrder;
       if (savedOrder && Array.isArray(savedOrder) && savedOrder.length > 0) {
@@ -240,6 +253,64 @@ router.patch(
       return res.json({ success: true, data: { columnOrder } });
     } catch (error: any) {
       logger.error('Erro ao salvar ordem das colunas:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/columns/config
+ * Salva configuração de colunas (pinned, visible, width, labelOverride) no formSchema.columnConfig.
+ * Body: { [columnId]: { pinned?, visible?, width?, labelOverride? } }
+ * Merge: valores enviados são mesclados com config existente.
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/columns/config',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const updates = req.body;
+
+      if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+        return res.status(400).json({ success: false, message: 'Body deve ser um objeto { columnId: { pinned?, visible?, width?, labelOverride? } }' });
+      }
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const existing: Record<string, any> = schema?.columnConfig || {};
+
+      const ALLOWED_KEYS = ['pinned', 'visible', 'width', 'labelOverride'];
+      for (const [colId, rawCfg] of Object.entries(updates)) {
+        if (!rawCfg || typeof rawCfg !== 'object') continue;
+        const cfg = rawCfg as Record<string, any>;
+        if (!existing[colId]) existing[colId] = {};
+        for (const key of ALLOWED_KEYS) {
+          if (key in cfg) existing[colId][key] = cfg[key];
+        }
+      }
+
+      schema.columnConfig = existing;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnConfig: existing } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar config de colunas:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
     }
   }
