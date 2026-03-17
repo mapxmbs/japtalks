@@ -19,30 +19,30 @@ export function useTableViews({ formId, userId }: UseTableViewsOptions) {
   const activeViewKey = `${ACTIVE_VIEW_KEY_PREFIX}${formId}_${userId || 'anon'}`
 
   const [views, setViews] = useState<TableView[]>([])
-  const [activeViewId, setActiveViewId] = useState<string | null>(() => {
-    try {
-      return localStorage.getItem(activeViewKey) || null
-    } catch {
-      return null
-    }
-  })
+  const [activeViewId, setActiveViewId] = useState<string | null>(null)
 
-  // Carregar do localStorage
+  // Carregar views e activeViewId do localStorage (re-executa quando userId muda)
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey)
+      const savedActiveId = localStorage.getItem(activeViewKey)
+
       if (raw) {
         const parsed = JSON.parse(raw) as TableView[]
         setViews(parsed)
-        // Validar que o activeViewId persistido ainda existe nas views
-        const savedActiveId = localStorage.getItem(activeViewKey)
-        if (savedActiveId && !parsed.some((v) => v.id === savedActiveId)) {
+        if (savedActiveId && parsed.some((v) => v.id === savedActiveId)) {
+          setActiveViewId(savedActiveId)
+        } else {
           setActiveViewId(null)
-          localStorage.removeItem(activeViewKey)
+          if (savedActiveId) localStorage.removeItem(activeViewKey)
         }
+      } else {
+        setViews([])
+        setActiveViewId(null)
       }
     } catch {
-      // Ignorar se corrompido
+      setViews([])
+      setActiveViewId(null)
     }
   }, [storageKey, activeViewKey])
 
