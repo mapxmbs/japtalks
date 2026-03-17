@@ -1842,7 +1842,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                     onClick={() => { if (col.sortable) toggleSort(col.id) }}
                     onContextMenu={(e) => {
                       e.preventDefault()
-                      onContextMenu?.(e, { type: 'column', columnId: col.id })
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      onColumnSelect?.(col.id, { x: e.clientX, y: rect.top, bottom: rect.bottom })
                     }}
                   >
                     {(() => {
