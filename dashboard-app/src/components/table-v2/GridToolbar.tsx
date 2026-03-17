@@ -451,7 +451,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {onBulkDelete && (
               <button
                 className="p-1.5 rounded-md hover:bg-red-50 text-red-500 transition-colors"
-                title="Limpar"
+                title="Excluir selecionados"
                 onClick={onBulkDelete}
               >
                 <Trash2 className="w-4 h-4" />

@@ -125,6 +125,8 @@ export interface DataGridV2Props {
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
   onColumnSelect?: (columnId: string) => void
   onColumnResize?: (columnId: string, width: number) => void
+  /** Callback para reordenar colunas via drag & drop (recebe id da coluna arrastada e id da coluna destino) */
+  onColumnReorder?: (sourceColumnId: string, targetColumnId: string) => void
   /** Callback quando seleção muda (retorna Set de rowIds selecionados) */
   onSelectionChange?: (selectedRowIds: Set<string>) => void
   /** Callback quando clica na linha (para abrir detalhes) */
@@ -1269,6 +1271,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   onContextMenu,
   onColumnSelect,
   onColumnResize,
+  onColumnReorder,
   onSelectionChange,
   onRowClick,
   searchText = '',
@@ -1681,6 +1684,41 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   }, [sorts, sortedVisibleColumns])
 
   // ============================================================================
+  // Column drag & drop reorder
+  // ============================================================================
+
+  const [dragColId, setDragColId] = useState<string | null>(null)
+  const [dropTargetColId, setDropTargetColId] = useState<string | null>(null)
+
+  const handleColDragStart = useCallback((e: React.DragEvent, colId: string) => {
+    if (!onColumnReorder) return
+    setDragColId(colId)
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', colId)
+  }, [onColumnReorder])
+
+  const handleColDragOver = useCallback((e: React.DragEvent, colId: string) => {
+    if (!dragColId || dragColId === colId) { setDropTargetColId(null); return }
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setDropTargetColId(colId)
+  }, [dragColId])
+
+  const handleColDrop = useCallback((e: React.DragEvent, targetColId: string) => {
+    e.preventDefault()
+    if (dragColId && dragColId !== targetColId) {
+      onColumnReorder?.(dragColId, targetColId)
+    }
+    setDragColId(null)
+    setDropTargetColId(null)
+  }, [dragColId, onColumnReorder])
+
+  const handleColDragEnd = useCallback(() => {
+    setDragColId(null)
+    setDropTargetColId(null)
+  }, [])
+
+  // ============================================================================
   // Render
   // ============================================================================
 
@@ -1769,21 +1807,32 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
               const isPinned = pinnedLeftOffsets.has(col.id)
               const isLastPinned = col.id === lastPinnedColId
 
+              const isDragTarget = dropTargetColId === col.id && dragColId !== col.id
+
               return (
                 <div
                   key={col.id}
+                  draggable={!!onColumnReorder && !col.isSystem}
+                  onDragStart={(e) => handleColDragStart(e, col.id)}
+                  onDragOver={(e) => handleColDragOver(e, col.id)}
+                  onDrop={(e) => handleColDrop(e, col.id)}
+                  onDragEnd={handleColDragEnd}
                   className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
+                    ${dragColId === col.id ? 'opacity-40' : ''}
                     ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
                     border-r border-gray-300
                   `}
                   style={{
                     width: w,
+                    ...(isDragTarget ? { boxShadow: 'inset 3px 0 0 0 #3b82f6' } : {}),
                     ...(isPinned ? {
                       position: 'sticky',
                       left: pinnedLeftOffsets.get(col.id),
                       zIndex: 29,
                       backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
-                      boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
+                      boxShadow: isLastPinned
+                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 2px 0 6px -1px rgba(0,0,0,0.08)' : '2px 0 6px -1px rgba(0,0,0,0.08)')
+                        : (isDragTarget ? 'inset 3px 0 0 0 #3b82f6' : undefined),
                     } : {}),
                   }}
                 >

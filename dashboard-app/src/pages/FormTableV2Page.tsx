@@ -597,6 +597,59 @@ export const FormTableV2Page: React.FC = () => {
     []
   )
 
+  const handleColumnReorder = useCallback(
+    (sourceColId: string, targetColId: string) => {
+      setColumns((prev) => {
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === sourceColId)
+        const tgtIdx = newCols.findIndex((c) => c.id === targetColId)
+        if (srcIdx === -1 || tgtIdx === -1 || srcIdx === tgtIdx) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx, 0, moved)
+        return newCols
+      })
+    },
+    []
+  )
+
+  const handleMoveColumnLeft = useCallback(
+    (colId: string) => {
+      setColumns((prev) => {
+        const visibleIds = prev.filter((c) => c.visible).map((c) => c.id)
+        const visIdx = visibleIds.indexOf(colId)
+        if (visIdx <= 0) return prev
+        const prevVisibleId = visibleIds[visIdx - 1]
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === colId)
+        const tgtIdx = newCols.findIndex((c) => c.id === prevVisibleId)
+        if (srcIdx === -1 || tgtIdx === -1) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx, 0, moved)
+        return newCols
+      })
+    },
+    []
+  )
+
+  const handleMoveColumnRight = useCallback(
+    (colId: string) => {
+      setColumns((prev) => {
+        const visibleIds = prev.filter((c) => c.visible).map((c) => c.id)
+        const visIdx = visibleIds.indexOf(colId)
+        if (visIdx === -1 || visIdx >= visibleIds.length - 1) return prev
+        const nextVisibleId = visibleIds[visIdx + 1]
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === colId)
+        const tgtIdx = newCols.findIndex((c) => c.id === nextVisibleId)
+        if (srcIdx === -1 || tgtIdx === -1) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx + (tgtIdx > srcIdx ? 0 : 1), 0, moved)
+        return newCols
+      })
+    },
+    []
+  )
+
   const handleHideColumn = useCallback(
     (id: string) => handleColumnUpdate(id, { visible: false }),
     [handleColumnUpdate]
@@ -754,6 +807,7 @@ export const FormTableV2Page: React.FC = () => {
                     onContextMenu={handleContextMenu}
                     onColumnSelect={setSelectedColumnId}
                     onColumnResize={handleColumnResize}
+                    onColumnReorder={handleColumnReorder}
                     onSelectionChange={setSelectedRowIds}
                     onRowClick={setDetailRowId}
                     searchText={searchText}
@@ -794,9 +848,21 @@ export const FormTableV2Page: React.FC = () => {
                   onUnpinColumn={handleUnpinColumn}
                   onEditColumn={handleEditColumnFromMenu}
                   onSortColumn={handleSortColumn}
+                  onMoveColumnLeft={handleMoveColumnLeft}
+                  onMoveColumnRight={handleMoveColumnRight}
                   isPinned={
                     contextMenu.target.columnId
                       ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
+                      : false
+                  }
+                  isFirstColumn={
+                    contextMenu.target.columnId
+                      ? columns.filter((c) => c.visible)[0]?.id === contextMenu.target.columnId
+                      : false
+                  }
+                  isLastColumn={
+                    contextMenu.target.columnId
+                      ? columns.filter((c) => c.visible).at(-1)?.id === contextMenu.target.columnId
                       : false
                   }
                 />

@@ -16,6 +16,9 @@ import {
   PinOff,
   Edit2,
   ArrowUpDown,
+  ArrowLeftRight,
+  MoveLeft,
+  MoveRight,
 } from 'lucide-react'
 import type { TableRole } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
@@ -42,7 +45,11 @@ interface GridContextMenuProps {
   onUnpinColumn?: (columnId: string) => void
   onEditColumn?: (columnId: string) => void
   onSortColumn?: (columnId: string) => void
+  onMoveColumnLeft?: (columnId: string) => void
+  onMoveColumnRight?: (columnId: string) => void
   isPinned?: boolean
+  isFirstColumn?: boolean
+  isLastColumn?: boolean
 }
 
 export const GridContextMenu: React.FC<GridContextMenuProps> = ({
@@ -61,7 +68,11 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onUnpinColumn,
   onEditColumn,
   onSortColumn,
+  onMoveColumnLeft,
+  onMoveColumnRight,
   isPinned = false,
+  isFirstColumn = false,
+  isLastColumn = false,
 }) => {
   const ref = useRef<HTMLDivElement>(null)
   const isEditor = hasMinRole(userRole, 'editor')
@@ -166,6 +177,23 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
       {target.type === 'column' && target.columnId && (
         <>
           <Divider />
+          {onMoveColumnLeft && (
+            <MenuItem
+              icon={<MoveLeft className="w-4 h-4" />}
+              label="Mover para esquerda"
+              onClick={() => onMoveColumnLeft(target.columnId!)}
+              disabled={isFirstColumn}
+            />
+          )}
+          {onMoveColumnRight && (
+            <MenuItem
+              icon={<MoveRight className="w-4 h-4" />}
+              label="Mover para direita"
+              onClick={() => onMoveColumnRight(target.columnId!)}
+              disabled={isLastColumn}
+            />
+          )}
+          {(onMoveColumnLeft || onMoveColumnRight) && <Divider />}
           <MenuItem
             icon={<ArrowUpDown className="w-4 h-4" />}
             label="Ordenar"

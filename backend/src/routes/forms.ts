@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { logger } from '../utils/logger';
 
-// Middleware que permite acesso a admin global OU criador do formulário
+// Middleware que permite acesso a admin global, criador do formulário OU admin da tabela (via ACL)
 const requireAdminOrFormOwner = async (req: Request, res: Response, next: NextFunction) => {
   const user = (req as AuthRequest).user;
   if (!user) return res.status(401).json({ success: false, message: 'Não autenticado' });
@@ -14,6 +14,12 @@ const requireAdminOrFormOwner = async (req: Request, res: Response, next: NextFu
   try {
     const form = await prisma.form.findUnique({ where: { id: formId }, select: { createdBy: true } });
     if (form?.createdBy === user.id) return next();
+
+    const acl = await (prisma as any).formTableAccess.findUnique({
+      where: { formId_userId: { formId, userId: user.id } },
+    });
+    if (acl?.role === 'admin') return next();
+
     return res.status(403).json({ success: false, message: 'Acesso negado. Apenas o criador do formulário ou um administrador pode gerenciar colunas.' });
   } catch {
     return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
