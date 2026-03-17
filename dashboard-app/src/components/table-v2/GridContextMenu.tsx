@@ -16,9 +16,10 @@ import {
   PinOff,
   Edit2,
   ArrowUpDown,
-  ArrowLeftRight,
   MoveLeft,
   MoveRight,
+  Eye,
+  Download,
 } from 'lucide-react'
 import type { TableRole } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
@@ -47,6 +48,8 @@ interface GridContextMenuProps {
   onSortColumn?: (columnId: string) => void
   onMoveColumnLeft?: (columnId: string) => void
   onMoveColumnRight?: (columnId: string) => void
+  onViewRow?: (rowId: string) => void
+  onDownloadRowPdf?: (rowId: string) => void
   isPinned?: boolean
   isFirstColumn?: boolean
   isLastColumn?: boolean
@@ -70,6 +73,8 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onSortColumn,
   onMoveColumnLeft,
   onMoveColumnRight,
+  onViewRow,
+  onDownloadRowPdf,
   isPinned = false,
   isFirstColumn = false,
   isLastColumn = false,
@@ -152,6 +157,15 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
           to { opacity: 1; transform: scale(1) translateY(0); }
         }
       `}</style>
+
+      {/* Visualizar / Baixar PDF — ações de linha */}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && onViewRow && (
+        <MenuItem icon={<Eye className="w-4 h-4" />} label="Visualizar Entrada" onClick={() => onViewRow(target.rowId!)} />
+      )}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && onDownloadRowPdf && (
+        <MenuItem icon={<Download className="w-4 h-4" />} label="Baixar PDF" onClick={() => onDownloadRowPdf(target.rowId!)} />
+      )}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && (onViewRow || onDownloadRowPdf) && <Divider />}
 
       {/* Ações comuns */}
       <MenuItem icon={<Copy className="w-4 h-4" />} label="Copiar" shortcut="Ctrl+C" onClick={onCopy} />

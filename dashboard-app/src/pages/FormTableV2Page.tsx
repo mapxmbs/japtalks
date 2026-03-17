@@ -597,6 +597,29 @@ export const FormTableV2Page: React.FC = () => {
     []
   )
 
+  const handleDownloadRowPdf = useCallback(
+    async (rowId: string) => {
+      const row = rows.find((r) => r.id === rowId)
+      if (!row) return
+      try {
+        const { generateSubmissionPdfFromRow } = await import('../utils/submissionPdf')
+        const dataCols = columns.filter((c) => !c.isSystem)
+        await generateSubmissionPdfFromRow({
+          row,
+          columns: dataCols,
+          formTitle: meta?.title || 'Formulário',
+          submitter: row['submitter.name'] || row['_submitterName'] || 'Desconhecido',
+          submitterEmail: row['submitter.email'] || row['_submitterEmail'] || '',
+          submittedAt: row['submittedAt'] || row['_submittedAt'] || row['createdAt'],
+          status: meta?.requiresApproval ? (row['_status'] || row['status']) : undefined,
+        })
+      } catch (err: any) {
+        toast.error('Erro ao gerar PDF: ' + err.message)
+      }
+    },
+    [rows, columns, meta]
+  )
+
   const columnOrderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const persistColumnOrder = useCallback(
     (newCols: TableColumn[]) => {
@@ -868,6 +891,8 @@ export const FormTableV2Page: React.FC = () => {
                   onSortColumn={handleSortColumn}
                   onMoveColumnLeft={handleMoveColumnLeft}
                   onMoveColumnRight={handleMoveColumnRight}
+                  onViewRow={setDetailRowId}
+                  onDownloadRowPdf={handleDownloadRowPdf}
                   isPinned={
                     contextMenu.target.columnId
                       ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
@@ -894,6 +919,7 @@ export const FormTableV2Page: React.FC = () => {
                 columns={columns}
                 userRole={userRole}
                 requiresApproval={meta?.requiresApproval ?? false}
+                formTitle={meta?.title}
                 onApprove={handleApprove}
                 onReject={handleReject}
               />
