@@ -84,6 +84,8 @@ export interface Form {
       successPageDescription?: string;
       showProgressBar?: boolean;
       redirectUrl?: string;
+      sidebarDescription?: string;
+      pinnedInSidebar?: boolean;
     };
   };
   isPublished: boolean;
