@@ -597,6 +597,21 @@ export const FormTableV2Page: React.FC = () => {
     []
   )
 
+  const columnOrderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const persistColumnOrder = useCallback(
+    (newCols: TableColumn[]) => {
+      if (!formId) return
+      if (columnOrderDebounceRef.current) clearTimeout(columnOrderDebounceRef.current)
+      columnOrderDebounceRef.current = setTimeout(() => {
+        const order = newCols.map((c) => c.id)
+        tableV2Api.updateColumnOrder(formId, order).catch((err: any) => {
+          console.warn('Erro ao salvar ordem das colunas:', err.message)
+        })
+      }, 500)
+    },
+    [formId]
+  )
+
   const handleColumnReorder = useCallback(
     (sourceColId: string, targetColId: string) => {
       setColumns((prev) => {
@@ -606,10 +621,11 @@ export const FormTableV2Page: React.FC = () => {
         if (srcIdx === -1 || tgtIdx === -1 || srcIdx === tgtIdx) return prev
         const [moved] = newCols.splice(srcIdx, 1)
         newCols.splice(tgtIdx, 0, moved)
+        persistColumnOrder(newCols)
         return newCols
       })
     },
-    []
+    [persistColumnOrder]
   )
 
   const handleMoveColumnLeft = useCallback(
@@ -625,10 +641,11 @@ export const FormTableV2Page: React.FC = () => {
         if (srcIdx === -1 || tgtIdx === -1) return prev
         const [moved] = newCols.splice(srcIdx, 1)
         newCols.splice(tgtIdx, 0, moved)
+        persistColumnOrder(newCols)
         return newCols
       })
     },
-    []
+    [persistColumnOrder]
   )
 
   const handleMoveColumnRight = useCallback(
@@ -644,10 +661,11 @@ export const FormTableV2Page: React.FC = () => {
         if (srcIdx === -1 || tgtIdx === -1) return prev
         const [moved] = newCols.splice(srcIdx, 1)
         newCols.splice(tgtIdx + (tgtIdx > srcIdx ? 0 : 1), 0, moved)
+        persistColumnOrder(newCols)
         return newCols
       })
     },
-    []
+    [persistColumnOrder]
   )
 
   const handleHideColumn = useCallback(
