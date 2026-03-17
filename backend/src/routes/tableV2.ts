@@ -1100,10 +1100,15 @@ router.get(
         isNew: false,
       }));
 
+      const formFields = Array.isArray(schema?.fields)
+        ? schema.fields.map((f: any) => ({ id: f.id, label: f.label, type: f.type }))
+        : [];
+
       return res.json({
         success: true,
         data: {
           formTitle: form.title,
+          formFields,
           requiresApproval: reqApproval,
           isApprover,
           userRole: authReq.tableRole,

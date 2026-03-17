@@ -53,8 +53,15 @@ export interface InboxSubmission {
   isNew?: boolean
 }
 
+export interface InboxFormField {
+  id: string
+  label: string
+  type: string
+}
+
 export interface InboxResponse {
   formTitle: string
+  formFields: InboxFormField[]
   requiresApproval: boolean
   isApprover: boolean
   userRole: string

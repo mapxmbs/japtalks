@@ -29,7 +29,7 @@ import {
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { redirectTo } from '@japhub/shared'
-import { tableV2Api, type InboxSubmission, type InboxResponse } from '../services/tableV2Api'
+import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormField } from '../services/tableV2Api'
 import { DirectSidebar } from '../components/layout/DirectSidebar'
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected'
@@ -53,6 +53,31 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: React.Re
   pending: { label: 'Pendente', cls: 'bg-amber-50 text-amber-700 border-amber-200', icon: <Clock className="w-3 h-3" /> },
   approved: { label: 'Aprovado', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200', icon: <CheckCircle className="w-3 h-3" /> },
   rejected: { label: 'Rejeitado', cls: 'bg-red-50 text-red-700 border-red-200', icon: <XCircle className="w-3 h-3" /> },
+}
+
+function resolveFields(
+  data: Record<string, any> | undefined,
+  formFields?: InboxFormField[]
+): Array<{ fieldId: string; label: string; value: any }> {
+  if (!data) return []
+  const fieldMap = new Map((formFields ?? []).map((f) => [f.id, f.label]))
+  const result: Array<{ fieldId: string; label: string; value: any }> = []
+  const handled = new Set<string>()
+
+  for (const f of formFields ?? []) {
+    handled.add(f.id)
+    const value = data[f.id]
+    if (value === undefined || value === null || value === '') continue
+    result.push({ fieldId: f.id, label: f.label || f.id, value })
+  }
+
+  for (const [key, value] of Object.entries(data)) {
+    if (handled.has(key)) continue
+    if (value === undefined || value === null || value === '') continue
+    result.push({ fieldId: key, label: fieldMap.get(key) || key, value })
+  }
+
+  return result
 }
 
 export const DirectInboxPage: React.FC = () => {
@@ -414,9 +439,9 @@ export const DirectInboxPage: React.FC = () => {
               {/* Submission data */}
               <div className="flex-1 overflow-y-auto p-5">
                 <div className="max-w-2xl mx-auto space-y-4">
-                  {Object.entries(selectedSubmission.submissionData || {}).map(([key, value]) => (
-                    <div key={key} className="bg-white rounded-xl border border-gray-200 px-4 py-3">
-                      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{key}</p>
+                  {resolveFields(selectedSubmission.submissionData, inbox?.formFields).map(({ fieldId, label, value }) => (
+                    <div key={fieldId} className="bg-white rounded-xl border border-gray-200 px-4 py-3">
+                      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
                       <p className="text-sm text-japhub-text break-words whitespace-pre-wrap">
                         {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '-')}
                       </p>
