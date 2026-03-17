@@ -215,16 +215,36 @@ export const DirectTableAccessPage: React.FC = () => {
 
   const configDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const pendingConfigRef = useRef<Record<string, any>>({})
+  const formIdRef = useRef(formId)
+  useEffect(() => { formIdRef.current = formId }, [formId])
 
   const flushColumnConfig = useCallback(() => {
-    if (!formId) return
+    if (!formIdRef.current) return
     const pending = { ...pendingConfigRef.current }
     if (Object.keys(pending).length === 0) return
     pendingConfigRef.current = {}
-    tableV2Api.updateColumnConfig(formId, pending).catch((err: any) => {
+    if (configDebounceRef.current) { clearTimeout(configDebounceRef.current); configDebounceRef.current = null }
+    tableV2Api.updateColumnConfig(formIdRef.current, pending).catch((err: any) => {
       console.warn('Erro ao salvar config de colunas:', err.message)
     })
-  }, [formId])
+  }, [])
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (!formIdRef.current) return
+      const pending = { ...pendingConfigRef.current }
+      if (Object.keys(pending).length === 0) return
+      pendingConfigRef.current = {}
+      if (configDebounceRef.current) { clearTimeout(configDebounceRef.current); configDebounceRef.current = null }
+      const url = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/v2/forms/${formIdRef.current}/table/columns/config`
+      const token = localStorage.getItem('token')
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+      fetch(url, { method: 'PATCH', headers, body: JSON.stringify(pending), keepalive: true }).catch(() => {})
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [])
 
   const persistColumnConfig = useCallback(
     (columnId: string, cfg: Record<string, any>) => {
@@ -233,7 +253,7 @@ export const DirectTableAccessPage: React.FC = () => {
         ...cfg,
       }
       if (configDebounceRef.current) clearTimeout(configDebounceRef.current)
-      configDebounceRef.current = setTimeout(flushColumnConfig, 500)
+      configDebounceRef.current = setTimeout(flushColumnConfig, 400)
     },
     [flushColumnConfig]
   )
@@ -287,7 +307,7 @@ export const DirectTableAccessPage: React.FC = () => {
       if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
       resizeDebounceRef.current = setTimeout(() => {
         persistColumnConfig(columnId, { width })
-      }, 500)
+      }, 300)
     },
     [formId, persistColumnConfig]
   )
@@ -648,7 +668,7 @@ export const DirectTableAccessPage: React.FC = () => {
         tableV2Api.updateColumnOrder(formId, order).catch((err: any) => {
           console.warn('Erro ao salvar ordem das colunas:', err.message)
         })
-      }, 500)
+      }, 300)
     },
     [formId]
   )
