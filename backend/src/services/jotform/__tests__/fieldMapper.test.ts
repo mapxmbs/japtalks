@@ -76,6 +76,36 @@ describe('FieldMapper', () => {
       expect(result.options).toEqual(['Sim', 'Não']);
     });
 
+    it('deve converter control_yesno com options customizadas (pipe-separated)', () => {
+      const jotformQuestion = {
+        type: 'control_yesno',
+        text: '',
+        name: 'entregaRetirada',
+        options: 'Entrega|Retirada'
+      };
+      
+      const result = FieldMapper.convertJotFormField(jotformQuestion, '5b');
+      
+      expect(result).toBeDefined();
+      expect(result.type).toBe('radio');
+      expect(result.options).toEqual(['Entrega', 'Retirada']);
+    });
+
+    it('deve converter control_yesno com options customizadas (array)', () => {
+      const jotformQuestion = {
+        type: 'control_yesno',
+        text: 'Tipo de entrega',
+        name: 'tipoEntrega',
+        options: ['Entrega', 'Retirada']
+      };
+      
+      const result = FieldMapper.convertJotFormField(jotformQuestion, '5c');
+      
+      expect(result).toBeDefined();
+      expect(result.type).toBe('radio');
+      expect(result.options).toEqual(['Entrega', 'Retirada']);
+    });
+
     it('deve converter checkbox com opções', () => {
       const jotformQuestion = {
         type: 'control_checkbox',

@@ -141,14 +141,20 @@ export class FieldMapper {
    *   qualquer outro → "Campo {questionId}"
    */
   private static inferLabelFromContent(question: any, questionId: string): string {
-    // Yesno com textos customizados
+    // Yesno com textos customizados — tentar options primeiro (API JotForm padrão)
     if (question.type === 'control_yesno') {
-      const yesText = question.yesText || question.yes || '';
-      const noText  = question.noText  || question.no  || '';
+      if (question.options) {
+        const opts = typeof question.options === 'string'
+          ? question.options.split('|').map((o: string) => o.trim()).filter(Boolean)
+          : Array.isArray(question.options)
+            ? question.options.map((o: any) => String(o.text || o.label || o.value || o).trim())
+            : Object.values(question.options).map((o: any) => String(typeof o === 'object' ? (o.text || o.label || o.value || o) : o).trim());
+        if (opts.length >= 2) return `${opts[0]} / ${opts[1]}`;
+      }
+      const yesText = question.yesText || question.yes || question.labelYes || '';
+      const noText  = question.noText  || question.no  || question.labelNo  || '';
       if (yesText || noText) {
-        const yes = yesText || 'Sim';
-        const no  = noText  || 'Não';
-        return `${yes} / ${no}`;
+        return `${yesText || 'Sim'} / ${noText || 'Não'}`;
       }
     }
 
@@ -301,17 +307,49 @@ export class FieldMapper {
     if (['select', 'radio', 'checkbox'].includes(type)) {
       const options: string[] = [];
       
-      // Caso especial: control_yesno — usar textos customizados se existirem, senão padrão PT-BR
+      // Caso especial: control_yesno — extrair textos customizados de options/props
       if (jotformQuestion.type === 'control_yesno') {
-        const yesText = jotformQuestion.yesText || jotformQuestion.yes || jotformQuestion.positiveAnswer || 'Sim';
-        const noText  = jotformQuestion.noText  || jotformQuestion.no  || jotformQuestion.negativeAnswer || 'Não';
-        field.options = [yesText, noText];
+        let yesNoOptions: string[] = [];
+
+        // 1. Tentar extrair de options (formato mais comum na API JotForm)
+        if (jotformQuestion.options) {
+          if (typeof jotformQuestion.options === 'string' && jotformQuestion.options.includes('|')) {
+            yesNoOptions = jotformQuestion.options.split('|').map((o: string) => o.trim()).filter(Boolean);
+          } else if (Array.isArray(jotformQuestion.options)) {
+            yesNoOptions = jotformQuestion.options.map((o: any) =>
+              typeof o === 'object' ? String(o.text || o.label || o.value || o) : String(o)
+            ).filter(Boolean);
+          } else if (typeof jotformQuestion.options === 'object') {
+            yesNoOptions = Object.values(jotformQuestion.options).map((o: any) =>
+              typeof o === 'object' ? String(o.text || o.label || o.value || o) : String(o)
+            ).filter(Boolean);
+          }
+        }
+
+        // 2. Fallback para propriedades alternativas (yesText/noText, labelYes/labelNo, etc.)
+        if (yesNoOptions.length < 2) {
+          const yesText = jotformQuestion.yesText || jotformQuestion.yes || jotformQuestion.labelYes
+            || jotformQuestion.positiveAnswer || jotformQuestion.buttonYes;
+          const noText  = jotformQuestion.noText  || jotformQuestion.no  || jotformQuestion.labelNo
+            || jotformQuestion.negativeAnswer || jotformQuestion.buttonNo;
+
+          if (yesText || noText) {
+            yesNoOptions = [yesText || 'Sim', noText || 'Não'];
+          }
+        }
+
+        // 3. Fallback final: Sim / Não
+        if (yesNoOptions.length < 2) {
+          yesNoOptions = ['Sim', 'Não'];
+        }
+
+        field.options = yesNoOptions;
         logger.info('Campo yes/no detectado', {
           questionId,
           label,
-          yesText,
-          noText,
-          options: field.options
+          options: field.options,
+          rawOptions: jotformQuestion.options,
+          rawKeys: Object.keys(jotformQuestion),
         });
       } else {
       

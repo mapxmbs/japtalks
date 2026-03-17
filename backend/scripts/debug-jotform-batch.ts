@@ -79,10 +79,21 @@ async function analyzeForm(client: any, formId: string, title: string): Promise<
 
       // Verificar yesno com textos custom
       if (q.type === 'control_yesno') {
-        const yesText = q.yesText || q.yes || q.positiveAnswer;
-        const noText = q.noText || q.no || q.negativeAnswer;
-        if (yesText || noText) {
-          report.issues.push(`QID ${qid}: yesno customizado → "${yesText || 'Sim'}" / "${noText || 'Não'}"`);
+        let customOpts: string[] = [];
+        if (q.options) {
+          if (typeof q.options === 'string' && q.options.includes('|')) {
+            customOpts = q.options.split('|').map((o: string) => o.trim()).filter(Boolean);
+          } else if (Array.isArray(q.options)) {
+            customOpts = q.options.map((o: any) => String(o.text || o.label || o.value || o));
+          }
+        }
+        if (customOpts.length === 0) {
+          const yesText = q.yesText || q.yes || q.labelYes || q.positiveAnswer;
+          const noText = q.noText || q.no || q.labelNo || q.negativeAnswer;
+          if (yesText || noText) customOpts = [yesText || 'Sim', noText || 'Não'];
+        }
+        if (customOpts.length >= 2) {
+          report.issues.push(`QID ${qid}: yesno customizado → "${customOpts[0]}" / "${customOpts[1]}"`);
         }
       }
     }
