@@ -289,9 +289,10 @@ router.get('/submissions', requireRole(['admin']), async (req, res) => {
       prisma.formSubmission.count({ where })
     ])
 
-    // Mapear createdAt para submittedAt para compatibilidade com o frontend
+    // Mapear createdAt para submittedAt e usar dados originais para inbox
     const submissionsWithMapping = submissions.map((sub: any) => ({
       ...sub,
+      submissionData: sub.originalSubmissionData ?? sub.submissionData,
       submittedAt: sub.createdAt,
       reviewedAt: sub.approvedAt
     }))

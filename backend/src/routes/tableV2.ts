@@ -582,6 +582,7 @@ router.post(
           formId,
           submittedBy: authReq.user!.id,
           submissionData: emptyData,
+          originalSubmissionData: emptyData,
           status: 'pending',
         },
         include: {
@@ -1221,7 +1222,7 @@ router.get(
       const data = submissions.slice(0, limit).map((s: any) => ({
         id: s.id,
         formId: s.formId,
-        submissionData: s.submissionData,
+        submissionData: s.originalSubmissionData ?? s.submissionData,
         status: s.status,
         submittedAt: s.createdAt,
         submitter: s.submitter || { name: s.submittedBy, email: s.submittedBy },

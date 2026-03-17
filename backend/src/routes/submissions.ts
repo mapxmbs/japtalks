@@ -179,8 +179,9 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
 
       return {
         ...sub,
-        submittedAt: sub.createdAt, // Mapear createdAt para submittedAt
-        reviewedAt: sub.approvedAt, // Mapear approvedAt para reviewedAt
+        submissionData: (sub as any).originalSubmissionData ?? sub.submissionData,
+        submittedAt: sub.createdAt,
+        reviewedAt: sub.approvedAt,
         isNew: !viewedIds.has(sub.id),
         form: sub.form
           ? {
@@ -435,6 +436,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
 
     const submissionWithMapping = {
       ...submission,
+      submissionData: (submission as any).originalSubmissionData ?? submission.submissionData,
       submittedAt: submission.createdAt,
       reviewedAt: submission.approvedAt,
       form: submissionWithForm.form
@@ -538,6 +540,7 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         formId,
         submittedBy: userId,
         submissionData,
+        originalSubmissionData: submissionData,
         status: 'pending',
         isApproved: false
       },

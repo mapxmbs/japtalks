@@ -241,6 +241,7 @@ router.post('/submissions', async (req, res) => {
         formId,
         ...(resolvedSubmittedBy != null ? { submittedBy: resolvedSubmittedBy } : {}),
         submissionData,
+        originalSubmissionData: submissionData,
         status: 'pending',
         isApproved: false
       },
