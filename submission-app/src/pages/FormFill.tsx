@@ -8,7 +8,7 @@ import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
-import { redirectTo } from '@japhub/shared'
+import { redirectTo, ApiError } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -208,8 +208,17 @@ export const FormFill: React.FC = () => {
         },
       })
     } catch (err) {
-      toast.error('Erro ao enviar formulário')
-      console.error(err)
+      if (err instanceof ApiError && err.validationErrors?.length) {
+        const fieldMessages = err.validationErrors
+          .map(e => e.message)
+          .slice(0, 3)
+          .join('\n')
+        toast.error(fieldMessages, { duration: 6000 })
+      } else {
+        const msg = err instanceof ApiError ? err.userMessage : 'Erro ao enviar formulário'
+        toast.error(msg)
+      }
+      console.error('Erro ao enviar formulário:', err)
     } finally {
       setIsSubmitting(false)
     }

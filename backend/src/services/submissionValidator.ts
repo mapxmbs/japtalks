@@ -209,8 +209,10 @@ export class SubmissionValidator {
   private static validateField(field: Field, value: any): ValidationError[] {
     const errors: ValidationError[] = [];
     
-    // Verificar se campo obrigatório está presente
-    if (field.required && (value === undefined || value === null || value === '')) {
+    const isEmpty = value === undefined || value === null || value === '' 
+      || (Array.isArray(value) && value.length === 0);
+
+    if (field.required && isEmpty) {
       errors.push({
         field: field.id,
         message: `Campo '${field.label}' é obrigatório`,
@@ -219,8 +221,7 @@ export class SubmissionValidator {
       return errors;
     }
     
-    // Se campo não é obrigatório e está vazio, não validar
-    if (!field.required && (value === undefined || value === null || value === '')) {
+    if (!field.required && isEmpty) {
       return errors;
     }
     
@@ -266,35 +267,37 @@ export class SubmissionValidator {
         
       case 'radio':
       case 'select':
-        if (!field.options || !field.options.includes(value)) {
-          errors.push({
-            field: field.id,
-            message: `Campo '${field.label}' deve ter uma das opções: ${field.options?.join(', ') || 'não definidas'}`,
-            code: 'INVALID_OPTION'
-          });
+        if (field.options && field.options.length > 0) {
+          const normalizedValue = String(value).trim().toLowerCase();
+          const hasMatch = field.options.some(
+            opt => String(opt).trim().toLowerCase() === normalizedValue
+          );
+          if (!hasMatch) {
+            errors.push({
+              field: field.id,
+              message: `Campo '${field.label}' deve ter uma das opções: ${field.options.join(', ')}`,
+              code: 'INVALID_OPTION'
+            });
+          }
         }
         break;
         
       case 'checkbox':
         if (field.options && field.options.length > 0) {
-          if (!Array.isArray(value)) {
+          const valArray = Array.isArray(value) ? value : [value];
+          const normalizedOpts = field.options.map(o => String(o).trim().toLowerCase());
+          const invalidValues = valArray.filter(
+            (v: any) => !normalizedOpts.includes(String(v).trim().toLowerCase())
+          );
+          if (invalidValues.length > 0) {
             errors.push({
               field: field.id,
-              message: `Campo '${field.label}' deve ser uma lista de opções selecionadas`,
-              code: 'INVALID_CHECKBOX_MULTI'
+              message: `Campo '${field.label}' contém opções inválidas: ${invalidValues.join(', ')}. Opções válidas: ${field.options.join(', ')}`,
+              code: 'INVALID_CHECKBOX_OPTIONS'
             });
-          } else {
-            const invalidValues = value.filter((v: any) => !field.options?.includes(v));
-            if (invalidValues.length > 0) {
-              errors.push({
-                field: field.id,
-                message: `Campo '${field.label}' contém opções inválidas: ${invalidValues.join(', ')}. Opções válidas: ${field.options.join(', ')}`,
-                code: 'INVALID_CHECKBOX_OPTIONS'
-              });
-            }
           }
         } else {
-          if (typeof value !== 'boolean') {
+          if (typeof value !== 'boolean' && value !== 'true' && value !== 'false') {
             errors.push({
               field: field.id,
               message: `Campo '${field.label}' deve ser verdadeiro ou falso`,

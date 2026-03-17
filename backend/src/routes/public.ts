@@ -204,6 +204,12 @@ router.post('/submissions', async (req, res) => {
     if (formSchema?.fields && Array.isArray(formSchema.fields)) {
       const validationResult = SubmissionValidator.validateSubmission(formSchema, submissionData)
       if (!validationResult.isValid) {
+        logger.warn('Validação de submissão falhou', {
+          formId,
+          errors: validationResult.errors,
+          submittedFields: Object.keys(submissionData),
+          schemaFieldIds: formSchema.fields.map((f: any) => f.id)
+        })
         return res.status(400).json({
           success: false,
           message: 'Dados da submissão inválidos',

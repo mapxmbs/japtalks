@@ -13,6 +13,12 @@ export enum ErrorType {
   UNKNOWN_ERROR = 'UNKNOWN_ERROR'
 }
 
+export interface ValidationFieldError {
+  field: string;
+  message: string;
+  code: string;
+}
+
 export interface ApiErrorDetails {
   type: ErrorType;
   message: string;
@@ -21,6 +27,7 @@ export interface ApiErrorDetails {
   timestamp: string;
   endpoint?: string;
   originalError?: any;
+  validationErrors?: ValidationFieldError[];
 }
 
 export class ApiError extends Error {
@@ -30,6 +37,7 @@ export class ApiError extends Error {
   public readonly timestamp: string;
   public readonly endpoint?: string;
   public readonly originalError?: any;
+  public readonly validationErrors?: ValidationFieldError[];
 
   constructor(details: ApiErrorDetails) {
     super(details.message);
@@ -40,6 +48,7 @@ export class ApiError extends Error {
     this.timestamp = details.timestamp;
     this.endpoint = details.endpoint;
     this.originalError = details.originalError;
+    this.validationErrors = details.validationErrors;
   }
 
   toJSON() {
@@ -49,7 +58,8 @@ export class ApiError extends Error {
       userMessage: this.userMessage,
       statusCode: this.statusCode,
       timestamp: this.timestamp,
-      endpoint: this.endpoint
+      endpoint: this.endpoint,
+      validationErrors: this.validationErrors
     };
   }
 }
