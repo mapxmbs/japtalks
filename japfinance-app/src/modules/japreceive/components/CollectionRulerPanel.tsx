@@ -301,13 +301,6 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
     fetchCobrancasSemanais();
   }, [fetchCobrancasSemanais]);
 
-  // Recarrega cobranças semanais ao abrir a aba, para garantir dados atualizados
-  useEffect(() => {
-    if (activeTab === 'cobrancas-semanais') {
-      fetchCobrancasSemanais();
-    }
-  }, [activeTab, fetchCobrancasSemanais]);
-
   useEffect(() => {
     let cancelled = false;
     setErroCobradores(null);
@@ -477,7 +470,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
 
   // Históricos – filtros e regras de negócio (HistoricosInterface)
   const [historicos, setHistoricos] = useState<HistoricoTitulo[]>([]);
-  const [loadingHistoricos, setLoadingHistoricos] = useState(true);
+  const [loadingHistoricos, setLoadingHistoricos] = useState(false);
 
   const fetchHistoricos = useCallback((cobradorId?: string) => {
     setErroHistoricos(null);
@@ -491,10 +484,6 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       })
       .finally(() => setLoadingHistoricos(false));
   }, []);
-
-  useEffect(() => {
-    fetchHistoricos();
-  }, [fetchHistoricos]);
 
   const [buscaHist, setBuscaHist] = useState('');
   const [filtroStatusHist, setFiltroStatusHist] = useState<string>('todos');
@@ -767,7 +756,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       </div>
 
       {/* Tabs – 5 abas como na imagem (designer) */}
-      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-1 mb-4`}>
+      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas-semanais')}

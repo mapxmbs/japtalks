@@ -159,20 +159,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   }, []);
 
   useEffect(() => {
-    setErroHistoricos(null);
-    setLoadingHistoricos(true);
-    japreceiveApi
-      .getHistoricos()
-      .then((list) => setHistoricos(Array.isArray(list) ? list : []))
-      .catch((err) => {
-        setHistoricos([]);
-        setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
-      })
-      .finally(() => setLoadingHistoricos(false));
-  }, []);
-
-  useEffect(() => {
-    if (activeTab === 'historico') {
+    if (activeTab === 'historico' && historicos.length === 0) {
       setErroHistoricos(null);
       setLoadingHistoricos(true);
       japreceiveApi
@@ -184,7 +171,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
         })
         .finally(() => setLoadingHistoricos(false));
     }
-    if (activeTab === 'revisitas') {
+    if (activeTab === 'revisitas' && revisitas.length === 0) {
       setErroRevisitas(null);
       setLoadingRevisitas(true);
       japreceiveApi
