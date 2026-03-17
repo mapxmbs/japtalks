@@ -88,7 +88,7 @@ export const DirectTableAccessPage: React.FC = () => {
     target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }
   } | null>(null)
 
-  const { views, activeViewId, saveView, applyView, setActiveViewId } = useTableViews({
+  const { views, activeViewId, activeView, saveView, applyView, setActiveViewId } = useTableViews({
     formId: formId || '',
     userId: user?.id,
   })
@@ -143,6 +143,25 @@ export const DirectTableAccessPage: React.FC = () => {
       setIsLoading(false)
     }
   }, [formId])
+
+  // Reaplicar view ativa após carregar colunas (persistência entre refreshes)
+  const initialViewAppliedRef = useRef(false)
+  useEffect(() => {
+    if (initialViewAppliedRef.current || isLoading || columns.length === 0 || !activeView) return
+    initialViewAppliedRef.current = true
+    setColumns((prev) => {
+      const newCols = [...prev]
+      for (const vc of activeView.columns) {
+        const idx = newCols.findIndex((c) => c.id === vc.id)
+        if (idx !== -1) {
+          newCols[idx] = { ...newCols[idx], visible: vc.visible, pinned: vc.pinned, width: vc.width }
+        }
+      }
+      return newCols
+    })
+    setFilters(activeView.filters)
+    setSorts(activeView.sort ? [activeView.sort] : [])
+  }, [isLoading, columns.length, activeView])
 
   // ============================================================================
   // Cell change

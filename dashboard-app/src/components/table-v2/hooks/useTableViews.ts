@@ -3,10 +3,11 @@
  * Cada view guarda colunas (visibility, order, width), filtros e sort.
  */
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useMemo } from 'react'
 import type { TableView, ColumnFilter, SortState, TableColumn } from '@japhub/shared'
 
 const STORAGE_KEY_PREFIX = 'japhub_table_views_'
+const ACTIVE_VIEW_KEY_PREFIX = 'japhub_table_active_view_'
 
 interface UseTableViewsOptions {
   formId: string
@@ -15,23 +16,50 @@ interface UseTableViewsOptions {
 
 export function useTableViews({ formId, userId }: UseTableViewsOptions) {
   const storageKey = `${STORAGE_KEY_PREFIX}${formId}_${userId || 'anon'}`
+  const activeViewKey = `${ACTIVE_VIEW_KEY_PREFIX}${formId}_${userId || 'anon'}`
 
   const [views, setViews] = useState<TableView[]>([])
-  const [activeViewId, setActiveViewId] = useState<string | null>(null)
+  const [activeViewId, setActiveViewId] = useState<string | null>(() => {
+    try {
+      return localStorage.getItem(activeViewKey) || null
+    } catch {
+      return null
+    }
+  })
 
   // Carregar do localStorage
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey)
       if (raw) {
-        setViews(JSON.parse(raw))
+        const parsed = JSON.parse(raw) as TableView[]
+        setViews(parsed)
+        // Validar que o activeViewId persistido ainda existe nas views
+        const savedActiveId = localStorage.getItem(activeViewKey)
+        if (savedActiveId && !parsed.some((v) => v.id === savedActiveId)) {
+          setActiveViewId(null)
+          localStorage.removeItem(activeViewKey)
+        }
       }
     } catch {
       // Ignorar se corrompido
     }
-  }, [storageKey])
+  }, [storageKey, activeViewKey])
 
-  // Persistir no localStorage
+  // Persistir activeViewId no localStorage sempre que mudar
+  useEffect(() => {
+    try {
+      if (activeViewId) {
+        localStorage.setItem(activeViewKey, activeViewId)
+      } else {
+        localStorage.removeItem(activeViewKey)
+      }
+    } catch {
+      // Ignorar se storage cheio
+    }
+  }, [activeViewId, activeViewKey])
+
+  // Persistir views no localStorage
   const persist = useCallback(
     (updated: TableView[]) => {
       try {
@@ -105,9 +133,15 @@ export function useTableViews({ formId, userId }: UseTableViewsOptions) {
     [views]
   )
 
+  const activeView = useMemo(
+    () => (activeViewId ? views.find((v) => v.id === activeViewId) || null : null),
+    [views, activeViewId]
+  )
+
   return {
     views,
     activeViewId,
+    activeView,
     saveView,
     deleteView,
     renameView,
