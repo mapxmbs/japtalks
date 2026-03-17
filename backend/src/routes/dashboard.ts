@@ -233,7 +233,7 @@ router.get('/forms', requireRole(['admin']), async (req, res) => {
 // GET /api/dashboard/submissions - Listar submissões para o dashboard
 router.get('/submissions', requireRole(['admin']), async (req, res) => {
   try {
-    const { page = 1, limit = 10, status, formId, userId } = req.query
+    const { page = 1, limit = 10, status, formId, userId, search } = req.query
     
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
@@ -243,6 +243,15 @@ router.get('/submissions', requireRole(['admin']), async (req, res) => {
     if (status) where.status = status
     if (formId) where.formId = formId
     if (userId) where.submittedBy = userId
+
+    if (search && typeof search === 'string' && search.trim()) {
+      where.submitter = {
+        OR: [
+          { name: { contains: search.trim(), mode: 'insensitive' } },
+          { email: { contains: search.trim(), mode: 'insensitive' } },
+        ],
+      }
+    }
     
     // Buscar submissões com paginação
     const [submissions, total] = await Promise.all([
