@@ -170,47 +170,43 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         console.log(`📡 [AuthContext] Verificando permissões para user ${userData.id}...`);
         
-        let response;
+        // Rotas de acesso direto por ACL — não exigem permissão "dashboard"
+        const pathname = window.location.pathname;
+        const isDirectAccessRoute = /^\/(table|inbox)\/[a-f0-9-]+/i.test(pathname);
         
-        // Verificar cache primeiro
-        const cached = permissionsCacheRef.current
-        if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-          console.log('✅ [AuthContext] Usando permissões do cache', {
-            cacheAge: Date.now() - cached.timestamp,
-            cacheData: cached.data
-          });
-          response = { data: cached.data }
+        if (isDirectAccessRoute) {
+          console.log('🔓 [AuthContext] Rota de acesso direto detectada, pulando verificação de permissão dashboard');
         } else {
-          // Verificar acesso ao dashboard
-          logApiCall(`/permissions/user/${userData.id}/apps`);
-          response = await axios.get(
-            apiUrl.permissions.userApps(userData.id),
-            { headers: { Authorization: `Bearer ${token}` } }
-          )
-          console.log('✅ [AuthContext] Permissões verificadas com sucesso');
+          let response;
           
-          // Salvar no cache
-          permissionsCacheRef.current = {
-            data: response.data,
-            timestamp: Date.now()
+          // Verificar cache primeiro
+          const cached = permissionsCacheRef.current
+          if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+            console.log('✅ [AuthContext] Usando permissões do cache');
+            response = { data: cached.data }
+          } else {
+            logApiCall(`/permissions/user/${userData.id}/apps`);
+            response = await axios.get(
+              apiUrl.permissions.userApps(userData.id),
+              { headers: { Authorization: `Bearer ${token}` } }
+            )
+            console.log('✅ [AuthContext] Permissões verificadas com sucesso');
+            
+            permissionsCacheRef.current = {
+              data: response.data,
+              timestamp: Date.now()
+            }
           }
+          
+          if (!response.data.success || !response.data?.data?.dashboard) {
+            console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
+            toast.error('Você não tem permissão para acessar o Dashboard')
+            setTimeout(() => redirectTo.apps(), 2000)
+            return
+          }
+          
+          console.log('✅ [AuthContext] Permissão para Dashboard confirmada');
         }
-        
-              console.log('🔐 [AuthContext] Resposta de permissões:', {
-                success: response.data.success,
-                hasData: !!response.data.data,
-                hasDashboard: !!response.data.data?.dashboard,
-                fullResponse: response.data
-              });
-              
-              if (!response.data.success || !response.data?.data?.dashboard) {
-                console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
-                toast.error('Você não tem permissão para acessar o Dashboard')
-                setTimeout(() => redirectTo.apps(), 2000)
-                return
-              }
-              
-              console.log('✅ [AuthContext] Permissão para Dashboard confirmada');
         
         // Converter dados do backend para formato do dashboard
         const dashboardUser: User = {
