@@ -715,6 +715,8 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
 }) => {
   const isMultiple = !!field.properties?.multiple
   const [uploading, setUploading] = useState(false)
+  const [isDragging, setIsDragging] = useState(false)
+  const dragCounterRef = React.useRef(0)
 
   const uploadedFiles: UploadedFile[] = React.useMemo(() => {
     if (!value) return []
@@ -723,27 +725,25 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
     return []
   }, [value])
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+  const maxSizeMB = field.properties?.maxSize || 10
+  const acceptedTypes = field.properties?.accept
+    ? field.properties.accept.split(',').map((t: string) => t.trim())
+    : undefined
 
-    const maxSizeMB = field.properties?.maxSize || 10
-    const acceptedTypes = field.properties?.accept
-      ? field.properties.accept.split(',').map((t: string) => t.trim())
-      : undefined
+  const processFiles = async (files: File[]) => {
+    if (files.length === 0) return
 
-    for (const file of Array.from(files)) {
+    for (const file of files) {
       const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
       if (!validation.valid) {
         toast.error(`${file.name}: ${validation.error || 'Arquivo inválido'}`)
-        e.target.value = ''
         return
       }
     }
 
     try {
       setUploading(true)
-      const newUploaded = await fileUploadService.uploadFiles(Array.from(files))
+      const newUploaded = await fileUploadService.uploadFiles(files)
 
       if (isMultiple) {
         const merged = [...uploadedFiles, ...newUploaded]
@@ -762,8 +762,51 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
       toast.error(err.message || 'Erro ao fazer upload do arquivo')
     } finally {
       setUploading(false)
-      e.target.value = ''
     }
+  }
+
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    await processFiles(Array.from(files))
+    e.target.value = ''
+  }
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current++
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDragging(true)
+    }
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current--
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false)
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current = 0
+    setIsDragging(false)
+
+    const droppedFiles = Array.from(e.dataTransfer.files)
+    if (!isMultiple && droppedFiles.length > 1) {
+      toast.error('Este campo aceita apenas um arquivo')
+      return
+    }
+    await processFiles(droppedFiles)
   }
 
   const handleRemove = (fileId?: string) => {
@@ -806,15 +849,23 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
         </div>
       )}
 
-      {/* Área de upload (sempre visível em multi, ou se não tem arquivo em single) */}
+      {/* Área de upload com drag-and-drop */}
       {(isMultiple || !hasFiles) && (
-        <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
-          error
-            ? 'border-danger-300 bg-danger-50'
-            : uploading
-            ? 'border-primary-300 bg-primary-50'
-            : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
-        }`}>
+        <div
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
+            isDragging
+              ? 'border-primary-500 bg-primary-50 scale-[1.02] ring-4 ring-primary-100'
+              : error
+              ? 'border-danger-300 bg-danger-50'
+              : uploading
+              ? 'border-primary-300 bg-primary-50'
+              : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
+          }`}
+        >
           {uploading ? (
             <div className="flex flex-col items-center">
               <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
@@ -822,6 +873,16 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
               </div>
               <p className="text-lg font-medium text-primary-700">Enviando arquivo{isMultiple ? 's' : ''}...</p>
               <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
+            </div>
+          ) : isDragging ? (
+            <div className="flex flex-col items-center pointer-events-none">
+              <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Upload className="w-8 h-8 text-primary-600 animate-bounce" />
+              </div>
+              <p className="text-lg font-semibold text-primary-700">Solte o arquivo aqui</p>
+              <p className="text-sm text-primary-500 mt-1">
+                {isMultiple ? 'Você pode soltar vários arquivos' : 'Solte um arquivo para enviar'}
+              </p>
             </div>
           ) : (
             <>
@@ -844,15 +905,14 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
                 {hasFiles ? 'Adicionar mais arquivos' : `Escolher Arquivo${isMultiple ? 's' : ''}`}
               </label>
               <p className="mt-4 text-sm text-neutral-500">
-                {field.properties?.maxSize
-                  ? `Tamanho máximo por arquivo: ${field.properties.maxSize}MB`
-                  : 'Tamanho máximo por arquivo: 10MB'}
+                ou arraste e solte {isMultiple ? 'seus arquivos' : 'seu arquivo'} aqui
               </p>
-              {field.properties?.accept && (
-                <p className="mt-1 text-xs text-neutral-400">
-                  Formatos: {field.properties.accept}
-                </p>
-              )}
+              <p className="mt-2 text-xs text-neutral-400">
+                {field.properties?.maxSize
+                  ? `Tamanho máximo: ${field.properties.maxSize}MB`
+                  : 'Tamanho máximo: 10MB'}
+                {field.properties?.accept && ` · Formatos: ${field.properties.accept}`}
+              </p>
             </>
           )}
         </div>
