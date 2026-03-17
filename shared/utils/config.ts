@@ -452,6 +452,33 @@ export const STORAGE_KEYS = {
 };
 
 /**
+ * Constrói uma URL para outra aplicação JAPHub incluindo credenciais de auth
+ * no query param `?auth=` (base64 JSON). Permite SSO entre apps em domínios
+ * diferentes que compartilham o mesmo formato de auth via URL.
+ */
+export const buildAuthenticatedUrl = (targetUrl: string): string => {
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+  const user = localStorage.getItem(STORAGE_KEYS.USER);
+  const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+
+  if (!token || !user) return targetUrl;
+
+  try {
+    const payload = JSON.stringify({
+      token,
+      user,
+      ...(refreshToken ? { refreshToken } : {}),
+    });
+    const encoded = btoa(unescape(encodeURIComponent(payload)));
+    const url = new URL(targetUrl);
+    url.searchParams.set('auth', encoded);
+    return url.toString();
+  } catch {
+    return targetUrl;
+  }
+};
+
+/**
  * Helper para logout seguro
  */
 export const logout = async (): Promise<void> => {

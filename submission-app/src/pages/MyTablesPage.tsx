@@ -8,7 +8,7 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import { Loading } from '../components/layout/Loading'
-import { redirectTo, APP_CONFIG } from '@japhub/shared'
+import { redirectTo, APP_CONFIG, buildAuthenticatedUrl } from '@japhub/shared'
 import {
   Table2,
   Eye,
@@ -54,8 +54,11 @@ function getInboxUrl(formId: string): string {
 
 const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
   const role = ROLE_CONFIG[entry.role] || ROLE_CONFIG.viewer
-  const tableUrl = getTableUrl(entry.formId)
-  const inboxUrl = getInboxUrl(entry.formId)
+
+  const openWithAuth = (url: string) => (e: React.MouseEvent) => {
+    e.preventDefault()
+    window.open(buildAuthenticatedUrl(url), '_blank', 'noopener,noreferrer')
+  }
 
   return (
     <div className="group bg-white rounded-2xl border border-gray-200 px-5 py-4 hover:border-gray-300 hover:shadow-md transition-all duration-150">
@@ -84,9 +87,8 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
         </div>
         <div className="flex items-center gap-2 flex-shrink-0">
           <a
-            href={inboxUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={getInboxUrl(entry.formId)}
+            onClick={openWithAuth(getInboxUrl(entry.formId))}
             className="relative inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-japhub-gray-dark transition-colors"
             title="Inbox"
           >
@@ -99,9 +101,8 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
             )}
           </a>
           <a
-            href={tableUrl}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={getTableUrl(entry.formId)}
+            onClick={openWithAuth(getTableUrl(entry.formId))}
             className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors"
             title="Abrir tabela"
           >
