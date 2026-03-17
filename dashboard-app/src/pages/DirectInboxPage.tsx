@@ -31,6 +31,8 @@ import toast from 'react-hot-toast'
 import { redirectTo } from '@japhub/shared'
 import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormField } from '../services/tableV2Api'
 import { DirectSidebar } from '../components/layout/DirectSidebar'
+import { SubmissionAttachments } from '../components/inbox/SubmissionAttachments'
+import type { MappedField } from '../utils/fieldMapping'
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected'
 
@@ -58,26 +60,33 @@ const STATUS_CONFIG: Record<string, { label: string; cls: string; icon: React.Re
 function resolveFields(
   data: Record<string, any> | undefined,
   formFields?: InboxFormField[]
-): Array<{ fieldId: string; label: string; value: any }> {
-  if (!data) return []
-  const fieldMap = new Map((formFields ?? []).map((f) => [f.id, f.label]))
-  const result: Array<{ fieldId: string; label: string; value: any }> = []
+): { dataFields: MappedField[]; fileFields: MappedField[] } {
+  if (!data) return { dataFields: [], fileFields: [] }
+  const fieldMap = new Map((formFields ?? []).map((f) => [f.id, { label: f.label, type: f.type }]))
+  const dataFields: MappedField[] = []
+  const fileFields: MappedField[] = []
   const handled = new Set<string>()
 
   for (const f of formFields ?? []) {
     handled.add(f.id)
     const value = data[f.id]
     if (value === undefined || value === null || value === '') continue
-    result.push({ fieldId: f.id, label: f.label || f.id, value })
+    const mapped: MappedField = { fieldId: f.id, label: f.label || f.id, value, fieldType: f.type || 'text' }
+    if (f.type === 'file') fileFields.push(mapped)
+    else dataFields.push(mapped)
   }
 
   for (const [key, value] of Object.entries(data)) {
     if (handled.has(key)) continue
     if (value === undefined || value === null || value === '') continue
-    result.push({ fieldId: key, label: fieldMap.get(key) || key, value })
+    const info = fieldMap.get(key)
+    const fieldType = info?.type || 'text'
+    const mapped: MappedField = { fieldId: key, label: info?.label || key, value, fieldType }
+    if (fieldType === 'file') fileFields.push(mapped)
+    else dataFields.push(mapped)
   }
 
-  return result
+  return { dataFields, fileFields }
 }
 
 export const DirectInboxPage: React.FC = () => {
@@ -438,23 +447,32 @@ export const DirectInboxPage: React.FC = () => {
 
               {/* Submission data */}
               <div className="flex-1 overflow-y-auto p-5">
-                <div className="max-w-2xl mx-auto space-y-4">
-                  {resolveFields(selectedSubmission.submissionData, inbox?.formFields).map(({ fieldId, label, value }) => (
-                    <div key={fieldId} className="bg-white rounded-xl border border-gray-200 px-4 py-3">
-                      <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
-                      <p className="text-sm text-japhub-text break-words whitespace-pre-wrap">
-                        {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '-')}
-                      </p>
-                    </div>
-                  ))}
+                {(() => {
+                  const { dataFields, fileFields } = resolveFields(selectedSubmission.submissionData, inbox?.formFields)
+                  return (
+                    <div className="max-w-2xl mx-auto space-y-4">
+                      {dataFields.map(({ fieldId, label, value }) => (
+                        <div key={fieldId} className="bg-white rounded-xl border border-gray-200 px-4 py-3">
+                          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
+                          <p className="text-sm text-japhub-text break-words whitespace-pre-wrap">
+                            {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '-')}
+                          </p>
+                        </div>
+                      ))}
 
-                  {selectedSubmission.comments && (
-                    <div className="bg-amber-50 rounded-xl border border-amber-200 px-4 py-3">
-                      <p className="text-[11px] font-semibold text-amber-600 uppercase tracking-wide mb-1">Comentários</p>
-                      <p className="text-sm text-amber-800 whitespace-pre-wrap">{selectedSubmission.comments}</p>
+                      {fileFields.length > 0 && (
+                        <SubmissionAttachments fileFields={fileFields} />
+                      )}
+
+                      {selectedSubmission.comments && (
+                        <div className="bg-amber-50 rounded-xl border border-amber-200 px-4 py-3">
+                          <p className="text-[11px] font-semibold text-amber-600 uppercase tracking-wide mb-1">Comentários</p>
+                          <p className="text-sm text-amber-800 whitespace-pre-wrap">{selectedSubmission.comments}</p>
+                        </div>
+                      )}
                     </div>
-                  )}
-                </div>
+                  )
+                })()}
               </div>
             </div>
           ) : (
