@@ -2,6 +2,7 @@ import express from 'express'
 import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
 import { ESTADOS_BR, readActiveStates } from './states'
+import { SubmissionValidator } from '../services/submissionValidator'
 
 const router = express.Router()
 
@@ -198,6 +199,18 @@ router.post('/submissions', async (req, res) => {
     // Normalizar submittedBy: usar null para envios anônimos (evita violação de FK com tabela users)
     const formSchema = form.formSchema as any
     const resolvedSubmittedBy = (submittedBy && submittedBy !== 'anonymous') ? String(submittedBy) : null
+
+    // Validar submissionData contra o schema do formulário
+    if (formSchema?.fields && Array.isArray(formSchema.fields)) {
+      const validationResult = SubmissionValidator.validateSubmission(formSchema, submissionData)
+      if (!validationResult.isValid) {
+        return res.status(400).json({
+          success: false,
+          message: 'Dados da submissão inválidos',
+          errors: validationResult.errors
+        })
+      }
+    }
 
     // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
     if (!formSchema?.settings?.allowMultipleSubmissions && resolvedSubmittedBy) {

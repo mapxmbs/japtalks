@@ -176,7 +176,10 @@ export const FormFill: React.FC = () => {
     if (!form || !canSubmit) return
     try {
       setIsSubmitting(true)
-      const processedSubmissionData = { ...formData }
+      const processedSubmissionData: Record<string, any> = {}
+      for (const field of visibleFields) {
+        processedSubmissionData[field.id] = formData[field.id] ?? ''
+      }
       Object.keys(processedSubmissionData).forEach(key => {
         const value = processedSubmissionData[key]
         if (value && typeof value === 'object' && value.id) {
