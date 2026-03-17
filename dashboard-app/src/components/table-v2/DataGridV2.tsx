@@ -481,6 +481,45 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   }
 
   if (col.type === 'checkbox') {
+    const arr = Array.isArray(value) ? value : (typeof value === 'string' && value.startsWith('[') ? (() => { try { return JSON.parse(value) } catch { return null } })() : null)
+    if (arr && Array.isArray(arr) && arr.length > 0) {
+      if (isExpanded) {
+        return (
+          <div className="flex flex-wrap gap-1">
+            {arr.map((v: string, i: number) => {
+              const optIdx = col.options?.indexOf(v) ?? i
+              const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
+              const style = col.colorConfig?.[v]
+                ? { backgroundColor: col.colorConfig[v].background, color: col.colorConfig[v].text }
+                : { backgroundColor: auto.background, color: auto.text }
+              return (
+                <span key={i} className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold whitespace-nowrap" style={style}>
+                  {String(v)}
+                </span>
+              )
+            })}
+          </div>
+        )
+      }
+      return (
+        <span className="inline-flex items-center gap-1 text-[12px] text-japhub-text select-none">
+          <CheckSquare className="w-3 h-3 text-gray-400 flex-shrink-0" />
+          <span className="font-medium">{arr.length}</span>
+          <span className="text-japhub-gray-medium">selecionado{arr.length > 1 ? 's' : ''}</span>
+        </span>
+      )
+    }
+    if (arr && Array.isArray(arr) && arr.length === 0) {
+      return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+    }
+    if (col.options && col.options.length > 0 && (value == null || value === '' || value === false || value === 'false')) {
+      return (
+        <span className="inline-flex items-center gap-0.5 text-[12px] text-japhub-gray-medium select-none">
+          Selecionar
+          <ChevronDown className="w-3 h-3" />
+        </span>
+      )
+    }
     return (
       <div className="flex items-center justify-center w-full">
         <input type="checkbox" readOnly
@@ -646,6 +685,134 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
 SelectEditor.displayName = 'SelectEditor'
 
 // ============================================================================
+// MultiCheckboxEditor — dropdown multi-select para campos checkbox com opções
+// ============================================================================
+
+interface MultiCheckboxEditorProps {
+  col: TableColumn
+  rowId: string
+  currentValue: any
+  onDirectChange: (rowId: string, key: string, value: any) => void
+  onCancel: () => void
+}
+
+const MultiCheckboxEditor = React.memo<MultiCheckboxEditorProps>(({ col, rowId, currentValue, onDirectChange, onCancel }) => {
+  const triggerRef = useRef<HTMLSpanElement>(null)
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
+
+  const selected = useMemo<string[]>(() => {
+    if (Array.isArray(currentValue)) return currentValue
+    if (typeof currentValue === 'string' && currentValue.startsWith('[')) {
+      try { return JSON.parse(currentValue) } catch { return [] }
+    }
+    return []
+  }, [currentValue])
+
+  useLayoutEffect(() => {
+    if (triggerRef.current) {
+      const r = triggerRef.current.getBoundingClientRect()
+      setDropdownPos({ top: r.bottom + 4, left: r.left, width: r.width })
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = false
+    const raf = requestAnimationFrame(() => { active = true })
+    const handleDown = (e: MouseEvent) => {
+      if (!active) return
+      if (!(e.target as Element).closest?.('[data-multi-checkbox-editor]')) onCancel()
+    }
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
+    document.addEventListener('mousedown', handleDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('mousedown', handleDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [onCancel])
+
+  const toggleOption = useCallback((opt: string) => {
+    const next = selected.includes(opt) ? selected.filter(v => v !== opt) : [...selected, opt]
+    onDirectChange(rowId, col.key, next)
+  }, [selected, rowId, col.key, onDirectChange])
+
+  const clearAll = useCallback(() => {
+    onDirectChange(rowId, col.key, [])
+    onCancel()
+  }, [rowId, col.key, onDirectChange, onCancel])
+
+  return (
+    <>
+      <span
+        ref={triggerRef}
+        data-multi-checkbox-editor
+        className="inline-flex items-center gap-1 text-[12px] text-japhub-text cursor-pointer select-none"
+      >
+        {selected.length > 0 ? (
+          <>
+            <CheckSquare className="w-3 h-3 text-gray-400 flex-shrink-0" />
+            <span className="font-medium">{selected.length}</span>
+            <span className="text-japhub-gray-medium">selecionado{selected.length > 1 ? 's' : ''}</span>
+          </>
+        ) : (
+          <span className="text-japhub-gray-medium">Selecionar</span>
+        )}
+        <ChevronDown className="w-2.5 h-2.5 opacity-60 flex-shrink-0" />
+      </span>
+
+      {dropdownPos && createPortal(
+        <div
+          data-multi-checkbox-editor
+          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[10001] max-h-[320px] overflow-y-auto"
+          style={{ top: dropdownPos.top, left: dropdownPos.left, minWidth: Math.max(dropdownPos.width, 240) }}
+        >
+          <button
+            className="w-full flex items-center px-3 py-1.5 text-[12px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
+            onClick={clearAll}
+          >
+            — Limpar tudo
+          </button>
+          <div className="border-t border-gray-100 my-1" />
+
+          {col.options!.map((opt) => {
+            const isChecked = selected.includes(opt)
+            const optIdx = col.options!.indexOf(opt)
+            const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
+            const style = col.colorConfig?.[opt]
+              ? { backgroundColor: col.colorConfig[opt].background, color: col.colorConfig[opt].text }
+              : { backgroundColor: auto.background, color: auto.text }
+            return (
+              <button
+                key={opt}
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors"
+                onClick={() => toggleOption(opt)}
+              >
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${isChecked ? 'bg-japhub-text border-japhub-text' : 'border-gray-300 bg-white'}`}>
+                  {isChecked && (
+                    <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+                <span
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold truncate"
+                  style={style}
+                >
+                  {opt}
+                </span>
+              </button>
+            )
+          })}
+        </div>,
+        document.body
+      )}
+    </>
+  )
+})
+MultiCheckboxEditor.displayName = 'MultiCheckboxEditor'
+
+// ============================================================================
 // ExpandedTextPortal — exibe o texto completo da célula via portal (position:fixed)
 // escapando todos os stacking contexts da tabela.
 // ============================================================================
@@ -741,6 +908,7 @@ interface CellEditorProps {
   col: TableColumn
   rowId: string
   editValue: string
+  rawValue?: any
   setEditValue: (v: string) => void
   onCommit: () => void
   onCancel: () => void
@@ -748,7 +916,7 @@ interface CellEditorProps {
 }
 
 const CellEditor = React.memo<CellEditorProps>(({
-  col, rowId, editValue, setEditValue, onCommit, onCancel, onDirectChange,
+  col, rowId, editValue, rawValue, setEditValue, onCommit, onCancel, onDirectChange,
 }) => {
   // Colunas com opções: dropdown customizado estilizado (mantém aparência de badge)
   if (col.options && col.options.length > 0 && col.type !== 'checkbox') {
@@ -764,6 +932,17 @@ const CellEditor = React.memo<CellEditorProps>(({
   }
 
   if (col.type === 'checkbox') {
+    if (col.options && col.options.length > 0) {
+      return (
+        <MultiCheckboxEditor
+          col={col}
+          rowId={rowId}
+          currentValue={rawValue}
+          onDirectChange={onDirectChange}
+          onCancel={onCancel}
+        />
+      )
+    }
     return (
       <div className="flex items-center justify-center w-full">
         <input type="checkbox" autoFocus
@@ -1031,6 +1210,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   col={col}
                   rowId={row.id}
                   editValue={editValue}
+                  rawValue={row[col.key]}
                   setEditValue={setEditValue}
                   onCommit={commitEdit}
                   onCancel={cancelEdit}
