@@ -12,6 +12,8 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  AlertTriangle,
+  ExternalLink,
 } from 'lucide-react'
 import { useGetWithConfig, useApiWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
@@ -21,6 +23,8 @@ import { Loading } from '../components/layout/Loading'
 import { getSectorIcon } from '../utils/sectorIcons'
 
 const LOADING_MAX_MS = 3500
+
+const BLOCKED_SECTOR_PATTERN = /bem[- ]?estar/i
 
 const STATE_PARAM = 'state'
 
@@ -317,6 +321,28 @@ export const Home: React.FC = () => {
                         )}
 
                         {isExpanded && (
+                          BLOCKED_SECTOR_PATTERN.test(sector.name) ? (
+                            <div className="border-t border-gray-100 px-5 py-8 text-center">
+                              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
+                                <AlertTriangle className="w-7 h-7 text-amber-500" />
+                              </div>
+                              <h3 className="text-base font-bold text-japhub-black mb-2">
+                                Formulários em migração
+                              </h3>
+                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto mb-5">
+                                Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+                              </p>
+                              <a
+                                href="https://www.jotform.com"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-sm font-semibold hover:bg-japhub-black transition-colors shadow-sm"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                                Acessar Jotform
+                              </a>
+                            </div>
+                          ) : (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">
                             {sector.forms.map((form: Form) => (
                               <Link
@@ -352,6 +378,7 @@ export const Home: React.FC = () => {
                               </Link>
                             ))}
                           </div>
+                          )
                         )}
                       </section>
                     )
