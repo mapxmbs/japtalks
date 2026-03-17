@@ -141,7 +141,7 @@ export const useConditionalLogic = (fields: FormField[]): ConditionalLogicHook =
 
       const conditionMet = evaluateConditional(conditional, fieldValues);
 
-      if (conditional.actions && conditional.actions.length > 0) {
+      if ('actions' in conditional && conditional.actions && conditional.actions.length > 0) {
         const hasHideAction = conditional.actions.some((action: any) => action.type === 'hide');
         if (hasHideAction) {
           return !conditionMet;
