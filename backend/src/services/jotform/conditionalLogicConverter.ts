@@ -4,6 +4,17 @@ import { logger } from '../../utils/logger';
  * Conversor de lógica condicional do JotForm para JAPFORM
  */
 export class ConditionalLogicConverter {
+  private static decodeHtmlEntities(str: string): string {
+    return str
+      .replace(/&amp;/g, '&')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&quot;/g, '"')
+      .replace(/&#39;/g, "'")
+      .replace(/&#x27;/g, "'")
+      .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)));
+  }
+
   /**
    * Mapear operadores do JotForm para operadores do JAPFORM
    */
@@ -79,9 +90,9 @@ export class ConditionalLogicConverter {
 
         rules.push({
           id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-          field: referenceFieldName, // ✅ Usar nome único em vez de ID
+          field: referenceFieldName,
           operator: this.mapOperator(jotformConditional.operator || 'is'),
-          value: String(jotformConditional.value || jotformConditional.values?.[0] || '')
+          value: this.decodeHtmlEntities(String(jotformConditional.value || jotformConditional.values?.[0] || ''))
         });
 
         // Processar dependentes (campos afetados pela ação)
@@ -116,7 +127,7 @@ export class ConditionalLogicConverter {
               id: `rule_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
               field: referenceFieldName,
               operator: this.mapOperator(condition.operator || 'is'),
-              value: String(condition.value || condition.values?.[0] || '')
+              value: this.decodeHtmlEntities(String(condition.value || condition.values?.[0] || ''))
             };
           })
           .filter(Boolean) as Array<{ id: string; field: string; operator: string; value: string }>;
@@ -155,7 +166,7 @@ export class ConditionalLogicConverter {
               id: `rule_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
               field: referenceFieldName,
               operator: this.mapOperator(condition.operator || 'is'),
-              value: String(condition.value || condition.values?.[0] || '')
+              value: this.decodeHtmlEntities(String(condition.value || condition.values?.[0] || ''))
             };
           })
           .filter(Boolean) as Array<{ id: string; field: string; operator: string; value: string }>;
@@ -187,12 +198,12 @@ export class ConditionalLogicConverter {
           const fieldQid = cond.name || cond.field;
           const referenceFieldName = fieldNameMap.get(fieldQid);
           if (referenceFieldName) {
-            rules.push({
-              id: `rule_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
-              field: referenceFieldName,
-              operator: this.mapOperator(cond.operator || 'is'),
-              value: String(cond.value || cond.values?.[0] || '')
-            });
+          rules.push({
+            id: `rule_${Date.now()}_${index}_${Math.random().toString(36).substr(2, 9)}`,
+            field: referenceFieldName,
+            operator: this.mapOperator(cond.operator || 'is'),
+            value: this.decodeHtmlEntities(String(cond.value || cond.values?.[0] || ''))
+          });
           }
         });
       }
@@ -345,9 +356,9 @@ export class ConditionalLogicConverter {
 
           rules.push({
             id: `rule_${Date.now()}_${index}_${termIndex}_${Math.random().toString(36).substr(2, 9)}`,
-            field: sourceFieldName, // Usar nome único
+            field: sourceFieldName,
             operator: this.mapOperator(term.operator || 'equals'),
-            value: String(term.value || '')
+            value: this.decodeHtmlEntities(String(term.value || ''))
           });
         });
 

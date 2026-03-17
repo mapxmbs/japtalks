@@ -399,9 +399,9 @@ export class FieldMapper {
             }
           });
         } else if (typeof jotformQuestion.options === 'string') {
-          // Se for string, pode ser separada por vírgulas, pipes, ponto e vírgula ou quebras de linha
-          // JotForm Enterprise usa pipe (|) como separador comum
-          const separators = /[|,;\n\r]+/;
+          // JotForm usa pipe (|) como separador padrão. NÃO separar por vírgula
+          // pois vírgulas fazem parte do texto de opções (ex: "Não tenho interesse, obrigado!")
+          const separators = /[|;\n\r]+/;
           const splitOptions = jotformQuestion.options.split(separators).map((opt: string) => opt.trim()).filter(Boolean);
           options.push(...splitOptions);
         }
@@ -445,8 +445,7 @@ export class FieldMapper {
             }
           });
         } else if (typeof jotformQuestion.listItems === 'string') {
-          // JotForm Enterprise usa pipe (|) como separador comum
-          const separators = /[|,;\n\r]+/;
+          const separators = /[|;\n\r]+/;
           const splitOptions = jotformQuestion.listItems.split(separators).map((opt: string) => opt.trim()).filter(Boolean);
           splitOptions.forEach((opt: string) => {
             if (!options.includes(opt)) {
@@ -493,8 +492,7 @@ export class FieldMapper {
             }
           });
         } else if (typeof jotformQuestion.answerChoices === 'string') {
-          // String com pipes
-          const separators = /[|,;\n\r]+/;
+          const separators = /[|;\n\r]+/;
           const splitOptions = jotformQuestion.answerChoices.split(separators).map((opt: string) => opt.trim()).filter(Boolean);
           splitOptions.forEach((opt: string) => {
             if (!options.includes(opt)) {
@@ -541,8 +539,7 @@ export class FieldMapper {
             }
           });
         } else if (typeof jotformQuestion.choices === 'string') {
-          // String com pipes
-          const separators = /[|,;\n\r]+/;
+          const separators = /[|;\n\r]+/;
           const splitOptions = jotformQuestion.choices.split(separators).map((opt: string) => opt.trim()).filter(Boolean);
           splitOptions.forEach((opt: string) => {
             if (!options.includes(opt)) {
@@ -574,8 +571,7 @@ export class FieldMapper {
               }
             });
           } else if (typeof answerOptions === 'string') {
-            // String com pipes
-            const separators = /[|,;\n\r]+/;
+            const separators = /[|;\n\r]+/;
             const splitOptions = answerOptions.split(separators).map((opt: string) => opt.trim()).filter(Boolean);
             splitOptions.forEach((opt: string) => {
               if (!options.includes(opt)) {
