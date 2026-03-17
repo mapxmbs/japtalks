@@ -58,6 +58,7 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
   onDelete,
 }) => {
   const ref = useRef<HTMLDivElement>(null)
+  const isEditor = hasMinRole(userRole, 'editor')
   const isAdmin = hasMinRole(userRole, 'admin')
   const canDelete = isAdmin && column.isCustom && onDelete
 
@@ -176,7 +177,7 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
       )}
 
       {/* Propriedades avançadas */}
-      {onOpenProperties && isAdmin && (
+      {onOpenProperties && isEditor && (
         <MenuItem icon={<Settings2 className="w-4 h-4" />} label="Editar Preferências" onClick={() => onOpenProperties(column.id)} />
       )}
 

@@ -162,13 +162,16 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
   const [width, setWidth] = useState(200)
   const [options, setOptions] = useState<OptionRow[]>([])
   const [optionsDirty, setOptionsDirty] = useState(false)
+  const [defaultValue, setDefaultValue] = useState<string>('')
   const [showMeta, setShowMeta] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
   const labelRef = useRef<HTMLInputElement>(null)
 
   const isAdmin = hasMinRole(userRole, 'admin')
+  const isEditor = hasMinRole(userRole, 'editor')
   const hasOptions = column?.type === 'select' || column?.type === 'radio' || column?.type === 'status'
+  const canEditOptions = isAdmin && column?.isCustom
   const meta = column ? (TYPE_META[column.type] || TYPE_META.text) : TYPE_META.text
 
   // Sync when column changes
@@ -178,6 +181,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
     setLabelDirty(false)
     setWidth(column.width || 200)
     setOptionsDirty(false)
+    setDefaultValue((column as any).defaultValue || '')
     setConfirmDelete(false)
 
     if (column.options?.length) {
@@ -239,12 +243,17 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
   const handleSaveOptions = useCallback(() => {
     if (!column) return
     const filled = options.filter(o => o.label.trim())
-    onUpdateColumn(column.id, {
-      options: filled.map(o => o.label.trim()),
-      colorConfig: Object.fromEntries(
-        filled.map(o => [o.label.trim(), { background: o.color.background, text: o.color.text, border: o.color.border }])
-      ),
-    })
+    const colorConfig = Object.fromEntries(
+      filled.map(o => [o.label.trim(), { background: o.color.background, text: o.color.text, border: o.color.border }])
+    )
+    if (column.isCustom) {
+      onUpdateColumn(column.id, {
+        options: filled.map(o => o.label.trim()),
+        colorConfig,
+      })
+    } else {
+      onUpdateColumn(column.id, { colorConfig })
+    }
     setOptionsDirty(false)
   }, [column, options, onUpdateColumn])
 
@@ -484,8 +493,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                     value={opt.label}
                     onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                     placeholder={`Opção ${idx + 1}`}
-                    disabled={!isAdmin}
-                    className="flex-1 min-w-0 text-[13px] font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 disabled:opacity-60 placeholder:text-gray-400 placeholder:font-normal"
+                    disabled={!canEditOptions}
+                    className="flex-1 min-w-0 text-[13px] font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 disabled:cursor-default placeholder:text-gray-400 placeholder:font-normal"
                     style={opt.label ? {
                       backgroundColor: opt.color.background,
                       borderColor: opt.color.border,
@@ -497,7 +506,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                     }}
                   />
 
-                  {isAdmin && (
+                  {canEditOptions && (
                     <button
                       type="button"
                       onClick={() => removeOption(opt.id)}
@@ -512,7 +521,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               ))}
             </div>
 
-            {isAdmin && (
+            {canEditOptions && (
               <button
                 type="button"
                 onClick={addOption}
@@ -523,7 +532,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               </button>
             )}
 
-            {optionsDirty && isAdmin && (
+            {optionsDirty && isEditor && (
               <div className="mt-2.5 flex gap-2">
                 <button
                   type="button"
@@ -541,6 +550,42 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   Desfazer
                 </button>
               </div>
+            )}
+          </section>
+        )}
+
+        {/* ── Valor padrão (apenas colunas customizadas) ── */}
+        {column.isCustom && isEditor && (
+          <section className="px-4 py-3 border-t border-gray-100">
+            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Valor padrão</p>
+            <p className="text-[11px] text-gray-400 mb-2 leading-snug">
+              Células novas serão preenchidas automaticamente com este valor.
+            </p>
+
+            {hasOptions ? (
+              <select
+                value={defaultValue}
+                onChange={(e) => {
+                  setDefaultValue(e.target.value)
+                  onUpdateColumn(column.id, { defaultValue: e.target.value || undefined } as any)
+                }}
+                className="w-full text-[13px] font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
+              >
+                <option value="">Nenhum</option>
+                {options.filter(o => o.label.trim()).map((o) => (
+                  <option key={o.id} value={o.label.trim()}>{o.label.trim()}</option>
+                ))}
+              </select>
+            ) : (
+              <input
+                type={column.type === 'number' ? 'number' : 'text'}
+                value={defaultValue}
+                onChange={(e) => setDefaultValue(e.target.value)}
+                onBlur={() => onUpdateColumn(column.id, { defaultValue: defaultValue || undefined } as any)}
+                onKeyDown={(e) => { if (e.key === 'Enter') onUpdateColumn(column.id, { defaultValue: defaultValue || undefined } as any) }}
+                placeholder="Sem valor padrão"
+                className="w-full text-[13px] font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400 placeholder:font-normal"
+              />
             )}
           </section>
         )}

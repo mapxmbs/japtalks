@@ -188,6 +188,8 @@ router.get(
           if (cfg.visible !== undefined) col.visible = cfg.visible;
           if (cfg.width !== undefined) col.width = cfg.width;
           if (cfg.labelOverride) col.label = cfg.labelOverride;
+          if (cfg.colorConfig) col.colorConfig = cfg.colorConfig;
+          if (cfg.defaultValue !== undefined) col.defaultValue = cfg.defaultValue;
         }
       }
 
@@ -291,7 +293,7 @@ router.patch(
       const schema = form.formSchema as any;
       const existing: Record<string, any> = schema?.columnConfig || {};
 
-      const ALLOWED_KEYS = ['pinned', 'visible', 'width', 'labelOverride'];
+      const ALLOWED_KEYS = ['pinned', 'visible', 'width', 'labelOverride', 'colorConfig', 'defaultValue'];
       for (const [colId, rawCfg] of Object.entries(updates)) {
         if (!rawCfg || typeof rawCfg !== 'object') continue;
         const cfg = rawCfg as Record<string, any>;

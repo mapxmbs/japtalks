@@ -258,12 +258,13 @@ export const FormTableV2Page: React.FC = () => {
 
       const col = columns.find((c) => c.id === columnId)
 
-      // Persistir config global (pinned, visible, width) para qualquer coluna
       const globalCfg: Record<string, any> = {}
       if ('pinned' in updates) globalCfg.pinned = updates.pinned
       if ('visible' in updates) globalCfg.visible = updates.visible
       if ('width' in updates) globalCfg.width = updates.width
       if ('label' in updates) globalCfg.labelOverride = updates.label
+      if ('colorConfig' in updates) globalCfg.colorConfig = updates.colorConfig
+      if ('defaultValue' in updates) globalCfg.defaultValue = updates.defaultValue
 
       if (Object.keys(globalCfg).length > 0) {
         persistColumnConfig(columnId, globalCfg)

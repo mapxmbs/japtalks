@@ -253,6 +253,8 @@ export const DirectTableAccessPage: React.FC = () => {
       if ('visible' in updates) globalCfg.visible = updates.visible
       if ('width' in updates) globalCfg.width = updates.width
       if ('label' in updates) globalCfg.labelOverride = updates.label
+      if ('colorConfig' in updates) globalCfg.colorConfig = updates.colorConfig
+      if ('defaultValue' in updates) globalCfg.defaultValue = updates.defaultValue
 
       if (Object.keys(globalCfg).length > 0) {
         persistColumnConfig(columnId, globalCfg)
