@@ -22,7 +22,7 @@ import { DashboardLayout } from '../components/layout/DashboardLayout';
 import { PageHeader } from '../components/layout/PageHeader';
 import { SearchBar } from '../components/ui/SearchBar';
 import ApprovalConfigModal from '../components/ApprovalConfigModal';
-import { requiresApproval } from '../utils/approvalHelpers';
+import { requiresApproval, getApprovalWorkflow } from '../utils/approvalHelpers';
 import { CheckCircle, FileText, AlertCircle, Settings, Users } from 'lucide-react';
 
 interface Form {
@@ -305,9 +305,12 @@ export const FormApprovals: React.FC = () => {
                               </div>
                               <p className="text-xs text-japhub-gray-medium mt-0.5 line-clamp-1">
                                 {form.description || 'Sem descrição'}
-                                {requiresApproval(form) && form.approvalWorkflow
-                                  ? ` · ${form.approvalWorkflow.approvalType === 'single' ? 'Simples' : form.approvalWorkflow.approvalType === 'multiple' ? 'Múltipla' : 'Sequencial'} · ${form.approvalWorkflow.approvers?.length ?? 0} aprov.`
-                                  : ' · Aprovação não configurada'}
+                                {(() => {
+                                  const wf = getApprovalWorkflow(form);
+                                  return requiresApproval(form) && wf
+                                    ? ` · ${wf.approvalType === 'single' ? 'Simples' : wf.approvalType === 'multiple' ? 'Múltipla' : 'Sequencial'} · ${wf.approvers?.length ?? 0} aprov.`
+                                    : ' · Aprovação não configurada';
+                                })()}
                               </p>
                             </div>
                           </div>
