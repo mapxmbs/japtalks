@@ -45,7 +45,6 @@ async function isPerfilSchemaReady(): Promise<boolean> {
 router.get('/goto/authorize', (_req: Request, res: Response) => {
   const clientId = process.env['GOTO_CLIENT_ID'];
   const redirectUri = process.env['GOTO_REDIRECT_URI'];
-  const scope = encodeURIComponent('admin:all');
   if (!clientId) {
     res.status(503).json({ success: false, message: 'GOTO_CLIENT_ID não configurado' });
     return;
@@ -53,7 +52,8 @@ router.get('/goto/authorize', (_req: Request, res: Response) => {
   const callback = encodeURIComponent(
     redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
   );
-  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
+  // Sem scope explícito — GoTo usa todos os escopos configurados no app (Developer Portal)
+  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}`;
   res.redirect(authorizeUrl);
 });
 
