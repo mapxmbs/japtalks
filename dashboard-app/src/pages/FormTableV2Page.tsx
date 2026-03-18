@@ -29,6 +29,7 @@ import { ShareModal } from '../components/table-v2/ShareModal'
 import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailModal'
 import { AddColumnModal } from '../components/table-v2/AddColumnModal'
 import { useTableViews } from '../components/table-v2/hooks/useTableViews'
+import { useSubmissionStream, type SubmissionEvent } from '../hooks/useSubmissionStream'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -178,6 +179,44 @@ export const FormTableV2Page: React.FC = () => {
     setFilters(activeView.filters)
     setSorts(activeView.sort ? [activeView.sort] : [])
   }, [isLoading, columns.length, activeView])
+
+  // ============================================================================
+  // Real-time stream (SSE via Supabase Realtime)
+  // ============================================================================
+
+  useSubmissionStream({
+    formId,
+    enabled: !isLoading && !!formId,
+    onNew: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) => {
+        if (prev.some((r) => r.id === evt.id)) return prev
+        const newRow: TableRow = {
+          id: evt.id,
+          approvalStatus: evt.status || 'pending',
+          submittedAt: evt.createdAt,
+          ...evt.submissionData,
+        }
+        return [newRow, ...prev]
+      })
+      toast.success('Nova submissão recebida', { duration: 3000 })
+    }, []),
+    onUpdated: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) =>
+        prev.map((r) => {
+          if (r.id !== evt.id) return r
+          return {
+            ...r,
+            ...(evt.submissionData || {}),
+            approvalStatus: evt.status ?? r['approvalStatus'],
+            isApproved: evt.isApproved ?? r['isApproved'],
+          }
+        })
+      )
+    }, []),
+    onDeleted: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) => prev.filter((r) => r.id !== evt.id))
+    }, []),
+  })
 
   // ============================================================================
   // Cell change

@@ -1260,4 +1260,78 @@ router.get(
   }
 );
 
+// ============================================================================
+// SSE — stream de submissões em tempo real via Supabase Realtime
+// ============================================================================
+
+import { submissionStreamService } from '../services/submissionStreamService';
+import jwt from 'jsonwebtoken';
+
+/**
+ * GET /api/v2/forms/:formId/stream
+ * Abre conexão SSE para receber mudanças em tempo real (INSERT/UPDATE/DELETE).
+ * Aceita token via query param ?token= (EventSource não suporta headers).
+ * Verifica acesso ao formulário (viewer+).
+ */
+router.get(
+  '/forms/:formId/stream',
+  async (req: Request, res: Response): Promise<void> => {
+    const formId = req.params['formId']!;
+    const tokenFromQuery = req.query['token'] as string | undefined;
+    const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
+    const token = tokenFromHeader || tokenFromQuery;
+
+    if (!token) {
+      res.status(401).json({ success: false, message: 'Token não fornecido' });
+      return;
+    }
+
+    const JWT_SECRET = process.env['JWT_SECRET'];
+    if (!JWT_SECRET) {
+      res.status(500).json({ success: false, message: 'Erro de configuração' });
+      return;
+    }
+
+    let decoded: any;
+    try {
+      decoded = jwt.verify(token, JWT_SECRET);
+    } catch {
+      res.status(401).json({ success: false, message: 'Token inválido' });
+      return;
+    }
+
+    const userId = decoded.id || decoded.userId;
+    const userRole = decoded.role;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Token inválido' });
+      return;
+    }
+
+    let hasAccess = false;
+
+    if (userRole === 'admin') {
+      hasAccess = true;
+    } else {
+      const [acl, form] = await Promise.all([
+        prisma.formTableAccess.findUnique({
+          where: { formId_userId: { formId, userId } },
+        } as any),
+        prisma.form.findUnique({
+          where: { id: formId },
+          select: { createdBy: true },
+        }),
+      ]);
+
+      hasAccess = !!acl || form?.createdBy === userId;
+    }
+
+    if (!hasAccess) {
+      res.status(403).json({ success: false, message: 'Sem acesso' });
+      return;
+    }
+
+    submissionStreamService.addClient(userId, formId, res);
+  }
+);
+
 export { router as tableV2Routes };

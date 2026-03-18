@@ -30,6 +30,7 @@ import {
 import toast from 'react-hot-toast'
 import { redirectTo } from '@japhub/shared'
 import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormField } from '../services/tableV2Api'
+import { useSubmissionStream } from '../hooks/useSubmissionStream'
 import { DirectSidebar } from '../components/layout/DirectSidebar'
 import { SubmissionAttachments } from '../components/inbox/SubmissionAttachments'
 import type { MappedField } from '../utils/fieldMapping'
@@ -129,6 +130,27 @@ export const DirectInboxPage: React.FC = () => {
       setIsLoading(false)
     }
   }, [formId])
+
+  // Real-time: recarregar inbox quando chega nova submissão ou status muda
+  const silentReload = useCallback(async () => {
+    if (!formId) return
+    try {
+      const data = await tableV2Api.getInbox(formId, { pageSize: 100 })
+      setInbox(data)
+    } catch { /* silencioso */ }
+  }, [formId])
+
+  useSubmissionStream({
+    formId,
+    enabled: !isLoading && !!formId,
+    onNew: useCallback((evt) => {
+      if (evt.source === 'table') return
+      toast.success('Nova submissão recebida', { duration: 3000 })
+      silentReload()
+    }, [silentReload]),
+    onUpdated: useCallback(() => { silentReload() }, [silentReload]),
+    onDeleted: useCallback(() => { silentReload() }, [silentReload]),
+  })
 
   const handleApprove = useCallback(async (submissionId: string) => {
     setIsApproving(true)
