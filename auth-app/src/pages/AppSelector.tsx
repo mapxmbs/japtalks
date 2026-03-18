@@ -237,6 +237,7 @@ export const AppSelector: React.FC = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('japhub_token')
+    localStorage.removeItem('japhub_refresh_token')
     localStorage.removeItem('japhub_user')
     navigate('/login')
     toast.success('Logout realizado com sucesso')

@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GoogleLogin } from '@react-oauth/google'
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
@@ -17,6 +17,14 @@ export const Login: React.FC = () => {
   const [searchParams] = useSearchParams()
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   const isGoogleAuthEnabled = !!googleClientId
+
+  useEffect(() => {
+    const token = localStorage.getItem('japhub_token')
+    const userStr = localStorage.getItem('japhub_user')
+    if (token && userStr && !searchParams.get('redirect')) {
+      navigate('/apps', { replace: true })
+    }
+  }, [navigate, searchParams])
 
   /**
    * Após login bem-sucedido, se houver ?redirect= na URL, redireciona de volta
