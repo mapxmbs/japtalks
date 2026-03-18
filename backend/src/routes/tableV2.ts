@@ -1282,7 +1282,17 @@ router.get(
       const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
       const token = tokenFromHeader || tokenFromQuery;
 
+      logger.info('SSE /stream requisição:', {
+        formId,
+        hasQueryToken: !!tokenFromQuery,
+        queryTokenLen: tokenFromQuery?.length,
+        hasHeaderToken: !!tokenFromHeader,
+        queryKeys: Object.keys(req.query),
+        fullUrl: req.originalUrl?.substring(0, 120),
+      });
+
       if (!token) {
+        logger.warn('SSE /stream: token não fornecido');
         res.status(401).json({ success: false, message: 'Token não fornecido' });
         return;
       }
@@ -1296,7 +1306,8 @@ router.get(
       let decoded: any;
       try {
         decoded = jwt.verify(token, JWT_SECRET);
-      } catch {
+      } catch (jwtErr: any) {
+        logger.warn('SSE /stream: jwt.verify falhou', { error: jwtErr?.message, tokenLen: token?.length });
         res.status(401).json({ success: false, message: 'Token inválido' });
         return;
       }
