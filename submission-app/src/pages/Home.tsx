@@ -23,7 +23,7 @@ import { getSectorIcon } from '../utils/sectorIcons'
 
 const LOADING_MAX_MS = 3500
 
-const BLOCKED_SECTOR_PATTERN = /bem[- ]?estar/i
+const BLOCKED_SECTOR_PATTERN = /bem[\s\-]*estar/i
 
 const STATE_PARAM = 'state'
 

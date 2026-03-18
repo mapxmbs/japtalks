@@ -260,7 +260,8 @@ export const FormFill: React.FC = () => {
     )
   }
 
-  const isSectorBlocked = /bem[- ]?estar/i.test(form.sector?.name ?? '')
+  const BEM_ESTAR_PATTERN = /bem[\s\-]*estar/i
+  const isSectorBlocked = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
 
   if (isSectorBlocked) {
     return (
