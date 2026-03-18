@@ -160,15 +160,30 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return
         }
         
-        // Verificar se o token está expirado
+        // Se token expirado, tentar renovar com refresh token antes de desistir
         if (isTokenExpired(token)) {
-          console.log('⏰ [AuthContext] Token expirado, limpando e redirecionando para login...');
-          clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.login()
-          return
+          console.log('⏰ [AuthContext] Token expirado, tentando renovar...');
+          try {
+            const newToken = await ensureValidToken()
+            if (newToken) {
+              console.log('✅ [AuthContext] Token renovado com sucesso no init');
+            } else {
+              console.log('❌ [AuthContext] Refresh falhou, redirecionando para login...');
+              clearAuth()
+              toast.error('Sua sessão expirou')
+              redirectTo.login()
+              return
+            }
+          } catch {
+            console.log('❌ [AuthContext] Erro ao renovar token, redirecionando para login...');
+            clearAuth()
+            toast.error('Sua sessão expirou')
+            redirectTo.login()
+            return
+          }
         }
         
+        const currentToken = getToken()!
         console.log(`📡 [AuthContext] Verificando permissões para user ${userData.id}...`);
         
         // Rotas de acesso direto por ACL — não exigem permissão "dashboard"
@@ -192,7 +207,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             logApiCall(`/permissions/user/${userData.id}/apps`);
             response = await axios.get(
               apiUrl.permissions.userApps(userData.id),
-              { headers: { Authorization: `Bearer ${token}` } }
+              { headers: { Authorization: `Bearer ${currentToken}` } }
             )
             console.log('✅ [AuthContext] Permissões verificadas com sucesso');
             

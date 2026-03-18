@@ -142,16 +142,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
         
         if (isTokenExpired(token)) {
-          clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.loginWithRedirect(window.location.href)
-          return
+          console.log('⏰ [AuthContext] Token expirado, tentando renovar...')
+          try {
+            const newToken = await ensureValidToken()
+            if (!newToken) {
+              clearAuth()
+              toast.error('Sua sessão expirou')
+              redirectTo.loginWithRedirect(window.location.href)
+              return
+            }
+          } catch {
+            clearAuth()
+            toast.error('Sua sessão expirou')
+            redirectTo.loginWithRedirect(window.location.href)
+            return
+          }
         }
         
-        // Verificar acesso ao submission-app
+        // Verificar acesso ao submission-app (usar token atualizado caso tenha sido renovado)
+        const currentToken = getToken()!
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${currentToken}` } }
         )
         
         if (!response.data.success || !response.data.data.submission) {
