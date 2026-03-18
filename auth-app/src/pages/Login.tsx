@@ -39,7 +39,7 @@ export const Login: React.FC = () => {
     const redirectUrl = searchParams.get('redirect')
     if (redirectUrl) {
       try {
-        window.location.href = buildAuthRedirectUrl(redirectUrl, token, refreshToken || '', userStr)
+        window.location.replace(buildAuthRedirectUrl(redirectUrl, token, refreshToken || '', userStr))
       } catch {
         navigate('/apps', { replace: true })
       }
@@ -54,7 +54,7 @@ export const Login: React.FC = () => {
     if (redirectUrl) {
       try {
         const userStr = typeof user === 'string' ? user : JSON.stringify(user)
-        window.location.href = buildAuthRedirectUrl(redirectUrl, token, refreshToken, userStr)
+        window.location.replace(buildAuthRedirectUrl(redirectUrl, token, refreshToken, userStr))
         return
       } catch {
         // URL inválida — cai no fluxo padrão

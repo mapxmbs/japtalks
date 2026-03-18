@@ -189,7 +189,7 @@ export const redirectTo = {
   loginWithRedirect: (returnUrl: string): void => {
     const url = new URL(`${APP_CONFIG.AUTH_URL}/login`);
     url.searchParams.set('redirect', returnUrl);
-    window.location.href = url.toString();
+    window.location.replace(url.toString());
   },
 
   /**
