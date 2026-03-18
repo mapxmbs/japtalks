@@ -5,7 +5,8 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
 import { useDiagnostics } from '../hooks/useDiagnostics'
-import { isTokenExpired, getToken, getUser, clearAuth, saveUser } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, saveUser, getTokenTimeRemaining } from '@japhub/shared'
+import { ensureValidToken } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -258,6 +259,38 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     };
   }, [])
+
+  // Verificação proativa: renova token antes de expirar e detecta expiração
+  useEffect(() => {
+    if (!user) return;
+
+    const interval = setInterval(async () => {
+      const token = getToken();
+      if (!token) return;
+
+      const remaining = getTokenTimeRemaining(token);
+
+      if (remaining === 0) {
+        clearAuth();
+        toast.error('Sua sessão expirou');
+        redirectTo.login();
+        return;
+      }
+
+      // Renova proativamente quando faltam menos de 5 minutos
+      if (remaining < 5 * 60) {
+        try {
+          await ensureValidToken();
+        } catch {
+          clearAuth();
+          toast.error('Sua sessão expirou');
+          redirectTo.login();
+        }
+      }
+    }, 60 * 1000); // verifica a cada 1 minuto
+
+    return () => clearInterval(interval);
+  }, [user]);
 
   const refreshUser = async () => {
     try {

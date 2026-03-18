@@ -247,7 +247,7 @@ export const FormTableV2Page: React.FC = () => {
       pendingConfigRef.current = {}
       if (configDebounceRef.current) { clearTimeout(configDebounceRef.current); configDebounceRef.current = null }
       const url = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/v2/forms/${formIdRef.current}/table/columns/config`
-      const token = localStorage.getItem('token')
+      const token = localStorage.getItem('japhub_token')
       const headers: Record<string, string> = { 'Content-Type': 'application/json' }
       if (token) headers['Authorization'] = `Bearer ${token}`
       fetch(url, { method: 'PATCH', headers, body: JSON.stringify(pending), keepalive: true }).catch(() => {})

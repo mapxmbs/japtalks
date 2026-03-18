@@ -5,7 +5,7 @@ import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { redirectTo, apiUrl } from '@japhub/shared'
-import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, getTokenTimeRemaining, ensureValidToken } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -38,7 +38,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, [])
 
   // Verifica se a sessão ainda é válida (não faz logout em /form/... para não interromper preenchimento)
-  const checkSessionValidity = useCallback(() => {
+  const checkSessionValidity = useCallback(async () => {
     if (!user) return
     if (pathnameRef.current.startsWith('/form')) return
 
@@ -49,6 +49,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       console.warn('Sessão inválida: dados ausentes no localStorage')
       logout()
       return
+    }
+
+    const remaining = getTokenTimeRemaining(token)
+
+    if (remaining === 0) {
+      logout()
+      return
+    }
+
+    // Renova proativamente quando faltam menos de 5 minutos
+    if (remaining < 5 * 60) {
+      try {
+        await ensureValidToken()
+      } catch {
+        logout()
+      }
     }
   }, [user, logout])
 
@@ -199,7 +215,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       return
     }
 
-    const checkInterval = 5 * 60 * 1000 // 5 minutos
+    const checkInterval = 60 * 1000 // 1 minuto
 
     // Verificar validade da sessão periodicamente
     checkIntervalRef.current = setInterval(() => {
@@ -260,10 +276,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(result.message || 'Erro ao fazer login')
       }
 
-      const { user, token } = result.data
+      const { user, token, refreshToken } = result.data
 
       localStorage.setItem('japhub_token', token)
       localStorage.setItem('japhub_user', JSON.stringify(user))
+      if (refreshToken) {
+        localStorage.setItem('japhub_refresh_token', refreshToken)
+      }
       setUser(user)
     } catch (error) {
       console.error('Erro no login:', error)
