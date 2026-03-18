@@ -145,7 +145,7 @@ export const DirectInboxPage: React.FC = () => {
   useSubmissionStream({
     formId,
     enabled: !isLoading && !!formId,
-    onNew: useCallback((evt) => {
+    onNew: useCallback((evt: { source?: string }) => {
       if (evt.source === 'table') return
       toast.success('Nova submissão recebida', { duration: 3000 })
       silentReload()

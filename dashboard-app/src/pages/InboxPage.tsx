@@ -206,7 +206,7 @@ export const InboxPage: React.FC = () => {
   useSubmissionStream({
     formId: activeFormId,
     enabled: !isLoading && !!activeFormId,
-    onNew: useCallback((evt) => {
+    onNew: useCallback((evt: { source?: string }) => {
       if (evt.source === 'table') return
       toast.success('Nova submissão recebida', { duration: 3000 })
       silentReloadInbox()
