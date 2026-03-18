@@ -7,6 +7,9 @@
 import { useEffect, useRef, useCallback } from 'react'
 import { apiUrl } from '@japhub/shared'
 
+const MAX_RETRY_DELAY = 60_000
+const INITIAL_RETRY_DELAY = 5_000
+
 export interface SubmissionEvent {
   eventType: 'INSERT' | 'UPDATE' | 'DELETE'
   id: string
@@ -39,6 +42,7 @@ export function useSubmissionStream({
   onDeleted,
 }: UseSubmissionStreamOptions) {
   const eventSourceRef = useRef<EventSource | null>(null)
+  const retryDelayRef = useRef(INITIAL_RETRY_DELAY)
 
   const onNewRef = useRef(onNew)
   const onUpdatedRef = useRef(onUpdated)
@@ -80,10 +84,16 @@ export function useSubmissionStream({
       } catch { /* ignore */ }
     })
 
+    es.addEventListener('connected', () => {
+      retryDelayRef.current = INITIAL_RETRY_DELAY
+    })
+
     es.onerror = () => {
       es.close()
       eventSourceRef.current = null
-      setTimeout(connect, 5000)
+      const delay = retryDelayRef.current
+      retryDelayRef.current = Math.min(delay * 2, MAX_RETRY_DELAY)
+      setTimeout(connect, delay)
     }
   }, [formId, enabled])
 

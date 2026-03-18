@@ -1276,61 +1276,68 @@ import jwt from 'jsonwebtoken';
 router.get(
   '/forms/:formId/stream',
   async (req: Request, res: Response): Promise<void> => {
-    const formId = req.params['formId']!;
-    const tokenFromQuery = req.query['token'] as string | undefined;
-    const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
-    const token = tokenFromHeader || tokenFromQuery;
-
-    if (!token) {
-      res.status(401).json({ success: false, message: 'Token não fornecido' });
-      return;
-    }
-
-    const JWT_SECRET = process.env['JWT_SECRET'];
-    if (!JWT_SECRET) {
-      res.status(500).json({ success: false, message: 'Erro de configuração' });
-      return;
-    }
-
-    let decoded: any;
     try {
-      decoded = jwt.verify(token, JWT_SECRET);
-    } catch {
-      res.status(401).json({ success: false, message: 'Token inválido' });
-      return;
+      const formId = req.params['formId']!;
+      const tokenFromQuery = req.query['token'] as string | undefined;
+      const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
+      const token = tokenFromHeader || tokenFromQuery;
+
+      if (!token) {
+        res.status(401).json({ success: false, message: 'Token não fornecido' });
+        return;
+      }
+
+      const JWT_SECRET = process.env['JWT_SECRET'];
+      if (!JWT_SECRET) {
+        res.status(500).json({ success: false, message: 'Erro de configuração' });
+        return;
+      }
+
+      let decoded: any;
+      try {
+        decoded = jwt.verify(token, JWT_SECRET);
+      } catch {
+        res.status(401).json({ success: false, message: 'Token inválido' });
+        return;
+      }
+
+      const userId = decoded.id || decoded.userId;
+      const userRole = decoded.role;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Token inválido' });
+        return;
+      }
+
+      let hasAccess = false;
+
+      if (userRole === 'admin') {
+        hasAccess = true;
+      } else {
+        const [acl, form] = await Promise.all([
+          db.formTableAccess.findUnique({
+            where: { formId_userId: { formId, userId } },
+          }),
+          prisma.form.findUnique({
+            where: { id: formId },
+            select: { createdBy: true },
+          }),
+        ]);
+
+        hasAccess = !!acl || form?.createdBy === userId;
+      }
+
+      if (!hasAccess) {
+        res.status(403).json({ success: false, message: 'Sem acesso' });
+        return;
+      }
+
+      submissionStreamService.addClient(userId, formId, res);
+    } catch (error: any) {
+      logger.error('Erro na rota SSE /stream:', { error: error?.message, formId: req.params['formId'] });
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, message: 'Erro interno no stream' });
+      }
     }
-
-    const userId = decoded.id || decoded.userId;
-    const userRole = decoded.role;
-    if (!userId) {
-      res.status(401).json({ success: false, message: 'Token inválido' });
-      return;
-    }
-
-    let hasAccess = false;
-
-    if (userRole === 'admin') {
-      hasAccess = true;
-    } else {
-      const [acl, form] = await Promise.all([
-        prisma.formTableAccess.findUnique({
-          where: { formId_userId: { formId, userId } },
-        } as any),
-        prisma.form.findUnique({
-          where: { id: formId },
-          select: { createdBy: true },
-        }),
-      ]);
-
-      hasAccess = !!acl || form?.createdBy === userId;
-    }
-
-    if (!hasAccess) {
-      res.status(403).json({ success: false, message: 'Sem acesso' });
-      return;
-    }
-
-    submissionStreamService.addClient(userId, formId, res);
   }
 );
 
