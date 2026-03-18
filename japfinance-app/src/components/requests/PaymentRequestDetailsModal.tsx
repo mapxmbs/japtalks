@@ -1777,6 +1777,25 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               </div>
             )}
 
+        {/* Alerta de Despesa Não Prevista */}
+        {currentRequest.isUnplannedExpense && (
+          <div className="rounded-xl border border-orange-300 bg-orange-50 p-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-orange-600 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-orange-900">Despesa não prevista</p>
+                <p className="text-xs text-orange-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
+                {currentRequest.unplannedJustification && (
+                  <div className="mt-2 p-2 bg-orange-100 rounded-lg">
+                    <p className="text-xs font-medium text-orange-800">Justificativa:</p>
+                    <p className="text-sm text-orange-900 mt-1">{currentRequest.unplannedJustification}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Parcelas - Só mostrar se realmente houver parcelas (não apenas installment artificial para pagamento único) */}
         {(() => {
           // Verificar se os installments são reais ou artificiais

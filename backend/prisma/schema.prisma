@@ -588,6 +588,8 @@ model PaymentRequest {
   expenseUnitId          String?              @map("expense_unit_id")
   paymentMethod          PaymentMethod?       @map("payment_method")
   isUnaccountedExpense   Boolean              @default(false) @map("is_unaccounted_expense")
+  isUnplannedExpense     Boolean              @default(false) @map("is_unplanned_expense")
+  unplannedJustification String?              @map("unplanned_justification")
   // Campos bancários para preencher automaticamente na programação
   bankName               String?              @map("bank_name")
   agency                 String?
