@@ -13,6 +13,7 @@ import {
   Layers,
   Eye,
   ArrowRightLeft,
+  EyeOff,
 } from 'lucide-react';
 import {
   PageTransition,
@@ -114,12 +115,22 @@ const FormLayoutItem: React.FC<FormLayoutItemProps> = ({
 }) => {
   const stateIds = getFormStateIds(form);
 
+  const isInactive = !form.isActive;
+
   return (
     <div className="group">
-      <div className="flex items-center gap-3 px-5 py-3 hover:bg-japhub-gray-light/50 transition-colors">
-        <FileText className="w-4 h-4 text-japhub-gray-medium shrink-0" strokeWidth={2} />
+      <div className={`flex items-center gap-3 px-5 py-3 hover:bg-japhub-gray-light/50 transition-colors ${isInactive ? 'opacity-60' : ''}`}>
+        <FileText className={`w-4 h-4 shrink-0 ${isInactive ? 'text-amber-500' : 'text-japhub-gray-medium'}`} strokeWidth={2} />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-japhub-black truncate">{form.title}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-japhub-black truncate">{form.title}</p>
+            {isInactive && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700 shrink-0" title="Formulário inativo — não aparece no app de preenchimento">
+                <EyeOff className="w-3 h-3" />
+                Inativo
+              </span>
+            )}
+          </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
             {stateIds.map((sid) => (
               <span
@@ -733,6 +744,10 @@ export const FormLayoutBuilder: React.FC = () => {
     return formsInState.filter((f) => !f.sectorId);
   }, [formsInState]);
 
+  const inactiveFormsCount = useMemo(() => {
+    return formsInState.filter((f) => !f.isActive).length;
+  }, [formsInState]);
+
   const updateLocalForm = useCallback(
     (
       formId: string,
@@ -997,6 +1012,15 @@ export const FormLayoutBuilder: React.FC = () => {
             index={3}
           />
         </div>
+
+        {inactiveFormsCount > 0 && selectedStateId && (
+          <div className="flex items-center gap-3 p-3 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
+            <EyeOff className="w-5 h-5 shrink-0 text-amber-500" />
+            <p className="text-sm">
+              <strong>{inactiveFormsCount}</strong> {inactiveFormsCount === 1 ? 'formulário está' : 'formulários estão'} <strong>inativo{inactiveFormsCount > 1 ? 's' : ''}</strong> em {selectedStateId}. Formulários inativos não aparecem no app de preenchimento.
+            </p>
+          </div>
+        )}
 
         {selectedStateId ? (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
