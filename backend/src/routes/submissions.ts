@@ -66,8 +66,8 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
     
-    // Construir filtros
-    const where: any = {};
+    // Construir filtros — excluir entradas criadas diretamente na tabela
+    const where: any = { source: { not: 'table' } };
     
     if (formId) where.formId = formId;
     if (status) where.status = status;
@@ -226,7 +226,7 @@ router.get('/unread-count', authenticateToken, async (req: Request, res: Respons
     
     const userRole = (req as any).user?.role;
 
-    const submissionWhere: any = { status: { not: 'draft' } };
+    const submissionWhere: any = { status: { not: 'draft' }, source: { not: 'table' } };
     if (userRole !== 'admin') {
       const [userPermissions, createdForms, sharedForms] = await Promise.all([
         prisma.permission.findMany({
@@ -1260,8 +1260,8 @@ router.post('/mark-all-read', authenticateToken, async (req: Request, res: Respo
     
     const userRole = (req as any).user?.role;
 
-    // Filtrar apenas submissões acessíveis ao usuário
-    const submissionWhere: any = { status: { not: 'draft' } };
+    // Filtrar apenas submissões acessíveis ao usuário (excluir entradas da tabela)
+    const submissionWhere: any = { status: { not: 'draft' }, source: { not: 'table' } };
     if (userRole !== 'admin') {
       const userPermissions = await prisma.permission.findMany({
         where: { userId },

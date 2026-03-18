@@ -584,6 +584,7 @@ router.post(
           submissionData: emptyData,
           originalSubmissionData: emptyData,
           status: 'pending',
+          source: 'table',
         },
         include: {
           submitter: { select: { id: true, name: true, email: true } },
@@ -1199,6 +1200,7 @@ router.get(
       const where: any = {
         formId,
         status: { not: 'draft' },
+        source: { not: 'table' },
       };
       if (status && status !== 'all') where.status = status as string;
 

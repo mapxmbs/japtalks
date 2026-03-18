@@ -135,6 +135,7 @@ model FormSubmission {
   rejectedAt             DateTime? @map("rejected_at")
   comments               String?
   approvalHistory        Json?     @map("approval_history")
+  source                 String    @default("form")
   createdAt              DateTime  @default(now()) @map("created_at")
   updatedAt              DateTime  @updatedAt @map("updated_at")
 

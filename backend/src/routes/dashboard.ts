@@ -27,13 +27,13 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
     ] = await Promise.all([
       prisma.form.count(),
       prisma.form.count({ where: { isPublished: true } }),
-      prisma.formSubmission.count(),
-      prisma.formSubmission.count({ where: { status: 'pending' } }),
-      prisma.formSubmission.count({ where: { isApproved: true } }),
+      prisma.formSubmission.count({ where: { source: { not: 'table' } } }),
+      prisma.formSubmission.count({ where: { status: 'pending', source: { not: 'table' } } }),
+      prisma.formSubmission.count({ where: { isApproved: true, source: { not: 'table' } } }),
       prisma.user.count(),
       prisma.user.count({ where: { isActive: true } }),
       prisma.sector.count({ where: { isActive: true } }),
-      prisma.formSubmission.count({ where: { createdAt: { gte: startOfToday } } })
+      prisma.formSubmission.count({ where: { createdAt: { gte: startOfToday }, source: { not: 'table' } } })
     ])
 
     // Estatísticas de submissões por mês (últimos 6 meses)
@@ -114,6 +114,7 @@ router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
     const { limit = 10 } = req.query
 
     const submissions = await prisma.formSubmission.findMany({
+      where: { source: { not: 'table' } },
       take: Number(limit),
       include: {
         form: {
@@ -238,8 +239,8 @@ router.get('/submissions', requireRole(['admin']), async (req, res) => {
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
     
-    // Construir filtros
-    const where: any = {}
+    // Construir filtros — excluir entradas criadas diretamente na tabela
+    const where: any = { source: { not: 'table' } }
     if (status) where.status = status
     if (formId) where.formId = formId
     if (userId) where.submittedBy = userId
@@ -449,6 +450,7 @@ router.get('/activity', requireRole(['admin']), async (req, res) => {
       }),
       // Submissões recentes
       prisma.formSubmission.findMany({
+        where: { source: { not: 'table' } },
         take: Number(limit),
         include: {
           form: {
@@ -475,7 +477,8 @@ router.get('/activity', requireRole(['admin']), async (req, res) => {
           isApproved: true,
           approvedAt: {
             not: null
-          }
+          },
+          source: { not: 'table' },
         },
         take: Number(limit),
         include: {
