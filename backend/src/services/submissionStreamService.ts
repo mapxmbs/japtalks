@@ -74,7 +74,7 @@ class SubmissionStreamService {
     const list = this.clients.get(formId);
     if (!list || list.length === 0) return;
 
-    logger.info('SSE broadcast:', { formId, event, clients: list.length, submissionId: data.id });
+    logger.info('SSE broadcast:', { formId, event, clients: list.length, submissionId: data['id'] });
 
     const dead: StreamClient[] = [];
     for (const client of list) {
