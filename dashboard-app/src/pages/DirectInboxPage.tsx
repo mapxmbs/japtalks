@@ -154,22 +154,22 @@ export const DirectInboxPage: React.FC = () => {
     onDeleted: useCallback(() => { silentReload() }, [silentReload]),
   })
 
-  const handleApprove = useCallback(async (submissionId: string) => {
+  const handleApprove = useCallback(async (submissionId: string, comments?: string) => {
     setIsApproving(true)
     try {
-      await tableV2Api.approveSubmission(submissionId)
+      await tableV2Api.approveSubmission(submissionId, comments)
       toast.success('Aprovado com sucesso')
       setInbox((prev) => {
         if (!prev) return prev
         return {
           ...prev,
           submissions: prev.submissions.map((s) =>
-            s.id === submissionId ? { ...s, status: 'approved', isApproved: true } : s
+            s.id === submissionId ? { ...s, status: 'approved', isApproved: true, comments } : s
           ),
         }
       })
       if (selectedSubmission?.id === submissionId) {
-        setSelectedSubmission((prev) => prev ? { ...prev, status: 'approved', isApproved: true } : prev)
+        setSelectedSubmission((prev) => prev ? { ...prev, status: 'approved', isApproved: true, comments } : prev)
       }
     } catch (err: any) {
       toast.error(err.message || 'Erro ao aprovar')
@@ -214,11 +214,13 @@ export const DirectInboxPage: React.FC = () => {
   const handleModalConfirm = useCallback(async (comment: string) => {
     if (!approvalModal) return
     const { mode, submissionId } = approvalModal
-    if (mode === 'reject' && submissionId) {
+    if (mode === 'approve' && submissionId) {
+      await handleApprove(submissionId, comment)
+    } else if (mode === 'reject' && submissionId) {
       await handleReject(submissionId, comment)
     }
     setApprovalModal(null)
-  }, [approvalModal, handleReject])
+  }, [approvalModal, handleApprove, handleReject])
 
   const filteredSubmissions = useMemo(() => {
     if (!inbox) return []
@@ -468,7 +470,7 @@ export const DirectInboxPage: React.FC = () => {
                 {inbox?.isApprover && selectedSubmission.status === 'pending' && (
                   <div className="flex items-center gap-2 flex-shrink-0">
                     <button
-                      onClick={() => handleApprove(selectedSubmission.id)}
+                      onClick={() => handleOpenApproval('approve', selectedSubmission.id)}
                       disabled={isApproving}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
                     >

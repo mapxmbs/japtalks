@@ -244,6 +244,10 @@ export class SlackService {
       text = `*${formTitle}*`;
       if (event === 'approval') {
         text += `\nAprovado por: ${approver?.name || 'Sistema'}`;
+        const comments = submission.comments || submission.reviewNotes;
+        if (comments) {
+          text += `\n*Observação:* ${comments}`;
+        }
       } else if (event === 'rejection') {
         text += `\nRejeitado por: ${approver?.name || 'Sistema'}`;
         const comments = submission.comments || submission.reviewNotes;
