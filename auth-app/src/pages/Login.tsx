@@ -18,32 +18,43 @@ export const Login: React.FC = () => {
   const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
   const isGoogleAuthEnabled = !!googleClientId
 
+  const buildAuthRedirectUrl = (targetUrl: string, token: string, refreshToken: string, userStr: string): string => {
+    const payload = JSON.stringify({
+      token,
+      user: userStr,
+      ...(refreshToken ? { refreshToken } : {})
+    })
+    const authParam = btoa(unescape(encodeURIComponent(payload)))
+    const url = new URL(targetUrl)
+    url.searchParams.set('auth', authParam)
+    return url.toString()
+  }
+
   useEffect(() => {
     const token = localStorage.getItem('japhub_token')
     const userStr = localStorage.getItem('japhub_user')
-    if (token && userStr && !searchParams.get('redirect')) {
+    const refreshToken = localStorage.getItem('japhub_refresh_token')
+    if (!token || !userStr) return
+
+    const redirectUrl = searchParams.get('redirect')
+    if (redirectUrl) {
+      try {
+        window.location.href = buildAuthRedirectUrl(redirectUrl, token, refreshToken || '', userStr)
+      } catch {
+        navigate('/apps', { replace: true })
+      }
+    } else {
       navigate('/apps', { replace: true })
     }
   }, [navigate, searchParams])
 
-  /**
-   * Após login bem-sucedido, se houver ?redirect= na URL, redireciona de volta
-   * para o destino original passando o token via ?auth= (mesmo mecanismo do AppSelector).
-   * Caso contrário, vai para o seletor de apps.
-   */
   const redirectAfterLogin = (token: string, refreshToken: string, user: object) => {
     const redirectUrl = searchParams.get('redirect')
 
     if (redirectUrl) {
       try {
-        const params = new URLSearchParams({
-          token,
-          user: JSON.stringify(user),
-          ...(refreshToken ? { refreshToken } : {})
-        })
-        const destination = new URL(redirectUrl)
-        destination.searchParams.set('auth', encodeURIComponent(params.toString()))
-        window.location.href = destination.toString()
+        const userStr = typeof user === 'string' ? user : JSON.stringify(user)
+        window.location.href = buildAuthRedirectUrl(redirectUrl, token, refreshToken, userStr)
         return
       } catch {
         // URL inválida — cai no fluxo padrão
