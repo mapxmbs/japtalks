@@ -288,7 +288,8 @@ router.post('/refresh', async (req, res) => {
         })
       }
 
-      // Gerar novo token
+      // Gerar novo access token
+      const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
       const newToken = jwt.sign(
         { 
           userId: user.id, 
