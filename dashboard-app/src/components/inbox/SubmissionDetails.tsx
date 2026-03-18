@@ -237,7 +237,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               <>
                 <button
                   onClick={() => onReject(submission.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-200 bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg shadow-sm transition-colors"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   Rejeitar
