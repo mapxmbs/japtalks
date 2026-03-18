@@ -52,8 +52,9 @@ router.get('/goto/authorize', (_req: Request, res: Response) => {
   const callback = encodeURIComponent(
     redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
   );
-  // Sem scope explícito — GoTo usa todos os escopos configurados no app (Developer Portal)
-  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}`;
+  // cr.v1 = GoTo Connect | identity.v1.profile.me = Perfil
+  const scope = encodeURIComponent('cr.v1 identity.v1.profile.me');
+  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
   res.redirect(authorizeUrl);
 });
 
