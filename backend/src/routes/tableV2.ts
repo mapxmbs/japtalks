@@ -134,7 +134,7 @@ router.get(
         columns.push({
           id: '_status',
           label: 'Status de Aprovação',
-          key: 'status',
+          key: 'approvalStatus',
           type: 'status',
           width: 160,
           pinned: false,
@@ -359,7 +359,7 @@ router.get(
           'submitter.name': sub.submitter?.name || 'N/A',
           'submitter.email': sub.submitter?.email || 'N/A',
           submittedAt: sub.createdAt.toISOString(),
-          status: sub.status,
+          approvalStatus: sub.status,
         };
 
         // Dados do formulário
@@ -415,13 +415,13 @@ router.patch(
         return res.status(404).json({ success: false, message: 'Linha não encontrada' });
       }
 
-      // Separar campos de sistema (status) de submissionData
+      // Separar campos de sistema (approvalStatus) de submissionData
       const systemFields: Record<string, any> = {};
       const dataFields: Record<string, any> = {};
 
       for (const [key, value] of Object.entries(fields as Record<string, any>)) {
-        if (key === 'status') {
-          systemFields['status'] = value;
+        if (key === 'approvalStatus') {
+          systemFields['approvalStatus'] = value;
         } else {
           dataFields[key] = value;
         }
@@ -432,23 +432,23 @@ router.patch(
       const VALID_STATUSES = ['pending', 'approved', 'rejected', 'draft'];
 
       if (Object.keys(systemFields).length > 0) {
-        if (systemFields['status']) {
-          if (!VALID_STATUSES.includes(systemFields['status'])) {
+        if (systemFields['approvalStatus']) {
+          if (!VALID_STATUSES.includes(systemFields['approvalStatus'])) {
             return res.status(400).json({
               success: false,
               message: `Status inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}`,
             });
           }
-          updateData.status = systemFields['status'];
-          if (systemFields['status'] === 'approved') {
+          updateData.status = systemFields['approvalStatus'];
+          if (systemFields['approvalStatus'] === 'approved') {
             updateData.isApproved = true;
             updateData.approvedAt = new Date();
             updateData.approvedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'rejected') {
+          } else if (systemFields['approvalStatus'] === 'rejected') {
             updateData.isApproved = false;
             updateData.rejectedAt = new Date();
             updateData.rejectedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'pending') {
+          } else if (systemFields['approvalStatus'] === 'pending') {
             updateData.isApproved = false;
             updateData.approvedAt = null;
             updateData.approvedBy = null;
@@ -486,8 +486,8 @@ router.patch(
             details: {
               formId,
               field: key,
-              oldValue: key === 'status' ? submission.status : (currentData[key] ?? null),
-              newValue: key === 'status' ? systemFields[key] : dataFields[key],
+              oldValue: key === 'approvalStatus' ? submission.status : (currentData[key] ?? null),
+              newValue: key === 'approvalStatus' ? systemFields[key] : dataFields[key],
               editorName,
             },
             ipAddress: req.ip || null,
@@ -498,7 +498,7 @@ router.patch(
       }
 
       // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
-      const newStatus = systemFields['status'];
+      const newStatus = systemFields['approvalStatus'];
       if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
         const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
         (async () => {
@@ -595,7 +595,7 @@ router.post(
         'submitter.name': submission.submitter?.name || 'N/A',
         'submitter.email': submission.submitter?.email || 'N/A',
         submittedAt: submission.createdAt.toISOString(),
-        status: submission.status,
+        approvalStatus: submission.status,
         ...emptyData,
       };
 

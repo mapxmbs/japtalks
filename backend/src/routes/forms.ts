@@ -1019,7 +1019,7 @@ router.post('/:formId/columns', authenticateToken, requireAdminOrFormOwner, asyn
     const customColumns = formSchema?.customColumns || [];
     
     // Sanitizar key para evitar conflito com campos do sistema
-    const RESERVED_KEYS = new Set(['id', 'status', 'submittedAt', 'submitter.name', 'submitter.email']);
+    const RESERVED_KEYS = new Set(['id', 'approvalStatus', 'submittedAt', 'submitter.name', 'submitter.email']);
     let safeKey: string = columnData.key || `col_${Date.now()}`;
     if (RESERVED_KEYS.has(safeKey)) safeKey = `custom_${safeKey}`;
 

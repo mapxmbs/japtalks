@@ -151,7 +151,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
 
   if (!isOpen || !row) return null
 
-  const status = row['_status'] || row['status'] || 'pending'
+  const status = row['approvalStatus'] || 'pending'
   const statusConfig = STATUS_CONFIG[status] || STATUS_CONFIG.pending
   const submitter = row['submitter.name'] || row['_submitterName'] || row['submitterName'] || 'Desconhecido'
   const submitterEmail = row['submitter.email'] || row['_submitterEmail'] || row['submitterEmail'] || ''

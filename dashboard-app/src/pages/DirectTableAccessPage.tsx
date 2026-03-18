@@ -106,7 +106,7 @@ export const DirectTableAccessPage: React.FC = () => {
   const stats = useMemo(() => {
     let pending = 0, approved = 0, rejected = 0
     for (const r of rows) {
-      const s = (r['_status'] ?? r['status']) as string | undefined
+      const s = r['approvalStatus'] as string | undefined
       if (s === 'pending') pending++
       else if (s === 'approved') approved++
       else if (s === 'rejected') rejected++
@@ -360,7 +360,7 @@ export const DirectTableAccessPage: React.FC = () => {
     async (rowId: string) => {
       if (!formId) return
       setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, _status: 'approved', status: 'approved' } : r))
+        prev.map((r) => (r.id === rowId ? { ...r, approvalStatus: 'approved' } : r))
       )
       try {
         await tableV2Api.approveSubmission(rowId)
@@ -378,7 +378,7 @@ export const DirectTableAccessPage: React.FC = () => {
     async (rowId: string) => {
       if (!formId) return
       setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+        prev.map((r) => (r.id === rowId ? { ...r, approvalStatus: 'rejected' } : r))
       )
       try {
         await tableV2Api.rejectSubmission(rowId)
@@ -407,7 +407,7 @@ export const DirectTableAccessPage: React.FC = () => {
       if (result.succeeded.length > 0) {
         const succeededSet = new Set(result.succeeded)
         setRows((prev) =>
-          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'approved', status: 'approved' } : r))
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, approvalStatus: 'approved' } : r))
         )
       }
       if (result.failed.length === 0) {
@@ -439,7 +439,7 @@ export const DirectTableAccessPage: React.FC = () => {
       if (result.succeeded.length > 0) {
         const succeededSet = new Set(result.succeeded)
         setRows((prev) =>
-          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, approvalStatus: 'rejected' } : r))
         )
       }
       if (result.failed.length === 0) {
@@ -649,7 +649,7 @@ export const DirectTableAccessPage: React.FC = () => {
           submitter: row['submitter.name'] || row['_submitterName'] || 'Desconhecido',
           submitterEmail: row['submitter.email'] || row['_submitterEmail'] || '',
           submittedAt: row['submittedAt'] || row['_submittedAt'] || row['createdAt'],
-          status: meta?.requiresApproval ? (row['_status'] || row['status']) : undefined,
+          status: meta?.requiresApproval ? row['approvalStatus'] : undefined,
         })
       } catch (err: any) {
         toast.error('Erro ao gerar PDF: ' + err.message)

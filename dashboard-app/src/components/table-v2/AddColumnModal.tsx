@@ -238,7 +238,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
 
       const baseKey = labelToKey(trimmedLabel) || `col_${Date.now()}`
       const RESERVED_KEYS = new Set([
-        'id', 'status', 'submittedAt', 'submitter.name', 'submitter.email',
+        'id', 'approvalStatus', 'submittedAt', 'submitter.name', 'submitter.email',
       ])
       const key = RESERVED_KEYS.has(baseKey) ? `custom_${baseKey}` : baseKey
 
