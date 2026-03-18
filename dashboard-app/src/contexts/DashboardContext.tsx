@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode } from 'react'
+import { useLocation } from 'react-router-dom'
 import { DashboardStats, RecentActivity } from '../types/dashboard'
 import { dashboardApi } from '../services/dashboardApi'
 import { useDiagnostics } from '../hooks/useDiagnostics'
@@ -30,34 +31,36 @@ interface DashboardProviderProps {
   children: ReactNode
 }
 
+// Rotas que realmente precisam dos dados do dashboard (stats, activity)
+const DASHBOARD_ROUTES = ['/', '/stats/', '/reports'];
+
+function isDashboardRoute(pathname: string): boolean {
+  return DASHBOARD_ROUTES.some(r => pathname === r || pathname.startsWith(r));
+}
+
 export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }) => {
   const [stats, setStats] = useState<DashboardStats | null>(null)
   const [recentActivity, setRecentActivity] = useState<RecentActivity[]>([])
   const [quickActions, setQuickActions] = useState<QuickAction[]>([])
-  const [isLoading, setIsLoading] = useState(true)
+  const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const location = useLocation()
   
   // Sistema de diagnóstico
   const { logApiCall, logError } = useDiagnostics('DashboardContext')
   
   // Flag para prevenir múltiplas chamadas simultâneas
   const isRefreshingRef = useRef(false)
-  const refreshTimeoutRef = useRef<NodeJS.Timeout | null>(null)
   
   // Cache para dados do dashboard
   const dataCacheRef = useRef<{ stats: any; activity: any; timestamp: number } | null>(null);
   const DASHBOARD_CACHE_DURATION = 5 * 60 * 1000; // 5 minutos
 
   const refreshData = async () => {
-    // Prevenir múltiplas chamadas simultâneas
-    if (isRefreshingRef.current) {
-      if (isDev) console.log('[DashboardContext] Refresh já em andamento, ignorando...');
-      return;
-    }
+    if (isRefreshingRef.current) return;
     
     const cached = dataCacheRef.current;
     if (cached && Date.now() - cached.timestamp < DASHBOARD_CACHE_DURATION) {
-      if (isDev) console.log('[DashboardContext] Usando dados do cache');
       setStats(cached.stats);
       setRecentActivity(cached.activity);
       return;
@@ -66,29 +69,30 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
     isRefreshingRef.current = true;
     
     try {
-      if (isDev) console.log('[DashboardContext] Iniciando refresh...');
       setIsLoading(true)
       setError(null)
 
       logApiCall('/dashboard/stats');
       logApiCall('/dashboard/activity');
       
-      const [statsData, activityData] = await Promise.all([
+      // Carregar cada um independentemente para não bloquear se um falhar (ex: 403)
+      const [statsResult, activityResult] = await Promise.allSettled([
         dashboardApi.getStats(),
         dashboardApi.getRecentActivity()
       ])
 
+      const statsData = statsResult.status === 'fulfilled' ? statsResult.value : null;
+      const activityData = activityResult.status === 'fulfilled' ? activityResult.value : [];
+
       setStats(statsData)
       setRecentActivity(activityData)
       
-      // Salvar no cache
       dataCacheRef.current = {
         stats: statsData,
         activity: activityData,
         timestamp: Date.now()
       };
 
-      // Definir ações rápidas baseadas no contexto
       setQuickActions([
         {
           id: 'approve-submissions',
@@ -133,30 +137,15 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
     } finally {
       setIsLoading(false)
       isRefreshingRef.current = false;
-      if (isDev) console.log('[DashboardContext] Refresh concluído');
     }
   }
 
+  // Só carrega stats/activity quando está em uma rota de dashboard
   useEffect(() => {
-    // Debounce para evitar múltiplas execuções
-    if (refreshTimeoutRef.current) {
-      clearTimeout(refreshTimeoutRef.current);
+    if (isDashboardRoute(location.pathname)) {
+      refreshData()
     }
-    
-    refreshTimeoutRef.current = setTimeout(() => {
-      // Só executar se não estiver já executando
-      if (!isRefreshingRef.current) {
-        refreshData()
-      }
-    }, 300); // Debounce de 300ms (aumentado)
-    
-    // Cleanup
-    return () => {
-      if (refreshTimeoutRef.current) {
-        clearTimeout(refreshTimeoutRef.current);
-      }
-    };
-  }, [])
+  }, [location.pathname])
 
   const value: DashboardContextType = {
     stats,

@@ -9,7 +9,7 @@ const router = express.Router()
 router.use(authenticateToken)
 
 // GET /api/dashboard/stats - Estatísticas gerais do dashboard
-router.get('/stats', requireRole(['admin']), async (_req, res) => {
+router.get('/stats', async (_req, res) => {
   try {
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
@@ -109,7 +109,7 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
 })
 
 // GET /api/dashboard/recent-submissions - Submissões recentes
-router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
+router.get('/recent-submissions', async (req, res) => {
   try {
     const { limit = 10 } = req.query
 
@@ -157,7 +157,7 @@ router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
 })
 
 // GET /api/dashboard/forms - Listar formulários para o dashboard
-router.get('/forms', requireRole(['admin']), async (req, res) => {
+router.get('/forms', async (req, res) => {
   try {
     const { page = 1, limit, isPublished, isActive, sector } = req.query
     
@@ -232,7 +232,7 @@ router.get('/forms', requireRole(['admin']), async (req, res) => {
 })
 
 // GET /api/dashboard/submissions - Listar submissões para o dashboard
-router.get('/submissions', requireRole(['admin']), async (req, res) => {
+router.get('/submissions', async (req, res) => {
   try {
     const { page = 1, limit = 10, status, formId, userId, search } = req.query
     
@@ -426,7 +426,7 @@ router.put('/submissions/:id/reject', requireRole(['admin']), async (req, res) =
 })
 
 // GET /api/dashboard/activity - Atividades recentes
-router.get('/activity', requireRole(['admin']), async (req, res) => {
+router.get('/activity', async (req, res) => {
   try {
     const { limit = 20 } = req.query
 
