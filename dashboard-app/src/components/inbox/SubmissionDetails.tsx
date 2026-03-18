@@ -18,7 +18,9 @@ import {
   Loader2,
   X,
   PenLine,
+  Download,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface SubmissionDetailsProps {
   submission: FormSubmission
@@ -186,6 +188,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   showBackButton = false,
 }) => {
   const [showChanges, setShowChanges] = useState(false)
+  const [pdfLoading, setPdfLoading] = useState(false)
   const needsApproval = requiresApproval(submission.form)
 
   const { dataFields, fileFields } = useMemo(() => {
@@ -203,6 +206,45 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   const userName = submission.submitter?.name || 'Sem nome'
   const userEmail = submission.submitter?.email || ''
   const formTitle = submission.form?.title || 'Formulário'
+
+  const handleDownloadPdf = useCallback(async () => {
+    setPdfLoading(true)
+    try {
+      const { generateSubmissionPdfFromRow } = await import('../../utils/submissionPdf')
+      const columns = dataFields.map((f) => ({
+        id: f.fieldId,
+        label: f.label,
+        key: f.fieldId,
+        type: (f.fieldType || 'text') as any,
+        width: 150,
+        pinned: false,
+        visible: true,
+        sortable: false,
+      }))
+      const row: Record<string, any> = { id: submission.id }
+      for (const f of dataFields) row[f.fieldId] = f.value
+      for (const f of fileFields) row[f.fieldId] = f.value
+
+      await generateSubmissionPdfFromRow({
+        row: row as any,
+        columns,
+        formTitle,
+        submitter: userName,
+        submitterEmail: userEmail,
+        submittedAt: submission.submittedAt || submission.createdAt,
+        status: needsApproval ? submission.status : undefined,
+      })
+    } catch (err: any) {
+      if (err?.message?.includes('dynamically imported module') || err?.message?.includes('Failed to fetch')) {
+        window.location.reload()
+        return
+      }
+      toast.error('Erro ao gerar PDF')
+      console.error('Erro ao gerar PDF:', err)
+    } finally {
+      setPdfLoading(false)
+    }
+  }, [submission, dataFields, fileFields, formTitle, userName, userEmail, needsApproval])
 
   return (
     <div className="flex flex-col h-full">
@@ -225,6 +267,15 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           </div>
 
           <div className="flex items-center gap-2">
+            <button
+              onClick={handleDownloadPdf}
+              disabled={pdfLoading}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-md transition-colors disabled:opacity-50"
+              title="Baixar PDF"
+            >
+              <Download className="w-3 h-3" />
+              {pdfLoading ? 'Gerando...' : 'PDF'}
+            </button>
             <button
               onClick={() => setShowChanges(true)}
               className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-violet-800 bg-violet-100 hover:bg-violet-200 border border-violet-200 rounded-md transition-colors"
