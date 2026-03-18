@@ -173,7 +173,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         // Rotas de acesso direto por ACL — não exigem permissão "dashboard"
         const pathname = window.location.pathname;
-        const isDirectAccessRoute = /^\/(table|inbox)\/[a-f0-9-]+/i.test(pathname);
+        const isDirectAccessRoute =
+          /^\/(table|inbox)\/[a-f0-9-]+/i.test(pathname) ||
+          /^\/forms\/[a-f0-9-]+\/(table|inbox)/i.test(pathname) ||
+          /^\/t\/[a-zA-Z0-9]+/i.test(pathname);
         
         if (isDirectAccessRoute) {
           console.log('🔓 [AuthContext] Rota de acesso direto detectada, pulando verificação de permissão dashboard');
