@@ -260,6 +260,55 @@ export const FormFill: React.FC = () => {
     )
   }
 
+  const isSectorBlocked = /bem[- ]?estar/i.test(form.sector?.name ?? '')
+
+  if (isSectorBlocked) {
+    return (
+      <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
+        <header className="sticky top-0 z-50 bg-japhub-gray-dark text-white shadow-lg">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="flex items-center justify-center p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              title="Voltar"
+              aria-label="Voltar"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
+              <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
+              <div className="min-w-0 text-center">
+                <h1 className="text-sm font-semibold truncate">{form.title}</h1>
+                <p className="text-xs text-white/70 truncate">{form.sector?.name}</p>
+              </div>
+            </div>
+            <div className="w-9" />
+          </div>
+        </header>
+        <div className="flex items-center justify-center px-4 py-20">
+          <div className="text-center max-w-md">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
+              <Info className="w-8 h-8 text-amber-500" />
+            </div>
+            <h2 className="text-xl font-bold text-japhub-black mb-3">Formulário em migração</h2>
+            <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
+              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+            </p>
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+            >
+              <Home className="w-4 h-4" />
+              Voltar para Formulários
+            </button>
+          </div>
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
       {/* Barra superior Japurá — escura com logo e título */}
