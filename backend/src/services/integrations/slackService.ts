@@ -310,13 +310,15 @@ export class SlackService {
       }
     }
 
+    const useTextFormat = event === 'submission' && text;
+
     return {
       text: `${emoji} ${title}`,
       attachments: [
         {
           color,
           text: text || undefined,
-          fields: fields.length > 0 ? fields : undefined,
+          ...(!useTextFormat && fields.length > 0 ? { fields } : {}),
           actions: [
             {
               type: 'button',
