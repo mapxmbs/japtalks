@@ -283,12 +283,8 @@ export class SlackService {
       );
     }
 
-    // Construir texto da mensagem (formato similar ao JotForm)
     let text = '';
-    if (event === 'submission' && fields.length > 0) {
-      // Formato similar ao JotForm: lista de campos com valores
-      text = fields.map(field => `*${field.title}:*\n${field.value}`).join('\n\n');
-    } else if (event !== 'submission') {
+    if (event !== 'submission') {
       text = `*${formTitle}*`;
       if (event === 'approval') {
         text += `\nAprovado por: ${approver?.name || 'Sistema'}`;
@@ -310,15 +306,13 @@ export class SlackService {
       }
     }
 
-    const useTextFormat = event === 'submission' && text;
-
     return {
       text: `${emoji} ${title}`,
       attachments: [
         {
           color,
           text: text || undefined,
-          ...(!useTextFormat && fields.length > 0 ? { fields } : {}),
+          ...(fields.length > 0 ? { fields } : {}),
           actions: [
             {
               type: 'button',
