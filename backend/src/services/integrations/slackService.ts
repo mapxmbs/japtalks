@@ -242,13 +242,13 @@ export class SlackService {
       fieldsToInclude = formSchema.fields.map((field: any) => field.id).filter((id: string) => id);
     }
 
-    // Adicionar campos do formulário na mensagem
     if (formSchema?.fields && Array.isArray(formSchema.fields)) {
       formSchema.fields.forEach((field: any) => {
         if (fieldsToInclude.includes(field.id)) {
-          const fieldValue = submissionData[field.id];
+          const fieldValue = submissionData[field.id]
+            ?? submissionData[field.name]
+            ?? submissionData[`_${field.id}`];
           if (fieldValue !== undefined && fieldValue !== null && fieldValue !== '') {
-            // Formatar valor baseado no tipo do campo
             let formattedValue = this.formatFieldValue(fieldValue, field.type);
             
             fields.push({
