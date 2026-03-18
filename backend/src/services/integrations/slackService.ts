@@ -246,6 +246,10 @@ export class SlackService {
         text += `\nAprovado por: ${approver?.name || 'Sistema'}`;
       } else if (event === 'rejection') {
         text += `\nRejeitado por: ${approver?.name || 'Sistema'}`;
+        const comments = submission.comments || submission.reviewNotes;
+        if (comments) {
+          text += `\n*Observação:* ${comments}`;
+        }
       } else if (event === 'reminder') {
         const hoursPending = Math.floor(
           (Date.now() - new Date(submission.createdAt).getTime()) / (1000 * 60 * 60)

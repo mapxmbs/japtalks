@@ -33,6 +33,7 @@ import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormFie
 import { useSubmissionStream } from '../hooks/useSubmissionStream'
 import { DirectSidebar } from '../components/layout/DirectSidebar'
 import { SubmissionAttachments } from '../components/inbox/SubmissionAttachments'
+import { ApprovalModal, type ApprovalModalMode } from '../components/inbox/ApprovalModal'
 import type { MappedField } from '../utils/fieldMapping'
 
 type FilterStatus = 'all' | 'pending' | 'approved' | 'rejected'
@@ -103,6 +104,7 @@ export const DirectInboxPage: React.FC = () => {
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [selectedSubmission, setSelectedSubmission] = useState<InboxSubmission | null>(null)
   const [isApproving, setIsApproving] = useState(false)
+  const [approvalModal, setApprovalModal] = useState<{ mode: ApprovalModalMode; submissionId?: string; submissionName?: string } | null>(null)
 
   const handleSearchChange = useCallback((text: string) => {
     setSearchInput(text)
@@ -176,22 +178,22 @@ export const DirectInboxPage: React.FC = () => {
     }
   }, [selectedSubmission])
 
-  const handleReject = useCallback(async (submissionId: string) => {
+  const handleReject = useCallback(async (submissionId: string, comments?: string) => {
     setIsApproving(true)
     try {
-      await tableV2Api.rejectSubmission(submissionId)
+      await tableV2Api.rejectSubmission(submissionId, comments)
       toast.success('Rejeitado')
       setInbox((prev) => {
         if (!prev) return prev
         return {
           ...prev,
           submissions: prev.submissions.map((s) =>
-            s.id === submissionId ? { ...s, status: 'rejected', isApproved: false } : s
+            s.id === submissionId ? { ...s, status: 'rejected', isApproved: false, comments } : s
           ),
         }
       })
       if (selectedSubmission?.id === submissionId) {
-        setSelectedSubmission((prev) => prev ? { ...prev, status: 'rejected', isApproved: false } : prev)
+        setSelectedSubmission((prev) => prev ? { ...prev, status: 'rejected', isApproved: false, comments } : prev)
       }
     } catch (err: any) {
       toast.error(err.message || 'Erro ao rejeitar')
@@ -199,6 +201,24 @@ export const DirectInboxPage: React.FC = () => {
       setIsApproving(false)
     }
   }, [selectedSubmission])
+
+  const handleOpenApproval = useCallback((mode: ApprovalModalMode, submissionId?: string) => {
+    const sub = submissionId ? inbox?.submissions.find((s) => s.id === submissionId) : undefined
+    setApprovalModal({
+      mode,
+      submissionId,
+      submissionName: sub?.submitter?.name || sub?.submitter?.email,
+    })
+  }, [inbox])
+
+  const handleModalConfirm = useCallback(async (comment: string) => {
+    if (!approvalModal) return
+    const { mode, submissionId } = approvalModal
+    if (mode === 'reject' && submissionId) {
+      await handleReject(submissionId, comment)
+    }
+    setApprovalModal(null)
+  }, [approvalModal, handleReject])
 
   const filteredSubmissions = useMemo(() => {
     if (!inbox) return []
@@ -456,7 +476,7 @@ export const DirectInboxPage: React.FC = () => {
                       Aprovar
                     </button>
                     <button
-                      onClick={() => handleReject(selectedSubmission.id)}
+                      onClick={() => handleOpenApproval('reject', selectedSubmission.id)}
                       disabled={isApproving}
                       className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-50"
                     >
@@ -511,6 +531,17 @@ export const DirectInboxPage: React.FC = () => {
         </div>
       </div>
       </div>
+
+      {approvalModal && (
+        <ApprovalModal
+          isOpen={!!approvalModal}
+          mode={approvalModal.mode}
+          submissionName={approvalModal.submissionName}
+          onConfirm={handleModalConfirm}
+          onClose={() => setApprovalModal(null)}
+          isLoading={isApproving}
+        />
+      )}
     </div>
   )
 }
