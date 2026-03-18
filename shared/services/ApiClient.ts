@@ -6,7 +6,7 @@
 import { ApiResponse, ApiRequestConfig, ApiClientConfig } from '../types/ApiResponse';
 import { ApiError } from '../types/ApiError';
 import { ErrorHandler } from './ErrorHandler';
-import { APP_CONFIG, STORAGE_KEYS } from '../utils/config';
+import { APP_CONFIG, STORAGE_KEYS, redirectTo } from '../utils/config';
 import { ensureValidToken } from '../utils/tokenValidation';
 import { clearAuth, isTokenExpired } from '../utils/auth';
 
@@ -194,7 +194,7 @@ export class ApiClient {
         // Refresh falhou — limpar auth e redirecionar
         clearAuth();
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          window.location.href = '/login';
+          redirectTo.login();
         }
       }
       
@@ -213,7 +213,7 @@ export class ApiClient {
 
         clearAuth();
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          window.location.href = '/login';
+          redirectTo.login();
         }
         throw this.errorHandler.handle(error, endpoint);
       }

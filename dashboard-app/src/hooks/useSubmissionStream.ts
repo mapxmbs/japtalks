@@ -5,7 +5,7 @@
  */
 
 import { useEffect, useRef, useCallback } from 'react'
-import { apiUrl } from '@japhub/shared'
+import { apiUrl, ensureValidToken } from '@japhub/shared'
 
 const MAX_RETRY_DELAY = 60_000
 const INITIAL_RETRY_DELAY = 5_000
@@ -51,10 +51,10 @@ export function useSubmissionStream({
   onUpdatedRef.current = onUpdated
   onDeletedRef.current = onDeleted
 
-  const connect = useCallback(() => {
+  const connect = useCallback(async () => {
     if (!formId || !enabled) return
 
-    const token = localStorage.getItem('japhub_token')
+    const token = await ensureValidToken() || localStorage.getItem('japhub_token')
     if (!token) return
 
     const baseUrl = apiUrl.build('/v2')

@@ -1,5 +1,5 @@
 import { isTokenExpired } from './auth';
-import { apiUrl, STORAGE_KEYS } from './config';
+import { apiUrl, STORAGE_KEYS, redirectTo } from './config';
 
 let refreshing = false;
 let refreshPromise: Promise<string> | null = null;
@@ -116,10 +116,9 @@ const refreshAccessToken = async (refreshToken: string): Promise<string> => {
     
     console.log('🧹 [refreshAccessToken] Tokens limpos do localStorage');
     
-    // Redirecionar para login apenas se não estivermos em uma requisição de API
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
       console.log('🔄 [refreshAccessToken] Redirecionando para login...');
-      window.location.href = '/login';
+      redirectTo.login();
     }
     
     throw error;

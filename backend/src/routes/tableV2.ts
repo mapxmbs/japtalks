@@ -1322,10 +1322,11 @@ router.get(
 
       let decoded: any;
       try {
-        decoded = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true });
+        decoded = jwt.verify(token, JWT_SECRET);
       } catch (jwtErr: any) {
-        logger.warn('SSE /stream: jwt.verify falhou', { error: jwtErr?.message, tokenLen: token?.length });
-        res.status(401).json({ success: false, message: 'Token inválido' });
+        const isExpired = jwtErr?.name === 'TokenExpiredError';
+        logger.warn(`SSE /stream: jwt.verify falhou${isExpired ? ' (expirado)' : ''}`, { error: jwtErr?.message, tokenLen: token?.length });
+        res.status(401).json({ success: false, message: isExpired ? 'Token expirado' : 'Token inválido', code: isExpired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN' });
         return;
       }
 

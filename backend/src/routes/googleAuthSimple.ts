@@ -188,7 +188,7 @@ router.post('/verify', async (req, res) => {
     })
 
     // Gerar JWT
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
     const jwtToken = jwt.sign(
       { 
         userId: user.id, 
@@ -200,9 +200,10 @@ router.post('/verify', async (req, res) => {
     )
 
     // Gerar refresh token
+    const jwtRefreshSecret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024'
     const refreshToken = jwt.sign(
       { userId: user.id, type: 'refresh' },
-      jwtSecret,
+      jwtRefreshSecret,
       { expiresIn: '7d' }
     )
 
@@ -265,10 +266,10 @@ router.post('/refresh', async (req, res) => {
       })
     }
 
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtRefreshSecret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024'
     
     try {
-      const decoded = jwt.verify(refreshToken, jwtSecret) as any
+      const decoded = jwt.verify(refreshToken, jwtRefreshSecret) as any
       
       if (decoded.type !== 'refresh') {
         return res.status(400).json({
@@ -331,7 +332,7 @@ router.get('/me', async (req, res) => {
     }
 
     const token = authHeader.substring(7)
-    const jwtSecret = process.env['JWT_SECRET'] || 'your-secret-key'
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
     
     try {
       const decoded = jwt.verify(token, jwtSecret) as any
