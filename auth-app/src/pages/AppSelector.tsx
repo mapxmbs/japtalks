@@ -3,7 +3,8 @@ import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { APP_CONFIG, apiUrl } from '@japhub/shared'
+import { APP_CONFIG, apiUrl, isTokenExpired, clearAuth } from '@japhub/shared'
+import { ensureValidToken } from '@japhub/shared/utils/tokenValidation'
 import { icons } from '../config/icons'
 import { Sidebar } from '../components/layout/Sidebar'
 import { PerfilModal } from '../components/modals/PerfilModal'
@@ -141,18 +142,28 @@ export const AppSelector: React.FC = () => {
   useEffect(() => {
     const loadUserAndAccess = async () => {
       try {
-        const token = localStorage.getItem('japhub_token')
+        let token = localStorage.getItem('japhub_token')
         const userStr = localStorage.getItem('japhub_user')
         
         if (!token || !userStr) {
-          navigate('/login')
+          clearAuth()
+          navigate('/login', { replace: true })
           return
+        }
+
+        if (isTokenExpired(token)) {
+          const refreshedToken = await ensureValidToken()
+          if (!refreshedToken) {
+            clearAuth()
+            navigate('/login', { replace: true })
+            return
+          }
+          token = refreshedToken
         }
         
         const userData = JSON.parse(userStr)
         setUser(userData)
         
-        // Buscar apps acessíveis
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
           { headers: { Authorization: `Bearer ${token}` } }
@@ -168,9 +179,15 @@ export const AppSelector: React.FC = () => {
             vehicle: !!data.vehicle,
           })
         }
-      } catch (error) {
+      } catch (error: any) {
+        if (error?.response?.status === 401) {
+          clearAuth()
+          navigate('/login', { replace: true })
+          return
+        }
         toast.error('Erro ao carregar permissões')
-        navigate('/login')
+        clearAuth()
+        navigate('/login', { replace: true })
       } finally {
         setIsLoading(false)
       }

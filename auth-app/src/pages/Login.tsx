@@ -4,7 +4,7 @@ import { GoogleLogin } from '@react-oauth/google'
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { apiUrl } from '@japhub/shared'
+import { apiUrl, isTokenExpired, clearAuth } from '@japhub/shared'
 import { icons } from '../config/icons'
 
 export const Login: React.FC = () => {
@@ -35,6 +35,11 @@ export const Login: React.FC = () => {
     const userStr = localStorage.getItem('japhub_user')
     const refreshToken = localStorage.getItem('japhub_refresh_token')
     if (!token || !userStr) return
+
+    if (isTokenExpired(token)) {
+      clearAuth()
+      return
+    }
 
     const redirectUrl = searchParams.get('redirect')
     if (redirectUrl) {
