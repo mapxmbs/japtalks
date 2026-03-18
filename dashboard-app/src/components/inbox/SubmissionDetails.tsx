@@ -220,6 +220,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
         pinned: false,
         visible: true,
         sortable: false,
+        editable: false,
       }))
       const row: Record<string, any> = { id: submission.id }
       for (const f of dataFields) row[f.fieldId] = f.value
