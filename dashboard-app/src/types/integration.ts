@@ -38,16 +38,12 @@ export interface N8NIntegrationConfig {
 
 export interface SlackIntegrationConfig {
   type: 'slack';
-  authMethod?: 'oauth' | 'webhook';
-  webhookUrl?: string;
   botToken?: string;
   channel?: string;
   channels?: string[];
   events: IntegrationEvent[];
   messageTemplate?: string;
-  // Campos selecionados para incluir na mensagem
-  selectedFields?: string[]; // IDs dos campos do formulário a serem incluídos
-  // OAuth tokens (armazenados na integração após autorização)
+  selectedFields?: string[];
   teamId?: string;
   teamName?: string;
   userId?: string;
