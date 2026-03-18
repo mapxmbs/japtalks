@@ -1,6 +1,6 @@
 import { DashboardStats, RecentActivity } from '../types/dashboard'
 import { FormSubmission } from '../types/form'
-import { ensureValidToken, getUser, clearAuth, redirectTo } from '@japhub/shared'
+import { ensureValidToken, getUser } from '@japhub/shared'
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {
@@ -89,25 +89,16 @@ class DashboardApiService {
       throw new Error('Erro de conexão. Verifique sua internet e tente novamente.');
     }
 
-    // Erro HTTP
+    // Erro HTTP — apenas propaga; o AuthContext e ApiClient cuidam de 401/refresh
     if (error.status || error.statusCode) {
       const status = error.status || error.statusCode;
       switch (status) {
         case 401:
-          try {
-            clearAuth()
-          } finally {
-            if (typeof window !== 'undefined') {
-              redirectTo.login()
-            }
-          }
           throw new Error('Sessão expirada. Faça login novamente.');
         case 403:
-          throw new Error('Você não tem permissão para realizar esta ação.');
+          throw new Error('Acesso negado. Permissão insuficiente.');
         case 404:
           throw new Error('Recurso não encontrado.');
-        case 422:
-          throw new Error('Dados inválidos. Verifique as informações e tente novamente.');
         case 500:
           throw new Error('Erro interno do servidor. Tente novamente em alguns minutos.');
         default:
