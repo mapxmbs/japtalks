@@ -1,13 +1,11 @@
 /**
- * Serviço SSE para transmitir mudanças em submissões (form_submissions) em tempo real.
- * O backend escuta o Supabase Realtime e repassa os eventos para clientes SSE
- * filtrados por formId, respeitando autenticação JWT existente.
+ * Serviço SSE para transmitir mudanças em submissões em tempo real.
+ * O backend chama notify() diretamente quando uma submissão é criada/editada/deletada,
+ * e o serviço repassa o evento para todos os clientes SSE conectados naquele formId.
  */
 
 import { Response } from 'express';
 import { logger } from '../utils/logger';
-import { supabase } from '../lib/supabase';
-import type { RealtimeChannel } from '@supabase/supabase-js';
 
 interface StreamClient {
   userId: string;
@@ -16,9 +14,10 @@ interface StreamClient {
   lastPing: Date;
 }
 
+export type SubmissionEventType = 'submission:new' | 'submission:updated' | 'submission:deleted';
+
 class SubmissionStreamService {
   private clients: Map<string, StreamClient[]> = new Map();
-  private channels: Map<string, RealtimeChannel> = new Map();
   private pingInterval: NodeJS.Timeout | null = null;
 
   constructor() {
@@ -48,7 +47,6 @@ class SubmissionStreamService {
     }
 
     this.sendToClient(client, 'connected', { message: 'Stream de submissões ativo' });
-    this.ensureRealtimeChannel(formId);
 
     res.on('close', () => this.removeClient(formId, client));
     res.on('error', () => this.removeClient(formId, client));
@@ -65,87 +63,18 @@ class SubmissionStreamService {
     if (!list) return;
     const idx = list.indexOf(client);
     if (idx > -1) list.splice(idx, 1);
-
-    if (list.length === 0) {
-      this.clients.delete(formId);
-      this.teardownRealtimeChannel(formId);
-    }
+    if (list.length === 0) this.clients.delete(formId);
   }
 
   /**
-   * Garante que existe um canal Supabase Realtime escutando a tabela para este formId.
-   * Só cria o canal se houver pelo menos 1 cliente conectado.
+   * Notifica todos os clientes SSE conectados a um formulário.
+   * Chamado diretamente pelas rotas de submissão (criar, editar, aprovar, deletar).
    */
-  private ensureRealtimeChannel(formId: string): void {
-    if (this.channels.has(formId) || !supabase) return;
-
-    const channel = supabase
-      .channel(`submissions-${formId}`)
-      .on(
-        'postgres_changes' as any,
-        {
-          event: '*',
-          schema: 'public',
-          table: 'form_submissions',
-          filter: `form_id=eq.${formId}`,
-        },
-        (payload: any) => {
-          this.handleRealtimeEvent(formId, payload);
-        }
-      )
-      .subscribe((status: string) => {
-        logger.info(`Supabase Realtime [${formId}]: ${status}`);
-      });
-
-    this.channels.set(formId, channel);
-  }
-
-  private teardownRealtimeChannel(formId: string): void {
-    const channel = this.channels.get(formId);
-    if (channel && supabase) {
-      supabase.removeChannel(channel);
-      this.channels.delete(formId);
-      logger.info(`Supabase Realtime canal removido: ${formId}`);
-    }
-  }
-
-  private handleRealtimeEvent(formId: string, payload: any): void {
-    const eventType = payload.eventType; // INSERT | UPDATE | DELETE
-    const newRecord = payload.new;
-    const oldRecord = payload.old;
-
-    const sseEvent =
-      eventType === 'INSERT' ? 'submission:new' :
-      eventType === 'UPDATE' ? 'submission:updated' :
-      eventType === 'DELETE' ? 'submission:deleted' : null;
-
-    if (!sseEvent) return;
-
-    const data: any = { eventType };
-
-    if (eventType === 'DELETE') {
-      data.id = oldRecord?.id;
-    } else {
-      data.id = newRecord?.id;
-      data.status = newRecord?.status;
-      data.source = newRecord?.source;
-      data.submittedBy = newRecord?.submitted_by;
-      data.submissionData = newRecord?.submission_data;
-      data.createdAt = newRecord?.created_at;
-      data.updatedAt = newRecord?.updated_at;
-      data.isApproved = newRecord?.is_approved;
-      data.approvedBy = newRecord?.approved_by;
-      data.approvedAt = newRecord?.approved_at;
-      data.rejectedBy = newRecord?.rejected_by;
-      data.rejectedAt = newRecord?.rejected_at;
-    }
-
-    this.broadcast(formId, sseEvent, data);
-  }
-
-  private broadcast(formId: string, event: string, data: any): void {
+  notify(formId: string, event: SubmissionEventType, data: Record<string, any>): void {
     const list = this.clients.get(formId);
     if (!list || list.length === 0) return;
+
+    logger.info('SSE broadcast:', { formId, event, clients: list.length, submissionId: data.id });
 
     const dead: StreamClient[] = [];
     for (const client of list) {
@@ -195,12 +124,10 @@ class SubmissionStreamService {
   getStats() {
     let totalClients = 0;
     this.clients.forEach((list) => { totalClients += list.length; });
-    return { totalClients, activeChannels: this.channels.size };
+    return { totalClients, activeFormIds: Array.from(this.clients.keys()) };
   }
 
   clearAll(): void {
-    this.channels.forEach((ch) => { if (supabase) supabase.removeChannel(ch); });
-    this.channels.clear();
     this.clients.clear();
     if (this.pingInterval) { clearInterval(this.pingInterval); this.pingInterval = null; }
   }

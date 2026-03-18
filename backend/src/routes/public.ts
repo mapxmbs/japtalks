@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
 import { ESTADOS_BR, readActiveStates } from './states'
 import { SubmissionValidator } from '../services/submissionValidator'
+import { submissionStreamService } from '../services/submissionStreamService'
 
 const router = express.Router()
 
@@ -268,6 +269,15 @@ router.post('/submissions', async (req, res) => {
       formId,
       submittedBy: submittedBy || 'anonymous',
       fieldsCount: Object.keys(submissionData).length
+    });
+
+    submissionStreamService.notify(formId, 'submission:new', {
+      id: submission.id,
+      status: submission.status,
+      source: 'form',
+      submittedBy: submission.submittedBy,
+      submissionData: submission.submissionData,
+      createdAt: submission.createdAt?.toISOString?.() || new Date().toISOString(),
     });
 
     // Executar integrações de forma assíncrona (não bloquear resposta)

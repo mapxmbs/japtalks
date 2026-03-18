@@ -519,6 +519,14 @@ router.patch(
         })();
       }
 
+      submissionStreamService.notify(formId, 'submission:updated', {
+        id: updated.id,
+        status: updated.status,
+        submissionData: updated.submissionData,
+        isApproved: updated.isApproved,
+        updatedAt: updated.updatedAt?.toISOString?.() || new Date().toISOString(),
+      });
+
       return res.json({ success: true, data: { id: updated.id } });
     } catch (error: any) {
       logger.error('Erro ao atualizar linha V2:', { error: error?.message });
@@ -599,6 +607,15 @@ router.post(
         approvalStatus: submission.status,
         ...emptyData,
       };
+
+      submissionStreamService.notify(formId, 'submission:new', {
+        id: submission.id,
+        status: submission.status,
+        source: 'table',
+        submittedBy: submission.submittedBy,
+        submissionData: emptyData,
+        createdAt: submission.createdAt.toISOString(),
+      });
 
       return res.status(201).json({ success: true, data: row });
     } catch (error: any) {

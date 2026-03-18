@@ -7,6 +7,7 @@ import { CreateSubmissionSchema, UpdateSubmissionSchema, ApproveSubmissionSchema
 import { SubmissionValidator } from '../services/submissionValidator';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
+import { submissionStreamService } from '../services/submissionStreamService';
 
 const router = Router();
 
@@ -568,6 +569,16 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       userId,
       fieldsCount: Object.keys(submissionData).length
     });
+
+    submissionStreamService.notify(formId, 'submission:new', {
+      id: newSubmission.id,
+      status: newSubmission.status,
+      source: 'form',
+      submittedBy: newSubmission.submittedBy,
+      submissionData: newSubmission.submissionData,
+      createdAt: newSubmission.createdAt?.toISOString?.() || new Date().toISOString(),
+    });
+
     // Executar integrações e notificações de forma assíncrona
     (async () => {
       try {
@@ -790,6 +801,14 @@ router.put('/:id', validateParams(ParamsSchema), authenticateToken, validateBody
       userRole,
       updates: Object.keys(updates)
     });
+
+    submissionStreamService.notify(updatedSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      submissionData: updatedSubmission.submissionData,
+      isApproved: updatedSubmission.isApproved,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
+    });
     
     res.json({
       success: true,
@@ -897,6 +916,16 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
       formId: existingSubmission.formId,
       approverId: userId,
       finalStatus: result.finalStatus,
+    });
+
+    submissionStreamService.notify(existingSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      isApproved: updatedSubmission.isApproved,
+      approvedBy: (updatedSubmission as any).approvedBy,
+      approvedAt: (updatedSubmission as any).approvedAt?.toISOString?.(),
+      submissionData: updatedSubmission.submissionData,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
     });
 
     // Notificações e integrações assíncronas
@@ -1041,6 +1070,16 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
       finalStatus: result.finalStatus,
     });
 
+    submissionStreamService.notify(existingSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      isApproved: updatedSubmission.isApproved,
+      rejectedBy: (updatedSubmission as any).rejectedBy,
+      rejectedAt: (updatedSubmission as any).rejectedAt?.toISOString?.(),
+      submissionData: updatedSubmission.submissionData,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
+    });
+
     // Notificações e integrações assíncronas
     (async () => {
       try {
@@ -1154,6 +1193,8 @@ router.delete('/:id', validateParams(ParamsSchema), authenticateToken, async (re
       userRole,
       submittedBy: existingSubmission?.submittedBy
     });
+
+    submissionStreamService.notify(existingSubmission.formId, 'submission:deleted', { id });
     
     res.json({
       success: true,
