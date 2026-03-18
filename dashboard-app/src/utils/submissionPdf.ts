@@ -5,18 +5,19 @@ import { filesApi } from '../services/filesApi'
 
 const CLR = {
   black: [0, 0, 0] as [number, number, number],
-  dark: [32, 33, 33] as [number, number, number],
-  gray: [120, 120, 120] as [number, number, number],
-  border: [200, 200, 200] as [number, number, number],
+  grayDark: [32, 33, 33] as [number, number, number],
+  grayMedium: [130, 127, 127] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
+  accent: [32, 33, 33] as [number, number, number],
 }
 
-const M = 10
-const LH = 3.6
-const PW = 210
-const PH = 297
-const HDR_H = 16
-const FTR_H = 8
+const MARGIN = 12
+const LINE_H = 3.5
+const PAGE_W = 210
+const PAGE_H = 297
+const HDR_H = 18
+const FTR_H = 10
+const LOGO_SIZE = 11
 
 const CONTACTS = {
   whatsapp: '92 984807804',
@@ -53,33 +54,31 @@ function loadImageAsDataUrl(url: string): Promise<string> {
 }
 
 function addHeader(doc: jsPDF, logoDataUrl: string | null) {
-  doc.setFillColor(...CLR.dark)
-  doc.rect(0, 0, PW, HDR_H, 'F')
-  const logoSize = 10
-  const logoX = M
-  const logoY = (HDR_H - logoSize) / 2
+  doc.setFillColor(...CLR.grayDark)
+  doc.rect(0, 0, PAGE_W, HDR_H, 'F')
+  const logoX = MARGIN
+  const logoY = (HDR_H - LOGO_SIZE) / 2
   if (logoDataUrl) {
-    try { doc.addImage(logoDataUrl, 'PNG', logoX, logoY, logoSize, logoSize) } catch {}
+    try { doc.addImage(logoDataUrl, 'PNG', logoX, logoY, LOGO_SIZE, LOGO_SIZE) } catch {}
   }
   doc.setTextColor(...CLR.white)
   doc.setFontSize(11)
   doc.setFont('helvetica', 'bold')
-  const textX = logoX + (logoDataUrl ? logoSize + 3 : 0)
-  doc.text('JAPHub', textX, HDR_H / 2 + 1)
+  doc.text('JAPHub', logoX + (logoDataUrl ? LOGO_SIZE + 3 : 0), HDR_H / 2 + 0.5)
   doc.setFontSize(7)
   doc.setFont('helvetica', 'normal')
-  doc.text('Comprovante de submissão', textX + doc.getTextWidth('JAPHub') + 3, HDR_H / 2 + 1)
+  doc.text('Comprovante de submissão', logoX + (logoDataUrl ? LOGO_SIZE + 3 : 0), HDR_H / 2 + 3.5)
 }
 
 function addFooter(doc: jsPDF, page: number, total: number, dateStr: string) {
-  const y = PH - 4
+  const y = PAGE_H - 5
   doc.setFontSize(5.5)
-  doc.setTextColor(...CLR.gray)
+  doc.setTextColor(...CLR.grayMedium)
   doc.text(
-    `JAPHub · Pág. ${page}/${total} · ${CONTACTS.whatsapp} · ${CONTACTS.email}`,
-    M, y
+    `JAPHub · Página ${page} de ${total}  ${CONTACTS.whatsapp} · ${CONTACTS.email} · ${CONTACTS.instagram}`,
+    MARGIN, y
   )
-  doc.text(dateStr, PW - M, y, { align: 'right' })
+  doc.text(dateStr, PAGE_W - MARGIN, y, { align: 'right' })
 }
 
 function formatPdfValue(value: any, col: TableColumn): string {
@@ -159,9 +158,9 @@ export async function generateSubmissionPdfFromRow(opts: RowPdfOptions): Promise
   const fileNames = allFileIds.length > 0 ? await resolveFileNames(allFileIds) : new Map<string, string>()
 
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' })
-  const cL = M
-  const cW = PW - 2 * M
-  let y = HDR_H + 5
+  const cL = MARGIN
+  const cW = PAGE_W - 2 * MARGIN
+  let y = HDR_H + 6
 
   addHeader(doc, logoDataUrl)
 
@@ -169,34 +168,49 @@ export async function generateSubmissionPdfFromRow(opts: RowPdfOptions): Promise
     ? new Date(submittedAt).toLocaleString('pt-BR')
     : new Date().toLocaleString('pt-BR')
 
-  doc.setTextColor(...CLR.dark)
-  doc.setFontSize(13)
+  doc.setTextColor(...CLR.grayDark)
+  doc.setFontSize(14)
   doc.setFont('helvetica', 'bold')
   doc.text(formTitle, cL, y)
-  y += 5
+  y += LINE_H + 3
 
-  doc.setFontSize(7)
-  doc.setFont('helvetica', 'normal')
-  doc.setTextColor(...CLR.gray)
-  const metaParts = [
-    shortId(row.id),
-    createdFormatted,
-    [submitter, submitterEmail].filter(Boolean).join(' · ') || '—',
-  ]
+  const metaBlock = (label: string, value: string) => {
+    doc.setFontSize(6)
+    doc.setTextColor(...CLR.grayMedium)
+    doc.setFont('helvetica', 'normal')
+    doc.text(label, cL, y)
+    y += LINE_H
+    doc.setFontSize(8)
+    doc.setTextColor(...CLR.grayDark)
+    doc.text(value, cL, y)
+    y += LINE_H + 0.5
+  }
+
+  metaBlock('ID', shortId(row.id))
+  metaBlock('ENVIADO EM', createdFormatted)
+  metaBlock(
+    'POR',
+    [submitter, submitterEmail].filter(Boolean).join(' · ') || '—'
+  )
+
   if (status && status !== 'pending') {
     const lbl = status === 'approved' ? 'Aprovado' : status === 'rejected' ? 'Rejeitado' : status
-    metaParts.push(`Status: ${lbl}`)
+    metaBlock('STATUS', lbl)
   }
-  doc.text(metaParts.join('  ·  '), cL, y)
-  y += 5
 
-  doc.setDrawColor(...CLR.border)
-  doc.setLineWidth(0.3)
-  doc.line(cL, y, cL + cW, y)
-  y += 4
+  y += 2
 
-  const maxY = PH - M - FTR_H
-  const fieldW = cW
+  doc.setTextColor(...CLR.grayDark)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(8)
+  doc.text('Respostas', cL, y)
+  y += LINE_H + 1.5
+
+  doc.setFont('helvetica', 'normal')
+  const maxY = PAGE_H - MARGIN - FTR_H
+  const boxPad = 2
+  const fieldPad = 1.5
+  const accentW = 0.8
 
   columns.forEach((col, idx) => {
     const value = row[col.key]
@@ -205,53 +219,47 @@ export async function generateSubmissionPdfFromRow(opts: RowPdfOptions): Promise
     if ((col.type === 'file' || col.type === 'image') && value) {
       const ids = extractFileIds(value)
       displayValue = ids.length > 0
-        ? ids.map((fid) => fileNames.get(fid) || fid.slice(0, 12)).join(', ')
+        ? ids.map((fid) => fileNames.get(fid) || fid.slice(0, 12)).join('\n')
         : '—'
     } else {
       displayValue = formatPdfValue(value, col)
     }
 
-    const labelText = `${idx + 1}. ${col.label}`
-    doc.setFont('helvetica', 'bold')
-    doc.setFontSize(7.5)
-    const labelW = doc.getTextWidth(labelText) + 2
-
-    doc.setFont('helvetica', 'normal')
-    doc.setFontSize(7.5)
-    const valueLines = doc.splitTextToSize(displayValue, fieldW - labelW > 60 ? fieldW : fieldW)
-
-    const isInline = valueLines.length === 1 && labelW + doc.getTextWidth(valueLines[0]) + 4 < fieldW
-    const blockH = isInline ? LH + 2 : LH + valueLines.length * LH + 2
+    const num = idx + 1
+    const questionLine = `${num}  ${col.label}`
+    const valueLines = doc.splitTextToSize(displayValue, cW - boxPad * 2 - accentW)
+    const blockH = (1 + valueLines.length) * LINE_H + fieldPad * 2 + boxPad
 
     if (y + blockH > maxY) {
       doc.addPage()
-      y = M + 2
+      y = MARGIN + 3
     }
 
+    const blockTop = y
+    doc.setFillColor(255, 255, 255)
+    doc.rect(cL, blockTop, cW, blockH, 'F')
+    doc.setFillColor(...CLR.accent)
+    doc.rect(cL, blockTop, accentW, blockH, 'F')
+    doc.setDrawColor(...CLR.grayMedium)
+    doc.setLineWidth(0.15)
+    doc.rect(cL, blockTop, cW, blockH, 'S')
+
+    y = blockTop + fieldPad + boxPad
     doc.setFont('helvetica', 'bold')
     doc.setFontSize(7.5)
-    doc.setTextColor(...CLR.dark)
-    doc.text(labelText, cL, y)
+    doc.setTextColor(...CLR.grayDark)
+    doc.text(questionLine, cL + boxPad + accentW, y)
+    y += LINE_H
 
     doc.setFont('helvetica', 'normal')
+    doc.setFontSize(7.5)
     doc.setTextColor(...CLR.black)
-
-    if (isInline) {
-      doc.text(valueLines[0], cL + labelW + 1, y)
-      y += LH + 1.5
-    } else {
-      y += LH
-      for (const line of valueLines) {
-        doc.text(line, cL + 4, y)
-        y += LH
-      }
-      y += 1.5
+    for (const line of valueLines) {
+      doc.text(line, cL + boxPad + accentW, y)
+      y += LINE_H
     }
 
-    doc.setDrawColor(...CLR.border)
-    doc.setLineWidth(0.1)
-    doc.line(cL, y, cL + fieldW, y)
-    y += 2
+    y += fieldPad + 1
   })
 
   const pageCount = doc.getNumberOfPages()
