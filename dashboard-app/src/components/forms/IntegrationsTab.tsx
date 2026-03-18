@@ -810,6 +810,11 @@ U9876543210"
                       <strong>Dica:</strong> Para obter o ID de um usuário, abra o perfil no Slack → Três pontos → "Copiar ID do membro"
                     </p>
                   </div>
+                  <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2">
+                    <p className="text-xs text-yellow-800">
+                      <strong>⚠ Canais privados:</strong> Para enviar mensagens em canais privados, o bot do JAPFORM precisa ser convidado para o canal. No Slack, abra o canal privado e digite <code className="bg-yellow-100 px-1 rounded">/invite @JAPFORM</code>. Recomendamos usar o ID do canal (ex: <code className="bg-yellow-100 px-1 rounded">C1234567890</code>) ao invés do nome.
+                    </p>
+                  </div>
                 </div>
               </div>
               

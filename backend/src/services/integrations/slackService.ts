@@ -64,64 +64,12 @@ export class SlackService {
         recipients.push('#general');
       }
 
-      // Enviar para múltiplos destinatários usando OAuth
       if (botToken && recipients.length > 0) {
         const sendPromises = recipients.map(async (recipient) => {
-          const apiMessage: any = {
-            channel: recipient.trim(),
-            text: messageBase.text || undefined,
-            ...(messageBase.attachments && { attachments: messageBase.attachments })
-          };
-
-          // Remover campos undefined
-          Object.keys(apiMessage).forEach(key => {
-            if (apiMessage[key] === undefined) {
-              delete apiMessage[key];
-            }
-          });
-
-          try {
-            const response = await fetch('https://slack.com/api/chat.postMessage', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${botToken}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(apiMessage)
-            });
-
-            const result = await response.json() as { ok: boolean; error?: string; warning?: string; response_metadata?: any };
-            
-            if (!result.ok) {
-              logger.error('Erro ao enviar mensagem Slack para destinatário:', {
-                recipient,
-                error: result.error,
-                warning: result.warning,
-                response_metadata: result.response_metadata
-              });
-              return false;
-            }
-
-            logger.info('Mensagem Slack enviada com sucesso', {
-              event,
-              submissionId: submission.id,
-              recipient
-            });
-
-            return true;
-          } catch (error: any) {
-            logger.error('Erro ao enviar mensagem Slack:', {
-              recipient,
-              error: error.message
-            });
-            return false;
-          }
+          return this.postToRecipient(botToken, recipient.trim(), messageBase, event, submission.id);
         });
 
-        // Aguardar todas as mensagens serem enviadas
         const results = await Promise.all(sendPromises);
-        
-        // Retornar true se pelo menos uma mensagem foi enviada com sucesso
         return results.some(result => result === true);
       }
 
@@ -130,6 +78,106 @@ export class SlackService {
       logger.error('Erro ao enviar mensagem Slack:', {
         error: error.message
       });
+      return false;
+    }
+  }
+
+  /**
+   * Envia mensagem para um destinatário específico.
+   * Se falhar com not_in_channel/channel_not_found, tenta conversations.join e reenvia.
+   */
+  private static async postToRecipient(
+    botToken: string,
+    recipient: string,
+    messageBase: any,
+    event: string,
+    submissionId: string,
+    retried = false
+  ): Promise<boolean> {
+    const apiMessage: any = {
+      channel: recipient,
+      text: messageBase.text || undefined,
+      ...(messageBase.attachments && { attachments: messageBase.attachments })
+    };
+
+    Object.keys(apiMessage).forEach(key => {
+      if (apiMessage[key] === undefined) delete apiMessage[key];
+    });
+
+    try {
+      const response = await fetch('https://slack.com/api/chat.postMessage', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${botToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(apiMessage)
+      });
+
+      const result = await response.json() as { ok: boolean; error?: string; warning?: string; response_metadata?: any };
+
+      if (result.ok) {
+        logger.info('Mensagem Slack enviada com sucesso', { event, submissionId, recipient });
+        return true;
+      }
+
+      const slackError = result.error || 'unknown';
+
+      if (!retried && (slackError === 'not_in_channel' || slackError === 'channel_not_found')) {
+        logger.warn(`Slack: bot não está no canal "${recipient}" (${slackError}), tentando conversations.join...`);
+        const joined = await this.tryJoinChannel(botToken, recipient);
+        if (joined) {
+          return this.postToRecipient(botToken, recipient, messageBase, event, submissionId, true);
+        }
+        logger.error(`Slack: não foi possível entrar no canal "${recipient}". Se for um canal privado, o bot precisa ser convidado manualmente com /invite @JAPFORM`);
+      } else {
+        logger.error('Erro ao enviar mensagem Slack:', {
+          recipient,
+          error: slackError,
+          warning: result.warning,
+          hint: slackError === 'channel_not_found'
+            ? 'O canal não existe ou é privado e o bot não foi convidado. Use /invite @JAPFORM no canal.'
+            : slackError === 'not_in_channel'
+            ? 'O bot não é membro deste canal. Use /invite @JAPFORM no canal.'
+            : slackError === 'invalid_auth'
+            ? 'O token do bot é inválido. Tente re-autorizar o Slack na página de integrações.'
+            : slackError === 'token_revoked'
+            ? 'O token do bot foi revogado. Re-autorize o Slack na página de integrações.'
+            : undefined
+        });
+      }
+
+      return false;
+    } catch (error: any) {
+      logger.error('Erro de rede ao enviar mensagem Slack:', { recipient, error: error.message });
+      return false;
+    }
+  }
+
+  /**
+   * Tenta fazer o bot entrar em um canal (funciona apenas para canais públicos)
+   */
+  private static async tryJoinChannel(botToken: string, channel: string): Promise<boolean> {
+    try {
+      const response = await fetch('https://slack.com/api/conversations.join', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${botToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ channel })
+      });
+
+      const result = await response.json() as { ok: boolean; error?: string };
+      if (result.ok) {
+        logger.info(`Slack: bot entrou no canal "${channel}" com sucesso`);
+        return true;
+      }
+
+      logger.warn(`Slack: conversations.join falhou para "${channel}":`, { error: result.error });
+      return false;
+    } catch (error: any) {
+      logger.warn(`Slack: erro ao tentar conversations.join para "${channel}":`, { error: error.message });
       return false;
     }
   }
@@ -477,54 +525,12 @@ export class SlackService {
       // Gerar mensagem formatada como em produção
       const messageBase = this.getDefaultMessage('submission', testData, selectedFields);
 
-      // Se há canais configurados, enviar mensagem de teste formatada
       if (channels && channels.length > 0) {
         const sendPromises = channels.map(async (channel) => {
-          try {
-            const apiMessage: any = {
-              channel: channel.trim(),
-              text: messageBase.text || undefined,
-              ...(messageBase.attachments && { attachments: messageBase.attachments })
-            };
-
-            // Remover campos undefined
-            Object.keys(apiMessage).forEach(key => {
-              if (apiMessage[key] === undefined) {
-                delete apiMessage[key];
-              }
-            });
-
-            const response = await fetch('https://slack.com/api/chat.postMessage', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${botToken}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(apiMessage)
-            });
-
-            const result = await response.json() as { ok: boolean; error?: string; warning?: string };
-            if (!result.ok) {
-              logger.warn('Erro ao enviar mensagem de teste para canal:', {
-                channel,
-                error: result.error,
-                warning: result.warning
-              });
-              return false;
-            }
-            logger.info('Mensagem de teste (formato produção) enviada com sucesso para canal', { channel });
-            return true;
-          } catch (error: any) {
-            logger.error('Erro ao enviar mensagem de teste:', {
-              channel,
-              error: error.message
-            });
-            return false;
-          }
+          return this.postToRecipient(botToken, channel.trim(), messageBase, 'test', 'test-' + Date.now());
         });
 
         const results = await Promise.all(sendPromises);
-        // Retornar true se pelo menos uma mensagem foi enviada com sucesso
         const success = results.some(result => result === true);
         logger.info('Resultado do envio de mensagens de teste', {
           total: results.length,
