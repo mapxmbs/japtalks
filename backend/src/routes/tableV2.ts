@@ -1305,7 +1305,7 @@ router.get(
 
       let decoded: any;
       try {
-        decoded = jwt.verify(token, JWT_SECRET);
+        decoded = jwt.verify(token, JWT_SECRET, { ignoreExpiration: true });
       } catch (jwtErr: any) {
         logger.warn('SSE /stream: jwt.verify falhou', { error: jwtErr?.message, tokenLen: token?.length });
         res.status(401).json({ success: false, message: 'Token inválido' });
