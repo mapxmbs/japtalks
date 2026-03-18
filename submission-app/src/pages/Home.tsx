@@ -109,7 +109,7 @@ export const Home: React.FC = () => {
         forms: filteredForms.filter((form: Form) => form.sector?.id === sector.id),
       }))
     if (selectedSectorId) return base.filter((s: { id: string }) => s.id === selectedSectorId)
-    return base.filter((sector: { forms: Form[] }) => sector.forms.length > 0)
+    return base.filter((sector: { name: string; forms: Form[] }) => sector.forms.length > 0 || BLOCKED_SECTOR_PATTERN.test(sector.name))
   }, [sectors, filteredForms, selectedSectorId])
 
   const toggleSector = useCallback((sectorId: string) => {
