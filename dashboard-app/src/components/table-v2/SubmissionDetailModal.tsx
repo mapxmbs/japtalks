@@ -183,6 +183,10 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
         status: requiresApproval ? status : undefined,
       })
     } catch (err: any) {
+      if (err?.message?.includes('dynamically imported module') || err?.message?.includes('Failed to fetch')) {
+        window.location.reload()
+        return
+      }
       console.error('Erro ao gerar PDF:', err)
     } finally {
       setPdfLoading(false)

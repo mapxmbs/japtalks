@@ -691,6 +691,11 @@ export const DirectTableAccessPage: React.FC = () => {
           status: meta?.requiresApproval ? row['approvalStatus'] : undefined,
         })
       } catch (err: any) {
+        if (err?.message?.includes('dynamically imported module') || err?.message?.includes('Failed to fetch')) {
+          toast.error('Versão desatualizada. Recarregando a página...')
+          setTimeout(() => window.location.reload(), 1500)
+          return
+        }
         toast.error('Erro ao gerar PDF: ' + err.message)
       }
     },
