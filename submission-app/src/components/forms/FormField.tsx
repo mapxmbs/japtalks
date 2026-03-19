@@ -240,63 +240,123 @@ const RepeaterFieldComponent: React.FC<{
       {rows.map((row, rowIndex) => (
         <div
           key={rowIndex}
-          className="grid gap-3 items-end border border-neutral-200 rounded-xl p-3 bg-white"
-          style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 40px` }}
+          className="border border-neutral-200 rounded-xl p-3 bg-white"
         >
-          {subFields.map((sf) => (
-            <div key={sf.id}>
-              {rowIndex === 0 && (
+          <div
+            className="hidden sm:grid gap-3 items-end"
+            style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 40px` }}
+          >
+            {subFields.map((sf) => (
+              <div key={sf.id}>
+                {rowIndex === 0 && (
+                  <label className="block text-xs font-semibold text-japhub-text mb-1">
+                    {sf.label}
+                    {sf.required && <span className="text-red-500 ml-0.5">*</span>}
+                  </label>
+                )}
+                {sf.type === 'select' ? (
+                  <select
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={`${inputBaseClass} cursor-pointer`}
+                    style={{ fontSize: '16px' }}
+                  >
+                    <option value="">Selecione</option>
+                    {(sf.options || []).map((opt, i) => (
+                      <option key={i} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : sf.type === 'date' ? (
+                  <input
+                    type="date"
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                ) : (
+                  <input
+                    type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    placeholder={sf.placeholder || ''}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                )}
+              </div>
+            ))}
+            <div className={rowIndex === 0 && subFields.length > 0 ? 'mt-5' : ''}>
+              <button
+                type="button"
+                onClick={() => removeRow(rowIndex)}
+                disabled={rows.length <= minRows}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
+                  rows.length <= minRows
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
+                }`}
+                title="Remover linha"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:hidden">
+            {subFields.map((sf) => (
+              <div key={sf.id}>
                 <label className="block text-xs font-semibold text-japhub-text mb-1">
                   {sf.label}
                   {sf.required && <span className="text-red-500 ml-0.5">*</span>}
                 </label>
-              )}
-              {sf.type === 'select' ? (
-                <select
-                  value={row[sf.id] || ''}
-                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
-                  className={`${inputBaseClass} cursor-pointer`}
-                  style={{ fontSize: '16px' }}
-                >
-                  <option value="">Selecione</option>
-                  {(sf.options || []).map((opt, i) => (
-                    <option key={i} value={opt}>{opt}</option>
-                  ))}
-                </select>
-              ) : sf.type === 'date' ? (
-                <input
-                  type="date"
-                  value={row[sf.id] || ''}
-                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
-                  className={inputBaseClass}
-                  style={{ fontSize: '16px' }}
-                />
-              ) : (
-                <input
-                  type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
-                  value={row[sf.id] || ''}
-                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
-                  placeholder={sf.placeholder || ''}
-                  className={inputBaseClass}
-                  style={{ fontSize: '16px' }}
-                />
-              )}
+                {sf.type === 'select' ? (
+                  <select
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={`${inputBaseClass} cursor-pointer`}
+                    style={{ fontSize: '16px' }}
+                  >
+                    <option value="">Selecione</option>
+                    {(sf.options || []).map((opt, i) => (
+                      <option key={i} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : sf.type === 'date' ? (
+                  <input
+                    type="date"
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                ) : (
+                  <input
+                    type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    placeholder={sf.placeholder || ''}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                )}
+              </div>
+            ))}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => removeRow(rowIndex)}
+                disabled={rows.length <= minRows}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
+                  rows.length <= minRows
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
+                }`}
+                title="Remover linha"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-          ))}
-          <div className={rowIndex === 0 && subFields.length > 0 ? 'mt-5' : ''}>
-            <button
-              type="button"
-              onClick={() => removeRow(rowIndex)}
-              disabled={rows.length <= minRows}
-              className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
-                rows.length <= minRows
-                  ? 'text-gray-200 cursor-not-allowed'
-                  : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
-              }`}
-              title="Remover linha"
-            >
-              <X className="w-4 h-4" />
-            </button>
           </div>
         </div>
       ))}

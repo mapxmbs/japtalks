@@ -21,11 +21,11 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle = 'Formul√
 
   return (
     <header
-      className="flex-shrink-0 flex items-center bg-japhub-gray-light border-b w-full px-6 lg:px-8 xl:px-10 shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+      className="flex-shrink-0 flex items-center bg-japhub-gray-light border-b w-full px-4 sm:px-6 lg:px-8 xl:px-10 shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
       style={{ height: 'var(--header-height, 120px)', borderBottomColor: 'rgba(32, 33, 33, 0.2)' }}
     >
-      <div className="flex flex-wrap items-center gap-5">
-        <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center gap-3 sm:gap-5">
+        <div className="flex items-center gap-3 sm:gap-4">
           <button
             type="button"
             onClick={onMenuClick}
@@ -36,25 +36,25 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle = 'Formul√
           </button>
           {headerIconError ? (
             <div
-              className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 rounded-full bg-japhub-gray-dark/10 flex items-center justify-center"
+              className="w-10 h-10 sm:w-16 sm:h-16 lg:w-20 lg:h-20 flex-shrink-0 rounded-full bg-japhub-gray-dark/10 flex items-center justify-center"
               aria-hidden
             >
-              <Circle className="w-8 h-8 text-japhub-text/50" strokeWidth={2} />
+              <Circle className="w-6 h-6 sm:w-8 sm:h-8 text-japhub-text/50" strokeWidth={2} />
             </div>
           ) : (
             <img
               src={icons.circuloJapurabilidade}
               alt=""
-              className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
+              className="w-10 h-10 sm:w-16 sm:h-16 lg:w-20 lg:h-20 flex-shrink-0 object-contain"
               aria-hidden
               onError={() => setHeaderIconError(true)}
             />
           )}
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-text">
+            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-japhub-text">
               {displayTitle}
             </h1>
-            <p className="text-base text-japhub-gray-medium mt-0.5">{subtitle}</p>
+            <p className="text-sm sm:text-base text-japhub-gray-medium mt-0.5">{subtitle}</p>
           </div>
         </div>
       </div>

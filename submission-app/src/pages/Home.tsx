@@ -150,7 +150,7 @@ export const Home: React.FC = () => {
     <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
       <div className="flex-1 overflow-auto">
         <div className="min-h-full bg-japhub-gray-light">
-          <div className="pt-0 px-6 pb-6 lg:px-8 lg:pb-8 xl:px-10">
+          <div className="pt-0 px-3 pb-6 sm:px-6 lg:px-8 lg:pb-8 xl:px-10">
             {/* Seletor de Estado (só em modo mock, antes de escolher) — "Olá" fica só no header */}
             {showStateSelector && (
               <section className="mb-10 animate-fade-in">

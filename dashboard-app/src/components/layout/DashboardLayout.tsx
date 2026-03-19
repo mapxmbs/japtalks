@@ -9,7 +9,7 @@ const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera'
 const SloganFooter: React.FC = () => {
   const [imgError, setImgError] = useState(false)
   return (
-    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
+    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-4 sm:px-6 lg:px-8 xl:px-10 py-2 sm:py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
       <div className="max-w-screen-2xl mx-auto flex justify-center">
         {imgError ? (
           <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
@@ -17,7 +17,7 @@ const SloganFooter: React.FC = () => {
           <img
             src={icons.sloganHorizontal}
             alt={SLOGAN_TEXT}
-            className="h-11 w-auto max-w-[300px] object-contain object-center opacity-90"
+            className="h-8 sm:h-11 w-auto max-w-[240px] sm:max-w-[300px] object-contain object-center opacity-90"
             loading="lazy"
             onError={() => setImgError(true)}
           />
@@ -51,8 +51,8 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 }) => {
   return (
     <div
-      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:140px]"
-      style={{ ['--header-height' as string]: '128px' }}
+      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light sm:[--header-height:120px] lg:[--header-height:140px]"
+      style={{ ['--header-height' as string]: '72px' }}
     >
       <Sidebar user={user} />
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
@@ -62,12 +62,12 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
               className="flex-shrink-0 w-full min-w-0 flex items-center border-b bg-japhub-gray-light shadow-[0_2px_8px_rgba(0,0,0,0.04)] [&_header]:mb-0"
               style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}
             >
-              <div className={`w-full flex items-center px-6 lg:px-8 xl:px-10 ${fullWidthContent ? '' : 'max-w-[1440px] mx-auto'}`}>
+              <div className={`w-full flex items-center px-4 sm:px-6 lg:px-8 xl:px-10 ${fullWidthContent ? '' : 'max-w-[1440px] mx-auto'}`}>
                 {header}
               </div>
             </div>
           )}
-          <div className="px-6 lg:px-8 xl:px-10 pt-3 pb-6 lg:pt-4 lg:pb-8">
+          <div className="px-3 sm:px-6 lg:px-8 xl:px-10 pt-3 pb-6 lg:pt-4 lg:pb-8">
             <div className={fullWidthContent ? 'w-full' : 'max-w-[1440px] mx-auto'}>
               {children}
             </div>

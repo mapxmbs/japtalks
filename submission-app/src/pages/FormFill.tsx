@@ -373,16 +373,16 @@ export const FormFill: React.FC = () => {
         variant="loading"
       />
 
-      <main className="max-w-3xl mx-auto px-4 py-6 pb-20">
+      <main className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-20">
         {/* Card do formulário — contraste claro: borda visível, sombra e cabeçalho definido */}
         <div className="rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden">
           {/* Cabeçalho do formulário — fundo cinza claro para contraste com a área dos campos */}
-          <div className="px-6 py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
-            <div className="flex items-start gap-4">
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+            <div className="flex items-start gap-3 sm:gap-4">
               <img
                 src={icons.circuloJapurabilidade}
                 alt=""
-                className="w-12 h-12 shrink-0 opacity-90"
+                className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 opacity-90"
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
@@ -399,7 +399,7 @@ export const FormFill: React.FC = () => {
 
           {/* Banner informativo (ex.: Ouvidoria, Bem-Estar) */}
           {form.formSchema?.settings?.sidebarDescription && (
-            <div className="px-6 py-4 bg-blue-50 border-b-2 border-blue-100">
+            <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
               <div className="flex gap-3">
                 <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
                 <p className="text-sm text-blue-800 leading-relaxed">
@@ -412,7 +412,7 @@ export const FormFill: React.FC = () => {
           {/* Campos — fundo branco, divisores visíveis para hierarquia */}
           <div className="divide-y divide-japhub-gray-medium/25">
             {visibleFields.map((field) => (
-              <div key={field.id} className="px-6 py-5 form-field bg-japhub-white">
+              <div key={field.id} className="px-4 py-4 sm:px-6 sm:py-5 form-field bg-japhub-white">
                 <FormField
                   field={field}
                   value={formData[field.id] ?? ''}
@@ -430,7 +430,7 @@ export const FormFill: React.FC = () => {
           ref={submitSectionRef}
           className="mt-6 rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden"
         >
-          <div className="px-6 py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
             <div className="flex items-center gap-3">
               <img src={icons.circuloJapurabilidade} alt="" className="w-8 h-8 shrink-0 opacity-80" aria-hidden />
               <div>
@@ -441,18 +441,18 @@ export const FormFill: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+          <div className="px-4 py-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             {!canSubmit && !allRequiredFilled && (
               <p className="text-sm text-japhub-gray-medium">
                 Preencha os campos obrigatórios (*) para habilitar o envio.
               </p>
             )}
-            <div className="flex gap-3 ml-auto">
+            <div className="flex gap-3 w-full sm:w-auto sm:ml-auto">
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[48px] sm:min-h-[44px] w-full sm:w-auto touch-manipulation"
               >
                 {isSubmitting ? (
                   <>

@@ -321,7 +321,7 @@ export const AppSelector: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Faixa cinza até a linha da marcação — empurra "Seus módulos" para baixo */}
         <header
-          className="flex-shrink-0 relative min-h-[115px] overflow-hidden bg-japhub-sidebar"
+          className="flex-shrink-0 relative min-h-[56px] sm:min-h-[80px] lg:min-h-[115px] overflow-hidden bg-japhub-sidebar"
           aria-hidden
         >
           <div
@@ -336,7 +336,7 @@ export const AppSelector: React.FC = () => {
           />
         </header>
         <main className="flex-1 min-h-0 overflow-y-auto scrollbar-clean" style={{ backgroundColor: '#F0EFEE' }}>
-          <div className="w-full px-6 sm:px-8 py-8">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
             <h3 className="text-[10px] font-semibold text-japhub-gray-dark uppercase tracking-widest mb-5">
               Seus módulos
             </h3>
