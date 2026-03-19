@@ -20,21 +20,26 @@ import { z } from 'zod';
  * Inclui régua de cobrança, ações GoTo (call, send-message) e integrações.
  */
 const router = Router();
-void [prisma, ModulePermissionService];
 const SOLUTI_CUTOFF = new Date('2025-12-31T23:59:59.999Z');
-let perfilSchemaReadyCache: boolean | null = null;
+let perfilSchemaReadyCache: { value: boolean; expiresAt: number } | null = null;
+const PERFIL_SCHEMA_CACHE_TTL_MS = 60_000; // 1 minuto — re-verifica após migration
 
 async function isPerfilSchemaReady(): Promise<boolean> {
-  if (perfilSchemaReadyCache !== null) return perfilSchemaReadyCache;
+  if (perfilSchemaReadyCache !== null && perfilSchemaReadyCache.expiresAt > Date.now()) {
+    return perfilSchemaReadyCache.value;
+  }
   try {
     const rows = await prisma.$queryRawUnsafe<Array<{ perfil: string | null; perfil_usuario: string | null }>>(
       "SELECT to_regclass('public.jap_receive_cobrador_perfil')::text AS perfil, to_regclass('public.jap_receive_cobrador_perfil_usuario')::text AS perfil_usuario"
     );
     const first = rows[0];
-    perfilSchemaReadyCache = Boolean(first?.perfil && first?.perfil_usuario);
-    return perfilSchemaReadyCache;
+    const ready = Boolean(first?.perfil && first?.perfil_usuario);
+    // Se true, cacheia por mais tempo (schema dificilmente volta atrás)
+    const ttl = ready ? 10 * 60_000 : PERFIL_SCHEMA_CACHE_TTL_MS;
+    perfilSchemaReadyCache = { value: ready, expiresAt: Date.now() + ttl };
+    return ready;
   } catch {
-    perfilSchemaReadyCache = false;
+    perfilSchemaReadyCache = { value: false, expiresAt: Date.now() + PERFIL_SCHEMA_CACHE_TTL_MS };
     return false;
   }
 }
@@ -119,7 +124,7 @@ router.get('/config', (_req: Request, res: Response) => {
 // ========================
 
 // GET /api/japreceive/admin/jobs/carteira-semanal/diagnostico — mostra o que o job faria (sem criar nada)
-router.get('/admin/jobs/carteira-semanal/diagnostico', authenticateToken, async (req: Request, res: Response) => {
+router.get('/admin/jobs/carteira-semanal/diagnostico', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role: string } };
     const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
@@ -196,7 +201,7 @@ router.get('/admin/jobs/carteira-semanal/diagnostico', authenticateToken, async 
 });
 
 // POST /api/japreceive/admin/jobs/carteira-semanal — dispara manualmente a distribuição semanal de títulos
-router.post('/admin/jobs/carteira-semanal', authenticateToken, async (req: Request, res: Response) => {
+router.post('/admin/jobs/carteira-semanal', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role: string } };
     const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
@@ -770,9 +775,9 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
       const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
       const empresa = (nomeEmpresa && nomeEmpresa.trim() !== '') ? nomeEmpresa : (t?.estabelecimento ?? '—');
       const venc = t?.vencimento ? new Date(t.vencimento).toISOString().slice(0, 10) : '—';
-    const statusCobranca =
-      (a as { statusCobranca?: string | null }).statusCobranca ??
-      (t && Number(t.saldo ?? 0) === 0 ? 'Pago' : 'EM_ANDAMENTO');
+      const statusCobranca =
+        (a as { statusCobranca?: string | null }).statusCobranca ??
+        (t && Number(t.saldo ?? 0) === 0 ? 'Pago' : 'EM_ANDAMENTO');
       return {
         id: t?.id ?? a.id,
         cliente: t?.cliente?.nome ?? '—',

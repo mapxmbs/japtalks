@@ -1,6 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 import { logger } from '../../utils/logger';
 import { getAccessToken } from './gotoAuthService';
+import { normalizeDialNumber } from './gotoService';
 
 export interface InitiateWebCallPayload {
   userId: string;
@@ -14,14 +15,6 @@ export interface InitiateWebCallResult {
   callId?: string;
   answerSdp?: string;
   error?: string;
-}
-
-function normalizeDialNumber(telefone: string): string {
-  const digits = telefone.replace(/\D/g, '');
-  if (digits.length === 10 && digits.startsWith('1')) return `+55${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+55${digits}`;
-  if (digits.startsWith('55')) return `+${digits}`;
-  return `+55${digits}`;
 }
 
 /**

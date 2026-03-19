@@ -80,9 +80,9 @@ export interface CobradorDetalhe extends CobradorResumoItem {
 }
 
 function performanceLevel(percentage: number): 'Ruim' | 'Bom' | 'Ótimo' | 'Excelente' {
+  if (percentage >= 100) return 'Excelente';
   if (percentage >= 80) return 'Ótimo';
   if (percentage >= 60) return 'Bom';
-  if (percentage >= 20) return 'Ruim';
   return 'Ruim';
 }
 

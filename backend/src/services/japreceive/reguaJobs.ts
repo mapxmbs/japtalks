@@ -42,7 +42,7 @@ function getPrioridadeByEtapa(etapaCode: string): number {
 }
 
 /** Lista fixa dos 50 maiores clientes (fonte: clientes maiores.pdf). Mapeia para JOANNE. */
-const NOMES_50_MAIORES: ReadonlyArray<string> = [
+const NOMES_50_MAIORES_RAW: ReadonlyArray<string> = [
   'DRIVE AUTO CENTER COMERCIO DE PNEUS LTDA',
   'ADUKARGO TRANSPORTES LOGISTICA E SERV.ARMAZ.GER. LTDA',
   'ARMAC LOCACAO, LOGISTICA E SERVICOS S.A.',
@@ -96,6 +96,8 @@ const NOMES_50_MAIORES: ReadonlyArray<string> = [
   'VIACAO SAO PEDRO LTDA',
   'VILHENORTE COMERCIO DE PNEUS E TRANSPORTADORA LTDA',
 ];
+/** Nomes pré-normalizados para comparação (sem acentos, uppercase, espaços simples). */
+const NOMES_50_MAIORES: ReadonlyArray<string> = NOMES_50_MAIORES_RAW.map(normalizarNomeParaMatch);
 
 function normalizarNomeParaMatch(nome: string): string {
   return (nome ?? '')

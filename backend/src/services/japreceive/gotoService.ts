@@ -114,11 +114,13 @@ export interface IGoToService {
 }
 
 /** Normaliza número para E.164 (ex.: 11999999999 -> +5511999999999). */
-function normalizeDialNumber(telefone: string): string {
+export function normalizeDialNumber(telefone: string): string {
   const digits = telefone.replace(/\D/g, '');
-  if (digits.length === 10 && digits.startsWith('1')) return `+55${digits}`;
-  if (digits.length === 11 && digits.startsWith('1')) return `+55${digits}`;
-  if (digits.startsWith('55')) return `+${digits}`;
+  // Já com código de país (55) + DDD + número: 12 dígitos (fixo) ou 13 (celular)
+  if (digits.length >= 12 && digits.startsWith('55')) return `+${digits}`;
+  // DDD + número sem código de país: 10 dígitos (fixo) ou 11 (celular)
+  if (digits.length === 10 || digits.length === 11) return `+55${digits}`;
+  // Fallback: assume BR
   return `+55${digits}`;
 }
 

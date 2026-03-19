@@ -89,14 +89,6 @@ export class ReguaEngineService {
       const dataPrevista = dataPrevistaParaEtapa(vencimento, etapa.diaOffset);
       const idempotencyKey = buildIdempotencyKey(tituloId, etapa.code, versao);
 
-      const contato = titulo.cliente?.contatos?.[0];
-      void decidirCanalAutomatico(Number(titulo.valor), {
-        email: contato?.email ?? null,
-        whatsapp: contato?.whatsapp ?? null,
-        consent_email: contato?.consentEmail ?? false,
-        consent_whatsapp: contato?.consentWhatsapp ?? false,
-      });
-
       const existing = await this.prisma.japReceiveExecucaoEtapa.findUnique({
         where: {
           tituloId_etapaCode_versaoRegua: { tituloId, etapaCode: etapa.code, versaoRegua: versao },

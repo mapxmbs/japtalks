@@ -72,7 +72,7 @@ export class SisproIngestionService {
       const estabelecimento = t.estabelecimento ?? null;
       const nomeEmpresa = (t as SisproTituloDTO & { nomeEmpresa?: string }).nomeEmpresa?.trim() || null;
 
-      await prisma.japReceiveTitulo.upsert({
+      const titulo = await prisma.japReceiveTitulo.upsert({
         where: {
           externalId: t.externalId,
         },
@@ -99,32 +99,26 @@ export class SisproIngestionService {
         },
       });
 
-      const titulo = await prisma.japReceiveTitulo.findFirst({
-        where: { externalId: t.externalId },
+      // 4) Garante estado da régua em andamento para o título
+      await prisma.japReceiveTituloReguaEstado.upsert({
+        where: { tituloId: titulo.id },
+        create: {
+          tituloId: titulo.id,
+          statusRegua: 'EM_ANDAMENTO',
+        },
+        update: {},
       });
 
-      if (titulo) {
-        // 4) Garante estado da régua em andamento para o título
-        await prisma.japReceiveTituloReguaEstado.upsert({
-          where: { tituloId: titulo.id },
-          create: {
-            tituloId: titulo.id,
-            statusRegua: 'EM_ANDAMENTO',
-          },
-          update: {},
-        });
-
-        // 5) Registra interação simples de importação (para auditoria mínima)
-        await prisma.japReceiveInteracao.create({
-          data: {
-            tituloId: titulo.id,
-            canal: 'SISTEMA',
-            origem: 'SISTEMA_EXTERNO',
-            providerId: 'SISPRO',
-            status: 'IMPORTADO',
-          },
-        });
-      }
+      // 5) Registra interação simples de importação (para auditoria mínima)
+      await prisma.japReceiveInteracao.create({
+        data: {
+          tituloId: titulo.id,
+          canal: 'SISTEMA',
+          origem: 'SISTEMA_EXTERNO',
+          providerId: 'SISPRO',
+          status: 'IMPORTADO',
+        },
+      });
 
       processed++;
     }
@@ -145,12 +139,14 @@ export class SisproIngestionService {
       });
       if (!titulo) continue;
 
-      const saldo = b.statusFinanceiro === 'PAGO' ? 0 : titulo.saldo;
+      const isPago = b.statusFinanceiro === 'PAGO';
+      const saldo = isPago ? 0 : titulo.saldo;
 
       await prisma.japReceiveTitulo.update({
         where: { id: titulo.id },
         data: {
           saldo,
+          ...(isPago ? { dataLiquidacao: new Date(b.dataBaixa) } : {}),
         },
       });
 
