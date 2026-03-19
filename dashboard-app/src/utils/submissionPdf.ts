@@ -9,6 +9,157 @@ const CLR = {
   grayMedium: [130, 127, 127] as [number, number, number],
   white: [255, 255, 255] as [number, number, number],
   accent: [32, 33, 33] as [number, number, number],
+  link: [37, 99, 235] as [number, number, number],
+}
+
+function isFileAttachmentArray(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  return value.every(
+    (item) =>
+      typeof item === 'object' && item !== null &&
+      ('originalName' in item || 'fileName' in item) &&
+      ('mimeType' in item || 'path' in item)
+  )
+}
+
+function isRepeaterValue(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  if (isFileAttachmentArray(value)) return false
+  return value.every((item) => typeof item === 'object' && item !== null && !Array.isArray(item))
+}
+
+function tryParseJsonArray(value: unknown): unknown {
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try { return JSON.parse(trimmed) } catch { /* keep original */ }
+    }
+  }
+  return value
+}
+
+const PT_LABEL_MAP: Record<string, string> = {
+  cod: 'Código', codigo: 'Código', code: 'Código',
+  desc: 'Descrição', descricao: 'Descrição', description: 'Descrição',
+  qtd: 'Quantidade', quantidade: 'Quantidade', qty: 'Quantidade', quantity: 'Quantidade',
+  valor: 'Valor', value: 'Valor', preco: 'Preço', price: 'Preço',
+  obs: 'Observações', observacao: 'Observações',
+  nome: 'Nome', name: 'Nome',
+  data: 'Data', date: 'Data',
+  num: 'Número', numero: 'Número',
+  und: 'Unidade', un: 'Unidade', unidade: 'Unidade',
+  produto: 'Produto', item: 'Item',
+  total: 'Total', subtotal: 'Subtotal',
+  marca: 'Marca', modelo: 'Modelo', tipo: 'Tipo',
+}
+
+interface SubField { id: string; label: string }
+
+function inferSubFields(rows: Array<Record<string, any>>): SubField[] {
+  const keysSet = new Set<string>()
+  for (const row of rows) Object.keys(row).forEach((k) => keysSet.add(k))
+  const keys = Array.from(keysSet)
+
+  let commonPrefix = ''
+  if (keys.length > 1) {
+    const segmented = keys.map((k) => k.split('_'))
+    const first = segmented[0] || []
+    const minLen = Math.min(...segmented.map((s) => s.length))
+    const common: string[] = []
+    for (let i = 0; i < minLen - 1; i++) {
+      const seg = first[i] as string
+      if (segmented.every((s) => s[i] === seg)) common.push(seg)
+      else break
+    }
+    if (common.length > 0) commonPrefix = common.join('_') + '_'
+  }
+
+  return keys.map((k) => {
+    const stripped = commonPrefix ? k.slice(commonPrefix.length) : k
+    const parts = stripped.split('_').filter(Boolean)
+    const label = parts
+      .map((p) => PT_LABEL_MAP[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+      .join(' ')
+    return { id: k, label: label || k }
+  })
+}
+
+const TBL_PAD = 1.5
+const TBL_LINE = 3.5
+const TBL_FONT = 7
+const TBL_HDR_CLR: [number, number, number] = [55, 55, 80]
+
+function renderRepeaterTable(
+  doc: jsPDF,
+  subFields: SubField[],
+  rows: Array<Record<string, any>>,
+  startX: number,
+  startY: number,
+  tableWidth: number,
+  maxPageY: number,
+  onNewPage: () => number,
+): number {
+  if (subFields.length === 0 || rows.length === 0) return startY
+  const colW = tableWidth / subFields.length
+  let y = startY
+
+  const hdrH = TBL_LINE + TBL_PAD * 2 + 1
+  if (y + hdrH > maxPageY) y = onNewPage()
+  doc.setFillColor(...TBL_HDR_CLR)
+  doc.rect(startX, y, tableWidth, hdrH, 'F')
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(TBL_FONT - 0.5)
+  subFields.forEach((sf, i) => {
+    const cellX = startX + i * colW + TBL_PAD + 1
+    const headerLines = doc.splitTextToSize(sf.label, colW - TBL_PAD * 2 - 1)
+    doc.text(headerLines[0] || sf.label, cellX, y + TBL_PAD + TBL_LINE)
+  })
+  y += hdrH
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(TBL_FONT)
+  for (const row of rows) {
+    let maxLines = 1
+    const cellTexts: string[][] = []
+    subFields.forEach((sf) => {
+      const val = row[sf.id]
+      const str = val == null || val === '' ? '—' : String(val)
+      const lines = doc.splitTextToSize(str, colW - TBL_PAD * 2 - 1)
+      cellTexts.push(lines)
+      maxLines = Math.max(maxLines, lines.length)
+    })
+    const rowH = maxLines * TBL_LINE + TBL_PAD * 2
+    if (y + rowH > maxPageY) y = onNewPage()
+
+    doc.setFillColor(255, 255, 255)
+    doc.rect(startX, y, tableWidth, rowH, 'F')
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.15)
+    doc.line(startX, y + rowH, startX + tableWidth, y + rowH)
+
+    doc.setTextColor(...CLR.black)
+    subFields.forEach((_sf, colIdx) => {
+      const cellX = startX + colIdx * colW + TBL_PAD + 1
+      let cellY = y + TBL_PAD + TBL_LINE
+      for (const line of cellTexts[colIdx]) {
+        doc.text(line, cellX, cellY)
+        cellY += TBL_LINE
+      }
+    })
+
+    doc.setDrawColor(229, 231, 235)
+    for (let i = 1; i < subFields.length; i++) {
+      const lineX = startX + i * colW
+      doc.line(lineX, y, lineX, y + rowH)
+    }
+    y += rowH
+  }
+
+  doc.setDrawColor(...CLR.grayMedium)
+  doc.setLineWidth(0.2)
+  doc.rect(startX, startY, tableWidth, y - startY, 'S')
+  return y
 }
 
 const MARGIN = 12
@@ -212,28 +363,64 @@ export async function generateSubmissionPdfFromRow(opts: RowPdfOptions): Promise
   const fieldPad = 1.5
   const accentW = 0.8
 
+  const newPageHandler = () => {
+    doc.addPage()
+    return MARGIN + 3
+  }
+
   columns.forEach((col, idx) => {
-    const value = row[col.key]
+    let rawValue: unknown = row[col.key]
+    rawValue = tryParseJsonArray(rawValue)
+
+    const isRepeater = (col.type as string) === 'repeater' || (
+      !isFileAttachmentArray(rawValue) && isRepeaterValue(rawValue)
+    )
+
+    const num = idx + 1
+    const questionLine = `${num}  ${col.label}`
+
+    if (isRepeater && Array.isArray(rawValue) && rawValue.length > 0) {
+      const subs = inferSubFields(rawValue as Array<Record<string, any>>)
+      const headerH = LINE_H + fieldPad * 2 + boxPad
+      if (y + headerH + 10 > maxY) y = newPageHandler()
+
+      const headerTop = y
+      doc.setFillColor(255, 255, 255)
+      doc.rect(cL, headerTop, cW, headerH, 'F')
+      doc.setFillColor(...CLR.accent)
+      doc.rect(cL, headerTop, accentW, headerH, 'F')
+      doc.setDrawColor(...CLR.grayMedium)
+      doc.setLineWidth(0.15)
+      doc.rect(cL, headerTop, cW, headerH, 'S')
+      y = headerTop + fieldPad + boxPad
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(7.5)
+      doc.setTextColor(...CLR.grayDark)
+      doc.text(questionLine, cL + boxPad + accentW, y)
+      y += LINE_H + fieldPad + 1
+
+      y = renderRepeaterTable(
+        doc, subs, rawValue as Array<Record<string, any>>,
+        cL, y, cW, maxY, newPageHandler,
+      )
+      y += fieldPad + 2
+      return
+    }
 
     let displayValue: string
-    if ((col.type === 'file' || col.type === 'image') && value) {
-      const ids = extractFileIds(value)
+    if ((col.type === 'file' || col.type === 'image') && rawValue) {
+      const ids = extractFileIds(rawValue)
       displayValue = ids.length > 0
         ? ids.map((fid) => fileNames.get(fid) || fid.slice(0, 12)).join('\n')
         : '—'
     } else {
-      displayValue = formatPdfValue(value, col)
+      displayValue = formatPdfValue(rawValue, col)
     }
 
-    const num = idx + 1
-    const questionLine = `${num}  ${col.label}`
     const valueLines = doc.splitTextToSize(displayValue, cW - boxPad * 2 - accentW)
     const blockH = (1 + valueLines.length) * LINE_H + fieldPad * 2 + boxPad
 
-    if (y + blockH > maxY) {
-      doc.addPage()
-      y = MARGIN + 3
-    }
+    if (y + blockH > maxY) y = newPageHandler()
 
     const blockTop = y
     doc.setFillColor(255, 255, 255)
