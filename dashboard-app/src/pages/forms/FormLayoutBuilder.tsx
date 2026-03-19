@@ -14,6 +14,7 @@ import {
   Eye,
   ArrowRightLeft,
   EyeOff,
+  Power,
 } from 'lucide-react';
 import {
   PageTransition,
@@ -98,6 +99,7 @@ interface FormLayoutItemProps {
   onRemove: () => void;
   onChangeSector: (sectorId: string | null) => void;
   onToggleState: (stateId: string) => void;
+  onToggleActive: () => void;
   isEditingStates: boolean;
   onEditStates: () => void;
 }
@@ -110,6 +112,7 @@ const FormLayoutItem: React.FC<FormLayoutItemProps> = ({
   onRemove,
   onChangeSector,
   onToggleState,
+  onToggleActive,
   isEditingStates,
   onEditStates,
 }) => {
@@ -124,11 +127,24 @@ const FormLayoutItem: React.FC<FormLayoutItemProps> = ({
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold text-japhub-black truncate">{form.title}</p>
-            {isInactive && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700 shrink-0" title="Formulário inativo — não aparece no app de preenchimento">
+            {isInactive ? (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleActive(); }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-[10px] font-bold text-amber-700 shrink-0 hover:bg-amber-100 hover:border-amber-300 transition-colors cursor-pointer"
+                title="Clique para ativar este formulário"
+              >
                 <EyeOff className="w-3 h-3" />
                 Inativo
-              </span>
+              </button>
+            ) : (
+              <button
+                onClick={(e) => { e.stopPropagation(); onToggleActive(); }}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[10px] font-bold text-emerald-700 shrink-0 hover:bg-emerald-100 hover:border-emerald-300 transition-colors cursor-pointer opacity-0 group-hover:opacity-100"
+                title="Clique para desativar este formulário"
+              >
+                <Eye className="w-3 h-3" />
+                Ativo
+              </button>
             )}
           </div>
           <div className="flex flex-wrap items-center gap-1.5 mt-1">
@@ -227,6 +243,7 @@ interface SectorLayoutCardProps {
   onRemoveForm: (formId: string) => void;
   onChangeSector: (formId: string, sectorId: string | null) => void;
   onToggleState: (formId: string, stateId: string) => void;
+  onToggleActive: (formId: string) => void;
   onAddForm: () => void;
   editingStatesFormId: string | null;
   onEditStates: (formId: string | null) => void;
@@ -242,6 +259,7 @@ const SectorLayoutCard: React.FC<SectorLayoutCardProps> = ({
   onRemoveForm,
   onChangeSector,
   onToggleState,
+  onToggleActive,
   onAddForm,
   editingStatesFormId,
   onEditStates,
@@ -321,6 +339,7 @@ const SectorLayoutCard: React.FC<SectorLayoutCardProps> = ({
                       onRemove={() => onRemoveForm(form.id)}
                       onChangeSector={(sId) => onChangeSector(form.id, sId)}
                       onToggleState={(stId) => onToggleState(form.id, stId)}
+                      onToggleActive={() => onToggleActive(form.id)}
                       isEditingStates={editingStatesFormId === form.id}
                       onEditStates={() =>
                         onEditStates(
@@ -865,6 +884,53 @@ export const FormLayoutBuilder: React.FC = () => {
     [forms, updateLocalForm]
   );
 
+  const handleToggleFormActive = useCallback(
+    async (formId: string) => {
+      const form = forms.find((f) => f.id === formId);
+      if (!form) return;
+
+      const newIsActive = !form.isActive;
+
+      try {
+        await formService.updateForm(formId, { isActive: newIsActive });
+        updateLocalForm(formId, (f) => ({ ...f, isActive: newIsActive }));
+        toast.success(
+          newIsActive
+            ? `"${form.title}" ativado — agora aparece no app de preenchimento`
+            : `"${form.title}" desativado — não aparece mais no app de preenchimento`
+        );
+      } catch (error: any) {
+        toast.error(error.message || 'Erro ao alterar status do formulário');
+      }
+    },
+    [forms, updateLocalForm]
+  );
+
+  const handleActivateAllInState = useCallback(async () => {
+    const inactiveForms = formsInState.filter((f) => !f.isActive);
+    if (inactiveForms.length === 0) return;
+
+    try {
+      await Promise.all(
+        inactiveForms.map((f) =>
+          formService.updateForm(f.id, { isActive: true })
+        )
+      );
+      setForms((prev) =>
+        prev.map((f) =>
+          inactiveForms.some((inf) => inf.id === f.id)
+            ? { ...f, isActive: true }
+            : f
+        )
+      );
+      toast.success(
+        `${inactiveForms.length} formulário${inactiveForms.length > 1 ? 's' : ''} ativado${inactiveForms.length > 1 ? 's' : ''}`
+      );
+    } catch (error: any) {
+      toast.error(error.message || 'Erro ao ativar formulários');
+    }
+  }, [formsInState]);
+
   const handleCreateSector = async (data: CreateSectorData) => {
     try {
       const newSector = await sectorService.createSector(data);
@@ -1016,9 +1082,16 @@ export const FormLayoutBuilder: React.FC = () => {
         {inactiveFormsCount > 0 && selectedStateId && (
           <div className="flex items-center gap-3 p-3 mb-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800">
             <EyeOff className="w-5 h-5 shrink-0 text-amber-500" />
-            <p className="text-sm">
+            <p className="text-sm flex-1">
               <strong>{inactiveFormsCount}</strong> {inactiveFormsCount === 1 ? 'formulário está' : 'formulários estão'} <strong>inativo{inactiveFormsCount > 1 ? 's' : ''}</strong> em {selectedStateId}. Formulários inativos não aparecem no app de preenchimento.
             </p>
+            <button
+              onClick={handleActivateAllInState}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 text-white text-xs font-bold hover:bg-amber-700 transition-colors shrink-0"
+            >
+              <Power className="w-3.5 h-3.5" />
+              Ativar {inactiveFormsCount === 1 ? '' : 'todos'}
+            </button>
           </div>
         )}
 
@@ -1156,6 +1229,7 @@ export const FormLayoutBuilder: React.FC = () => {
                   onRemoveForm={handleRemoveFormFromState}
                   onChangeSector={handleChangeFormSector}
                   onToggleState={handleToggleFormState}
+                  onToggleActive={handleToggleFormActive}
                   onAddForm={() => setAddFormToSectorId(sector.id)}
                   editingStatesFormId={editingStatesFormId}
                   onEditStates={setEditingStatesFormId}
@@ -1198,6 +1272,9 @@ export const FormLayoutBuilder: React.FC = () => {
                         }
                         onToggleState={(stId) =>
                           handleToggleFormState(form.id, stId)
+                        }
+                        onToggleActive={() =>
+                          handleToggleFormActive(form.id)
                         }
                         isEditingStates={
                           editingStatesFormId === form.id
