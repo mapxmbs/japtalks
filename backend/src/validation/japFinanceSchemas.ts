@@ -796,7 +796,8 @@ export const ExecutePaymentSchema = z.object({
   executedDate: z.coerce.date().optional(),
   status: scheduleStatusEnum.default('PAID'),
   notes: z.string().max(500).optional(),
-  attachmentIds: z.array(z.string().uuid()).optional()
+  attachmentIds: z.array(z.string().uuid()).optional(),
+  paidAmount: z.coerce.number().positive().optional(),
 });
 
 export const UpdatePaymentSchema = z.object({

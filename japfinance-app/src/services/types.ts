@@ -403,6 +403,7 @@ export interface ExecutePaymentPayload {
   status?: PaymentScheduleStatus;
   notes?: string;
   attachmentIds?: string[];
+  paidAmount?: number;
 }
 
 export interface UpdatePaymentRequestPayload {

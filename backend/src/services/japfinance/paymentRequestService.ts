@@ -3616,13 +3616,15 @@ export class JAPFinanceService {
         let paidAmountValue: Prisma.Decimal | null = null;
         const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
         if (targetStatus === PaymentScheduleStatus.PAID) {
-          const scheduleInstallment = (schedule as any).installment;
-          if (scheduleInstallment) {
-            // Pagamento parcelado: usar valor da parcela
-            paidAmountValue = scheduleInstallment.amount;
+          if (input.paidAmount !== undefined && input.paidAmount !== null) {
+            paidAmountValue = new Prisma.Decimal(input.paidAmount.toFixed(2));
           } else {
-            // Pagamento único: usar valor do request
-            paidAmountValue = request.grossAmount;
+            const scheduleInstallment = (schedule as any).installment;
+            if (scheduleInstallment) {
+              paidAmountValue = scheduleInstallment.amount;
+            } else {
+              paidAmountValue = request.grossAmount;
+            }
           }
         }
 
@@ -3658,12 +3660,13 @@ export class JAPFinanceService {
           if (scheduleInstallmentId && scheduleInstallment) {
             const installment = scheduleInstallment;
             
-            // Marcar parcela como paga
+            // Marcar parcela como paga (usar valor informado pelo usuário se disponível)
+            const finalPaidAmount = paidAmountValue ?? installment.amount;
             await tx.paymentInstallment.update({
               where: { id: installment.id },
               data: {
                 paidAt: input.executedDate ?? new Date(),
-                paidAmount: installment.amount
+                paidAmount: finalPaidAmount
               } as any
             });
 

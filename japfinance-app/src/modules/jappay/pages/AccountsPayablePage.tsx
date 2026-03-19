@@ -77,6 +77,7 @@ export const AccountsPayablePage = () => {
     register: registerPayment,
     handleSubmit: handleSubmitPayment,
     reset: resetPayment,
+    setValue: setPaymentValue,
     formState: { isSubmitting: isMarkingAsPaid },
   } = useForm<ExecutePaymentPayload>({
     defaultValues: {
@@ -589,7 +590,6 @@ export const AccountsPayablePage = () => {
                   <p className="text-sm text-japhub-gray-medium">
                     Método: {scheduleToExecute.paymentMethod}
                   </p>
-                  {/* Mostrar informações da parcela se houver */}
                   {scheduleToExecute.installmentId && selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-gray-200">
                       <p className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
@@ -604,19 +604,31 @@ export const AccountsPayablePage = () => {
                               <span className="font-semibold">
                                 {installment.isDownPayment ? 'Entrada' : `${installment.installmentNumber}ª Parcela`}
                               </span>
-                              {' • '}
-                              <span className="text-info-600 font-bold">
-                                {formatCurrencyBRL(installment.amount)}
-                              </span>
                             </p>
                             {installment.dueDate && (
                               <p className="text-xs text-japhub-gray-medium">
                                 Vencimento original: {formatDateLocal(installment.dueDate)}
                               </p>
                             )}
+                            <div className="mt-2">
+                              <label className="block text-sm font-medium text-japhub-text mb-1">
+                                Valor a pagar
+                              </label>
+                              <input
+                                type="number"
+                                step="0.01"
+                                min="0.01"
+                                defaultValue={Number(installment.amount)}
+                                {...registerPayment('paidAmount', { valueAsNumber: true })}
+                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                              />
+                              <p className="text-xs text-japhub-gray-medium mt-1">
+                                Valor original: {formatCurrencyBRL(installment.amount)}
+                              </p>
+                            </div>
                             {selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 1 && (
                               <p className="text-xs text-warning-600 font-medium mt-2">
-                                ⚠️ Você está pagando apenas esta parcela. A solicitação permanecerá pendente até que todas as parcelas sejam pagas.
+                                Você está pagando apenas esta parcela. A solicitação permanecerá pendente até que todas as parcelas sejam pagas.
                               </p>
                             )}
                           </div>
