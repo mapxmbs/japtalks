@@ -151,6 +151,13 @@ export const DirectTableAccessPage: React.FC = () => {
     }
   }, [formId])
 
+  useEffect(() => {
+    if (meta?.title) {
+      document.title = `${meta.title} - JAPForm`
+    }
+    return () => { document.title = 'JAPForm Interno - JAPHub' }
+  }, [meta?.title])
+
   // Reaplicar view ativa após carregar colunas (persistência entre refreshes)
   const initialViewAppliedRef = useRef(false)
   useEffect(() => {

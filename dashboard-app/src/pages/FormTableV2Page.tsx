@@ -161,6 +161,13 @@ export const FormTableV2Page: React.FC = () => {
     }
   }, [formId, navigate])
 
+  useEffect(() => {
+    if (meta?.title) {
+      document.title = `${meta.title} - JAPForm`
+    }
+    return () => { document.title = 'JAPForm Interno - JAPHub' }
+  }, [meta?.title])
+
   // Reaplicar view ativa após carregar colunas (persistência entre refreshes)
   const initialViewAppliedRef = useRef(false)
   useEffect(() => {

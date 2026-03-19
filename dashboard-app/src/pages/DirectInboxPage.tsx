@@ -133,6 +133,13 @@ export const DirectInboxPage: React.FC = () => {
     }
   }, [formId])
 
+  useEffect(() => {
+    if (inbox?.formTitle) {
+      document.title = `Inbox - ${inbox.formTitle} - JAPForm`
+    }
+    return () => { document.title = 'JAPForm Interno - JAPHub' }
+  }, [inbox?.formTitle])
+
   // Real-time: recarregar inbox quando chega nova submissão ou status muda
   const silentReload = useCallback(async () => {
     if (!formId) return
