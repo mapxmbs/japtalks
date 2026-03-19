@@ -176,7 +176,18 @@ function renderRepeaterTable(
 /** Converte valor para string exibível no PDF */
 function formatValue(value: unknown): string {
   if (value == null || value === '') return '—'
-  if (typeof value === 'string') return value
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return formatValue(parsed)
+        }
+      } catch {}
+    }
+    return value
+  }
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (value instanceof Date) return value.toLocaleString('pt-BR')
   if (isFileAttachmentArray(value)) {
@@ -447,12 +458,19 @@ async function generateSubmissionPdfInternal(
   keys.forEach((key, index) => {
     const num = index + 1
     const label = labelByFieldId.get(key) || formatFieldLabel(key)
-    const rawValue = data[key]
+    let rawValue = data[key]
     const fieldType = typeByFieldId.get(key)
     const questionLine = `${num}  ${label}`
 
+    if (typeof rawValue === 'string') {
+      const trimmed = rawValue.trim()
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try { rawValue = JSON.parse(trimmed) } catch {}
+      }
+    }
+
     const isRepeater = fieldType === 'repeater' || (
-      !isFileAttachmentArray(rawValue) && isRepeaterValue(rawValue) && subFieldsByFieldId.has(key)
+      !isFileAttachmentArray(rawValue) && isRepeaterValue(rawValue)
     )
     const isFile = !isRepeater && (fieldType === 'file' || fieldType === 'image' || isFileAttachmentArray(rawValue))
 

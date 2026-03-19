@@ -302,7 +302,18 @@ class EmailService {
 
   private formatEmailValue(value: any): string {
     if (value == null || value === '') return '—';
-    if (typeof value === 'string') return value;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            return this.formatEmailValue(parsed);
+          }
+        } catch {}
+      }
+      return value;
+    }
     if (typeof value === 'number' || typeof value === 'boolean') return String(value);
     if (this.isFileAttachment(value)) {
       return value.map((f: any) => {
