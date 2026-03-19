@@ -20,64 +20,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const pathnameRef = useRef(location.pathname)
   pathnameRef.current = location.pathname
 
-  // Refs para gerenciamento de sessão
-  const lastActivityRef = useRef<number>(Date.now())
-  const checkIntervalRef = useRef<NodeJS.Timeout | null>(null)
-  const inactivityTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-  // Atualiza o timestamp da última atividade
-  const updateLastActivity = useCallback(() => {
-    lastActivityRef.current = Date.now()
-  }, [])
-
   const logout = useCallback(() => {
     clearAuth()
     setUser(null)
     googleAuthService.signOut()
     redirectTo.login()
   }, [])
-
-  // Verifica se a sessão ainda é válida (não faz logout em /form/... para não interromper preenchimento)
-  const checkSessionValidity = useCallback(async () => {
-    if (!user) return
-    if (pathnameRef.current.startsWith('/form')) return
-
-    const token = localStorage.getItem('japhub_token')
-    const userData = localStorage.getItem('japhub_user')
-
-    if (!token || !userData) {
-      console.warn('Sessão inválida: dados ausentes no localStorage')
-      logout()
-      return
-    }
-
-    const remaining = getTokenTimeRemaining(token)
-
-    // Token expirado ou prestes a expirar: tentar renovar via refresh token
-    if (remaining < 5 * 60) {
-      try {
-        const newToken = await ensureValidToken()
-        if (!newToken) {
-          logout()
-        }
-      } catch {
-        logout()
-      }
-    }
-  }, [user, logout])
-
-  // Verifica inatividade do usuário (não faz logout em /form/... para não interromper preenchimento)
-  const checkInactivity = useCallback(() => {
-    if (pathnameRef.current.startsWith('/form')) return
-    const now = Date.now()
-    const timeSinceLastActivity = now - lastActivityRef.current
-    const inactivityTimeout = 30 * 60 * 1000 // 30 minutos
-
-    if (timeSinceLastActivity > inactivityTimeout) {
-      console.warn('Sessão expirada por inatividade')
-      logout()
-    }
-  }, [logout])
 
   useEffect(() => {
     const initAuth = async () => {
@@ -187,68 +135,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initAuth()
   }, [])
 
-  // Configurar listeners de atividade do usuário
+  // Verificação proativa: renova token antes de expirar
   useEffect(() => {
     if (!user) return
 
-    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click']
-    
-    const handleActivity = () => {
-      updateLastActivity()
-    }
+    const interval = setInterval(async () => {
+      const token = getToken()
+      if (!token) return
 
-    // Adicionar listeners
-    events.forEach(event => {
-      document.addEventListener(event, handleActivity, true)
-    })
+      const remaining = getTokenTimeRemaining(token)
 
-    return () => {
-      // Remover listeners
-      events.forEach(event => {
-        document.removeEventListener(event, handleActivity, true)
-      })
-    }
-  }, [user, updateLastActivity])
-
-  // Configurar verificação periódica da sessão
-  useEffect(() => {
-    if (!user) {
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current)
-        checkIntervalRef.current = null
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken()
+          if (!newToken) {
+            logout()
+          }
+        } catch {
+          logout()
+        }
       }
-      if (inactivityTimeoutRef.current) {
-        clearTimeout(inactivityTimeoutRef.current)
-        inactivityTimeoutRef.current = null
-      }
-      return
-    }
+    }, 60 * 1000)
 
-    const checkInterval = 60 * 1000
-
-    checkIntervalRef.current = setInterval(() => {
-      checkSessionValidity()
-      checkInactivity()
-    }, checkInterval)
-
-    inactivityTimeoutRef.current = setTimeout(() => {
-      checkInactivity()
-    }, 30 * 60 * 1000)
-
-    return () => {
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current)
-      }
-      if (inactivityTimeoutRef.current) {
-        clearTimeout(inactivityTimeoutRef.current)
-      }
-    }
-  }, [user, checkSessionValidity, checkInactivity])
+    return () => clearInterval(interval)
+  }, [user, logout])
 
   // Renova token ao voltar para a aba (setInterval é suspenso em background)
   useEffect(() => {
     if (!user) return
-    if (pathnameRef.current.startsWith('/form')) return
 
     const cleanup = setupVisibilityRefresh(() => {
       logout()
