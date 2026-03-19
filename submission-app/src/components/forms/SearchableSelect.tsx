@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 
 const inputBaseClass =
@@ -28,6 +28,8 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({})
 
   const selected = multiple
     ? (Array.isArray(value) ? value : [])
@@ -36,6 +38,48 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const filteredOptions = options.filter((opt) =>
     String(opt).toLowerCase().includes(search.toLowerCase().trim())
   )
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current) return
+
+    const isSm = window.innerWidth >= 640
+    if (!isSm) {
+      setPanelStyle({})
+      return
+    }
+
+    const rect = triggerRef.current.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const spaceAbove = rect.top
+    const maxDropdownH = 264
+
+    if (spaceBelow >= 150 || spaceBelow >= spaceAbove) {
+      setPanelStyle({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.min(maxDropdownH, Math.max(spaceBelow - 8, 150)),
+      })
+    } else {
+      setPanelStyle({
+        bottom: window.innerHeight - rect.top + 4,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.min(maxDropdownH, Math.max(spaceAbove - 8, 150)),
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, updatePosition])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -72,6 +116,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         onClick={() => !disabled && setOpen((o) => !o)}
@@ -97,10 +142,11 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             aria-hidden="true"
           />
           <div
-            className="fixed inset-x-3 bottom-3 top-auto z-50 max-h-[70vh] rounded-xl border-2 border-japhub-gray-medium bg-white shadow-xl overflow-hidden sm:absolute sm:inset-auto sm:mt-1 sm:w-full sm:rounded-lg sm:max-h-64 sm:bottom-auto"
+            className="fixed inset-x-3 bottom-3 top-auto z-50 max-h-[70vh] rounded-xl border-2 border-japhub-gray-medium bg-white shadow-xl flex flex-col overflow-hidden sm:inset-auto sm:rounded-lg"
+            style={panelStyle}
             role="listbox"
           >
-            <div className="p-2 border-b border-japhub-gray-light bg-neutral-50">
+            <div className="p-2 border-b border-japhub-gray-light bg-neutral-50 shrink-0">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium" />
                 <input
@@ -115,7 +161,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                 />
               </div>
             </div>
-            <div className="overflow-y-auto overscroll-contain" style={{ maxHeight: 'calc(70vh - 56px)' }}>
+            <div className="overflow-y-auto overscroll-contain flex-1 min-h-0">
               {filteredOptions.length === 0 ? (
                 <div className="px-4 py-3 text-sm text-japhub-gray-medium">
                   Nenhuma opção encontrada
@@ -147,7 +193,6 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
           </div>
         </>
       )}
-
     </div>
   )
 }
