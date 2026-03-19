@@ -96,14 +96,16 @@ async function main() {
   // ──────────────────────────────────────────────
   // Calcular valor EFETIVAMENTE PAGO por solicitação
   // Lógica:
-  //   - Se status = PAID/CLOSED e sem parcelas → gross_amount inteiro
-  //   - Se status = PAID/CLOSED e com parcelas → gross_amount inteiro (todas pagas)
+  //   - CARD + SUBMITTED → pago (cartão já debitou, sistema não avança para PAID)
+  //   - Se status = PAID/CLOSED → gross_amount inteiro
   //   - Se tem parcelas com paid_at → soma apenas paid_amount das parcelas pagas
   //   - Se não tem parcelas e status != PAID/CLOSED → 0
   // ──────────────────────────────────────────────
+  const isCardPaid = (r) => r.payment_method === 'CARD' && r.status === 'SUBMITTED';
+
   function getEffectivelyPaid(r) {
     const insts = installmentsByRequest[r.id];
-    if (['PAID', 'CLOSED'].includes(r.status)) {
+    if (['PAID', 'CLOSED'].includes(r.status) || isCardPaid(r)) {
       return num(r.gross_amount);
     }
     if (insts && insts.length > 0) {
@@ -116,7 +118,7 @@ async function main() {
 
   function getEffectivelyPending(r) {
     const insts = installmentsByRequest[r.id];
-    if (['PAID', 'CLOSED'].includes(r.status)) return 0;
+    if (['PAID', 'CLOSED'].includes(r.status) || isCardPaid(r)) return 0;
     if (['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(r.status)) return 0;
     if (insts && insts.length > 0) {
       return insts
@@ -124,6 +126,11 @@ async function main() {
         .reduce((sum, i) => sum + num(i.amount), 0);
     }
     return num(r.gross_amount);
+  }
+
+  function getEffectiveStatus(r) {
+    if (isCardPaid(r)) return 'Paga (Cartão)';
+    return statusLabels[r.status] || r.status;
   }
 
   // ──────────────────────────────────────────────
@@ -145,7 +152,7 @@ async function main() {
           date: r.created_at,
           requester: r.requester_name || '',
           type: typeLabels[r.request_type] || r.request_type,
-          status: statusLabels[r.status] || r.status,
+          status: getEffectiveStatus(r),
           department: r.department_name || '',
           costCenter: r.cost_center || '',
           item: it.item || '',
@@ -162,6 +169,7 @@ async function main() {
           paymentDate: getPaymentDate(r),
           description: r.description || '',
           rawStatus: r.status,
+          isCardExpense: r.payment_method === 'CARD',
           hasInstallments: !!(installmentsByRequest[r.id]?.length),
         });
       });
@@ -171,7 +179,7 @@ async function main() {
         date: r.created_at,
         requester: r.requester_name || '',
         type: typeLabels[r.request_type] || r.request_type,
-        status: statusLabels[r.status] || r.status,
+        status: getEffectiveStatus(r),
         department: r.department_name || '',
         costCenter: r.cost_center || '',
         item: r.item || '',
@@ -188,6 +196,7 @@ async function main() {
         paymentDate: getPaymentDate(r),
         description: r.description || '',
         rawStatus: r.status,
+        isCardExpense: r.payment_method === 'CARD',
         hasInstallments: !!(installmentsByRequest[r.id]?.length),
       });
     }
@@ -205,8 +214,10 @@ async function main() {
   const rejectedReqs = requests.filter(r => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'].includes(r.status));
   const rejectedAmount = rejectedReqs.reduce((s, r) => s + num(r.gross_amount), 0);
   const paidFullReqs = requests.filter(r => ['PAID', 'CLOSED'].includes(r.status));
+  const cardSubmittedReqs = requests.filter(r => isCardPaid(r));
+  const cardSubmittedAmount = cardSubmittedReqs.reduce((s, r) => s + num(r.gross_amount), 0);
   const partialPaidReqs = requests.filter(r => {
-    if (['PAID', 'CLOSED'].includes(r.status)) return false;
+    if (['PAID', 'CLOSED'].includes(r.status) || isCardPaid(r)) return false;
     const insts = installmentsByRequest[r.id];
     return insts && insts.some(i => i.paid_at !== null) && insts.some(i => i.paid_at === null);
   });
@@ -214,7 +225,8 @@ async function main() {
 
   console.log(`\nValor bruto total: R$ ${totalGross.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`);
   console.log(`Valor efetivamente pago: R$ ${totalEffPaid.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`);
-  console.log(`  - Solicitações 100% pagas: ${paidFullReqs.length} (R$ ${paidFullReqs.reduce((s,r) => s + num(r.gross_amount), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`);
+  console.log(`  - Solicitações 100% pagas (PAID/CLOSED): ${paidFullReqs.length} (R$ ${paidFullReqs.reduce((s,r) => s + num(r.gross_amount), 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`);
+  console.log(`  - Despesas de cartão SUBMITTED: ${cardSubmittedReqs.length} (R$ ${cardSubmittedAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`);
   console.log(`  - Parcelas pagas de solicit. parciais: ${partialPaidReqs.length} solicit. (R$ ${partialPaidAmount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })})`);
   console.log(`Valor pendente: R$ ${totalEffPending.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`);
 
@@ -238,6 +250,7 @@ async function main() {
     'Valor Efet. Pago (R$)': r.effectPaid,
     'Valor Pendente (R$)': r.effectPending,
     'Parcelada': r.hasInstallments ? 'Sim' : 'Não',
+    'Cartão': r.isCardExpense ? 'Sim' : 'Não',
     'Método Pgto': r.method,
     'Vencimento': fmtDate(r.dueDate),
     'Dt Pagamento': fmtDate(r.paymentDate),
@@ -248,7 +261,7 @@ async function main() {
     { wch: 10 }, { wch: 13 }, { wch: 25 }, { wch: 12 }, { wch: 22 },
     { wch: 22 }, { wch: 22 }, { wch: 32 }, { wch: 14 }, { wch: 20 },
     { wch: 18 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 18 },
-    { wch: 18 }, { wch: 10 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 40 },
+    { wch: 18 }, { wch: 10 }, { wch: 8 }, { wch: 16 }, { wch: 13 }, { wch: 13 }, { wch: 40 },
   ];
   XLSX.utils.book_append_sheet(wb, listSheet, 'Listagem Completa');
 
@@ -258,6 +271,9 @@ async function main() {
   const uniqueItems = new Set();
   allRows.forEach(r => { if (r.item) uniqueItems.add(r.item); });
   const uniqueSuppliers = new Set(requests.map(r => r.supplier_name).filter(Boolean));
+  const allCardReqs = requests.filter(r => r.payment_method === 'CARD');
+  const allCardAmount = allCardReqs.reduce((s, r) => s + num(r.gross_amount), 0);
+
   const summaryRows = [
     { 'Métrica': 'Total de Solicitações', 'Valor': requests.length },
     { 'Métrica': 'Valor Bruto Total (R$)', 'Valor': totalGross },
@@ -266,6 +282,9 @@ async function main() {
     { 'Métrica': '── VALORES EFETIVOS ──', 'Valor': '' },
     { 'Métrica': 'Valor Efetivamente Pago (R$)', 'Valor': totalEffPaid },
     { 'Métrica': '  Solicitações 100% pagas (PAID/CLOSED)', 'Valor': paidFullReqs.reduce((s, r) => s + num(r.gross_amount), 0) },
+    { 'Métrica': `  (${paidFullReqs.length} solicitações)`, 'Valor': '' },
+    { 'Métrica': '  Despesas de Cartão (SUBMITTED → pago)', 'Valor': cardSubmittedAmount },
+    { 'Métrica': `  (${cardSubmittedReqs.length} solicitações CARD que não avançam no fluxo)`, 'Valor': '' },
     { 'Métrica': '  Parcelas pagas de solicit. em andamento', 'Valor': partialPaidAmount },
     { 'Métrica': `  (${partialPaidReqs.length} solicitações com pagamento parcial)`, 'Valor': '' },
     { 'Métrica': '', 'Valor': '' },
@@ -273,6 +292,12 @@ async function main() {
     { 'Métrica': '', 'Valor': '' },
     { 'Métrica': 'Valor Rejeitado/Cancelado (R$)', 'Valor': rejectedAmount },
     { 'Métrica': `  (${rejectedReqs.length} solicitações)`, 'Valor': '' },
+    { 'Métrica': '', 'Valor': '' },
+    { 'Métrica': '── DESPESAS DE CARTÃO ──', 'Valor': '' },
+    { 'Métrica': 'Total de solicitações via Cartão', 'Valor': allCardReqs.length },
+    { 'Métrica': 'Valor total via Cartão (R$)', 'Valor': allCardAmount },
+    { 'Métrica': '  Com status PAID no sistema', 'Valor': allCardReqs.filter(r => ['PAID', 'CLOSED'].includes(r.status)).length },
+    { 'Métrica': '  Com status SUBMITTED (pago via cartão)', 'Valor': cardSubmittedReqs.length },
     { 'Métrica': '', 'Valor': '' },
     { 'Métrica': '── DIMENSÕES ──', 'Valor': '' },
     { 'Métrica': 'Total de Setores', 'Valor': uniqueDepts.size },
@@ -282,6 +307,7 @@ async function main() {
     { 'Métrica': '── NOTA ──', 'Valor': '' },
     { 'Métrica': 'Inclui todas as solicitações (inclusive canceladas e rejeitadas).', 'Valor': '' },
     { 'Métrica': 'Valor Efet. Pago inclui parcelas pagas de solicitações parceladas.', 'Valor': '' },
+    { 'Métrica': 'Despesas de cartão SUBMITTED são tratadas como pagas (cartão já debitou).', 'Valor': '' },
   ];
   const summarySheet = XLSX.utils.json_to_sheet(summaryRows);
   summarySheet['!cols'] = [{ wch: 52 }, { wch: 22 }];
@@ -412,16 +438,17 @@ async function main() {
   console.log('Gerando aba: Por Status...');
   const statMap = {};
   requests.forEach(r => {
-    if (!statMap[r.status]) statMap[r.status] = { count: 0, total: 0, paid: 0, pending: 0 };
-    statMap[r.status].count++;
-    statMap[r.status].total += num(r.gross_amount);
-    statMap[r.status].paid += getEffectivelyPaid(r);
-    statMap[r.status].pending += getEffectivelyPending(r);
+    const effStatus = getEffectiveStatus(r);
+    if (!statMap[effStatus]) statMap[effStatus] = { count: 0, total: 0, paid: 0, pending: 0 };
+    statMap[effStatus].count++;
+    statMap[effStatus].total += num(r.gross_amount);
+    statMap[effStatus].paid += getEffectivelyPaid(r);
+    statMap[effStatus].pending += getEffectivelyPending(r);
   });
   const statData = Object.entries(statMap)
     .sort(([, a], [, b]) => b.total - a.total)
     .map(([st, v]) => ({
-      'Status': statusLabels[st] || st, 'Qtd': v.count, 'Valor Bruto (R$)': v.total,
+      'Status': st, 'Qtd': v.count, 'Valor Bruto (R$)': v.total,
       'Efet. Pago (R$)': v.paid, 'Pendente (R$)': v.pending,
     }));
   const statSheet = XLSX.utils.json_to_sheet(statData);
@@ -444,12 +471,13 @@ async function main() {
     'Efet. Pago (R$)': r.effectPaid,
     'Pendente (R$)': r.effectPending,
     'Parcelada': r.hasInstallments ? 'Sim' : 'Não',
+    'Cartão': r.isCardExpense ? 'Sim' : 'Não',
   }));
   const detailSheet = XLSX.utils.json_to_sheet(detailData);
   detailSheet['!cols'] = [
     { wch: 14 }, { wch: 13 }, { wch: 22 }, { wch: 22 }, { wch: 28 },
     { wch: 22 }, { wch: 32 }, { wch: 14 }, { wch: 20 }, { wch: 16 },
-    { wch: 16 }, { wch: 16 }, { wch: 10 },
+    { wch: 16 }, { wch: 16 }, { wch: 10 }, { wch: 8 },
   ];
   XLSX.utils.book_append_sheet(wb, detailSheet, 'Itens Detalhados');
 
