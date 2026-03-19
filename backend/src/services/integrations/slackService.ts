@@ -194,7 +194,9 @@ export class SlackService {
 
     const formTitle = form?.title || 'Formulário';
     const submissionId = submission.id;
-    const submissionUrl = `${process.env['FRONTEND_URL'] || 'http://localhost:3000'}/dashboard/submissions/${submissionId}`;
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
+    const formId = form?.id || submission.formId;
+    const submissionUrl = `${dashboardUrl}/table/${formId}`;
 
     let color = '#36a64f'; // Verde padrão
     let emoji = '📝';

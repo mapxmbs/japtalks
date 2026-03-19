@@ -175,15 +175,17 @@ class EmailService {
     submitterName: string,
     submitterEmail: string,
     submissionId: string,
-    submissionData: Record<string, any>
+    submissionData: Record<string, any>,
+    formId?: string
   ): Promise<boolean> {
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
     const variables = {
       formTitle,
       submitterName,
       submitterEmail,
       submissionId,
       submissionDate: new Date().toLocaleString('pt-BR'),
-      submissionUrl: `${process.env['FRONTEND_URL'] || 'http://localhost:3000'}/dashboard/submissions/${submissionId}`
+      submissionUrl: formId ? `${dashboardUrl}/table/${formId}` : `${dashboardUrl}`
     };
 
     const html = this.getSubmissionNotificationTemplate(variables, submissionData);
@@ -205,8 +207,10 @@ class EmailService {
     submissionId: string,
     approved: boolean,
     approverName?: string,
-    comments?: string
+    comments?: string,
+    formId?: string
   ): Promise<boolean> {
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
     const variables = {
       formTitle,
       submissionId,
@@ -214,7 +218,7 @@ class EmailService {
       approverName: approverName || 'Sistema',
       comments: comments || 'Nenhum comentário',
       submissionDate: new Date().toLocaleString('pt-BR'),
-      submissionUrl: `${process.env['FRONTEND_URL'] || 'http://localhost:3000'}/dashboard/submissions/${submissionId}`
+      submissionUrl: formId ? `${dashboardUrl}/table/${formId}` : `${dashboardUrl}`
     };
 
     const html = this.getApprovalNotificationTemplate(variables, approved);
@@ -234,14 +238,16 @@ class EmailService {
     recipients: string[],
     formTitle: string,
     submissionId: string,
-    hoursPending: number
+    hoursPending: number,
+    formId?: string
   ): Promise<boolean> {
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
     const variables = {
       formTitle,
       submissionId,
       hoursPending,
       submissionDate: new Date().toLocaleString('pt-BR'),
-      submissionUrl: `${process.env['FRONTEND_URL'] || 'http://localhost:3000'}/dashboard/submissions/${submissionId}`
+      submissionUrl: formId ? `${dashboardUrl}/table/${formId}` : `${dashboardUrl}`
     };
 
     const html = this.getApprovalReminderTemplate(variables);

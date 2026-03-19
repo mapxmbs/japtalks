@@ -424,7 +424,8 @@ export class IntegrationService {
             submitter.name || 'Usuário',
             submitter.email || '',
             submission.id,
-            submission.submissionData as Record<string, any>
+            submission.submissionData as Record<string, any>,
+            form.id || submission.formId
           );
         }
         break;
@@ -438,14 +439,14 @@ export class IntegrationService {
             submission.id,
             approved || false,
             approver?.name,
-            submission.comments || undefined
+            submission.comments || undefined,
+            form.id || submission.formId
           );
         }
         break;
 
       case 'reminder':
         if (form) {
-          // Calcular horas pendentes
           const hoursPending = Math.floor(
             (Date.now() - new Date(submission.createdAt).getTime()) / (1000 * 60 * 60)
           );
@@ -454,7 +455,8 @@ export class IntegrationService {
             config.recipients,
             form.title || 'Formulário',
             submission.id,
-            hoursPending
+            hoursPending,
+            form.id || submission.formId
           );
         }
         break;
