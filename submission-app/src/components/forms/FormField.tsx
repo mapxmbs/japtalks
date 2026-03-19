@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus, Trash2 } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
