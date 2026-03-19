@@ -51,10 +51,10 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ title, subtitle = 'FormulÃ
             />
           )}
           <div>
-            <h1 className="text-xl sm:text-2xl lg:text-3xl font-bold tracking-tight text-japhub-text">
+            <h1 className="text-lg sm:text-2xl lg:text-3xl font-bold tracking-tight text-japhub-text">
               {displayTitle}
             </h1>
-            <p className="text-sm sm:text-base text-japhub-gray-medium mt-0.5">{subtitle}</p>
+            <p className="text-xs sm:text-base text-japhub-gray-medium mt-0.5">{subtitle}</p>
           </div>
         </div>
       </div>

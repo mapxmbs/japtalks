@@ -51,8 +51,7 @@ export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
 }) => {
   return (
     <div
-      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light sm:[--header-height:120px] lg:[--header-height:140px]"
-      style={{ ['--header-height' as string]: '72px' }}
+      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light [--header-height:72px] sm:[--header-height:128px] lg:[--header-height:140px]"
     >
       <Sidebar user={user} />
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">

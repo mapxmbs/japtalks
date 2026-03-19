@@ -45,7 +45,7 @@ export const AppLayout: React.FC<AppLayoutProps> = ({ user, children, headerTitl
   const [sidebarOpen, setSidebarOpen] = useState(false)
 
   return (
-    <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light sm:[--header-height:120px] lg:[--header-height:140px]" style={{ ['--header-height' as string]: '72px' }}>
+    <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light [--header-height:72px] sm:[--header-height:128px] lg:[--header-height:140px]">
       <Sidebar user={user} isOpen={sidebarOpen} onToggle={setSidebarOpen} />
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
         <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean" data-main-content>
