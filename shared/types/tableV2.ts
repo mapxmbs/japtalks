@@ -91,6 +91,8 @@ export interface TableColumn {
   isSystem?: boolean
   /** true se é coluna customizada (adicionada pelo usuário) */
   isCustom?: boolean
+  /** Subcampos do repeater (apenas para colunas tipo repeater) */
+  subFields?: Array<{ id: string; label: string; type: string; placeholder?: string; required?: boolean; options?: string[] }>
 }
 
 // ============================================================================

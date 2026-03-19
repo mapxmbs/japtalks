@@ -553,13 +553,28 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     }
   }
 
-  if (col.type === 'repeater' && Array.isArray(value)) {
-    const count = value.length
-    return (
-      <span className="text-[13px] text-japhub-text">
-        {count} {count === 1 ? 'item' : 'itens'}
-      </span>
-    )
+  {
+    let repeaterRows: Record<string, any>[] | null = null
+    if ((col.type as string) === 'repeater' && Array.isArray(value)) {
+      repeaterRows = value
+    } else if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
+      repeaterRows = value
+    } else if (typeof value === 'string' && value.startsWith('[{')) {
+      try { const parsed = JSON.parse(value); if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object') repeaterRows = parsed } catch { /* not JSON */ }
+    }
+    if (repeaterRows) {
+      const nonEmpty = repeaterRows.filter(r => Object.values(r).some(v => v != null && v !== ''))
+      const count = nonEmpty.length
+      if (count === 0) return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+      const firstRow = nonEmpty[0]
+      const firstValues = Object.values(firstRow).filter(v => v != null && v !== '')
+      const preview = firstValues.slice(0, 3).join(' · ')
+      return (
+        <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`} title={`${count} ${count === 1 ? 'item' : 'itens'}`}>
+          {count === 1 ? preview : `${preview} (+${count - 1})`}
+        </span>
+      )
+    }
   }
 
   return (

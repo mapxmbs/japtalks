@@ -496,33 +496,49 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       return <a href={String(value)} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 hover:underline break-all">{String(value)}</a>
     }
 
-    if (col.type === 'repeater' && Array.isArray(value)) {
-      return (
-        <div className="overflow-x-auto rounded-lg border border-gray-200">
-          <table className="min-w-full text-sm">
-            <thead>
-              <tr className="bg-japhub-gray-light">
-                {Object.keys(value[0] || {}).map((key) => (
-                  <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
-                    {key}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {value.map((row: Record<string, any>, i: number) => (
-                <tr key={i} className="border-b border-gray-100 last:border-0">
-                  {Object.values(row).map((cell, ci) => (
-                    <td key={ci} className="px-3 py-2 text-japhub-text">
-                      {cell != null && cell !== '' ? String(cell) : <span className="text-gray-300">—</span>}
-                    </td>
+    {
+      let repeaterRows: Record<string, any>[] | null = null
+      if (col.type === 'repeater' && Array.isArray(value)) {
+        repeaterRows = value
+      } else if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
+        repeaterRows = value
+      } else if (typeof value === 'string' && value.startsWith('[{')) {
+        try { const p = JSON.parse(value); if (Array.isArray(p) && p.length > 0 && typeof p[0] === 'object') repeaterRows = p } catch { /* not JSON */ }
+      }
+      if (repeaterRows) {
+        const nonEmpty = repeaterRows.filter(r => Object.values(r).some(v => v != null && v !== ''))
+        if (nonEmpty.length === 0) return <span className="text-gray-300 italic">Não preenchido</span>
+        const keys = Object.keys(nonEmpty[0])
+        const sfLabelMap: Record<string, string> = {}
+        const subFields = col.subFields || []
+        subFields.forEach(sf => { sfLabelMap[sf.id] = sf.label })
+        return (
+          <div className="overflow-x-auto rounded-lg border border-gray-200">
+            <table className="min-w-full text-sm">
+              <thead>
+                <tr className="bg-japhub-gray-light">
+                  {keys.map((key) => (
+                    <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                      {sfLabelMap[key] || key}
+                    </th>
                   ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )
+              </thead>
+              <tbody>
+                {nonEmpty.map((r, i) => (
+                  <tr key={i} className="border-b border-gray-100 last:border-0">
+                    {keys.map((k, ci) => (
+                      <td key={ci} className="px-3 py-2 text-japhub-text">
+                        {r[k] != null && r[k] !== '' ? String(r[k]) : <span className="text-gray-300">—</span>}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )
+      }
     }
 
     if (typeof value === 'object') return <span className="text-sm text-japhub-text font-mono text-xs break-all">{JSON.stringify(value)}</span>

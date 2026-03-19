@@ -52,6 +52,7 @@ function mapFieldType(fieldType: string): string {
     geolocation: 'geolocation',
     address: 'address',
     hidden: 'hidden',
+    repeater: 'repeater',
   };
   return MAP[fieldType] || 'text';
 }
@@ -150,7 +151,7 @@ router.get(
       // Colunas do schema do formulário
       if (schema?.fields && Array.isArray(schema.fields)) {
         for (const field of schema.fields) {
-          columns.push({
+          const colDef: any = {
             id: field.id,
             label: field.label,
             key: field.id,
@@ -159,11 +160,15 @@ router.get(
             pinned: false,
             visible: true,
             sortable: true,
-            editable: true,
+            editable: field.type === 'repeater' ? false : true,
             isSystem: false,
             isCustom: false,
             options: field.options || undefined,
-          });
+          };
+          if (field.type === 'repeater' && field.properties?.subFields) {
+            colDef.subFields = field.properties.subFields;
+          }
+          columns.push(colDef);
         }
       }
 

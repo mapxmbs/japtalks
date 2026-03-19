@@ -347,32 +347,41 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
-                      {fieldType === 'repeater' && Array.isArray(value) && value.length > 0 ? (
-                        <div className="overflow-x-auto rounded-lg border border-gray-200">
-                          <table className="min-w-full text-sm">
-                            <thead>
-                              <tr className="bg-japhub-gray-light">
-                                {Object.keys(value[0] || {}).map((key) => (
-                                  <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
-                                    {key}
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            <tbody>
-                              {value.map((row: Record<string, any>, i: number) => (
-                                <tr key={i} className="border-b border-gray-100 last:border-0">
-                                  {Object.values(row).map((cell, ci) => (
-                                    <td key={ci} className="px-3 py-2 text-japhub-text">
-                                      {cell != null && cell !== '' ? String(cell) : <span className="text-gray-300">—</span>}
-                                    </td>
+                      {(fieldType === 'repeater' || (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null)) && Array.isArray(value) && value.length > 0 ? (() => {
+                        const nonEmpty = value.filter((r: any) => Object.values(r).some((v: any) => v != null && v !== ''))
+                        if (nonEmpty.length === 0) return <span className="text-gray-300 italic">Não preenchido</span>
+                        const keys = Object.keys(nonEmpty[0])
+                        const sfLabelMap: Record<string, string> = {}
+                        const formField = submission.form?.formSchema?.fields?.find((f: any) => f.id === fieldId || f.name === fieldId)
+                        const subFields: Array<{ id: string; label: string }> = (formField as any)?.properties?.subFields || []
+                        subFields.forEach((sf: any) => { sfLabelMap[sf.id] = sf.label })
+                        return (
+                          <div className="overflow-x-auto rounded-lg border border-gray-200">
+                            <table className="min-w-full text-sm">
+                              <thead>
+                                <tr className="bg-japhub-gray-light">
+                                  {keys.map((key) => (
+                                    <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                                      {sfLabelMap[key] || key}
+                                    </th>
                                   ))}
                                 </tr>
-                              ))}
-                            </tbody>
-                          </table>
-                        </div>
-                      ) : isTagField(label) ? (
+                              </thead>
+                              <tbody>
+                                {nonEmpty.map((row: Record<string, any>, i: number) => (
+                                  <tr key={i} className="border-b border-gray-100 last:border-0">
+                                    {keys.map((k, ci) => (
+                                      <td key={ci} className="px-3 py-2 text-japhub-text">
+                                        {row[k] != null && row[k] !== '' ? String(row[k]) : <span className="text-gray-300">—</span>}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )
+                      })() : isTagField(label) ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-text border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
