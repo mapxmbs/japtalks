@@ -263,16 +263,56 @@ class EmailService {
   /**
    * Template de notificação de nova submissão
    */
+  private isFileAttachment(value: any): boolean {
+    return Array.isArray(value) && value.length > 0 &&
+      typeof value[0] === 'object' && value[0] !== null &&
+      ('originalName' in value[0] || 'fileName' in value[0]) &&
+      ('mimeType' in value[0] || 'path' in value[0]);
+  }
+
+  private isRepeaterValue(value: any): boolean {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    if (this.isFileAttachment(value)) return false;
+    return value.every((item: any) => typeof item === 'object' && item !== null && !Array.isArray(item));
+  }
+
+  private formatRepeaterHtml(rows: any[]): string {
+    if (rows.length === 0) return '—';
+    const allKeys = new Set<string>();
+    rows.forEach((row: any) => Object.keys(row).forEach((k) => allKeys.add(k)));
+    const cols = Array.from(allKeys);
+    const formatLabel = (k: string) => k.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+    let html = '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;">';
+    html += '<tr>';
+    cols.forEach((col) => {
+      html += `<th style="padding:6px 8px;background:#373850;color:#fff;text-align:left;font-size:11px;border:1px solid #e5e7eb;">${formatLabel(col)}</th>`;
+    });
+    html += '</tr>';
+    rows.forEach((row: any) => {
+      html += '<tr>';
+      cols.forEach((col) => {
+        const val = row[col] == null || row[col] === '' ? '—' : String(row[col]);
+        html += `<td style="padding:6px 8px;border:1px solid #e5e7eb;color:#374151;">${val}</td>`;
+      });
+      html += '</tr>';
+    });
+    html += '</table>';
+    return html;
+  }
+
   private formatEmailValue(value: any): string {
     if (value == null || value === '') return '—';
     if (typeof value === 'string') return value;
     if (typeof value === 'number' || typeof value === 'boolean') return String(value);
-    if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && ('originalName' in value[0] || 'fileName' in value[0])) {
+    if (this.isFileAttachment(value)) {
       return value.map((f: any) => {
         const name = f.originalName || f.fileName || 'Arquivo';
         const sizeMb = typeof f.size === 'number' ? (f.size < 1024 * 1024 ? `${(f.size / 1024).toFixed(1)} KB` : `${(f.size / (1024 * 1024)).toFixed(1)} MB`) : '';
         return `📎 ${name}${sizeMb ? ` (${sizeMb})` : ''}`;
       }).join('<br/>');
+    }
+    if (this.isRepeaterValue(value)) {
+      return this.formatRepeaterHtml(value);
     }
     if (Array.isArray(value)) return value.join(', ');
     if (typeof value === 'object' && value !== null && 'name' in value) return String(value.name);

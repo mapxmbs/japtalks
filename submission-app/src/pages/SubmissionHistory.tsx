@@ -166,10 +166,15 @@ export const SubmissionHistory: React.FC = () => {
       if (!fullSubmission?.id) {
         throw new Error('Dados da submissão não disponíveis')
       }
-      let formFields: Array<{ id: string; label: string; type?: string }> = []
+      let formFields: Array<{ id: string; label: string; type?: string; subFields?: Array<{ id: string; label: string }> }> = []
       try {
         const form = await formApi.getForm(fullSubmission.formId)
-        formFields = form?.formSchema?.fields?.map((f) => ({ id: f.id, label: f.label || f.id, type: f.type })) ?? []
+        formFields = form?.formSchema?.fields?.map((f) => ({
+          id: f.id,
+          label: f.label || f.id,
+          type: f.type,
+          subFields: f.properties?.subFields?.map((sf) => ({ id: sf.id, label: sf.label })),
+        })) ?? []
       } catch (_) {}
       const logoUrl =
         typeof window !== 'undefined'

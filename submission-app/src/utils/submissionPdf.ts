@@ -63,6 +63,116 @@ function getApiBaseUrl(): string {
   return 'http://localhost:3001/api'
 }
 
+/** Detecta se o valor é de um campo repetidor (array de objetos simples, não arquivos) */
+function isRepeaterValue(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  if (isFileAttachmentArray(value)) return false
+  return value.every(
+    (item) => typeof item === 'object' && item !== null && !Array.isArray(item)
+  )
+}
+
+/** Infere colunas a partir das chaves dos objetos do repetidor */
+function inferSubFields(rows: Array<Record<string, any>>): PdfSubField[] {
+  const keysSet = new Set<string>()
+  for (const row of rows) {
+    Object.keys(row).forEach((k) => keysSet.add(k))
+  }
+  return Array.from(keysSet).map((k) => ({
+    id: k,
+    label: formatFieldLabel(k),
+  }))
+}
+
+const TABLE_CELL_PAD = 1.5
+const TABLE_LINE_H = 3.5
+const TABLE_FONT_SIZE = 7
+const TABLE_HDR_COLOR: [number, number, number] = [55, 55, 80]
+
+/** Renderiza uma tabela de repetidor no PDF. Retorna a posição Y final. */
+function renderRepeaterTable(
+  doc: jsPDF,
+  subFields: PdfSubField[],
+  rows: Array<Record<string, any>>,
+  startX: number,
+  startY: number,
+  tableWidth: number,
+  maxPageY: number,
+  onNewPage: () => number,
+): number {
+  if (subFields.length === 0 || rows.length === 0) return startY
+
+  const colCount = subFields.length
+  const colWidth = tableWidth / colCount
+  let y = startY
+
+  const hdrHeight = TABLE_LINE_H + TABLE_CELL_PAD * 2 + 1
+  if (y + hdrHeight > maxPageY) {
+    y = onNewPage()
+  }
+  doc.setFillColor(...TABLE_HDR_COLOR)
+  doc.rect(startX, y, tableWidth, hdrHeight, 'F')
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(TABLE_FONT_SIZE - 0.5)
+  subFields.forEach((sf, i) => {
+    const cellX = startX + i * colWidth + TABLE_CELL_PAD + 1
+    const headerLines = doc.splitTextToSize(sf.label, colWidth - TABLE_CELL_PAD * 2 - 1)
+    doc.text(headerLines[0] || sf.label, cellX, y + TABLE_CELL_PAD + TABLE_LINE_H)
+  })
+  y += hdrHeight
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(TABLE_FONT_SIZE)
+
+  for (const row of rows) {
+    let maxLines = 1
+    const cellTexts: string[][] = []
+    subFields.forEach((sf) => {
+      const val = row[sf.id]
+      const str = val == null || val === '' ? '—' : String(val)
+      const lines = doc.splitTextToSize(str, colWidth - TABLE_CELL_PAD * 2 - 1)
+      cellTexts.push(lines)
+      maxLines = Math.max(maxLines, lines.length)
+    })
+    const rowH = maxLines * TABLE_LINE_H + TABLE_CELL_PAD * 2
+
+    if (y + rowH > maxPageY) {
+      y = onNewPage()
+    }
+
+    doc.setFillColor(255, 255, 255)
+    doc.rect(startX, y, tableWidth, rowH, 'F')
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.15)
+    doc.line(startX, y + rowH, startX + tableWidth, y + rowH)
+
+    doc.setTextColor(...JAPHU.black)
+    subFields.forEach((sf, colIdx) => {
+      const cellX = startX + colIdx * colWidth + TABLE_CELL_PAD + 1
+      let cellY = y + TABLE_CELL_PAD + TABLE_LINE_H
+      for (const line of cellTexts[colIdx]) {
+        doc.text(line, cellX, cellY)
+        cellY += TABLE_LINE_H
+      }
+    })
+
+    doc.setDrawColor(229, 231, 235)
+    for (let i = 1; i < colCount; i++) {
+      const lineX = startX + i * colWidth
+      doc.line(lineX, y, lineX, y + rowH)
+    }
+
+    y += rowH
+  }
+
+  doc.setDrawColor(...JAPHU.grayMedium)
+  doc.setLineWidth(0.2)
+  doc.rect(startX, startY, tableWidth, y - startY, 'S')
+
+  return y
+}
+
 /** Converte valor para string exibível no PDF */
 function formatValue(value: unknown): string {
   if (value == null || value === '') return '—'
@@ -109,11 +219,16 @@ function shortId(uuid: string): string {
   return s ? `#${s}` : '—'
 }
 
+interface PdfSubField {
+  id: string
+  label: string
+}
+
 export type SubmissionPdfOptions = {
   logoUrl?: string
   textureUrl?: string
-  /** Labels e tipos das perguntas (id do campo -> texto) para exibir "1. Pergunta" em vez do id */
-  formFields?: Array<{ id: string; label: string; type?: string }>
+  /** Labels, tipos e subcampos das perguntas */
+  formFields?: Array<{ id: string; label: string; type?: string; subFields?: PdfSubField[] }>
 }
 
 /** Carrega uma imagem (SVG ou PNG) e retorna como data URL PNG para uso no PDF.
@@ -211,6 +326,9 @@ async function generateSubmissionPdfInternal(
   let logoDataUrl: string | null = null
   const labelByFieldId = new Map<string, string>(formFields.map((f) => [f.id, f.label || f.id]))
   const typeByFieldId = new Map<string, string>(formFields.filter((f) => f.type).map((f) => [f.id, f.type!]))
+  const subFieldsByFieldId = new Map<string, PdfSubField[]>(
+    formFields.filter((f) => f.subFields && f.subFields.length > 0).map((f) => [f.id, f.subFields!])
+  )
 
   // Normalizar submissão: garantir id e submissionData válidos
   const id = submission?.id && String(submission.id).trim() ? String(submission.id) : `submission-${Date.now()}`
@@ -320,12 +438,54 @@ async function generateSubmissionPdfInternal(
   const apiBaseUrl = getApiBaseUrl()
   const LINK_COLOR: [number, number, number] = [37, 99, 235]
 
+  const newPageHandler = () => {
+    doc.addPage()
+    addPageBackground(doc)
+    return MARGIN + 4
+  }
+
   keys.forEach((key, index) => {
     const num = index + 1
     const label = labelByFieldId.get(key) || formatFieldLabel(key)
     const rawValue = data[key]
     const fieldType = typeByFieldId.get(key)
-    const isFile = fieldType === 'file' || fieldType === 'image' || isFileAttachmentArray(rawValue)
+    const questionLine = `${num}  ${label}`
+
+    const isRepeater = fieldType === 'repeater' || (
+      !isFileAttachmentArray(rawValue) && isRepeaterValue(rawValue) && subFieldsByFieldId.has(key)
+    )
+    const isFile = !isRepeater && (fieldType === 'file' || fieldType === 'image' || isFileAttachmentArray(rawValue))
+
+    if (isRepeater && Array.isArray(rawValue) && rawValue.length > 0) {
+      const subs = subFieldsByFieldId.get(key) || inferSubFields(rawValue as Array<Record<string, any>>)
+      const headerH = LINE_HEIGHT + fieldPadding * 2 + boxPadding
+      if (y + headerH + 10 > maxY) {
+        y = newPageHandler()
+      }
+
+      const headerTop = y
+      doc.setFillColor(255, 255, 255)
+      doc.rect(contentLeft, headerTop, contentWidth, headerH, 'F')
+      doc.setFillColor(...JAPHU.grayDark)
+      doc.rect(contentLeft, headerTop, accentBarWidth, headerH, 'F')
+      doc.setDrawColor(...JAPHU.grayMedium)
+      doc.setLineWidth(0.2)
+      doc.rect(contentLeft, headerTop, contentWidth, headerH, 'S')
+      y = headerTop + fieldPadding + boxPadding
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(FIELD_LABEL_SIZE)
+      doc.setTextColor(...JAPHU.grayDark)
+      doc.text(questionLine, contentLeft + boxPadding + accentBarWidth, y)
+      y += LINE_HEIGHT + fieldPadding + 1
+
+      y = renderRepeaterTable(
+        doc, subs, rawValue as Array<Record<string, any>>,
+        contentLeft, y, contentWidth, maxY, newPageHandler,
+      )
+      y += fieldPadding + 2
+      return
+    }
+
     const files = isFile ? extractFileInfoFromValue(rawValue) : []
 
     let valueLines: string[]
@@ -339,13 +499,10 @@ async function generateSubmissionPdfInternal(
       valueLines = doc.splitTextToSize(value, contentWidth - boxPadding * 2 - accentBarWidth)
     }
 
-    const questionLine = `${num}  ${label}`
     const blockH = (1 + valueLines.length) * LINE_HEIGHT + fieldPadding * 2 + boxPadding
 
     if (y + blockH > maxY) {
-      doc.addPage()
-      addPageBackground(doc)
-      y = MARGIN + 4
+      y = newPageHandler()
     }
     const blockTop = y
     doc.setFillColor(255, 255, 255)
