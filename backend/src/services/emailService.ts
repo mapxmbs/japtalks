@@ -305,10 +305,11 @@ class EmailService {
     let commonPrefix = '';
     if (cols.length > 1) {
       const segmented = cols.map((k) => k.split('_'));
+      const first = segmented[0] || [];
       const minLen = Math.min(...segmented.map((s) => s.length));
       const common: string[] = [];
       for (let i = 0; i < minLen - 1; i++) {
-        const seg = segmented[0][i];
+        const seg = first[i] as string;
         if (segmented.every((s) => s[i] === seg)) common.push(seg);
         else break;
       }
