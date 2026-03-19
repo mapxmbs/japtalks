@@ -1754,7 +1754,7 @@ router.post('/selection', authenticateToken, async (req: Request, res: Response)
 // GET /api/submissions/:id/comments - Listar comentários de uma submissão
 router.get('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = req.params.id!;
+    const id = req.params['id'] as string;
 
     const comments = await prisma.submissionComment.findMany({
       where: { submissionId: id },
@@ -1774,7 +1774,7 @@ router.get('/:id/comments', authenticateToken, async (req: Request, res: Respons
 // POST /api/submissions/:id/comments - Adicionar comentário a uma submissão
 router.post('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
-    const id = req.params.id!;
+    const id = req.params['id'] as string;
     const userId = (req as any).user?.id as string;
     const { text } = req.body;
 
