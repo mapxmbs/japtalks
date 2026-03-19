@@ -280,7 +280,7 @@ class EmailService {
     cod: 'Código', codigo: 'Código', code: 'Código',
     desc: 'Descrição', descricao: 'Descrição', description: 'Descrição',
     qtd: 'Quantidade', quantidade: 'Quantidade', qty: 'Quantidade', quantity: 'Quantidade',
-    valor: 'Valor', value: 'Valor', preco: 'Preço', price: 'Preço',
+    valor: 'Valor Unitário', value: 'Valor', preco: 'Preço', price: 'Preço',
     obs: 'Observações', observacao: 'Observações',
     nome: 'Nome', name: 'Nome', data: 'Data', date: 'Data',
     num: 'Número', numero: 'Número', und: 'Unidade', un: 'Unidade', unidade: 'Unidade',
