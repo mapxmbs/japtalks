@@ -49,10 +49,10 @@ export const Success: React.FC = () => {
     setDownloadingPdf(true)
     try {
       const submission = await formApi.getSubmission(submissionId)
-      let formFields: Array<{ id: string; label: string }> = []
+      let formFields: Array<{ id: string; label: string; type?: string }> = []
       try {
         const form = await formApi.getForm(submission.formId)
-        formFields = form?.formSchema?.fields?.map((f) => ({ id: f.id, label: f.label || f.id })) ?? []
+        formFields = form?.formSchema?.fields?.map((f) => ({ id: f.id, label: f.label || f.id, type: f.type })) ?? []
       } catch (_) {}
       const logoUrl =
         typeof window !== 'undefined'

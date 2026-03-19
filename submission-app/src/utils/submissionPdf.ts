@@ -17,12 +17,65 @@ function formatFieldLabel(key: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
+/** Detecta se o valor é um array de anexos de arquivo */
+function isFileAttachmentArray(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  return value.every(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      ('originalName' in item || 'fileName' in item) &&
+      ('mimeType' in item || 'path' in item)
+  )
+}
+
+interface PdfFileInfo {
+  name: string
+  id?: string
+  size?: number
+}
+
+function extractFileInfoFromValue(value: unknown): PdfFileInfo[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is Record<string, any> => typeof item === 'object' && item !== null)
+    .map((item) => ({
+      name: item.originalName || item.fileName || item.name || 'Arquivo',
+      id: item.id,
+      size: typeof item.size === 'number' ? item.size : undefined,
+    }))
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || typeof bytes !== 'number') return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function getApiBaseUrl(): string {
+  try {
+    const envURL = import.meta.env.VITE_API_BASE_URL
+    if (envURL) {
+      return envURL.endsWith('/api') ? envURL : `${envURL.replace(/\/$/, '')}/api`
+    }
+  } catch {}
+  return 'http://localhost:3001/api'
+}
+
 /** Converte valor para string exibível no PDF */
 function formatValue(value: unknown): string {
   if (value == null || value === '') return '—'
   if (typeof value === 'string') return value
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (value instanceof Date) return value.toLocaleString('pt-BR')
+  if (isFileAttachmentArray(value)) {
+    return value.map((f: any) => {
+      const name = f.originalName || f.fileName || 'Arquivo'
+      const size = formatFileSize(f.size)
+      return size ? `${name} (${size})` : name
+    }).join('\n')
+  }
   if (typeof value === 'object' && value !== null && 'name' in value && typeof (value as { name: string }).name === 'string') {
     return (value as { name: string }).name
   }
@@ -59,8 +112,8 @@ function shortId(uuid: string): string {
 export type SubmissionPdfOptions = {
   logoUrl?: string
   textureUrl?: string
-  /** Labels das perguntas (id do campo -> texto) para exibir "1. Pergunta" em vez do id */
-  formFields?: Array<{ id: string; label: string }>
+  /** Labels e tipos das perguntas (id do campo -> texto) para exibir "1. Pergunta" em vez do id */
+  formFields?: Array<{ id: string; label: string; type?: string }>
 }
 
 /** Carrega uma imagem (SVG ou PNG) e retorna como data URL PNG para uso no PDF.
@@ -157,6 +210,7 @@ async function generateSubmissionPdfInternal(
   const { logoUrl, formFields = [] } = options
   let logoDataUrl: string | null = null
   const labelByFieldId = new Map<string, string>(formFields.map((f) => [f.id, f.label || f.id]))
+  const typeByFieldId = new Map<string, string>(formFields.filter((f) => f.type).map((f) => [f.id, f.type!]))
 
   // Normalizar submissão: garantir id e submissionData válidos
   const id = submission?.id && String(submission.id).trim() ? String(submission.id) : `submission-${Date.now()}`
@@ -263,12 +317,29 @@ async function generateSubmissionPdfInternal(
   const boxPadding = 3
   const accentBarWidth = 1
 
+  const apiBaseUrl = getApiBaseUrl()
+  const LINK_COLOR: [number, number, number] = [37, 99, 235]
+
   keys.forEach((key, index) => {
     const num = index + 1
     const label = labelByFieldId.get(key) || formatFieldLabel(key)
-    const value = formatValue(data[key])
+    const rawValue = data[key]
+    const fieldType = typeByFieldId.get(key)
+    const isFile = fieldType === 'file' || fieldType === 'image' || isFileAttachmentArray(rawValue)
+    const files = isFile ? extractFileInfoFromValue(rawValue) : []
+
+    let valueLines: string[]
+    if (isFile && files.length > 0) {
+      valueLines = files.map((f) => {
+        const size = formatFileSize(f.size)
+        return size ? `${f.name} (${size})` : f.name
+      })
+    } else {
+      const value = formatValue(rawValue)
+      valueLines = doc.splitTextToSize(value, contentWidth - boxPadding * 2 - accentBarWidth)
+    }
+
     const questionLine = `${num}  ${label}`
-    const valueLines = doc.splitTextToSize(value, contentWidth - boxPadding * 2 - accentBarWidth)
     const blockH = (1 + valueLines.length) * LINE_HEIGHT + fieldPadding * 2 + boxPadding
 
     if (y + blockH > maxY) {
@@ -292,10 +363,27 @@ async function generateSubmissionPdfInternal(
     y += LINE_HEIGHT
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(BODY_SIZE)
-    doc.setTextColor(...JAPHU.black)
-    for (const vLine of valueLines) {
-      doc.text(vLine, contentLeft + boxPadding + accentBarWidth, y)
-      y += LINE_HEIGHT
+
+    if (isFile && files.length > 0) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        const displayText = valueLines[i]
+        const textX = contentLeft + boxPadding + accentBarWidth
+        doc.setTextColor(...LINK_COLOR)
+        doc.text(displayText, textX, y)
+        if (file.id) {
+          const textW = doc.getTextWidth(displayText)
+          doc.link(textX, y - LINE_HEIGHT + 1, textW, LINE_HEIGHT, { url: `${apiBaseUrl}/files/${file.id}/download` })
+        }
+        y += LINE_HEIGHT
+      }
+      doc.setTextColor(...JAPHU.black)
+    } else {
+      doc.setTextColor(...JAPHU.black)
+      for (const vLine of valueLines) {
+        doc.text(vLine, contentLeft + boxPadding + accentBarWidth, y)
+        y += LINE_HEIGHT
+      }
     }
     y += fieldPadding + 2
   })

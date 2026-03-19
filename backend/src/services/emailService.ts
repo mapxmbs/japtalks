@@ -263,11 +263,27 @@ class EmailService {
   /**
    * Template de notificação de nova submissão
    */
+  private formatEmailValue(value: any): string {
+    if (value == null || value === '') return '—';
+    if (typeof value === 'string') return value;
+    if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+    if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && ('originalName' in value[0] || 'fileName' in value[0])) {
+      return value.map((f: any) => {
+        const name = f.originalName || f.fileName || 'Arquivo';
+        const sizeMb = typeof f.size === 'number' ? (f.size < 1024 * 1024 ? `${(f.size / 1024).toFixed(1)} KB` : `${(f.size / (1024 * 1024)).toFixed(1)} MB`) : '';
+        return `📎 ${name}${sizeMb ? ` (${sizeMb})` : ''}`;
+      }).join('<br/>');
+    }
+    if (Array.isArray(value)) return value.join(', ');
+    if (typeof value === 'object' && value !== null && 'name' in value) return String(value.name);
+    return String(value);
+  }
+
   private getSubmissionNotificationTemplate(variables: Record<string, any>, submissionData: Record<string, any>): string {
     const submissionDataHtml = Object.keys(submissionData)
       .map(key => {
         const value = submissionData[key];
-        const displayValue = Array.isArray(value) ? value.join(', ') : String(value);
+        const displayValue = this.formatEmailValue(value);
         return `
           <tr>
             <td style="padding: 8px; border-bottom: 1px solid #e5e7eb; font-weight: 600; color: #374151;">${key}:</td>
