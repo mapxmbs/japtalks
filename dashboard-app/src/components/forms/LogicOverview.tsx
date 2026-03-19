@@ -40,14 +40,21 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
   const [editingCondition, setEditingCondition] = useState<ConditionRule | null>(null);
   const [expandedConditions, setExpandedConditions] = useState<Set<string>>(new Set());
 
+  const normalizeFieldRef = React.useCallback((ref: string): string => {
+    const field = fields.find(f => f.id === ref) || fields.find(f => f.name === ref);
+    return field?.id || ref;
+  }, [fields]);
+
   const createConditionKey = React.useCallback((rules: Array<{ field: string; operator: string; value: string }>, logic: string): string => {
-    const sortedRules = [...rules].sort((a, b) => {
-      if (a.field !== b.field) return a.field.localeCompare(b.field);
-      if (a.operator !== b.operator) return a.operator.localeCompare(b.operator);
-      return a.value.localeCompare(b.value);
-    });
+    const sortedRules = [...rules]
+      .map(({ field, operator, value }) => ({ field: normalizeFieldRef(field), operator, value }))
+      .sort((a, b) => {
+        if (a.field !== b.field) return a.field.localeCompare(b.field);
+        if (a.operator !== b.operator) return a.operator.localeCompare(b.operator);
+        return a.value.localeCompare(b.value);
+      });
     return JSON.stringify({ rules: sortedRules, logic });
-  }, []);
+  }, [normalizeFieldRef]);
 
   const allConditions = useMemo(() => {
     const conditionsMap = new Map<string, ConditionRule>();
@@ -58,7 +65,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
         let rules = conditional.rules || [];
         if (rules.length === 0 && conditional.field) {
           rules = [{
-            id: `rule_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            id: `legacy_${field.id}`,
             field: conditional.field,
             operator: conditional.operator || 'equals',
             value: conditional.value || ''
@@ -71,28 +78,32 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
 
         let actions: Array<{ type: 'show' | 'hide' | 'set_value' | 'clear_value'; targetField: string; value?: string }> = [];
         if (conditional.actions && conditional.actions.length > 0) {
-          actions = conditional.actions;
+          actions = conditional.actions.map(a => ({
+            ...a,
+            targetField: normalizeFieldRef(a.targetField)
+          }));
         } else {
-          actions = [{ type: 'show', targetField: field.name || field.id }];
+          actions = [{ type: 'show', targetField: field.id }];
         }
 
         if (conditionsMap.has(conditionKey)) {
           const existing = conditionsMap.get(conditionKey)!;
           actions.forEach(newAction => {
+            const normalizedTarget = newAction.targetField;
             const exists = existing.actions.some(a =>
-              a.type === newAction.type && a.targetField === newAction.targetField && a.value === newAction.value
+              a.type === newAction.type && a.targetField === normalizedTarget && a.value === newAction.value
             );
             if (!exists) {
               existing.actions.push(newAction as any);
-              if (!existing.targetFields?.includes(newAction.targetField)) {
+              if (!existing.targetFields?.includes(normalizedTarget)) {
                 if (!existing.targetFields) existing.targetFields = [];
-                existing.targetFields.push(newAction.targetField);
+                existing.targetFields.push(normalizedTarget);
               }
             }
           });
         } else {
           conditionsMap.set(conditionKey, {
-            id: `condition_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+            id: `condition_${field.id}_${Date.now()}`,
             rules, logic, actions: [...actions] as any,
             targetFields: actions.map(a => a.targetField)
           });
@@ -101,7 +112,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
     });
 
     return Array.from(conditionsMap.values());
-  }, [fields, createConditionKey]);
+  }, [fields, createConditionKey, normalizeFieldRef]);
 
   const getFieldLabel = (id: string) => {
     const field = fields.find(f => f.id === id) || fields.find(f => f.name === id);
@@ -180,14 +191,19 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
       });
     }
 
+    const resolveField = (ref: string) =>
+      fields.find(f => f.id === ref) || fields.find(f => f.name === ref);
+
     const actionsByTarget = new Map<string, Array<{ type: 'show' | 'hide' | 'set_value' | 'clear_value'; targetField: string; value?: string }>>();
     condition.actions.forEach(action => {
-      if (!actionsByTarget.has(action.targetField)) actionsByTarget.set(action.targetField, []);
-      actionsByTarget.get(action.targetField)!.push(action);
+      const target = resolveField(action.targetField);
+      const targetId = target?.id || action.targetField;
+      if (!actionsByTarget.has(targetId)) actionsByTarget.set(targetId, []);
+      actionsByTarget.get(targetId)!.push({ ...action, targetField: targetId });
     });
 
     actionsByTarget.forEach((actions, targetId) => {
-      const target = fields.find(f => f.id === targetId) || fields.find(f => f.name === targetId);
+      const target = fields.find(f => f.id === targetId);
       if (target) {
         onUpdateField(target.id, {
           conditional: { rules: condition.rules as any, logic: condition.logic, actions: actions as any }

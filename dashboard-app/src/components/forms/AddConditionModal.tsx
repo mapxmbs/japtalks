@@ -142,21 +142,12 @@ export const AddConditionModal: React.FC<AddConditionModalProps> = ({
     if (rules.some(r => !r.field)) { alert('Preencha todos os campos das regras'); return; }
     if (actions.some(a => !a.targetField)) { alert('Selecione os campos alvo para todas as ações'); return; }
 
-    const convertedRules = rules.map(rule => {
-      const field = findFieldByIdentifier(rule.field);
-      return { ...rule, field: field?.name || field?.id || rule.field };
-    });
-    const convertedActions = actions.map(action => {
-      const field = findFieldByIdentifier(action.targetField);
-      return { ...action, targetField: field?.name || field?.id || action.targetField };
-    });
-
     onAddCondition({
       id: editingCondition?.id || `condition_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-      rules: convertedRules,
+      rules: [...rules],
       logic,
-      actions: convertedActions,
-      targetFields: convertedActions.map(a => a.targetField)
+      actions: [...actions],
+      targetFields: actions.map(a => a.targetField)
     });
     handleClose();
   };
