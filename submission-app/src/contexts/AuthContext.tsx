@@ -5,7 +5,7 @@ import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { redirectTo, apiUrl } from '@japhub/shared'
-import { isTokenExpired, getToken, getUser, clearAuth, getTokenTimeRemaining, ensureValidToken } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, getTokenTimeRemaining, ensureValidToken, setupVisibilityRefresh } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -53,15 +53,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     const remaining = getTokenTimeRemaining(token)
 
-    if (remaining === 0) {
-      logout()
-      return
-    }
-
-    // Renova proativamente quando faltam menos de 5 minutos
+    // Token expirado ou prestes a expirar: tentar renovar via refresh token
     if (remaining < 5 * 60) {
       try {
-        await ensureValidToken()
+        const newToken = await ensureValidToken()
+        if (!newToken) {
+          logout()
+        }
       } catch {
         logout()
       }
@@ -215,7 +213,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   // Configurar verificação periódica da sessão
   useEffect(() => {
     if (!user) {
-      // Limpar intervalos se não estiver autenticado
       if (checkIntervalRef.current) {
         clearInterval(checkIntervalRef.current)
         checkIntervalRef.current = null
@@ -227,18 +224,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       return
     }
 
-    const checkInterval = 60 * 1000 // 1 minuto
+    const checkInterval = 60 * 1000
 
-    // Verificar validade da sessão periodicamente
     checkIntervalRef.current = setInterval(() => {
       checkSessionValidity()
       checkInactivity()
     }, checkInterval)
 
-    // Verificar inatividade
     inactivityTimeoutRef.current = setTimeout(() => {
       checkInactivity()
-    }, 30 * 60 * 1000) // 30 minutos
+    }, 30 * 60 * 1000)
 
     return () => {
       if (checkIntervalRef.current) {
@@ -249,6 +244,18 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     }
   }, [user, checkSessionValidity, checkInactivity])
+
+  // Renova token ao voltar para a aba (setInterval é suspenso em background)
+  useEffect(() => {
+    if (!user) return
+    if (pathnameRef.current.startsWith('/form')) return
+
+    const cleanup = setupVisibilityRefresh(() => {
+      logout()
+    })
+
+    return cleanup
+  }, [user, logout])
 
   const loginWithGoogle = async () => {
     try {
