@@ -1,5 +1,7 @@
 import { logger } from '../../utils/logger';
 import { SlackIntegrationConfig } from './integrationService';
+import { prisma } from '../../lib/prisma';
+import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class SlackService {
   /**
@@ -41,11 +43,10 @@ export class SlackService {
         } catch (error) {
           logger.error('Erro ao processar template Slack:', error);
           // Fallback para mensagem padrão
-          messageBase = this.getDefaultMessage(event, data, selectedFields);
+          messageBase = await this.getDefaultMessage(event, data, selectedFields);
         }
       } else {
-        // Mensagem padrão formatada com campos selecionados
-        messageBase = this.getDefaultMessage(event, data, selectedFields);
+        messageBase = await this.getDefaultMessage(event, data, selectedFields);
       }
 
       // Determinar destinatários (suporta múltiplos canais/usuários)
@@ -182,14 +183,54 @@ export class SlackService {
     }
   }
 
+  private static readonly FILE_FIELD_TYPES = new Set(['file', 'signature', 'image', 'camera', 'control_fileupload', 'control_signature', 'control_image']);
+
+  /**
+   * Converter IDs de arquivos em signed URLs para exibição
+   */
+  private static async convertFileIdsToUrls(fileIds: string | string[]): Promise<string[]> {
+    try {
+      const ids = Array.isArray(fileIds) ? fileIds : [fileIds];
+      const urls: string[] = [];
+
+      for (const fileId of ids) {
+        if (!fileId || typeof fileId !== 'string') continue;
+
+        try {
+          const file = await prisma.file.findUnique({
+            where: { id: fileId },
+            select: { path: true, filename: true }
+          });
+
+          if (!file) continue;
+
+          const { data: signedUrlData, error } = await getSupabase().storage
+            .from(FILES_BUCKET)
+            .createSignedUrl(file.path, 604800);
+
+          if (!error && signedUrlData?.signedUrl) {
+            urls.push(signedUrlData.signedUrl);
+          }
+        } catch (fileError: any) {
+          logger.warn('Slack: erro ao gerar signed URL para arquivo', { fileId, error: fileError.message });
+        }
+      }
+
+      return urls;
+    } catch (error: any) {
+      logger.warn('Slack: erro ao converter IDs de arquivo em URLs', { error: error.message });
+      return [];
+    }
+  }
+
   /**
    * Mensagem padrão formatada para Slack (formato similar ao JotForm)
    */
-  private static getDefaultMessage(
+  private static async getDefaultMessage(
     event: 'submission' | 'approval' | 'rejection' | 'reminder',
     data: any,
     selectedFields?: string[]
-  ): any {
+  ): Promise<any> {
     const { submission, form, approver } = data;
 
     const formTitle = form?.title || 'Formulário';
@@ -198,7 +239,7 @@ export class SlackService {
     const formId = form?.id || submission.formId;
     const submissionUrl = `${dashboardUrl}/table/${formId}`;
 
-    let color = '#36a64f'; // Verde padrão
+    let color = '#36a64f';
     let emoji = '📝';
     let title = 'Nova Submissão';
 
@@ -228,43 +269,80 @@ export class SlackService {
         break;
     }
 
-    // Preparar campos para incluir na mensagem
     const fields: Array<{ title: string; value: string; short?: boolean }> = [];
+    const imageUrls: string[] = [];
     const submissionData = submission.submissionData || {};
     const formSchema = form?.formSchema;
 
-    // Se houver campos selecionados, usar apenas esses campos
-    // Se não houver campos selecionados, incluir todos os campos
     let fieldsToInclude: string[] = [];
     
     if (selectedFields && selectedFields.length > 0) {
       fieldsToInclude = selectedFields;
     } else if (formSchema?.fields && Array.isArray(formSchema.fields)) {
-      // Se nenhum campo foi selecionado, incluir todos os campos
       fieldsToInclude = formSchema.fields.map((field: any) => field.id).filter((id: string) => id);
     }
 
     if (formSchema?.fields && Array.isArray(formSchema.fields)) {
-      formSchema.fields.forEach((field: any) => {
-        if (fieldsToInclude.includes(field.id)) {
-          const fieldValue = submissionData[field.id]
-            ?? submissionData[field.name]
-            ?? submissionData[`_${field.id}`];
-          if (fieldValue !== undefined && fieldValue !== null && fieldValue !== '') {
-            let formattedValue = this.formatFieldValue(fieldValue, field.type);
-            
+      for (const field of formSchema.fields) {
+        if (!fieldsToInclude.includes(field.id)) continue;
+
+        const fieldValue = submissionData[field.id]
+          ?? submissionData[field.name]
+          ?? submissionData[`_${field.id}`];
+        if (fieldValue === undefined || fieldValue === null || fieldValue === '') continue;
+
+        const isFileField = this.FILE_FIELD_TYPES.has(field.type);
+
+        if (isFileField) {
+          try {
+            const fileIds = Array.isArray(fieldValue) ? fieldValue : [fieldValue];
+            const stringIds = fileIds.map((v: any) => {
+              if (typeof v === 'string') return v;
+              if (v && typeof v === 'object' && v.id) return v.id;
+              if (v && typeof v === 'object' && v.url) return null;
+              return null;
+            }).filter(Boolean) as string[];
+
+            const directUrls = fileIds
+              .filter((v: any) => v && typeof v === 'object' && v.url && typeof v.url === 'string')
+              .map((v: any) => v.url);
+
+            const signedUrls = stringIds.length > 0 ? await this.convertFileIdsToUrls(stringIds) : [];
+            const allUrls = [...signedUrls, ...directUrls];
+
+            if (allUrls.length > 0) {
+              imageUrls.push(...allUrls);
+              const linkTexts = allUrls.map((url, i) => `<${url}|📎 Anexo ${i + 1}>`);
+              fields.push({
+                title: field.label || field.name || `Campo ${field.type}`,
+                value: linkTexts.join('\n'),
+                short: false
+              });
+            } else {
+              fields.push({
+                title: field.label || field.name || `Campo ${field.type}`,
+                value: '(arquivo não disponível)',
+                short: false
+              });
+            }
+          } catch (err: any) {
+            logger.warn('Slack: erro ao processar campo de arquivo', { fieldId: field.id, error: err.message });
             fields.push({
               title: field.label || field.name || `Campo ${field.type}`,
-              value: formattedValue,
+              value: '(erro ao carregar arquivo)',
               short: false
             });
           }
+        } else {
+          fields.push({
+            title: field.label || field.name || `Campo ${field.type}`,
+            value: this.formatFieldValue(fieldValue, field.type),
+            short: false
+          });
         }
-      });
+      }
     }
 
-    // Adicionar campos padrão (ID, Status, Data) apenas se não for evento de submissão
-    // Para evento de submissão, mostrar apenas os campos do formulário (formato JotForm)
     if (event !== 'submission') {
       fields.unshift(
         {
@@ -308,64 +386,66 @@ export class SlackService {
       }
     }
 
+    const mainAttachment: any = {
+      color,
+      text: text || undefined,
+      ...(fields.length > 0 ? { fields } : {}),
+      actions: [
+        {
+          type: 'button',
+          text: 'Ver Submissão',
+          url: submissionUrl,
+          style: 'primary'
+        }
+      ],
+      footer: 'JAPForm',
+      ts: Math.floor(new Date().getTime() / 1000)
+    };
+
+    if (imageUrls.length > 0) {
+      mainAttachment.image_url = imageUrls[0];
+    }
+
+    const attachments = [mainAttachment];
+
+    for (let i = 1; i < imageUrls.length; i++) {
+      attachments.push({
+        color,
+        image_url: imageUrls[i],
+        text: undefined,
+        footer: undefined,
+        ts: undefined
+      } as any);
+    }
+
     return {
       text: `${emoji} ${title}`,
-      attachments: [
-        {
-          color,
-          text: text || undefined,
-          ...(fields.length > 0 ? { fields } : {}),
-          actions: [
-            {
-              type: 'button',
-              text: 'Ver Submissão',
-              url: submissionUrl,
-              style: 'primary'
-            }
-          ],
-          footer: 'JAPForm',
-          ts: Math.floor(new Date().getTime() / 1000)
-        }
-      ]
+      attachments
     };
   }
 
   /**
-   * Formatar valor do campo baseado no tipo
+   * Formatar valor do campo baseado no tipo (campos não-arquivo)
    */
   private static formatFieldValue(value: any, fieldType?: string): string {
     if (value === null || value === undefined) {
       return '';
     }
 
-    // Se for array (checkbox múltipla seleção, etc)
     if (Array.isArray(value)) {
-      return value.join(', ');
+      return value.map(v => typeof v === 'object' && v !== null ? (v.label || v.name || v.value || JSON.stringify(v)) : String(v)).join(', ');
     }
 
-    // Se for objeto (pode ser data complexa)
     if (typeof value === 'object') {
-      return JSON.stringify(value);
+      return value.label || value.name || value.value || JSON.stringify(value);
     }
 
-    // Formatação específica por tipo
     if (fieldType === 'date' && typeof value === 'string') {
       try {
         const date = new Date(value);
         return date.toLocaleDateString('pt-BR');
       } catch {
         return String(value);
-      }
-    }
-
-    if (fieldType === 'file' && typeof value === 'string') {
-      // Se for URL de arquivo, retornar apenas o nome do arquivo se possível
-      try {
-        const url = new URL(value);
-        const pathParts = url.pathname.split('/');
-        return pathParts[pathParts.length - 1] || value;
-      } catch {
-        return value;
       }
     }
 
@@ -520,8 +600,7 @@ export class SlackService {
         }
       };
 
-      // Gerar mensagem formatada como em produção
-      const messageBase = this.getDefaultMessage('submission', testData, selectedFields);
+      const messageBase = await this.getDefaultMessage('submission', testData, selectedFields);
 
       if (channels && channels.length > 0) {
         const sendPromises = channels.map(async (channel) => {
