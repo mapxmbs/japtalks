@@ -222,7 +222,43 @@ export class N8NService {
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           let value = submissionData[uniqueName] ?? '';
-          if (this.isRepeaterValue(value)) {
+
+          // Upload ANTES de repeater: arrays de file metadata ({id, path, mimeType, ...})
+          // também passam em isRepeaterValue, então precisam ser tratados primeiro
+          const isUploadField = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArray = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadField || looksLikeFileArray) {
+            // Guardar raw para referência
+            body[`${jotformFieldName}_raw`] = value;
+
+            // Extrair IDs dos arquivos a partir dos objetos de metadata
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
+            }
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
+            value = urls;
+
+            body[jotformOriginalName] = value;
+
+            logger.debug(`Campo de upload processado: ${jotformOriginalName}`, {
+              qid,
+              jotformFieldName,
+              fileIdsExtracted: fileIds,
+              urlsCount: value.length,
+              urls: value
+            });
+          } else if (this.isRepeaterValue(value)) {
             const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
             body[`${jotformFieldName}_raw`] = value;
             body[`${jotformOriginalName}_formatted`] = formatted;
@@ -230,29 +266,6 @@ export class N8NService {
             logger.debug(`Campo repeater formatado: ${jotformOriginalName}`, {
               qid,
               rowCount: (value as any).length || 0
-            });
-          }
-          
-          // Se for campo de upload, converter IDs para signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            // Normalizar para array
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
-            }
-            
-            // Converter IDs de arquivo em signed URLs
-            const urls = await this.convertFileIdsToUrls(value);
-            value = urls;
-            
-            // Adicionar campo SEM prefixo também (JotForm envia assim para uploads)
-            // Ex: fotoDa: ["https://..."], registroDe: ["https://..."]
-            body[jotformOriginalName] = value;
-            
-            logger.debug(`Campo de upload processado: ${jotformOriginalName}`, {
-              qid,
-              jotformFieldName,
-              urlsCount: value.length,
-              urls: value
             });
           }
           
@@ -343,21 +356,33 @@ export class N8NService {
           
           let value = submissionData[uniqueName] ?? '';
           
-          // Se for campo repeater, formatar como texto no rawRequest também
-          if (this.isRepeaterValue(value)) {
+          // Upload ANTES de repeater (mesma lógica do body principal)
+          const isUploadFieldRaw = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArrayRaw = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
+            }
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
+            value = urls;
+          } else if (this.isRepeaterValue(value)) {
             const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
             rawRequestData[`${jotformFieldName}_raw`] = value;
             rawRequestData[`${jotformOriginalName}_formatted`] = formatted;
             value = formatted;
-          }
-          
-          // Converter IDs de upload em signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
-            }
-            const urls = await this.convertFileIdsToUrls(value);
-            value = urls;
           }
           
           // Se for campo de data, formatar para formato legível
@@ -402,7 +427,7 @@ export class N8NService {
           rawRequestData[jotformFieldName] = value;
           
           // Para uploads, adicionar também sem prefixo
-          if (uploadFieldTypes.includes(fieldType)) {
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
             rawRequestData[jotformOriginalName] = value;
           }
         }
