@@ -148,7 +148,7 @@ function renderRepeaterTable(
     doc.line(startX, y + rowH, startX + tableWidth, y + rowH)
 
     doc.setTextColor(...JAPHU.black)
-    subFields.forEach((sf, colIdx) => {
+    subFields.forEach((_sf, colIdx) => {
       const cellX = startX + colIdx * colWidth + TABLE_CELL_PAD + 1
       let cellY = y + TABLE_CELL_PAD + TABLE_LINE_H
       for (const line of cellTexts[colIdx]) {
