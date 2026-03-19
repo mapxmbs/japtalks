@@ -336,7 +336,7 @@ export class SlackService {
         } else {
           fields.push({
             title: field.label || field.name || `Campo ${field.type}`,
-            value: this.formatFieldValue(fieldValue, field.type),
+            value: this.formatFieldValue(fieldValue, field.type, field),
             short: false
           });
         }
@@ -427,9 +427,27 @@ export class SlackService {
   /**
    * Formatar valor do campo baseado no tipo (campos não-arquivo)
    */
-  private static formatFieldValue(value: any, fieldType?: string): string {
+  private static formatFieldValue(value: any, fieldType?: string, field?: any): string {
     if (value === null || value === undefined) {
       return '';
+    }
+
+    if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
+      const subFields: Array<{ id: string; label: string }> = field?.properties?.subFields || [];
+      const sfLabelMap: Record<string, string> = {};
+      subFields.forEach(sf => { sfLabelMap[sf.id] = sf.label; });
+
+      return value
+        .filter(row => Object.values(row).some(v => v != null && v !== ''))
+        .map((row, idx) => {
+          if (subFields.length > 0) {
+            const parts = subFields.map(sf => `${sf.label}: ${row[sf.id] ?? '—'}`);
+            return `${idx + 1}. ${parts.join(' | ')}`;
+          }
+          const parts = Object.entries(row).map(([k, v]) => `${sfLabelMap[k] || k}: ${v ?? '—'}`);
+          return `${idx + 1}. ${parts.join(' | ')}`;
+        })
+        .join('\n');
     }
 
     if (Array.isArray(value)) {
@@ -574,6 +592,15 @@ export class SlackService {
               case 'checkbox':
                 testSubmissionData[field.id] = field.options?.slice(0, 2) || ['Opção 1', 'Opção 2'];
                 break;
+              case 'repeater': {
+                const subFields = field.properties?.subFields || [];
+                const row: Record<string, any> = {};
+                subFields.forEach((sf: any) => {
+                  row[sf.id] = sf.type === 'number' ? '10' : `[TESTE] ${sf.label}`;
+                });
+                testSubmissionData[field.id] = [row];
+                break;
+              }
               default:
                 testSubmissionData[field.id] = `[TESTE] Valor de exemplo`;
             }
