@@ -346,6 +346,14 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
     return () => { cancelled = true }
   }, [isOpen, row, columns])
 
+  const handleOpenPreview = useCallback((fileId: string, meta: FileMetadata) => {
+    setPreviewFile({ fileId, meta })
+  }, [])
+
+  const handleNavigatePreview = useCallback((fileId: string, meta: FileMetadata) => {
+    setPreviewFile({ fileId, meta })
+  }, [])
+
   if (!isOpen || !row) return null
 
   const status = row['approvalStatus'] || 'pending'
@@ -401,14 +409,6 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       return String(val)
     }
   }
-
-  const handleOpenPreview = useCallback((fileId: string, meta: FileMetadata) => {
-    setPreviewFile({ fileId, meta })
-  }, [])
-
-  const handleNavigatePreview = useCallback((fileId: string, meta: FileMetadata) => {
-    setPreviewFile({ fileId, meta })
-  }, [])
 
   const renderValue = (value: any, col: TableColumn) => {
     if (value == null || value === '') return <span className="text-gray-300 italic">Não preenchido</span>
