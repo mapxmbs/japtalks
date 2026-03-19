@@ -276,16 +276,49 @@ class EmailService {
     return value.every((item: any) => typeof item === 'object' && item !== null && !Array.isArray(item));
   }
 
+  private static readonly PT_LABEL_MAP: Record<string, string> = {
+    cod: 'Código', codigo: 'Código', code: 'Código',
+    desc: 'Descrição', descricao: 'Descrição', description: 'Descrição',
+    qtd: 'Quantidade', quantidade: 'Quantidade', qty: 'Quantidade', quantity: 'Quantidade',
+    valor: 'Valor', value: 'Valor', preco: 'Preço', price: 'Preço',
+    obs: 'Observações', observacao: 'Observações',
+    nome: 'Nome', name: 'Nome', data: 'Data', date: 'Data',
+    num: 'Número', numero: 'Número', und: 'Unidade', un: 'Unidade', unidade: 'Unidade',
+    produto: 'Produto', item: 'Item', total: 'Total', subtotal: 'Subtotal',
+    marca: 'Marca', modelo: 'Modelo', tipo: 'Tipo',
+  };
+
+  private inferColumnLabel(key: string, commonPrefix: string): string {
+    const stripped = commonPrefix ? key.slice(commonPrefix.length) : key;
+    const parts = stripped.split('_').filter(Boolean);
+    return parts
+      .map((p) => EmailService.PT_LABEL_MAP[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+      .join(' ') || key.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+  }
+
   private formatRepeaterHtml(rows: any[]): string {
     if (rows.length === 0) return '—';
     const allKeys = new Set<string>();
     rows.forEach((row: any) => Object.keys(row).forEach((k) => allKeys.add(k)));
     const cols = Array.from(allKeys);
-    const formatLabel = (k: string) => k.replace(/[_-]/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+    let commonPrefix = '';
+    if (cols.length > 1) {
+      const segmented = cols.map((k) => k.split('_'));
+      const minLen = Math.min(...segmented.map((s) => s.length));
+      const common: string[] = [];
+      for (let i = 0; i < minLen - 1; i++) {
+        const seg = segmented[0][i];
+        if (segmented.every((s) => s[i] === seg)) common.push(seg);
+        else break;
+      }
+      if (common.length > 0) commonPrefix = common.join('_') + '_';
+    }
+
     let html = '<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:4px;">';
     html += '<tr>';
     cols.forEach((col) => {
-      html += `<th style="padding:6px 8px;background:#373850;color:#fff;text-align:left;font-size:11px;border:1px solid #e5e7eb;">${formatLabel(col)}</th>`;
+      html += `<th style="padding:6px 8px;background:#373850;color:#fff;text-align:left;font-size:11px;border:1px solid #e5e7eb;">${this.inferColumnLabel(col, commonPrefix)}</th>`;
     });
     html += '</tr>';
     rows.forEach((row: any) => {

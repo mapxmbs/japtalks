@@ -72,16 +72,53 @@ function isRepeaterValue(value: unknown): value is Array<Record<string, any>> {
   )
 }
 
-/** Infere colunas a partir das chaves dos objetos do repetidor */
+const PT_LABEL_MAP: Record<string, string> = {
+  cod: 'Código', codigo: 'Código', code: 'Código',
+  desc: 'Descrição', descricao: 'Descrição', description: 'Descrição',
+  qtd: 'Quantidade', quantidade: 'Quantidade', qty: 'Quantidade', quantity: 'Quantidade',
+  valor: 'Valor', value: 'Valor', preco: 'Preço', price: 'Preço',
+  obs: 'Observações', observacao: 'Observações',
+  nome: 'Nome', name: 'Nome',
+  data: 'Data', date: 'Data',
+  num: 'Número', numero: 'Número',
+  und: 'Unidade', un: 'Unidade', unidade: 'Unidade',
+  produto: 'Produto', item: 'Item',
+  total: 'Total', subtotal: 'Subtotal',
+  marca: 'Marca', modelo: 'Modelo', tipo: 'Tipo',
+}
+
+/** Infere colunas a partir das chaves dos objetos do repetidor, com labels amigáveis */
 function inferSubFields(rows: Array<Record<string, any>>): PdfSubField[] {
   const keysSet = new Set<string>()
   for (const row of rows) {
     Object.keys(row).forEach((k) => keysSet.add(k))
   }
-  return Array.from(keysSet).map((k) => ({
-    id: k,
-    label: formatFieldLabel(k),
-  }))
+  const keys = Array.from(keysSet)
+
+  let commonPrefix = ''
+  if (keys.length > 1) {
+    const segmented = keys.map((k) => k.split('_'))
+    const minLen = Math.min(...segmented.map((s) => s.length))
+    const common: string[] = []
+    for (let i = 0; i < minLen - 1; i++) {
+      const seg = segmented[0][i]
+      if (segmented.every((s) => s[i] === seg)) {
+        common.push(seg)
+      } else {
+        break
+      }
+    }
+    if (common.length > 0) commonPrefix = common.join('_') + '_'
+  }
+
+  return keys.map((k) => {
+    const stripped = commonPrefix ? k.slice(commonPrefix.length) : k
+    const parts = stripped.split('_').filter(Boolean)
+    const label = parts
+      .map((p) => PT_LABEL_MAP[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+      .join(' ')
+    return { id: k, label: label || formatFieldLabel(k) }
+  })
 }
 
 const TABLE_CELL_PAD = 1.5
