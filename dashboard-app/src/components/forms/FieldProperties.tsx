@@ -27,8 +27,11 @@ import {
   Phone,
   MapPin,
   CreditCard,
-  Building2
+  Building2,
+  Repeat,
+  GripVertical
 } from 'lucide-react';
+import { RepeaterSubField } from '../../types/form';
 
 interface FieldPropertiesProps {
   field: FormField | null;
@@ -101,7 +104,8 @@ const FieldIcon: React.FC<FieldIconProps> = ({ type, className = "h-4 w-4" }) =>
     phone: Phone,
     cep: MapPin,
     cpf: CreditCard,
-    cnpj: Building2
+    cnpj: Building2,
+    repeater: Repeat
   };
 
   const IconComponent = iconMap[type] || Type;
@@ -130,6 +134,7 @@ const fieldTypeLabels: Record<string, string> = {
   cnpj: 'CNPJ',
   geolocation: 'Localização',
   address: 'Endereço',
+  repeater: 'Repetidor',
 };
 
 export const FieldProperties: React.FC<FieldPropertiesProps> = ({
@@ -455,6 +460,177 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                     </p>
                   </div>
                 )}
+              </div>
+            </CollapsibleSection>
+          )}
+
+          {/* Subcampos do Repetidor */}
+          {field.type === 'repeater' && (
+            <CollapsibleSection title="Subcampos" icon={Repeat} defaultOpen={true}>
+              <div className="space-y-3">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="text-[11px] text-japhub-gray-medium">
+                    {(field.properties?.subFields || []).length} subcampo{(field.properties?.subFields || []).length !== 1 ? 's' : ''}
+                  </span>
+                  <button
+                    onClick={() => {
+                      const subFields = field.properties?.subFields || [];
+                      const newSf: RepeaterSubField = {
+                        id: `sf_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+                        type: 'text',
+                        label: `Campo ${subFields.length + 1}`,
+                        placeholder: '',
+                      };
+                      handleUpdate({
+                        properties: { ...field.properties, subFields: [...subFields, newSf] }
+                      });
+                    }}
+                    className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-japhub-text bg-blue-50 rounded-md hover:bg-blue-100 transition-colors"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Adicionar
+                  </button>
+                </div>
+
+                {(field.properties?.subFields || []).map((sf, index) => (
+                  <div key={sf.id} className="border border-gray-200 rounded-lg p-2.5 space-y-2 bg-gray-50/50">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-1.5">
+                        <GripVertical className="h-3 w-3 text-gray-300" />
+                        <span className="text-[10px] font-bold text-japhub-gray-medium">#{index + 1}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          const subFields = (field.properties?.subFields || []).filter((_, i) => i !== index);
+                          handleUpdate({
+                            properties: { ...field.properties, subFields }
+                          });
+                        }}
+                        className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                      >
+                        <Trash2 className="h-3 w-3" />
+                      </button>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Label</label>
+                      <input
+                        type="text"
+                        value={sf.label}
+                        onChange={(e) => {
+                          const subFields = [...(field.properties?.subFields || [])];
+                          subFields[index] = { ...sf, label: e.target.value };
+                          handleUpdate({ properties: { ...field.properties, subFields } });
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        placeholder="Nome do subcampo"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Tipo</label>
+                      <select
+                        value={sf.type}
+                        onChange={(e) => {
+                          const subFields = [...(field.properties?.subFields || [])];
+                          subFields[index] = { ...sf, type: e.target.value as RepeaterSubField['type'] };
+                          handleUpdate({ properties: { ...field.properties, subFields } });
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                      >
+                        <option value="text">Texto</option>
+                        <option value="number">Número</option>
+                        <option value="email">E-mail</option>
+                        <option value="select">Seleção</option>
+                        <option value="date">Data</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Placeholder</label>
+                      <input
+                        type="text"
+                        value={sf.placeholder || ''}
+                        onChange={(e) => {
+                          const subFields = [...(field.properties?.subFields || [])];
+                          subFields[index] = { ...sf, placeholder: e.target.value };
+                          handleUpdate({ properties: { ...field.properties, subFields } });
+                        }}
+                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        placeholder="Texto de exemplo"
+                      />
+                    </div>
+
+                    {sf.type === 'select' && (
+                      <div>
+                        <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">
+                          Opções (uma por linha)
+                        </label>
+                        <textarea
+                          value={(sf.options || []).join('\n')}
+                          onChange={(e) => {
+                            const subFields = [...(field.properties?.subFields || [])];
+                            subFields[index] = { ...sf, options: e.target.value.split('\n').filter(o => o.trim()) };
+                            handleUpdate({ properties: { ...field.properties, subFields } });
+                          }}
+                          rows={3}
+                          className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20 resize-none"
+                          placeholder="Opção 1&#10;Opção 2&#10;Opção 3"
+                        />
+                      </div>
+                    )}
+
+                    <label className="flex items-center gap-1.5 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={sf.required || false}
+                        onChange={(e) => {
+                          const subFields = [...(field.properties?.subFields || [])];
+                          subFields[index] = { ...sf, required: e.target.checked };
+                          handleUpdate({ properties: { ...field.properties, subFields } });
+                        }}
+                        className="h-3 w-3 rounded border-gray-300"
+                      />
+                      <span className="text-[10px] text-japhub-gray-medium">Obrigatório</span>
+                    </label>
+                  </div>
+                ))}
+
+                {(field.properties?.subFields || []).length === 0 && (
+                  <div className="text-center py-4 border border-dashed border-gray-200 rounded-lg">
+                    <Repeat className="h-5 w-5 text-gray-300 mx-auto mb-1" />
+                    <p className="text-[11px] text-gray-400">Adicione subcampos ao repetidor</p>
+                  </div>
+                )}
+
+                <div className="border-t border-gray-100 pt-3 space-y-2">
+                  <div className="grid grid-cols-2 gap-2">
+                    <div>
+                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Mín. linhas</label>
+                      <input
+                        type="number"
+                        value={field.properties?.minRows || 1}
+                        onChange={(e) => handleUpdate({
+                          properties: { ...field.properties, minRows: Math.max(0, parseInt(e.target.value) || 1) }
+                        })}
+                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        min="0"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Máx. linhas</label>
+                      <input
+                        type="number"
+                        value={field.properties?.maxRows || 20}
+                        onChange={(e) => handleUpdate({
+                          properties: { ...field.properties, maxRows: Math.max(1, parseInt(e.target.value) || 20) }
+                        })}
+                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        min="1"
+                      />
+                    </div>
+                  </div>
+                </div>
               </div>
             </CollapsibleSection>
           )}

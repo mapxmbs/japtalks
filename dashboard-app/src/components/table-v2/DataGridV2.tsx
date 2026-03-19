@@ -553,9 +553,18 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     }
   }
 
+  if (col.type === 'repeater' && Array.isArray(value)) {
+    const count = value.length
+    return (
+      <span className="text-[13px] text-japhub-text">
+        {count} {count === 1 ? 'item' : 'itens'}
+      </span>
+    )
+  }
+
   return (
     <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
-      {String(value)}
+      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
     </span>
   )
 })

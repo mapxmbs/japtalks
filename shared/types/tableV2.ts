@@ -71,6 +71,7 @@ export type TableColumnType =
   | 'geolocation'
   | 'address'
   | 'hidden'
+  | 'repeater'
 
 export interface TableColumn {
   id: string

@@ -347,7 +347,32 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
-                      {isTagField(label) ? (
+                      {fieldType === 'repeater' && Array.isArray(value) && value.length > 0 ? (
+                        <div className="overflow-x-auto rounded-lg border border-gray-200">
+                          <table className="min-w-full text-sm">
+                            <thead>
+                              <tr className="bg-japhub-gray-light">
+                                {Object.keys(value[0] || {}).map((key) => (
+                                  <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                                    {key}
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            <tbody>
+                              {value.map((row: Record<string, any>, i: number) => (
+                                <tr key={i} className="border-b border-gray-100 last:border-0">
+                                  {Object.values(row).map((cell, ci) => (
+                                    <td key={ci} className="px-3 py-2 text-japhub-text">
+                                      {cell != null && cell !== '' ? String(cell) : <span className="text-gray-300">—</span>}
+                                    </td>
+                                  ))}
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : isTagField(label) ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-text border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
@@ -357,7 +382,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                         </p>
                       ) : (
                         <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed break-words">
-                          {String(value)}
+                          {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </p>
                       )}
                     </div>

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus, Trash2 } from 'lucide-react'
+import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
 import { SearchableSelect } from './SearchableSelect'
@@ -178,6 +179,137 @@ const GeolocationField: React.FC<{
           </div>
           <p className="text-sm font-medium text-danger-700">{error}</p>
         </div>
+      )}
+    </div>
+  )
+}
+
+const RepeaterFieldComponent: React.FC<{
+  field: FormFieldInterface
+  value: any
+  onChange: (value: any) => void
+}> = ({ field, value, onChange }) => {
+  const subFields: RepeaterSubField[] = field.properties?.subFields || []
+  const minRows = field.properties?.minRows ?? 1
+  const maxRows = field.properties?.maxRows ?? 20
+  const rows: Record<string, any>[] = Array.isArray(value) ? value : []
+
+  React.useEffect(() => {
+    if (!Array.isArray(value) && minRows > 0) {
+      const initial = Array.from({ length: minRows }, () => {
+        const row: Record<string, any> = {}
+        subFields.forEach(sf => { row[sf.id] = '' })
+        return row
+      })
+      onChange(initial)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const addRow = () => {
+    if (rows.length >= maxRows) return
+    const newRow: Record<string, any> = {}
+    subFields.forEach(sf => { newRow[sf.id] = '' })
+    onChange([...rows, newRow])
+  }
+
+  const removeRow = (index: number) => {
+    if (rows.length <= minRows) return
+    onChange(rows.filter((_, i) => i !== index))
+  }
+
+  const updateCell = (rowIndex: number, sfId: string, val: any) => {
+    const updated = rows.map((row, i) =>
+      i === rowIndex ? { ...row, [sfId]: val } : row
+    )
+    onChange(updated)
+  }
+
+  const inputBaseClass = "w-full px-3 py-2.5 text-sm font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-1 focus:ring-japhub-gray-dark/25"
+
+  if (subFields.length === 0) {
+    return (
+      <div className="text-center py-6 border-2 border-dashed border-neutral-200 rounded-xl text-neutral-400 text-sm">
+        Nenhum subcampo configurado
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {rows.map((row, rowIndex) => (
+        <div
+          key={rowIndex}
+          className="grid gap-3 items-end border border-neutral-200 rounded-xl p-3 bg-white"
+          style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 40px` }}
+        >
+          {subFields.map((sf) => (
+            <div key={sf.id}>
+              {rowIndex === 0 && (
+                <label className="block text-xs font-semibold text-japhub-text mb-1">
+                  {sf.label}
+                  {sf.required && <span className="text-red-500 ml-0.5">*</span>}
+                </label>
+              )}
+              {sf.type === 'select' ? (
+                <select
+                  value={row[sf.id] || ''}
+                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                  className={`${inputBaseClass} cursor-pointer`}
+                  style={{ fontSize: '16px' }}
+                >
+                  <option value="">Selecione</option>
+                  {(sf.options || []).map((opt, i) => (
+                    <option key={i} value={opt}>{opt}</option>
+                  ))}
+                </select>
+              ) : sf.type === 'date' ? (
+                <input
+                  type="date"
+                  value={row[sf.id] || ''}
+                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                  className={inputBaseClass}
+                  style={{ fontSize: '16px' }}
+                />
+              ) : (
+                <input
+                  type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
+                  value={row[sf.id] || ''}
+                  onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                  placeholder={sf.placeholder || ''}
+                  className={inputBaseClass}
+                  style={{ fontSize: '16px' }}
+                />
+              )}
+            </div>
+          ))}
+          <div className={rowIndex === 0 && subFields.length > 0 ? 'mt-5' : ''}>
+            <button
+              type="button"
+              onClick={() => removeRow(rowIndex)}
+              disabled={rows.length <= minRows}
+              className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
+                rows.length <= minRows
+                  ? 'text-gray-200 cursor-not-allowed'
+                  : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
+              }`}
+              title="Remover linha"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      ))}
+
+      {rows.length < maxRows && (
+        <button
+          type="button"
+          onClick={addRow}
+          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-green-500 rounded-xl hover:bg-green-600 transition-colors shadow-sm"
+        >
+          <Plus className="w-4 h-4" />
+          Adicionar item
+        </button>
       )}
     </div>
   )
@@ -659,6 +791,9 @@ export const FormField: React.FC<FormFieldProps> = ({
             style={{ fontSize: '16px' }}
           />
         )
+
+      case 'repeater':
+        return <RepeaterFieldComponent field={field} value={value} onChange={onChange} />
 
       default:
         return (

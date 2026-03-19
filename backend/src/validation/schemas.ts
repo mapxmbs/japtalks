@@ -7,7 +7,7 @@ export const FieldSchema = z.object({
     'text', 'email', 'number', 'radio', 'select', 'checkbox',
     'textarea', 'date', 'time', 'datetime', 'file', 'signature',
     'table', 'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj',
-    'geolocation', 'address', 'hidden'
+    'geolocation', 'address', 'hidden', 'repeater'
   ], {
     errorMap: () => ({ message: 'Tipo de campo inválido' })
   }),
@@ -44,7 +44,19 @@ export const FieldSchema = z.object({
     allowManualInput: z.boolean().optional(),
     // Propriedades para signature
     signatureWidth: z.number().optional(),
-    signatureHeight: z.number().optional()
+    signatureHeight: z.number().optional(),
+    // Repeater
+    subFields: z.array(z.object({
+      id: z.string(),
+      type: z.enum(['text', 'number', 'email', 'select', 'date']),
+      label: z.string(),
+      placeholder: z.string().optional(),
+      required: z.boolean().optional(),
+      options: z.array(z.string()).optional(),
+      width: z.string().optional()
+    })).optional(),
+    minRows: z.number().optional(),
+    maxRows: z.number().optional()
   }).optional(),
   conditionalLogic: z.object({
     fieldId: z.string(),

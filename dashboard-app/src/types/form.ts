@@ -1,4 +1,14 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater';
+
+export interface RepeaterSubField {
+  id: string;
+  type: 'text' | 'number' | 'email' | 'select' | 'date';
+  label: string;
+  placeholder?: string;
+  required?: boolean;
+  options?: string[];
+  width?: string;
+}
 
 export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
 
@@ -78,6 +88,10 @@ export interface FormField {
     // Signature specific
     signatureWidth?: number;
     signatureHeight?: number;
+    // Repeater specific
+    subFields?: RepeaterSubField[];
+    minRows?: number;
+    maxRows?: number;
   };
 }
 

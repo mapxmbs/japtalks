@@ -21,7 +21,10 @@ import {
   Clock,
   CalendarClock,
   Navigation,
-  Home
+  Home,
+  Repeat,
+  Plus,
+  X
 } from 'lucide-react';
 
 interface FormFieldComponentProps {
@@ -60,6 +63,7 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   cnpj: Building2,
   geolocation: Navigation,
   address: Home,
+  repeater: Repeat,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -279,6 +283,56 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
             <p className="text-xs text-japhub-text font-medium">Captura de Localização GPS</p>
           </div>
         );
+
+      case 'repeater': {
+        const subFields = field.properties?.subFields || [];
+        return (
+          <div className="space-y-2">
+            {subFields.length > 0 ? (
+              <>
+                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                  <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 32px` }}>
+                    {subFields.map((sf) => (
+                      <div key={sf.id} className="px-3 py-2 bg-japhub-gray-light border-b border-r border-gray-200 last:border-r-0">
+                        <span className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                          {sf.label}{sf.required ? '*' : ''}
+                        </span>
+                      </div>
+                    ))}
+                    <div className="px-1 py-2 bg-japhub-gray-light border-b border-gray-200" />
+                    {subFields.map((sf) => (
+                      <div key={`${sf.id}-input`} className="px-2 py-2 border-r border-gray-100 last:border-r-0">
+                        <input
+                          type="text"
+                          className="w-full border-none outline-none text-sm bg-transparent placeholder:text-gray-300"
+                          placeholder={sf.placeholder || sf.label}
+                          disabled
+                        />
+                      </div>
+                    ))}
+                    <div className="flex items-center justify-center">
+                      <X className="h-3.5 w-3.5 text-gray-300" />
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  disabled
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-500 rounded-lg opacity-80"
+                >
+                  <Plus className="h-3 w-3" />
+                  Adicionar item
+                </button>
+              </>
+            ) : (
+              <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-gray-50">
+                <Repeat className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
+                <p className="text-xs text-japhub-gray-medium font-medium">Configure os subcampos nas propriedades</p>
+              </div>
+            )}
+          </div>
+        );
+      }
 
       default:
         return (

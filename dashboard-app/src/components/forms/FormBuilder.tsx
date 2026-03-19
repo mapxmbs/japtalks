@@ -201,8 +201,9 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       time: { label: 'Hora', placeholder: 'Selecione a hora' },
       datetime: { label: 'Data e Hora', placeholder: 'Selecione data e hora' },
       geolocation: { label: 'Geolocalização', placeholder: '' },
+      repeater: { label: 'Pedido', placeholder: '' },
     };
-    
+
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
   };
 
@@ -240,7 +241,14 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       name: uniqueName,
       placeholder,
       required: false,
-      properties: {},
+      properties: fieldType === 'repeater' ? {
+        subFields: [
+          { id: `sf_${Date.now()}_1`, type: 'text', label: 'Campo 1', placeholder: '' },
+          { id: `sf_${Date.now()}_2`, type: 'text', label: 'Campo 2', placeholder: '' },
+        ],
+        minRows: 1,
+        maxRows: 20,
+      } : {},
     };
 
     setFields(prev => {

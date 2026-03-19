@@ -24,7 +24,8 @@ import {
   Home,
   Search,
   ChevronDown,
-  GripVertical
+  GripVertical,
+  Repeat
 } from 'lucide-react';
 import { FormFieldType } from '../../types/form';
 
@@ -145,6 +146,7 @@ const fieldCategories: FieldCategory[] = [
       { type: 'table', label: 'Tabela', icon: Table, description: 'Tabela editável' },
       { type: 'geolocation', label: 'Localização', icon: Navigation, description: 'Captura GPS' },
       { type: 'address', label: 'Endereço', icon: Home, description: 'Endereço completo' },
+      { type: 'repeater', label: 'Repetidor', icon: Repeat, description: 'Linhas dinâmicas com subcampos' },
     ]
   }
 ];
