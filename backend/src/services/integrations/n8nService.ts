@@ -5,6 +5,37 @@ import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class N8NService {
   /**
+   * Formatar valor de campo repeater (array de objetos) em texto legível.
+   * Usa os labels dos subFields definidos no schema do formulário.
+   */
+  private static formatRepeaterValue(
+    value: any[],
+    formFields: any[],
+    uniqueName: string
+  ): string {
+    if (!Array.isArray(value) || value.length === 0) return '';
+
+    const field = formFields.find((f: any) => f.name === uniqueName || f.id === uniqueName);
+    const subFields: Array<{ id: string; label: string }> = field?.properties?.subFields || [];
+
+    return value.map((row: Record<string, any>, idx: number) => {
+      if (subFields.length > 0) {
+        const parts = subFields.map(sf => `${sf.label}: ${row[sf.id] ?? ''}`);
+        return `${idx + 1}. ${parts.join(' | ')}`;
+      }
+      const parts = Object.entries(row).map(([k, v]) => `${k}: ${v ?? ''}`);
+      return `${idx + 1}. ${parts.join(' | ')}`;
+    }).join('\n');
+  }
+
+  /**
+   * Verifica se um valor é um array de objetos (dado de repeater)
+   */
+  private static isRepeaterValue(value: any): boolean {
+    return Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0]);
+  }
+
+  /**
    * Converter IDs de arquivos em signed URLs
    * @param fileIds - String com ID único ou array de IDs
    * @returns Array de signed URLs (expiração: 7 dias)
@@ -179,6 +210,8 @@ export class N8NService {
             ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string }])
             : Object.entries(jotformQidMapping).map(([qid, uniqueName]: [string, any]) => [qid, { uniqueName: String(uniqueName), jotformOriginalName: String(uniqueName), type: 'text' }]);
         
+        const formFields = form?.formSchema?.fields || [];
+        
         // Adicionar campos no formato JotForm EXATO: q30_motorista (camelCase preservado!)
         for (const [qid, mapping] of mappingEntries) {
           const uniqueName = mapping.uniqueName;
@@ -189,6 +222,16 @@ export class N8NService {
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           let value = submissionData[uniqueName] ?? '';
+          if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            body[`${jotformFieldName}_raw`] = value;
+            body[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
+            logger.debug(`Campo repeater formatado: ${jotformOriginalName}`, {
+              qid,
+              rowCount: (value as any).length || 0
+            });
+          }
           
           // Se for campo de upload, converter IDs para signed URLs
           if (uploadFieldTypes.includes(fieldType)) {
@@ -299,6 +342,14 @@ export class N8NService {
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           
           let value = submissionData[uniqueName] ?? '';
+          
+          // Se for campo repeater, formatar como texto no rawRequest também
+          if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+            rawRequestData[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
+          }
           
           // Converter IDs de upload em signed URLs
           if (uploadFieldTypes.includes(fieldType)) {
