@@ -358,6 +358,22 @@ class DashboardApiService {
       return [];
     }
   }
+
+  async getSubmissionComments(submissionId: string): Promise<SubmissionCommentResponse[]> {
+    try {
+      const result = await this.makeRequest<SubmissionCommentResponse[]>(`/submissions/${submissionId}/comments`);
+      return result ?? [];
+    } catch {
+      return [];
+    }
+  }
+
+  async addSubmissionComment(submissionId: string, text: string): Promise<SubmissionCommentResponse> {
+    return this.makeRequest<SubmissionCommentResponse>(`/submissions/${submissionId}/comments`, {
+      method: 'POST',
+      body: JSON.stringify({ text }),
+    });
+  }
 }
 
 export interface FieldChange {
@@ -368,6 +384,19 @@ export interface FieldChange {
   changedBy: string;
   changedById: string | null;
   changedAt: string;
+}
+
+export interface SubmissionCommentResponse {
+  id: string;
+  submissionId: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
 }
 
 export const dashboardApi = new DashboardApiService()

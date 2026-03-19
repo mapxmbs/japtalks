@@ -75,6 +75,7 @@ model User {
   permissionGrantsAsPrincipal PermissionGrant[]        @relation("UserPermissionGrants")
   tyresCreated               Tyre[]                    @relation("TyreCreator")
   tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
+  submissionComments         SubmissionComment[]        @relation("SubmissionCommentAuthor")
 
   @@map("users")
 }
@@ -140,13 +141,28 @@ model FormSubmission {
   updatedAt              DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
-  form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
-  submitter User?  @relation("FormSubmitter", fields: [submittedBy], references: [id])
-  approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
-  rejector  User?  @relation("FormRejector", fields: [rejectedBy], references: [id])
-  files     File[]
+  form               Form                @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submitter          User?               @relation("FormSubmitter", fields: [submittedBy], references: [id])
+  approver           User?               @relation("FormApprover", fields: [approvedBy], references: [id])
+  rejector           User?               @relation("FormRejector", fields: [rejectedBy], references: [id])
+  files              File[]
+  submissionComments SubmissionComment[]
 
   @@map("form_submissions")
+}
+
+model SubmissionComment {
+  id           String   @id @default(uuid())
+  submissionId String   @map("submission_id")
+  userId       String   @map("user_id")
+  text         String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  submission FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  user       User           @relation("SubmissionCommentAuthor", fields: [userId], references: [id])
+
+  @@index([submissionId, createdAt])
+  @@map("submission_comments")
 }
 
 model Permission {

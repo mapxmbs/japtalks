@@ -223,6 +223,19 @@ export interface FormSubmission {
   };
 }
 
+export interface SubmissionComment {
+  id: string;
+  submissionId: string;
+  userId: string;
+  text: string;
+  createdAt: string;
+  user: {
+    id: string;
+    name: string;
+    email: string;
+  };
+}
+
 export interface FormSubmissionCreateRequest {
   formId: string;
   submissionData: Record<string, any>;

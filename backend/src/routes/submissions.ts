@@ -1751,4 +1751,67 @@ router.post('/selection', authenticateToken, async (req: Request, res: Response)
   }
 });
 
+// GET /api/submissions/:id/comments - Listar comentários de uma submissão
+router.get('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+
+    const comments = await prisma.submissionComment.findMany({
+      where: { submissionId: id },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    res.json({ success: true, data: comments });
+  } catch (error) {
+    logger.error('Erro ao listar comentários:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
+// POST /api/submissions/:id/comments - Adicionar comentário a uma submissão
+router.post('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { id } = req.params;
+    const userId = (req as any).user?.id;
+    const { text } = req.body;
+
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+      return;
+    }
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      res.status(400).json({ success: false, message: 'Texto do comentário é obrigatório' });
+      return;
+    }
+
+    const submission = await prisma.formSubmission.findUnique({ where: { id } });
+    if (!submission) {
+      res.status(404).json({ success: false, message: 'Submissão não encontrada' });
+      return;
+    }
+
+    const comment = await prisma.submissionComment.create({
+      data: {
+        submissionId: id,
+        userId,
+        text: text.trim(),
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    logger.info('Comentário adicionado', { submissionId: id, userId, commentId: comment.id });
+
+    res.status(201).json({ success: true, data: comment });
+  } catch (error) {
+    logger.error('Erro ao adicionar comentário:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
 export { router as submissionRoutes };

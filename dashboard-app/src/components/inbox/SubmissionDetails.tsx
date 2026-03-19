@@ -3,7 +3,7 @@ import { FormSubmission, ApprovalHistoryEntry } from '../../types/form'
 import { mapSubmissionDataToLabels, MappedField } from '../../utils/fieldMapping'
 import { requiresApproval } from '../../utils/approvalHelpers'
 import { SubmissionAttachments } from './SubmissionAttachments'
-import { dashboardApi, FieldChange } from '../../services/dashboardApi'
+import { dashboardApi, FieldChange, SubmissionCommentResponse } from '../../services/dashboardApi'
 import {
   Clock,
   CheckCircle,
@@ -19,6 +19,7 @@ import {
   X,
   PenLine,
   Download,
+  Send,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -189,7 +190,33 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 }) => {
   const [showChanges, setShowChanges] = useState(false)
   const [pdfLoading, setPdfLoading] = useState(false)
+  const [comments, setComments] = useState<SubmissionCommentResponse[]>([])
+  const [commentText, setCommentText] = useState('')
+  const [isCommentOpen, setIsCommentOpen] = useState(false)
+  const [isSendingComment, setIsSendingComment] = useState(false)
   const needsApproval = requiresApproval(submission.form)
+
+  useEffect(() => {
+    setComments([])
+    setIsCommentOpen(false)
+    setCommentText('')
+    dashboardApi.getSubmissionComments(submission.id).then(setComments).catch(() => {})
+  }, [submission.id])
+
+  const handleSendComment = useCallback(async () => {
+    if (!commentText.trim() || isSendingComment) return
+    setIsSendingComment(true)
+    try {
+      const newComment = await dashboardApi.addSubmissionComment(submission.id, commentText.trim())
+      setComments((prev) => [...prev, newComment])
+      setCommentText('')
+      toast.success('Comentário adicionado', { duration: 2000 })
+    } catch {
+      toast.error('Erro ao adicionar comentário')
+    } finally {
+      setIsSendingComment(false)
+    }
+  }, [commentText, submission.id, isSendingComment])
 
   const { dataFields, fileFields } = useMemo(() => {
     if (!submission.submissionData) return { dataFields: [] as MappedField[], fileFields: [] as MappedField[] }
@@ -276,6 +303,23 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             >
               <Download className="w-3 h-3" />
               {pdfLoading ? 'Gerando...' : 'PDF'}
+            </button>
+            <button
+              onClick={() => setIsCommentOpen((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors border ${
+                isCommentOpen
+                  ? 'text-blue-800 bg-blue-100 border-blue-200'
+                  : 'text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border-gray-200'
+              }`}
+              title="Comentar"
+            >
+              <MessageSquare className="w-3 h-3" />
+              Comentar
+              {comments.length > 0 && (
+                <span className="ml-0.5 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {comments.length}
+                </span>
+              )}
             </button>
             <button
               onClick={() => setShowChanges(true)}
@@ -408,6 +452,18 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             </section>
           )}
 
+          {/* Comments Section */}
+          {(isCommentOpen || comments.length > 0) && (
+            <CommentsSection
+              comments={comments}
+              commentText={commentText}
+              onCommentTextChange={setCommentText}
+              onSend={handleSendComment}
+              isSending={isSendingComment}
+              isOpen={isCommentOpen}
+            />
+          )}
+
           {/* Review Section */}
           {needsApproval && <ReviewSection submission={submission} />}
         </div>
@@ -491,6 +547,94 @@ function ApprovalProgressBanner({
         </div>
       </div>
     </div>
+  )
+}
+
+function CommentsSection({
+  comments,
+  commentText,
+  onCommentTextChange,
+  onSend,
+  isSending,
+  isOpen,
+}: {
+  comments: SubmissionCommentResponse[]
+  commentText: string
+  onCommentTextChange: (v: string) => void
+  onSend: () => void
+  isSending: boolean
+  isOpen: boolean
+}) {
+  return (
+    <section>
+      <SectionHeader icon={<MessageSquare className="w-3.5 h-3.5" />} title="Comentários" />
+      <div className="space-y-3">
+        {comments.length > 0 && (
+          <div className="relative">
+            {comments.length > 1 && (
+              <div className="absolute left-[15px] top-4 bottom-4 w-px bg-gray-200" />
+            )}
+            <div className="space-y-0">
+              {comments.map((c) => (
+                <div key={c.id} className="relative flex items-start gap-3 py-2.5">
+                  <div className="relative z-10 w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0 border-2 bg-blue-50 border-blue-200">
+                    <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+                  </div>
+                  <div className="flex-1 min-w-0 pt-0.5">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className="text-sm font-medium text-japhub-text">{c.user.name}</span>
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">COMENTÁRIO</span>
+                    </div>
+                    <p className="text-xs text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
+                    <p className="text-[10px] text-gray-400 mt-0.5">
+                      {formatDate(c.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {isOpen && (
+          <div className="bg-white rounded-xl border border-gray-200 p-3">
+            <textarea
+              value={commentText}
+              onChange={(e) => onCommentTextChange(e.target.value)}
+              placeholder="Adicione um comentário..."
+              rows={3}
+              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+              disabled={isSending}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend()
+              }}
+            />
+            <div className="flex items-center justify-between mt-2">
+              <span className="text-[10px] text-gray-400">Ctrl+Enter para enviar</span>
+              <button
+                onClick={onSend}
+                disabled={isSending || !commentText.trim()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {isSending ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Send className="w-3.5 h-3.5" />
+                )}
+                {isSending ? 'Enviando...' : 'Enviar'}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {comments.length === 0 && !isOpen && (
+          <div className="bg-white rounded-xl border border-gray-200 px-4 py-6 text-center">
+            <MessageSquare className="w-6 h-6 text-gray-200 mx-auto mb-2" />
+            <p className="text-xs text-gray-400">Nenhum comentário ainda</p>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 
