@@ -20,6 +20,7 @@ import {
 // Cache de requisições em andamento para evitar processamento duplicado
 // Chave: hash dos parâmetros da requisição, Valor: Promise do resultado
 const pendingRequestsCache = new Map<string, Promise<any>>();
+let draftStatusSupportedCache: boolean | null = null;
 
 const {
   PaymentBudgetStatus,
@@ -128,6 +129,80 @@ const PAYMENT_REQUEST_LIST_INCLUDE = {
   //   }
   // },
 } satisfies Prisma.PaymentRequestInclude;
+
+// Select seguro para listagem em bancos legados sem coluna payment_requests.cpf.
+// Evita SELECT * implícito do Prisma, que quebraria com P2022.
+const PAYMENT_REQUEST_LIST_SELECT_SAFE = {
+  id: true,
+  requesterId: true,
+  requestType: true,
+  expenseType: true,
+  costCenter: true,
+  costCenterId: true,
+  supplierName: true,
+  supplierCnpj: true,
+  documentNumber: true,
+  physicalPersonName: true,
+  grossAmount: true,
+  netAmount: true,
+  dueDate: true,
+  description: true,
+  status: true,
+  priority: true,
+  budgetRequired: true,
+  complianceNotes: true,
+  cancellationReason: true,
+  departmentId: true,
+  item: true,
+  itemId: true,
+  itemCode: true,
+  itemCategory: true,
+  itemCompany: true,
+  expenseUnitId: true,
+  paymentMethod: true,
+  isUnaccountedExpense: true,
+  invoiceLaunched: true,
+  isBatchRequest: true,
+  isAlreadyPaid: true,
+  lastPaidAt: true,
+  bankName: true,
+  agency: true,
+  account: true,
+  pixKey: true,
+  beneficiaryName: true,
+  cardLastDigits: true,
+  cardInvoiceDueDate: true,
+  cardInvoiceStatus: true,
+  createdAt: true,
+  updatedAt: true,
+  requester: PAYMENT_REQUEST_LIST_INCLUDE.requester,
+  installments: PAYMENT_REQUEST_LIST_INCLUDE.installments,
+  complianceReviews: PAYMENT_REQUEST_LIST_INCLUDE.complianceReviews,
+  schedules: PAYMENT_REQUEST_LIST_INCLUDE.schedules,
+  items: PAYMENT_REQUEST_LIST_INCLUDE.items,
+  expenseUnit: PAYMENT_REQUEST_LIST_INCLUDE.expenseUnit,
+  statusHistory: PAYMENT_REQUEST_LIST_INCLUDE.statusHistory,
+} satisfies Prisma.PaymentRequestSelect;
+
+async function isDraftStatusSupported(): Promise<boolean> {
+  if (draftStatusSupportedCache !== null) return draftStatusSupportedCache;
+  try {
+    const rows = await prisma.$queryRaw<Array<{ exists: boolean }>>`
+      SELECT EXISTS (
+        SELECT 1
+        FROM pg_enum e
+        JOIN pg_type t ON t.oid = e.enumtypid
+        WHERE t.typname = 'PaymentRequestStatus'
+          AND e.enumlabel = 'DRAFT'
+      ) AS "exists"
+    `;
+    draftStatusSupportedCache = !!rows?.[0]?.exists;
+  } catch {
+    // Em dúvida, assume que não suporta DRAFT para evitar erro 22P02.
+    draftStatusSupportedCache = false;
+  }
+  return draftStatusSupportedCache;
+}
 
 // Include completo para detalhes (usado quando necessário)
 const PAYMENT_REQUEST_INCLUDE = {
@@ -814,12 +889,25 @@ export class JAPFinanceService {
         const page = filters.page ?? 1;
         const limit = filters.limit ?? 10;
         const skip = (page - 1) * limit;
+        const draftSupported = await isDraftStatusSupported();
+
+        const statusFilters = Array.isArray(filters.status) ? filters.status : (filters.status ? [filters.status] : []);
+        if (!draftSupported && statusFilters.includes('DRAFT' as any)) {
+          return {
+            data: [],
+            pagination: {
+              page,
+              limit,
+              total: 0,
+              pages: 0,
+            },
+          };
+        }
 
         const where = buildBaseWhere(filters);
 
         // Excluir rascunhos da listagem geral (somente mostrar quando filtrado explicitamente por DRAFT)
-        const statusFilters = Array.isArray(filters.status) ? filters.status : (filters.status ? [filters.status] : []);
-        const isFilteringDrafts = statusFilters.includes('DRAFT' as any);
+        const isFilteringDrafts = draftSupported && statusFilters.includes('DRAFT' as any);
         if (!isFilteringDrafts) {
           // Se não está filtrando rascunhos explicitamente, excluí-los
           if (where.status && typeof where.status === 'object' && 'in' in where.status) {
@@ -827,7 +915,9 @@ export class JAPFinanceService {
             // DRAFT não estará incluído, não precisa fazer nada
           } else if (!where.status) {
             // Sem filtro de status = "Todas" - excluir DRAFT
-            where.status = { not: 'DRAFT' as any };
+            if (draftSupported) {
+              where.status = { not: 'DRAFT' as any };
+            }
           }
         } else if (isFilteringDrafts && userId) {
           // Rascunhos são SEMPRE filtrados por criador (requesterId)
@@ -1095,7 +1185,9 @@ export class JAPFinanceService {
       const pendingWhere: Prisma.PaymentRequestWhereInput = {
         ...where,
         status: {
-          notIn: ['DRAFT', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED'] as any
+          notIn: (draftSupported
+            ? ['DRAFT', 'BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED']
+            : ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'PAID', 'CLOSED', 'CANCELED']) as any
         }
       };
       
@@ -1116,7 +1208,7 @@ export class JAPFinanceService {
       const completedCount = countByStatus(['PAID', 'CLOSED']);
       const canceledCount = countByStatus(['CANCELED']);
       // Pending = total - rejected - completed - canceled - draft
-      const draftCount = countByStatus(['DRAFT']);
+      const draftCount = draftSupported ? countByStatus(['DRAFT']) : 0;
       const totalAll = statusCounts.reduce((sum, s) => sum + s._count.id, 0);
       const pendingCount = totalAll - rejectedCount - completedCount - canceledCount - draftCount;
       
@@ -1151,7 +1243,7 @@ export class JAPFinanceService {
             
             const bucketRequests = await prisma.paymentRequest.findMany({
               where: bucket.where,
-              include: PAYMENT_REQUEST_LIST_INCLUDE,
+              select: PAYMENT_REQUEST_LIST_SELECT_SAFE,
               orderBy: baseOrderBy,
               skip: bucketSkip,
               take: bucketTake
@@ -1168,7 +1260,7 @@ export class JAPFinanceService {
           if (bucketTake > 0) {
             const bucketRequests = await prisma.paymentRequest.findMany({
               where: bucket.where,
-              include: PAYMENT_REQUEST_LIST_INCLUDE,
+              select: PAYMENT_REQUEST_LIST_SELECT_SAFE,
               orderBy: baseOrderBy,
               take: bucketTake
             });
@@ -1192,7 +1284,7 @@ export class JAPFinanceService {
       [requests, total] = await Promise.all([
         prisma.paymentRequest.findMany({
           where,
-          include: PAYMENT_REQUEST_LIST_INCLUDE,
+          select: PAYMENT_REQUEST_LIST_SELECT_SAFE,
           orderBy,
           skip,
           take: limit

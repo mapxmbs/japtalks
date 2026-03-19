@@ -92,7 +92,7 @@ export function JapReceiveSidebar({
       </div>
 
       {/* SidebarNavigation */}
-      <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-aviso-card">
+      <nav className="flex-1 p-4 space-y-1 overflow-y-auto sidebar-nav-scroll">
         {menuItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeSection === item.id;

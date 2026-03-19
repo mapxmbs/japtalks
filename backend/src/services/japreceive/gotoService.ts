@@ -6,7 +6,79 @@
 
 import axios, { AxiosInstance } from 'axios';
 import { randomUUID } from 'crypto';
+import fs from 'fs';
+import path from 'path';
 import { logger } from '../../utils/logger';
+import { getAccessToken } from './gotoAuthService';
+
+const UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isUuid(s: string): boolean {
+  return UUID_RE.test(s);
+}
+
+/** Aceita só pares chave/valor UUID (ignora comentários/meta no JSON). */
+function parseLineMapObject(obj: unknown): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  for (const [k, v] of Object.entries(obj as Record<string, unknown>)) {
+    if (!isUuid(k) || typeof v !== 'string' || !isUuid(v)) continue;
+    out[k.toLowerCase()] = v;
+  }
+  return out;
+}
+
+let cachedLineMap: Record<string, string> | null = null;
+
+function loadLineMapFromFile(filePath: string): Record<string, string> {
+  try {
+    if (!fs.existsSync(filePath)) return {};
+    const raw = fs.readFileSync(filePath, { encoding: 'utf-8' });
+    return parseLineMapObject(JSON.parse(raw) as unknown);
+  } catch (e: any) {
+    logger.warn('[GoTo] Falha ao ler mapa de linhas', { path: filePath, message: e?.message });
+    return {};
+  }
+}
+
+function loadLineMapFromEnv(): Record<string, string> {
+  const raw = process.env['GOTO_LINE_BY_USER_JSON']?.trim();
+  if (!raw) return {};
+  try {
+    return parseLineMapObject(JSON.parse(raw) as unknown);
+  } catch (e: any) {
+    logger.warn('[GoTo] GOTO_LINE_BY_USER_JSON inválido', { message: e?.message });
+    return {};
+  }
+}
+
+function getLineMap(): Record<string, string> {
+  if (cachedLineMap) return cachedLineMap;
+  const defaultFile = path.join(__dirname, '../../../data/goto-line-map.json');
+  const filePath = process.env['GOTO_LINE_MAP_FILE']?.trim() || defaultFile;
+  const fromFile = loadLineMapFromFile(filePath);
+  const fromEnv = loadLineMapFromEnv();
+  cachedLineMap = { ...fromFile, ...fromEnv };
+  return cachedLineMap;
+}
+
+/** Zera cache (útil em testes ou após alterar env/arquivo em runtime). */
+export function resetGoToLineMapCache(): void {
+  cachedLineMap = null;
+}
+
+/**
+ * lineId para POST /calls/v2/calls: mapa User.id (JAPHub) → lines[].id (GoTo).
+ * Depois tenta GOTO_LINE_ID (fallback global).
+ */
+function resolveLineIdForJapUser(japUserId: string): string | undefined {
+  const map = getLineMap();
+  const fromMap = map[japUserId.toLowerCase()];
+  if (fromMap) return fromMap;
+  const fallback = process.env['GOTO_LINE_ID']?.trim();
+  return fallback || undefined;
+}
 
 export interface InitiateCallPayload {
   userId: string;
@@ -51,77 +123,104 @@ function normalizeDialNumber(telefone: string): string {
 }
 
 /**
- * Adapter real: chama webhook externo (n8n) para click-to-call ou retorna número para discagem (tel:).
- * Variáveis: GOTO_CLICK_TO_CALL_WEBHOOK_URL, GOTO_SEND_MESSAGE_WEBHOOK_URL, GOTO_ACCESS_TOKEN (opcional para auth do webhook).
+ * Adapter real: chama diretamente a API GoTo Connect (calls + messaging).
+ * Mantém fallback para discagem manual (tel:) quando a API não estiver disponível.
  */
 export class GoToConnectAdapter implements IGoToService {
-  private readonly clickToCallUrl: string | undefined;
-  private readonly sendMessageUrl: string | undefined;
   private readonly http: AxiosInstance;
 
   constructor() {
-    this.clickToCallUrl = process.env['GOTO_CLICK_TO_CALL_WEBHOOK_URL'] || process.env['GOTO_WEBHOOK_CALL_URL'];
-    this.sendMessageUrl = process.env['GOTO_SEND_MESSAGE_WEBHOOK_URL'] || process.env['GOTO_WEBHOOK_MESSAGE_URL'];
     this.http = axios.create({
       timeout: 15_000,
       headers: { 'Content-Type': 'application/json' },
     });
-    const token = process.env['GOTO_ACCESS_TOKEN'] || process.env['GOTO_WEBHOOK_SECRET'];
-    if (token) this.http.defaults.headers.common['Authorization'] = `Bearer ${token}`;
   }
 
   async initiateCall(payload: InitiateCallPayload): Promise<InitiateCallResult> {
     const dialNumber = normalizeDialNumber(payload.telefoneDestino);
 
-    if (this.clickToCallUrl) {
-      try {
-        const res = await this.http.post(this.clickToCallUrl, {
+    try {
+      const token = await getAccessToken();
+      /** UUID da linha (ramal) — GET /users/v1/users → lines[].id. Não confundir com number (ex. 7193). */
+      const lineId = resolveLineIdForJapUser(payload.userId);
+      if (!lineId) {
+        logger.warn('[GoTo] Sem lineId para o usuário (mapa goto-line-map / GOTO_LINE_BY_USER_JSON / GOTO_LINE_ID); fallback tel:', {
           userId: payload.userId,
-          tituloId: payload.tituloId,
-          telefoneDestino: dialNumber,
         });
-        const callId = res.data?.callId ?? res.data?.call_id ?? res.data?.id;
-        if (callId) {
-          return { success: true, callId: String(callId), dialNumber };
-        }
-        return { success: true, callId: `webhook-${randomUUID()}`, dialNumber };
-      } catch (err: any) {
-        logger.warn('[GoTo] Webhook click-to-call falhou', { url: this.clickToCallUrl, err: err?.message });
         return { success: true, callId: `dial-${randomUUID()}`, dialNumber };
       }
-    }
 
-    if (process.env['GOTO_CLIENT_ID']) {
-      return { success: true, callId: `dial-${randomUUID()}`, dialNumber };
-    }
+      const res = await this.http.post(
+        'https://api.goto.com/calls/v2/calls',
+        {
+          dialString: dialNumber,
+          from: { lineId },
+          custom: {
+            japReceive: {
+              userId: payload.userId,
+              tituloId: payload.tituloId,
+            },
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+            Accept: 'application/json',
+          },
+        },
+      );
 
-    return { success: false, error: 'GoTo não configurado (configure GOTO_CLICK_TO_CALL_WEBHOOK_URL ou GOTO_CLIENT_ID)' };
+      const data = res.data as { initiatorId?: string; id?: string; callId?: string };
+      const callId =
+        data?.initiatorId ?? data?.id ?? data?.callId ?? `call-${randomUUID()}`;
+      return { success: true, callId: String(callId), dialNumber };
+    } catch (err: any) {
+      logger.error('[GoTo] Falha ao iniciar chamada via API', { message: err?.message });
+      if (process.env['GOTO_CLIENT_ID']) {
+        return { success: true, callId: `dial-${randomUUID()}`, dialNumber };
+      }
+      return { success: false, error: err?.message ?? 'Falha ao iniciar chamada na GoTo' };
+    }
   }
 
   async sendMessage(payload: SendMessagePayload): Promise<SendMessageResult> {
-    if (this.sendMessageUrl) {
-      try {
-        const res = await this.http.post(this.sendMessageUrl, {
-          userId: payload.userId,
-          tituloId: payload.tituloId,
-          canal: payload.canal,
-          destinatario: payload.destinatario,
-          texto: payload.texto,
-          templateId: payload.templateId,
-        });
-        const messageId = res.data?.messageId ?? res.data?.message_id ?? res.data?.id;
-        if (messageId) return { success: true, messageId: String(messageId) };
-        return { success: true, messageId: `msg-${randomUUID()}` };
-      } catch (err: any) {
-        logger.warn('[GoTo] Webhook send-message falhou', { url: this.sendMessageUrl, err: err?.message });
-        return { success: false, error: err?.message ?? 'Falha ao enviar mensagem' };
+    try {
+      const token = await getAccessToken();
+      const fromNumber = process.env['GOTO_MESSAGING_FROM'];
+      if (!fromNumber) {
+        return { success: false, error: 'GOTO_MESSAGING_FROM não configurado' };
       }
-    }
 
-    if (process.env['GOTO_MESSAGING_ENABLED']) {
-      return { success: false, error: 'Configure GOTO_SEND_MESSAGE_WEBHOOK_URL para envio de mensagens' };
+      const channel = payload.canal === 'SMS' ? 'sms' : 'whatsapp';
+      const body = payload.texto && payload.texto.trim().length > 0 ? payload.texto : undefined;
+
+      const res = await this.http.post(
+        'https://api.goto.com/messaging/v1/messages',
+        {
+          to: payload.destinatario,
+          from: fromNumber,
+          body,
+          channel,
+          custom: {
+            japReceive: {
+              userId: payload.userId,
+              tituloId: payload.tituloId,
+            },
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const messageId = res.data?.id ?? res.data?.messageId ?? res.data?.message_id ?? `msg-${randomUUID()}`;
+      return { success: true, messageId: String(messageId) };
+    } catch (err: any) {
+      logger.error('[GoTo] Falha ao enviar mensagem via API', { message: err?.message });
+      return { success: false, error: err?.message ?? 'Falha ao enviar mensagem na GoTo' };
     }
-    return { success: false, error: 'GoTo mensagens não configurado' };
   }
 }
 

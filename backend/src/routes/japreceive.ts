@@ -4,6 +4,7 @@ import { authenticateToken } from '../middleware/auth';
 import { requireJapReceiveAccess } from '../middleware/modulePermission';
 import { ModulePermissionService } from '../services/modulePermissionService';
 import { getGoToService } from '../services/japreceive/gotoService';
+import { GoToWebCallsAdapter } from '../services/japreceive/gotoWebCallsService';
 import { INTERACAO_CANAL, INTERACAO_ORIGEM, REGUA_ETAPAS } from '../services/japreceive/reguaConstants';
 import { calcularDiasRelativos } from '../services/japreceive/reguaEngineService';
 import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
@@ -52,8 +53,13 @@ router.get('/goto/authorize', (_req: Request, res: Response) => {
   const callback = encodeURIComponent(
     redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
   );
-  // cr.v1 = GoTo Connect | identity.v1.profile.me = Perfil
-  const scope = encodeURIComponent('cr.v1 identity.v1.profile.me');
+  // Se não houver GOTO_SCOPE definido, usa o mínimo necessário para nossa integração:
+  // - calls.v2.initiate: iniciar chamadas
+  // - messaging.v1.send: enviar mensagens (WhatsApp/SMS)
+  // - identity:scim.me: escopo de perfil básico
+  const rawScope =
+    process.env['GOTO_SCOPE'] || 'calls.v2.initiate messaging.v1.send identity:scim.me';
+  const scope = encodeURIComponent(rawScope);
   const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
   res.redirect(authorizeUrl);
 });
@@ -853,22 +859,40 @@ router.get('/ligacoes-reativas', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
-    const list = await prisma.japReceiveLigacaoReativa.findMany({
+    const list = await (prisma as any).japReceiveLigacaoReativa.findMany({
       where: { OR: [{ atribuidoParaId: userId }, { status: 'PENDENTE', atribuidoParaId: null }] },
       orderBy: { dataInicio: 'desc' },
       take: 100,
-      include: { cliente: true, titulo: true },
+      include: {
+        cliente: {
+          include: {
+            contatos: {
+              orderBy: { createdAt: 'desc' },
+              take: 20,
+              select: { email: true },
+            },
+          },
+        },
+        titulo: true,
+      },
     });
     res.json({
       success: true,
-      data: list.map((l) => ({
-        id: l.id,
-        cliente: l.cliente?.nome ?? '—',
-        tituloId: l.tituloId,
-        telefoneOrigem: l.telefoneOrigem,
-        status: l.status,
-        dataInicio: l.dataInicio,
-      })),
+      data: (list as any[]).map((l) => {
+        const contatos = (l.cliente?.contatos ?? []) as Array<{ email: string | null }>;
+        const emailContato =
+          contatos.find((c) => typeof c.email === 'string' && c.email.trim() !== '')?.email?.trim() ?? null;
+        return {
+          id: l.id,
+          cliente: l.cliente?.nome ?? '—',
+          tituloId: l.tituloId,
+          doc: l.cliente?.doc ?? null,
+          email: emailContato,
+          telefoneOrigem: l.telefoneOrigem,
+          status: l.status,
+          dataInicio: l.dataInicio,
+        };
+      }),
     });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar ligações reativas' });
@@ -1382,6 +1406,78 @@ router.post('/actions/call', async (req: Request, res: Response) => {
     });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao iniciar chamada' });
+  }
+});
+
+// POST /api/japreceive/actions/call-webrtc — fala dentro do navegador (WebRTC/web-calls)
+router.post('/actions/call-webrtc', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string } };
+    const userId = authReq.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+
+    const { tituloId, offerSdp } = req.body as { tituloId?: string; offerSdp?: string };
+    if (!tituloId) {
+      res.status(400).json({ success: false, message: 'tituloId obrigatório' });
+      return;
+    }
+    if (!offerSdp || typeof offerSdp !== 'string' || offerSdp.trim().length < 20) {
+      res.status(400).json({ success: false, message: 'offerSdp obrigatório (SDP)' });
+      return;
+    }
+
+    const titulo = await prisma.japReceiveTitulo.findUnique({
+      where: { id: tituloId },
+      include: { cliente: { include: { contatos: true } } },
+    });
+    if (!titulo) {
+      res.status(404).json({ success: false, message: 'Título não encontrado' });
+      return;
+    }
+
+    const telefone = titulo.cliente?.contatos?.[0]?.telefone ?? titulo.cliente?.contatos?.[0]?.whatsapp;
+    if (!telefone) {
+      res.status(400).json({ success: false, message: 'Cliente sem telefone cadastrado' });
+      return;
+    }
+
+    const gotoWeb = new GoToWebCallsAdapter();
+    const result = await gotoWeb.initiateWebCall({
+      userId,
+      tituloId,
+      telefoneDestino: telefone,
+      offerSdp,
+    });
+
+    if (result.success && result.callId) {
+      await prisma.japReceiveInteracao.create({
+        data: {
+          tituloId,
+          canal: INTERACAO_CANAL.LIGACAO,
+          origem: INTERACAO_ORIGEM.MANUAL,
+          providerId: result.callId,
+          status: 'INICIADA',
+        },
+      });
+    }
+
+    if (!result.success) {
+      res.status(502).json({ success: false, message: result.error ?? 'Falha ao iniciar web call' });
+      return;
+    }
+
+    res.json({
+      success: true,
+      data: {
+        callId: result.callId ?? '',
+        answerSdp: result.answerSdp ?? '',
+      },
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao iniciar web call' });
   }
 });
 

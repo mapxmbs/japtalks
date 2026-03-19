@@ -206,6 +206,20 @@ export const japreceiveApi = {
     return data;
   },
 
+  /** WebRTC click-to-call (GoTo): fala no navegador. Body: { tituloId, offerSdp }. */
+  async postCallWebRtc(
+    tituloId: string,
+    offerSdp: string,
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveWebRtcCallResponse> {
+    const { data } = await api.post<import('./types').JapReceiveWebRtcCallResponse>(
+      `${PREFIX}/actions/call-webrtc`,
+      { tituloId, offerSdp },
+      { signal }
+    );
+    return data;
+  },
+
   /** Envio de mensagem (GoTo): WhatsApp ou SMS para o título. Body: { tituloId, canal?, texto? }. */
   async postSendMessage(
     tituloId: string,

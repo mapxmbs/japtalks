@@ -122,7 +122,15 @@ const MODULES: Module[] = [
     id: 'japreceive',
     label: 'JAPReceive',
     routes: [
-      { to: '/japreceive', label: 'Cobrança', description: 'Dashboard, Títulos, Recebíveis, Cobrança e mais', requiredPermission: undefined },
+      { to: '/japreceive?section=dashboard', label: 'Dashboard', description: 'Visão geral de cobrança e desempenho.', requiredPermission: 'canAccessJapReceiveDashboard' },
+      { to: '/japreceive?section=titulos', label: 'Títulos', description: 'Gestão dos títulos e status atuais.', requiredPermission: 'canAccessJapReceiveTitulos' },
+      { to: '/japreceive?section=collection', label: 'Cobrança', description: 'Painel operacional de cobrança.', requiredPermission: 'canAccessJapReceive' },
+      { to: '/japreceive?section=recebiveis', label: 'Recebíveis', description: 'Acompanhamento de recebíveis.', requiredPermission: 'canAccessJapReceiveRecebiveis' },
+      { to: '/japreceive?section=conciliacao', label: 'Conciliação', description: 'Conciliação financeira e bancária.', requiredPermission: 'canAccessJapReceiveConciliacao' },
+      { to: '/japreceive?section=baixas', label: 'Baixas', description: 'Baixas manuais e automáticas.', requiredPermission: 'canAccessJapReceiveBaixas' },
+      { to: '/japreceive?section=serasa', label: 'Serasa', description: 'Consulta e tratamento de risco.', requiredPermission: 'canAccessJapReceiveSerasa' },
+      { to: '/japreceive?section=juridico', label: 'Jurídico', description: 'Casos e encaminhamentos jurídicos.', requiredPermission: 'canAccessJapReceiveJuridico' },
+      { to: '/japreceive?section=auditoria', label: 'Auditoria', description: 'Trilhas e conferências de processo.', requiredPermission: 'canAccessJapReceiveAuditoria' },
     ],
   },
 ];

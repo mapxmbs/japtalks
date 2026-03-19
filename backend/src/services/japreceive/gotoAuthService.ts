@@ -1,4 +1,6 @@
 import axios from 'axios';
+import fs from 'fs';
+import path from 'path';
 import { logger } from '../../utils/logger';
 
 interface GoToTokenBundle {
@@ -8,6 +10,9 @@ interface GoToTokenBundle {
 }
 
 let tokenBundle: GoToTokenBundle | null = null;
+const TOKEN_FILE =
+  process.env['GOTO_TOKEN_FILE'] ??
+  path.join(__dirname, '../../../data/goto-tokens.json');
 
 function getClientConfig() {
   const clientId = process.env['GOTO_CLIENT_ID'];
@@ -19,9 +24,57 @@ function getClientConfig() {
   return { clientId, clientSecret, redirectUri };
 }
 
-function setTokenBundle(bundle: GoToTokenBundle) {
+function persistTokenBundle(bundle: GoToTokenBundle) {
   tokenBundle = bundle;
+  try {
+    const dir = path.dirname(TOKEN_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(
+      TOKEN_FILE,
+      JSON.stringify(
+        {
+          accessToken: bundle.accessToken,
+          refreshToken: bundle.refreshToken,
+          expiresAt: bundle.expiresAt,
+        },
+        null,
+        2,
+      ),
+      { encoding: 'utf-8' },
+    );
+  } catch (e: any) {
+    logger.warn('[GoTo OAuth] Falha ao persistir tokens em disco', {
+      message: e?.message,
+      file: TOKEN_FILE,
+    });
+  }
 }
+
+function loadTokenBundleFromDisk() {
+  try {
+    if (!fs.existsSync(TOKEN_FILE)) return;
+    const raw = fs.readFileSync(TOKEN_FILE, { encoding: 'utf-8' });
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as Partial<GoToTokenBundle>;
+    if (!parsed.accessToken) return;
+    tokenBundle = {
+      accessToken: parsed.accessToken,
+      ...(parsed.refreshToken ? { refreshToken: parsed.refreshToken } : {}),
+      ...(parsed.expiresAt ? { expiresAt: parsed.expiresAt } : {}),
+    };
+    logger.info('[GoTo OAuth] Token bundle carregado do disco', { file: TOKEN_FILE });
+  } catch (e: any) {
+    logger.warn('[GoTo OAuth] Não foi possível carregar tokens persistidos', {
+      message: e?.message,
+      file: TOKEN_FILE,
+    });
+  }
+}
+
+// Carrega tokens salvos (se existirem) assim que o módulo for importado.
+loadTokenBundleFromDisk();
 
 export function getCurrentTokenBundle(): GoToTokenBundle | null {
   return tokenBundle;
@@ -47,7 +100,7 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
   };
 
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
-  setTokenBundle({
+  persistTokenBundle({
     accessToken: data.access_token,
     ...(data.refresh_token ? { refreshToken: data.refresh_token } : {}),
     ...(expiresAt !== undefined ? { expiresAt } : {}),
@@ -78,7 +131,7 @@ export async function refreshAccessToken(): Promise<void> {
     expires_in?: number;
   };
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
-  setTokenBundle({
+  persistTokenBundle({
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? tokenBundle.refreshToken,
     ...(expiresAt !== undefined ? { expiresAt } : {}),

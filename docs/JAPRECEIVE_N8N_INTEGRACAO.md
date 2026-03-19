@@ -412,13 +412,13 @@ Se a sua query usar outros nomes (ex.: `TIPO_DOC`, `ESTAB`), ajuste no Code: `ti
 
 ---
 
-## 5. JAPReceive chamando o n8n (webhooks)
+## 5. JAPReceive chamando o n8n (webhooks) e GoTo direto
 
 O backend já está preparado para **chamar** URLs do n8n em alguns fluxos (ex.: GoTo, Marketing Cloud). Isso é configurado por **variáveis de ambiente**, não pela API REST.
 
-Exemplos (no `.env` do backend):
+Exemplos (no `.env` do backend) – **modo legado via webhook n8n**:
 
-- **GoTo (click-to-call / envio de mensagem):**
+- **GoTo (click-to-call / envio de mensagem) via n8n:**
   - `GOTO_CLICK_TO_CALL_WEBHOOK_URL` = URL do webhook n8n que inicia a chamada
   - `GOTO_SEND_MESSAGE_WEBHOOK_URL` = URL do webhook n8n que envia mensagem
   - `GOTO_ACCESS_TOKEN` = (opcional) token que o backend envia ao n8n para autenticação
@@ -427,6 +427,36 @@ Exemplos (no `.env` do backend):
   - Webhook configurado no serviço de dispatch (ver código em `marketingCloudDispatchService.ts`) para onde o backend envia o payload; o n8n pode ser essa URL.
 
 No n8n você cria um **Webhook** (trigger) que recebe POST nesses endereços e processa o body conforme o contrato usado pelo backend (ver implementação em `gotoService.ts` e rotas em `japreceiveWebhooks.ts`).
+
+### 5.1 GoTo Connect – Integração direta (sem n8n)
+
+Além do modo webhook, o JAPReceive suporta integração **direta** com a API do GoTo Connect (click-to-call + mensagens) usando OAuth 2.0.
+
+Resumo:
+
+- Rotas de setup OAuth:
+  - `GET /api/japreceive/goto/authorize` – redireciona para o consentimento do GoTo.
+  - `GET /api/japreceive/goto/callback` – recebe o `code` e troca por tokens.
+- Serviço `backend/src/services/japreceive/gotoAuthService.ts` gerencia `access_token`/`refresh_token` em memória e faz refresh automático.
+- Serviço `backend/src/services/japreceive/gotoService.ts` faz:
+  - `POST https://api.goto.com/calls/v2/calls` com body `{ "dialString": "+55...", "from": { "lineId": "<UUID>" } }` (202 Accepted → `initiatorId`).
+  - `POST https://api.goto.com/messaging/v1/messages` (enviar WhatsApp/SMS).
+- Frontend chama:
+  - `POST /api/japreceive/actions/call` (botão **Ligar**).
+  - `POST /api/japreceive/actions/send-message` (botão **WhatsApp**).
+
+Variáveis relevantes para o modo direto:
+
+- `GOTO_CLIENT_ID`
+- `GOTO_CLIENT_SECRET`
+- `GOTO_ACCOUNT_KEY`
+- `GOTO_ACCESS_TOKEN`
+- `GOTO_REFRESH_TOKEN`
+- `GOTO_REDIRECT_URI` (ex.: `http://localhost:3001/api/japreceive/goto/callback`)
+- `GOTO_LINE_ID` – UUID da linha (`GET /users/v1/users` → `lines[].id`); obrigatório para discar pela API.
+- `GOTO_CALLER_NUMBER` – legado / referência; discagem usa `GOTO_LINE_ID`.
+- `GOTO_MESSAGING_FROM` – número de envio (WhatsApp/SMS) no GoTo.
+- `GOTO_SCOPE` – escopos OAuth (separados por espaço).
 
 ---
 

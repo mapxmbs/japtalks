@@ -21,6 +21,7 @@ import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
 import type { CobrancaSemanalItem, JapReceiveHistoricoItem, JapReceiveLigacaoReativaItem, RevisitaItem } from '../../../services/japreceive/types';
 
 // --- Tipos (design Cobrança Manual Interface) ---
@@ -42,6 +43,8 @@ export interface LigacaoReativaFila {
   id: string;
   cliente: string;
   doc?: string;
+  telefoneOrigem?: string;
+  email?: string;
   dataLigacao: string;
   tipoSolicitacao: string;
   status: 'pendente' | 'atendido' | 'resolvido' | 'fila-espera';
@@ -84,10 +87,15 @@ function reativaToFila(l: JapReceiveLigacaoReativaItem): LigacaoReativaFila {
   return {
     id: l.id,
     cliente: l.cliente,
+    doc: l.doc?.trim() || undefined,
+    email: l.email?.trim() || undefined,
+    telefoneOrigem: l.telefoneOrigem?.trim() || undefined,
     dataLigacao: l.dataInicio,
-    tipoSolicitacao: 'outros',
+    tipoSolicitacao: l.tipoSolicitacao?.trim() || 'outros',
     status: statusMap[l.status] ?? 'pendente',
-    descricao: l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : '',
+    descricao:
+      (l.descricao?.trim() || '') ||
+      (l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : ''),
   };
 }
 
@@ -131,6 +139,8 @@ function formatDateTime(date: string) {
 }
 
 export function CollectorQueue({ onBack }: CollectorQueueProps) {
+  const { config } = useJapReceiveConfig();
+  const gotoEnabled = config?.integrations?.goto?.enabled === true;
   const [cobrancas, setCobrancas] = useState<CobrancaFila[]>([]);
   const [ligacoesReativas, setLigacoesReativas] = useState<LigacaoReativaFila[]>([]);
   const [loadingCobrancas, setLoadingCobrancas] = useState(true);
@@ -209,9 +219,14 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     nomeCliente: '',
     doc: '',
     email: '',
+    telefoneOrigem: '',
     tipoSolicitacao: '',
     descricao: '',
   });
+
+  const [loadingCall, setLoadingCall] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState(false);
+  // (PoC WebRTC removido por enquanto)
 
   const valorAResgatar = cobrancas.reduce((s, c) => s + c.valor, 0);
   const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
@@ -253,24 +268,55 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     setMostrarAlertaTelefone(false);
   };
 
-  const handleLigar = () => {
-    const tel = selectedCobranca?.telefone || telefoneManual;
+  const handleLigar = async () => {
+    if (!gotoEnabled) {
+      toast.error('Integração GoTo não configurada.');
+      return;
+    }
+    if (!selectedCobranca) return;
+    const tel = selectedCobranca.telefone || telefoneManual;
     if (!tel) {
       setMostrarAlertaTelefone(true);
       return;
     }
     setMostrarAlertaTelefone(false);
-    toast.success(`Conectando com ${selectedCobranca?.cliente}...`);
+    try {
+      setLoadingCall(true);
+      const result = await japreceiveApi.postCall(selectedCobranca.id);
+      if (result.success && result.data?.dialNumber) {
+        window.open(`tel:${result.data.dialNumber}`, '_self');
+      }
+      toast.success(`Chamada iniciada para ${selectedCobranca.cliente}.`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || 'Erro ao iniciar chamada.');
+    } finally {
+      setLoadingCall(false);
+    }
   };
 
-  const handleWhatsApp = () => {
-    const tel = selectedCobranca?.telefone || telefoneManual;
+  // (PoC WebRTC removido por enquanto)
+
+  const handleWhatsApp = async () => {
+    if (!gotoEnabled) {
+      toast.error('Integração GoTo não configurada.');
+      return;
+    }
+    if (!selectedCobranca) return;
+    const tel = selectedCobranca.telefone || telefoneManual;
     if (!tel) {
       setMostrarAlertaTelefone(true);
       return;
     }
     setMostrarAlertaTelefone(false);
-    toast.success(`Enviando mensagem para ${selectedCobranca?.cliente}...`);
+    try {
+      setLoadingMessage(true);
+      await japreceiveApi.postSendMessage(selectedCobranca.id, { canal: 'WHATSAPP' });
+      toast.success(`Mensagem enviada para ${selectedCobranca.cliente}.`);
+    } catch (e: any) {
+      toast.error(e?.response?.data?.message || e?.message || 'Erro ao enviar mensagem.');
+    } finally {
+      setLoadingMessage(false);
+    }
   };
 
   const handleSalvarCobranca = async () => {
@@ -299,23 +345,17 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
       id: String(Date.now()),
       cliente: formReativa.nomeCliente,
       doc: formReativa.doc || undefined,
+      email: formReativa.email?.trim() || undefined,
+      telefoneOrigem: formReativa.telefoneOrigem?.trim() || undefined,
       dataLigacao: formReativa.dataLigacao ? new Date(formReativa.dataLigacao).toISOString() : new Date().toISOString(),
       tipoSolicitacao: formReativa.tipoSolicitacao,
       status: 'pendente',
       descricao: formReativa.descricao || '',
     };
     setLigacoesReativas((prev) => [nova, ...prev]);
-    setFormReativa({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
+    setFormReativa({ dataLigacao: '', nomeCliente: '', doc: '', email: '', telefoneOrigem: '', tipoSolicitacao: '', descricao: '' });
     setRegistrarReativaOpen(false);
     toast.success('Ligação reativa registrada.');
-  };
-
-  const handleColocarNaFila = (id: string) => {
-    setLigacoesReativas((prev) =>
-      prev.map((l) => (l.id === id ? { ...l, status: 'fila-espera' as const } : l))
-    );
-    toast.success('Ligação adicionada à fila.');
-    setSelectedLigacao(null);
   };
 
   const handleRetornarLigacao = (id: string) => {
@@ -326,8 +366,8 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
     setSelectedLigacao(null);
   };
 
-  const handleAtenderAgora = (ligacao: LigacaoReativaFila) => {
-    toast.success(`Conectando com ${ligacao.cliente}...`);
+  const handleRegistrarLigacaoReativa = (ligacao: LigacaoReativaFila) => {
+    toast.success('Ligação reativa registrada como atendida.');
     setLigacoesReativas((prev) =>
       prev.map((l) => (l.id === ligacao.id ? { ...l, status: 'atendido' as const } : l))
     );
@@ -554,7 +594,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
             </div>
             <Button variant="outline" size="sm" className="border-[#F0EFEE] text-[#827F7F] w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
               <Bell className="size-4 mr-2" />
-              Registrar Ligação
+              Registrar Reativa
             </Button>
           </div>
           <div className="space-y-3">
@@ -757,13 +797,23 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     </div>
                   )}
                   <div className="flex flex-col sm:flex-row gap-3">
-                    <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={handleLigar}>
+                    <Button
+                      className={`flex-1 ${palette.primary}`}
+                      size="lg"
+                      onClick={handleLigar}
+                      disabled={!gotoEnabled || loadingCall}
+                    >
                       <Phone className="size-4 mr-2" />
-                      Ligar
+                      {loadingCall ? 'Conectando...' : 'Ligar'}
                     </Button>
-                    <Button className="flex-1 bg-[#3E3F40] hover:bg-black text-white" size="lg" onClick={handleWhatsApp}>
+                    <Button
+                      className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                      size="lg"
+                      onClick={handleWhatsApp}
+                      disabled={!gotoEnabled || loadingMessage}
+                    >
                       <MessageSquare className="size-4 mr-2" />
-                      WhatsApp
+                      {loadingMessage ? 'Enviando...' : 'WhatsApp'}
                     </Button>
                     <Button
                       className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
@@ -776,6 +826,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       Discar
                     </Button>
                   </div>
+
                   {selectedCobranca.telefone && (
                     <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-[12px]`}>
                       <label className="text-[12px] sm:text-[14px] text-[#827F7F]">Telefone do Cliente</label>
@@ -855,7 +906,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                       <div>
                         <p className="text-[12px] sm:text-[14px] text-[#827F7F]">Número para discar</p>
                         <p className="text-[18px] sm:text-[20px] font-semibold text-black mt-1">
-                          {telefoneManual || 'Digite o número'}
+                          {telefoneManual ? (telefoneManual.startsWith('+') ? telefoneManual : `+${telefoneManual}`) : 'Digite o número'}
                         </p>
                       </div>
                       <button
@@ -1026,10 +1077,22 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                     <p className="text-[12px] text-[#827F7F] mb-1">Nome do Cliente</p>
                     <p className="font-semibold text-black">{selectedLigacao.cliente}</p>
                   </div>
-                  {selectedLigacao.doc && (
+                  {(selectedLigacao.doc ?? '').trim() !== '' && (
                     <div>
                       <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
                       <p className="font-semibold text-black">{selectedLigacao.doc}</p>
+                    </div>
+                  )}
+                  {(selectedLigacao.telefoneOrigem ?? '').trim() !== '' && (
+                    <div>
+                      <p className="text-[12px] text-[#827F7F] mb-1">Telefone de origem</p>
+                      <p className="font-semibold text-black break-all">{selectedLigacao.telefoneOrigem}</p>
+                    </div>
+                  )}
+                  {(selectedLigacao.email ?? '').trim() !== '' && (
+                    <div>
+                      <p className="text-[12px] text-[#827F7F] mb-1">E-mail</p>
+                      <p className="font-semibold text-black break-all">{selectedLigacao.email}</p>
                     </div>
                   )}
                 </div>
@@ -1054,16 +1117,10 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                   Retornar Ligação
                 </Button>
               ) : selectedLigacao.status === 'pendente' ? (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button className={`flex-1 ${palette.primary}`} size="lg" onClick={() => handleAtenderAgora(selectedLigacao)}>
-                    <Phone className="size-4 mr-2" />
-                    Atender Agora
-                  </Button>
-                  <Button variant="outline" className="flex-1 border-black text-black hover:bg-[#F0EFEE]" size="lg" onClick={() => handleColocarNaFila(selectedLigacao.id)}>
-                    <Clock className="size-4 mr-2" />
-                    Colocar na Fila
-                  </Button>
-                </div>
+                <Button className={`w-full ${palette.primary}`} size="lg" onClick={() => handleRegistrarLigacaoReativa(selectedLigacao)}>
+                  <CheckCircle className="size-4 mr-2" />
+                  Registrar
+                </Button>
               ) : (
                 <div className="p-4 bg-green-50 border border-green-200 rounded-[12px] text-center">
                   <p className="text-[14px] font-medium text-green-800">
@@ -1114,7 +1171,7 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
               className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
             />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-[12px] sm:text-[14px] mb-1">CPF ou CNPJ</label>
               <input
@@ -1132,6 +1189,16 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
                 placeholder="cliente@email.com"
                 value={formReativa.email}
                 onChange={(e) => setFormReativa({ ...formReativa, email: e.target.value })}
+                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+              />
+            </div>
+            <div>
+              <label className="block text-[12px] sm:text-[14px] mb-1">Telefone de origem</label>
+              <input
+                type="tel"
+                placeholder="(00) 00000-0000"
+                value={formReativa.telefoneOrigem}
+                onChange={(e) => setFormReativa({ ...formReativa, telefoneOrigem: e.target.value })}
                 className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
               />
             </div>

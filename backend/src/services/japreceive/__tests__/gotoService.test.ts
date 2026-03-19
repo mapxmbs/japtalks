@@ -7,6 +7,7 @@ import {
   GoToConnectAdapter,
   setGoToService,
   getGoToService,
+  resetGoToLineMapCache,
 } from '../gotoService';
 
 describe('GoToServiceStub', () => {
@@ -54,6 +55,9 @@ describe('GoToConnectAdapter', () => {
   afterAll(() => {
     delete process.env['GOTO_CLIENT_ID'];
     delete process.env['GOTO_CLICK_TO_CALL_WEBHOOK_URL'];
+    delete process.env['GOTO_LINE_BY_USER_JSON'];
+    delete process.env['GOTO_LINE_MAP_FILE'];
+    resetGoToLineMapCache();
     setGoToService(new GoToServiceStub());
   });
 

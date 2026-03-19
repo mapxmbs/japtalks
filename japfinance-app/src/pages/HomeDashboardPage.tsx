@@ -14,6 +14,7 @@ import {
   Calendar,
   Percent,
   PieChart,
+  Package,
   type LucideIcon,
 } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
@@ -40,11 +41,13 @@ import { ptBR } from 'date-fns/locale';
 const MODULE_ICONS: Record<string, LucideIcon> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Package,
 };
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
   jappay: 'Fluxo integrado de contas a pagar, compliance e dashboard financeiro.',
   'cost-centers': 'Visão do gestor por departamento, saldos e orçamentos.',
+  japreceive: 'Gestão de cobrança, metas e desempenho de colaboradores.',
 };
 
 const CHART_COLORS = ['#202121', '#059669', '#2563EB', '#D97706', '#DC2626'];
@@ -243,12 +246,12 @@ export const HomeDashboardPage: React.FC = () => {
                 key={module.id}
                 type="button"
                 onClick={() => handleModuleClick(module.id)}
-                className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
+                className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
               >
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mb-4 shadow-sm">
-                  <Icon className="w-6 h-6 text-white" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mb-4 shadow-sm">
+                  <Icon className="w-6 h-6 text-black" strokeWidth={2} />
                 </div>
-                <h3 className="text-lg font-semibold text-japhub-text mb-1">{module.label}</h3>
+                <h3 className="text-2xl font-bold text-japhub-text mb-1">{module.label}</h3>
                 <p className="text-sm text-japhub-gray-medium leading-relaxed">{description}</p>
               </button>
             );

@@ -1,6 +1,24 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock, Package, Settings, User } from 'lucide-react';
+import {
+  FileText,
+  ShieldCheck,
+  CreditCard,
+  Building2,
+  Clock,
+  Receipt,
+  Home,
+  Lock,
+  Package,
+  Settings,
+  User,
+  LayoutDashboard,
+  DollarSign,
+  Scale,
+  ArrowDownToLine,
+  Gavel,
+  ClipboardCheck,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
 
@@ -12,16 +30,28 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/accounts-payable': Clock,
   '/jappay/accounts-paid': Receipt,
   '/jappay/card-expenses': CreditCard,
-  '/cost-centers': Building2,
+  '/jappay/subscriptions': FileText,
+  '/cost-centers': Home,
+  '/cost-centers/departments': Building2,
+  '/cost-centers/lines': FileText,
+  '/cost-centers/top-suppliers': FileText,
+  '/cost-centers/top-items': FileText,
+  '/cost-centers/payments': FileText,
+  '/cost-centers/alerts': FileText,
+  '/cost-centers/import': FileText,
   '/japreceive': Package,
   '/japreceive/admin': Settings,
   '/japreceive/user': User,
-};
-
-const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
-  jappay: Wallet,
-  'cost-centers': Building2,
-  japreceive: Package,
+  // Rotas do JAPReceive com query param (?section=...)
+  '/japreceive?section=dashboard': LayoutDashboard,
+  '/japreceive?section=titulos': FileText,
+  '/japreceive?section=collection': DollarSign,
+  '/japreceive?section=recebiveis': Receipt,
+  '/japreceive?section=conciliacao': Scale,
+  '/japreceive?section=baixas': ArrowDownToLine,
+  '/japreceive?section=serasa': ShieldCheck,
+  '/japreceive?section=juridico': Gavel,
+  '/japreceive?section=auditoria': ClipboardCheck,
 };
 
 interface SingleModuleViewProps {
@@ -38,34 +68,23 @@ interface SingleModuleViewProps {
 
 export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate }) => {
   const location = useLocation();
-  const Icon = MODULE_ICONS[module.id] || Wallet;
 
   return (
-    <nav className="flex-1 py-6 space-y-3" aria-label={`Navegação do módulo ${module.label}`}>
-      {/* Header do módulo */}
-      <div className="mb-4 pb-4 border-b border-neutral-200">
-        <div className="flex items-center gap-3">
-          <div className="rounded-lg bg-japhub-gray-light p-2 text-japhub-gray-dark">
-            <Icon className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
-          </div>
-          <div>
-            <h2 className="text-lg font-semibold text-japhub-black">{module.label}</h2>
-            <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Cobrança, títulos e conciliação' : 'Área de centro de custo por gestor'}
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Rotas como cards diretos */}
+    <nav className="flex-1 py-1 space-y-1" aria-label={`Navegação do módulo ${module.label}`}>
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-        const isActive = location.pathname === route.to || 
-          (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
-        const hasAccess = route.hasAccess !== false; // Default true se não especificado
+        const [routePath, routeSearch] = route.to.split('?');
+        const currentSearch = new URLSearchParams(location.search);
+        const routeSearchParams = routeSearch ? new URLSearchParams(routeSearch) : null;
+        const queryMatches = routeSearchParams
+          ? [...routeSearchParams.entries()].every(([key, value]) => currentSearch.get(key) === value)
+          : true;
+        const isActive = routeSearchParams
+          ? location.pathname === routePath && queryMatches
+          : location.pathname === route.to || (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+        const hasAccess = route.hasAccess !== false;
 
         if (!hasAccess) {
-          // Rota sem acesso - mostrar como desabilitada
           return (
             <div
               key={route.to}
@@ -74,28 +93,15 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 e.stopPropagation();
               }}
               className={clsx(
-                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
-                'opacity-60 cursor-not-allowed',
-                'border-neutral-200 bg-white text-japhub-gray-medium',
+                'group relative block w-full rounded-lg transition-colors duration-200 px-3 py-2',
+                'opacity-60 cursor-not-allowed text-white/45',
               )}
               title="Acesso Restrito - Entre em contato com o administrador"
             >
               <div className="flex items-center gap-3">
-                <div className="rounded-lg p-2 bg-japhub-gray-light text-japhub-gray-medium flex-shrink-0">
-                  <Lock className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
-                </div>
+                <Lock className="h-4 w-4 text-white/50 flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="font-semibold text-sm text-japhub-gray-medium">
-                      {route.label}
-                    </h2>
-                    <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium">
-                      Acesso Restrito
-                    </span>
-                  </div>
-                  <p className="text-xs leading-relaxed mt-0.5 text-japhub-gray-medium">
-                    {route.description}
-                  </p>
+                  <h2 className="font-medium text-sm leading-none text-white/55">{route.label}</h2>
                 </div>
               </div>
             </div>
@@ -108,48 +114,34 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             to={route.to}
             onClick={onNavigate}
             className={({ isActive: navIsActive }) => {
-              const active = navIsActive || isActive;
+              // Para rotas do JAPReceive com query string (?section=...),
+              // o react-router pode considerar "active" apenas pelo pathname.
+              // Então usamos SOMENTE o `isActive` calculado acima para não pintar todos.
+              const active = isActive;
               return clsx(
-                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
-                'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
-                'active:scale-[0.98]',
+                'group relative block w-full rounded-lg transition-colors duration-200 px-3 py-2',
+                'focus:outline-none focus:ring-2 focus:ring-white/30 focus:ring-offset-0',
                 active
-                  ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
-                  : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
+                  ? 'bg-white/10 text-white'
+                  : 'text-white/85 hover:bg-white/7 hover:text-white',
               );
             }}
             aria-current={location.pathname === route.to ? 'page' : undefined}
           >
             <div className="flex items-center gap-3">
-              <div
-                className={clsx(
-                  'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
-                  isActive
-                    ? 'bg-white/20 text-white'
-                    : 'bg-japhub-gray-light text-japhub-gray-dark group-hover:bg-japhub-gray-medium group-hover:text-white',
-                )}
-              >
-                <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
-              </div>
+              <RouteIcon
+                className={clsx('h-4 w-4 flex-shrink-0 transition-colors', isActive ? 'text-white' : 'text-white/75 group-hover:text-white')}
+                strokeWidth={isActive ? 2 : 1.75}
+                aria-hidden="true"
+              />
               <div className="flex-1 min-w-0">
                 <h2 className={clsx(
-                  'font-semibold text-sm transition-colors',
-                  isActive ? 'text-white' : 'text-japhub-black group-hover:text-japhub-gray-dark'
+                  'font-semibold text-sm leading-none transition-colors',
+                  isActive ? 'text-white' : 'text-white/85 group-hover:text-white'
                 )}>
                   {route.label}
                 </h2>
-                <p className={clsx(
-                  'text-xs leading-relaxed mt-0.5 transition-colors',
-                  isActive 
-                    ? 'text-white/90' 
-                    : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
-                )}>
-                  {route.description}
-                </p>
               </div>
-              {isActive && (
-                <CheckCircle2 className="h-4 w-4 text-white flex-shrink-0" aria-hidden="true" />
-              )}
             </div>
           </NavLink>
         );

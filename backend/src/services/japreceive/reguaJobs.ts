@@ -113,13 +113,11 @@ function normalizarNomeParaMatch(nome: string): string {
 type PerfilCobrador = 'APRENDIZ' | 'APRENDIZ2' | 'REBECCA' | 'ANDRE' | 'KAMILLA' | 'JOANNE';
 
 /**
- * Divide títulos do perfil APRENDIZ entre APRENDIZ (1) e APRENDIZ2 de forma
- * determinística por clienteId — mesmo cliente sempre vai para o mesmo cobrador.
+ * Quando existir 2º aprendiz (APRENDIZ2), volte a dividir com hash do clienteId.
+ * Por enquanto só há um aprendiz → tudo fica em APRENDIZ (Felipe).
  */
-function splitAprendiz(clienteId: string): 'APRENDIZ' | 'APRENDIZ2' {
-  const hex = clienteId.replace(/-/g, '');
-  const lastByte = parseInt(hex.slice(-2), 16);
-  return lastByte % 2 === 0 ? 'APRENDIZ' : 'APRENDIZ2';
+function splitAprendiz(_clienteId: string): 'APRENDIZ' | 'APRENDIZ2' {
+  return 'APRENDIZ';
 }
 
 /** Verifica se o cliente é um dos 50 maiores (lista fixa no código). */
@@ -154,7 +152,7 @@ async function getPerfilByTituloEtapa(
   // Convênio: apenas etapas MANUAIS (D+10 em diante) → KAMILLA.
   if (isConvenio(titulo) && etapa.diaOffset >= 10) return 'KAMILLA';
 
-  // Carteira padrão por etapa — divide igualmente entre APRENDIZ e APRENDIZ2.
+  // Carteira padrão por etapa — aprendiz único: APRENDIZ (ver splitAprendiz).
   if (['D+10', 'D+15', 'D+20'].includes(etapa.code)) return splitAprendiz(titulo.clienteId);
   if (['D+27', 'D+33', 'D+40'].includes(etapa.code)) return 'REBECCA';
   if (['D+47', 'D+60', 'D+75', 'D+90'].includes(etapa.code)) return 'ANDRE';
@@ -162,10 +160,10 @@ async function getPerfilByTituloEtapa(
 }
 
 const PERFIL_EMAIL_MAP: Record<PerfilCobrador, string> = {
-  APRENDIZ: 'aprendiz@japura.com.br',
+  APRENDIZ: 'felipe.cbr@japura.com.br',
   APRENDIZ2: 'aprendiz2@japura.com.br',
   REBECCA: 'rebeca.cbr@japura.com.br',
-  ANDRE: 'andre@japura.com.br',
+  ANDRE: 'andre.adm@japura.com.br',
   KAMILLA: 'kamilla.crt@japura.com.br',
   JOANNE: 'joane.cbr@japura.com.br',
 };

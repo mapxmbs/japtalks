@@ -30,6 +30,8 @@ import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
+import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
+import toast from 'react-hot-toast';
 import type { JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
 
 interface CollectionRulerPanelProps {
@@ -95,6 +97,8 @@ interface LigacaoReativa {
   id: string;
   cliente: string;
   doc?: string;
+  telefoneOrigem?: string;
+  email?: string;
   dataLigacao: string;
   tipoSolicitacao: string;
   status: StatusReativa;
@@ -163,11 +167,15 @@ function ligacaoReativaApiToLocal(l: import('../../../services/japreceive/types'
   return {
     id: l.id,
     cliente: l.cliente,
-    doc: undefined,
+    doc: l.doc?.trim() || undefined,
+    telefoneOrigem: l.telefoneOrigem?.trim() || undefined,
+    email: l.email?.trim() || undefined,
     dataLigacao: l.dataInicio,
-    tipoSolicitacao: 'outros',
+    tipoSolicitacao: l.tipoSolicitacao?.trim() || 'outros',
     status: statusMap[l.status] ?? 'pendente',
-    descricao: l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : 'Ligação reativa',
+    descricao:
+      (l.descricao?.trim() || '') ||
+      (l.telefoneOrigem ? `Origem: ${l.telefoneOrigem}` : 'Ligação reativa'),
   };
 }
 
@@ -244,6 +252,9 @@ function apiTituloToTituloAtribuir(item: JapReceiveTituloListItem): TituloAtribu
 }
 
 export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
+  const { config } = useJapReceiveConfig();
+  const gotoEnabled = config?.integrations?.goto?.enabled === true;
+
   const [titulos, setTitulos] = useState<ReguaTitulo[]>([]);
   const [loadingTitulos, setLoadingTitulos] = useState(true);
   const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
@@ -255,6 +266,8 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const [erroCobradores, setErroCobradores] = useState<string | null>(null);
   const [erroLigacoes, setErroLigacoes] = useState<string | null>(null);
   const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
+  const [loadingCall, setLoadingCall] = useState(false);
+  const [loadingMessage, setLoadingMessage] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -374,7 +387,15 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const [showDialer, setShowDialer] = useState(false);
   const [exibirMaisDetalhes, setExibirMaisDetalhes] = useState(false);
   const [formCobranca, setFormCobranca] = useState({ telefoneAtualizado: '', tipoCobranca: '', situacao: '', valorRecuperado: '', dataCobranca: '', historico: '', dataPrevisao: '' });
-  const [formNovaLigacao, setFormNovaLigacao] = useState({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
+  const [formNovaLigacao, setFormNovaLigacao] = useState({
+    dataLigacao: '',
+    nomeCliente: '',
+    doc: '',
+    email: '',
+    telefoneOrigem: '',
+    tipoSolicitacao: '',
+    descricao: '',
+  });
   const [resumoModalOpen, setResumoModalOpen] = useState(false);
   const [tipoResumo, setTipoResumo] = useState<'semanais' | 'resgatar' | 'realizadas' | 'pendentes' | null>(null);
 
@@ -389,13 +410,15 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       id: `L${Date.now()}`,
       cliente: formNovaLigacao.nomeCliente,
       doc: formNovaLigacao.doc || undefined,
+      email: formNovaLigacao.email?.trim() || undefined,
+      telefoneOrigem: formNovaLigacao.telefoneOrigem?.trim() || undefined,
       dataLigacao: formNovaLigacao.dataLigacao ? new Date(formNovaLigacao.dataLigacao).toISOString() : new Date().toISOString(),
       tipoSolicitacao: formNovaLigacao.tipoSolicitacao,
       status: 'pendente',
       descricao: formNovaLigacao.descricao || 'Sem descrição.',
     };
     setLigacoesReativas((prev) => [nova, ...prev]);
-    setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' });
+    setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', telefoneOrigem: '', tipoSolicitacao: '', descricao: '' });
     setModalNovaLigacaoOpen(false);
   };
 
@@ -410,13 +433,9 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   const handleDialerClear = () => {
     setTelefoneManual('');
   };
-  const handleColocarNaFila = (id: string) => {
-    setLigacoesReativas((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'fila-espera' as StatusReativa } : l)));
-    setModalLigacaoViewOpen(false);
-    setLigacaoSelecionada(null);
-  };
   const handleRetornarOuAtenderLigacao = (id: string) => {
     setLigacoesReativas((prev) => prev.map((l) => (l.id === id ? { ...l, status: 'atendido' as StatusReativa } : l)));
+    toast.success('Ligação reativa registrada como atendida.');
     setModalLigacaoViewOpen(false);
     setLigacaoSelecionada(null);
   };
@@ -900,7 +919,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             </div>
             <Button className="bg-[#3E3F40] hover:bg-black text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
               <Bell className="size-4 mr-2" />
-              Simular Nova Ligação
+              Registrar Reativa
             </Button>
           </div>
           <div className="space-y-3">
@@ -1632,10 +1651,22 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <p className="text-[12px] text-[#827F7F] mb-1">Nome do Cliente</p>
                     <p className="font-semibold text-black">{ligacaoSelecionada.cliente}</p>
                   </div>
-                  {ligacaoSelecionada.doc && (
+                  {(ligacaoSelecionada.doc ?? '').trim() !== '' && (
                     <div>
                       <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
                       <p className="font-semibold text-black">{ligacaoSelecionada.doc}</p>
+                    </div>
+                  )}
+                  {(ligacaoSelecionada.telefoneOrigem ?? '').trim() !== '' && (
+                    <div>
+                      <p className="text-[12px] text-[#827F7F] mb-1">Telefone de origem</p>
+                      <p className="font-semibold text-black break-all">{ligacaoSelecionada.telefoneOrigem}</p>
+                    </div>
+                  )}
+                  {(ligacaoSelecionada.email ?? '').trim() !== '' && (
+                    <div>
+                      <p className="text-[12px] text-[#827F7F] mb-1">E-mail</p>
+                      <p className="font-semibold text-black break-all">{ligacaoSelecionada.email}</p>
                     </div>
                   )}
                 </div>
@@ -1654,14 +1685,9 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <Phone className="size-4 mr-2" /> Retornar Ligação
                 </Button>
               ) : ligacaoSelecionada.status === 'pendente' ? (
-                <div className="flex flex-col sm:flex-row gap-3">
-                  <Button className="flex-1 bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
-                    <Phone className="size-4 mr-2" /> Atender Agora
-                  </Button>
-                  <Button variant="outline" className="flex-1 border-black text-black hover:bg-[#F0EFEE]" onClick={() => handleColocarNaFila(ligacaoSelecionada.id)}>
-                    <Clock className="size-4 mr-2" /> Colocar na Fila
-                  </Button>
-                </div>
+                <Button className="w-full bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                  <CheckCircle className="size-4 mr-2" /> Registrar
+                </Button>
               ) : (
                 <div className="p-4 bg-green-50 border border-green-200 rounded-[12px] text-center">
                   <p className="text-[14px] font-medium text-green-800">
@@ -1677,7 +1703,10 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
       {/* Modal: Registrar Nova Ligação (LigacoesReativasModal) */}
       <OverlayModal
         isOpen={modalNovaLigacaoOpen}
-        onClose={() => { setModalNovaLigacaoOpen(false); setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', tipoSolicitacao: '', descricao: '' }); }}
+        onClose={() => {
+          setModalNovaLigacaoOpen(false);
+          setFormNovaLigacao({ dataLigacao: '', nomeCliente: '', doc: '', email: '', telefoneOrigem: '', tipoSolicitacao: '', descricao: '' });
+        }}
         title="Registrar Ligação Reativa"
         description="Cliente entrou em contato. Preencha os dados abaixo para registrar a ligação."
         size="lg"
@@ -1697,7 +1726,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Nome do Cliente *</label>
             <input type="text" placeholder="Digite o nome completo do cliente" value={formNovaLigacao.nomeCliente} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, nomeCliente: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">CPF ou CNPJ</label>
               <input type="text" placeholder="000.000.000-00" value={formNovaLigacao.doc} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, doc: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
@@ -1705,6 +1734,16 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
             <div>
               <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">E-mail</label>
               <input type="email" placeholder="cliente@email.com" value={formNovaLigacao.email} onChange={(e) => setFormNovaLigacao((f) => ({ ...f, email: e.target.value }))} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]" />
+            </div>
+            <div>
+              <label className="text-[12px] sm:text-[14px] font-medium text-[#827F7F] block mb-1">Telefone de origem</label>
+              <input
+                type="tel"
+                placeholder="(00) 00000-0000"
+                value={formNovaLigacao.telefoneOrigem}
+                onChange={(e) => setFormNovaLigacao((f) => ({ ...f, telefoneOrigem: e.target.value }))}
+                className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px]"
+              />
             </div>
           </div>
           <div>
@@ -1991,29 +2030,58 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                   <div className="flex flex-col sm:flex-row gap-3">
                   <Button
                     className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
-                    onClick={() => {
+                    disabled={!gotoEnabled || loadingCall}
+                    onClick={async () => {
+                      if (!gotoEnabled) {
+                        toast.error('Integração GoTo não configurada.');
+                        return;
+                      }
                       if (!cobrancaSelecionada.telefone) {
                         setMostrarAlertaTelefone(true);
-                      } else {
-                        setMostrarAlertaTelefone(false);
-                        // aqui continua o fluxo normal de ligação automática (GoTo) usando cobrancaSelecionada.telefone
+                        return;
+                      }
+                      setMostrarAlertaTelefone(false);
+                      try {
+                        setLoadingCall(true);
+                        const result = await japreceiveApi.postCall(cobrancaSelecionada.id);
+                        if (result.success && result.data?.dialNumber) {
+                          window.open(`tel:${result.data.dialNumber}`, '_self');
+                        }
+                        toast.success(`Chamada iniciada para ${cobrancaSelecionada.cliente}.`);
+                      } catch (e: any) {
+                        toast.error(e?.response?.data?.message || e?.message || 'Erro ao iniciar chamada.');
+                      } finally {
+                        setLoadingCall(false);
                       }
                     }}
                   >
-                    <Phone className="size-4 mr-2" /> Ligar
+                    <Phone className="size-4 mr-2" /> {loadingCall ? 'Conectando...' : 'Ligar'}
                   </Button>
                   <Button
                     className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
-                    onClick={() => {
+                    disabled={!gotoEnabled || loadingMessage}
+                    onClick={async () => {
+                      if (!gotoEnabled) {
+                        toast.error('Integração GoTo não configurada.');
+                        return;
+                      }
                       if (!cobrancaSelecionada.telefone) {
                         setMostrarAlertaTelefone(true);
-                      } else {
-                        setMostrarAlertaTelefone(false);
-                        // fluxo para WhatsApp automático com cobrancaSelecionada.telefone
+                        return;
+                      }
+                      setMostrarAlertaTelefone(false);
+                      try {
+                        setLoadingMessage(true);
+                        await japreceiveApi.postSendMessage(cobrancaSelecionada.id, { canal: 'WHATSAPP' });
+                        toast.success(`Mensagem enviada para ${cobrancaSelecionada.cliente}.`);
+                      } catch (e: any) {
+                        toast.error(e?.response?.data?.message || e?.message || 'Erro ao enviar mensagem.');
+                      } finally {
+                        setLoadingMessage(false);
                       }
                     }}
                   >
-                    <MessageSquare className="size-4 mr-2" /> WhatsApp
+                    <MessageSquare className="size-4 mr-2" /> {loadingMessage ? 'Enviando...' : 'WhatsApp'}
                   </Button>
                   <Button
                     className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
@@ -2063,7 +2131,7 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                       <div>
                         <p className="text-[12px] sm:text-[14px] text-[#827F7F]">Número para discar</p>
                         <p className="text-[18px] sm:text-[20px] font-semibold text-black mt-1">
-                          {telefoneManual || 'Digite o número'}
+                          {telefoneManual ? (telefoneManual.startsWith('+') ? telefoneManual : `+${telefoneManual}`) : 'Digite o número'}
                         </p>
                       </div>
                       <button
@@ -2107,9 +2175,29 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
                     <Button
                       type="button"
                       className="w-full bg-[#3E3F40] hover:bg-black text-white"
-                      onClick={() => {
+                      disabled={!gotoEnabled || loadingCall}
+                      onClick={async () => {
+                        if (!gotoEnabled) {
+                          toast.error('Integração GoTo não configurada.');
+                          return;
+                        }
+                        if (!telefoneManual) {
+                          setMostrarAlertaTelefone(true);
+                          return;
+                        }
                         setMostrarAlertaTelefone(false);
-                        // aqui você pluga a integração real de chamada usando telefoneManual
+                        try {
+                          setLoadingCall(true);
+                          const result = await japreceiveApi.postCall(cobrancaSelecionada.id);
+                          if (result.success && result.data?.dialNumber) {
+                            window.open(`tel:${result.data.dialNumber}`, '_self');
+                          }
+                          toast.success('Chamada iniciada.');
+                        } catch (e: any) {
+                          toast.error(e?.response?.data?.message || e?.message || 'Erro ao iniciar chamada.');
+                        } finally {
+                          setLoadingCall(false);
+                        }
                       }}
                     >
                       <Phone className="size-4 mr-2" />

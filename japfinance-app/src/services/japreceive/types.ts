@@ -185,9 +185,17 @@ export interface JapReceiveLigacaoReativaItem {
   id: string;
   cliente: string;
   tituloId: string | null;
+  /** CPF/CNPJ do cliente (JapReceiveCliente.doc) */
+  doc?: string | null;
+  /** E-mail do contato mais recente que tiver e-mail preenchido */
+  email?: string | null;
   telefoneOrigem: string;
   status: string;
   dataInicio: string;
+  /** Opcional (pode não existir no GET atual) */
+  tipoSolicitacao?: string;
+  /** Opcional (pode não existir no GET atual) */
+  descricao?: string;
 }
 
 /** Item do histórico de cobrança (admin) */
@@ -232,6 +240,13 @@ export interface JapReceiveReguaEtapa {
 export interface JapReceiveCallResponse {
   success: boolean;
   data?: { callId: string; dialNumber?: string };
+  message?: string;
+}
+
+/** Resposta do click-to-call WebRTC (falar no navegador). */
+export interface JapReceiveWebRtcCallResponse {
+  success: boolean;
+  data?: { callId: string; answerSdp?: string };
   message?: string;
 }
 

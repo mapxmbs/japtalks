@@ -106,32 +106,23 @@ export const ModuleSelectorPage: React.FC = () => {
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
         {filteredModules.map((module) => {
           const Icon = MODULE_ICONS[module.id] || Wallet;
-          const theme = MODULE_THEME[module.id] || MODULE_THEME.jappay;
           const description = MODULE_DESCRIPTIONS[module.id] || '';
-          const sectionsCount = module.routes.filter((route) => route.hasAccess !== false).length;
 
           return (
             <button
               key={module.id}
               type="button"
               onClick={(e) => handleModuleClick(module.id, e)}
-              className={`group w-full text-left rounded-2xl border ${theme.border} bg-white p-5 shadow-card hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
+              className="group w-full text-left rounded-2xl border border-gray-200 bg-white p-5 shadow-card hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
             >
-              <div className="flex items-start justify-between gap-3 mb-4">
-                <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${theme.iconBg}`}>
-                  <Icon className={`w-5 h-5 ${theme.iconText}`} />
+              <div className="flex items-start gap-3 mb-4">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-japhub-gray-light">
+                  <Icon className="w-5 h-5 text-black" />
                 </div>
-                <span className="text-[11px] font-semibold uppercase tracking-widest text-japhub-gray-medium">Acessar</span>
               </div>
 
-              <h3 className="text-[32px] leading-none font-extrabold tracking-tight text-japhub-black mb-2">{module.label}</h3>
-              <p className="text-sm text-japhub-gray-medium min-h-[42px]">{description}</p>
-
-              <div className="mt-4">
-                <span className={`text-xs font-semibold ${theme.accent}`}>
-                  {sectionsCount} {sectionsCount === 1 ? 'seção' : 'seções'}
-                </span>
-              </div>
+              <h3 className="text-2xl font-bold text-japhub-black mb-1">{module.label}</h3>
+              <p className="text-sm text-japhub-gray-medium leading-relaxed">{description}</p>
             </button>
           );
         })}

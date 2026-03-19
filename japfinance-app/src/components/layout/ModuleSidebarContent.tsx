@@ -79,7 +79,7 @@ export const ModuleSidebarContent = ({
   }, [onNavigate]);
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-y-auto overflow-x-hidden sidebar-nav-scroll">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden overflow-x-hidden">
       {/* Logo + JAPFinance — mesma altura do Topbar (padrão JAPForm/sistema_admin) */}
       <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
         <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
