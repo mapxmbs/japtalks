@@ -3,7 +3,7 @@
  * Mostra dados completos, anexos com thumbnails/download, e permite aprovar/rejeitar + baixar PDF.
  */
 
-import React, { useState, useEffect, useCallback, useMemo } from 'react'
+import React, { useState, useEffect, useCallback } from 'react'
 import { createPortal } from 'react-dom'
 import {
   X,
@@ -19,6 +19,9 @@ import {
   File as FileIcon,
   Image as ImageIcon,
   Paperclip,
+  Eye,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react'
 import type { TableColumn, TableRow, TableRole } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
@@ -47,9 +50,10 @@ const STATUS_CONFIG: Record<string, { label: string; icon: React.ReactNode; cls:
 
 interface FileAttachmentProps {
   fileId: string
+  onPreview?: (fileId: string, meta: FileMetadata) => void
 }
 
-const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId }) => {
+const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId, onPreview }) => {
   const [meta, setMeta] = useState<FileMetadata | null>(null)
   const [thumbUrl, setThumbUrl] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -99,10 +103,14 @@ const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId }) => {
 
   const isImage = meta?.mimeType?.startsWith('image/')
   const isPdf = meta?.mimeType === 'application/pdf'
+  const canPreview = isImage || isPdf
 
   return (
     <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-white border border-gray-200 hover:border-blue-200 transition-colors group">
-      <div className="w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-japhub-gray-light border border-gray-100">
+      <div
+        className={`w-10 h-10 rounded-lg overflow-hidden flex items-center justify-center flex-shrink-0 bg-japhub-gray-light border border-gray-100 ${canPreview ? 'cursor-pointer hover:ring-2 hover:ring-blue-200' : ''}`}
+        onClick={canPreview && meta ? () => onPreview?.(fileId, meta) : undefined}
+      >
         {thumbUrl ? (
           <img src={thumbUrl} alt="" className="w-full h-full object-cover" />
         ) : isPdf ? (
@@ -121,13 +129,162 @@ const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId }) => {
           <p className="text-[11px] text-gray-400">{formatSize(meta.size)}</p>
         )}
       </div>
-      <button
-        onClick={handleDownload}
-        className="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors flex-shrink-0"
-        title="Baixar"
-      >
-        <Download className="w-4 h-4" />
-      </button>
+      <div className="flex items-center gap-1 flex-shrink-0">
+        {canPreview && meta && (
+          <button
+            onClick={() => onPreview?.(fileId, meta)}
+            className="p-2 rounded-lg bg-blue-50 text-blue-600 hover:bg-blue-100 transition-colors"
+            title="Visualizar"
+          >
+            <Eye className="w-4 h-4" />
+          </button>
+        )}
+        <button
+          onClick={handleDownload}
+          className="p-2 rounded-lg bg-emerald-50 text-emerald-600 hover:bg-emerald-100 transition-colors"
+          title="Baixar"
+        >
+          <Download className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+// ─── FilePreviewOverlay ─────────────────────────────────────────────────────
+
+interface PreviewFile {
+  fileId: string
+  meta: FileMetadata
+}
+
+interface FilePreviewOverlayProps {
+  file: PreviewFile
+  allFiles: PreviewFile[]
+  onClose: () => void
+  onNavigate: (fileId: string, meta: FileMetadata) => void
+}
+
+const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles, onClose, onNavigate }) => {
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const [loadingPreview, setLoadingPreview] = useState(true)
+  const [downloading, setDownloading] = useState(false)
+
+  const isImage = file.meta.mimeType?.startsWith('image/')
+  const isPdf = file.meta.mimeType === 'application/pdf'
+
+  const currentIndex = allFiles.findIndex((f) => f.fileId === file.fileId)
+  const hasPrev = currentIndex > 0
+  const hasNext = currentIndex < allFiles.length - 1
+
+  useEffect(() => {
+    let cancelled = false
+    setLoadingPreview(true)
+    setPreviewUrl(null)
+
+    const load = async () => {
+      try {
+        const url = await filesApi.getFileThumbnailUrl(file.fileId)
+        if (!cancelled) setPreviewUrl(url)
+      } catch { /* ignore */ }
+      if (!cancelled) setLoadingPreview(false)
+    }
+    load()
+    return () => { cancelled = true }
+  }, [file.fileId])
+
+  useEffect(() => {
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose()
+      if (e.key === 'ArrowLeft' && hasPrev) onNavigate(allFiles[currentIndex - 1].fileId, allFiles[currentIndex - 1].meta)
+      if (e.key === 'ArrowRight' && hasNext) onNavigate(allFiles[currentIndex + 1].fileId, allFiles[currentIndex + 1].meta)
+    }
+    window.addEventListener('keydown', handleKey)
+    return () => window.removeEventListener('keydown', handleKey)
+  }, [onClose, onNavigate, hasPrev, hasNext, allFiles, currentIndex])
+
+  const handleDownload = async () => {
+    setDownloading(true)
+    try {
+      const blob = await filesApi.downloadFileBlob(file.fileId)
+      filesApi.triggerDownload(blob, file.meta.originalName || file.meta.filename || 'arquivo')
+    } catch { /* ignore */ }
+    setDownloading(false)
+  }
+
+  const formatSize = (bytes?: number) => {
+    if (!bytes) return ''
+    if (bytes < 1024) return `${bytes} B`
+    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  }
+
+  return (
+    <div className="fixed inset-0 z-[60] flex flex-col" style={{ animation: 'fadeIn 150ms ease-out' }}>
+      <div className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
+
+      {/* Header */}
+      <div className="relative z-10 flex items-center justify-between px-5 py-3 bg-black/50">
+        <div className="flex items-center gap-3 min-w-0 text-white">
+          {isPdf ? <FileText className="w-5 h-5 text-red-300 flex-shrink-0" /> : <ImageIcon className="w-5 h-5 text-blue-300 flex-shrink-0" />}
+          <div className="min-w-0">
+            <p className="text-sm font-medium truncate">{file.meta.originalName || file.meta.filename}</p>
+            <p className="text-xs text-white/60">
+              {formatSize(file.meta.size)}
+              {allFiles.length > 1 && ` · ${currentIndex + 1} de ${allFiles.length}`}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleDownload}
+            disabled={downloading}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-white/15 hover:bg-white/25 rounded-lg transition-colors"
+          >
+            {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+            Baixar
+          </button>
+          <button onClick={onClose} className="p-1.5 text-white/70 hover:text-white hover:bg-white/15 rounded-lg transition-colors">
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Content */}
+      <div className="relative flex-1 flex items-center justify-center p-4 overflow-hidden">
+        {loadingPreview ? (
+          <Loader2 className="w-10 h-10 text-white/50 animate-spin" />
+        ) : previewUrl ? (
+          isPdf ? (
+            <iframe src={previewUrl} className="w-full h-full max-w-4xl rounded-lg bg-white" title="PDF Preview" />
+          ) : (
+            <img src={previewUrl} alt={file.meta.originalName} className="max-w-full max-h-full object-contain rounded-lg shadow-2xl" />
+          )
+        ) : (
+          <div className="text-white/50 text-sm text-center">
+            <FileIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
+            Não foi possível carregar a pré-visualização
+          </div>
+        )}
+
+        {/* Navigation arrows */}
+        {hasPrev && (
+          <button
+            onClick={() => onNavigate(allFiles[currentIndex - 1].fileId, allFiles[currentIndex - 1].meta)}
+            className="absolute left-4 top-1/2 -translate-y-1/2 p-2.5 bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors shadow-lg"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+        )}
+        {hasNext && (
+          <button
+            onClick={() => onNavigate(allFiles[currentIndex + 1].fileId, allFiles[currentIndex + 1].meta)}
+            className="absolute right-4 top-1/2 -translate-y-1/2 p-2.5 bg-black/40 hover:bg-black/60 text-white rounded-full transition-colors shadow-lg"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </button>
+        )}
+      </div>
     </div>
   )
 }
@@ -147,7 +304,47 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
 }) => {
   const [actionLoading, setActionLoading] = useState<'approve' | 'reject' | null>(null)
   const [pdfLoading, setPdfLoading] = useState(false)
+  const [previewFile, setPreviewFile] = useState<PreviewFile | null>(null)
+  const [previewableFiles, setPreviewableFiles] = useState<PreviewFile[]>([])
   const canApprove = hasMinRole(userRole, 'editor')
+
+  useEffect(() => {
+    if (!isOpen || !row) {
+      setPreviewableFiles([])
+      setPreviewFile(null)
+      return
+    }
+
+    let cancelled = false
+    const fileColumns = columns.filter((c) => !c.isSystem && (c.type === 'file' || c.type === 'image'))
+    const allFileIds: string[] = []
+    for (const col of fileColumns) {
+      const ids = extractFileIds(row[col.key])
+      allFileIds.push(...ids)
+    }
+
+    if (allFileIds.length === 0) return
+
+    const loadMeta = async () => {
+      const results = await Promise.allSettled(
+        allFileIds.map(async (fid) => {
+          const meta = await filesApi.getFileMetadata(fid)
+          return { fileId: fid, meta }
+        })
+      )
+      if (cancelled) return
+
+      const previewable = results
+        .filter((r): r is PromiseFulfilledResult<PreviewFile> => r.status === 'fulfilled')
+        .map((r) => r.value)
+        .filter((f) => f.meta.mimeType?.startsWith('image/') || f.meta.mimeType === 'application/pdf')
+
+      setPreviewableFiles(previewable)
+    }
+
+    loadMeta()
+    return () => { cancelled = true }
+  }, [isOpen, row, columns])
 
   if (!isOpen || !row) return null
 
@@ -205,6 +402,14 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
     }
   }
 
+  const handleOpenPreview = useCallback((fileId: string, meta: FileMetadata) => {
+    setPreviewFile({ fileId, meta })
+  }, [])
+
+  const handleNavigatePreview = useCallback((fileId: string, meta: FileMetadata) => {
+    setPreviewFile({ fileId, meta })
+  }, [])
+
   const renderValue = (value: any, col: TableColumn) => {
     if (value == null || value === '') return <span className="text-gray-300 italic">Não preenchido</span>
 
@@ -214,7 +419,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       return (
         <div className="flex flex-col gap-2">
           {fileIds.map((fid) => (
-            <FileAttachment key={fid} fileId={fid} />
+            <FileAttachment key={fid} fileId={fid} onPreview={handleOpenPreview} />
           ))}
         </div>
       )
@@ -473,6 +678,16 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
           </div>
         )}
       </div>
+
+      {/* File preview overlay */}
+      {previewFile && (
+        <FilePreviewOverlay
+          file={previewFile}
+          allFiles={previewableFiles}
+          onClose={() => setPreviewFile(null)}
+          onNavigate={handleNavigatePreview}
+        />
+      )}
     </div>,
     document.body
   )
