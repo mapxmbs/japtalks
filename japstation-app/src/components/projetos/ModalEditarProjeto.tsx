@@ -53,11 +53,30 @@ const SAUDE_OPTIONS: { value: JapProjectSaude; label: string }[] = [
 
 function parseRiscos(riscos: Record<string, unknown> | unknown[] | null): { descricao: string; nivel: string }[] {
   if (!riscos) return [];
-  const arr = Array.isArray(riscos) ? riscos : (riscos as Record<string, unknown>[]);
-  return arr.map((r) => ({
-    descricao: typeof (r as { descricao?: string }).descricao === 'string' ? (r as { descricao: string }).descricao : '',
-    nivel: typeof (r as { nivel?: string }).nivel === 'string' ? (r as { nivel: string }).nivel : 'médio',
-  })).filter((r) => r.descricao);
+  if (Array.isArray(riscos)) {
+    return riscos.map((r) => {
+      if (typeof r === 'object' && r !== null) {
+        const obj = r as { descricao?: unknown; nivel?: unknown };
+        return {
+          descricao: typeof obj.descricao === 'string' ? obj.descricao : '',
+          nivel: typeof obj.nivel === 'string' ? obj.nivel : 'médio',
+        };
+      }
+      return { descricao: '', nivel: 'médio' };
+    }).filter((r) => r.descricao);
+  }
+  // Se for um objeto único, converter para array
+  if (typeof riscos === 'object' && riscos !== null) {
+    const obj = riscos as { descricao?: unknown; nivel?: unknown };
+    const descricao = typeof obj.descricao === 'string' ? obj.descricao : '';
+    if (descricao) {
+      return [{
+        descricao,
+        nivel: typeof obj.nivel === 'string' ? obj.nivel : 'médio',
+      }];
+    }
+  }
+  return [];
 }
 
 interface ModalEditarProjetoProps {
@@ -166,7 +185,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
     e.preventDefault();
     onSave({
       nome: nome.trim(),
-      codigoInterno: codigoInterno.trim() || null,
+      codigoInterno: codigoInterno.trim() || undefined,
       descricaoCurta: descricaoCurta.trim() || null,
       setores: [...setores],
       categoria: categoria || null,
@@ -185,7 +204,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
       custoManutencao: custoManutencao.trim() ? (parseFloat(custoManutencao.replace(',', '.')) || null) : null,
       objetivo: objetivo.trim() || null,
       criteriosSucesso,
-      riscos: riscos.length > 0 ? riscos : undefined,
+      riscos: riscos.length > 0 ? (riscos.reduce((acc, r, idx) => ({ ...acc, [idx]: r }), {} as Record<string, unknown>)) : null,
       repositoriosGithub: repositoriosGithub.length > 0 ? repositoriosGithub : undefined,
     });
   };

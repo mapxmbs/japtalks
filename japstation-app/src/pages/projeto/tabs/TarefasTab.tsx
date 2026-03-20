@@ -786,7 +786,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
         <td className="py-3.5 px-4">
           {task.responsavel ? (
             <div className="flex items-center gap-2">
-              <Avatar name={task.responsavel.name} size="sm" />
+              <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} alt={task.responsavel.name} size="sm" />
               <span className="text-sm text-zinc-700 font-medium">{task.responsavel.name}</span>
             </div>
           ) : (
@@ -1117,7 +1117,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                         <div className="flex items-center gap-3">
                           {selectedTask.responsavel ? (
                             <>
-                              <Avatar name={selectedTask.responsavel.name} size="md" />
+                              <Avatar initials={selectedTask.responsavel.name.slice(0, 2).toUpperCase()} alt={selectedTask.responsavel.name} size="md" />
                               <div>
                                 <p className={STYLES.label}>Responsável</p>
                                 <p className="font-medium text-zinc-900">{selectedTask.responsavel.name}</p>
@@ -1163,7 +1163,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             {detailTab === 'notas' && (
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
-                  <Avatar name="Você" size="sm" />
+                  <Avatar initials="V" alt="Você" size="sm" />
                   <div className="flex-1 space-y-3">
                     <textarea
                       value={newNote}
@@ -1232,7 +1232,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                       
                       return (
                         <div key={note.id} className="flex items-start gap-3">
-                          <Avatar name={note.author} size="sm" />
+                          <Avatar initials={note.author.slice(0, 2).toUpperCase()} alt={note.author} size="sm" />
                           <div className={clsx('flex-1 rounded-xl p-4 border-2', getRelevanciaColor(note.relevancia))}>
                             <div className="flex items-center justify-between mb-2">
                               <div className="flex items-center gap-2">
@@ -1329,7 +1329,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                             onClick={() => handleAddMember(person.id)}
                             className="w-full flex items-center gap-3 px-4 py-2 hover:bg-zinc-50 transition-colors"
                           >
-                            <Avatar name={person.name} size="sm" />
+                            <Avatar initials={person.name.slice(0, 2).toUpperCase()} alt={person.name} size="sm" />
                             <span className="text-sm text-zinc-700">{person.name}</span>
                           </button>
                         ))}
@@ -1346,7 +1346,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                     {selectedTask.membros.map((member) => (
                       <div key={member.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl">
                         <div className="flex items-center gap-3">
-                          <Avatar name={member.name} size="md" />
+                          <Avatar initials={member.name.slice(0, 2).toUpperCase()} alt={member.name} size="md" />
                           <div>
                             <p className="font-medium text-zinc-900 text-sm">{member.name}</p>
                             <p className={STYLES.small}>{member.role}</p>

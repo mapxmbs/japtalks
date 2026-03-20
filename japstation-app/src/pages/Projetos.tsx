@@ -156,6 +156,7 @@ function getProjetosPrototipo(): ProjectWithCount[] {
       orcamentoLancamento: null,
       custoManutencao: null,
       objetivo: (item.objetivo as string) || null,
+      okrVinculado: (item.okrVinculado as string) || null,
       criteriosSucesso: Array.isArray(item.criteriosSucesso) ? item.criteriosSucesso : [],
       riscos: null,
       orcamentoEstimado: null,
@@ -427,7 +428,7 @@ export function Projetos() {
     });
   };
 
-  const apiFilter: ProjectListFilter = filterFromUrl === 'todos' ? 'meus' : filterFromUrl;
+  const apiFilter: ProjectListFilter = filterFromUrl === 'todos' || filterFromUrl === 'atrasados' ? 'meus' : filterFromUrl as ProjectListFilter;
 
   useEffect(() => {
     let cancelled = false;

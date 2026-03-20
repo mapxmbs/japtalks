@@ -7,7 +7,7 @@ import { projetosService } from '@/services/projetos.service';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
-import type { JapProjectMember } from '@/types/japstation';
+import type { JapProjectMember, JapMemberRole } from '@/types/japstation';
 
 const STYLES = {
   section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
@@ -20,6 +20,7 @@ const STYLES = {
 
 interface MemberWithTasks extends JapProjectMember {
   activeTasks?: number;
+  atribuicao?: string;
 }
 
 interface TimeTabProps {
@@ -65,15 +66,14 @@ function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'dang
   return 'danger';
 }
 
-const ROLE_LABELS: Record<string, string> = {
+const ROLE_LABELS: Record<JapMemberRole, string> = {
   ADMIN: 'Administrador',
-  PM: 'Project Manager',
+  GERENTE: 'Gerente',
+  MEMBRO: 'Membro',
   VISUALIZADOR: 'Visualizador',
-  DEV: 'Desenvolvedor',
-  SUPORTE: 'Suporte',
 };
 
-const ROLES = ['ADMIN', 'PM', 'VISUALIZADOR', 'DEV', 'SUPORTE'];
+const ROLES: JapMemberRole[] = ['ADMIN', 'GERENTE', 'MEMBRO', 'VISUALIZADOR'];
 
 const ATRIBUICAO_OPCOES = [
   'Estratégia e Descoberta',
@@ -184,7 +184,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
 
   // Form para adicionar membro
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [selectedRole, setSelectedRole] = useState('DEV');
+  const [selectedRole, setSelectedRole] = useState<JapMemberRole>('MEMBRO');
   const [atribuicoes, setAtribuicoes] = useState<string[]>([]);
 
   useEffect(() => {
@@ -238,7 +238,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
     setMembersWithTasks([...list, newMember]);
     setShowAddModal(false);
     setSelectedUserId('');
-    setSelectedRole('DEV');
+    setSelectedRole('MEMBRO');
     setAtribuicoes([]);
   };
 
@@ -427,8 +427,8 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                         {availabilityLabel(activeTasks)}
                       </Badge>
                     </div>
-                    {m.atribuicao && (
-                      <p className={clsx(STYLES.small, 'mt-2 text-zinc-700')}>{m.atribuicao}</p>
+                    {(m as MemberWithTasks).atribuicao && (
+                      <p className={clsx(STYLES.small, 'mt-2 text-zinc-700')}>{(m as MemberWithTasks).atribuicao}</p>
                     )}
                     <div className="mt-4">
                       <div className="flex items-center justify-between mb-1">
@@ -485,7 +485,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                 <label className={STYLES.label}>Papel no projeto *</label>
                 <select
                   value={selectedRole}
-                  onChange={(e) => setSelectedRole(e.target.value)}
+                  onChange={(e) => setSelectedRole(e.target.value as JapMemberRole)}
                   className={clsx(STYLES.input, 'mt-1 bg-white')}
                 >
                   {ROLES.map((role) => (

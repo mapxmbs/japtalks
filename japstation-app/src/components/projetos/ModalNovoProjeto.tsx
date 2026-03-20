@@ -251,7 +251,7 @@ export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNome
       let projectId: string;
       try {
         const res = await projetosService.criar(payload);
-        projectId = (res.data as { data?: { id: string } })?.data?.id;
+        projectId = (res.data as { data?: { id: string } })?.data?.id ?? '';
         if (!projectId) throw new Error('Projeto criado sem ID');
         const toAdd = [...membrosIds].filter((id) => id !== pmId);
         for (const userId of toAdd) {

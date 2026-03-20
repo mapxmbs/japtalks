@@ -151,6 +151,7 @@ function getProjetoPrototipoById(projectId: string): JapProject | null {
       orcamentoLancamento: null,
       custoManutencao: null,
       objetivo: (item.objetivo as string) || null,
+      okrVinculado: (item.okrVinculado as string) || null,
       criteriosSucesso: Array.isArray(item.criteriosSucesso) ? item.criteriosSucesso : [],
       riscos: null,
       orcamentoEstimado: null,
