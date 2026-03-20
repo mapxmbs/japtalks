@@ -5,6 +5,37 @@ import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class N8NService {
   /**
+   * Formatar valor de campo repeater (array de objetos) em texto legível.
+   * Usa os labels dos subFields definidos no schema do formulário.
+   */
+  private static formatRepeaterValue(
+    value: any[],
+    formFields: any[],
+    uniqueName: string
+  ): string {
+    if (!Array.isArray(value) || value.length === 0) return '';
+
+    const field = formFields.find((f: any) => f.name === uniqueName || f.id === uniqueName);
+    const subFields: Array<{ id: string; label: string }> = field?.properties?.subFields || [];
+
+    return value.map((row: Record<string, any>, idx: number) => {
+      if (subFields.length > 0) {
+        const parts = subFields.map(sf => `${sf.label}: ${row[sf.id] ?? ''}`);
+        return `${idx + 1}. ${parts.join(' | ')}`;
+      }
+      const parts = Object.entries(row).map(([k, v]) => `${k}: ${v ?? ''}`);
+      return `${idx + 1}. ${parts.join(' | ')}`;
+    }).join('\n');
+  }
+
+  /**
+   * Verifica se um valor é um array de objetos (dado de repeater)
+   */
+  private static isRepeaterValue(value: any): boolean {
+    return Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0]);
+  }
+
+  /**
    * Converter IDs de arquivos em signed URLs
    * @param fileIds - String com ID único ou array de IDs
    * @returns Array de signed URLs (expiração: 7 dias)
@@ -179,6 +210,8 @@ export class N8NService {
             ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string }])
             : Object.entries(jotformQidMapping).map(([qid, uniqueName]: [string, any]) => [qid, { uniqueName: String(uniqueName), jotformOriginalName: String(uniqueName), type: 'text' }]);
         
+        const formFields = form?.formSchema?.fields || [];
+        
         // Adicionar campos no formato JotForm EXATO: q30_motorista (camelCase preservado!)
         for (const [qid, mapping] of mappingEntries) {
           const uniqueName = mapping.uniqueName;
@@ -189,27 +222,50 @@ export class N8NService {
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           let value = submissionData[uniqueName] ?? '';
-          
-          // Se for campo de upload, converter IDs para signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            // Normalizar para array
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
+
+          // Upload ANTES de repeater: arrays de file metadata ({id, path, mimeType, ...})
+          // também passam em isRepeaterValue, então precisam ser tratados primeiro
+          const isUploadField = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArray = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadField || looksLikeFileArray) {
+            // Guardar raw para referência
+            body[`${jotformFieldName}_raw`] = value;
+
+            // Extrair IDs dos arquivos a partir dos objetos de metadata
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
             }
-            
-            // Converter IDs de arquivo em signed URLs
-            const urls = await this.convertFileIdsToUrls(value);
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
             value = urls;
-            
-            // Adicionar campo SEM prefixo também (JotForm envia assim para uploads)
-            // Ex: fotoDa: ["https://..."], registroDe: ["https://..."]
+
             body[jotformOriginalName] = value;
-            
+
             logger.debug(`Campo de upload processado: ${jotformOriginalName}`, {
               qid,
               jotformFieldName,
+              fileIdsExtracted: fileIds,
               urlsCount: value.length,
               urls: value
+            });
+          } else if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            body[`${jotformFieldName}_raw`] = value;
+            body[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
+            logger.debug(`Campo repeater formatado: ${jotformOriginalName}`, {
+              qid,
+              rowCount: (value as any).length || 0
             });
           }
           
@@ -300,13 +356,33 @@ export class N8NService {
           
           let value = submissionData[uniqueName] ?? '';
           
-          // Converter IDs de upload em signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
+          // Upload ANTES de repeater (mesma lógica do body principal)
+          const isUploadFieldRaw = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArrayRaw = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
             }
-            const urls = await this.convertFileIdsToUrls(value);
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
             value = urls;
+          } else if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+            rawRequestData[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
           }
           
           // Se for campo de data, formatar para formato legível
@@ -351,7 +427,7 @@ export class N8NService {
           rawRequestData[jotformFieldName] = value;
           
           // Para uploads, adicionar também sem prefixo
-          if (uploadFieldTypes.includes(fieldType)) {
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
             rawRequestData[jotformOriginalName] = value;
           }
         }

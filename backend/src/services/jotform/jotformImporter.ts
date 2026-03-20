@@ -1,9 +1,125 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { prisma } from '../../lib/prisma';
 import { logger } from '../../utils/logger';
 import { JotFormApiClient } from './jotformApiClient';
 import { FieldMapper } from './fieldMapper';
 import { ConditionalLogicConverter } from './conditionalLogicConverter';
 import { IntegrationImporter } from './integrationImporter';
+
+type MappingEntry = { sector: string; stateIds: string[] };
+let _jotformMapping: Record<string, MappingEntry> | null = null;
+
+function loadJotformMapping(): Record<string, MappingEntry> {
+  if (_jotformMapping) return _jotformMapping;
+  try {
+    const raw = fs.readFileSync(
+      path.resolve(__dirname, '../../../config/jotform-mapping.json'),
+      'utf-8'
+    );
+    _jotformMapping = JSON.parse(raw);
+    return _jotformMapping!;
+  } catch {
+    logger.warn('jotform-mapping.json não encontrado, mapeamento automático desabilitado');
+    _jotformMapping = {};
+    return _jotformMapping;
+  }
+}
+
+const FILLER_WORDS = ['de', 'do', 'da', 'dos', 'das', 'e', 'ou', 'para', 'com', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'a', 'o', 'as', 'os'];
+
+const CITY_STATE_PREFIXES = [
+  'para', 'bvb', 'rbo', 'jipa', 'pvh', 'vha', 'msm', 'macapa',
+  'rio branco', 'boa vista', 'manaus', 'porto velho', 'rondonia',
+  'ro', 'clone of'
+];
+
+function normalizeTitle(title: string): string {
+  return title
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function stripStateFromTitle(normalized: string): string {
+  return normalized
+    .replace(/\s*[-–—]\s*(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .replace(/\s*\((?:ac|am|ap|ro|rr|pa)\)\s*$/i, '')
+    .replace(/\s+(?:ac|am|ap|ro|rr|pa)\s*$/i, '')
+    .trim();
+}
+
+function stripCityPrefix(normalized: string): string {
+  let result = normalized;
+  for (const prefix of CITY_STATE_PREFIXES) {
+    const patterns = [
+      new RegExp(`^${prefix}\\s*[-–—]\\s*`, 'i'),
+      new RegExp(`^${prefix}\\s*/\\s*\\w+\\s*[-–—]\\s*`, 'i'),
+    ];
+    for (const pat of patterns) {
+      result = result.replace(pat, '');
+    }
+  }
+  return result.trim();
+}
+
+function stripFillerWords(normalized: string): string {
+  return normalized
+    .split(/\s+/)
+    .filter(w => !FILLER_WORDS.includes(w))
+    .join(' ');
+}
+
+function findMappingEntry(
+  title: string,
+  mapping: Record<string, MappingEntry>
+): MappingEntry | null {
+  const normalized = normalizeTitle(title);
+  const keys = Object.keys(mapping);
+
+  if (mapping[normalized]) return mapping[normalized];
+
+  const withoutState = stripStateFromTitle(normalized);
+  if (withoutState !== normalized && mapping[withoutState]) return mapping[withoutState];
+
+  const withoutPrefix = stripCityPrefix(normalized);
+  if (withoutPrefix !== normalized && mapping[withoutPrefix]) return mapping[withoutPrefix];
+
+  const withoutPrefixAndState = stripStateFromTitle(withoutPrefix);
+  if (withoutPrefixAndState !== withoutPrefix && mapping[withoutPrefixAndState]) return mapping[withoutPrefixAndState];
+
+  const variants = [...new Set([normalized, withoutState, withoutPrefix, withoutPrefixAndState])];
+  for (const variant of variants) {
+    const noFiller = stripFillerWords(variant);
+    for (const key of keys) {
+      if (stripFillerWords(key) === noFiller) return mapping[key] ?? null;
+    }
+  }
+
+  for (const key of keys) {
+    for (const variant of variants) {
+      if (variant.startsWith(key + ' ') || variant.startsWith(key + ' - ')) {
+        return mapping[key] ?? null;
+      }
+    }
+  }
+
+  for (const key of keys) {
+    const keyNoFiller = stripFillerWords(key);
+    if (keyNoFiller.length < 4) continue;
+    for (const variant of variants) {
+      const variantNoFiller = stripFillerWords(variant);
+      if (variantNoFiller.length < 4) continue;
+      if (variantNoFiller.includes(keyNoFiller) || keyNoFiller.includes(variantNoFiller)) {
+        return mapping[key] ?? null;
+      }
+    }
+  }
+
+  return null;
+}
 
 export interface ImportOptions {
   importIntegrations?: boolean;
@@ -132,7 +248,7 @@ export class JotFormImporter {
         jotformConditionalLogic,
         jotformWebhooks,
         jotformEmailSettings,
-        jotformGoogleSheets,
+        jotformAllIntegrations,
         jotformProperties,
       ] = await Promise.all([
         this.apiClient.getConditionalLogic(jotformFormId).catch((e: any) => {
@@ -147,9 +263,9 @@ export class JotFormImporter {
           warnings.push(`Configurações de email não puderam ser importadas: ${e.message}`);
           return null;
         }),
-        this.apiClient.getGoogleSheetsIntegration(jotformFormId).catch(() => {
-          logger.debug('Google Sheets integration não disponível', { formId: jotformFormId });
-          return null;
+        this.apiClient.getAllIntegrations(jotformFormId).catch(() => {
+          logger.debug('Integrações não disponíveis', { formId: jotformFormId });
+          return [] as any[];
         }),
         this.apiClient.getFormProperties(jotformFormId).catch((e: any) => {
           warnings.push(`Propriedades do formulário não puderam ser importadas: ${e.message}`);
@@ -157,11 +273,18 @@ export class JotFormImporter {
         }),
       ]);
 
+      // Extrair Google Sheets das integrações gerais
+      const jotformGoogleSheets = jotformAllIntegrations.find((i: any) =>
+        i.type === 'googlesheets' || i.type === 'google_sheets' || i.type === 'Google Sheets' ||
+        i.name?.toLowerCase().includes('google sheets')
+      ) || null;
+
       logger.debug('Integrações encontradas no JotForm', {
         jotformFormId,
         webhooksCount: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
         hasEmailSettings: !!jotformEmailSettings,
-        hasGoogleSheets: !!jotformGoogleSheets
+        hasGoogleSheets: !!jotformGoogleSheets,
+        allIntegrationsCount: jotformAllIntegrations.length
       });
 
       // 2. Converter campos e preservar nomes únicos
@@ -264,12 +387,49 @@ export class JotFormImporter {
         logger.info('Lógica condicional aplicada', { totalConditions });
       }
 
+      // 3.5. Buscar setor e stateIds do mapeamento estático (tem prioridade sobre labels)
+      const mapping = loadJotformMapping();
+      const mappingEntry = findMappingEntry(jotformForm.title || '', mapping);
+      let resolvedSectorId = options?.sectorId || null;
+      let resolvedStateIds: string[] = [];
+
+      if (mappingEntry) {
+        resolvedStateIds = mappingEntry.stateIds;
+        try {
+          let sector = await prisma.sector.findFirst({
+            where: { name: { equals: mappingEntry.sector, mode: 'insensitive' } }
+          });
+          if (!sector) {
+            sector = await prisma.sector.create({
+              data: { name: mappingEntry.sector, color: '#202121', isActive: true }
+            });
+            logger.info('Setor criado via mapeamento estático', { name: sector.name, id: sector.id });
+          }
+          resolvedSectorId = sector.id;
+        } catch (err: any) {
+          warnings.push(`Erro ao resolver setor "${mappingEntry.sector}": ${err.message}`);
+        }
+        logger.info('Mapeamento estático aplicado (prioridade sobre label)', {
+          title: jotformForm.title,
+          sector: mappingEntry.sector,
+          stateIds: mappingEntry.stateIds,
+          labelOverridden: !!options?.sectorId && options.sectorId !== resolvedSectorId
+        });
+      } else {
+        logger.debug('Formulário não encontrado no mapeamento estático, usando label/fallback', {
+          title: jotformForm.title,
+          normalizedTitle: normalizeTitle(jotformForm.title || ''),
+          labelSectorId: options?.sectorId || null
+        });
+      }
+
       // 4. Criar formulário no JAPFORM
       // Extrair configurações de tema e estilo do JotForm (se disponível)
       const formSettings: any = {
         allowMultipleSubmissions: jotformForm.allowMultipleSubmissions !== false,
         successMessage: jotformForm.successMessage || jotformProperties?.successMessage || 'Formulário enviado com sucesso!',
-        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null
+        successPageDescription: jotformForm.successPageDescription || jotformProperties?.successPageDescription || null,
+        stateIds: resolvedStateIds
       };
 
       // Adicionar propriedades de tema se disponíveis
@@ -308,7 +468,7 @@ export class JotFormImporter {
               }
             },
             createdBy: targetUserId,
-            sectorId: options?.sectorId || null,
+            sectorId: resolvedSectorId,
             isPublished: options?.importAsPublished === false ? false : jotformForm.status === 'ENABLED',
             isActive: true
           }
@@ -481,6 +641,283 @@ export class JotFormImporter {
         error: error.message,
         stack: error.stack
       });
+      throw error;
+    }
+  }
+
+  /**
+   * Atualizar integrações de formulários já importados (sem duplicar formulários)
+   * Busca integrações do JotForm e cria apenas as que não existem no JAPFORM.
+   */
+  async updateFormIntegrations(
+    jotformFormId: string,
+    japformFormId: string
+  ): Promise<{ created: any[]; skipped: string[]; warnings: string[]; errors: string[] }> {
+    const created: any[] = [];
+    const skipped: string[] = [];
+    const warnings: string[] = [];
+    const errors: string[] = [];
+
+    try {
+      logger.info('Atualizando integrações do formulário', { jotformFormId, japformFormId });
+
+      // 1. Buscar formulário JAPFORM com schema (para fieldNameMap)
+      const japformForm = await prisma.form.findUnique({
+        where: { id: japformFormId },
+        select: { id: true, title: true, formSchema: true }
+      });
+
+      if (!japformForm) {
+        errors.push(`Formulário JAPFORM ${japformFormId} não encontrado`);
+        return { created, skipped, warnings, errors };
+      }
+
+      const formSchema = japformForm.formSchema as any;
+      const jotformQidMapping = formSchema?.metadata?.jotformQidMapping || {};
+      const fieldNameMap = new Map<string, string>(Object.entries(jotformQidMapping));
+
+      // 2. Buscar integrações existentes no JAPFORM
+      const existingIntegrations = await prisma.formIntegration.findMany({
+        where: { formId: japformFormId }
+      });
+
+      const existingTypes = existingIntegrations.map(i => i.type);
+      const existingConfigs = existingIntegrations.map(i => ({
+        type: i.type,
+        config: i.config as any
+      }));
+
+      logger.info('Integrações existentes no JAPFORM', {
+        count: existingIntegrations.length,
+        types: existingTypes
+      });
+
+      // 3. Buscar dados do JotForm
+      const [jotformWebhooks, jotformEmailSettings, jotformAllIntegrations] = await Promise.all([
+        this.apiClient.getWebhooks(jotformFormId).catch((e: any) => {
+          warnings.push(`Webhooks não puderam ser obtidos: ${e.message}`);
+          return [] as any[];
+        }),
+        this.apiClient.getEmailSettings(jotformFormId).catch((e: any) => {
+          warnings.push(`Configurações de email não puderam ser obtidas: ${e.message}`);
+          return null;
+        }),
+        this.apiClient.getAllIntegrations(jotformFormId).catch((e: any) => {
+          warnings.push(`Integrações não puderam ser obtidas: ${e.message}`);
+          return [] as any[];
+        })
+      ]);
+
+      // Extrair Google Sheets das integrações gerais
+      const jotformGoogleSheets = jotformAllIntegrations.find((i: any) =>
+        i.type === 'googlesheets' || i.type === 'google_sheets' || i.type === 'Google Sheets' ||
+        i.name?.toLowerCase().includes('google sheets')
+      );
+
+      logger.info('Integrações encontradas no JotForm', {
+        webhooks: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
+        hasEmail: !!jotformEmailSettings,
+        hasGoogleSheets: !!jotformGoogleSheets
+      });
+
+      // 4. Processar Webhooks → N8N
+      let webhooksArray = Array.isArray(jotformWebhooks)
+        ? jotformWebhooks
+        : (jotformWebhooks && typeof jotformWebhooks === 'object'
+            ? Object.values(jotformWebhooks) : []);
+
+      webhooksArray = webhooksArray.map((webhook: any) => {
+        if (typeof webhook === 'string') {
+          return { url: webhook, status: 'ENABLED', events: ['form_submit'] };
+        }
+        return webhook;
+      });
+
+      for (const webhook of webhooksArray) {
+        const webhookUrl = typeof webhook === 'string' ? webhook : webhook.url;
+        if (!webhookUrl) continue;
+
+        // Verificar duplicata: mesmo tipo + mesma URL
+        const isDuplicate = existingConfigs.some(
+          e => e.type === 'n8n' && e.config?.webhookUrl === webhookUrl
+        );
+
+        if (isDuplicate) {
+          skipped.push(`N8N webhook (${webhookUrl}) - já existe`);
+          continue;
+        }
+
+        try {
+          const webhookObj = typeof webhook === 'string'
+            ? { url: webhook, status: 'ENABLED', events: ['form_submit'] }
+            : webhook;
+
+          const n8nConfig = IntegrationImporter.convertJotFormWebhookToN8N(webhookObj, fieldNameMap);
+          const integration = await prisma.formIntegration.create({
+            data: {
+              formId: japformFormId,
+              type: 'n8n',
+              config: n8nConfig as any,
+              isActive: true
+            }
+          });
+          created.push(integration);
+          existingConfigs.push({ type: 'n8n', config: n8nConfig });
+        } catch (e: any) {
+          errors.push(`Erro ao criar webhook N8N: ${e.message}`);
+        }
+      }
+
+      // 5. Processar Email
+      const emailSettingsArray = Array.isArray(jotformEmailSettings)
+        ? jotformEmailSettings
+        : (jotformEmailSettings ? [jotformEmailSettings] : []);
+
+      for (const emailSetting of emailSettingsArray) {
+        if (!emailSetting || !emailSetting.enabled) continue;
+
+        try {
+          const emailConfig = IntegrationImporter.convertJotFormEmail(emailSetting);
+          if (emailConfig.recipients.length === 0) continue;
+
+          // Verificar duplicata: mesmo tipo + mesmos destinatários
+          const isDuplicate = existingConfigs.some(
+            e => e.type === 'email' &&
+              JSON.stringify((e.config?.recipients || []).sort()) === JSON.stringify(emailConfig.recipients.sort())
+          );
+
+          if (isDuplicate) {
+            skipped.push(`Email (${emailConfig.recipients.join(', ')}) - já existe`);
+            continue;
+          }
+
+          const integration = await prisma.formIntegration.create({
+            data: {
+              formId: japformFormId,
+              type: 'email',
+              config: emailConfig as any,
+              isActive: true
+            }
+          });
+          created.push(integration);
+          existingConfigs.push({ type: 'email', config: emailConfig });
+        } catch (e: any) {
+          errors.push(`Erro ao criar integração email: ${e.message}`);
+        }
+      }
+
+      // 6. Processar Google Sheets
+      if (jotformGoogleSheets) {
+        const hasGoogleSheets = existingConfigs.some(e => e.type === 'google_sheets');
+        if (hasGoogleSheets) {
+          skipped.push('Google Sheets - já existe');
+        } else {
+          try {
+            const sheetsConfig = IntegrationImporter.convertJotFormGoogleSheets(jotformGoogleSheets);
+            if (sheetsConfig) {
+              const integration = await prisma.formIntegration.create({
+                data: {
+                  formId: japformFormId,
+                  type: 'google_sheets',
+                  config: sheetsConfig as any,
+                  isActive: false
+                }
+              });
+              created.push(integration);
+              warnings.push('Integração Google Sheets importada, mas precisa ser reautorizada (OAuth)');
+            }
+          } catch (e: any) {
+            errors.push(`Erro ao criar integração Google Sheets: ${e.message}`);
+          }
+        }
+      }
+
+      logger.info('Atualização de integrações concluída', {
+        jotformFormId,
+        japformFormId,
+        created: created.length,
+        skipped: skipped.length,
+        warnings: warnings.length,
+        errors: errors.length
+      });
+
+      return { created, skipped, warnings, errors };
+    } catch (error: any) {
+      logger.error('Erro ao atualizar integrações', {
+        jotformFormId,
+        japformFormId,
+        error: error.message,
+        stack: error.stack
+      });
+      errors.push(`Erro geral: ${error.message}`);
+      return { created, skipped, warnings, errors };
+    }
+  }
+
+  /**
+   * Atualizar integrações de TODOS os formulários já importados do JotForm
+   */
+  async updateAllFormIntegrations(): Promise<Array<{
+    japformFormId: string;
+    japformTitle: string;
+    jotformFormId: string;
+    created: any[];
+    skipped: string[];
+    warnings: string[];
+    errors: string[];
+  }>> {
+    const results: Array<{
+      japformFormId: string;
+      japformTitle: string;
+      jotformFormId: string;
+      created: any[];
+      skipped: string[];
+      warnings: string[];
+      errors: string[];
+    }> = [];
+
+    try {
+      // Buscar todos os formulários que possuem jotformFormId no metadata
+      const forms = await prisma.form.findMany({
+        select: { id: true, title: true, formSchema: true }
+      });
+
+      const importedForms = forms.filter((f: any) => {
+        const metadata = (f.formSchema as any)?.metadata;
+        return metadata?.jotformFormId;
+      });
+
+      logger.info('Formulários importados encontrados para atualização de integrações', {
+        total: importedForms.length
+      });
+
+      for (let i = 0; i < importedForms.length; i++) {
+        const form = importedForms[i] as any;
+        const jotformFormId = (form.formSchema as any)?.metadata?.jotformFormId;
+
+        logger.info(`Atualizando integrações ${i + 1}/${importedForms.length}`, {
+          japformFormId: form.id,
+          japformTitle: form.title,
+          jotformFormId
+        });
+
+        const result = await this.updateFormIntegrations(jotformFormId, form.id);
+        results.push({
+          japformFormId: form.id,
+          japformTitle: form.title,
+          jotformFormId,
+          ...result
+        });
+
+        // Delay para evitar rate limiting da API JotForm
+        if (i < importedForms.length - 1) {
+          await this.delay(1000);
+        }
+      }
+
+      return results;
+    } catch (error: any) {
+      logger.error('Erro ao atualizar integrações em massa', { error: error.message });
       throw error;
     }
   }

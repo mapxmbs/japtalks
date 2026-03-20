@@ -596,7 +596,6 @@ export const ManageForms: React.FC = () => {
   const viewProps: ViewProps = {
     forms: filteredForms,
     getStats,
-    navigate,
     selectedIds,
     onToggleSelect: toggleSelect,
     onDelete: handleDelete,
@@ -891,7 +890,6 @@ const NoResultsState: React.FC<{ onClear: () => void }> = ({ onClear }) => (
 interface ViewProps {
   forms: Form[];
   getStats: (id: string) => FormStats;
-  navigate: (path: string) => void;
   selectedIds: Set<string>;
   onToggleSelect: (id: string) => void;
   onDelete: (id: string, title: string) => void;
@@ -904,7 +902,7 @@ interface ViewProps {
 
 /* ─── List View ─────────────────────────────────────────────────────────── */
 const ListView: React.FC<ViewProps> = ({
-  forms, getStats, navigate, selectedIds, onToggleSelect,
+  forms, getStats, selectedIds, onToggleSelect,
   onDelete, onPublish, onUnpublish, onPreview, onCopyLink, onDuplicate,
 }) => (
   <div className="space-y-2">
@@ -993,8 +991,8 @@ const ListView: React.FC<ViewProps> = ({
 
             {/* Actions — botões flat, bordas consistentes */}
             <div className="flex items-center gap-1.5 flex-shrink-0">
-              <button
-                onClick={() => navigate(`/forms/${form.id}/inbox`)}
+              <Link
+                to={`/forms/${form.id}/inbox`}
                 className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Inbox className="w-3 h-3" strokeWidth={2} />
@@ -1004,21 +1002,21 @@ const ListView: React.FC<ViewProps> = ({
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
-              </button>
-              <button
-                onClick={() => navigate(`/forms/${form.id}/table`)}
+              </Link>
+              <Link
+                to={`/forms/${form.id}/table`}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Table className="w-3 h-3" strokeWidth={2} />
                 <span className="hidden sm:inline">Tabela</span>
-              </button>
-              <button
-                onClick={() => navigate(`/forms/builder/${form.id}`)}
+              </Link>
+              <Link
+                to={`/forms/builder/${form.id}`}
                 className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
               >
                 <Edit className="w-3 h-3" strokeWidth={2} />
                 <span className="hidden sm:inline">Editar</span>
-              </button>
+              </Link>
               <ActionMenu
                 form={form}
                 hasFields={hasFields}
@@ -1039,7 +1037,7 @@ const ListView: React.FC<ViewProps> = ({
 
 /* ─── Grid View ─────────────────────────────────────────────────────────── */
 const GridView: React.FC<ViewProps> = ({
-  forms, getStats, navigate,
+  forms, getStats,
   onDelete, onPublish, onUnpublish, onPreview, onCopyLink, onDuplicate,
 }) => (
   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -1125,14 +1123,14 @@ const GridView: React.FC<ViewProps> = ({
 
             {/* Actions — botões flat */}
             <div className="grid grid-cols-2 gap-1.5 mt-auto">
-              <button
-                onClick={() => navigate(`/forms/builder/${form.id}`)}
+              <Link
+                to={`/forms/builder/${form.id}`}
                 className="flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
               >
                 <Edit className="w-3 h-3" strokeWidth={2} /> Editar
-              </button>
-              <button
-                onClick={() => navigate(`/forms/${form.id}/inbox`)}
+              </Link>
+              <Link
+                to={`/forms/${form.id}/inbox`}
                 className="relative flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Inbox className="w-3.5 h-3.5" strokeWidth={2} /> Inbox
@@ -1141,13 +1139,13 @@ const GridView: React.FC<ViewProps> = ({
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
-              </button>
-              <button
-                onClick={() => navigate(`/forms/${form.id}/table`)}
+              </Link>
+              <Link
+                to={`/forms/${form.id}/table`}
                 className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
               >
                 <Table className="w-3.5 h-3.5" strokeWidth={2} /> Ver tabela de respostas
-              </button>
+              </Link>
             </div>
           </div>
         </motion.div>

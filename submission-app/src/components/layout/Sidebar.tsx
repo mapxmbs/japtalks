@@ -7,12 +7,15 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
+  Table2,
   LogOut,
+  Megaphone,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { User } from '../../types/auth'
 import { redirectTo } from '@japhub/shared'
 import { icons } from '../../config/icons'
+import { useGetWithConfig } from '../../hooks/useApiWithConfig'
 
 const SIDEBAR_COLLAPSED_KEY = 'japhub-submission-sidebar-collapsed'
 
@@ -23,10 +26,16 @@ interface SidebarProps {
   onToggle?: (open: boolean) => void
 }
 
+interface PinnedForm {
+  id: string
+  title: string
+}
+
 export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, onToggle }) => {
   const { logout } = useAuth()
   const location = useLocation()
   const [internalOpen, setInternalOpen] = useState(false)
+  const { data: pinnedForms } = useGetWithConfig<PinnedForm[]>('/public/pinned-forms', { immediate: true })
   const isMobileMenuOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
   const setMobileMenuOpen = onToggle ?? setInternalOpen
   const [logoError, setLogoError] = useState(false)
@@ -156,6 +165,49 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
               <Clock className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Histórico</span>}
             </Link>
+            <Link
+              to="/my-tables"
+              onClick={() => setMobileMenuOpen(false)}
+              className={`
+                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                ${collapsed ? 'justify-center' : ''}
+                ${location.pathname === '/my-tables'
+                  ? 'bg-white/20 text-white'
+                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
+              `}
+            >
+              <Table2 className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+              {!collapsed && <span className="truncate">Minhas Tabelas</span>}
+            </Link>
+
+            {pinnedForms && pinnedForms.length > 0 && (
+              <>
+                {!collapsed && (
+                  <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
+                    Canais
+                  </p>
+                )}
+                {collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
+                {pinnedForms.map((form) => (
+                  <Link
+                    key={form.id}
+                    to={`/form/${form.id}`}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={`
+                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
+                      ${collapsed ? 'justify-center' : ''}
+                      ${location.pathname === `/form/${form.id}`
+                        ? 'bg-white/20 text-white'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
+                    `}
+                    title={collapsed ? form.title : undefined}
+                  >
+                    <Megaphone className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                    {!collapsed && <span className="truncate">{form.title}</span>}
+                  </Link>
+                ))}
+              </>
+            )}
           </nav>
 
           {/* Rodapé fixo: usuário + Sair + Recolher — padrão: Sair acima de Recolher */}

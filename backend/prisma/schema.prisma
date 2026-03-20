@@ -75,6 +75,7 @@ model User {
   permissionGrantsAsPrincipal PermissionGrant[]        @relation("UserPermissionGrants")
   tyresCreated               Tyre[]                    @relation("TyreCreator")
   tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
+  submissionComments         SubmissionComment[]        @relation("SubmissionCommentAuthor")
   // JapStation
   japProjectsAsPm            JapProject[]              @relation("JapProjectPM")
   japProjectMembers         JapProjectMember[]
@@ -134,29 +135,46 @@ model Form {
 }
 
 model FormSubmission {
-  id              String    @id @default(uuid())
-  formId          String    @map("form_id")
-  submittedBy     String?   @map("submitted_by")
-  submissionData  Json      @map("submission_data")
-  status          String    @default("pending")
-  isApproved      Boolean   @default(false) @map("is_approved")
-  approvedBy      String?   @map("approved_by")
-  approvedAt      DateTime? @map("approved_at")
-  rejectedBy      String?   @map("rejected_by")
-  rejectedAt      DateTime? @map("rejected_at")
-  comments        String?
-  approvalHistory Json?     @map("approval_history")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id                     String    @id @default(uuid())
+  formId                 String    @map("form_id")
+  submittedBy            String?   @map("submitted_by")
+  submissionData         Json      @map("submission_data")
+  originalSubmissionData Json?     @map("original_submission_data")
+  status                 String    @default("pending")
+  isApproved             Boolean   @default(false) @map("is_approved")
+  approvedBy             String?   @map("approved_by")
+  approvedAt             DateTime? @map("approved_at")
+  rejectedBy             String?   @map("rejected_by")
+  rejectedAt             DateTime? @map("rejected_at")
+  comments               String?
+  approvalHistory        Json?     @map("approval_history")
+  source                 String    @default("form")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
-  form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
-  submitter User?  @relation("FormSubmitter", fields: [submittedBy], references: [id])
-  approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
-  rejector  User?  @relation("FormRejector", fields: [rejectedBy], references: [id])
-  files     File[]
+  form               Form                @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submitter          User?               @relation("FormSubmitter", fields: [submittedBy], references: [id])
+  approver           User?               @relation("FormApprover", fields: [approvedBy], references: [id])
+  rejector           User?               @relation("FormRejector", fields: [rejectedBy], references: [id])
+  files              File[]
+  submissionComments SubmissionComment[]
 
   @@map("form_submissions")
+}
+
+model SubmissionComment {
+  id           String   @id @default(uuid())
+  submissionId String   @map("submission_id")
+  userId       String   @map("user_id")
+  text         String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  submission FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  user       User           @relation("SubmissionCommentAuthor", fields: [userId], references: [id])
+
+  @@index([submissionId, createdAt])
+  @@map("submission_comments")
 }
 
 model Permission {
@@ -598,6 +616,8 @@ model PaymentRequest {
   expenseUnitId          String?              @map("expense_unit_id")
   paymentMethod          PaymentMethod?       @map("payment_method")
   isUnaccountedExpense   Boolean              @default(false) @map("is_unaccounted_expense")
+  isUnplannedExpense     Boolean              @default(false) @map("is_unplanned_expense")
+  unplannedJustification String?              @map("unplanned_justification")
   // Campos bancários para preencher automaticamente na programação
   bankName               String?              @map("bank_name")
   agency                 String?

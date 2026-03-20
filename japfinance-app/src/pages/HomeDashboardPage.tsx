@@ -15,6 +15,7 @@ import {
   Calendar,
   Percent,
   PieChart,
+  type LucideIcon,
 } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { LoadingSpinner } from '@japhub/shared';
@@ -36,7 +37,7 @@ import {
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const MODULE_ICONS: Record<string, LucideIcon> = {
   jappay: Wallet,
   'cost-centers': Building2,
 };

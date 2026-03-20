@@ -2,17 +2,18 @@ import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import {
   LayoutDashboard,
-  FileText,
   Inbox,
   Menu,
   LayoutGrid,
   Building2,
+  MapPin,
   Plus,
   Settings,
   CheckCircle,
   ChevronLeft,
   ChevronRight,
   LogOut,
+  Layers,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
@@ -57,8 +58,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     { name: 'Dashboard', href: '/', icon: LayoutDashboard, permission: null },
     { name: 'Criar Formulário', href: '/forms/builder/new', icon: Plus, permission: 'view_responses' as const },
     { name: 'Gerenciar Formulários', href: '/forms/manage', icon: Settings, permission: 'view_responses' as const },
-    { name: 'Formulários', href: '/forms', icon: FileText, permission: 'view_responses' as const },
     { name: 'Setores', href: '/forms/sectors', icon: Building2, permission: 'view_responses' as const },
+    { name: 'Estados', href: '/forms/states', icon: MapPin, permission: 'view_responses' as const },
+    { name: 'Construtor de Layout', href: '/forms/layout-builder', icon: Layers, permission: 'view_responses' as const },
     { name: 'Inbox', href: '/inbox', icon: Inbox, permission: 'approve_submissions' as const },
     { name: 'Sistemas de Aprovação', href: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
   ]

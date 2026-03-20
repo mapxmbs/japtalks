@@ -596,18 +596,6 @@ router.post('/:id/test', authenticateToken, async (req: Request, res: Response) 
           const { SlackService } = await import('../services/integrations/slackService');
           const slackConfig = config as any;
           
-          if (!slackConfig.botToken) {
-            return sendResponse(400, {
-              success: false,
-              error: {
-                type: 'VALIDATION_ERROR',
-                message: 'Bot Token não configurado. É necessário autorizar o Slack primeiro.',
-                userMessage: 'Bot Token não configurado. É necessário autorizar o Slack primeiro.',
-                statusCode: 400
-              }
-            });
-          }
-
           // Obter canais/usuários para teste
           const channels = slackConfig.channels && slackConfig.channels.length > 0
             ? slackConfig.channels
@@ -625,8 +613,32 @@ router.post('/:id/test', authenticateToken, async (req: Request, res: Response) 
             selectedFieldsCount: selectedFields?.length || 0
           });
 
+          // Garantir token: fallback para SystemSetting global
+          let effectiveBotToken = slackConfig.botToken;
+          if (!effectiveBotToken) {
+            const slackOAuth = await prisma.systemSetting.findUnique({
+              where: { key: 'slack_oauth' }
+            });
+            if (slackOAuth) {
+              const oauthData = slackOAuth.value as any;
+              effectiveBotToken = oauthData.botToken;
+            }
+          }
+
+          if (!effectiveBotToken) {
+            return sendResponse(400, {
+              success: false,
+              error: {
+                type: 'VALIDATION_ERROR',
+                message: 'Bot Token não configurado. É necessário autorizar o Slack primeiro.',
+                userMessage: 'Bot Token não configurado. É necessário autorizar o Slack primeiro.',
+                statusCode: 400
+              }
+            });
+          }
+
           const slackConnected = await SlackService.testConnection(
-            slackConfig.botToken,
+            effectiveBotToken,
             channels,
             formSchema,
             selectedFields,
@@ -639,7 +651,7 @@ router.post('/:id/test', authenticateToken, async (req: Request, res: Response) 
           
           if (!slackConnected) {
             const errorMessage = channels.length > 0
-              ? 'Falha ao enviar mensagem de teste para os canais/usuários configurados. Verifique se o bot token é válido e se os canais/usuários existem.'
+              ? 'Falha ao enviar mensagem de teste. Verifique se: (1) os canais/usuários existem, (2) para canais privados, o bot foi convidado com /invite @JAPFORM, (3) o ID do canal está correto.'
               : 'Falha ao conectar com Slack. Verifique se o bot token é válido.';
             
             return sendResponse(400, {

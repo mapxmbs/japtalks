@@ -17,12 +17,223 @@ function formatFieldLabel(key: string): string {
     .replace(/\b\w/g, (c) => c.toUpperCase())
 }
 
+/** Detecta se o valor é um array de anexos de arquivo */
+function isFileAttachmentArray(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  return value.every(
+    (item) =>
+      typeof item === 'object' &&
+      item !== null &&
+      ('originalName' in item || 'fileName' in item) &&
+      ('mimeType' in item || 'path' in item)
+  )
+}
+
+interface PdfFileInfo {
+  name: string
+  id?: string
+  size?: number
+}
+
+function extractFileInfoFromValue(value: unknown): PdfFileInfo[] {
+  if (!Array.isArray(value)) return []
+  return value
+    .filter((item): item is Record<string, any> => typeof item === 'object' && item !== null)
+    .map((item) => ({
+      name: item.originalName || item.fileName || item.name || 'Arquivo',
+      id: item.id,
+      size: typeof item.size === 'number' ? item.size : undefined,
+    }))
+}
+
+function formatFileSize(bytes?: number): string {
+  if (!bytes || typeof bytes !== 'number') return ''
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function getApiBaseUrl(): string {
+  try {
+    const envURL = import.meta.env.VITE_API_BASE_URL
+    if (envURL) {
+      return envURL.endsWith('/api') ? envURL : `${envURL.replace(/\/$/, '')}/api`
+    }
+  } catch {}
+  return 'http://localhost:3001/api'
+}
+
+/** Detecta se o valor é de um campo repetidor (array de objetos simples, não arquivos) */
+function isRepeaterValue(value: unknown): value is Array<Record<string, any>> {
+  if (!Array.isArray(value) || value.length === 0) return false
+  if (isFileAttachmentArray(value)) return false
+  return value.every(
+    (item) => typeof item === 'object' && item !== null && !Array.isArray(item)
+  )
+}
+
+const PT_LABEL_MAP: Record<string, string> = {
+  cod: 'Código', codigo: 'Código', code: 'Código',
+  desc: 'Descrição', descricao: 'Descrição', description: 'Descrição',
+  qtd: 'Quantidade', quantidade: 'Quantidade', qty: 'Quantidade', quantity: 'Quantidade',
+  valor: 'Valor Unitário', value: 'Valor', preco: 'Preço', price: 'Preço',
+  obs: 'Observações', observacao: 'Observações',
+  nome: 'Nome', name: 'Nome',
+  data: 'Data', date: 'Data',
+  num: 'Número', numero: 'Número',
+  und: 'Unidade', un: 'Unidade', unidade: 'Unidade',
+  produto: 'Produto', item: 'Item',
+  total: 'Total', subtotal: 'Subtotal',
+  marca: 'Marca', modelo: 'Modelo', tipo: 'Tipo',
+}
+
+/** Infere colunas a partir das chaves dos objetos do repetidor, com labels amigáveis */
+function inferSubFields(rows: Array<Record<string, any>>): PdfSubField[] {
+  const keysSet = new Set<string>()
+  for (const row of rows) {
+    Object.keys(row).forEach((k) => keysSet.add(k))
+  }
+  const keys = Array.from(keysSet)
+
+  let commonPrefix = ''
+  if (keys.length > 1) {
+    const segmented = keys.map((k) => k.split('_'))
+    const minLen = Math.min(...segmented.map((s) => s.length))
+    const common: string[] = []
+    for (let i = 0; i < minLen - 1; i++) {
+      const seg = segmented[0][i]
+      if (segmented.every((s) => s[i] === seg)) {
+        common.push(seg)
+      } else {
+        break
+      }
+    }
+    if (common.length > 0) commonPrefix = common.join('_') + '_'
+  }
+
+  return keys.map((k) => {
+    const stripped = commonPrefix ? k.slice(commonPrefix.length) : k
+    const parts = stripped.split('_').filter(Boolean)
+    const label = parts
+      .map((p) => PT_LABEL_MAP[p.toLowerCase()] || p.charAt(0).toUpperCase() + p.slice(1).toLowerCase())
+      .join(' ')
+    return { id: k, label: label || formatFieldLabel(k) }
+  })
+}
+
+const TABLE_CELL_PAD = 1.5
+const TABLE_LINE_H = 3.5
+const TABLE_FONT_SIZE = 7
+const TABLE_HDR_COLOR: [number, number, number] = [55, 55, 80]
+
+/** Renderiza uma tabela de repetidor no PDF. Retorna a posição Y final. */
+function renderRepeaterTable(
+  doc: jsPDF,
+  subFields: PdfSubField[],
+  rows: Array<Record<string, any>>,
+  startX: number,
+  startY: number,
+  tableWidth: number,
+  maxPageY: number,
+  onNewPage: () => number,
+): number {
+  if (subFields.length === 0 || rows.length === 0) return startY
+
+  const colCount = subFields.length
+  const colWidth = tableWidth / colCount
+  let y = startY
+
+  const hdrHeight = TABLE_LINE_H + TABLE_CELL_PAD * 2 + 1
+  if (y + hdrHeight > maxPageY) {
+    y = onNewPage()
+  }
+  doc.setFillColor(...TABLE_HDR_COLOR)
+  doc.rect(startX, y, tableWidth, hdrHeight, 'F')
+  doc.setTextColor(255, 255, 255)
+  doc.setFont('helvetica', 'bold')
+  doc.setFontSize(TABLE_FONT_SIZE - 0.5)
+  subFields.forEach((sf, i) => {
+    const cellX = startX + i * colWidth + TABLE_CELL_PAD + 1
+    const headerLines = doc.splitTextToSize(sf.label, colWidth - TABLE_CELL_PAD * 2 - 1)
+    doc.text(headerLines[0] || sf.label, cellX, y + TABLE_CELL_PAD + TABLE_LINE_H)
+  })
+  y += hdrHeight
+
+  doc.setFont('helvetica', 'normal')
+  doc.setFontSize(TABLE_FONT_SIZE)
+
+  for (const row of rows) {
+    let maxLines = 1
+    const cellTexts: string[][] = []
+    subFields.forEach((sf) => {
+      const val = row[sf.id]
+      const str = val == null || val === '' ? '—' : String(val)
+      const lines = doc.splitTextToSize(str, colWidth - TABLE_CELL_PAD * 2 - 1)
+      cellTexts.push(lines)
+      maxLines = Math.max(maxLines, lines.length)
+    })
+    const rowH = maxLines * TABLE_LINE_H + TABLE_CELL_PAD * 2
+
+    if (y + rowH > maxPageY) {
+      y = onNewPage()
+    }
+
+    doc.setFillColor(255, 255, 255)
+    doc.rect(startX, y, tableWidth, rowH, 'F')
+    doc.setDrawColor(229, 231, 235)
+    doc.setLineWidth(0.15)
+    doc.line(startX, y + rowH, startX + tableWidth, y + rowH)
+
+    doc.setTextColor(...JAPHU.black)
+    subFields.forEach((_sf, colIdx) => {
+      const cellX = startX + colIdx * colWidth + TABLE_CELL_PAD + 1
+      let cellY = y + TABLE_CELL_PAD + TABLE_LINE_H
+      for (const line of cellTexts[colIdx]) {
+        doc.text(line, cellX, cellY)
+        cellY += TABLE_LINE_H
+      }
+    })
+
+    doc.setDrawColor(229, 231, 235)
+    for (let i = 1; i < colCount; i++) {
+      const lineX = startX + i * colWidth
+      doc.line(lineX, y, lineX, y + rowH)
+    }
+
+    y += rowH
+  }
+
+  doc.setDrawColor(...JAPHU.grayMedium)
+  doc.setLineWidth(0.2)
+  doc.rect(startX, startY, tableWidth, y - startY, 'S')
+
+  return y
+}
+
 /** Converte valor para string exibível no PDF */
 function formatValue(value: unknown): string {
   if (value == null || value === '') return '—'
-  if (typeof value === 'string') return value
+  if (typeof value === 'string') {
+    const trimmed = value.trim()
+    if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(trimmed)
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return formatValue(parsed)
+        }
+      } catch {}
+    }
+    return value
+  }
   if (typeof value === 'number' || typeof value === 'boolean') return String(value)
   if (value instanceof Date) return value.toLocaleString('pt-BR')
+  if (isFileAttachmentArray(value)) {
+    return value.map((f: any) => {
+      const name = f.originalName || f.fileName || 'Arquivo'
+      const size = formatFileSize(f.size)
+      return size ? `${name} (${size})` : name
+    }).join('\n')
+  }
   if (typeof value === 'object' && value !== null && 'name' in value && typeof (value as { name: string }).name === 'string') {
     return (value as { name: string }).name
   }
@@ -56,11 +267,16 @@ function shortId(uuid: string): string {
   return s ? `#${s}` : '—'
 }
 
+interface PdfSubField {
+  id: string
+  label: string
+}
+
 export type SubmissionPdfOptions = {
   logoUrl?: string
   textureUrl?: string
-  /** Labels das perguntas (id do campo -> texto) para exibir "1. Pergunta" em vez do id */
-  formFields?: Array<{ id: string; label: string }>
+  /** Labels, tipos e subcampos das perguntas */
+  formFields?: Array<{ id: string; label: string; type?: string; subFields?: PdfSubField[] }>
 }
 
 /** Carrega uma imagem (SVG ou PNG) e retorna como data URL PNG para uso no PDF.
@@ -157,6 +373,10 @@ async function generateSubmissionPdfInternal(
   const { logoUrl, formFields = [] } = options
   let logoDataUrl: string | null = null
   const labelByFieldId = new Map<string, string>(formFields.map((f) => [f.id, f.label || f.id]))
+  const typeByFieldId = new Map<string, string>(formFields.filter((f) => f.type).map((f) => [f.id, f.type!]))
+  const subFieldsByFieldId = new Map<string, PdfSubField[]>(
+    formFields.filter((f) => f.subFields && f.subFields.length > 0).map((f) => [f.id, f.subFields!])
+  )
 
   // Normalizar submissão: garantir id e submissionData válidos
   const id = submission?.id && String(submission.id).trim() ? String(submission.id) : `submission-${Date.now()}`
@@ -263,18 +483,81 @@ async function generateSubmissionPdfInternal(
   const boxPadding = 3
   const accentBarWidth = 1
 
+  const apiBaseUrl = getApiBaseUrl()
+  const LINK_COLOR: [number, number, number] = [37, 99, 235]
+
+  const newPageHandler = () => {
+    doc.addPage()
+    addPageBackground(doc)
+    return MARGIN + 4
+  }
+
   keys.forEach((key, index) => {
     const num = index + 1
     const label = labelByFieldId.get(key) || formatFieldLabel(key)
-    const value = formatValue(data[key])
+    let rawValue = data[key]
+    const fieldType = typeByFieldId.get(key)
     const questionLine = `${num}  ${label}`
-    const valueLines = doc.splitTextToSize(value, contentWidth - boxPadding * 2 - accentBarWidth)
+
+    if (typeof rawValue === 'string') {
+      const trimmed = rawValue.trim()
+      if (trimmed.startsWith('[') && trimmed.endsWith(']')) {
+        try { rawValue = JSON.parse(trimmed) } catch {}
+      }
+    }
+
+    const isRepeater = fieldType === 'repeater' || (
+      !isFileAttachmentArray(rawValue) && isRepeaterValue(rawValue)
+    )
+    const isFile = !isRepeater && (fieldType === 'file' || fieldType === 'image' || isFileAttachmentArray(rawValue))
+
+    if (isRepeater && Array.isArray(rawValue) && rawValue.length > 0) {
+      const subs = subFieldsByFieldId.get(key) || inferSubFields(rawValue as Array<Record<string, any>>)
+      const headerH = LINE_HEIGHT + fieldPadding * 2 + boxPadding
+      if (y + headerH + 10 > maxY) {
+        y = newPageHandler()
+      }
+
+      const headerTop = y
+      doc.setFillColor(255, 255, 255)
+      doc.rect(contentLeft, headerTop, contentWidth, headerH, 'F')
+      doc.setFillColor(...JAPHU.grayDark)
+      doc.rect(contentLeft, headerTop, accentBarWidth, headerH, 'F')
+      doc.setDrawColor(...JAPHU.grayMedium)
+      doc.setLineWidth(0.2)
+      doc.rect(contentLeft, headerTop, contentWidth, headerH, 'S')
+      y = headerTop + fieldPadding + boxPadding
+      doc.setFont('helvetica', 'bold')
+      doc.setFontSize(FIELD_LABEL_SIZE)
+      doc.setTextColor(...JAPHU.grayDark)
+      doc.text(questionLine, contentLeft + boxPadding + accentBarWidth, y)
+      y += LINE_HEIGHT + fieldPadding + 1
+
+      y = renderRepeaterTable(
+        doc, subs, rawValue as Array<Record<string, any>>,
+        contentLeft, y, contentWidth, maxY, newPageHandler,
+      )
+      y += fieldPadding + 2
+      return
+    }
+
+    const files = isFile ? extractFileInfoFromValue(rawValue) : []
+
+    let valueLines: string[]
+    if (isFile && files.length > 0) {
+      valueLines = files.map((f) => {
+        const size = formatFileSize(f.size)
+        return size ? `${f.name} (${size})` : f.name
+      })
+    } else {
+      const value = formatValue(rawValue)
+      valueLines = doc.splitTextToSize(value, contentWidth - boxPadding * 2 - accentBarWidth)
+    }
+
     const blockH = (1 + valueLines.length) * LINE_HEIGHT + fieldPadding * 2 + boxPadding
 
     if (y + blockH > maxY) {
-      doc.addPage()
-      addPageBackground(doc)
-      y = MARGIN + 4
+      y = newPageHandler()
     }
     const blockTop = y
     doc.setFillColor(255, 255, 255)
@@ -292,10 +575,27 @@ async function generateSubmissionPdfInternal(
     y += LINE_HEIGHT
     doc.setFont('helvetica', 'normal')
     doc.setFontSize(BODY_SIZE)
-    doc.setTextColor(...JAPHU.black)
-    for (const vLine of valueLines) {
-      doc.text(vLine, contentLeft + boxPadding + accentBarWidth, y)
-      y += LINE_HEIGHT
+
+    if (isFile && files.length > 0) {
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i]
+        const displayText = valueLines[i]
+        const textX = contentLeft + boxPadding + accentBarWidth
+        doc.setTextColor(...LINK_COLOR)
+        doc.text(displayText, textX, y)
+        if (file.id) {
+          const textW = doc.getTextWidth(displayText)
+          doc.link(textX, y - LINE_HEIGHT + 1, textW, LINE_HEIGHT, { url: `${apiBaseUrl}/files/${file.id}/download` })
+        }
+        y += LINE_HEIGHT
+      }
+      doc.setTextColor(...JAPHU.black)
+    } else {
+      doc.setTextColor(...JAPHU.black)
+      for (const vLine of valueLines) {
+        doc.text(vLine, contentLeft + boxPadding + accentBarWidth, y)
+        y += LINE_HEIGHT
+      }
     }
     y += fieldPadding + 2
   })

@@ -19,6 +19,8 @@ import {
   TableAuthRequest,
 } from '../middleware/tableAuth';
 import { logger } from '../utils/logger';
+import { NotificationService } from '../services/notificationService';
+import { ModulePermissionService } from '../services/modulePermissionService';
 
 const router = Router();
 
@@ -50,6 +52,7 @@ function mapFieldType(fieldType: string): string {
     geolocation: 'geolocation',
     address: 'address',
     hidden: 'hidden',
+    repeater: 'repeater',
   };
   return MAP[fieldType] || 'text';
 }
@@ -132,7 +135,7 @@ router.get(
         columns.push({
           id: '_status',
           label: 'Status de Aprovação',
-          key: 'status',
+          key: 'approvalStatus',
           type: 'status',
           width: 160,
           pinned: false,
@@ -148,7 +151,7 @@ router.get(
       // Colunas do schema do formulário
       if (schema?.fields && Array.isArray(schema.fields)) {
         for (const field of schema.fields) {
-          columns.push({
+          const colDef: any = {
             id: field.id,
             label: field.label,
             key: field.id,
@@ -157,11 +160,15 @@ router.get(
             pinned: false,
             visible: true,
             sortable: true,
-            editable: true,
+            editable: field.type === 'repeater' ? false : true,
             isSystem: false,
             isCustom: false,
             options: field.options || undefined,
-          });
+          };
+          if (field.type === 'repeater' && field.properties?.subFields) {
+            colDef.subFields = field.properties.subFields;
+          }
+          columns.push(colDef);
         }
       }
 
@@ -176,9 +183,141 @@ router.get(
         }
       }
 
+      // Aplicar configurações salvas (pinned, visible, width, label override)
+      const savedConfig: Record<string, any> | undefined = schema?.columnConfig;
+      if (savedConfig && typeof savedConfig === 'object') {
+        for (const col of columns) {
+          const cfg = savedConfig[col.id];
+          if (!cfg) continue;
+          if (cfg.pinned !== undefined) col.pinned = cfg.pinned;
+          if (cfg.visible !== undefined) col.visible = cfg.visible;
+          if (cfg.width !== undefined) col.width = cfg.width;
+          if (cfg.labelOverride) col.label = cfg.labelOverride;
+          if (cfg.colorConfig) col.colorConfig = cfg.colorConfig;
+          if (cfg.defaultValue !== undefined) col.defaultValue = cfg.defaultValue;
+        }
+      }
+
+      // Aplicar ordem salva se existir
+      const savedOrder: string[] | undefined = schema?.columnOrder;
+      if (savedOrder && Array.isArray(savedOrder) && savedOrder.length > 0) {
+        const orderMap = new Map(savedOrder.map((id: string, idx: number) => [id, idx]));
+        columns.sort((a: any, b: any) => {
+          const ia = orderMap.get(a.id);
+          const ib = orderMap.get(b.id);
+          if (ia !== undefined && ib !== undefined) return ia - ib;
+          if (ia !== undefined) return -1;
+          if (ib !== undefined) return 1;
+          return 0;
+        });
+      }
+
       return res.json({ success: true, data: columns });
     } catch (error: any) {
       logger.error('Erro ao buscar colunas V2:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/columns/order
+ * Salva a ordem das colunas no formSchema.columnOrder.
+ * Body: { columnOrder: string[] }
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/columns/order',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const { columnOrder } = req.body;
+
+      if (!Array.isArray(columnOrder)) {
+        return res.status(400).json({ success: false, message: 'columnOrder deve ser um array de IDs' });
+      }
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      schema.columnOrder = columnOrder;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnOrder } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar ordem das colunas:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/columns/config
+ * Salva configuração de colunas (pinned, visible, width, labelOverride) no formSchema.columnConfig.
+ * Body: { [columnId]: { pinned?, visible?, width?, labelOverride? } }
+ * Merge: valores enviados são mesclados com config existente.
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/columns/config',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const updates = req.body;
+
+      if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+        return res.status(400).json({ success: false, message: 'Body deve ser um objeto { columnId: { pinned?, visible?, width?, labelOverride? } }' });
+      }
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const existing: Record<string, any> = schema?.columnConfig || {};
+
+      const ALLOWED_KEYS = ['pinned', 'visible', 'width', 'labelOverride', 'colorConfig', 'defaultValue'];
+      for (const [colId, rawCfg] of Object.entries(updates)) {
+        if (!rawCfg || typeof rawCfg !== 'object') continue;
+        const cfg = rawCfg as Record<string, any>;
+        if (!existing[colId]) existing[colId] = {};
+        for (const key of ALLOWED_KEYS) {
+          if (key in cfg) existing[colId][key] = cfg[key];
+        }
+      }
+
+      schema.columnConfig = existing;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnConfig: existing } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar config de colunas:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
     }
   }
@@ -225,7 +364,7 @@ router.get(
           'submitter.name': sub.submitter?.name || 'N/A',
           'submitter.email': sub.submitter?.email || 'N/A',
           submittedAt: sub.createdAt.toISOString(),
-          status: sub.status,
+          approvalStatus: sub.status,
         };
 
         // Dados do formulário
@@ -281,13 +420,13 @@ router.patch(
         return res.status(404).json({ success: false, message: 'Linha não encontrada' });
       }
 
-      // Separar campos de sistema (status) de submissionData
+      // Separar campos de sistema (approvalStatus) de submissionData
       const systemFields: Record<string, any> = {};
       const dataFields: Record<string, any> = {};
 
       for (const [key, value] of Object.entries(fields as Record<string, any>)) {
-        if (key === 'status') {
-          systemFields['status'] = value;
+        if (key === 'approvalStatus') {
+          systemFields['approvalStatus'] = value;
         } else {
           dataFields[key] = value;
         }
@@ -298,23 +437,23 @@ router.patch(
       const VALID_STATUSES = ['pending', 'approved', 'rejected', 'draft'];
 
       if (Object.keys(systemFields).length > 0) {
-        if (systemFields['status']) {
-          if (!VALID_STATUSES.includes(systemFields['status'])) {
+        if (systemFields['approvalStatus']) {
+          if (!VALID_STATUSES.includes(systemFields['approvalStatus'])) {
             return res.status(400).json({
               success: false,
               message: `Status inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}`,
             });
           }
-          updateData.status = systemFields['status'];
-          if (systemFields['status'] === 'approved') {
+          updateData.status = systemFields['approvalStatus'];
+          if (systemFields['approvalStatus'] === 'approved') {
             updateData.isApproved = true;
             updateData.approvedAt = new Date();
             updateData.approvedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'rejected') {
+          } else if (systemFields['approvalStatus'] === 'rejected') {
             updateData.isApproved = false;
             updateData.rejectedAt = new Date();
             updateData.rejectedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'pending') {
+          } else if (systemFields['approvalStatus'] === 'pending') {
             updateData.isApproved = false;
             updateData.approvedAt = null;
             updateData.approvedBy = null;
@@ -352,8 +491,8 @@ router.patch(
             details: {
               formId,
               field: key,
-              oldValue: key === 'status' ? submission.status : (currentData[key] ?? null),
-              newValue: key === 'status' ? systemFields[key] : dataFields[key],
+              oldValue: key === 'approvalStatus' ? submission.status : (currentData[key] ?? null),
+              newValue: key === 'approvalStatus' ? systemFields[key] : dataFields[key],
               editorName,
             },
             ipAddress: req.ip || null,
@@ -364,7 +503,7 @@ router.patch(
       }
 
       // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
-      const newStatus = systemFields['status'];
+      const newStatus = systemFields['approvalStatus'];
       if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
         const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
         (async () => {
@@ -384,6 +523,14 @@ router.patch(
           }
         })();
       }
+
+      submissionStreamService.notify(formId, 'submission:updated', {
+        id: updated.id,
+        status: updated.status,
+        submissionData: updated.submissionData,
+        isApproved: updated.isApproved,
+        updatedAt: updated.updatedAt?.toISOString?.() || new Date().toISOString(),
+      });
 
       return res.json({ success: true, data: { id: updated.id } });
     } catch (error: any) {
@@ -448,7 +595,9 @@ router.post(
           formId,
           submittedBy: authReq.user!.id,
           submissionData: emptyData,
+          originalSubmissionData: emptyData,
           status: 'pending',
+          source: 'table',
         },
         include: {
           submitter: { select: { id: true, name: true, email: true } },
@@ -460,9 +609,18 @@ router.post(
         'submitter.name': submission.submitter?.name || 'N/A',
         'submitter.email': submission.submitter?.email || 'N/A',
         submittedAt: submission.createdAt.toISOString(),
-        status: submission.status,
+        approvalStatus: submission.status,
         ...emptyData,
       };
+
+      submissionStreamService.notify(formId, 'submission:new', {
+        id: submission.id,
+        status: submission.status,
+        source: 'table',
+        submittedBy: submission.submittedBy,
+        submissionData: emptyData,
+        createdAt: submission.createdAt.toISOString(),
+      });
 
       return res.status(201).json({ success: true, data: row });
     } catch (error: any) {
@@ -489,7 +647,7 @@ router.get(
 
       const form = await prisma.form.findUnique({
         where: { id: formId },
-        select: { id: true, title: true, description: true, formSchema: true },
+        select: { id: true, title: true, description: true, formSchema: true, createdBy: true },
       });
 
       if (!form) {
@@ -497,6 +655,11 @@ router.get(
       }
 
       const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === authReq.user!.id ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(authReq.user!.id));
 
       return res.json({
         success: true,
@@ -504,8 +667,8 @@ router.get(
           id: form.id,
           title: form.title,
           description: form.description,
-          requiresApproval:
-            schema?.approvalWorkflow?.requiresApproval || schema?.requiresApproval || false,
+          requiresApproval: reqApproval,
+          isApprover,
           userRole: authReq.tableRole,
         },
       });
@@ -589,9 +752,38 @@ router.post(
         return res.status(400).json({ success: false, message: 'role inválido' });
       }
 
-      const user = await prisma.user.findUnique({ where: { email } });
+      let user = await prisma.user.findUnique({ where: { email } });
+
       if (!user) {
-        return res.status(404).json({ success: false, message: 'Usuário não encontrado com este email' });
+        const namePart = email.split('@')[0] || email;
+        const formattedName = namePart
+          .replace(/[._-]/g, ' ')
+          .replace(/\b\w/g, (c: string) => c.toUpperCase());
+
+        user = await prisma.user.create({
+          data: {
+            email,
+            name: formattedName,
+            passwordHash: 'pending-google-auth',
+            role: 'user',
+            isActive: true,
+          },
+        });
+        logger.info('Usuário criado automaticamente ao compartilhar tabela', {
+          userId: user.id, email, createdBy: authReq.user!.id,
+        });
+
+        ModulePermissionService.createDefaultModulePermissions(user.id).catch((err: any) => {
+          logger.warn('Falha ao criar permissões padrão para usuário auto-criado (não crítico):', { error: err?.message });
+        });
+
+        prisma.appAccess.upsert({
+          where: { userId_appName: { userId: user.id, appName: 'submission' } },
+          update: { hasAccess: true },
+          create: { userId: user.id, appName: 'submission', hasAccess: true },
+        }).catch((err: any) => {
+          logger.warn('Falha ao conceder acesso JAPForm para usuário auto-criado (não crítico):', { error: err?.message });
+        });
       }
 
       const entry = await db.formTableAccess.upsert({
@@ -603,6 +795,37 @@ router.post(
           role,
           createdBy: authReq.user!.id,
         },
+      });
+
+      // Notificar o usuário (in-app + Slack DM)
+      const form = await prisma.form.findUnique({ where: { id: formId }, select: { title: true } });
+      const roleLabel: Record<string, string> = { viewer: 'Leitura', editor: 'Edição', admin: 'Admin' };
+      const formTitle = form?.title || 'Formulário';
+      const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || process.env['DASHBOARD_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
+      const tableUrl = `${dashboardUrl}/table/${formId}`;
+
+      NotificationService.createNotification({
+        userId: user.id,
+        title: 'Acesso concedido a uma tabela',
+        message: `Você recebeu acesso "${roleLabel[role] || role}" à tabela "${formTitle}".`,
+        type: 'info',
+        data: {
+          resourceType: 'form_table',
+          resourceId: formId,
+          actionUrl: `/table/${formId}`,
+        },
+        slackAttachments: [
+          {
+            color: '#36a64f',
+            text: `Você recebeu acesso *${roleLabel[role] || role}* à tabela *${formTitle}*`,
+            actions: [
+              { type: 'button', text: 'Abrir Tabela', url: tableUrl, style: 'primary' },
+            ],
+            footer: 'JAPForm',
+          },
+        ],
+      }).catch((err: any) => {
+        logger.warn('Falha ao notificar acesso à tabela (não crítico):', { error: err?.message });
       });
 
       return res.status(201).json({
@@ -871,6 +1094,283 @@ router.post(
     } catch (error: any) {
       logger.error('Erro ao resolver share link V2:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// MY TABLES — lista tabelas do usuário autenticado (ACL + criadas por ele)
+// ============================================================================
+
+/**
+ * GET /api/v2/my-tables
+ * Retorna tabelas compartilhadas via ACL + tabelas criadas pelo usuário.
+ * Inclui info de aprovação: requiresApproval, isApprover, pendingCount.
+ * Requer: autenticação
+ */
+router.get(
+  '/my-tables',
+  authenticateToken,
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const userId = authReq.user!.id;
+
+      const [sharedEntries, ownedForms] = await Promise.all([
+        db.formTableAccess.findMany({
+          where: { userId },
+          include: {
+            form: { select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+        }) as Promise<any[]>,
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true, title: true, description: true, formSchema: true, createdBy: true, createdAt: true },
+          orderBy: { createdAt: 'desc' },
+        }),
+      ]);
+
+      const allFormIds = [
+        ...sharedEntries.map((e: any) => e.formId),
+        ...ownedForms.map((f: any) => f.id),
+      ];
+      const uniqueFormIds = [...new Set(allFormIds)];
+
+      // Contar pendentes em uma única query
+      const pendingCounts = await prisma.formSubmission.groupBy({
+        by: ['formId'],
+        where: { formId: { in: uniqueFormIds }, status: 'pending' },
+        _count: { id: true },
+      });
+      const pendingMap = new Map(pendingCounts.map((p: any) => [p.formId, p._count.id]));
+
+      function enrichEntry(form: any, role: string, grantedAt: any) {
+        const schema = form?.formSchema as any;
+        const workflow = schema?.approvalWorkflow;
+        const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+        const isApprover =
+          form?.createdBy === userId ||
+          (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+        return {
+          formId: form?.id || '',
+          title: form?.title || 'Formulário',
+          description: form?.description || null,
+          role,
+          grantedAt: grantedAt?.toISOString?.() || grantedAt,
+          requiresApproval: reqApproval,
+          isApprover,
+          pendingCount: pendingMap.get(form?.id) || 0,
+        };
+      }
+
+      const ownedIds = new Set(ownedForms.map((f: any) => f.id));
+
+      const shared = sharedEntries
+        .filter((e: any) => !ownedIds.has(e.formId))
+        .map((e: any) => enrichEntry(e.form, e.role, e.createdAt));
+
+      const owned = ownedForms.map((f: any) => enrichEntry(f, 'admin', f.createdAt));
+
+      return res.json({ success: true, data: { shared, owned } });
+    } catch (error: any) {
+      logger.error('Erro ao listar my-tables:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// INBOX — submissões do form para quem tem acesso à tabela
+// ============================================================================
+
+/**
+ * GET /api/v2/forms/:formId/inbox
+ * Retorna submissões do form para visualização de inbox.
+ * Quem tem acesso à tabela (viewer+) pode ver; apenas approvers podem aprovar.
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/inbox',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const authReq = req as TableAuthRequest;
+      const formId = req.params['formId']!;
+      const userId = authReq.user!.id;
+      const { status, page = '1', pageSize = '50' } = req.query;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { id: true, title: true, formSchema: true, createdBy: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const workflow = schema?.approvalWorkflow;
+      const reqApproval = workflow?.requiresApproval || schema?.requiresApproval || false;
+      const isApprover =
+        form.createdBy === userId ||
+        (Array.isArray(workflow?.approvers) && workflow.approvers.includes(userId));
+
+      const where: any = {
+        formId,
+        status: { not: 'draft' },
+        source: { not: 'table' },
+      };
+      if (status && status !== 'all') where.status = status as string;
+
+      const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
+      const limit = Math.min(100, parseInt(pageSize as string, 10) || 50);
+
+      const [submissions, total] = await Promise.all([
+        prisma.formSubmission.findMany({
+          where,
+          include: {
+            submitter: { select: { id: true, name: true, email: true, picture: true } },
+          },
+          orderBy: { createdAt: 'desc' },
+          skip: (pageNum - 1) * limit,
+          take: limit + 1,
+        }),
+        prisma.formSubmission.count({ where }),
+      ]);
+
+      const hasNextPage = submissions.length > limit;
+      const data = submissions.slice(0, limit).map((s: any) => ({
+        id: s.id,
+        formId: s.formId,
+        submissionData: s.originalSubmissionData ?? s.submissionData,
+        status: s.status,
+        submittedAt: s.createdAt,
+        submitter: s.submitter || { name: s.submittedBy, email: s.submittedBy },
+        isApproved: s.isApproved,
+        approvedBy: s.approvedBy,
+        approvedAt: s.approvedAt,
+        comments: s.comments,
+        isNew: false,
+      }));
+
+      const formFields = Array.isArray(schema?.fields)
+        ? schema.fields.map((f: any) => ({ id: f.id, label: f.label, type: f.type }))
+        : [];
+
+      return res.json({
+        success: true,
+        data: {
+          formTitle: form.title,
+          formFields,
+          requiresApproval: reqApproval,
+          isApprover,
+          userRole: authReq.tableRole,
+          submissions: data,
+          total,
+          hasNextPage,
+          page: pageNum,
+        },
+      });
+    } catch (error: any) {
+      logger.error('Erro ao buscar inbox do form:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// SSE — stream de submissões em tempo real via Supabase Realtime
+// ============================================================================
+
+import { submissionStreamService } from '../services/submissionStreamService';
+import jwt from 'jsonwebtoken';
+
+/**
+ * GET /api/v2/forms/:formId/stream
+ * Abre conexão SSE para receber mudanças em tempo real (INSERT/UPDATE/DELETE).
+ * Aceita token via query param ?token= (EventSource não suporta headers).
+ * Verifica acesso ao formulário (viewer+).
+ */
+router.get(
+  '/forms/:formId/stream',
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const formId = req.params['formId']!;
+      const tokenFromQuery = req.query['token'] as string | undefined;
+      const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
+      const token = tokenFromHeader || tokenFromQuery;
+
+      logger.info('SSE /stream requisição:', {
+        formId,
+        hasQueryToken: !!tokenFromQuery,
+        queryTokenLen: tokenFromQuery?.length,
+        hasHeaderToken: !!tokenFromHeader,
+        queryKeys: Object.keys(req.query),
+        fullUrl: req.originalUrl?.substring(0, 120),
+      });
+
+      if (!token) {
+        logger.warn('SSE /stream: token não fornecido');
+        res.status(401).json({ success: false, message: 'Token não fornecido' });
+        return;
+      }
+
+      const JWT_SECRET = process.env['JWT_SECRET'];
+      if (!JWT_SECRET) {
+        res.status(500).json({ success: false, message: 'Erro de configuração' });
+        return;
+      }
+
+      let decoded: any;
+      try {
+        decoded = jwt.verify(token, JWT_SECRET);
+      } catch (jwtErr: any) {
+        const isExpired = jwtErr?.name === 'TokenExpiredError';
+        logger.warn(`SSE /stream: jwt.verify falhou${isExpired ? ' (expirado)' : ''}`, { error: jwtErr?.message, tokenLen: token?.length });
+        res.status(401).json({ success: false, message: isExpired ? 'Token expirado' : 'Token inválido', code: isExpired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN' });
+        return;
+      }
+
+      const userId = decoded.id || decoded.userId;
+      const userRole = decoded.role;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Token inválido' });
+        return;
+      }
+
+      let hasAccess = false;
+
+      if (userRole === 'admin') {
+        hasAccess = true;
+      } else {
+        const [acl, form] = await Promise.all([
+          db.formTableAccess.findUnique({
+            where: { formId_userId: { formId, userId } },
+          }),
+          prisma.form.findUnique({
+            where: { id: formId },
+            select: { createdBy: true },
+          }),
+        ]);
+
+        hasAccess = !!acl || form?.createdBy === userId;
+      }
+
+      if (!hasAccess) {
+        res.status(403).json({ success: false, message: 'Sem acesso' });
+        return;
+      }
+
+      submissionStreamService.addClient(userId, formId, res);
+    } catch (error: any) {
+      logger.error('Erro na rota SSE /stream:', { error: error?.message, formId: req.params['formId'] });
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, message: 'Erro interno no stream' });
+      }
     }
   }
 );

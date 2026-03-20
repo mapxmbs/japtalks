@@ -35,7 +35,40 @@ export interface TableMeta {
   title: string
   description?: string
   requiresApproval: boolean
+  isApprover?: boolean
   userRole: 'viewer' | 'editor' | 'admin'
+}
+
+export interface InboxSubmission {
+  id: string
+  formId: string
+  submissionData: Record<string, any>
+  status: string
+  submittedAt: string
+  submitter: { id?: string; name?: string; email?: string; picture?: string }
+  isApproved?: boolean
+  approvedBy?: string
+  approvedAt?: string
+  comments?: string
+  isNew?: boolean
+}
+
+export interface InboxFormField {
+  id: string
+  label: string
+  type: string
+}
+
+export interface InboxResponse {
+  formTitle: string
+  formFields: InboxFormField[]
+  requiresApproval: boolean
+  isApprover: boolean
+  userRole: string
+  submissions: InboxSubmission[]
+  total: number
+  hasNextPage: boolean
+  page: number
 }
 
 export interface TableColumnDTO {
@@ -134,6 +167,65 @@ export const tableV2Api = {
       headers: getAuthHeaders(shareToken),
       body: JSON.stringify({}),
     }).then((r) => handleResponse<TableRowDTO>(r)),
+
+  /** Exclui uma submissão/linha */
+  deleteRow: (submissionId: string): Promise<void> =>
+    fetch(`${API_BASE_V1}/submissions/${submissionId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    }).then((r) => handleResponse<void>(r)),
+
+  /**
+   * Exclui múltiplas submissões/linhas em lote.
+   * Usa Promise.allSettled para continuar mesmo se algumas falharem.
+   */
+  bulkDelete: async (
+    submissionIds: string[]
+  ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const results = await Promise.allSettled(
+      submissionIds.map((id) =>
+        fetch(`${API_BASE_V1}/submissions/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        }).then((r) => handleResponse<void>(r))
+      )
+    )
+
+    const succeeded: string[] = []
+    const failed: { id: string; error: string }[] = []
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        succeeded.push(submissionIds[index])
+      } else {
+        failed.push({
+          id: submissionIds[index],
+          error: result.reason?.message || 'Erro desconhecido',
+        })
+      }
+    })
+
+    return { succeeded, failed }
+  },
+
+  /** Salva a ordem das colunas */
+  updateColumnOrder: (formId: string, columnOrder: string[]): Promise<{ columnOrder: string[] }> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/order`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ columnOrder }),
+    }).then((r) => handleResponse<{ columnOrder: string[] }>(r)),
+
+  /** Salva configuração global de colunas (pinned, visible, width, labelOverride) */
+  updateColumnConfig: (
+    formId: string,
+    config: Record<string, { pinned?: boolean; visible?: boolean; width?: number; labelOverride?: string }>
+  ): Promise<void> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/config`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(config),
+    }).then((r) => handleResponse<void>(r)),
 
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
@@ -239,6 +331,24 @@ export const tableV2Api = {
       headers: getAuthHeaders(),
       body: JSON.stringify({ token }),
     }).then((r) => handleResponse<ShareResolveResult>(r)),
+
+  // ============================================================================
+  // Inbox (submissões para quem tem acesso à tabela)
+  // ============================================================================
+
+  getInbox: (
+    formId: string,
+    params?: { status?: string; page?: number; pageSize?: number }
+  ): Promise<InboxResponse> => {
+    const qs = new URLSearchParams()
+    if (params?.status) qs.set('status', params.status)
+    if (params?.page) qs.set('page', String(params.page))
+    if (params?.pageSize) qs.set('pageSize', String(params.pageSize))
+    const query = qs.toString() ? `?${qs.toString()}` : ''
+    return fetch(`${API_BASE}/forms/${formId}/inbox${query}`, {
+      headers: getAuthHeaders(),
+    }).then((r) => handleResponse<InboxResponse>(r))
+  },
 
   // ============================================================================
   // Approval Actions (usa endpoints dedicados para consistência)

@@ -1140,10 +1140,10 @@ export const DashboardPage = () => {
             </Tooltip>
           </div>
 
-          {/* Top Departamentos por Utilização */}
+          {/* Top Setores — Orçamento Gasto */}
           {budgetMetrics?.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
             <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
-              <h3 className="mb-4 text-lg font-semibold text-japhub-text">Top Departamentos por Utilização</h3>
+              <h3 className="mb-4 text-lg font-semibold text-japhub-text">Top Setores — Orçamento Gasto</h3>
               <div className="space-y-3">
                 {budgetMetrics.topCostCenters.slice(0, 10).map((cc, index) => (
                   <div
@@ -1160,8 +1160,8 @@ export const DashboardPage = () => {
                       </div>
                     </div>
                     <div className="text-right">
-                      <p className="font-semibold text-japhub-text">{formatPercent(cc.utilizationRate)}</p>
-                      <p className="text-xs text-japhub-gray-medium">{formatCurrencyBRL(cc.totalAmount)}</p>
+                      <p className="font-semibold text-japhub-text">{formatCurrencyBRL(cc.totalAmount)}</p>
+                      <p className="text-xs text-japhub-gray-medium">{formatPercent(cc.utilizationRate)} do orçamento</p>
                     </div>
                   </div>
                 ))}

@@ -20,7 +20,18 @@ export type FormFieldType =
   | 'cnpj'
   | 'geolocation'
   | 'address'
-  | 'hidden';
+  | 'hidden'
+  | 'repeater';
+
+export interface RepeaterSubField {
+  id: string;
+  type: 'text' | 'number' | 'email' | 'select' | 'date';
+  label: string;
+  placeholder?: string;
+  required?: boolean;
+  options?: string[];
+  width?: string;
+}
 
 export interface FormField {
   id: string;
@@ -61,11 +72,32 @@ export interface FormField {
     // Signature specific
     signatureWidth?: number;
     signatureHeight?: number;
+    // Repeater specific
+    subFields?: RepeaterSubField[];
+    minRows?: number;
+    maxRows?: number;
   };
   conditionalLogic?: {
     fieldId: string;
     operator: 'equals' | 'not_equals' | 'contains' | 'not_contains';
     value: string;
+  };
+  conditional?: {
+    field?: string;
+    operator?: string;
+    value?: string;
+    rules?: Array<{
+      id: string;
+      field: string;
+      operator: string;
+      value: string;
+    }>;
+    logic?: 'AND' | 'OR';
+    actions?: Array<{
+      type: 'show' | 'hide' | 'set_value' | 'clear_value';
+      targetField: string;
+      value?: string;
+    }>;
   };
 }
 
@@ -84,6 +116,8 @@ export interface Form {
       successPageDescription?: string;
       showProgressBar?: boolean;
       redirectUrl?: string;
+      sidebarDescription?: string;
+      pinnedInSidebar?: boolean;
     };
   };
   isPublished: boolean;

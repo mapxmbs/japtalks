@@ -5,8 +5,7 @@ import fs from 'fs'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
-  // base /submission/ em dev e build para funcionar atrás do proxy (5175/submission/)
-  base: '/submission/',
+  base: process.env.VERCEL ? '/' : '/submission/',
   plugins: [
     react(),
     // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/

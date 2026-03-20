@@ -8,17 +8,17 @@ import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
-import { redirectTo } from '@japhub/shared'
+import { redirectTo, ApiError } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
   ChevronLeft,
-  FileText,
   AlertCircle,
   Home,
   Send,
   Cloud,
   CloudOff,
+  Info,
 } from 'lucide-react'
 
 /** Estado de onde veio (ex.: sigla do estado na home) para "Voltar" retornar à tela correta */
@@ -158,14 +158,28 @@ export const FormFill: React.FC = () => {
     }).length
   }, [visibleFields, formData])
 
+  const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
+
+  const allRequiredFilled = useMemo(() => {
+    return requiredFields.every(f => {
+      const v = formData[f.id]
+      if (v === undefined || v === null || v === '') return false
+      if (Array.isArray(v) && v.length === 0) return false
+      return true
+    })
+  }, [requiredFields, formData])
+
   const progress = visibleFields.length > 0 ? (filledCount / visibleFields.length) * 100 : 0
-  const canSubmit = visibleFields.length > 0 && filledCount === visibleFields.length && validation.isValid
+  const canSubmit = visibleFields.length > 0 && allRequiredFilled && validation.isValid
 
   const handleSubmit = async () => {
     if (!form || !canSubmit) return
     try {
       setIsSubmitting(true)
-      const processedSubmissionData = { ...formData }
+      const processedSubmissionData: Record<string, any> = {}
+      for (const field of visibleFields) {
+        processedSubmissionData[field.id] = formData[field.id] ?? ''
+      }
       Object.keys(processedSubmissionData).forEach(key => {
         const value = processedSubmissionData[key]
         if (value && typeof value === 'object' && value.id) {
@@ -194,8 +208,17 @@ export const FormFill: React.FC = () => {
         },
       })
     } catch (err) {
-      toast.error('Erro ao enviar formulário')
-      console.error(err)
+      if (err instanceof ApiError && err.validationErrors?.length) {
+        const fieldMessages = err.validationErrors
+          .map(e => e.message)
+          .slice(0, 3)
+          .join('\n')
+        toast.error(fieldMessages, { duration: 6000 })
+      } else {
+        const msg = err instanceof ApiError ? err.userMessage : 'Erro ao enviar formulário'
+        toast.error(msg)
+      }
+      console.error('Erro ao enviar formulário:', err)
     } finally {
       setIsSubmitting(false)
     }
@@ -232,6 +255,56 @@ export const FormFill: React.FC = () => {
             <Home className="w-4 h-4" />
             Voltar para Formulários
           </button>
+        </div>
+      </div>
+    )
+  }
+
+  const BEM_ESTAR_PATTERN = /bem[\s\-]*estar/i
+  const isSectorBlocked = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
+
+  if (isSectorBlocked) {
+    return (
+      <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
+        <header className="sticky top-0 z-50 bg-japhub-gray-dark text-white shadow-lg">
+          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={handleBack}
+              className="flex items-center justify-center p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+              title="Voltar"
+              aria-label="Voltar"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
+              <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
+              <div className="min-w-0 text-center">
+                <h1 className="text-sm font-semibold truncate">{form.title}</h1>
+                <p className="text-xs text-white/70 truncate">{form.sector?.name}</p>
+              </div>
+            </div>
+            <div className="w-9" />
+          </div>
+        </header>
+        <div className="flex items-center justify-center px-4 py-20">
+          <div className="text-center max-w-md">
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
+              <Info className="w-8 h-8 text-amber-500" />
+            </div>
+            <h2 className="text-xl font-bold text-japhub-black mb-3">Formulário em migração</h2>
+            <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
+              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+            </p>
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+            >
+              <Home className="w-4 h-4" />
+              Voltar para Formulários
+            </button>
+          </div>
         </div>
       </div>
     )
@@ -300,16 +373,16 @@ export const FormFill: React.FC = () => {
         variant="loading"
       />
 
-      <main className="max-w-3xl mx-auto px-4 py-6 pb-20">
+      <main className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-20">
         {/* Card do formulário — contraste claro: borda visível, sombra e cabeçalho definido */}
         <div className="rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden">
           {/* Cabeçalho do formulário — fundo cinza claro para contraste com a área dos campos */}
-          <div className="px-6 py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
-            <div className="flex items-start gap-4">
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+            <div className="flex items-start gap-3 sm:gap-4">
               <img
                 src={icons.circuloJapurabilidade}
                 alt=""
-                className="w-12 h-12 shrink-0 opacity-90"
+                className="w-10 h-10 sm:w-12 sm:h-12 shrink-0 opacity-90"
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
@@ -324,10 +397,22 @@ export const FormFill: React.FC = () => {
             </div>
           </div>
 
+          {/* Banner informativo (ex.: Ouvidoria, Bem-Estar) */}
+          {form.formSchema?.settings?.sidebarDescription && (
+            <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
+              <div className="flex gap-3">
+                <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
+                <p className="text-sm text-blue-800 leading-relaxed">
+                  {form.formSchema.settings.sidebarDescription}
+                </p>
+              </div>
+            </div>
+          )}
+
           {/* Campos — fundo branco, divisores visíveis para hierarquia */}
           <div className="divide-y divide-japhub-gray-medium/25">
             {visibleFields.map((field) => (
-              <div key={field.id} className="px-6 py-5 form-field bg-japhub-white">
+              <div key={field.id} className="px-4 py-4 sm:px-6 sm:py-5 form-field bg-japhub-white">
                 <FormField
                   field={field}
                   value={formData[field.id] ?? ''}
@@ -345,7 +430,7 @@ export const FormFill: React.FC = () => {
           ref={submitSectionRef}
           className="mt-6 rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden"
         >
-          <div className="px-6 py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
+          <div className="px-4 py-4 sm:px-6 sm:py-5 bg-japhub-gray-light border-b-2 border-japhub-gray-medium/30">
             <div className="flex items-center gap-3">
               <img src={icons.circuloJapurabilidade} alt="" className="w-8 h-8 shrink-0 opacity-80" aria-hidden />
               <div>
@@ -356,18 +441,18 @@ export const FormFill: React.FC = () => {
               </div>
             </div>
           </div>
-          <div className="px-6 py-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
-            {!canSubmit && filledCount < visibleFields.length && (
+          <div className="px-4 py-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
+            {!canSubmit && !allRequiredFilled && (
               <p className="text-sm text-japhub-gray-medium">
-                Preencha todos os campos para habilitar o envio.
+                Preencha os campos obrigatórios (*) para habilitar o envio.
               </p>
             )}
-            <div className="flex gap-3 ml-auto">
+            <div className="flex gap-3 w-full sm:w-auto sm:ml-auto">
               <button
                 type="button"
                 onClick={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 px-6 py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[44px]"
+                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[48px] sm:min-h-[44px] w-full sm:w-auto touch-manipulation"
               >
                 {isSubmitting ? (
                   <>

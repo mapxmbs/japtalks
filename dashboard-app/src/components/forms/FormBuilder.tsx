@@ -42,6 +42,7 @@ import {
   Layers,
   Maximize2,
   Minimize2,
+  type LucideIcon,
 } from 'lucide-react';
 import { formService } from '../../services/formService';
 import ApprovalConfigModal from '../ApprovalConfigModal';
@@ -79,7 +80,7 @@ type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | '
 interface TabConfig {
   id: ActiveTab;
   label: string;
-  icon: React.ComponentType<{ className?: string }>;
+  icon: LucideIcon;
   badge?: number | string;
 }
 
@@ -112,7 +113,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     successPageDescription: initialForm?.formSchema?.settings?.successPageDescription || 'Obrigado por enviar o formulário.',
     sectorId: (initialForm as any)?.sectorId || '',
     stateIds: Array.isArray((initialForm?.formSchema as any)?.settings?.stateIds)
-      ? (initialForm.formSchema as any).settings.stateIds
+      ? (initialForm!.formSchema as any).settings.stateIds
       : []
   };
   
@@ -200,8 +201,9 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       time: { label: 'Hora', placeholder: 'Selecione a hora' },
       datetime: { label: 'Data e Hora', placeholder: 'Selecione data e hora' },
       geolocation: { label: 'Geolocalização', placeholder: '' },
+      repeater: { label: 'Pedido', placeholder: '' },
     };
-    
+
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
   };
 
@@ -239,7 +241,14 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       name: uniqueName,
       placeholder,
       required: false,
-      properties: {},
+      properties: fieldType === 'repeater' ? {
+        subFields: [
+          { id: `sf_${Date.now()}_1`, type: 'text', label: 'Campo 1', placeholder: '' },
+          { id: `sf_${Date.now()}_2`, type: 'text', label: 'Campo 2', placeholder: '' },
+        ],
+        minRows: 1,
+        maxRows: 20,
+      } : {},
     };
 
     setFields(prev => {

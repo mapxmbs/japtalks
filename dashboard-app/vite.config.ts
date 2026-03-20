@@ -4,8 +4,7 @@ import path from 'path'
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
-  // base /dashboard/ em dev e build para funcionar atrás do proxy (5175/dashboard/)
-  base: '/dashboard/',
+  base: process.env.VERCEL ? '/' : '/dashboard/',
   test: {
     globals: true,
     environment: 'jsdom',

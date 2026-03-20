@@ -1,10 +1,10 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Wallet, Building2 } from 'lucide-react';
+import { Wallet, Building2, type LucideIcon } from 'lucide-react';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { LoadingSpinner } from '@japhub/shared';
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const MODULE_ICONS: Record<string, LucideIcon> = {
   jappay: Wallet,
   'cost-centers': Building2,
 };

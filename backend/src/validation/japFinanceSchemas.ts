@@ -154,6 +154,8 @@ export const CreatePaymentRequestSchema = z.object({
   expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
+  isUnplannedExpense: z.boolean().optional().default(false),
+  unplannedJustification: z.string().min(20, 'Justificativa deve ter no mínimo 20 caracteres.').max(2000).optional(),
   isBatchRequest: z.boolean().optional().default(false),
   isAlreadyPaid: z.boolean().optional().default(false),
   executedDate: z.coerce.date().optional(), // Data de pagamento quando isAlreadyPaid = true
@@ -175,6 +177,15 @@ export const CreatePaymentRequestSchema = z.object({
 }).superRefine((data, ctx) => {
   // Rascunhos não precisam de validações obrigatórias
   if (data.isDraft) return;
+
+  // Validação: justificativa obrigatória para despesa não prevista
+  if (data.isUnplannedExpense && (!data.unplannedJustification || data.unplannedJustification.trim().length < 20)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Justificativa é obrigatória para despesa não prevista (mínimo 20 caracteres).',
+      path: ['unplannedJustification'],
+    });
+  }
 
   // Validação: amount deve ser positivo (não-rascunho)
   if (!data.amount || data.amount <= 0) {
@@ -630,6 +641,8 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional(),
+  isUnplannedExpense: z.boolean().optional(),
+  unplannedJustification: z.string().min(20).max(2000).optional(),
   invoiceLaunched: z.boolean().optional(),
   // Campos bancários
   bankName: z.preprocess(
@@ -783,7 +796,8 @@ export const ExecutePaymentSchema = z.object({
   executedDate: z.coerce.date().optional(),
   status: scheduleStatusEnum.default('PAID'),
   notes: z.string().max(500).optional(),
-  attachmentIds: z.array(z.string().uuid()).optional()
+  attachmentIds: z.array(z.string().uuid()).optional(),
+  paidAmount: z.coerce.number().positive().optional(),
 });
 
 export const UpdatePaymentSchema = z.object({
@@ -824,13 +838,20 @@ export const ListPaymentRequestsSchema = z.object({
   sortOrder: z.enum(['asc', 'desc']).optional(),
   invoiceLaunched: z.preprocess(
     (val) => {
-      // Converter string para boolean corretamente
       if (val === 'true' || val === true) return true;
       if (val === 'false' || val === false) return false;
       return undefined;
     },
     z.boolean().optional()
-  ) // Filtrar por NF lançada
+  ),
+  isUnplannedExpense: z.preprocess(
+    (val) => {
+      if (val === 'true' || val === true) return true;
+      if (val === 'false' || val === false) return false;
+      return undefined;
+    },
+    z.boolean().optional()
+  ),
 }).superRefine((data, ctx) => {
   if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
     ctx.addIssue({

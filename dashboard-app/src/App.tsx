@@ -5,16 +5,20 @@ import { AuthProvider } from './contexts/AuthContext'
 import { PermissionProvider } from './contexts/PermissionContext'
 import { DashboardProvider } from './contexts/DashboardContext'
 import { MainDashboard } from './pages/MainDashboard'
-import { FormsPage } from './pages/FormsPage'
+
 import { InboxPage } from './pages/InboxPage'
 import { Sectors } from './pages/forms/Sectors'
+import { States } from './pages/forms/States'
 import { FormBuilder } from './pages/forms/FormBuilder'
 import { ManageForms } from './pages/forms/ManageForms'
 import { JotformMigration } from './pages/forms/JotformMigration'
+import { FormLayoutBuilder } from './pages/forms/FormLayoutBuilder'
 import { FormApprovals } from './pages/FormApprovals'
 import { ReportsDashboard } from './pages/ReportsDashboard'
 import { FormTableV2Page } from './pages/FormTableV2Page'
 import { SharedFormTableV2Page } from './pages/SharedFormTableV2Page'
+import { DirectTableAccessPage } from './pages/DirectTableAccessPage'
+import { DirectInboxPage } from './pages/DirectInboxPage'
 import { StatsFormsPage } from './pages/stats/StatsFormsPage'
 import { StatsResponsesPage } from './pages/stats/StatsResponsesPage'
 import { StatsTodayPage } from './pages/stats/StatsTodayPage'
@@ -64,14 +68,17 @@ function AnimatedRoutes() {
             <Route path="/" element={<MainDashboard />} />
 
             {/* Novas rotas - Estilo Jotform */}
-            <Route path="/forms" element={<FormsPage />} />
             <Route path="/forms/manage" element={<ManageForms />} />
             <Route path="/forms/sectors" element={<Sectors />} />
+            <Route path="/forms/states" element={<States />} />
+            <Route path="/forms/layout-builder" element={<FormLayoutBuilder />} />
             <Route path="/forms/builder/new" element={<FormBuilder />} />
             <Route path="/forms/builder/:id" element={<FormBuilder />} />
             <Route path="/forms/migration" element={<JotformMigration />} />
             <Route path="/forms/:formId/table" element={<FormTableV2Page />} />
             <Route path="/t/:shareToken" element={<SharedFormTableV2Page />} />
+            <Route path="/table/:formId" element={<DirectTableAccessPage />} />
+            <Route path="/inbox/:formId" element={<DirectInboxPage />} />
             <Route path="/forms/:formId/inbox" element={<InboxPage />} />
             <Route path="/forms/:formId/dashboard" element={<MainDashboard />} />
             <Route path="/inbox" element={<InboxPage />} />

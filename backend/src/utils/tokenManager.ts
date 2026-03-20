@@ -7,17 +7,17 @@ interface TokenPayload {
 }
 
 export const generateAccessToken = (payload: TokenPayload): string => {
-  const secret = process.env['JWT_SECRET'] || 'japhub-secret-key';
+  const secret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
   return jwt.sign(payload, secret, { expiresIn: '15m' });
 };
 
 export const generateRefreshToken = (payload: { userId: string }): string => {
-  const secret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key';
+  const secret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024';
   return jwt.sign(payload, secret, { expiresIn: '7d' });
 };
 
 export const verifyRefreshToken = (token: string): any => {
-  const secret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key';
+  const secret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024';
   return jwt.verify(token, secret);
 };
 

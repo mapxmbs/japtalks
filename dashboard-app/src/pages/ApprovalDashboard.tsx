@@ -22,6 +22,7 @@ export const ApprovalDashboard: React.FC = () => {
   const [filters, setFilters] = useState({
     status: 'pending',
     sector: '',
+    search: '',
     dateRange: { start: '', end: '' },
   })
 

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Settings } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { APP_CONFIG, apiUrl } from '@japhub/shared'
+import { APP_CONFIG, apiUrl, isTokenExpired, clearAuth, ensureValidToken } from '@japhub/shared'
 import { icons } from '../config/icons'
 import { Sidebar } from '../components/layout/Sidebar'
 import { PerfilModal } from '../components/modals/PerfilModal'
@@ -106,7 +106,7 @@ const NoAccessCard: React.FC<{ title: string; description?: string }> = ({ title
 /** Card de módulo em breve — app ainda não existe */
 const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ title, description }) => (
     <div
-      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card cursor-not-allowed"
+      className="w-full h-[152px] flex flex-col items-center text-center p-4 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card opacity-60 cursor-not-allowed"
       aria-disabled
     >
       <div className="w-full flex flex-col items-center flex-1 min-h-0">
@@ -116,16 +116,14 @@ const LockedModuleCard: React.FC<{ title: string; description?: string }> = ({ t
         <h3 className="text-sm font-semibold text-japhub-gray-dark mb-0.5 leading-tight line-clamp-1">
           {title}
         </h3>
-        <div className="flex flex-col items-center justify-center flex-1 min-h-0">
-          {description && (
-            <p className="text-xs text-japhub-gray-dark/90 mb-0.5 leading-tight line-clamp-1">
-              {description}
-            </p>
-          )}
-          <p className="text-xs text-japhub-gray-dark/80">
-            Em breve
+        {description && (
+          <p className="text-xs text-japhub-gray-dark/90 leading-snug line-clamp-2">
+            {description}
           </p>
-        </div>
+        )}
+        <p className="text-[10px] text-japhub-gray-medium mt-auto">
+          Em breve
+        </p>
       </div>
     </div>
 )
@@ -145,18 +143,28 @@ export const AppSelector: React.FC = () => {
   useEffect(() => {
     const loadUserAndAccess = async () => {
       try {
-        const token = localStorage.getItem('japhub_token')
+        let token = localStorage.getItem('japhub_token')
         const userStr = localStorage.getItem('japhub_user')
         
         if (!token || !userStr) {
-          navigate('/login')
+          clearAuth()
+          navigate('/login', { replace: true })
           return
+        }
+
+        if (isTokenExpired(token)) {
+          const refreshedToken = await ensureValidToken()
+          if (!refreshedToken) {
+            clearAuth()
+            navigate('/login', { replace: true })
+            return
+          }
+          token = refreshedToken
         }
         
         const userData = JSON.parse(userStr)
         setUser(userData)
         
-        // Buscar apps acessíveis
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
           { headers: { Authorization: `Bearer ${token}` } }
@@ -173,9 +181,15 @@ export const AppSelector: React.FC = () => {
             japstation: !!data.japstation,
           })
         }
-      } catch (error) {
+      } catch (error: any) {
+        if (error?.response?.status === 401) {
+          clearAuth()
+          navigate('/login', { replace: true })
+          return
+        }
         toast.error('Erro ao carregar permissões')
-        navigate('/login')
+        clearAuth()
+        navigate('/login', { replace: true })
       } finally {
         setIsLoading(false)
       }
@@ -244,6 +258,7 @@ export const AppSelector: React.FC = () => {
 
   const handleLogout = () => {
     localStorage.removeItem('japhub_token')
+    localStorage.removeItem('japhub_refresh_token')
     localStorage.removeItem('japhub_user')
     navigate('/login')
     toast.success('Logout realizado com sucesso')
@@ -270,9 +285,10 @@ export const AppSelector: React.FC = () => {
     setModalPerfil(true)
   }
 
+  const isAdmin = user?.role === 'admin'
   const hasAnyAccess = !!access && (
-    access.frontend ||
-    access.dashboard ||
+    (isAdmin && access.frontend) ||
+    (isAdmin && access.dashboard) ||
     access.submission ||
     access.japfinance ||
     access.vehicle ||
@@ -311,7 +327,7 @@ export const AppSelector: React.FC = () => {
       <div className="flex-1 flex flex-col min-w-0 min-h-0">
         {/* Faixa cinza até a linha da marcação — empurra "Seus módulos" para baixo */}
         <header
-          className="flex-shrink-0 relative min-h-[115px] overflow-hidden bg-japhub-sidebar"
+          className="flex-shrink-0 relative min-h-[56px] sm:min-h-[80px] lg:min-h-[115px] overflow-hidden bg-japhub-sidebar"
           aria-hidden
         >
           <div
@@ -326,13 +342,13 @@ export const AppSelector: React.FC = () => {
           />
         </header>
         <main className="flex-1 min-h-0 overflow-y-auto scrollbar-clean" style={{ backgroundColor: '#F0EFEE' }}>
-          <div className="w-full px-6 sm:px-8 py-8">
+          <div className="w-full px-4 sm:px-6 lg:px-8 py-5 sm:py-8">
             <h3 className="text-[10px] font-semibold text-japhub-gray-dark uppercase tracking-widest mb-5">
               Seus módulos
             </h3>
 
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-5">
-              {access?.frontend && (
+              {user?.role === 'admin' && access?.frontend && (
                 <AppCard
                   iconSrc={icons.aro2}
                   title="Admin do Sistema"
@@ -340,19 +356,13 @@ export const AppSelector: React.FC = () => {
                   onClick={(e) => handleAppClick('frontend', e)}
                 />
               )}
-              {!access?.frontend && (
-                <NoAccessCard title="Admin do Sistema" description="Usuários, permissões e configurações do sistema" />
-              )}
-              {access?.dashboard && (
+              {user?.role === 'admin' && access?.dashboard && (
                 <AppCard
                   iconSrc={icons.aro2}
                   title="JAPForm Admin"
                   description="Criar, gerenciar e aprovar formulários"
                   onClick={(e) => handleAppClick('dashboard', e)}
                 />
-              )}
-              {!access?.dashboard && (
-                <NoAccessCard title="JAPForm Admin" description="Criar, gerenciar e aprovar formulários" />
               )}
               {access?.japfinance && (
                 <AppCard

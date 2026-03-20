@@ -123,8 +123,10 @@ export interface DataGridV2Props {
   onCellChange?: (rowId: string, columnKey: string, value: any) => void
   onInsertRow?: () => void
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
-  onColumnSelect?: (columnId: string) => void
+  onColumnSelect?: (columnId: string, anchorRect?: { x: number; y: number; bottom: number }) => void
   onColumnResize?: (columnId: string, width: number) => void
+  /** Callback para reordenar colunas via drag & drop (recebe id da coluna arrastada e id da coluna destino) */
+  onColumnReorder?: (sourceColumnId: string, targetColumnId: string) => void
   /** Callback quando seleção muda (retorna Set de rowIds selecionados) */
   onSelectionChange?: (selectedRowIds: Set<string>) => void
   /** Callback quando clica na linha (para abrir detalhes) */
@@ -481,6 +483,42 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   }
 
   if (col.type === 'checkbox') {
+    const arr = Array.isArray(value) ? value : (typeof value === 'string' && value.startsWith('[') ? (() => { try { return JSON.parse(value) } catch { return null } })() : null)
+    if (arr && Array.isArray(arr) && arr.length > 0) {
+      const maxVisible = isExpanded ? arr.length : 2
+      const visible = arr.slice(0, maxVisible)
+      const remaining = arr.length - maxVisible
+      return (
+        <div className={`flex ${isExpanded ? 'flex-wrap' : 'flex-nowrap overflow-hidden'} gap-1 items-center`}>
+          {visible.map((v: string, i: number) => {
+            const optIdx = col.options?.indexOf(v) ?? i
+            const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
+            const style = col.colorConfig?.[v]
+              ? { backgroundColor: col.colorConfig[v].background, color: col.colorConfig[v].text }
+              : { backgroundColor: auto.background, color: auto.text }
+            return (
+              <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isExpanded ? '' : 'truncate max-w-[140px]'} whitespace-nowrap`} style={style}>
+                {String(v)}
+              </span>
+            )
+          })}
+          {remaining > 0 && (
+            <span className="text-[10px] text-japhub-gray-medium font-medium whitespace-nowrap flex-shrink-0">+{remaining}</span>
+          )}
+        </div>
+      )
+    }
+    if (arr && Array.isArray(arr) && arr.length === 0) {
+      return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+    }
+    if (col.options && col.options.length > 0 && (value == null || value === '' || value === false || value === 'false')) {
+      return (
+        <span className="inline-flex items-center gap-0.5 text-[12px] text-japhub-gray-medium select-none">
+          Selecionar
+          <ChevronDown className="w-3 h-3" />
+        </span>
+      )
+    }
     return (
       <div className="flex items-center justify-center w-full">
         <input type="checkbox" readOnly
@@ -515,9 +553,33 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     }
   }
 
+  {
+    let repeaterRows: Record<string, any>[] | null = null
+    if ((col.type as string) === 'repeater' && Array.isArray(value)) {
+      repeaterRows = value
+    } else if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
+      repeaterRows = value
+    } else if (typeof value === 'string' && value.startsWith('[{')) {
+      try { const parsed = JSON.parse(value); if (Array.isArray(parsed) && parsed.length > 0 && typeof parsed[0] === 'object') repeaterRows = parsed } catch { /* not JSON */ }
+    }
+    if (repeaterRows) {
+      const nonEmpty = repeaterRows.filter(r => Object.values(r).some(v => v != null && v !== ''))
+      const count = nonEmpty.length
+      if (count === 0) return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+      const firstRow = nonEmpty[0]
+      const firstValues = Object.values(firstRow).filter(v => v != null && v !== '')
+      const preview = firstValues.slice(0, 3).join(' · ')
+      return (
+        <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`} title={`${count} ${count === 1 ? 'item' : 'itens'}`}>
+          {count === 1 ? preview : `${preview} (+${count - 1})`}
+        </span>
+      )
+    }
+  }
+
   return (
     <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
-      {String(value)}
+      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
     </span>
   )
 })
@@ -646,6 +708,134 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
 SelectEditor.displayName = 'SelectEditor'
 
 // ============================================================================
+// MultiCheckboxEditor — dropdown multi-select para campos checkbox com opções
+// ============================================================================
+
+interface MultiCheckboxEditorProps {
+  col: TableColumn
+  rowId: string
+  currentValue: any
+  onDirectChange: (rowId: string, key: string, value: any) => void
+  onCancel: () => void
+}
+
+const MultiCheckboxEditor = React.memo<MultiCheckboxEditorProps>(({ col, rowId, currentValue, onDirectChange, onCancel }) => {
+  const triggerRef = useRef<HTMLSpanElement>(null)
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; left: number; width: number } | null>(null)
+
+  const selected = useMemo<string[]>(() => {
+    if (Array.isArray(currentValue)) return currentValue
+    if (typeof currentValue === 'string' && currentValue.startsWith('[')) {
+      try { return JSON.parse(currentValue) } catch { return [] }
+    }
+    return []
+  }, [currentValue])
+
+  useLayoutEffect(() => {
+    if (triggerRef.current) {
+      const r = triggerRef.current.getBoundingClientRect()
+      setDropdownPos({ top: r.bottom + 4, left: r.left, width: r.width })
+    }
+  }, [])
+
+  useEffect(() => {
+    let active = false
+    const raf = requestAnimationFrame(() => { active = true })
+    const handleDown = (e: MouseEvent) => {
+      if (!active) return
+      if (!(e.target as Element).closest?.('[data-multi-checkbox-editor]')) onCancel()
+    }
+    const handleKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
+    document.addEventListener('mousedown', handleDown)
+    document.addEventListener('keydown', handleKey)
+    return () => {
+      cancelAnimationFrame(raf)
+      document.removeEventListener('mousedown', handleDown)
+      document.removeEventListener('keydown', handleKey)
+    }
+  }, [onCancel])
+
+  const toggleOption = useCallback((opt: string) => {
+    const next = selected.includes(opt) ? selected.filter(v => v !== opt) : [...selected, opt]
+    onDirectChange(rowId, col.key, next)
+  }, [selected, rowId, col.key, onDirectChange])
+
+  const clearAll = useCallback(() => {
+    onDirectChange(rowId, col.key, [])
+    onCancel()
+  }, [rowId, col.key, onDirectChange, onCancel])
+
+  return (
+    <>
+      <span
+        ref={triggerRef}
+        data-multi-checkbox-editor
+        className="inline-flex items-center gap-1 text-[12px] text-japhub-text cursor-pointer select-none"
+      >
+        {selected.length > 0 ? (
+          <>
+            <CheckSquare className="w-3 h-3 text-gray-400 flex-shrink-0" />
+            <span className="font-medium">{selected.length}</span>
+            <span className="text-japhub-gray-medium">selecionado{selected.length > 1 ? 's' : ''}</span>
+          </>
+        ) : (
+          <span className="text-japhub-gray-medium">Selecionar</span>
+        )}
+        <ChevronDown className="w-2.5 h-2.5 opacity-60 flex-shrink-0" />
+      </span>
+
+      {dropdownPos && createPortal(
+        <div
+          data-multi-checkbox-editor
+          className="fixed bg-white border border-gray-200 rounded-xl shadow-xl shadow-gray-300/30 py-1.5 px-1.5 z-[10001] max-h-[320px] overflow-y-auto"
+          style={{ top: dropdownPos.top, left: dropdownPos.left, minWidth: Math.max(dropdownPos.width, 240) }}
+        >
+          <button
+            className="w-full flex items-center px-3 py-1.5 text-[12px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
+            onClick={clearAll}
+          >
+            — Limpar tudo
+          </button>
+          <div className="border-t border-gray-100 my-1" />
+
+          {col.options!.map((opt) => {
+            const isChecked = selected.includes(opt)
+            const optIdx = col.options!.indexOf(opt)
+            const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
+            const style = col.colorConfig?.[opt]
+              ? { backgroundColor: col.colorConfig[opt].background, color: col.colorConfig[opt].text }
+              : { backgroundColor: auto.background, color: auto.text }
+            return (
+              <button
+                key={opt}
+                className="w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors"
+                onClick={() => toggleOption(opt)}
+              >
+                <div className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-colors ${isChecked ? 'bg-japhub-text border-japhub-text' : 'border-gray-300 bg-white'}`}>
+                  {isChecked && (
+                    <svg className="w-2.5 h-2.5 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                  )}
+                </div>
+                <span
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold truncate"
+                  style={style}
+                >
+                  {opt}
+                </span>
+              </button>
+            )
+          })}
+        </div>,
+        document.body
+      )}
+    </>
+  )
+})
+MultiCheckboxEditor.displayName = 'MultiCheckboxEditor'
+
+// ============================================================================
 // ExpandedTextPortal — exibe o texto completo da célula via portal (position:fixed)
 // escapando todos os stacking contexts da tabela.
 // ============================================================================
@@ -655,13 +845,32 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
   const [rect, setRect] = useState<{
     top: number; left: number; height: number; width: number; maxWidth: number
   } | null>(null)
+  const [visible, setVisible] = useState(true)
 
   const measure = useCallback(() => {
     if (!anchorRef.current) return
     let el: HTMLElement | null = anchorRef.current
     while (el && !el.hasAttribute('data-cell-container')) el = el.parentElement
     if (!el) return
+
     const r = el.getBoundingClientRect()
+
+    // Find the scroll container to check if the cell is clipped by the header
+    let scrollContainer: HTMLElement | null = el.parentElement
+    while (scrollContainer && !scrollContainer.hasAttribute('data-grid-scroll')) {
+      scrollContainer = scrollContainer.parentElement
+    }
+
+    if (scrollContainer) {
+      const scrollRect = scrollContainer.getBoundingClientRect()
+      // Cell is scrolled behind the header or below the viewport
+      if (r.top < scrollRect.top || r.bottom > scrollRect.bottom + 2) {
+        setVisible(false)
+        return
+      }
+    }
+
+    setVisible(true)
     const maxWidth = Math.min(600, window.innerWidth - r.left - 16)
     setRect(prev =>
       prev?.top === r.top && prev?.left === r.left && prev?.height === r.height
@@ -700,7 +909,7 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
   return (
     <>
       <span ref={anchorRef} style={{ display: 'none' }} />
-      {rect && createPortal(
+      {rect && visible && createPortal(
         <div
           style={{
             position: 'fixed',
@@ -709,7 +918,7 @@ const ExpandedTextPortal = React.memo<{ children: React.ReactNode; onClick?: () 
             minHeight: rect.height,
             minWidth: rect.width,
             maxWidth: rect.maxWidth,
-            zIndex: 9999,
+            zIndex: 50,
             display: 'flex',
             alignItems: 'flex-start',
             background: 'white',
@@ -741,6 +950,7 @@ interface CellEditorProps {
   col: TableColumn
   rowId: string
   editValue: string
+  rawValue?: any
   setEditValue: (v: string) => void
   onCommit: () => void
   onCancel: () => void
@@ -748,7 +958,7 @@ interface CellEditorProps {
 }
 
 const CellEditor = React.memo<CellEditorProps>(({
-  col, rowId, editValue, setEditValue, onCommit, onCancel, onDirectChange,
+  col, rowId, editValue, rawValue, setEditValue, onCommit, onCancel, onDirectChange,
 }) => {
   // Colunas com opções: dropdown customizado estilizado (mantém aparência de badge)
   if (col.options && col.options.length > 0 && col.type !== 'checkbox') {
@@ -764,6 +974,17 @@ const CellEditor = React.memo<CellEditorProps>(({
   }
 
   if (col.type === 'checkbox') {
+    if (col.options && col.options.length > 0) {
+      return (
+        <MultiCheckboxEditor
+          col={col}
+          rowId={rowId}
+          currentValue={rawValue}
+          onDirectChange={onDirectChange}
+          onCancel={onCancel}
+        />
+      )
+    }
     return (
       <div className="flex items-center justify-center w-full">
         <input type="checkbox" autoFocus
@@ -1031,6 +1252,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   col={col}
                   rowId={row.id}
                   editValue={editValue}
+                  rawValue={row[col.key]}
                   setEditValue={setEditValue}
                   onCommit={commitEdit}
                   onCancel={cancelEdit}
@@ -1092,6 +1314,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   onContextMenu,
   onColumnSelect,
   onColumnResize,
+  onColumnReorder,
   onSelectionChange,
   onRowClick,
   searchText = '',
@@ -1206,11 +1429,16 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       )
     }
 
-    for (const f of filters) {
-      const col = columns.find((c) => c.id === f.columnId)
-      if (!col) continue
-      result = result.filter((row) => {
-        const val = String(row[col.key] ?? '')
+    // Lógica híbrida: mesma coluna = OR, colunas diferentes = AND
+    if (filters.length > 0) {
+      const grouped = new Map<string, ColumnFilter[]>()
+      for (const f of filters) {
+        const list = grouped.get(f.columnId) ?? []
+        list.push(f)
+        grouped.set(f.columnId, list)
+      }
+
+      const matchesFilter = (val: string, f: ColumnFilter): boolean => {
         switch (f.operator) {
           case 'contains': return val.toLowerCase().includes(f.value.toLowerCase())
           case 'equals': return val.toLowerCase() === f.value.toLowerCase()
@@ -1223,6 +1451,17 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           case 'between': return Number(val) >= Number(f.value) && Number(val) <= Number(f.valueTo ?? f.value)
           default: return true
         }
+      }
+
+      result = result.filter((row) => {
+        for (const [columnId, groupFilters] of grouped) {
+          const col = columns.find((c) => c.id === columnId)
+          if (!col) continue
+          const val = String(row[col.key] ?? '')
+          const passesGroup = groupFilters.some((f) => matchesFilter(val, f))
+          if (!passesGroup) return false
+        }
+        return true
       })
     }
 
@@ -1504,6 +1743,41 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   }, [sorts, sortedVisibleColumns])
 
   // ============================================================================
+  // Column drag & drop reorder
+  // ============================================================================
+
+  const [dragColId, setDragColId] = useState<string | null>(null)
+  const [dropTargetColId, setDropTargetColId] = useState<string | null>(null)
+
+  const handleColDragStart = useCallback((e: React.DragEvent, colId: string) => {
+    if (!onColumnReorder) return
+    setDragColId(colId)
+    e.dataTransfer.effectAllowed = 'move'
+    e.dataTransfer.setData('text/plain', colId)
+  }, [onColumnReorder])
+
+  const handleColDragOver = useCallback((e: React.DragEvent, colId: string) => {
+    if (!dragColId || dragColId === colId) { setDropTargetColId(null); return }
+    e.preventDefault()
+    e.dataTransfer.dropEffect = 'move'
+    setDropTargetColId(colId)
+  }, [dragColId])
+
+  const handleColDrop = useCallback((e: React.DragEvent, targetColId: string) => {
+    e.preventDefault()
+    if (dragColId && dragColId !== targetColId) {
+      onColumnReorder?.(dragColId, targetColId)
+    }
+    setDragColId(null)
+    setDropTargetColId(null)
+  }, [dragColId, onColumnReorder])
+
+  const handleColDragEnd = useCallback(() => {
+    setDragColId(null)
+    setDropTargetColId(null)
+  }, [])
+
+  // ============================================================================
   // Render
   // ============================================================================
 
@@ -1561,7 +1835,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       onMouseDown={() => gridRef.current?.focus()}
     >
       {/* Scroll container */}
-      <div ref={scrollRef} className="flex-1 overflow-auto relative">
+      <div ref={scrollRef} data-grid-scroll className="flex-1 overflow-auto relative">
         <div style={{ minWidth: Math.max(totalWidth, 0), width: '100%' }}>
           {/* ─── Header ─── */}
           <div
@@ -1592,21 +1866,32 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
               const isPinned = pinnedLeftOffsets.has(col.id)
               const isLastPinned = col.id === lastPinnedColId
 
+              const isDragTarget = dropTargetColId === col.id && dragColId !== col.id
+
               return (
                 <div
                   key={col.id}
+                  draggable={!!onColumnReorder && !col.isSystem}
+                  onDragStart={(e) => handleColDragStart(e, col.id)}
+                  onDragOver={(e) => handleColDragOver(e, col.id)}
+                  onDrop={(e) => handleColDrop(e, col.id)}
+                  onDragEnd={handleColDragEnd}
                   className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
+                    ${dragColId === col.id ? 'opacity-40' : ''}
                     ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
                     border-r border-gray-300
                   `}
                   style={{
                     width: w,
+                    ...(isDragTarget ? { boxShadow: 'inset 3px 0 0 0 #3b82f6' } : {}),
                     ...(isPinned ? {
                       position: 'sticky',
                       left: pinnedLeftOffsets.get(col.id),
                       zIndex: 29,
                       backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
-                      boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
+                      boxShadow: isLastPinned
+                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 2px 0 6px -1px rgba(0,0,0,0.08)' : '2px 0 6px -1px rgba(0,0,0,0.08)')
+                        : (isDragTarget ? 'inset 3px 0 0 0 #3b82f6' : undefined),
                     } : {}),
                   }}
                 >
@@ -1616,7 +1901,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                     onClick={() => { if (col.sortable) toggleSort(col.id) }}
                     onContextMenu={(e) => {
                       e.preventDefault()
-                      onContextMenu?.(e, { type: 'column', columnId: col.id })
+                      const rect = e.currentTarget.getBoundingClientRect()
+                      onColumnSelect?.(col.id, { x: e.clientX, y: rect.top, bottom: rect.bottom })
                     }}
                   >
                     {(() => {
@@ -1661,7 +1947,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                       className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded flex items-center justify-center hover:bg-japhub-gray-light transition-all duration-100 flex-shrink-0"
                       onClick={(e) => {
                         e.stopPropagation()
-                        onColumnSelect?.(col.id)
+                        const rect = e.currentTarget.getBoundingClientRect()
+                        onColumnSelect?.(col.id, { x: rect.left, y: rect.top, bottom: rect.bottom })
                       }}
                       title="Configurar coluna"
                     >

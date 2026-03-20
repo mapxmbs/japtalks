@@ -1,13 +1,16 @@
 import express from 'express'
 import { prisma } from '../lib/prisma'
 import { logger } from '../utils/logger'
+import { ESTADOS_BR, readActiveStates } from './states'
+import { SubmissionValidator } from '../services/submissionValidator'
+import { submissionStreamService } from '../services/submissionStreamService'
 
 const router = express.Router()
 
 // GET /api/public/forms - Listar formulários públicos
 router.get('/forms', async (req, res) => {
   try {
-    const { page = 1, limit, sector, search } = req.query
+    const { page = 1, limit, sector, search, state } = req.query
     
     // Se limit não for especificado, buscar todos os formulários (sem limite)
     const limitValue = limit ? Number(limit) : undefined;
@@ -21,6 +24,13 @@ router.get('/forms', async (req, res) => {
     
     if (sector) {
       where.sectorId = sector
+    }
+
+    if (state) {
+      where.formSchema = {
+        path: ['settings', 'stateIds'],
+        array_contains: state as string
+      }
     }
     
     if (search) {
@@ -82,6 +92,29 @@ router.get('/forms', async (req, res) => {
       success: false,
       message: 'Erro interno do servidor'
     })
+  }
+})
+
+// GET /api/public/pinned-forms - Formulários fixados na sidebar
+router.get('/pinned-forms', async (_req, res) => {
+  try {
+    const forms = await prisma.form.findMany({
+      where: { isPublished: true, isActive: true },
+      select: { id: true, title: true, description: true, formSchema: true }
+    })
+
+    const pinned = forms
+      .filter((f: any) => (f.formSchema as any)?.settings?.pinnedInSidebar === true)
+      .map((f: any) => ({
+        id: f.id,
+        title: f.title,
+        description: f.description,
+      }))
+
+    return res.json({ success: true, data: pinned })
+  } catch (error) {
+    logger.error('Erro ao buscar formulários fixados:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
   }
 })
 
@@ -168,6 +201,24 @@ router.post('/submissions', async (req, res) => {
     const formSchema = form.formSchema as any
     const resolvedSubmittedBy = (submittedBy && submittedBy !== 'anonymous') ? String(submittedBy) : null
 
+    // Validar submissionData contra o schema do formulário
+    if (formSchema?.fields && Array.isArray(formSchema.fields)) {
+      const validationResult = SubmissionValidator.validateSubmission(formSchema, submissionData)
+      if (!validationResult.isValid) {
+        logger.warn('Validação de submissão falhou', {
+          formId,
+          errors: validationResult.errors,
+          submittedFields: Object.keys(submissionData),
+          schemaFieldIds: formSchema.fields.map((f: any) => f.id)
+        })
+        return res.status(400).json({
+          success: false,
+          message: 'Dados da submissão inválidos',
+          errors: validationResult.errors
+        })
+      }
+    }
+
     // Verificar se usuário já submeteu este formulário (se não permitir múltiplas submissões)
     if (!formSchema?.settings?.allowMultipleSubmissions && resolvedSubmittedBy) {
       const existingSubmission = await prisma.formSubmission.findFirst({
@@ -191,6 +242,7 @@ router.post('/submissions', async (req, res) => {
         formId,
         ...(resolvedSubmittedBy != null ? { submittedBy: resolvedSubmittedBy } : {}),
         submissionData,
+        originalSubmissionData: submissionData,
         status: 'pending',
         isApproved: false
       },
@@ -217,6 +269,15 @@ router.post('/submissions', async (req, res) => {
       formId,
       submittedBy: submittedBy || 'anonymous',
       fieldsCount: Object.keys(submissionData).length
+    });
+
+    submissionStreamService.notify(formId, 'submission:new', {
+      id: submission.id,
+      status: submission.status,
+      source: 'form',
+      submittedBy: submission.submittedBy,
+      submissionData: submission.submissionData,
+      createdAt: submission.createdAt?.toISOString?.() || new Date().toISOString(),
     });
 
     // Executar integrações de forma assíncrona (não bloquear resposta)
@@ -387,6 +448,18 @@ router.get('/submissions/user/:userId', async (req, res) => {
       success: false,
       message: 'Erro interno do servidor'
     })
+  }
+})
+
+// GET /api/public/states - Listar estados ativos para o submission-app
+router.get('/states', (_req, res) => {
+  try {
+    const activeIds = readActiveStates()
+    const data = ESTADOS_BR.filter((e) => activeIds.includes(e.id))
+    return res.json({ success: true, data })
+  } catch (error) {
+    logger.error('Erro ao buscar estados:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
   }
 })
 

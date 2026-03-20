@@ -66,6 +66,8 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
+    case 'type':
+      return <TableTypeBadge type={request.requestType} />;
     case 'status':
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
@@ -168,7 +170,7 @@ export const TableRow = memo(({
       {visibleColumns.map((column, index, array) => (
         <td
           key={column.id}
-          className={`px-2 py-1 text-xs border-r border-neutral-200 ${
+          className={`px-2 py-1 text-xs border-r border-neutral-200 overflow-hidden ${
             column.id === 'amount' ? 'text-right' : ''
           } ${index === array.length - 1 ? 'border-r-0' : ''}`}
         >

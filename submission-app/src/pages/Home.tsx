@@ -12,8 +12,9 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  AlertTriangle,
 } from 'lucide-react'
-import { useGetWithConfig } from '../hooks/useApiWithConfig'
+import { useGetWithConfig, useApiWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
 import { icons } from '../config/icons'
 import { InteractiveMap } from '../components/map/InteractiveMap'
@@ -21,6 +22,8 @@ import { Loading } from '../components/layout/Loading'
 import { getSectorIcon } from '../utils/sectorIcons'
 
 const LOADING_MAX_MS = 3500
+
+const BLOCKED_SECTOR_PATTERN = /bem[\s\-]*estar/i
 
 const STATE_PARAM = 'state'
 
@@ -30,15 +33,32 @@ export const Home: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState('')
   const [loadingTimedOut, setLoadingTimedOut] = useState(false)
-  /** Estado selecionado (só usado em modo mock); sincronizado com URL ?state= para sobreviver a remontagens */
-  const [selectedState, setSelectedStateInternal] = useState<string | null>(() => {
-    const q = searchParams.get(STATE_PARAM)
-    return q && MOCK_STATES.some((s) => s.id === q) ? q : null
-  })
   /** Quais setores estão com a lista expandida (id -> true); só usado quando não há setor selecionado na sidebar */
   const [expandedSectors, setExpandedSectors] = useState<Record<string, boolean>>({})
 
-  const { data: formsData, loading: formsLoading, error: formsError } = useGetWithConfig<Form[]>('/public/forms', { immediate: true })
+  // Buscar estados ativos da API (fallback para MOCK_STATES)
+  const { data: statesData, error: statesError } = useGetWithConfig<{ id: string; name: string }[]>('/public/states', { immediate: true })
+  const statesTimedOut = loadingTimedOut || statesError.hasError
+  const availableStates = (statesData && statesData.length > 0) ? statesData : (statesTimedOut ? MOCK_STATES : [])
+
+  /** Estado selecionado; sincronizado com URL ?state= para sobreviver a remontagens */
+  const [selectedState, setSelectedStateInternal] = useState<string | null>(() => {
+    const q = searchParams.get(STATE_PARAM)
+    return q || null
+  })
+
+  // Buscar formulários sob demanda quando o estado muda
+  const { data: formsData, loading: formsLoading, error: formsError, execute: fetchForms } = useApiWithConfig<Form[]>(
+    (client) => client.get(`/public/forms${selectedState ? `?state=${selectedState}` : ''}`),
+    {}
+  )
+
+  // Disparar busca de formulários quando um estado é selecionado
+  useEffect(() => {
+    if (selectedState) {
+      fetchForms()
+    }
+  }, [selectedState]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const apiLoading = formsLoading.isLoading
   const apiFailed = formsError.hasError
@@ -48,11 +68,9 @@ export const Home: React.FC = () => {
 
   const isLoading = apiLoading && !loadingTimedOut && !apiFailed
 
-  // Mostrar skeleton só quando já temos estado selecionado e estamos carregando formulários/setores.
-  // Sem estado selecionado, mostramos a tela de "Selecione o Estado" na hora, sem delay.
   const showFullPageSkeleton = isLoading && selectedState !== null
 
-  // Sincronizar selectedState com a URL para que persista ao remontar (ex.: após atualização do AuthContext)
+  // Sincronizar selectedState com a URL para que persista ao remontar
   const setSelectedState = useCallback((stateId: string | null) => {
     setSelectedStateInternal(stateId)
     setSearchParams((prev) => {
@@ -66,9 +84,9 @@ export const Home: React.FC = () => {
   // Ao montar ou quando a URL mudar externamente, refletir no state
   useEffect(() => {
     const q = searchParams.get(STATE_PARAM)
-    const valid = q && MOCK_STATES.some((s) => s.id === q) ? q : null
+    const valid = q && availableStates.some((s) => s.id === q) ? q : null
     setSelectedStateInternal(valid)
-  }, [searchParams])
+  }, [searchParams, availableStates])
 
   React.useEffect(() => {
     const t = setTimeout(() => setLoadingTimedOut(true), LOADING_MAX_MS)
@@ -91,7 +109,7 @@ export const Home: React.FC = () => {
         forms: filteredForms.filter((form: Form) => form.sector?.id === sector.id),
       }))
     if (selectedSectorId) return base.filter((s: { id: string }) => s.id === selectedSectorId)
-    return base.filter((sector: { forms: Form[] }) => sector.forms.length > 0)
+    return base.filter((sector: { name: string; forms: Form[] }) => sector.forms.length > 0 || BLOCKED_SECTOR_PATTERN.test(sector.name))
   }, [sectors, filteredForms, selectedSectorId])
 
   const toggleSector = useCallback((sectorId: string) => {
@@ -132,14 +150,14 @@ export const Home: React.FC = () => {
     <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
       <div className="flex-1 overflow-auto">
         <div className="min-h-full bg-japhub-gray-light">
-          <div className="pt-0 px-6 pb-6 lg:px-8 lg:pb-8 xl:px-10">
+          <div className="pt-0 px-3 pb-6 sm:px-6 lg:px-8 lg:pb-8 xl:px-10">
             {/* Seletor de Estado (só em modo mock, antes de escolher) — "Olá" fica só no header */}
             {showStateSelector && (
               <section className="mb-10 animate-fade-in">
                 <h2 className="text-lg font-bold text-japhub-black mb-1">Selecione o Estado</h2>
                 <p className="text-sm text-japhub-gray-medium mb-4">Clique no card do estado ou na sigla no mapa abaixo.</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-6">
-                  {MOCK_STATES.map((state) => (
+                  {availableStates.map((state) => (
                     <button
                       key={state.id}
                       type="button"
@@ -159,7 +177,7 @@ export const Home: React.FC = () => {
                 <InteractiveMap
                   selectedState={selectedState}
                   onSelectState={setSelectedState}
-                  states={MOCK_STATES}
+                  states={availableStates}
                 />
                 <p className="mt-2 text-center text-xs text-japhub-gray-medium">
                   No mapa, cada sigla indica o estado; clique nela para selecionar.
@@ -172,7 +190,7 @@ export const Home: React.FC = () => {
               <div className="flex flex-wrap items-center gap-3 mb-6">
                 <span className="text-sm text-japhub-gray-medium">Estado:</span>
                 <span className="inline-flex items-center gap-2 rounded-xl bg-[#ffffff] border border-gray-200 px-4 py-2 text-sm font-semibold text-japhub-black shadow-card">
-                  {MOCK_STATES.find((s) => s.id === selectedState)?.name} ({selectedState})
+                  {availableStates.find((s) => s.id === selectedState)?.name} ({selectedState})
                 </span>
                 <button
                   type="button"
@@ -302,6 +320,19 @@ export const Home: React.FC = () => {
                         )}
 
                         {isExpanded && (
+                          BLOCKED_SECTOR_PATTERN.test(sector.name) ? (
+                            <div className="border-t border-gray-100 px-5 py-8 text-center">
+                              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
+                                <AlertTriangle className="w-7 h-7 text-amber-500" />
+                              </div>
+                              <h3 className="text-base font-bold text-japhub-black mb-2">
+                                Formulários em migração
+                              </h3>
+                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
+                                Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+                              </p>
+                            </div>
+                          ) : (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">
                             {sector.forms.map((form: Form) => (
                               <Link
@@ -337,6 +368,7 @@ export const Home: React.FC = () => {
                               </Link>
                             ))}
                           </div>
+                          )
                         )}
                       </section>
                     )

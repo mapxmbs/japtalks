@@ -8,6 +8,8 @@ import {
   getUser,
   isTokenExpired,
   redirectTo,
+  ensureValidToken,
+  setupVisibilityRefresh,
 } from '@japhub/shared';
 import { isImpersonating, clearImpersonationData, validateImpersonationState } from '../components/layout/ImpersonationBanner';
 
@@ -113,9 +115,19 @@ export const useAuthGuard = (): AuthGuardState => {
         }
 
         if (isTokenExpired(token)) {
-          clearAuth();
-          redirectTo.login();
-          return;
+          console.log('🔄 [useAuthGuard] Token expirado, tentando renovar...');
+          try {
+            const newToken = await ensureValidToken();
+            if (!newToken) {
+              clearAuth();
+              redirectTo.login();
+              return;
+            }
+          } catch {
+            clearAuth();
+            redirectTo.login();
+            return;
+          }
         }
 
         // Timeout de 8 segundos para a requisição
@@ -127,9 +139,10 @@ export const useAuthGuard = (): AuthGuardState => {
           }, 8000);
         });
 
+        const currentToken = getToken() || token;
         const { data } = await Promise.race([
           axios.get(apiUrl.permissions.userApps(user.id), {
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Authorization: `Bearer ${currentToken}` },
           }),
           timeoutPromise,
         ]) as any;
@@ -182,11 +195,17 @@ export const useAuthGuard = (): AuthGuardState => {
 
     initialize();
 
+    const cleanupVisibility = setupVisibilityRefresh(() => {
+      clearAuth();
+      redirectTo.login();
+    });
+
     return () => {
       mounted = false;
       if (authTimeout) {
         clearTimeout(authTimeout);
       }
+      cleanupVisibility();
     };
   }, []);
 

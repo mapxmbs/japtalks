@@ -402,6 +402,29 @@ export const SchedulingPage = () => {
               </div>
             </div>
 
+            {(() => {
+              const installment = requestForExecution?.installments?.find(
+                (i) => i.id === scheduleToExecute.installmentId
+              );
+              if (!installment) return null;
+              return (
+                <label className="flex flex-col gap-1 text-sm">
+                  Valor a pagar ({installment.isDownPayment ? 'Entrada' : `${installment.installmentNumber}ª Parcela`})
+                  <input
+                    type="number"
+                    step="0.01"
+                    min="0.01"
+                    defaultValue={Number(installment.amount)}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    {...registerExecution('paidAmount', { valueAsNumber: true })}
+                  />
+                  <span className="text-xs text-neutral-400">
+                    Valor original: {formatCurrencyBRL(installment.amount)}
+                  </span>
+                </label>
+              );
+            })()}
+
             <label className="flex flex-col gap-1 text-sm">
               Data de execução
               <input

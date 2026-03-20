@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import type { LucideIcon } from 'lucide-react'
 import {
   Users,
   DollarSign,
@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 
 /** Mapa por nome do setor (lowercase) para ícone Lucide */
-const iconBySectorName: Record<string, ComponentType<{ className?: string; strokeWidth?: number }>> = {
+const iconBySectorName: Record<string, LucideIcon> = {
   'rh': Users,
   'recursos humanos': Users,
   'departamento pessoal': Users,
@@ -30,7 +30,7 @@ const iconBySectorName: Record<string, ComponentType<{ className?: string; strok
 }
 
 /** Mapa por ícone do setor (campo icon da API/mock) */
-const iconBySectorIcon: Record<string, ComponentType<{ className?: string; strokeWidth?: number }>> = {
+const iconBySectorIcon: Record<string, LucideIcon> = {
   users: Users,
   dollar: DollarSign,
   truck: Truck,
@@ -41,7 +41,7 @@ const iconBySectorIcon: Record<string, ComponentType<{ className?: string; strok
   folder: FolderOpen,
 }
 
-export type SectorIconComponent = ComponentType<{ className?: string; strokeWidth?: number }>
+export type SectorIconComponent = LucideIcon
 
 /**
  * Retorna o componente de ícone para um setor.

@@ -15,6 +15,29 @@ interface Column {
   visible: boolean;
 }
 
+const COLUMN_WIDTHS: Record<string, string> = {
+  id: '80px',
+  requester: '160px',
+  createdAt: '115px',
+  type: '200px',
+  status: '185px',
+  amount: '110px',
+  dueDate: '115px',
+  supplier: '220px',
+  costCenter: '120px',
+  attachments: '65px',
+};
+
+const TableColGroup = ({ visibleColumns }: { visibleColumns: Column[] }) => (
+  <colgroup>
+    <col style={{ width: '40px' }} />
+    {visibleColumns.map((col) => (
+      <col key={col.id} style={{ width: COLUMN_WIDTHS[col.id] || '120px' }} />
+    ))}
+    <col style={{ width: '56px' }} />
+  </colgroup>
+);
+
 interface PaymentRequestsTableProps {
   requests: PaymentRequest[];
   isLoading: boolean;
@@ -84,10 +107,11 @@ export const PaymentRequestsTable = ({
   return (
     <div className="rounded-lg border border-neutral-200 bg-white shadow-sm flex flex-col h-full">
       <div className="overflow-x-auto flex-shrink-0">
-        <table ref={tableRef} className="w-full">
+        <table ref={tableRef} className="w-full" style={{ tableLayout: 'fixed' }}>
+          <TableColGroup visibleColumns={visibleColumns} />
           <thead className="bg-neutral-50 border-b border-neutral-200 sticky top-0 z-10">
             <tr>
-              <th className="w-10 px-2 py-1.5 border-r border-neutral-300">
+              <th className="px-2 py-1.5 border-r border-neutral-300">
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -108,7 +132,7 @@ export const PaymentRequestsTable = ({
                   isLastColumn={index === array.length - 1}
                 />
               ))}
-              <th className="w-16 px-2 py-1.5 text-right text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium border-r-0">
+              <th className="px-2 py-1.5 text-right text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium border-r-0">
                 Ações
               </th>
             </tr>
@@ -120,9 +144,10 @@ export const PaymentRequestsTable = ({
       <div
         ref={parentRef}
         className="flex-1 overflow-auto"
-        style={{ maxHeight: 'calc(100vh - 300px)' }} // Altura máxima baseada na viewport
+        style={{ maxHeight: 'calc(100vh - 300px)' }}
       >
-        <table className="w-full">
+        <table className="w-full" style={{ tableLayout: 'fixed' }}>
+          <TableColGroup visibleColumns={visibleColumns} />
           <tbody className="divide-y divide-neutral-200">
             {shouldVirtualize ? (
               <>

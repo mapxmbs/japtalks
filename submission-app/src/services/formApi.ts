@@ -1,5 +1,5 @@
 import { Form, FormSubmission } from '../types/form'
-import { ApiClient, ErrorHandler } from '@japhub/shared'
+import { ApiClient, ErrorHandler, ApiError } from '@japhub/shared'
 import { getMockFormById, MOCK_FORM_IDS } from '../data/mockData'
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
@@ -103,6 +103,10 @@ class FormApiService {
           },
         }
         return fakeSubmission
+      }
+      if (error instanceof ApiError) {
+        console.error('Erro ao enviar formulário:', error)
+        throw error
       }
       const apiError = this.errorHandler.handle(error, '/public/submissions')
       console.error('Erro ao enviar formulário:', apiError)

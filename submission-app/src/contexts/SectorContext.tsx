@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useMemo, ReactNode } from 'react'
+import { createContext, useContext, useState, useMemo, ReactNode } from 'react'
 import { useGetWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_SECTORS } from '../data/mockData'
 

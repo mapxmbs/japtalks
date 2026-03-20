@@ -4,7 +4,7 @@ import { prisma } from '../lib/prisma';
 import { authenticateToken, requireRole, AuthRequest } from '../middleware/auth';
 import { logger } from '../utils/logger';
 
-// Middleware que permite acesso a admin global OU criador do formulário
+// Middleware que permite acesso a admin global, criador do formulário OU admin da tabela (via ACL)
 const requireAdminOrFormOwner = async (req: Request, res: Response, next: NextFunction) => {
   const user = (req as AuthRequest).user;
   if (!user) return res.status(401).json({ success: false, message: 'Não autenticado' });
@@ -14,6 +14,12 @@ const requireAdminOrFormOwner = async (req: Request, res: Response, next: NextFu
   try {
     const form = await prisma.form.findUnique({ where: { id: formId }, select: { createdBy: true } });
     if (form?.createdBy === user.id) return next();
+
+    const acl = await (prisma as any).formTableAccess.findUnique({
+      where: { formId_userId: { formId, userId: user.id } },
+    });
+    if (acl?.role === 'admin') return next();
+
     return res.status(403).json({ success: false, message: 'Acesso negado. Apenas o criador do formulário ou um administrador pode gerenciar colunas.' });
   } catch {
     return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
@@ -580,6 +586,60 @@ router.post('/:id/unpublish', authenticateToken, requireRole(['admin']), async (
   }
 });
 
+// PATCH /api/forms/:id/assignment — atualiza setor e/ou estados do formulário (layout builder)
+router.patch('/:id/assignment', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { sectorId, stateIds } = req.body;
+
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'ID é obrigatório' });
+    }
+
+    const existingForm = await prisma.form.findUnique({ where: { id } });
+    if (!existingForm) {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+    }
+
+    const updateData: any = { updatedAt: new Date() };
+
+    if (sectorId !== undefined) {
+      updateData.sectorId = sectorId || null;
+    }
+
+    if (stateIds !== undefined) {
+      if (!Array.isArray(stateIds)) {
+        return res.status(400).json({ success: false, message: 'stateIds deve ser um array de strings' });
+      }
+      const currentSchema = (existingForm.formSchema as any) || { fields: [], settings: {} };
+      updateData.formSchema = {
+        ...currentSchema,
+        settings: {
+          ...(currentSchema.settings || {}),
+          stateIds,
+        },
+      };
+    }
+
+    const updated = await prisma.form.update({
+      where: { id },
+      data: updateData,
+      include: {
+        creator: { select: { id: true, name: true, email: true } },
+        sector: { select: { id: true, name: true, color: true, icon: true } },
+      },
+    });
+
+    return res.json({ success: true, data: updated });
+  } catch (error: any) {
+    logger.error('Erro ao atualizar assignment do formulário:', error);
+    if (error.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+    }
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
 // DELETE /api/forms/:id
 router.delete('/:id', authenticateToken, requireRole(['admin']), async (req: Request, res: Response) => {
   try {
@@ -958,12 +1018,16 @@ router.post('/:formId/columns', authenticateToken, requireAdminOrFormOwner, asyn
     const formSchema = form.formSchema as any;
     const customColumns = formSchema?.customColumns || [];
     
-    // Criar nova coluna
+    // Sanitizar key para evitar conflito com campos do sistema
+    const RESERVED_KEYS = new Set(['id', 'approvalStatus', 'submittedAt', 'submitter.name', 'submitter.email']);
+    let safeKey: string = columnData.key || `col_${Date.now()}`;
+    if (RESERVED_KEYS.has(safeKey)) safeKey = `custom_${safeKey}`;
+
     const newColumn = {
       id: columnData.id || `col_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       formId: formId,
       label: columnData.label,
-      key: columnData.key,
+      key: safeKey,
       type: columnData.type || 'text',
       width: columnData.width || 150,
       visible: columnData.visible !== undefined ? columnData.visible : true,

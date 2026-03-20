@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { ChevronDown, Search } from 'lucide-react'
 
 const inputBaseClass =
@@ -21,13 +21,15 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   onChange,
   multiple = false,
   placeholder = 'Pesquisar e selecionar...',
-  required = false,
+  required: _required = false,
   id,
   disabled = false,
 }) => {
   const [open, setOpen] = useState(false)
   const [search, setSearch] = useState('')
   const containerRef = useRef<HTMLDivElement>(null)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const [panelStyle, setPanelStyle] = useState<React.CSSProperties>({})
 
   const selected = multiple
     ? (Array.isArray(value) ? value : [])
@@ -36,6 +38,48 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   const filteredOptions = options.filter((opt) =>
     String(opt).toLowerCase().includes(search.toLowerCase().trim())
   )
+
+  const updatePosition = useCallback(() => {
+    if (!triggerRef.current) return
+
+    const isSm = window.innerWidth >= 640
+    if (!isSm) {
+      setPanelStyle({})
+      return
+    }
+
+    const rect = triggerRef.current.getBoundingClientRect()
+    const spaceBelow = window.innerHeight - rect.bottom
+    const spaceAbove = rect.top
+    const maxDropdownH = 264
+
+    if (spaceBelow >= 150 || spaceBelow >= spaceAbove) {
+      setPanelStyle({
+        top: rect.bottom + 4,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.min(maxDropdownH, Math.max(spaceBelow - 8, 150)),
+      })
+    } else {
+      setPanelStyle({
+        bottom: window.innerHeight - rect.top + 4,
+        left: rect.left,
+        width: rect.width,
+        maxHeight: Math.min(maxDropdownH, Math.max(spaceAbove - 8, 150)),
+      })
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!open) return
+    updatePosition()
+    window.addEventListener('scroll', updatePosition, true)
+    window.addEventListener('resize', updatePosition)
+    return () => {
+      window.removeEventListener('scroll', updatePosition, true)
+      window.removeEventListener('resize', updatePosition)
+    }
+  }, [open, updatePosition])
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -72,6 +116,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
   return (
     <div ref={containerRef} className="relative">
       <button
+        ref={triggerRef}
         type="button"
         id={id}
         onClick={() => !disabled && setOpen((o) => !o)}
@@ -90,56 +135,64 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
       </button>
 
       {open && (
-        <div
-          className="absolute z-50 mt-1 w-full rounded-lg border-2 border-japhub-gray-medium bg-white shadow-lg overflow-hidden"
-          role="listbox"
-        >
-          <div className="p-2 border-b border-japhub-gray-light bg-neutral-50">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium" />
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Pesquisar..."
-                className="w-full pl-9 pr-3 py-2 text-sm border border-japhub-gray-medium rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/25 focus:border-japhub-gray-dark"
-                autoFocus
-                onKeyDown={(e) => e.stopPropagation()}
-              />
+        <>
+          <div
+            className="fixed inset-0 z-40 bg-black/30 sm:hidden"
+            onClick={() => setOpen(false)}
+            aria-hidden="true"
+          />
+          <div
+            className="fixed inset-x-3 bottom-3 top-auto z-50 max-h-[70vh] rounded-xl border-2 border-japhub-gray-medium bg-white shadow-xl flex flex-col overflow-hidden sm:inset-auto sm:rounded-lg"
+            style={panelStyle}
+            role="listbox"
+          >
+            <div className="p-2 border-b border-japhub-gray-light bg-neutral-50 shrink-0">
+              <div className="relative">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-gray-medium" />
+                <input
+                  type="text"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Pesquisar..."
+                  className="w-full pl-9 pr-3 py-2.5 sm:py-2 text-base sm:text-sm border border-japhub-gray-medium rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/25 focus:border-japhub-gray-dark"
+                  style={{ fontSize: '16px' }}
+                  autoFocus
+                  onKeyDown={(e) => e.stopPropagation()}
+                />
+              </div>
+            </div>
+            <div className="overflow-y-auto overscroll-contain flex-1 min-h-0">
+              {filteredOptions.length === 0 ? (
+                <div className="px-4 py-3 text-sm text-japhub-gray-medium">
+                  Nenhuma opção encontrada
+                </div>
+              ) : (
+                filteredOptions.map((option, idx) => {
+                  const isSelected = multiple
+                    ? Array.isArray(selected) && selected.includes(option)
+                    : selected === option
+                  return (
+                    <button
+                      key={idx}
+                      type="button"
+                      role="option"
+                      aria-selected={isSelected}
+                      onClick={() => handleSelect(option)}
+                      className={`w-full px-4 py-3.5 sm:py-3 text-left text-sm transition-colors touch-manipulation ${
+                        isSelected
+                          ? 'bg-japhub-gray-light text-japhub-text font-medium'
+                          : 'hover:bg-neutral-100 active:bg-neutral-200 text-japhub-text'
+                      }`}
+                    >
+                      {option}
+                    </button>
+                  )
+                })
+              )}
             </div>
           </div>
-          <div className="max-h-56 overflow-y-auto">
-            {filteredOptions.length === 0 ? (
-              <div className="px-4 py-3 text-sm text-japhub-gray-medium">
-                Nenhuma opção encontrada
-              </div>
-            ) : (
-              filteredOptions.map((option, idx) => {
-                const isSelected = multiple
-                  ? Array.isArray(selected) && selected.includes(option)
-                  : selected === option
-                return (
-                  <button
-                    key={idx}
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    onClick={() => handleSelect(option)}
-                    className={`w-full px-4 py-3 text-left text-sm transition-colors ${
-                      isSelected
-                        ? 'bg-japhub-gray-light text-japhub-text font-medium'
-                        : 'hover:bg-neutral-100 text-japhub-text'
-                    }`}
-                  >
-                    {option}
-                  </button>
-                )
-              })
-            )}
-          </div>
-        </div>
+        </>
       )}
-
     </div>
   )
 }

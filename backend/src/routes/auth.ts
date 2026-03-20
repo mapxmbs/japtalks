@@ -75,7 +75,15 @@ router.post('/login', async (req: Request, res: Response) => {
         role: user.role 
       },
       jwtSecret,
-      { expiresIn: '8h' }
+      { expiresIn: '30m' }
+    );
+
+    // Gerar refresh token
+    const jwtRefreshSecret = process.env['JWT_REFRESH_SECRET'] || 'japhub-refresh-secret-key-2024';
+    const refreshToken = jwt.sign(
+      { userId: user.id, id: user.id, type: 'refresh' },
+      jwtRefreshSecret,
+      { expiresIn: '7d' }
     );
 
     // Dados do usuário para resposta (sem senha)
@@ -97,7 +105,8 @@ router.post('/login', async (req: Request, res: Response) => {
       success: true,
       data: {
         user: userData,
-        token
+        token,
+        refreshToken
       }
     });
   } catch (error: any) {
@@ -228,7 +237,7 @@ router.post('/refresh', async (req: Request, res: Response) => {
           role: user.role
         },
         jwtSecret,
-        { expiresIn: '8h' }
+        { expiresIn: '30m' }
       );
       
       logger.info(`Token renovado para usuário ${user.email}`);

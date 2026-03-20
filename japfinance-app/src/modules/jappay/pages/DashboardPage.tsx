@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
-import { Wallet, AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react';
+import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, AlertCircle } from 'lucide-react';
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { DashboardMetrics } from '../../../services/types';
@@ -120,6 +120,22 @@ export const JAPPayDashboardPage = () => {
           }}
         />
       </section>
+
+      {/* Métrica de despesas não previstas */}
+      {metrics.unplannedExpenses && metrics.unplannedExpenses.count > 0 && (
+        <section className="grid gap-4 sm:grid-cols-1">
+          <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 shadow-sm flex items-center gap-4">
+            <div className="flex-shrink-0 rounded-full bg-orange-100 p-3">
+              <AlertCircle className="h-6 w-6 text-orange-600" />
+            </div>
+            <div>
+              <h4 className="text-sm font-semibold text-orange-800">Despesas não previstas</h4>
+              <p className="text-2xl font-bold text-orange-700">{formatCurrencyBRL(metrics.unplannedExpenses.totalAmount)}</p>
+              <p className="text-xs text-orange-600">{metrics.unplannedExpenses.count} solicitação(ões) não prevista(s) no orçamento</p>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">

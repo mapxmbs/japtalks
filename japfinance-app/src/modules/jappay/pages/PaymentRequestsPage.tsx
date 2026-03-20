@@ -88,9 +88,9 @@ interface CostCenter {
   }>;
 }
 
-type StatusFilterKey = 'all' | 'drafts' | 'pending' | 'completed' | 'rejected';
+type StatusFilterKey = 'all' | 'drafts' | 'pending' | 'completed' | 'rejected' | 'unplanned';
 
-const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[] }> = {
+const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[]; isUnplannedExpense?: boolean }> = {
   all: { label: 'Todas' },
   drafts: {
     label: 'Rascunhos',
@@ -108,6 +108,10 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
     label: 'Reprovadas ou canceladas',
     statuses: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'],
   },
+  unplanned: {
+    label: 'Não previstas',
+    isUnplannedExpense: true,
+  },
 };
 
 const STATUS_TABS: FilterTab[] = [
@@ -116,6 +120,7 @@ const STATUS_TABS: FilterTab[] = [
   { id: 'pending', label: 'Pendentes' },
   { id: 'completed', label: 'Concluídas' },
   { id: 'rejected', label: 'Reprovadas' },
+  { id: 'unplanned', label: 'Não previstas' },
 ];
 
 // Padrões de parcelamento pré-definidos para PIX e Boleto
@@ -223,6 +228,8 @@ export const PaymentRequestsPage = () => {
       budgetRequired: true,
       paymentMethod: undefined,
       isUnaccountedExpense: false,
+      isUnplannedExpense: false,
+      unplannedJustification: '',
       isAlreadyPaid: false,
       executedDate: undefined,
       invoiceLaunched: false,
@@ -243,6 +250,7 @@ export const PaymentRequestsPage = () => {
   const selectedCostCenter = watch('costCenter');
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
+  const isUnplannedExpense = watch('isUnplannedExpense');
   const isAlreadyPaid = watch('isAlreadyPaid' as any) as boolean | undefined;
   const selectedPaymentMethod = watch('paymentMethod');
   const [cnpjError, setCnpjError] = useState<string>('');
@@ -572,16 +580,16 @@ export const PaymentRequestsPage = () => {
     try {
       setIsLoading(true);
 
-      const filters = STATUS_FILTERS[statusFilter].statuses;
+      const currentFilter = STATUS_FILTERS[statusFilter];
+      const filters = currentFilter.statuses;
 
-      // Para "Todas", usar ordenação statusPriority do backend (otimizado)
-      // Para outros filtros, usar paginação normal
       const response = await japFinanceApi.listRequests({
         page,
         limit: 20,
         status: filters,
         search: searchTerm || undefined,
         sortBy: statusFilter === 'all' ? 'statusPriority' : undefined,
+        isUnplannedExpense: currentFilter.isUnplannedExpense,
         ...advancedFilters,
       }, abortControllerRef.current.signal);
 
@@ -613,11 +621,12 @@ export const PaymentRequestsPage = () => {
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
-    const filters = STATUS_FILTERS[statusFilter].statuses;
+    const currentFilter = STATUS_FILTERS[statusFilter];
+    const filters = currentFilter.statuses;
     const allRequests: PaymentRequest[] = [];
     let currentPageNum = 1;
     let hasMore = true;
-    const maxLimit = 100; // Limite máximo do backend
+    const maxLimit = 100;
 
     try {
       while (hasMore) {
@@ -626,6 +635,7 @@ export const PaymentRequestsPage = () => {
           limit: maxLimit,
           status: filters,
           search: searchTerm || undefined,
+          isUnplannedExpense: currentFilter.isUnplannedExpense,
           ...advancedFilters,
         });
 
@@ -1414,6 +1424,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: (shouldHideExpenseUnit || isISSItem) ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
+        isUnplannedExpense: payload.isUnplannedExpense || false,
+        unplannedJustification: payload.isUnplannedExpense ? (payload.unplannedJustification || undefined) : undefined,
         isAlreadyPaid: isAlreadyPaidValue,
         executedDate: executedDateValue,
         invoiceLaunched: isAlreadyPaidValue ? (payloadAny.invoiceLaunched || false) : undefined,
@@ -2574,6 +2586,51 @@ export const PaymentRequestsPage = () => {
               </div>
             );
           })()}
+
+          {/* Seção: Despesa não prevista */}
+          <div className="space-y-3 pb-4 border-b border-neutral-200">
+            <div className={`flex items-center gap-2 p-3 rounded-lg border ${isUnplannedExpense ? 'bg-orange-50 border-orange-300' : 'bg-neutral-50 border-neutral-200'}`}>
+              <input
+                type="checkbox"
+                id="isUnplannedExpense"
+                className="h-4 w-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500"
+                {...register('isUnplannedExpense')}
+              />
+              <label htmlFor="isUnplannedExpense" className="flex items-center gap-2 text-sm font-medium text-japhub-text cursor-pointer">
+                Despesa não prevista
+                <Tooltip content="Marque se esta despesa não estava prevista no orçamento. O sistema não bloqueará por falta de saldo, mas será necessária validação da justificativa." />
+              </label>
+            </div>
+            {isUnplannedExpense && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2 font-medium text-orange-700">
+                  Por que esta despesa não foi prevista? *
+                </span>
+                <textarea
+                  className={`rounded-xl border ${(errors as any).unplannedJustification ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20 min-h-[80px]`}
+                  placeholder="Explique detalhadamente por que esta despesa não foi prevista no orçamento (mínimo 20 caracteres)..."
+                  {...register('unplannedJustification', {
+                    required: isUnplannedExpense ? 'Justificativa é obrigatória para despesa não prevista' : false,
+                    minLength: isUnplannedExpense ? { value: 20, message: 'Justificativa deve ter no mínimo 20 caracteres' } : undefined,
+                  })}
+                  rows={3}
+                />
+                <div className="flex justify-between">
+                  {(errors as any).unplannedJustification ? (
+                    <span className="text-xs text-error-500 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {(errors as any).unplannedJustification.message as string}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-orange-500">Mínimo 20 caracteres</span>
+                  )}
+                  <span className="text-xs text-neutral-400">
+                    {(watch('unplannedJustification') || '').length} caracteres
+                  </span>
+                </div>
+              </label>
+            )}
+          </div>
 
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">

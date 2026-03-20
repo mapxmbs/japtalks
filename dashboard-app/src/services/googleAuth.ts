@@ -149,8 +149,9 @@ class GoogleAuthService {
       }
 
       const data = await response.json()
-      localStorage.setItem('japhub_token', data.data.token)
-      return data.data.token
+      const newToken = data.accessToken || data.data?.token
+      localStorage.setItem('japhub_token', newToken)
+      return newToken
     } catch (error) {
       console.error('Erro ao renovar token:', error)
       throw error

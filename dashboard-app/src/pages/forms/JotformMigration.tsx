@@ -117,6 +117,31 @@ export const JotformMigration: React.FC = () => {
   });
   const [expandedPreviews, setExpandedPreviews] = useState<Set<string>>(new Set());
 
+  // Atualização de integrações
+  const [updatingIntegrations, setUpdatingIntegrations] = useState(false);
+  const [updateIntegrationsProgress, setUpdateIntegrationsProgress] = useState<{
+    current: number;
+    total: number;
+    currentForm: string;
+  } | null>(null);
+  const [updateIntegrationsResult, setUpdateIntegrationsResult] = useState<{
+    results: Array<{
+      japformFormId: string;
+      japformTitle: string;
+      jotformFormId: string;
+      created: any[];
+      skipped: string[];
+      warnings: string[];
+      errors: string[];
+    }>;
+    summary: {
+      formsProcessed: number;
+      integrationsCreated: number;
+      integrationsSkipped: number;
+      errors: number;
+    };
+  } | null>(null);
+
   // Refs para controle de cancelamento
   const abortControllerRef = useRef<AbortController | null>(null);
   const isMountedRef = useRef(true);
@@ -222,6 +247,114 @@ export const JotformMigration: React.FC = () => {
     setApiKey('');
     setHasSavedApiKey(false);
     toast.success('Chave de API removida!');
+  };
+
+  // Atualizar integrações de formulários já importados (um a um com progresso)
+  const handleUpdateIntegrations = async () => {
+    if (updatingIntegrations) return;
+    if (!apiKey.trim()) {
+      toast.error('Conecte-se ao JotForm primeiro');
+      return;
+    }
+
+    setUpdatingIntegrations(true);
+    setUpdateIntegrationsResult(null);
+    setUpdateIntegrationsProgress(null);
+
+    try {
+      // 1. Buscar lista de formulários importados
+      const importedForms = await jotformService.getImportedForms();
+
+      if (importedForms.length === 0) {
+        toast('Nenhum formulário importado do JotForm encontrado.', { icon: 'ℹ️' });
+        setUpdatingIntegrations(false);
+        return;
+      }
+
+      setUpdateIntegrationsProgress({ current: 0, total: importedForms.length, currentForm: '' });
+
+      // 2. Processar cada formulário individualmente
+      const results: Array<{
+        japformFormId: string;
+        japformTitle: string;
+        jotformFormId: string;
+        created: any[];
+        skipped: string[];
+        warnings: string[];
+        errors: string[];
+      }> = [];
+
+      let totalCreated = 0;
+      let totalSkipped = 0;
+      let totalErrors = 0;
+
+      for (let i = 0; i < importedForms.length; i++) {
+        if (!isMountedRef.current) break;
+
+        const form = importedForms[i];
+        setUpdateIntegrationsProgress({
+          current: i + 1,
+          total: importedForms.length,
+          currentForm: form.title
+        });
+
+        try {
+          const result = await jotformService.updateFormIntegrations(form.id, apiKey, customDomain);
+          results.push({
+            japformFormId: form.id,
+            japformTitle: form.title,
+            jotformFormId: form.jotformFormId,
+            created: result.created || [],
+            skipped: result.skipped || [],
+            warnings: result.warnings || [],
+            errors: result.errors || []
+          });
+          totalCreated += (result.created || []).length;
+          totalSkipped += (result.skipped || []).length;
+          totalErrors += (result.errors || []).length;
+        } catch (error: any) {
+          results.push({
+            japformFormId: form.id,
+            japformTitle: form.title,
+            jotformFormId: form.jotformFormId,
+            created: [],
+            skipped: [],
+            warnings: [],
+            errors: [error?.error?.userMessage || error?.message || 'Erro desconhecido']
+          });
+          totalErrors += 1;
+        }
+      }
+
+      if (isMountedRef.current) {
+        setUpdateIntegrationsResult({
+          results,
+          summary: {
+            formsProcessed: results.length,
+            integrationsCreated: totalCreated,
+            integrationsSkipped: totalSkipped,
+            errors: totalErrors
+          }
+        });
+
+        if (totalCreated > 0) {
+          toast.success(`${totalCreated} integração(ões) criada(s) com sucesso!`);
+        } else if (totalErrors === 0) {
+          toast('Todas as integrações já estavam atualizadas.', { icon: 'ℹ️' });
+        }
+        if (totalErrors > 0) {
+          toast.error(`${totalErrors} erro(s) durante a atualização`);
+        }
+      }
+    } catch (error: any) {
+      const errorMessage = error?.error?.userMessage || error?.message || 'Erro ao atualizar integrações';
+      toast.error(errorMessage);
+    } finally {
+      if (isMountedRef.current) {
+        setUpdatingIntegrations(false);
+        setUpdateIntegrationsProgress(null);
+      }
+    }
   };
 
   // Passo 1: Conectar
@@ -751,6 +884,121 @@ export const JotformMigration: React.FC = () => {
                         'Conectar'
                       )}
                     </button>
+
+                    {/* Botão para atualizar integrações de formulários já importados */}
+                    {isConnected && (
+                      <div className="mt-6 border-t border-gray-200 pt-6">
+                        <h3 className="text-lg font-semibold text-japhub-black mb-2">
+                          Atualizar Integrações
+                        </h3>
+                        <p className="text-sm text-japhub-gray-medium mb-4">
+                          Busca integrações (Slack, N8N, Email, Google Sheets) no JotForm e adiciona nos formulários já importados, sem duplicar.
+                        </p>
+                        <button
+                          onClick={handleUpdateIntegrations}
+                          disabled={updatingIntegrations}
+                          className="w-full bg-purple-600 text-white py-3 rounded-lg font-medium hover:bg-purple-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center transition-colors"
+                        >
+                          {updatingIntegrations ? (
+                            <>
+                              <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                              Atualizando integrações...
+                            </>
+                          ) : (
+                            <>
+                              <RefreshCw className="w-5 h-5 mr-2" />
+                              Atualizar Integrações dos Formulários Importados
+                            </>
+                          )}
+                        </button>
+
+                        {/* Barra de progresso */}
+                        {updatingIntegrations && updateIntegrationsProgress && (
+                          <div className="mt-4">
+                            <div className="flex justify-between text-sm text-japhub-gray-medium mb-2">
+                              <span>Formulário {updateIntegrationsProgress.current} de {updateIntegrationsProgress.total}</span>
+                              <span>{Math.round((updateIntegrationsProgress.current / updateIntegrationsProgress.total) * 100)}%</span>
+                            </div>
+                            <div className="w-full bg-gray-200 rounded-full h-2.5">
+                              <div
+                                className="bg-purple-600 h-2.5 rounded-full transition-all duration-300"
+                                style={{ width: `${(updateIntegrationsProgress.current / updateIntegrationsProgress.total) * 100}%` }}
+                              />
+                            </div>
+                            {updateIntegrationsProgress.currentForm && (
+                              <p className="text-sm text-japhub-gray-medium mt-2 truncate">
+                                {updateIntegrationsProgress.currentForm}
+                              </p>
+                            )}
+                          </div>
+                        )}
+
+                        {/* Resultado da atualização */}
+                        {updateIntegrationsResult && (
+                          <div className="mt-4 space-y-3">
+                            <div className="bg-japhub-gray-light border border-gray-200 rounded-lg p-4">
+                              <div className="flex flex-wrap gap-3 text-sm">
+                                <span className="flex items-center text-japhub-gray-dark font-medium">
+                                  <FileText className="w-4 h-4 mr-1" />
+                                  {updateIntegrationsResult.summary.formsProcessed} formulário(s)
+                                </span>
+                                {updateIntegrationsResult.summary.integrationsCreated > 0 && (
+                                  <span className="flex items-center text-green-700 font-medium">
+                                    <CheckCircle2 className="w-4 h-4 mr-1" />
+                                    {updateIntegrationsResult.summary.integrationsCreated} integração(ões) criada(s)
+                                  </span>
+                                )}
+                                {updateIntegrationsResult.summary.integrationsSkipped > 0 && (
+                                  <span className="flex items-center text-japhub-gray-medium font-medium">
+                                    <Info className="w-4 h-4 mr-1" />
+                                    {updateIntegrationsResult.summary.integrationsSkipped} já existente(s)
+                                  </span>
+                                )}
+                                {updateIntegrationsResult.summary.errors > 0 && (
+                                  <span className="flex items-center text-red-600 font-medium">
+                                    <AlertCircle className="w-4 h-4 mr-1" />
+                                    {updateIntegrationsResult.summary.errors} erro(s)
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {/* Detalhes por formulário (apenas os que tiveram alterações) */}
+                            {updateIntegrationsResult.results
+                              .filter(r => r.created.length > 0 || r.errors.length > 0 || r.warnings.length > 0)
+                              .map((r, idx) => (
+                                <div
+                                  key={idx}
+                                  className={`border rounded-lg p-3 text-sm ${
+                                    r.errors.length > 0 ? 'border-red-200 bg-red-50' :
+                                    r.created.length > 0 ? 'border-green-200 bg-green-50' :
+                                    'border-yellow-200 bg-yellow-50'
+                                  }`}
+                                >
+                                  <p className="font-semibold text-japhub-black">{r.japformTitle}</p>
+                                  {r.created.length > 0 && (
+                                    <p className="text-green-700 mt-1">
+                                      + {r.created.length} integração(ões) criada(s): {r.created.map(c => (c.type as string)).join(', ')}
+                                    </p>
+                                  )}
+                                  {r.warnings.map((w, i) => (
+                                    <p key={i} className="text-yellow-700 mt-1 flex items-start">
+                                      <AlertTriangle className="w-3.5 h-3.5 mr-1 mt-0.5 flex-shrink-0" />
+                                      {w}
+                                    </p>
+                                  ))}
+                                  {r.errors.map((e, i) => (
+                                    <p key={i} className="text-red-700 mt-1 flex items-start">
+                                      <AlertCircle className="w-3.5 h-3.5 mr-1 mt-0.5 flex-shrink-0" />
+                                      {e}
+                                    </p>
+                                  ))}
+                                </div>
+                              ))}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 </div>
               )}

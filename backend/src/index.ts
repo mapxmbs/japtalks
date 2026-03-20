@@ -35,6 +35,7 @@ import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import { slackOrgRoutes } from './routes/slackOrg';
 import jotformRoutes from './routes/jotform';
+import statesRoutes from './routes/states';
 import { vehicleRoutes } from './routes/vehicles';
 import { maintenanceRoutes } from './routes/maintenances';
 import { fuelRoutes } from './routes/fuel';
@@ -220,6 +221,7 @@ app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/slack-org', slackOrgRoutes); // Slack organizacional (DM por notificação)
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
+app.use('/api/states', statesRoutes); // Gerenciamento de Estados
 // Impersonação read-only: bloqueia escrita nas rotas JapFleet durante "Visualizar como"
 import { impersonationReadOnly } from './middleware/impersonationGuard';
 app.use('/api/vehicles', impersonationReadOnly, vehicleRoutes); // JapLog / JapFleet - Veículos
@@ -236,7 +238,7 @@ app.use('/api/groups', impersonationReadOnly, groupRoutes);
 app.use('/api/vehicle-drivers', impersonationReadOnly, vehicleDriverRoutes);
 app.use('/api/checklist-assignments', impersonationReadOnly, assignmentRoutes);
 app.use('/api/drivers', impersonationReadOnly, driverRoutes);
-app.use('/api/v2', tableV2Routes); // Tabela V2 - mantém sem guard (compartilhado)
+app.use('/api/v2', tableV2Routes); // Tabela V2
 app.use('/api/vehicle-import', impersonationReadOnly, vehicleImportRoutes); // Import de planilhas Excel
 app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // Permissões - mantém sem guard (admin precisa gerenciar)
 app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas e infrações

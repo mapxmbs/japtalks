@@ -16,6 +16,10 @@ import {
   PinOff,
   Edit2,
   ArrowUpDown,
+  MoveLeft,
+  MoveRight,
+  Eye,
+  Download,
 } from 'lucide-react'
 import type { TableRole } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
@@ -36,12 +40,19 @@ interface GridContextMenuProps {
   onPaste: () => void
   onClear: () => void
   onInsertRowBelow?: () => void
+  onDeleteRow?: (rowId: string) => void
   onHideColumn?: (columnId: string) => void
   onPinColumn?: (columnId: string) => void
   onUnpinColumn?: (columnId: string) => void
   onEditColumn?: (columnId: string) => void
   onSortColumn?: (columnId: string) => void
+  onMoveColumnLeft?: (columnId: string) => void
+  onMoveColumnRight?: (columnId: string) => void
+  onViewRow?: (rowId: string) => void
+  onDownloadRowPdf?: (rowId: string) => void
   isPinned?: boolean
+  isFirstColumn?: boolean
+  isLastColumn?: boolean
 }
 
 export const GridContextMenu: React.FC<GridContextMenuProps> = ({
@@ -54,12 +65,19 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
   onPaste,
   onClear,
   onInsertRowBelow,
+  onDeleteRow,
   onHideColumn,
   onPinColumn,
   onUnpinColumn,
   onEditColumn,
   onSortColumn,
+  onMoveColumnLeft,
+  onMoveColumnRight,
+  onViewRow,
+  onDownloadRowPdf,
   isPinned = false,
+  isFirstColumn = false,
+  isLastColumn = false,
 }) => {
   const ref = useRef<HTMLDivElement>(null)
   const isEditor = hasMinRole(userRole, 'editor')
@@ -140,6 +158,15 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
         }
       `}</style>
 
+      {/* Visualizar / Baixar PDF — ações de linha */}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && onViewRow && (
+        <MenuItem icon={<Eye className="w-4 h-4" />} label="Visualizar Entrada" onClick={() => onViewRow(target.rowId!)} />
+      )}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && onDownloadRowPdf && (
+        <MenuItem icon={<Download className="w-4 h-4" />} label="Baixar PDF" onClick={() => onDownloadRowPdf(target.rowId!)} />
+      )}
+      {(target.type === 'cell' || target.type === 'row') && target.rowId && (onViewRow || onDownloadRowPdf) && <Divider />}
+
       {/* Ações comuns */}
       <MenuItem icon={<Copy className="w-4 h-4" />} label="Copiar" shortcut="Ctrl+C" onClick={onCopy} />
       {isEditor && (
@@ -154,6 +181,9 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
             <MenuItem icon={<ArrowDownFromLine className="w-4 h-4" />} label="Inserir nova linha" onClick={onInsertRowBelow} />
           )}
           <MenuItem icon={<Trash2 className="w-4 h-4" />} label="Limpar células" shortcut="Del" onClick={onClear} destructive />
+          {onDeleteRow && target.rowId && (
+            <MenuItem icon={<Trash2 className="w-4 h-4" />} label="Excluir linha" onClick={() => onDeleteRow(target.rowId!)} destructive />
+          )}
         </>
       )}
 
@@ -161,6 +191,23 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
       {target.type === 'column' && target.columnId && (
         <>
           <Divider />
+          {onMoveColumnLeft && (
+            <MenuItem
+              icon={<MoveLeft className="w-4 h-4" />}
+              label="Mover para esquerda"
+              onClick={() => onMoveColumnLeft(target.columnId!)}
+              disabled={isFirstColumn}
+            />
+          )}
+          {onMoveColumnRight && (
+            <MenuItem
+              icon={<MoveRight className="w-4 h-4" />}
+              label="Mover para direita"
+              onClick={() => onMoveColumnRight(target.columnId!)}
+              disabled={isLastColumn}
+            />
+          )}
+          {(onMoveColumnLeft || onMoveColumnRight) && <Divider />}
           <MenuItem
             icon={<ArrowUpDown className="w-4 h-4" />}
             label="Ordenar"

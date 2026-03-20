@@ -131,9 +131,24 @@ export const APP_CONFIG = {
     'http://localhost:5177',
     'https://japhub-authapp.vercel.app'
   ),
-  FRONTEND_URL: getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', 'http://localhost:3000'),
-  DASHBOARD_URL: getEnvVar('VITE_DASHBOARD_URL', 'REACT_APP_DASHBOARD_URL', 'http://localhost:5173'),
-  SUBMISSION_URL: getEnvVar('VITE_SUBMISSION_URL', 'REACT_APP_SUBMISSION_URL', 'http://localhost:5174'),
+  FRONTEND_URL: getServiceUrl(
+    'VITE_FRONTEND_URL',
+    'REACT_APP_FRONTEND_URL',
+    'http://localhost:3000',
+    'https://admin.japhub.com.br'
+  ),
+  DASHBOARD_URL: getServiceUrl(
+    'VITE_DASHBOARD_URL',
+    'REACT_APP_DASHBOARD_URL',
+    'http://localhost:5173',
+    'https://dashboard-app-kappa-six.vercel.app'
+  ),
+  SUBMISSION_URL: getServiceUrl(
+    'VITE_SUBMISSION_URL',
+    'REACT_APP_SUBMISSION_URL',
+    'http://localhost:5174/submission',
+    'https://submission-app-three.vercel.app'
+  ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
   JAPSTATION_URL: getEnvVar('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation'),
@@ -175,7 +190,7 @@ export const redirectTo = {
   loginWithRedirect: (returnUrl: string): void => {
     const url = new URL(`${APP_CONFIG.AUTH_URL}/login`);
     url.searchParams.set('redirect', returnUrl);
-    window.location.href = url.toString();
+    window.location.replace(url.toString());
   },
 
   /**
@@ -242,13 +257,14 @@ export const apiUrl = {
    */
   build: (endpoint: string): string => {
     const baseUrl = APP_CONFIG.API_BASE_URL.replace(/\/$/, '');
+    if (!endpoint || endpoint === '/') return baseUrl;
+
     let cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
     
     // Remover prefixo /api/ se o endpoint começar com ele (baseURL já contém /api)
     // Isso previne duplicação: /api/api/users -> /api/users
     if (cleanEndpoint.startsWith('/api/')) {
-      cleanEndpoint = cleanEndpoint.substring(4); // Remove '/api'
-      // Garantir que ainda comece com /
+      cleanEndpoint = cleanEndpoint.substring(4);
       if (!cleanEndpoint.startsWith('/')) {
         cleanEndpoint = `/${cleanEndpoint}`;
       }
@@ -442,6 +458,33 @@ export const STORAGE_KEYS = {
   TOKEN: 'japhub_token',
   USER: 'japhub_user',
   REFRESH_TOKEN: 'japhub_refresh_token',
+};
+
+/**
+ * Constrói uma URL para outra aplicação JAPHub incluindo credenciais de auth
+ * no query param `?auth=` (base64 JSON). Permite SSO entre apps em domínios
+ * diferentes que compartilham o mesmo formato de auth via URL.
+ */
+export const buildAuthenticatedUrl = (targetUrl: string): string => {
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+  const user = localStorage.getItem(STORAGE_KEYS.USER);
+  const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
+
+  if (!token || !user) return targetUrl;
+
+  try {
+    const payload = JSON.stringify({
+      token,
+      user,
+      ...(refreshToken ? { refreshToken } : {}),
+    });
+    const encoded = btoa(unescape(encodeURIComponent(payload)));
+    const url = new URL(targetUrl);
+    url.searchParams.set('auth', encoded);
+    return url.toString();
+  } catch {
+    return targetUrl;
+  }
 };
 
 /**

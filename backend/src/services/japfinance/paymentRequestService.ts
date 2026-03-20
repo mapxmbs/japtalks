@@ -322,6 +322,8 @@ const mapPaymentRequest = (request: any) => {
       expenseUnitId: request.expenseUnitId || null,
       paymentMethod: request.paymentMethod || null,
       isUnaccountedExpense: request.isUnaccountedExpense ?? false,
+      isUnplannedExpense: request.isUnplannedExpense ?? false,
+      unplannedJustification: request.unplannedJustification || null,
       isBatchRequest: request.isBatchRequest ?? false,
       // Campos bancários
       bankName: request.bankName || null,
@@ -749,6 +751,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
     console.log('🔍 [buildBaseWhere] Aplicando filtro invoiceLaunched:', filters.invoiceLaunched);
     (where as any).invoiceLaunched = filters.invoiceLaunched;
+  }
+
+  // Filtro por isUnplannedExpense
+  if ('isUnplannedExpense' in filters && (filters as any).isUnplannedExpense !== undefined) {
+    (where as any).isUnplannedExpense = (filters as any).isUnplannedExpense;
   }
 
   return where;
@@ -1519,7 +1526,9 @@ export class JAPFinanceService {
         }
       }
       
-      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025) {
+      const isUnplannedExpense = (data as any).isUnplannedExpense === true;
+
+      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025 && !isUnplannedExpense) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -1689,6 +1698,33 @@ export class JAPFinanceService {
         }
       }
       
+      // Para despesas não previstas, pular validação orçamentária e definir como aprovado
+      if (isUnplannedExpense && !isDraft && budgetRequired && data.costCenter) {
+        // Buscar costCenterId sem validar orçamento
+        if (!costCenterId) {
+          const costCenter = await (tx as any).costCenter.findFirst({
+            where: {
+              code: data.costCenter,
+              department: { isActive: true }
+            }
+          });
+          if (costCenter) {
+            costCenterId = costCenter.id;
+            costCenterMetadata = costCenter.metadata;
+          }
+        }
+        initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
+        budgetCheckResult = {
+          status: PaymentBudgetStatus.APPROVED,
+          thresholdExceeded: false,
+          availableBudget: 0,
+          committedBudget: 0,
+          pendingBudget: 0,
+          requestedAmount: (data as any).amount,
+          notes: 'Despesa não prevista - orçamento não validado',
+        };
+      }
+
       // Para "Compras e gastos 2025", pular validação orçamentária e definir como aprovado para seguir fluxo normal
       if (isComprasGastos2025 && budgetRequired) {
         initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
@@ -1773,6 +1809,8 @@ export class JAPFinanceService {
         } : {}),
         paymentMethod: data.paymentMethod ?? null,
         isUnaccountedExpense: data.isUnaccountedExpense ?? false,
+        isUnplannedExpense: isUnplannedExpense,
+        unplannedJustification: isUnplannedExpense ? ((data as any).unplannedJustification || null) : null,
         isBatchRequest: isInsumosDepartment || (data.isBatchRequest ?? false),
         isAlreadyPaid: isAlreadyPaid,
         invoiceLaunched: (data as any).invoiceLaunched ?? false,
@@ -2509,6 +2547,8 @@ export class JAPFinanceService {
     }
     if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
+    if ((data as any).isUnplannedExpense !== undefined) (updateData as any).isUnplannedExpense = (data as any).isUnplannedExpense ?? false;
+    if ((data as any).unplannedJustification !== undefined) (updateData as any).unplannedJustification = (data as any).unplannedJustification || null;
     if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
     
     // Campos bancários
@@ -3576,13 +3616,15 @@ export class JAPFinanceService {
         let paidAmountValue: Prisma.Decimal | null = null;
         const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
         if (targetStatus === PaymentScheduleStatus.PAID) {
-          const scheduleInstallment = (schedule as any).installment;
-          if (scheduleInstallment) {
-            // Pagamento parcelado: usar valor da parcela
-            paidAmountValue = scheduleInstallment.amount;
+          if (input.paidAmount !== undefined && input.paidAmount !== null) {
+            paidAmountValue = new Prisma.Decimal(input.paidAmount.toFixed(2));
           } else {
-            // Pagamento único: usar valor do request
-            paidAmountValue = request.grossAmount;
+            const scheduleInstallment = (schedule as any).installment;
+            if (scheduleInstallment) {
+              paidAmountValue = scheduleInstallment.amount;
+            } else {
+              paidAmountValue = request.grossAmount;
+            }
           }
         }
 
@@ -3618,12 +3660,13 @@ export class JAPFinanceService {
           if (scheduleInstallmentId && scheduleInstallment) {
             const installment = scheduleInstallment;
             
-            // Marcar parcela como paga
+            // Marcar parcela como paga (usar valor informado pelo usuário se disponível)
+            const finalPaidAmount = paidAmountValue ?? installment.amount;
             await tx.paymentInstallment.update({
               where: { id: installment.id },
               data: {
                 paidAt: input.executedDate ?? new Date(),
-                paidAmount: installment.amount
+                paidAmount: finalPaidAmount
               } as any
             });
 
@@ -5045,7 +5088,9 @@ export class JAPFinanceService {
       // IDs das requests para buscar distribuição por método de pagamento
       requestIdsForPaymentMethod,
       // Dados de orçamento (apenas se canViewAllRequests)
-      budgetWarningsCount
+      budgetWarningsCount,
+      // Despesas não previstas
+      unplannedExpensesData
     ] = await prisma.$transaction([
       prisma.paymentRequest.count({ where }),
       prisma.paymentRequest.groupBy({
@@ -5315,7 +5360,16 @@ export class JAPFinanceService {
           ...where,
           status: PaymentRequestStatus.BUDGET_WARNING
         }
-      })
+      }),
+      // Despesas não previstas - contagem e valor total
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          isUnplannedExpense: true,
+        } as any,
+        _sum: { grossAmount: true },
+        _count: { _all: true },
+      }),
     ]);
 
     // Buscar distribuição por método de pagamento após obter os IDs das requests
@@ -5491,7 +5545,11 @@ export class JAPFinanceService {
       topSuppliers,
       budgetMetrics,
       cashFlowProjection,
-      paymentMethodDistribution
+      paymentMethodDistribution,
+      unplannedExpenses: {
+        count: (unplannedExpensesData._count as any)?._all ?? 0,
+        totalAmount: Number((unplannedExpensesData._sum as any)?.grossAmount ?? 0),
+      },
     };
   }
 

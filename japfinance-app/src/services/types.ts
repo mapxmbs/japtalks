@@ -136,6 +136,8 @@ export interface PaymentRequest {
   expenseUnitId?: string | null;
   paymentMethod?: PaymentMethod | null;
   isUnaccountedExpense?: boolean;
+  isUnplannedExpense?: boolean;
+  unplannedJustification?: string | null;
   isBatchRequest?: boolean;
   // Campos bancários
   bankName?: string | null;
@@ -270,6 +272,10 @@ export interface DashboardMetrics {
     averageAmount: number;
     percentage: number; // % do total
   }>;
+  unplannedExpenses?: {
+    count: number;
+    totalAmount: number;
+  };
 }
 
 export interface ListPaymentRequestsQuery {
@@ -291,6 +297,7 @@ export interface ListPaymentRequestsQuery {
   sortBy?: string;
   sortOrder?: 'asc' | 'desc';
   invoiceLaunched?: boolean;
+  isUnplannedExpense?: boolean;
 }
 
 export interface PaymentInstallment {
@@ -327,6 +334,8 @@ export interface CreatePaymentRequestPayload {
   expenseUnitId?: string;
   paymentMethod?: PaymentMethod;
   isUnaccountedExpense?: boolean;
+  isUnplannedExpense?: boolean;
+  unplannedJustification?: string;
   isAlreadyPaid?: boolean;
   executedDate?: string; // Data de pagamento quando isAlreadyPaid = true
   invoiceLaunched?: boolean; // Indica se a NF foi lançada no sistema contábil
@@ -394,6 +403,7 @@ export interface ExecutePaymentPayload {
   status?: PaymentScheduleStatus;
   notes?: string;
   attachmentIds?: string[];
+  paidAmount?: number;
 }
 
 export interface UpdatePaymentRequestPayload {

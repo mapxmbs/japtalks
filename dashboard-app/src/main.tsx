@@ -5,6 +5,11 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.tsx'
 import './styles/simple.css'
 
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault()
+  window.location.reload()
+})
+
 // Detecta o basename pelo pathname real do navegador (mais confiável que import.meta.env.BASE_URL via proxy)
 const basename = window.location.pathname.startsWith('/dashboard') ? '/dashboard' : ''
 

@@ -1,7 +1,8 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
+import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
 import { SearchableSelect } from './SearchableSelect'
@@ -16,9 +17,16 @@ function isYesNoField(field: FormFieldInterface): boolean {
   )
 }
 
-/** Deve exibir como pesquisa com dropdown? (padrão sim, exceto Sim/Não e se desligado no dashboard) */
+/** Deve exibir como pesquisa com dropdown?
+ *  - select: padrão sim (dropdown pesquisável)
+ *  - radio/checkbox: padrão não (controles nativos), exceto se explicitamente habilitado
+ *  - Sim/Não: nunca usar dropdown
+ */
 function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
   if (isYesNoField(field)) return false
+  if (field.type === 'radio' || field.type === 'checkbox') {
+    return field.properties?.useSearchDropdown === true
+  }
   return field.properties?.useSearchDropdown !== false
 }
 
@@ -171,6 +179,197 @@ const GeolocationField: React.FC<{
           </div>
           <p className="text-sm font-medium text-danger-700">{error}</p>
         </div>
+      )}
+    </div>
+  )
+}
+
+const RepeaterFieldComponent: React.FC<{
+  field: FormFieldInterface
+  value: any
+  onChange: (value: any) => void
+}> = ({ field, value, onChange }) => {
+  const subFields: RepeaterSubField[] = field.properties?.subFields || []
+  const minRows = field.properties?.minRows ?? 1
+  const maxRows = field.properties?.maxRows ?? 20
+  const rows: Record<string, any>[] = Array.isArray(value) ? value : []
+
+  React.useEffect(() => {
+    if (!Array.isArray(value) && minRows > 0) {
+      const initial = Array.from({ length: minRows }, () => {
+        const row: Record<string, any> = {}
+        subFields.forEach(sf => { row[sf.id] = '' })
+        return row
+      })
+      onChange(initial)
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const addRow = () => {
+    if (rows.length >= maxRows) return
+    const newRow: Record<string, any> = {}
+    subFields.forEach(sf => { newRow[sf.id] = '' })
+    onChange([...rows, newRow])
+  }
+
+  const removeRow = (index: number) => {
+    if (rows.length <= minRows) return
+    onChange(rows.filter((_, i) => i !== index))
+  }
+
+  const updateCell = (rowIndex: number, sfId: string, val: any) => {
+    const updated = rows.map((row, i) =>
+      i === rowIndex ? { ...row, [sfId]: val } : row
+    )
+    onChange(updated)
+  }
+
+  const inputBaseClass = "w-full px-3 py-2.5 text-sm font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-1 focus:ring-japhub-gray-dark/25"
+
+  if (subFields.length === 0) {
+    return (
+      <div className="text-center py-6 border-2 border-dashed border-neutral-200 rounded-xl text-neutral-400 text-sm">
+        Nenhum subcampo configurado
+      </div>
+    )
+  }
+
+  return (
+    <div className="space-y-3">
+      {rows.map((row, rowIndex) => (
+        <div
+          key={rowIndex}
+          className="border border-neutral-200 rounded-xl p-3 bg-white"
+        >
+          <div
+            className="hidden sm:grid gap-3 items-end"
+            style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 40px` }}
+          >
+            {subFields.map((sf) => (
+              <div key={sf.id}>
+                {rowIndex === 0 && (
+                  <label className="block text-xs font-semibold text-japhub-text mb-1">
+                    {sf.label}
+                    {sf.required && <span className="text-red-500 ml-0.5">*</span>}
+                  </label>
+                )}
+                {sf.type === 'select' ? (
+                  <select
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={`${inputBaseClass} cursor-pointer`}
+                    style={{ fontSize: '16px' }}
+                  >
+                    <option value="">Selecione</option>
+                    {(sf.options || []).map((opt, i) => (
+                      <option key={i} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : sf.type === 'date' ? (
+                  <input
+                    type="date"
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                ) : (
+                  <input
+                    type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    placeholder={sf.placeholder || ''}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                )}
+              </div>
+            ))}
+            <div className={rowIndex === 0 && subFields.length > 0 ? 'mt-5' : ''}>
+              <button
+                type="button"
+                onClick={() => removeRow(rowIndex)}
+                disabled={rows.length <= minRows}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
+                  rows.length <= minRows
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
+                }`}
+                title="Remover linha"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:hidden">
+            {subFields.map((sf) => (
+              <div key={sf.id}>
+                <label className="block text-xs font-semibold text-japhub-text mb-1">
+                  {sf.label}
+                  {sf.required && <span className="text-red-500 ml-0.5">*</span>}
+                </label>
+                {sf.type === 'select' ? (
+                  <select
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={`${inputBaseClass} cursor-pointer`}
+                    style={{ fontSize: '16px' }}
+                  >
+                    <option value="">Selecione</option>
+                    {(sf.options || []).map((opt, i) => (
+                      <option key={i} value={opt}>{opt}</option>
+                    ))}
+                  </select>
+                ) : sf.type === 'date' ? (
+                  <input
+                    type="date"
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                ) : (
+                  <input
+                    type={sf.type === 'number' ? 'number' : sf.type === 'email' ? 'email' : 'text'}
+                    value={row[sf.id] || ''}
+                    onChange={(e) => updateCell(rowIndex, sf.id, e.target.value)}
+                    placeholder={sf.placeholder || ''}
+                    className={inputBaseClass}
+                    style={{ fontSize: '16px' }}
+                  />
+                )}
+              </div>
+            ))}
+            <div className="flex justify-end">
+              <button
+                type="button"
+                onClick={() => removeRow(rowIndex)}
+                disabled={rows.length <= minRows}
+                className={`w-9 h-9 flex items-center justify-center rounded-lg transition-all ${
+                  rows.length <= minRows
+                    ? 'text-gray-200 cursor-not-allowed'
+                    : 'text-white bg-amber-500 hover:bg-red-500 shadow-sm'
+                }`}
+                title="Remover linha"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      ))}
+
+      {rows.length < maxRows && (
+        <button
+          type="button"
+          onClick={addRow}
+          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-green-500 rounded-xl hover:bg-green-600 transition-colors shadow-sm"
+        >
+          <Plus className="w-4 h-4" />
+          Adicionar item
+        </button>
       )}
     </div>
   )
@@ -653,6 +852,9 @@ export const FormField: React.FC<FormFieldProps> = ({
           />
         )
 
+      case 'repeater':
+        return <RepeaterFieldComponent field={field} value={value} onChange={onChange} />
+
       default:
         return (
           <input
@@ -690,7 +892,8 @@ export const FormField: React.FC<FormFieldProps> = ({
 }
 
 /**
- * Componente especializado para upload de arquivos
+ * Componente especializado para upload de arquivos.
+ * Suporta modo single (padrão) e multiple (field.properties.multiple).
  */
 interface FileUploadFieldProps {
   field: FormFieldInterface
@@ -705,122 +908,211 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   onChange,
   error
 }) => {
+  const isMultiple = !!field.properties?.multiple
   const [uploading, setUploading] = useState(false)
-  const [uploadedFile, setUploadedFile] = useState<UploadedFile | null>(
-    typeof value === 'object' && value?.id ? value : null
-  )
+  const [isDragging, setIsDragging] = useState(false)
+  const dragCounterRef = React.useRef(0)
 
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    if (!file) return
+  const uploadedFiles: UploadedFile[] = React.useMemo(() => {
+    if (!value) return []
+    if (Array.isArray(value)) return value.filter((v: any) => v?.id)
+    if (typeof value === 'object' && value?.id) return [value]
+    return []
+  }, [value])
 
-    // Validar arquivo
-    const maxSizeMB = field.properties?.maxSize || 10
-    const acceptedTypes = field.properties?.accept 
-      ? field.properties.accept.split(',').map(t => t.trim())
-      : undefined
+  const maxSizeMB = field.properties?.maxSize || 10
+  const acceptedTypes = field.properties?.accept
+    ? field.properties.accept.split(',').map((t: string) => t.trim())
+    : undefined
 
-    const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
-    if (!validation.valid) {
-      toast.error(validation.error || 'Arquivo inválido')
-      e.target.value = '' // Limpar input
-      return
+  const processFiles = async (files: File[]) => {
+    if (files.length === 0) return
+
+    for (const file of files) {
+      const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
+      if (!validation.valid) {
+        toast.error(`${file.name}: ${validation.error || 'Arquivo inválido'}`)
+        return
+      }
     }
 
-    // Fazer upload
     try {
       setUploading(true)
-      const uploaded = await fileUploadService.uploadFile(file)
-      setUploadedFile(uploaded)
-      onChange(uploaded) // Armazenar objeto com ID do arquivo
-      toast.success('Arquivo enviado com sucesso!')
-    } catch (error: any) {
-      console.error('Erro ao fazer upload:', error)
-      toast.error(error.message || 'Erro ao fazer upload do arquivo')
-      e.target.value = '' // Limpar input em caso de erro
+      const newUploaded = await fileUploadService.uploadFiles(files)
+
+      if (isMultiple) {
+        const merged = [...uploadedFiles, ...newUploaded]
+        onChange(merged)
+        toast.success(
+          newUploaded.length === 1
+            ? 'Arquivo enviado com sucesso!'
+            : `${newUploaded.length} arquivos enviados com sucesso!`
+        )
+      } else {
+        onChange(newUploaded[0])
+        toast.success('Arquivo enviado com sucesso!')
+      }
+    } catch (err: any) {
+      console.error('Erro ao fazer upload:', err)
+      toast.error(err.message || 'Erro ao fazer upload do arquivo')
     } finally {
       setUploading(false)
     }
   }
 
-  const handleRemove = () => {
-    setUploadedFile(null)
-    onChange(null)
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files
+    if (!files || files.length === 0) return
+    await processFiles(Array.from(files))
+    e.target.value = ''
+  }
+
+  const handleDragEnter = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current++
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDragging(true)
+    }
+  }
+
+  const handleDragLeave = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current--
+    if (dragCounterRef.current === 0) {
+      setIsDragging(false)
+    }
+  }
+
+  const handleDragOver = (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+  }
+
+  const handleDrop = async (e: React.DragEvent) => {
+    e.preventDefault()
+    e.stopPropagation()
+    dragCounterRef.current = 0
+    setIsDragging(false)
+
+    const droppedFiles = Array.from(e.dataTransfer.files)
+    if (!isMultiple && droppedFiles.length > 1) {
+      toast.error('Este campo aceita apenas um arquivo')
+      return
+    }
+    await processFiles(droppedFiles)
+  }
+
+  const handleRemove = (fileId?: string) => {
+    if (isMultiple && fileId) {
+      const remaining = uploadedFiles.filter((f) => f.id !== fileId)
+      onChange(remaining.length > 0 ? remaining : null)
+    } else {
+      onChange(null)
+    }
   }
 
   const fileInputId = `file-${field.id}`
+  const hasFiles = uploadedFiles.length > 0
 
   return (
     <div className="space-y-4">
-      <div className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
-        error 
-          ? 'border-danger-300 bg-danger-50' 
-          : uploading
-          ? 'border-primary-300 bg-primary-50'
-          : uploadedFile
-          ? 'border-success-300 bg-success-50'
-          : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
-      }`}>
-        {uploading ? (
-          <div className="flex flex-col items-center">
-            <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
-              <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
-            </div>
-            <p className="text-lg font-medium text-primary-700">Enviando arquivo...</p>
-            <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
-          </div>
-        ) : uploadedFile ? (
-          <div className="flex flex-col items-center">
-            <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mb-4">
-              <CheckCircle className="w-8 h-8 text-success-600" />
-            </div>
-            <p className="text-lg font-semibold text-success-900 mb-1">
-              {uploadedFile.originalName}
-            </p>
-            <p className="text-sm text-success-600 mb-4">
-              {fileUploadService.formatFileSize(uploadedFile.size)}
-            </p>
-            <button
-              type="button"
-              onClick={handleRemove}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-danger-600 hover:text-danger-700 bg-danger-50 hover:bg-danger-100 rounded-xl transition-colors"
+      {/* Lista de arquivos já enviados */}
+      {hasFiles && (
+        <div className="space-y-2">
+          {uploadedFiles.map((file) => (
+            <div
+              key={file.id}
+              className="flex items-center gap-3 p-3 bg-success-50 border border-success-200 rounded-xl"
             >
-              <X className="w-4 h-4" />
-              Remover arquivo
-            </button>
-          </div>
-        ) : (
-          <>
-            <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-              <Upload className="w-8 h-8 text-neutral-400" />
+              <CheckCircle className="w-5 h-5 text-success-600 flex-shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-success-900 truncate">{file.originalName}</p>
+                <p className="text-xs text-success-600">{fileUploadService.formatFileSize(file.size)}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => handleRemove(file.id)}
+                className="p-1.5 text-danger-500 hover:text-danger-700 hover:bg-danger-50 rounded-lg transition-colors flex-shrink-0"
+                title="Remover"
+              >
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <input
-              type="file"
-              id={fileInputId}
-              onChange={handleFileSelect}
-              required={field.required}
-              accept={field.properties?.accept}
-              className="hidden"
-            />
-            <label
-              htmlFor={fileInputId}
-              className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
-            >
-              Escolher Arquivo
-            </label>
-            <p className="mt-4 text-sm text-neutral-500">
-              {field.properties?.maxSize 
-                ? `Tamanho máximo: ${field.properties.maxSize}MB` 
-                : 'Tamanho máximo: 10MB'}
-            </p>
-            {field.properties?.accept && (
-              <p className="mt-1 text-xs text-neutral-400">
-                Formatos: {field.properties.accept}
+          ))}
+        </div>
+      )}
+
+      {/* Área de upload com drag-and-drop */}
+      {(isMultiple || !hasFiles) && (
+        <div
+          onDragEnter={handleDragEnter}
+          onDragLeave={handleDragLeave}
+          onDragOver={handleDragOver}
+          onDrop={handleDrop}
+          className={`border-2 border-dashed rounded-2xl p-8 text-center transition-all duration-200 ${
+            isDragging
+              ? 'border-primary-500 bg-primary-50 scale-[1.02] ring-4 ring-primary-100'
+              : error
+              ? 'border-danger-300 bg-danger-50'
+              : uploading
+              ? 'border-primary-300 bg-primary-50'
+              : 'border-neutral-300 bg-neutral-50 hover:border-primary-400 hover:bg-primary-50/50'
+          }`}
+        >
+          {uploading ? (
+            <div className="flex flex-col items-center">
+              <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
+                <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
+              </div>
+              <p className="text-lg font-medium text-primary-700">Enviando arquivo{isMultiple ? 's' : ''}...</p>
+              <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
+            </div>
+          ) : isDragging ? (
+            <div className="flex flex-col items-center pointer-events-none">
+              <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Upload className="w-8 h-8 text-primary-600 animate-bounce" />
+              </div>
+              <p className="text-lg font-semibold text-primary-700">Solte o arquivo aqui</p>
+              <p className="text-sm text-primary-500 mt-1">
+                {isMultiple ? 'Você pode soltar vários arquivos' : 'Solte um arquivo para enviar'}
               </p>
-            )}
-          </>
-        )}
-      </div>
+            </div>
+          ) : (
+            <>
+              <div className="w-16 h-16 bg-neutral-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <Upload className="w-8 h-8 text-neutral-400" />
+              </div>
+              <input
+                type="file"
+                id={fileInputId}
+                onChange={handleFileSelect}
+                required={field.required && !hasFiles}
+                accept={field.properties?.accept}
+                multiple={isMultiple}
+                className="hidden"
+              />
+              <label
+                htmlFor={fileInputId}
+                className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
+              >
+                {hasFiles ? 'Adicionar mais arquivos' : `Escolher Arquivo${isMultiple ? 's' : ''}`}
+              </label>
+              <p className="mt-4 text-sm text-neutral-500">
+                ou arraste e solte {isMultiple ? 'seus arquivos' : 'seu arquivo'} aqui
+              </p>
+              <p className="mt-2 text-xs text-neutral-400">
+                {field.properties?.maxSize
+                  ? `Tamanho máximo: ${field.properties.maxSize}MB`
+                  : 'Tamanho máximo: 10MB'}
+                {field.properties?.accept && ` · Formatos: ${field.properties.accept}`}
+              </p>
+            </>
+          )}
+        </div>
+      )}
+
       {error && (
         <div className="flex items-center gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl">
           <X className="w-4 h-4 text-danger-500" />

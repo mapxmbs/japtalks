@@ -1,12 +1,14 @@
 /**
  * Cliente HTTP unificado para todas as aplicações
+ * Inclui silent refresh automático em respostas 401
  */
 
 import { ApiResponse, ApiRequestConfig, ApiClientConfig } from '../types/ApiResponse';
 import { ApiError } from '../types/ApiError';
 import { ErrorHandler } from './ErrorHandler';
-import { APP_CONFIG } from '../utils/config';
+import { APP_CONFIG, STORAGE_KEYS, redirectTo } from '../utils/config';
 import { ensureValidToken } from '../utils/tokenValidation';
+import { clearAuth, isTokenExpired } from '../utils/auth';
 
 export class ApiClient {
   private config: ApiClientConfig;
@@ -24,45 +26,29 @@ export class ApiClient {
       }
     };
     this.errorHandler = ErrorHandler.getInstance();
-    
-    // Log da configuração para debug
-    console.log('🔧 [ApiClient] Configuração:', {
-      baseURL: this.config.baseURL,
-      timeout: this.config.timeout,
-      retries: this.config.retries
-    });
   }
 
   /**
-   * Obtém headers de autenticação
-   * Agora retorna Promise para permitir renovação automática
+   * Obtém headers de autenticação.
+   * Usa ensureValidToken para renovar automaticamente se expirado.
    */
   private async getAuthHeaders(): Promise<Record<string, string>> {
-    // Primeiro, tentar buscar token diretamente do localStorage (mais rápido e confiável)
-    if (typeof window !== 'undefined') {
-      const token = localStorage.getItem('japhub_token');
-      if (token && token.trim()) {
-        console.log('✅ [ApiClient] Token encontrado no localStorage');
-        return {
-          'Authorization': `Bearer ${token.trim()}`
-        };
-      }
-    }
-    
-    // Se não encontrou no localStorage, tentar ensureValidToken (pode renovar token expirado)
     try {
       const token = await ensureValidToken();
       if (token) {
-        console.log('✅ [ApiClient] Token obtido via ensureValidToken');
-        return {
-          'Authorization': `Bearer ${token}`
-        };
+        return { 'Authorization': `Bearer ${token}` };
       }
     } catch (error) {
-      console.warn('⚠️ [ApiClient] Erro ao obter token via ensureValidToken:', error);
+      console.warn('[ApiClient] Erro ao obter token válido:', error);
     }
-    
-    console.warn('⚠️ [ApiClient] Nenhum token encontrado');
+
+    if (typeof window !== 'undefined') {
+      const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+      if (token?.trim()) {
+        return { 'Authorization': `Bearer ${token.trim()}` };
+      }
+    }
+
     return {};
   }
 
@@ -86,18 +72,7 @@ export class ApiClient {
       }
     }
     
-    // Construir URL final
-    const finalURL = `${baseURL}${cleanEndpoint}`;
-    
-    console.log('🔗 [ApiClient] Construindo URL:', {
-      originalBaseURL: this.config.baseURL,
-      cleanedBaseURL: baseURL,
-      originalEndpoint: endpoint,
-      cleanEndpoint,
-      finalURL
-    });
-    
-    return finalURL;
+    return `${baseURL}${cleanEndpoint}`;
   }
 
   /**
@@ -123,24 +98,9 @@ export class ApiClient {
       ...config.headers
     };
 
-    // Só adiciona headers de autenticação se não for especificado para não incluir
     if (!config.skipAuth) {
       const authHeaders = await this.getAuthHeaders();
-      const hasAuth = Object.keys(authHeaders).length > 0;
-      
-      console.log('🔐 [ApiClient] Headers de autenticação:', {
-        hasAuthHeaders: hasAuth,
-        authKeys: Object.keys(authHeaders),
-        authHeaderPreview: hasAuth ? (authHeaders['Authorization']?.substring(0, 30) + '...') : 'N/A'
-      });
-      
-      if (hasAuth) {
-        Object.assign(headers, authHeaders);
-      } else {
-        console.error('❌ [ApiClient] ATENÇÃO: Requisição será enviada SEM token de autenticação!');
-      }
-    } else {
-      console.log('⏭️ [ApiClient] Autenticação ignorada (skipAuth=true)');
+      Object.assign(headers, authHeaders);
     }
 
     return {
@@ -205,72 +165,79 @@ export class ApiClient {
   }
 
   /**
-   * Executa requisição com retry automático
+   * Executa requisição com retry automático e silent refresh em 401
    */
   private async executeWithRetry<T>(
     endpoint: string, 
     config: ApiRequestConfig, 
-    retryCount = 0
+    retryCount = 0,
+    hasRetriedAuth = false
   ): Promise<T> {
     try {
       const url = this.buildURL(endpoint);
       const fetchConfig = await this.createFetchConfig(config);
       
-      const headersObj = fetchConfig.headers as Record<string, string>;
-      const authHeader = headersObj?.['Authorization'] || headersObj?.['authorization'];
-      
-      console.log('🌐 [ApiClient] Fazendo requisição:', {
-        method: config.method,
-        url,
-        endpoint,
-        baseURL: this.config.baseURL,
-        hasAuth: !!authHeader,
-        authHeader: authHeader ? authHeader.substring(0, 30) + '...' : undefined,
-        allHeaders: Object.keys(headersObj || {}),
-        body: config.body ? JSON.stringify(config.body).substring(0, 100) : undefined
-      });
-      
-      // Verificar se o token realmente está sendo enviado
-      if (!authHeader && !config.skipAuth) {
-        console.error('❌ [ApiClient] ERRO CRÍTICO: Requisição sendo enviada SEM token!', {
-          url,
-          method: config.method,
-          localStorageToken: typeof window !== 'undefined' ? (localStorage.getItem('japhub_token') ? 'Present' : 'Missing') : 'N/A (SSR)'
-        });
-      }
-      
       const response = await fetch(url, fetchConfig);
-      
-      console.log('📡 [ApiClient] Resposta recebida:', {
-        url,
-        status: response.status,
-        statusText: response.statusText,
-        ok: response.ok
-      });
+
+      // Silent refresh: se 401 e ainda não tentou refresh, renova e re-executa
+      if (response.status === 401 && !hasRetriedAuth && !config.skipAuth) {
+        console.log('[ApiClient] 401 recebido, tentando silent refresh...');
+        try {
+          const newToken = await ensureValidToken();
+          if (newToken) {
+            return this.executeWithRetry(endpoint, config, retryCount, true);
+          }
+        } catch {
+          // refresh falhou, continua para tratar como 401 normal
+        }
+
+        // Refresh falhou — limpar auth e redirecionar
+        clearAuth();
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+          redirectTo.login();
+        }
+      }
       
       return await this.processResponse<T>(response, endpoint);
     } catch (error) {
-      // Se é erro de rede e ainda temos tentativas, tenta novamente
-      if (
-        retryCount < this.config.retries && 
-        ((error as any).name === 'TypeError' && (error as any).message.includes('fetch')) ||
-        (error as any).message.includes('ERR_INSUFFICIENT_RESOURCES') ||
-        (error as any).message.includes('Failed to fetch')
-      ) {
-        await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
-        return this.executeWithRetry(endpoint, config, retryCount + 1);
+      // Se é erro 401 e não tentou refresh ainda
+      if ((error as any).status === 401 && !hasRetriedAuth && !config.skipAuth) {
+        try {
+          const newToken = await ensureValidToken();
+          if (newToken) {
+            return this.executeWithRetry(endpoint, config, retryCount, true);
+          }
+        } catch {
+          // refresh falhou
+        }
+
+        clearAuth();
+        if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
+          redirectTo.login();
+        }
+        throw this.errorHandler.handle(error, endpoint);
       }
 
-      // Se é erro de timeout e ainda temos tentativas, tenta novamente
+      // Retry em erros de rede
+      if (
+        retryCount < this.config.retries && 
+        ((error as any).name === 'TypeError' && (error as any).message?.includes('fetch')) ||
+        (error as any).message?.includes('ERR_INSUFFICIENT_RESOURCES') ||
+        (error as any).message?.includes('Failed to fetch')
+      ) {
+        await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
+        return this.executeWithRetry(endpoint, config, retryCount + 1, hasRetriedAuth);
+      }
+
+      // Retry em timeout
       if (
         retryCount < this.config.retries && 
         (error as any).name === 'AbortError'
       ) {
         await new Promise(resolve => setTimeout(resolve, this.config.retryDelay));
-        return this.executeWithRetry(endpoint, config, retryCount + 1);
+        return this.executeWithRetry(endpoint, config, retryCount + 1, hasRetriedAuth);
       }
 
-      // Se não é um erro de rede/timeout, ou esgotaram as tentativas, trata o erro
       throw this.errorHandler.handle(error, endpoint);
     }
   }

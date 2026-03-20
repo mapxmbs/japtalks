@@ -22,12 +22,14 @@ import { tableV2Api, type TableMeta } from '../services/tableV2Api'
 import { DataGridV2, type DataGridV2Handle } from '../components/table-v2/DataGridV2'
 import { GridToolbar } from '../components/table-v2/GridToolbar'
 import { GridPropertiesPanel } from '../components/table-v2/GridPropertiesPanel'
+import { ColumnHeaderMenu } from '../components/table-v2/ColumnHeaderMenu'
 import { GridContextMenu } from '../components/table-v2/GridContextMenu'
 import { FilterPanel } from '../components/table-v2/FilterPanel'
 import { ShareModal } from '../components/table-v2/ShareModal'
 import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailModal'
 import { AddColumnModal } from '../components/table-v2/AddColumnModal'
 import { useTableViews } from '../components/table-v2/hooks/useTableViews'
+import { useSubmissionStream, type SubmissionEvent } from '../hooks/useSubmissionStream'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -88,8 +90,14 @@ export const FormTableV2Page: React.FC = () => {
     target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }
   } | null>(null)
 
+  // Column header dropdown
+  const [columnMenu, setColumnMenu] = useState<{
+    columnId: string
+    anchorRect: { x: number; y: number; bottom: number }
+  } | null>(null)
+
   // Views
-  const { views, activeViewId, saveView, applyView, setActiveViewId } = useTableViews({
+  const { views, activeViewId, activeView, saveView, applyView, setActiveViewId } = useTableViews({
     formId: formId || '',
     userId: user?.id,
   })
@@ -102,7 +110,7 @@ export const FormTableV2Page: React.FC = () => {
   const stats = useMemo(() => {
     let pending = 0, approved = 0, rejected = 0
     for (const r of rows) {
-      const s = (r['_status'] ?? r['status']) as string | undefined
+      const s = r['approvalStatus'] as string | undefined
       if (s === 'pending') pending++
       else if (s === 'approved') approved++
       else if (s === 'rejected') rejected++
@@ -153,6 +161,70 @@ export const FormTableV2Page: React.FC = () => {
     }
   }, [formId, navigate])
 
+  useEffect(() => {
+    if (meta?.title) {
+      document.title = `${meta.title} - JAPForm`
+    }
+    return () => { document.title = 'JAPForm Interno - JAPHub' }
+  }, [meta?.title])
+
+  // Reaplicar view ativa após carregar colunas (persistência entre refreshes)
+  const initialViewAppliedRef = useRef(false)
+  useEffect(() => {
+    if (initialViewAppliedRef.current || isLoading || columns.length === 0 || !activeView) return
+    initialViewAppliedRef.current = true
+    setColumns((prev) => {
+      const newCols = [...prev]
+      for (const vc of activeView.columns) {
+        const idx = newCols.findIndex((c) => c.id === vc.id)
+        if (idx !== -1) {
+          newCols[idx] = { ...newCols[idx], visible: vc.visible, pinned: vc.pinned, width: vc.width }
+        }
+      }
+      return newCols
+    })
+    setFilters(activeView.filters)
+    setSorts(activeView.sort ? [activeView.sort] : [])
+  }, [isLoading, columns.length, activeView])
+
+  // ============================================================================
+  // Real-time stream (SSE via Supabase Realtime)
+  // ============================================================================
+
+  useSubmissionStream({
+    formId,
+    enabled: !isLoading && !!formId,
+    onNew: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) => {
+        if (prev.some((r) => r.id === evt.id)) return prev
+        const newRow: TableRow = {
+          id: evt.id,
+          approvalStatus: evt.status || 'pending',
+          submittedAt: evt.createdAt,
+          ...evt.submissionData,
+        }
+        return [newRow, ...prev]
+      })
+      toast.success('Nova submissão recebida', { duration: 3000 })
+    }, []),
+    onUpdated: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) =>
+        prev.map((r) => {
+          if (r.id !== evt.id) return r
+          return {
+            ...r,
+            ...(evt.submissionData || {}),
+            approvalStatus: evt.status ?? r['approvalStatus'],
+            isApproved: evt.isApproved ?? r['isApproved'],
+          }
+        })
+      )
+    }, []),
+    onDeleted: useCallback((evt: SubmissionEvent) => {
+      setRows((prev) => prev.filter((r) => r.id !== evt.id))
+    }, []),
+  })
+
   // ============================================================================
   // Cell change
   // ============================================================================
@@ -160,17 +232,22 @@ export const FormTableV2Page: React.FC = () => {
   const handleCellChange = useCallback(
     async (rowId: string, columnKey: string, value: any) => {
       if (!formId) return
-      setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: value } : r))
-      )
+      let previousValue: any
+      setRows((prev) => {
+        const row = prev.find((r) => r.id === rowId)
+        previousValue = row?.[columnKey]
+        return prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: value } : r))
+      })
       try {
         await tableV2Api.updateRow(formId, rowId, { [columnKey]: value })
       } catch (err: any) {
         toast.error('Erro ao salvar: ' + err.message)
-        loadData()
+        setRows((prev) =>
+          prev.map((r) => (r.id === rowId ? { ...r, [columnKey]: previousValue } : r))
+        )
       }
     },
-    [formId, loadData]
+    [formId]
   )
 
   // ============================================================================
@@ -192,21 +269,78 @@ export const FormTableV2Page: React.FC = () => {
   // Column management
   // ============================================================================
 
+  const configDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pendingConfigRef = useRef<Record<string, any>>({})
+  const formIdRef = useRef(formId)
+  useEffect(() => { formIdRef.current = formId }, [formId])
+
+  const flushColumnConfig = useCallback(() => {
+    if (!formIdRef.current) return
+    const pending = { ...pendingConfigRef.current }
+    if (Object.keys(pending).length === 0) return
+    pendingConfigRef.current = {}
+    if (configDebounceRef.current) { clearTimeout(configDebounceRef.current); configDebounceRef.current = null }
+    tableV2Api.updateColumnConfig(formIdRef.current, pending).catch((err: any) => {
+      console.warn('Erro ao salvar config de colunas:', err.message)
+    })
+  }, [])
+
+  useEffect(() => {
+    const handleBeforeUnload = () => {
+      if (!formIdRef.current) return
+      const pending = { ...pendingConfigRef.current }
+      if (Object.keys(pending).length === 0) return
+      pendingConfigRef.current = {}
+      if (configDebounceRef.current) { clearTimeout(configDebounceRef.current); configDebounceRef.current = null }
+      const url = `${import.meta.env.VITE_API_BASE_URL || 'http://localhost:3001'}/api/v2/forms/${formIdRef.current}/table/columns/config`
+      const token = localStorage.getItem('japhub_token')
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' }
+      if (token) headers['Authorization'] = `Bearer ${token}`
+      fetch(url, { method: 'PATCH', headers, body: JSON.stringify(pending), keepalive: true }).catch(() => {})
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [])
+
+  const persistColumnConfig = useCallback(
+    (columnId: string, cfg: Record<string, any>) => {
+      pendingConfigRef.current[columnId] = {
+        ...(pendingConfigRef.current[columnId] || {}),
+        ...cfg,
+      }
+      if (configDebounceRef.current) clearTimeout(configDebounceRef.current)
+      configDebounceRef.current = setTimeout(flushColumnConfig, 400)
+    },
+    [flushColumnConfig]
+  )
+
   const handleColumnUpdate = useCallback(
     async (columnId: string, updates: Partial<TableColumn>) => {
-      // Atualização otimista local
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, ...updates } : c))
       )
-      // Persistir no backend qualquer mudança em colunas customizadas.
-      // Colunas de sistema (isSystem) não têm registro no banco — apenas state local.
+
+      if (!formId) return
+
       const col = columns.find((c) => c.id === columnId)
-      if (formId && col?.isCustom) {
-        const PERSISTABLE_KEYS: (keyof TableColumn)[] = [
-          'label', 'visible', 'pinned', 'editable', 'options', 'colorConfig',
-        ]
-        const hasPersistableChange = PERSISTABLE_KEYS.some((k) => k in updates)
-        if (hasPersistableChange) {
+
+      const globalCfg: Record<string, any> = {}
+      if ('pinned' in updates) globalCfg.pinned = updates.pinned
+      if ('visible' in updates) globalCfg.visible = updates.visible
+      if ('width' in updates) globalCfg.width = updates.width
+      if ('label' in updates) globalCfg.labelOverride = updates.label
+      if ('colorConfig' in updates) globalCfg.colorConfig = updates.colorConfig
+      if ('defaultValue' in updates) globalCfg.defaultValue = updates.defaultValue
+
+      if (Object.keys(globalCfg).length > 0) {
+        persistColumnConfig(columnId, globalCfg)
+      }
+
+      // Para colunas customizadas, salvar também no endpoint específico (options, colorConfig, editable, etc.)
+      if (col?.isCustom) {
+        const CUSTOM_KEYS: (keyof TableColumn)[] = ['editable', 'options', 'colorConfig']
+        const hasCustomChange = CUSTOM_KEYS.some((k) => k in updates)
+        if (hasCustomChange) {
           try {
             await tableV2Api.updateColumn(formId, columnId, updates as any)
           } catch (err: any) {
@@ -216,7 +350,7 @@ export const FormTableV2Page: React.FC = () => {
         }
       }
     },
-    [formId, loadData, columns]
+    [formId, loadData, columns, persistColumnConfig]
   )
 
   // Ref para debounce de persistência de largura (evita N chamadas por segundo durante drag)
@@ -227,18 +361,13 @@ export const FormTableV2Page: React.FC = () => {
       setColumns((prev) =>
         prev.map((c) => (c.id === columnId ? { ...c, width } : c))
       )
-      // Persiste no backend apenas para colunas customizadas, com debounce de 500ms
-      const col = columns.find((c) => c.id === columnId)
-      if (formId && col?.isCustom) {
-        if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
-        resizeDebounceRef.current = setTimeout(() => {
-          tableV2Api.updateColumnWidth(formId, columnId, width).catch((err: any) => {
-            console.warn('Erro ao salvar largura da coluna:', err.message)
-          })
-        }, 500)
-      }
+      if (!formId) return
+      if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
+      resizeDebounceRef.current = setTimeout(() => {
+        persistColumnConfig(columnId, { width })
+      }, 300)
     },
-    [columns, formId]
+    [formId, persistColumnConfig]
   )
 
   const handleDeleteColumn = useCallback(
@@ -290,7 +419,7 @@ export const FormTableV2Page: React.FC = () => {
       if (!formId) return
       // Atualização otimista
       setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, _status: 'approved', status: 'approved' } : r))
+        prev.map((r) => (r.id === rowId ? { ...r, approvalStatus: 'approved' } : r))
       )
       try {
         // Usar endpoint dedicado de aprovação (registra aprovador, executa integrações)
@@ -311,7 +440,7 @@ export const FormTableV2Page: React.FC = () => {
       if (!formId) return
       // Atualização otimista
       setRows((prev) =>
-        prev.map((r) => (r.id === rowId ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+        prev.map((r) => (r.id === rowId ? { ...r, approvalStatus: 'rejected' } : r))
       )
       try {
         // Usar endpoint dedicado de rejeição (registra aprovador, executa integrações)
@@ -345,7 +474,7 @@ export const FormTableV2Page: React.FC = () => {
       if (result.succeeded.length > 0) {
         const succeededSet = new Set(result.succeeded)
         setRows((prev) =>
-          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'approved', status: 'approved' } : r))
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, approvalStatus: 'approved' } : r))
         )
       }
       
@@ -387,7 +516,7 @@ export const FormTableV2Page: React.FC = () => {
       if (result.succeeded.length > 0) {
         const succeededSet = new Set(result.succeeded)
         setRows((prev) =>
-          prev.map((r) => (succeededSet.has(r.id) ? { ...r, _status: 'rejected', status: 'rejected' } : r))
+          prev.map((r) => (succeededSet.has(r.id) ? { ...r, approvalStatus: 'rejected' } : r))
         )
       }
       
@@ -417,31 +546,38 @@ export const FormTableV2Page: React.FC = () => {
 
   const handleBulkDelete = useCallback(async () => {
     if (!formId || selectedRowIds.size === 0) return
-    if (!window.confirm(`Apagar os dados de ${selectedRowIds.size} linha(s) selecionada(s)? Os campos editáveis serão esvaziados, mas as submissões permanecem no sistema.`)) return
+    const count = selectedRowIds.size
+    if (!window.confirm(`Excluir permanentemente ${count} linha(s) selecionada(s)? Esta ação não pode ser desfeita.`)) return
     const ids = Array.from(selectedRowIds)
+    toast.loading(`Excluindo ${count} linha(s)...`, { id: 'bulk-delete' })
     try {
-      const rowMap = new Map(rows.map((r) => [r.id, r]))
-      await Promise.all(
-        ids.map((id) => {
-          const row = rowMap.get(id)
-          if (!row) return Promise.resolve()
-          // Limpar todos os campos editáveis
-          const fields: Record<string, any> = {}
-          columns.filter((c) => !c.isSystem && c.editable !== false).forEach((c) => {
-            fields[c.key] = ''
-          })
-          return Object.keys(fields).length > 0
-            ? tableV2Api.updateRow(formId, id, fields)
-            : Promise.resolve()
+      const result = await tableV2Api.bulkDelete(ids)
+
+      if (result.succeeded.length > 0) {
+        const succeededSet = new Set(result.succeeded)
+        setRows((prev) => prev.filter((r) => !succeededSet.has(r.id)))
+        setSelectedRowIds((prev) => {
+          const newSet = new Set(prev)
+          result.succeeded.forEach((id) => newSet.delete(id))
+          return newSet
         })
-      )
-      toast.success(`${ids.length} linha(s) limpas`)
-      loadData()
+      }
+
+      if (result.failed.length === 0) {
+        toast.success(`${result.succeeded.length} linha(s) excluída(s)`, { id: 'bulk-delete' })
+      } else if (result.succeeded.length === 0) {
+        toast.error(`Falha ao excluir: ${result.failed[0].error}`, { id: 'bulk-delete' })
+      } else {
+        toast.success(
+          `${result.succeeded.length} excluída(s), ${result.failed.length} falha(s)`,
+          { id: 'bulk-delete' }
+        )
+      }
     } catch (err: any) {
-      toast.error('Erro: ' + err.message)
+      toast.error('Erro ao excluir: ' + err.message, { id: 'bulk-delete' })
       loadData()
     }
-  }, [formId, selectedRowIds, rows, columns, loadData])
+  }, [formId, selectedRowIds, loadData])
 
   // ============================================================================
   // Export CSV
@@ -512,6 +648,14 @@ export const FormTableV2Page: React.FC = () => {
     [applyView]
   )
 
+  const handleResetView = useCallback(() => {
+    setActiveViewId(null)
+    setFilters([])
+    setSorts([])
+    loadData()
+    toast.success('View desselecionada')
+  }, [setActiveViewId, loadData])
+
   // ============================================================================
   // Context menu
   // ============================================================================
@@ -526,6 +670,11 @@ export const FormTableV2Page: React.FC = () => {
   const selectedColumn = useMemo(
     () => (selectedColumnId ? columns.find((c) => c.id === selectedColumnId) || null : null),
     [selectedColumnId, columns]
+  )
+
+  const columnMenuTarget = useMemo(
+    () => (columnMenu ? columns.find((c) => c.id === columnMenu.columnId) || null : null),
+    [columnMenu, columns]
   )
 
   // ============================================================================
@@ -552,6 +701,124 @@ export const FormTableV2Page: React.FC = () => {
   const handleGridPaste = useCallback(() => gridRef.current?.pasteSelection(), [])
   const handleGridClear = useCallback(() => gridRef.current?.clearSelection(), [])
 
+  const handleDeleteRow = useCallback(
+    async (rowId: string) => {
+      if (!window.confirm('Excluir esta linha permanentemente? Esta ação não pode ser desfeita.')) return
+      try {
+        await tableV2Api.deleteRow(rowId)
+        setRows((prev) => prev.filter((r) => r.id !== rowId))
+        setSelectedRowIds((prev) => {
+          const newSet = new Set(prev)
+          newSet.delete(rowId)
+          return newSet
+        })
+        toast.success('Linha excluída')
+      } catch (err: any) {
+        toast.error('Erro ao excluir linha: ' + err.message)
+      }
+    },
+    []
+  )
+
+  const handleDownloadRowPdf = useCallback(
+    async (rowId: string) => {
+      const row = rows.find((r) => r.id === rowId)
+      if (!row) return
+      try {
+        const { generateSubmissionPdfFromRow } = await import('../utils/submissionPdf')
+        const dataCols = columns.filter((c) => !c.isSystem)
+        await generateSubmissionPdfFromRow({
+          row,
+          columns: dataCols,
+          formTitle: meta?.title || 'Formulário',
+          submitter: row['submitter.name'] || row['_submitterName'] || 'Desconhecido',
+          submitterEmail: row['submitter.email'] || row['_submitterEmail'] || '',
+          submittedAt: row['submittedAt'] || row['_submittedAt'] || row['createdAt'],
+          status: meta?.requiresApproval ? row['approvalStatus'] : undefined,
+        })
+      } catch (err: any) {
+        if (err?.message?.includes('dynamically imported module') || err?.message?.includes('Failed to fetch')) {
+          toast.error('Versão desatualizada. Recarregando a página...')
+          setTimeout(() => window.location.reload(), 1500)
+          return
+        }
+        toast.error('Erro ao gerar PDF: ' + err.message)
+      }
+    },
+    [rows, columns, meta]
+  )
+
+  const columnOrderDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const persistColumnOrder = useCallback(
+    (newCols: TableColumn[]) => {
+      if (!formId) return
+      if (columnOrderDebounceRef.current) clearTimeout(columnOrderDebounceRef.current)
+      columnOrderDebounceRef.current = setTimeout(() => {
+        const order = newCols.map((c) => c.id)
+        tableV2Api.updateColumnOrder(formId, order).catch((err: any) => {
+          console.warn('Erro ao salvar ordem das colunas:', err.message)
+        })
+      }, 300)
+    },
+    [formId]
+  )
+
+  const handleColumnReorder = useCallback(
+    (sourceColId: string, targetColId: string) => {
+      setColumns((prev) => {
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === sourceColId)
+        const tgtIdx = newCols.findIndex((c) => c.id === targetColId)
+        if (srcIdx === -1 || tgtIdx === -1 || srcIdx === tgtIdx) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx, 0, moved)
+        persistColumnOrder(newCols)
+        return newCols
+      })
+    },
+    [persistColumnOrder]
+  )
+
+  const handleMoveColumnLeft = useCallback(
+    (colId: string) => {
+      setColumns((prev) => {
+        const visibleIds = prev.filter((c) => c.visible).map((c) => c.id)
+        const visIdx = visibleIds.indexOf(colId)
+        if (visIdx <= 0) return prev
+        const prevVisibleId = visibleIds[visIdx - 1]
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === colId)
+        const tgtIdx = newCols.findIndex((c) => c.id === prevVisibleId)
+        if (srcIdx === -1 || tgtIdx === -1) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx, 0, moved)
+        persistColumnOrder(newCols)
+        return newCols
+      })
+    },
+    [persistColumnOrder]
+  )
+
+  const handleMoveColumnRight = useCallback(
+    (colId: string) => {
+      setColumns((prev) => {
+        const visibleIds = prev.filter((c) => c.visible).map((c) => c.id)
+        const visIdx = visibleIds.indexOf(colId)
+        if (visIdx === -1 || visIdx >= visibleIds.length - 1) return prev
+        const nextVisibleId = visibleIds[visIdx + 1]
+        const newCols = [...prev]
+        const srcIdx = newCols.findIndex((c) => c.id === colId)
+        const tgtIdx = newCols.findIndex((c) => c.id === nextVisibleId)
+        if (srcIdx === -1 || tgtIdx === -1) return prev
+        const [moved] = newCols.splice(srcIdx, 1)
+        newCols.splice(tgtIdx + (tgtIdx > srcIdx ? 0 : 1), 0, moved)
+        persistColumnOrder(newCols)
+        return newCols
+      })
+    },
+    [persistColumnOrder]
+  )
+
   const handleHideColumn = useCallback(
     (id: string) => handleColumnUpdate(id, { visible: false }),
     [handleColumnUpdate]
@@ -576,6 +843,39 @@ export const FormTableV2Page: React.FC = () => {
       return prev.filter((s) => s.columnId !== id)
     })
   }, [])
+
+  const handleSortColumnAsc = useCallback((id: string) => {
+    setSorts((prev) => {
+      const without = prev.filter((s) => s.columnId !== id)
+      return [...without, { columnId: id, direction: 'asc' as const }]
+    })
+  }, [])
+
+  const handleSortColumnDesc = useCallback((id: string) => {
+    setSorts((prev) => {
+      const without = prev.filter((s) => s.columnId !== id)
+      return [...without, { columnId: id, direction: 'desc' as const }]
+    })
+  }, [])
+
+  const handleRenameColumn = useCallback((id: string) => {
+    const col = columns.find((c) => c.id === id)
+    if (!col) return
+    const newLabel = window.prompt('Novo nome da coluna:', col.label)
+    if (newLabel && newLabel.trim() && newLabel.trim() !== col.label) {
+      handleColumnUpdate(id, { label: newLabel.trim() })
+    }
+  }, [columns, handleColumnUpdate])
+
+  const handleOpenColumnMenu = useCallback((columnId: string, anchorRect?: { x: number; y: number; bottom: number }) => {
+    if (anchorRect) {
+      setColumnMenu({ columnId, anchorRect })
+    } else {
+      setSelectedColumnId(columnId)
+    }
+  }, [])
+
+  const handleCloseColumnMenu = useCallback(() => setColumnMenu(null), [])
 
   const handleNavForms = useCallback(() => navigate('/forms'), [navigate])
   const handleNavInbox = useCallback(
@@ -664,6 +964,7 @@ export const FormTableV2Page: React.FC = () => {
                 views={views}
                 activeViewId={activeViewId}
                 onApplyView={handleApplyView}
+                onResetView={handleResetView}
                 onSaveView={handleSaveView}
                 onOpenShare={handleOpenShare}
                 onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}
@@ -707,19 +1008,20 @@ export const FormTableV2Page: React.FC = () => {
                     onCellChange={handleCellChange}
                     onInsertRow={handleInsertRow}
                     onContextMenu={handleContextMenu}
-                    onColumnSelect={setSelectedColumnId}
+                    onColumnSelect={handleOpenColumnMenu}
                     onColumnResize={handleColumnResize}
+                    onColumnReorder={handleColumnReorder}
                     onSelectionChange={setSelectedRowIds}
                     onRowClick={setDetailRowId}
                     searchText={searchText}
                     filters={filters}
                     sorts={sorts}
                     onSortsChange={setSorts}
-                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu}
+                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu || !!detailRowId}
                   />
                 </div>
 
-                {/* Properties panel */}
+                {/* Properties panel (aberto via "Editar Preferências" no dropdown) */}
                 {selectedColumn && (
                   <GridPropertiesPanel
                     column={selectedColumn}
@@ -730,6 +1032,28 @@ export const FormTableV2Page: React.FC = () => {
                   />
                 )}
               </div>
+
+              {/* Column header dropdown menu */}
+              {columnMenu && columnMenuTarget && (
+                <ColumnHeaderMenu
+                  column={columnMenuTarget}
+                  anchorRect={columnMenu.anchorRect}
+                  userRole={userRole}
+                  isFirstColumn={columns.filter((c) => c.visible)[0]?.id === columnMenuTarget.id}
+                  isLastColumn={columns.filter((c) => c.visible).at(-1)?.id === columnMenuTarget.id}
+                  onClose={handleCloseColumnMenu}
+                  onSortAsc={handleSortColumnAsc}
+                  onSortDesc={handleSortColumnDesc}
+                  onMoveLeft={handleMoveColumnLeft}
+                  onMoveRight={handleMoveColumnRight}
+                  onPin={handlePinColumn}
+                  onUnpin={handleUnpinColumn}
+                  onHide={handleHideColumn}
+                  onRename={handleRenameColumn}
+                  onOpenProperties={handleEditColumnFromMenu}
+                  onDelete={handleDeleteColumn}
+                />
+              )}
 
               {/* Context menu */}
               {contextMenu && (
@@ -743,14 +1067,29 @@ export const FormTableV2Page: React.FC = () => {
                   onPaste={handleGridPaste}
                   onClear={handleGridClear}
                   onInsertRowBelow={handleInsertRow}
+                  onDeleteRow={canEdit ? handleDeleteRow : undefined}
                   onHideColumn={handleHideColumn}
                   onPinColumn={handlePinColumn}
                   onUnpinColumn={handleUnpinColumn}
                   onEditColumn={handleEditColumnFromMenu}
                   onSortColumn={handleSortColumn}
+                  onMoveColumnLeft={handleMoveColumnLeft}
+                  onMoveColumnRight={handleMoveColumnRight}
+                  onViewRow={setDetailRowId}
+                  onDownloadRowPdf={handleDownloadRowPdf}
                   isPinned={
                     contextMenu.target.columnId
                       ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
+                      : false
+                  }
+                  isFirstColumn={
+                    contextMenu.target.columnId
+                      ? columns.filter((c) => c.visible)[0]?.id === contextMenu.target.columnId
+                      : false
+                  }
+                  isLastColumn={
+                    contextMenu.target.columnId
+                      ? columns.filter((c) => c.visible).at(-1)?.id === contextMenu.target.columnId
                       : false
                   }
                 />
@@ -764,6 +1103,7 @@ export const FormTableV2Page: React.FC = () => {
                 columns={columns}
                 userRole={userRole}
                 requiresApproval={meta?.requiresApproval ?? false}
+                formTitle={meta?.title}
                 onApprove={handleApprove}
                 onReject={handleReject}
               />
