@@ -41,6 +41,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
             prazosVencidos: 0,
             membrosSobrecarregados: 0,
             marcosProximos: 0,
+            projetosQueParticipo: 0,
           },
           projetosEmRisco: [],
           feedAtividade: [],
@@ -68,13 +69,13 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       prisma.japProject.count({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'CONCLUIDO'] },
+          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
         },
       }),
       prisma.japProject.count({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'CONCLUIDO'] },
+          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
           OR: [
             { prazoHard: { lt: now } },
             { dataTerminoPlanejada: { lt: todayStart } },
@@ -112,11 +113,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       prisma.japProject.findMany({
         where: {
           id: { in: projectIds },
-          status: { notIn: ['CANCELADO', 'CONCLUIDO'] },
+          status: { notIn: ['CANCELADO', 'MONITORAMENTO_MELHORIAS'] },
           OR: [
             { saude: 'EM_RISCO' },
-            { and: [{ dataTerminoPlanejada: { lt: todayStart } }] },
-            { and: [{ prazoHard: { lt: now } }] },
+            { AND: [{ dataTerminoPlanejada: { lt: todayStart } }] },
+            { AND: [{ prazoHard: { lt: now } }] },
           ],
         },
         include: {
@@ -150,21 +151,23 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       (t) => t.responsavelId && t._count >= SOBRECARGA_THRESHOLD
     ).length;
 
+    type MilestoneWithCount = (typeof proximosMarcos)[number];
     const milestonesWithProgress = await Promise.all(
-      proximosMarcos.map(async (m) => {
+      proximosMarcos.map(async (m: MilestoneWithCount) => {
         const concluidas = await prisma.japTask.count({
           where: { milestoneId: m.id, status: 'CONCLUIDA' },
         });
-        const total = m._count?.tarefas ?? 0;
+        const total = (m as { _count?: { tarefas: number } })._count?.tarefas ?? 0;
         const progress = total > 0 ? Math.round((concluidas / total) * 100) : 0;
-        const { _count, ...rest } = m;
+        const { _count, ...rest } = m as MilestoneWithCount & { _count?: { tarefas: number } };
         return { ...rest, progress, totalTarefas: total };
       })
     );
 
+    type ProjectWithCount = (typeof projetosEmRisco)[number];
     const projetosEmRiscoComProgresso = await Promise.all(
-      projetosEmRisco.map(async (p) => {
-        const total = p._count?.tarefas ?? 0;
+      projetosEmRisco.map(async (p: ProjectWithCount) => {
+        const total = (p as { _count?: { tarefas: number } })._count?.tarefas ?? 0;
         const concluidas = total
           ? await prisma.japTask.count({
               where: { projetoId: p.id, status: 'CONCLUIDA' },
@@ -175,7 +178,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         if (p.saude === 'EM_RISCO') motivoRisco = 'Saúde em risco';
         else if (p.prazoHard && p.prazoHard < now) motivoRisco = 'Atrasado';
         else if (p.dataTerminoPlanejada && p.dataTerminoPlanejada < todayStart) motivoRisco = 'Atrasado';
-        const { _count, ...rest } = p;
+        const { _count, ...rest } = p as ProjectWithCount & { _count?: { tarefas: number } };
         return { ...rest, progress, totalTarefas: total, motivoRisco };
       })
     );
@@ -190,6 +193,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
           prazosVencidos,
           membrosSobrecarregados,
           marcosProximos: marcosProximosCount,
+          projetosQueParticipo: projectIds.length,
         },
         projetosEmRisco: projetosEmRiscoComProgresso,
         feedAtividade,

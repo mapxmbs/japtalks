@@ -10,8 +10,6 @@ const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/tarefas': { title: 'Tarefas', subtitle: 'Minhas · Delegadas · Board geral' },
   '/time': { title: 'Time', subtitle: 'Visão geral · Carga de trabalho' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Executivo · Por projeto · Desempenho' },
-  '/templates': { title: 'Templates', subtitle: 'Templates de projeto reutilizáveis' },
-  '/notificacoes': { title: 'Notificações', subtitle: 'Central de alertas e menções' },
   '/configuracoes': { title: 'Configurações', subtitle: 'Membros, permissões e campos customizados' },
 };
 

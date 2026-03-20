@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Plus, Trash2, ArrowLeft, Eye, Pencil } from 'lucide-react';
+import { Link, Navigate } from 'react-router-dom';
+import { Plus, Trash2, ArrowLeft, Eye, Pencil, Power } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 import type { MockMember, MemberRoleKey } from '@/data/mockConfiguracoes';
 import { MOCK_MEMBERS as INITIAL_MEMBERS } from '@/data/mockConfiguracoes';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import clsx from 'clsx';
 
 const ROLE_LABELS: Record<MemberRoleKey, string> = {
   HEAD: 'Head',
@@ -19,13 +21,47 @@ const ROLE_LABELS: Record<MemberRoleKey, string> = {
 const ROLE_OPTIONS: MemberRoleKey[] = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
 
 export function ConfigMembrosPage() {
-  const [members, setMembers] = useState<MockMember[]>(() => [...INITIAL_MEMBERS]);
+  const { user, isReady } = useAuthGuard();
+  
+  // TODOS OS HOOKS DEVEM SER CHAMADOS ANTES DE QUALQUER RETURN CONDICIONAL
+  const [members, setMembers] = useState<MockMember[]>(() => 
+    INITIAL_MEMBERS.map(m => ({ ...m, active: m.active !== undefined ? m.active : true }))
+  );
   const [showAddModal, setShowAddModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MockMember | null>(null);
   const [viewMember, setViewMember] = useState<MockMember | null>(null);
   const [editMember, setEditMember] = useState<MockMember | null>(null);
+  const [toggleActiveTarget, setToggleActiveTarget] = useState<MockMember | null>(null);
   const [form, setForm] = useState({ name: '', email: '', role: 'DESENVOLVEDOR' as MemberRoleKey });
   const [editForm, setEditForm] = useState<{ name: string; email: string; role: MemberRoleKey } | null>(null);
+  
+  // Verificação mais robusta de permissões - DEVE ESTAR ANTES DE QUALQUER RETURN
+  const isAdminOrGerente = React.useMemo(() => {
+    if (!user) return false;
+    const role = (user.role || '').toUpperCase();
+    const email = (user.email || '').toLowerCase();
+    const name = (user.name || '').toLowerCase();
+    
+    // Verificar por email (admin padrão)
+    if (email === 'admin@japura.com.br' || email.includes('admin')) return true;
+    
+    // Verificar por role
+    return role === 'ADMIN' || role === 'GERENTE' || role === 'HEAD' || 
+           role === 'ADMINISTRADOR' || name.includes('admin') || name.includes('gerente');
+  }, [user]);
+  
+  // Aguardar carregamento do usuário
+  if (!isReady) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <div className="text-sm text-zinc-600">Carregando...</div>
+      </div>
+    );
+  }
+  
+  if (!isAdminOrGerente) {
+    return <Navigate to="/configuracoes" replace />;
+  }
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,6 +75,7 @@ export function ConfigMembrosPage() {
       email: form.email.trim(),
       role: form.role,
       addedAt: new Date().toISOString(),
+      active: true,
     };
     setMembers((prev) => [...prev, newMember]);
     setForm({ name: '', email: '', role: 'DESENVOLVEDOR' });
@@ -53,6 +90,18 @@ export function ConfigMembrosPage() {
     toast.success('Membro removido.');
   };
 
+  const handleToggleActive = () => {
+    if (!toggleActiveTarget) return;
+    setMembers((prev) =>
+      prev.map((m) =>
+        m.id === toggleActiveTarget.id ? { ...m, active: !m.active } : m
+      )
+    );
+    const newStatus = !toggleActiveTarget.active;
+    toast.success(newStatus ? 'Membro ativado.' : 'Membro desativado.');
+    setToggleActiveTarget(null);
+  };
+
   const openEdit = (m: MockMember) => {
     setEditMember(m);
     setEditForm({ name: m.name, email: m.email, role: m.role });
@@ -63,7 +112,9 @@ export function ConfigMembrosPage() {
     if (!editMember || !editForm) return;
     setMembers((prev) =>
       prev.map((m) =>
-        m.id === editMember.id ? { ...m, name: editForm.name.trim(), email: editForm.email.trim(), role: editForm.role } : m
+        m.id === editMember.id 
+          ? { ...m, name: editForm.name.trim(), email: editForm.email.trim(), role: editForm.role, active: m.active !== undefined ? m.active : true } 
+          : m
       )
     );
     setEditMember(null);
@@ -75,26 +126,25 @@ export function ConfigMembrosPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          to="/configuracoes"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-          title="Voltar"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <button
-          type="button"
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-          Adicionar membro
-        </button>
-      </div>
-
       <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
+        <div className="flex items-center justify-between gap-4 p-6 border-b border-zinc-200">
+          <Link
+            to="/configuracoes"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            title="Voltar"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            Adicionar membro
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
@@ -102,17 +152,28 @@ export function ConfigMembrosPage() {
                 <th className="text-left py-3 px-4 font-semibold text-zinc-800">Nome</th>
                 <th className="text-left py-3 px-4 font-semibold text-zinc-800">E-mail</th>
                 <th className="text-left py-3 px-4 font-semibold text-zinc-800">Perfil</th>
+                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Status</th>
                 <th className="text-right py-3 px-4 font-semibold text-zinc-800">Ações</th>
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
-                <tr key={m.id} className="border-b border-zinc-100 hover:bg-zinc-50/50">
+                <tr key={m.id} className={clsx('border-b border-zinc-100 hover:bg-zinc-50/50', !m.active && 'opacity-60')}>
                   <td className="py-3 px-4 font-medium text-zinc-900">{m.name}</td>
                   <td className="py-3 px-4 text-zinc-600">{m.email}</td>
                   <td className="py-3 px-4">
                     <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
                       {ROLE_LABELS[m.role]}
+                    </span>
+                  </td>
+                  <td className="py-3 px-4">
+                    <span className={clsx(
+                      'rounded-lg px-2.5 py-1 text-xs font-medium',
+                      m.active 
+                        ? 'bg-emerald-100 text-emerald-800' 
+                        : 'bg-zinc-200 text-zinc-600'
+                    )}>
+                      {m.active ? 'Ativo' : 'Desativado'}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
@@ -129,19 +190,34 @@ export function ConfigMembrosPage() {
                         type="button"
                         onClick={() => openEdit(m)}
                         className="p-2 rounded-lg hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900"
-                        title="Editar"
+                        title="Editar cargo"
                       >
                         <Pencil className="h-4 w-4" />
                       </button>
                       {!isCurrentUser(m) && (
-                        <button
-                          type="button"
-                          onClick={() => setDeleteTarget(m)}
-                          className="p-2 rounded-lg hover:bg-red-50 text-zinc-600 hover:text-red-600"
-                          title="Excluir"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </button>
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => setToggleActiveTarget(m)}
+                            className={clsx(
+                              'p-2 rounded-lg',
+                              m.active
+                                ? 'hover:bg-amber-50 text-zinc-600 hover:text-amber-600'
+                                : 'hover:bg-emerald-50 text-zinc-600 hover:text-emerald-600'
+                            )}
+                            title={m.active ? 'Desativar membro' : 'Ativar membro'}
+                          >
+                            <Power className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(m)}
+                            className="p-2 rounded-lg hover:bg-red-50 text-zinc-600 hover:text-red-600"
+                            title="Excluir"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </>
                       )}
                     </div>
                   </td>
@@ -220,6 +296,19 @@ export function ConfigMembrosPage() {
                 </span>
               </p>
             </div>
+            <div>
+              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Status</p>
+              <p className="mt-1">
+                <span className={clsx(
+                  'rounded-lg px-2.5 py-1 text-xs font-medium',
+                  viewMember.active 
+                    ? 'bg-emerald-100 text-emerald-800' 
+                    : 'bg-zinc-200 text-zinc-600'
+                )}>
+                  {viewMember.active ? 'Ativo' : 'Desativado'}
+                </span>
+              </p>
+            </div>
             <div className="flex justify-end pt-2">
               <button
                 type="button"
@@ -292,6 +381,22 @@ export function ConfigMembrosPage() {
         message={deleteTarget ? <>Remover <strong>{deleteTarget.name}</strong> do módulo? Esta ação não pode ser desfeita.</> : ''}
         confirmLabel="Excluir"
         variant="danger"
+      />
+
+      <ConfirmDialog
+        open={!!toggleActiveTarget}
+        onClose={() => setToggleActiveTarget(null)}
+        onConfirm={handleToggleActive}
+        title={toggleActiveTarget?.active ? 'Desativar membro' : 'Ativar membro'}
+        message={toggleActiveTarget ? (
+          toggleActiveTarget.active ? (
+            <>Desativar <strong>{toggleActiveTarget.name}</strong>? O membro não poderá mais acessar o módulo.</>
+          ) : (
+            <>Ativar <strong>{toggleActiveTarget.name}</strong>? O membro poderá acessar o módulo novamente.</>
+          )
+        ) : ''}
+        confirmLabel={toggleActiveTarget?.active ? 'Desativar' : 'Ativar'}
+        variant={toggleActiveTarget?.active ? 'danger' : 'default'}
       />
     </div>
   );

@@ -60,8 +60,6 @@ router.get('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
-const CAPACIDADE_HORAS_SEMANA = 40;
-
 // GET /api/jap/team/workload — dados de carga (query: period=week|2weeks|month)
 router.get('/workload', async (req: AuthRequest, res: Response) => {
   try {
@@ -86,30 +84,67 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
         uniqueUsers.set(m.userId, { userId: m.userId, name: m.user.name ?? 'Membro' });
       }
     }
-    const openStatuses = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'];
+    const openStatuses = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] as const;
     const tasks = await prisma.japTask.findMany({
       where: {
         projetoId: { in: projectIds },
         responsavelId: { in: Array.from(uniqueUsers.keys()) },
-        status: { in: openStatuses },
+        status: { in: [...openStatuses] },
       },
-      select: { responsavelId: true, estimativaHoras: true },
+      select: { responsavelId: true, prioridade: true, projetoId: true },
     });
-    const alocadoByUser = new Map<string, number>();
+    
+    // Calcular por usuário: tarefas, projetos e complexidade
+    const tasksByUser = new Map<string, typeof tasks>();
+    const projectsByUser = new Map<string, Set<string>>();
+    const complexityByUser = new Map<string, number[]>();
+    
     for (const t of tasks) {
       const uid = t.responsavelId ?? '';
-      const h = t.estimativaHoras ?? 0;
-      alocadoByUser.set(uid, (alocadoByUser.get(uid) ?? 0) + h);
+      if (!tasksByUser.has(uid)) tasksByUser.set(uid, []);
+      tasksByUser.get(uid)!.push(t);
+      
+      if (!projectsByUser.has(uid)) projectsByUser.set(uid, new Set());
+      projectsByUser.get(uid)!.add(t.projetoId);
+      
+      // Converter prioridade para valor numérico (BAIXA=1, MEDIA=3, ALTA=5)
+      let complexity = 3; // padrão MEDIA
+      if (t.prioridade === 'BAIXA') complexity = 1;
+      else if (t.prioridade === 'MEDIA') complexity = 3;
+      else if (t.prioridade === 'ALTA') complexity = 5;
+      
+      if (!complexityByUser.has(uid)) complexityByUser.set(uid, []);
+      complexityByUser.get(uid)!.push(complexity);
     }
+    
     const data = Array.from(uniqueUsers.values()).map((u) => {
-      const alocado = Math.round((alocadoByUser.get(u.userId) ?? 0) * 10) / 10;
-      const capacidade = CAPACIDADE_HORAS_SEMANA;
-      const disponivel = Math.max(0, capacidade - alocado);
-      const pct = capacidade > 0 ? Math.round((alocado / capacidade) * 100) : 0;
-      let status = 'Disponível';
-      if (pct > 100) status = 'Sobrecarregado';
-      else if (pct >= 70) status = 'Parcialmente ocupado';
-      return { ...u, capacidadeHorasSemana: capacidade, alocadoHoras: alocado, disponivelHoras: disponivel, percentual: pct, status };
+      const totalTarefas = tasksByUser.get(u.userId)?.length ?? 0;
+      const totalProjetos = projectsByUser.get(u.userId)?.size ?? 0;
+      const complexities = complexityByUser.get(u.userId) ?? [];
+      const complexidadeMedia = complexities.length > 0
+        ? complexities.reduce((a, b) => a + b, 0) / complexities.length
+        : 0;
+      
+      // Calcular percentual baseado em: tarefas (peso 40%), projetos (peso 30%), complexidade (peso 30%)
+      // Normalização: tarefas máx 10, projetos máx 5, complexidade máx 5
+      const tarefasScore = Math.min(100, (totalTarefas / 10) * 100);
+      const projetosScore = Math.min(100, (totalProjetos / 5) * 100);
+      const complexidadeScore = (complexidadeMedia / 5) * 100;
+      
+      const pct = Math.round((tarefasScore * 0.4) + (projetosScore * 0.3) + (complexidadeScore * 0.3));
+      
+      let status = 'DISPONIVEL';
+      if (pct > 100) status = 'SOBRECARREGADO';
+      else if (pct >= 70) status = 'PARCIALMENTE_OCUPADO';
+      
+      return {
+        ...u,
+        totalTarefas,
+        totalProjetos,
+        complexidadeMedia: Math.round(complexidadeMedia * 10) / 10,
+        percentual: pct,
+        status,
+      };
     });
     res.json({ success: true, data, period });
   } catch (e: any) {

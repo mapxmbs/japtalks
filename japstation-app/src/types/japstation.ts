@@ -4,13 +4,18 @@
 
 // --- Enums como union types ---
 export type JapProjectStatus =
-  | 'RASCUNHO'
-  | 'NAO_INICIADO'
-  | 'EM_PLANEJAMENTO'
-  | 'EM_ANDAMENTO'
-  | 'EM_REVISAO'
+  | 'BACKLOG_IDEIAS'
+  | 'ANALISE_MAPEAMENTO_DOR'
+  | 'ARQUITETURA_SOLUCAO'
+  | 'DESIGN_UX_PROTOTIPACAO'
+  | 'PLANEJAMENTO_TECNICO'
+  | 'DESENVOLVIMENTO'
+  | 'AUTOMACOES_INTEGRACOES'
+  | 'CODE_REVIEW'
+  | 'TESTES'
+  | 'DEPLOY'
+  | 'MONITORAMENTO_MELHORIAS'
   | 'PAUSADO'
-  | 'CONCLUIDO'
   | 'CANCELADO';
 
 export type JapProjectSaude = 'NO_TRILHO' | 'ATENCAO' | 'EM_RISCO';
@@ -41,7 +46,19 @@ export interface JapUserRef {
   picture?: string | null;
 }
 
-// --- Projeto ---
+// --- Projeto (módulo = subprojeto com projetoPaiId) ---
+export interface JapProjectModuleRef {
+  id: string;
+  codigoInterno: string;
+  nome: string;
+  status: JapProjectStatus;
+  saude: JapProjectSaude;
+  corCard?: string | null;
+  tarefas?: { id: string; status: string }[];
+  _count?: { tarefas: number };
+  pm?: JapUserRef;
+}
+
 export interface JapProject {
   id: string;
   codigoInterno: string;
@@ -57,6 +74,12 @@ export interface JapProject {
   prazoHard: string | null;
   categoria: string | null;
   tags: string[];
+  setores: string[];
+  complexidade: string | null;
+  ferramentas: string[];
+  stakeholders: string[];
+  orcamentoLancamento: number | null;
+  custoManutencao: number | null;
   objetivo: string | null;
   okrVinculado: string | null;
   criteriosSucesso: string[];
@@ -66,10 +89,15 @@ export interface JapProject {
   clienteInterno: string | null;
   camposCustomizados: Record<string, unknown> | null;
   templateOrigemId: string | null;
+  corCard: string | null;
   pmId: string;
+  projetoPaiId?: string | null;
+  repositoriosGithub?: { url: string; descricao?: string }[] | null;
   criadoEm: string;
   atualizadoEm: string;
   pm?: JapUserRef;
+  projetoPai?: { id: string; nome: string; codigoInterno: string } | null;
+  modulos?: JapProjectModuleRef[] | null;
   milestones?: JapMilestone[];
   membros?: JapProjectMember[];
   tarefas?: JapTask[];

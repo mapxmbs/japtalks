@@ -36,14 +36,19 @@ const SAUDE_COLOR: Record<string, string> = {
 };
 
 const STATUS_LABEL: Record<string, string> = {
-  EM_ANDAMENTO: 'Em andamento',
-  CONCLUIDO: 'Concluído',
-  NAO_INICIADO: 'Não iniciado',
-  RASCUNHO: 'Rascunho',
-  CANCELADO: 'Cancelado',
+  BACKLOG_IDEIAS: 'Backlog de Ideias',
+  ANALISE_MAPEAMENTO_DOR: 'Análise/Mapeamento da Dor',
+  ARQUITETURA_SOLUCAO: 'Arquitetura da Solução',
+  DESIGN_UX_PROTOTIPACAO: 'Design/UX/Prototipação',
+  PLANEJAMENTO_TECNICO: 'Planejamento Técnico',
+  DESENVOLVIMENTO: 'Desenvolvimento',
+  AUTOMACOES_INTEGRACOES: 'Automações/Integrações',
+  CODE_REVIEW: 'Code Review',
+  TESTES: 'Testes',
+  DEPLOY: 'Deploy',
+  MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
   PAUSADO: 'Pausado',
-  EM_REVISAO: 'Em revisão',
-  EM_PLANEJAMENTO: 'Em planejamento',
+  CANCELADO: 'Cancelado',
 };
 
 export const RelatoriosPage = () => {

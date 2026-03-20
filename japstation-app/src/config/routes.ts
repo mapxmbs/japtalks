@@ -11,13 +11,12 @@ export const ROUTE_META: Record<string, { title: string; subtitle?: string }> = 
   '/tarefas': { title: 'Tarefas', subtitle: 'Minhas · Delegadas · Board geral' },
   '/time': { title: 'Time', subtitle: 'Visão geral · Carga de trabalho' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Executivo · Por projeto · Desempenho' },
-  '/templates': { title: 'Templates', subtitle: 'Templates de projeto reutilizáveis' },
-  '/notificacoes': { title: 'Notificações', subtitle: 'Central de alertas e menções' },
   '/configuracoes': { title: 'Configurações', subtitle: 'Membros, permissões e campos customizados' },
   '/configuracoes/permissoes': { title: 'Permissões', subtitle: 'Perfis Admin, Gerente, Membro, Visualizador' },
   '/configuracoes/membros': { title: 'Membros', subtitle: 'Gestão de membros do módulo' },
   '/configuracoes/campos': { title: 'Campos customizados globais', subtitle: 'Apenas Admin' },
   '/configuracoes/integracoes': { title: 'Integrações', subtitle: 'Slack, Google Calendar, Google Drive' },
+  '/configuracoes/perfil': { title: 'Meu Perfil', subtitle: 'Editar informações pessoais e status' },
 };
 
 function normalizePath(pathname: string): string {

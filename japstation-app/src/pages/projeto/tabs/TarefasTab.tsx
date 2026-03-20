@@ -1,0 +1,1815 @@
+import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
+import { 
+  Plus, Search, Filter, LayoutGrid, List, CheckCircle, Circle, Clock, AlertCircle, Lock, 
+  MoreHorizontal, Calendar, X, ChevronDown, Eye, Pencil, Trash2, FileText, Users, Paperclip,
+  MessageSquare, Send, Download, Upload, UserPlus, ChevronRight, Hash, Tag, Flag, Maximize2, Minimize2, History,
+  CheckSquare, User
+} from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import clsx from 'clsx';
+import { Badge } from '@/components/ui/Badge';
+import { Avatar } from '@/components/ui/Avatar';
+
+const STYLES = {
+  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
+  sectionTitle: 'text-lg font-semibold text-zinc-900 mb-4',
+  label: 'text-sm font-medium text-zinc-500',
+  body: 'text-sm text-zinc-700 leading-relaxed',
+  muted: 'text-sm text-zinc-500',
+  small: 'text-xs text-zinc-500',
+  input: 'w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all',
+};
+
+type TaskStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'EM_REVISAO' | 'BLOQUEADA' | 'CONCLUIDA';
+type TaskPriority = 'BAIXA' | 'MEDIA' | 'ALTA' | 'URGENTE';
+type ViewMode = 'lista' | 'board';
+type DetailTab = 'detalhes' | 'notas' | 'arquivos' | 'pessoas';
+
+type Relevancia = 'ALTA' | 'MEDIA' | 'BAIXA';
+
+interface TaskNote {
+  id: string;
+  content: string;
+  author: string;
+  createdAt: string;
+  relevancia: Relevancia;
+}
+
+interface TaskFile {
+  id: string;
+  name: string;
+  size: string;
+  type: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+interface TaskMember {
+  id: string;
+  name: string;
+  role: string;
+  avatar?: string;
+}
+
+interface Task {
+  id: string;
+  numero: number;
+  titulo: string;
+  descricao?: string;
+  status: TaskStatus;
+  prioridade: TaskPriority;
+  prazo?: string;
+  responsavel?: { id: string; name: string };
+  tags?: string[];
+  notas?: TaskNote[];
+  arquivos?: TaskFile[];
+  membros?: TaskMember[];
+  createdAt: string;
+}
+
+const STATUS_CONFIG: Record<TaskStatus, { label: string; icon: React.ElementType; color: string; bg: string; border: string; columnBg: string }> = {
+  NAO_INICIADA: { label: 'Não iniciada', icon: Circle, color: 'text-zinc-600', bg: 'bg-zinc-100', border: 'border-zinc-300', columnBg: 'bg-zinc-100/60' },
+  EM_ANDAMENTO: { label: 'Em andamento', icon: Clock, color: 'text-blue-600', bg: 'bg-blue-100', border: 'border-blue-300', columnBg: 'bg-blue-50/80' },
+  EM_REVISAO: { label: 'Em revisão', icon: AlertCircle, color: 'text-amber-600', bg: 'bg-amber-100', border: 'border-amber-300', columnBg: 'bg-amber-50/80' },
+  BLOQUEADA: { label: 'Bloqueada', icon: Lock, color: 'text-red-600', bg: 'bg-red-100', border: 'border-red-300', columnBg: 'bg-red-50/80' },
+  CONCLUIDA: { label: 'Concluída', icon: CheckCircle, color: 'text-emerald-600', bg: 'bg-emerald-100', border: 'border-emerald-300', columnBg: 'bg-emerald-50/80' },
+};
+
+const PRIORITY_CONFIG: Record<TaskPriority, { label: string; variant: 'neutral' | 'default' | 'warning' | 'danger'; color: string }> = {
+  BAIXA: { label: 'Baixa', variant: 'neutral', color: 'text-zinc-500' },
+  MEDIA: { label: 'Média', variant: 'default', color: 'text-blue-600' },
+  ALTA: { label: 'Alta', variant: 'warning', color: 'text-amber-600' },
+  URGENTE: { label: 'Urgente', variant: 'danger', color: 'text-red-600' },
+};
+
+const KANBAN_COLUMNS: TaskStatus[] = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA', 'CONCLUIDA'];
+
+const MOCK_RESPONSAVEIS = [
+  { id: 'u1', name: 'Maria Silva' },
+  { id: 'u2', name: 'João Santos' },
+  { id: 'u3', name: 'Ana Costa' },
+  { id: 'u4', name: 'Carlos Mendes' },
+  { id: 'u5', name: 'Fernanda Lima' },
+];
+
+const INITIAL_TASKS: Task[] = [
+  { 
+    id: '1', numero: 1, titulo: 'Configurar ambiente de desenvolvimento', 
+    descricao: 'Configurar Docker, Node.js, PostgreSQL e todas as dependências necessárias para o ambiente de desenvolvimento local.',
+    status: 'CONCLUIDA', prioridade: 'ALTA', prazo: '2026-03-10', 
+    responsavel: { id: 'u1', name: 'Maria Silva' }, tags: ['setup', 'devops'],
+    createdAt: '2026-03-01',
+    notas: [
+      { id: 'n1', content: 'Docker compose configurado com sucesso', author: 'Maria Silva', createdAt: '2026-03-02', relevancia: 'ALTA' },
+      { id: 'n2', content: 'Adicionado script de inicialização', author: 'João Santos', createdAt: '2026-03-03', relevancia: 'MEDIA' },
+    ],
+    arquivos: [
+      { id: 'f1', name: 'docker-compose.yml', size: '2.5 KB', type: 'yml', uploadedBy: 'Maria Silva', uploadedAt: '2026-03-02' },
+    ],
+    membros: [
+      { id: 'u1', name: 'Maria Silva', role: 'Responsável' },
+      { id: 'u2', name: 'João Santos', role: 'Colaborador' },
+    ],
+  },
+  { 
+    id: '2', numero: 2, titulo: 'Criar estrutura do banco de dados', 
+    descricao: 'Modelar e implementar o schema do banco de dados PostgreSQL com todas as tabelas necessárias.',
+    status: 'EM_ANDAMENTO', prioridade: 'ALTA', prazo: '2026-03-15', 
+    responsavel: { id: 'u2', name: 'João Santos' }, tags: ['backend', 'database'],
+    createdAt: '2026-03-02',
+    notas: [],
+    arquivos: [],
+    membros: [{ id: 'u2', name: 'João Santos', role: 'Responsável' }],
+  },
+  { 
+    id: '3', numero: 3, titulo: 'Implementar autenticação JWT', 
+    descricao: 'Criar sistema de autenticação utilizando JSON Web Tokens com refresh token.',
+    status: 'EM_ANDAMENTO', prioridade: 'MEDIA', prazo: '2026-03-18', 
+    responsavel: { id: 'u1', name: 'Maria Silva' }, tags: ['backend', 'auth', 'security'],
+    createdAt: '2026-03-03',
+    notas: [{ id: 'n3', content: 'Usando biblioteca jose para JWT', author: 'Maria Silva', createdAt: '2026-03-05', relevancia: 'MEDIA' }],
+    arquivos: [],
+    membros: [{ id: 'u1', name: 'Maria Silva', role: 'Responsável' }],
+  },
+  { 
+    id: '4', numero: 4, titulo: 'Desenvolver tela de login', 
+    descricao: 'Criar interface de login responsiva com validações e feedback visual.',
+    status: 'NAO_INICIADA', prioridade: 'MEDIA', prazo: '2026-03-20', 
+    responsavel: { id: 'u3', name: 'Ana Costa' }, tags: ['frontend', 'ui'],
+    createdAt: '2026-03-04',
+    notas: [],
+    arquivos: [],
+    membros: [{ id: 'u3', name: 'Ana Costa', role: 'Responsável' }],
+  },
+  { 
+    id: '5', numero: 5, titulo: 'Criar componentes de UI base', 
+    descricao: 'Desenvolver biblioteca de componentes reutilizáveis: Button, Input, Card, Modal, etc.',
+    status: 'EM_REVISAO', prioridade: 'BAIXA', prazo: '2026-03-12', 
+    responsavel: { id: 'u3', name: 'Ana Costa' }, tags: ['frontend', 'ui', 'design-system'],
+    createdAt: '2026-03-05',
+    notas: [],
+    arquivos: [
+      { id: 'f2', name: 'components-spec.pdf', size: '1.2 MB', type: 'pdf', uploadedBy: 'Ana Costa', uploadedAt: '2026-03-06' },
+    ],
+    membros: [
+      { id: 'u3', name: 'Ana Costa', role: 'Responsável' },
+      { id: 'u4', name: 'Carlos Mendes', role: 'Revisor' },
+    ],
+  },
+  { 
+    id: '6', numero: 6, titulo: 'Documentar API endpoints', 
+    descricao: 'Criar documentação Swagger/OpenAPI para todos os endpoints da API.',
+    status: 'BLOQUEADA', prioridade: 'BAIXA', prazo: '2026-03-25', 
+    responsavel: { id: 'u2', name: 'João Santos' }, tags: ['docs', 'api'],
+    createdAt: '2026-03-06',
+    notas: [{ id: 'n4', content: 'Aguardando finalização dos endpoints', author: 'João Santos', createdAt: '2026-03-07', relevancia: 'BAIXA' }],
+    arquivos: [],
+    membros: [{ id: 'u2', name: 'João Santos', role: 'Responsável' }],
+  },
+];
+
+interface TarefasTabProps {
+  projectId: string;
+  onShowHistory?: () => void;
+}
+
+export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
+  const [searchParams] = useSearchParams();
+  const responsavelFilter = searchParams.get('responsavel');
+  const statusFilter = searchParams.get('status');
+  
+  const [view, setView] = useState<ViewMode>('lista');
+  const [search, setSearch] = useState('');
+  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
+  const [nextNumero, setNextNumero] = useState(7);
+  const [activeFilterTab, setActiveFilterTab] = useState<'minhas' | 'criadas' | 'vencidas' | 'delegadas-para' | 'delegadas-por' | 'board'>('minhas');
+
+  // Filtros
+  const [showFilterDropdown, setShowFilterDropdown] = useState(false);
+  const [filterStatus, setFilterStatus] = useState<TaskStatus | 'TODOS'>('TODOS');
+  const [filterPriority, setFilterPriority] = useState<TaskPriority | 'TODOS'>('TODOS');
+  const [filterResponsavel, setFilterResponsavel] = useState<string | 'TODOS'>('TODOS');
+  const [filterData, setFilterData] = useState<string>('TODAS'); // 'TODAS', 'HOJE', 'ESTA_SEMANA', 'ESTE_MES', 'VENCIDAS', 'FUTURAS', 'RANGE'
+  const [filterDataInicio, setFilterDataInicio] = useState<string>('');
+  const [filterDataFim, setFilterDataFim] = useState<string>('');
+
+  // Aplicar filtros da URL quando vierem
+  useEffect(() => {
+    if (responsavelFilter) {
+      setFilterResponsavel(responsavelFilter);
+    }
+    if (statusFilter) {
+      setFilterStatus(statusFilter as TaskStatus);
+    }
+  }, [responsavelFilter, statusFilter]);
+
+  // Menu de ações
+  const [openMenuId, setOpenMenuId] = useState<string | null>(null);
+
+  // Modal nova tarefa
+  const [showNewTaskModal, setShowNewTaskModal] = useState(false);
+  const [newTaskStatus, setNewTaskStatus] = useState<TaskStatus>('NAO_INICIADA');
+  const [newTask, setNewTask] = useState({
+    titulo: '',
+    descricao: '',
+    prioridade: 'MEDIA' as TaskPriority,
+    prazo: '',
+    responsavelId: '',
+    tags: '',
+  });
+
+  // Painel de detalhes da tarefa
+  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [detailTab, setDetailTab] = useState<DetailTab>('detalhes');
+  const [editMode, setEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({
+    titulo: '',
+    descricao: '',
+    status: 'NAO_INICIADA' as TaskStatus,
+    prioridade: 'MEDIA' as TaskPriority,
+    prazo: '',
+    responsavelId: '',
+    tags: '',
+  });
+
+  // Notas
+  const [newNote, setNewNote] = useState('');
+  const [newNoteRelevancia, setNewNoteRelevancia] = useState<Relevancia | ''>('');
+
+  // Arquivos
+  const [newFileName, setNewFileName] = useState('');
+
+  // Membros
+  const [showAddMember, setShowAddMember] = useState(false);
+
+  // Modo expandido (fullscreen)
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  // Estatísticas
+  const stats = useMemo(() => {
+    const total = tasks.length;
+    const concluidas = tasks.filter(t => t.status === 'CONCLUIDA').length;
+    const emAndamento = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
+    const bloqueadas = tasks.filter(t => t.status === 'BLOQUEADA').length;
+    const atrasadas = tasks.filter(t => {
+      if (!t.prazo || t.status === 'CONCLUIDA') return false;
+      return new Date(t.prazo) < new Date();
+    }).length;
+    return { total, concluidas, emAndamento, bloqueadas, atrasadas };
+  }, [tasks]);
+
+  const hasActiveFilters = filterStatus !== 'TODOS' || filterPriority !== 'TODOS' || filterResponsavel !== 'TODOS' || filterData !== 'TODAS';
+
+  const filteredTasks = tasks.filter((t) => {
+    const matchSearch = t.titulo.toLowerCase().includes(search.toLowerCase()) ||
+                        t.descricao?.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = filterStatus === 'TODOS' || t.status === filterStatus;
+    const matchPriority = filterPriority === 'TODOS' || t.prioridade === filterPriority;
+    const matchResponsavel = filterResponsavel === 'TODOS' || t.responsavel?.id === filterResponsavel;
+    
+    // Filtro por data
+    let matchData = true;
+    if (filterData !== 'TODAS' && t.prazo) {
+      const taskDate = new Date(t.prazo);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      switch (filterData) {
+        case 'HOJE':
+          matchData = taskDate.toDateString() === today.toDateString();
+          break;
+        case 'ESTA_SEMANA':
+          const weekStart = new Date(today);
+          weekStart.setDate(today.getDate() - today.getDay());
+          const weekEnd = new Date(weekStart);
+          weekEnd.setDate(weekStart.getDate() + 6);
+          matchData = taskDate >= weekStart && taskDate <= weekEnd;
+          break;
+        case 'ESTE_MES':
+          matchData = taskDate.getMonth() === today.getMonth() && taskDate.getFullYear() === today.getFullYear();
+          break;
+        case 'VENCIDAS':
+          matchData = taskDate < today && t.status !== 'CONCLUIDA';
+          break;
+        case 'FUTURAS':
+          matchData = taskDate > today;
+          break;
+        case 'RANGE':
+          if (filterDataInicio && filterDataFim) {
+            const inicio = new Date(filterDataInicio);
+            const fim = new Date(filterDataFim);
+            fim.setHours(23, 59, 59, 999);
+            matchData = taskDate >= inicio && taskDate <= fim;
+          } else if (filterDataInicio) {
+            const inicio = new Date(filterDataInicio);
+            matchData = taskDate >= inicio;
+          } else if (filterDataFim) {
+            const fim = new Date(filterDataFim);
+            fim.setHours(23, 59, 59, 999);
+            matchData = taskDate <= fim;
+          }
+          break;
+        default:
+          matchData = true;
+      }
+    } else if (filterData !== 'TODAS' && !t.prazo) {
+      // Se não tem prazo e o filtro não é "TODAS", não mostrar
+      matchData = false;
+    }
+    
+    return matchSearch && matchStatus && matchPriority && matchResponsavel && matchData;
+  });
+
+  const tasksByStatus = KANBAN_COLUMNS.reduce((acc, status) => {
+    acc[status] = filteredTasks.filter((t) => t.status === status);
+    return acc;
+  }, {} as Record<TaskStatus, Task[]>);
+
+  const clearFilters = () => {
+    setFilterStatus('TODOS');
+    setFilterPriority('TODOS');
+    setFilterResponsavel('TODOS');
+    setFilterData('TODAS');
+    setFilterDataInicio('');
+    setFilterDataFim('');
+  };
+
+  const handleCreateTask = () => {
+    if (!newTask.titulo.trim()) return;
+    
+    const task: Task = {
+      id: `task-${Date.now()}`,
+      numero: nextNumero,
+      titulo: newTask.titulo.trim(),
+      descricao: newTask.descricao.trim() || undefined,
+      status: newTaskStatus,
+      prioridade: newTask.prioridade,
+      prazo: newTask.prazo || undefined,
+      responsavel: newTask.responsavelId ? MOCK_RESPONSAVEIS.find(r => r.id === newTask.responsavelId) : undefined,
+      tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
+      createdAt: new Date().toISOString().split('T')[0],
+      notas: [],
+      arquivos: [],
+      membros: newTask.responsavelId ? [{ 
+        id: newTask.responsavelId, 
+        name: MOCK_RESPONSAVEIS.find(r => r.id === newTask.responsavelId)?.name || '', 
+        role: 'Responsável' 
+      }] : [],
+    };
+
+    setTasks([task, ...tasks]);
+    setNextNumero(nextNumero + 1);
+    setNewTask({ titulo: '', descricao: '', prioridade: 'MEDIA', prazo: '', responsavelId: '', tags: '' });
+    setNewTaskStatus('NAO_INICIADA');
+    setShowNewTaskModal(false);
+  };
+
+  const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
+    setTasks(tasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
+    if (selectedTask?.id === taskId) {
+      setSelectedTask({ ...selectedTask, status: newStatus });
+    }
+  };
+
+  const handleDeleteTask = (taskId: string) => {
+    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
+      setTasks(tasks.filter(t => t.id !== taskId));
+      setOpenMenuId(null);
+      if (selectedTask?.id === taskId) {
+        setSelectedTask(null);
+      }
+    }
+  };
+
+  const openTaskDetail = (task: Task) => {
+    setSelectedTask(task);
+    setDetailTab('detalhes');
+    setEditMode(false);
+    setEditForm({
+      titulo: task.titulo,
+      descricao: task.descricao || '',
+      status: task.status,
+      prioridade: task.prioridade,
+      prazo: task.prazo || '',
+      responsavelId: task.responsavel?.id || '',
+      tags: task.tags?.join(', ') || '',
+    });
+    setOpenMenuId(null);
+  };
+
+  const handleSaveEdit = () => {
+    if (!selectedTask || !editForm.titulo.trim()) return;
+    
+    const updatedTask: Task = {
+      ...selectedTask,
+      titulo: editForm.titulo.trim(),
+      descricao: editForm.descricao.trim() || undefined,
+      status: editForm.status,
+      prioridade: editForm.prioridade,
+      prazo: editForm.prazo || undefined,
+      responsavel: editForm.responsavelId ? MOCK_RESPONSAVEIS.find(r => r.id === editForm.responsavelId) : undefined,
+      tags: editForm.tags ? editForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : undefined,
+    };
+    
+    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
+    setSelectedTask(updatedTask);
+    setEditMode(false);
+  };
+
+  const handleAddNote = () => {
+    if (!selectedTask || !newNote.trim() || !newNoteRelevancia) return;
+    
+    const note: TaskNote = {
+      id: `note-${Date.now()}`,
+      content: newNote.trim(),
+      author: 'Você',
+      createdAt: new Date().toISOString().split('T')[0],
+      relevancia: newNoteRelevancia as Relevancia,
+    };
+    
+    const updatedTask = {
+      ...selectedTask,
+      notas: [...(selectedTask.notas || []), note],
+    };
+    
+    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
+    setSelectedTask(updatedTask);
+    setNewNote('');
+    setNewNoteRelevancia('');
+  };
+
+  const handleAddFile = () => {
+    if (!selectedTask || !newFileName.trim()) return;
+    
+    const file: TaskFile = {
+      id: `file-${Date.now()}`,
+      name: newFileName.trim(),
+      size: `${Math.floor(Math.random() * 1000)} KB`,
+      type: newFileName.split('.').pop() || 'file',
+      uploadedBy: 'Você',
+      uploadedAt: new Date().toISOString().split('T')[0],
+    };
+    
+    const updatedTask = {
+      ...selectedTask,
+      arquivos: [...(selectedTask.arquivos || []), file],
+    };
+    
+    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
+    setSelectedTask(updatedTask);
+    setNewFileName('');
+  };
+
+  const handleAddMember = (memberId: string) => {
+    if (!selectedTask) return;
+    
+    const member = MOCK_RESPONSAVEIS.find(r => r.id === memberId);
+    if (!member) return;
+    
+    const alreadyAdded = selectedTask.membros?.some(m => m.id === memberId);
+    if (alreadyAdded) return;
+    
+    const newMember: TaskMember = {
+      id: member.id,
+      name: member.name,
+      role: 'Colaborador',
+    };
+    
+    const updatedTask = {
+      ...selectedTask,
+      membros: [...(selectedTask.membros || []), newMember],
+    };
+    
+    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
+    setSelectedTask(updatedTask);
+    setShowAddMember(false);
+  };
+
+  const handleRemoveMember = (memberId: string) => {
+    if (!selectedTask) return;
+    
+    const updatedTask = {
+      ...selectedTask,
+      membros: selectedTask.membros?.filter(m => m.id !== memberId) || [],
+    };
+    
+    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
+    setSelectedTask(updatedTask);
+  };
+
+  const renderStatsInline = () => (
+    <div className="flex flex-wrap items-center gap-4 text-sm">
+      <div className="flex items-center gap-1.5">
+        <span className="font-bold text-zinc-900">{stats.total}</span>
+        <span className="text-zinc-700 font-medium">tarefas</span>
+      </div>
+      <span className="text-zinc-400">•</span>
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{stats.concluidas}</span>
+        <span className="text-emerald-700 font-medium">{stats.total > 0 ? Math.round((stats.concluidas / stats.total) * 100) : 0}% concluídas</span>
+      </div>
+      <span className="text-zinc-400">•</span>
+      <div className="flex items-center gap-1.5">
+        <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">{stats.emAndamento}</span>
+        <span className="text-blue-700 font-medium">em andamento</span>
+      </div>
+      {stats.bloqueadas > 0 && (
+        <>
+          <span className="text-zinc-400">•</span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-100 text-red-700 text-xs font-bold">{stats.bloqueadas}</span>
+            <span className="text-red-700 font-medium">bloqueadas</span>
+          </div>
+        </>
+      )}
+      {stats.atrasadas > 0 && (
+        <>
+          <span className="text-zinc-400">•</span>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">{stats.atrasadas}</span>
+            <span className="text-amber-700 font-medium">atrasadas</span>
+          </div>
+        </>
+      )}
+    </div>
+  );
+
+  const renderControls = () => (
+    <div className="space-y-4 mb-0 pb-4 border-b border-zinc-100">
+      {/* Estatísticas inline */}
+      <div className="flex items-center justify-between">
+        {renderStatsInline()}
+      </div>
+      
+      {/* Controles */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[200px] max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+          <input
+            type="text"
+            placeholder="Buscar tarefa..."
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+          />
+        </div>
+
+        <div className="flex items-center gap-3 ml-auto">
+        <div className="relative">
+          <button
+            onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+            className={clsx(
+              'inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors',
+              hasActiveFilters 
+                ? 'border-zinc-900 bg-zinc-900 text-white' 
+                : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+            )}
+          >
+            <Filter className="h-4 w-4" />
+            Filtrar
+            {hasActiveFilters && (
+              <span className="ml-1 px-1.5 py-0.5 bg-white text-zinc-900 rounded-full text-xs font-medium">
+                {[filterStatus !== 'TODOS', filterPriority !== 'TODOS', filterResponsavel !== 'TODOS', filterData !== 'TODAS'].filter(Boolean).length}
+              </span>
+            )}
+            <ChevronDown className="h-4 w-4" />
+          </button>
+
+          {showFilterDropdown && (
+            <>
+              <div className="fixed inset-0 z-30" onClick={() => setShowFilterDropdown(false)} />
+              <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-40 p-4">
+              <div className="space-y-4">
+                <div>
+                  <label className={STYLES.label}>Status</label>
+                  <select
+                    value={filterStatus}
+                    onChange={(e) => setFilterStatus(e.target.value as TaskStatus | 'TODOS')}
+                    className={clsx(STYLES.input, 'mt-1')}
+                  >
+                    <option value="TODOS">Todos</option>
+                    {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                      <option key={key} value={key}>{config.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={STYLES.label}>Prioridade</label>
+                  <select
+                    value={filterPriority}
+                    onChange={(e) => setFilterPriority(e.target.value as TaskPriority | 'TODOS')}
+                    className={clsx(STYLES.input, 'mt-1')}
+                  >
+                    <option value="TODOS">Todas</option>
+                    {Object.entries(PRIORITY_CONFIG).map(([key, config]) => (
+                      <option key={key} value={key}>{config.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={STYLES.label}>Responsável</label>
+                  <select
+                    value={filterResponsavel}
+                    onChange={(e) => setFilterResponsavel(e.target.value)}
+                    className={clsx(STYLES.input, 'mt-1')}
+                  >
+                    <option value="TODOS">Todos</option>
+                    {MOCK_RESPONSAVEIS.map((r) => (
+                      <option key={r.id} value={r.id}>{r.name}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={STYLES.label}>Data (Prazo)</label>
+                  <select
+                    value={filterData}
+                    onChange={(e) => {
+                      setFilterData(e.target.value);
+                      if (e.target.value !== 'RANGE') {
+                        setFilterDataInicio('');
+                        setFilterDataFim('');
+                      }
+                    }}
+                    className={clsx(STYLES.input, 'mt-1')}
+                  >
+                    <option value="TODAS">Todas</option>
+                    <option value="HOJE">Hoje</option>
+                    <option value="ESTA_SEMANA">Esta semana</option>
+                    <option value="ESTE_MES">Este mês</option>
+                    <option value="VENCIDAS">Vencidas</option>
+                    <option value="FUTURAS">Futuras</option>
+                    <option value="RANGE">Período específico</option>
+                  </select>
+                </div>
+                {filterData === 'RANGE' && (
+                  <div className="space-y-3 pt-2 border-t border-zinc-200">
+                    <div>
+                      <label className={STYLES.label}>Data inicial</label>
+                      <input
+                        type="date"
+                        value={filterDataInicio}
+                        onChange={(e) => setFilterDataInicio(e.target.value)}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      />
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Data final</label>
+                      <input
+                        type="date"
+                        value={filterDataFim}
+                        onChange={(e) => setFilterDataFim(e.target.value)}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      />
+                    </div>
+                  </div>
+                )}
+                {hasActiveFilters && (
+                  <button
+                    onClick={clearFilters}
+                    className="w-full py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors border-t border-zinc-200 pt-3"
+                  >
+                    Limpar filtros
+                  </button>
+                )}
+              </div>
+            </div>
+            </>
+          )}
+        </div>
+
+        <div className="flex items-center rounded-xl border border-zinc-300 overflow-hidden">
+          <button
+            onClick={() => setView('lista')}
+            className={clsx(
+              'p-2 transition-colors',
+              view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+            )}
+            title="Lista"
+          >
+            <List className="h-4 w-4" />
+          </button>
+          <button
+            onClick={() => setView('board')}
+            className={clsx(
+              'p-2 transition-colors',
+              view === 'board' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+            )}
+            title="Board"
+          >
+            <LayoutGrid className="h-4 w-4" />
+          </button>
+        </div>
+
+        <button
+          onClick={() => setIsExpanded(!isExpanded)}
+          className="p-2 rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
+          title={isExpanded ? 'Minimizar' : 'Expandir'}
+        >
+          {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+        </button>
+
+        {onShowHistory && (
+          <button
+            onClick={onShowHistory}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+            title="Ver histórico de alterações"
+          >
+            <History className="h-4 w-4" />
+          </button>
+        )}
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderTaskRow = (task: Task) => {
+    const config = STATUS_CONFIG[task.status];
+    const StatusIcon = config.icon;
+    const isOverdue = task.prazo && new Date(task.prazo) < new Date() && task.status !== 'CONCLUIDA';
+
+    return (
+      <tr 
+        key={task.id} 
+        className="border-b border-zinc-100 hover:bg-zinc-50 transition-all duration-200 cursor-pointer group"
+        onClick={() => openTaskDetail(task)}
+      >
+        <td className="py-3.5 px-4">
+          <span className="text-xs font-mono text-zinc-600 font-medium">#{task.numero}</span>
+        </td>
+        <td className="py-3.5 px-4">
+          <div className="flex items-center gap-3">
+            <div className="flex-1 min-w-0">
+              <p className="font-semibold text-zinc-900 truncate">{task.titulo}</p>
+              {task.tags && task.tags.length > 0 && (
+                <div className="flex items-center gap-1.5 mt-1.5">
+                  {task.tags.slice(0, 3).map((tag) => (
+                    <span key={tag} className="px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded-md text-xs font-medium">{tag}</span>
+                  ))}
+                  {task.tags.length > 3 && (
+                    <span className="text-xs text-zinc-600 font-medium">+{task.tags.length - 3}</span>
+                  )}
+                </div>
+              )}
+            </div>
+          </div>
+        </td>
+        <td className="py-3.5 px-4" onClick={(e) => e.stopPropagation()}>
+          <div className="relative group/status">
+            <button className={clsx('inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all duration-200', config.bg, config.color)}>
+              <StatusIcon className="h-3.5 w-3.5" />
+              {config.label}
+            </button>
+            <div className="absolute left-0 top-full mt-1 w-44 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-1.5 opacity-0 invisible group-hover/status:opacity-100 group-hover/status:visible transition-all duration-200">
+              {Object.entries(STATUS_CONFIG).map(([key, cfg]) => {
+                const Icon = cfg.icon;
+                return (
+                  <button
+                    key={key}
+                    onClick={() => handleStatusChange(task.id, key as TaskStatus)}
+                    className={clsx(
+                      'w-full flex items-center gap-2 px-3 py-2 text-sm font-medium hover:bg-zinc-50 transition-colors',
+                      task.status === key ? 'bg-zinc-100' : ''
+                    )}
+                  >
+                    <Icon className={clsx('h-4 w-4', cfg.color)} />
+                    <span className="text-zinc-700">{cfg.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </td>
+        <td className="py-3.5 px-4">
+          <Badge variant={PRIORITY_CONFIG[task.prioridade].variant}>{PRIORITY_CONFIG[task.prioridade].label}</Badge>
+        </td>
+        <td className="py-3.5 px-4">
+          {task.responsavel ? (
+            <div className="flex items-center gap-2">
+              <Avatar name={task.responsavel.name} size="sm" />
+              <span className="text-sm text-zinc-700 font-medium">{task.responsavel.name}</span>
+            </div>
+          ) : (
+            <span className="text-sm text-zinc-400">—</span>
+          )}
+        </td>
+        <td className="py-3.5 px-4">
+          {task.prazo ? (
+            <span className={clsx('text-sm font-medium', isOverdue ? 'text-red-600' : 'text-zinc-700')}>
+              {new Date(task.prazo).toLocaleDateString('pt-BR')}
+            </span>
+          ) : (
+            <span className="text-sm text-zinc-400">—</span>
+          )}
+        </td>
+        <td className="py-3.5 px-4 text-right" onClick={(e) => e.stopPropagation()}>
+          <div className="relative inline-block">
+            <button 
+              onClick={() => setOpenMenuId(openMenuId === task.id ? null : task.id)}
+              className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {openMenuId === task.id && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                <div className="absolute right-0 top-full mt-1 w-40 bg-white border border-zinc-200 rounded-xl shadow-lg z-20 py-1">
+                  <button
+                    onClick={() => openTaskDetail(task)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50"
+                  >
+                    <Eye className="h-4 w-4" />
+                    Abrir
+                  </button>
+                  <button
+                    onClick={() => handleDeleteTask(task.id)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Excluir
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </td>
+      </tr>
+    );
+  };
+
+  const renderKanbanCard = (task: Task) => {
+    const priorityConfig = PRIORITY_CONFIG[task.prioridade];
+    const isOverdue = task.prazo && new Date(task.prazo) < new Date() && task.status !== 'CONCLUIDA';
+
+    return (
+      <div
+        key={task.id}
+        onClick={() => openTaskDetail(task)}
+        className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all duration-200 cursor-pointer group"
+      >
+        <div className="flex items-start justify-between gap-2 mb-3">
+          <span className="text-xs font-mono text-zinc-600 bg-zinc-100 px-2 py-0.5 rounded-lg font-medium">#{task.numero}</span>
+          <div className="relative" onClick={(e) => e.stopPropagation()}>
+            <button 
+              onClick={() => setOpenMenuId(openMenuId === task.id ? null : task.id)}
+              className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 opacity-0 group-hover:opacity-100 transition-all duration-200"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+            </button>
+            {openMenuId === task.id && (
+              <>
+                <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                <div className="absolute right-0 top-full mt-1 w-36 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-1">
+                  <button
+                    onClick={() => openTaskDetail(task)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-700 hover:bg-zinc-50 transition-colors"
+                  >
+                    <Eye className="h-4 w-4" />
+                    Abrir
+                  </button>
+                  <button
+                    onClick={() => handleDeleteTask(task.id)}
+                    className="w-full flex items-center gap-2 px-3 py-2 text-sm text-red-600 hover:bg-red-50 transition-colors"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                    Excluir
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        <p className="text-sm font-semibold text-zinc-900 mb-3 line-clamp-2 leading-snug">{task.titulo}</p>
+        <div className="flex items-center justify-between mb-3">
+          <Badge variant={priorityConfig.variant} className="text-xs">{priorityConfig.label}</Badge>
+          {task.responsavel && (
+            <Avatar initials={task.responsavel.name.slice(0, 2).toUpperCase()} size="sm" />
+          )}
+        </div>
+        {task.prazo && (
+          <div className={clsx('flex items-center gap-1.5 text-xs font-medium', isOverdue ? 'text-red-600' : 'text-zinc-600')}>
+            <Calendar className="h-3.5 w-3.5" />
+            {new Date(task.prazo).toLocaleDateString('pt-BR')}
+          </div>
+        )}
+        {task.tags && task.tags.length > 0 && (
+          <div className="flex flex-wrap gap-1.5 mt-3">
+            {task.tags.slice(0, 2).map((tag) => (
+              <span key={tag} className="px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded-md text-xs font-medium">{tag}</span>
+            ))}
+          </div>
+        )}
+        {((task.notas?.length || 0) > 0 || (task.arquivos?.length || 0) > 0 || (task.membros?.length || 0) > 1) && (
+          <div className="flex items-center gap-3 mt-3 pt-3 border-t border-zinc-100 text-zinc-600">
+            {(task.notas?.length || 0) > 0 && (
+              <div className="flex items-center gap-1 text-xs font-medium">
+                <MessageSquare className="h-3.5 w-3.5" />
+                {task.notas?.length}
+              </div>
+            )}
+            {(task.arquivos?.length || 0) > 0 && (
+              <div className="flex items-center gap-1 text-xs font-medium">
+                <Paperclip className="h-3.5 w-3.5" />
+                {task.arquivos?.length}
+              </div>
+            )}
+            {(task.membros?.length || 0) > 1 && (
+              <div className="flex items-center gap-1 text-xs font-medium">
+                <Users className="h-3.5 w-3.5" />
+                {task.membros?.length}
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderTaskDetailPanel = () => {
+    if (!selectedTask) return null;
+
+    const config = STATUS_CONFIG[selectedTask.status];
+    const StatusIcon = config.icon;
+
+    return createPortal(
+      <div 
+        className="fixed bg-black/40 overflow-y-auto"
+        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: isExpanded ? 999999 : 9999, margin: 0 }}
+      >
+        <div className="min-h-full flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col">
+          {/* Header */}
+          <div className="flex items-center justify-between p-6 border-b border-zinc-200 bg-gradient-to-r from-zinc-50 to-white">
+            <div className="flex items-center gap-3">
+              <span className="px-2 py-1 bg-zinc-100 text-zinc-500 rounded-lg text-xs font-mono">#{selectedTask.numero}</span>
+              <div className={clsx('flex items-center gap-1.5 px-3 py-1.5 rounded-lg', config.bg)}>
+                <StatusIcon className={clsx('h-4 w-4', config.color)} />
+                <span className={clsx('text-sm font-medium', config.color)}>{config.label}</span>
+              </div>
+            </div>
+            <button
+              onClick={() => setSelectedTask(null)}
+              className="p-2 rounded-lg hover:bg-zinc-100 transition-colors"
+            >
+              <X className="h-5 w-5 text-zinc-500" />
+            </button>
+          </div>
+
+          {/* Tabs */}
+          <div className="flex border-b border-zinc-200 bg-white px-6">
+            {[
+              { id: 'detalhes', label: 'Detalhes', icon: FileText },
+              { id: 'notas', label: 'Notas', icon: MessageSquare, count: selectedTask.notas?.length },
+              { id: 'arquivos', label: 'Arquivos', icon: Paperclip, count: selectedTask.arquivos?.length },
+              { id: 'pessoas', label: 'Pessoas', icon: Users, count: selectedTask.membros?.length },
+            ].map((tab) => {
+              const TabIcon = tab.icon;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setDetailTab(tab.id as DetailTab)}
+                  className={clsx(
+                    'flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors',
+                    detailTab === tab.id 
+                      ? 'border-zinc-900 text-zinc-900' 
+                      : 'border-transparent text-zinc-500 hover:text-zinc-700'
+                  )}
+                >
+                  <TabIcon className="h-4 w-4" />
+                  {tab.label}
+                  {tab.count !== undefined && tab.count > 0 && (
+                    <span className="px-1.5 py-0.5 bg-zinc-100 text-zinc-600 rounded-full text-xs">{tab.count}</span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Content */}
+          <div className="flex-1 overflow-y-auto p-6">
+            {detailTab === 'detalhes' && (
+              <div className="space-y-6">
+                {editMode ? (
+                  <>
+                    <div>
+                      <label className={STYLES.label}>Título *</label>
+                      <input
+                        type="text"
+                        value={editForm.titulo}
+                        onChange={(e) => setEditForm({ ...editForm, titulo: e.target.value })}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      />
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Descrição</label>
+                      <textarea
+                        value={editForm.descricao}
+                        onChange={(e) => setEditForm({ ...editForm, descricao: e.target.value })}
+                        className={clsx(STYLES.input, 'mt-1 resize-none')}
+                        rows={4}
+                      />
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className={STYLES.label}>Status</label>
+                        <select
+                          value={editForm.status}
+                          onChange={(e) => setEditForm({ ...editForm, status: e.target.value as TaskStatus })}
+                          className={clsx(STYLES.input, 'mt-1')}
+                        >
+                          {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
+                            <option key={key} value={key}>{cfg.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className={STYLES.label}>Prioridade</label>
+                        <select
+                          value={editForm.prioridade}
+                          onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as TaskPriority })}
+                          className={clsx(STYLES.input, 'mt-1')}
+                        >
+                          {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
+                            <option key={key} value={key}>{cfg.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                    </div>
+                    <div className="grid grid-cols-2 gap-4">
+                      <div>
+                        <label className={STYLES.label}>Responsável</label>
+                        <select
+                          value={editForm.responsavelId}
+                          onChange={(e) => setEditForm({ ...editForm, responsavelId: e.target.value })}
+                          className={clsx(STYLES.input, 'mt-1')}
+                        >
+                          <option value="">Selecione...</option>
+                          {MOCK_RESPONSAVEIS.map((r) => (
+                            <option key={r.id} value={r.id}>{r.name}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className={STYLES.label}>Prazo</label>
+                        <input
+                          type="date"
+                          value={editForm.prazo}
+                          onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
+                          className={clsx(STYLES.input, 'mt-1')}
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Tags (separadas por vírgula)</label>
+                      <input
+                        type="text"
+                        value={editForm.tags}
+                        onChange={(e) => setEditForm({ ...editForm, tags: e.target.value })}
+                        className={clsx(STYLES.input, 'mt-1')}
+                        placeholder="Ex: frontend, urgente, bug"
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <h2 className="text-xl font-semibold text-zinc-900 mb-2">{selectedTask.titulo}</h2>
+                      {selectedTask.descricao ? (
+                        <p className="text-zinc-600 leading-relaxed">{selectedTask.descricao}</p>
+                      ) : (
+                        <p className="text-zinc-400 italic">Sem descrição</p>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-6">
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-3">
+                          <div className={clsx('p-2 rounded-lg', config.bg)}>
+                            <StatusIcon className={clsx('h-5 w-5', config.color)} />
+                          </div>
+                          <div>
+                            <p className={STYLES.label}>Status</p>
+                            <p className="font-medium text-zinc-900">{config.label}</p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-zinc-100">
+                            <Flag className={clsx('h-5 w-5', PRIORITY_CONFIG[selectedTask.prioridade].color)} />
+                          </div>
+                          <div>
+                            <p className={STYLES.label}>Prioridade</p>
+                            <p className="font-medium text-zinc-900">{PRIORITY_CONFIG[selectedTask.prioridade].label}</p>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="space-y-4">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 rounded-lg bg-zinc-100">
+                            <Calendar className="h-5 w-5 text-zinc-500" />
+                          </div>
+                          <div>
+                            <p className={STYLES.label}>Prazo</p>
+                            <p className="font-medium text-zinc-900">
+                              {selectedTask.prazo ? new Date(selectedTask.prazo).toLocaleDateString('pt-BR') : '—'}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {selectedTask.responsavel ? (
+                            <>
+                              <Avatar name={selectedTask.responsavel.name} size="md" />
+                              <div>
+                                <p className={STYLES.label}>Responsável</p>
+                                <p className="font-medium text-zinc-900">{selectedTask.responsavel.name}</p>
+                              </div>
+                            </>
+                          ) : (
+                            <>
+                              <div className="p-2 rounded-lg bg-zinc-100">
+                                <Users className="h-5 w-5 text-zinc-400" />
+                              </div>
+                              <div>
+                                <p className={STYLES.label}>Responsável</p>
+                                <p className="text-zinc-400">Não atribuído</p>
+                              </div>
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+
+                    {selectedTask.tags && selectedTask.tags.length > 0 && (
+                      <div>
+                        <p className={clsx(STYLES.label, 'mb-2')}>Tags</p>
+                        <div className="flex flex-wrap gap-2">
+                          {selectedTask.tags.map((tag) => (
+                            <span key={tag} className="inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-100 text-zinc-700 rounded-lg text-sm">
+                              <Tag className="h-3 w-3" />
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="pt-4 border-t border-zinc-200">
+                      <p className={STYLES.small}>Criada em {new Date(selectedTask.createdAt).toLocaleDateString('pt-BR')}</p>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {detailTab === 'notas' && (
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <Avatar name="Você" size="sm" />
+                  <div className="flex-1 space-y-3">
+                    <textarea
+                      value={newNote}
+                      onChange={(e) => setNewNote(e.target.value)}
+                      placeholder="Adicionar uma nota..."
+                      className={clsx(STYLES.input, 'resize-none')}
+                      rows={3}
+                    />
+                    <div>
+                      <label className={STYLES.label}>Relevância *</label>
+                      <select
+                        value={newNoteRelevancia}
+                        onChange={(e) => setNewNoteRelevancia(e.target.value as Relevancia | '')}
+                        className={clsx(STYLES.input, 'mt-1')}
+                        required
+                      >
+                        <option value="">Selecione...</option>
+                        <option value="ALTA">Alta</option>
+                        <option value="MEDIA">Média</option>
+                        <option value="BAIXA">Baixa</option>
+                      </select>
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        onClick={handleAddNote}
+                        disabled={!newNote.trim() || !newNoteRelevancia}
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        <Send className="h-4 w-4" />
+                        Enviar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {selectedTask.notas && selectedTask.notas.length > 0 ? (
+                  <div className="space-y-4 pt-4 border-t border-zinc-200">
+                    {selectedTask.notas.map((note) => {
+                      const getRelevanciaColor = (relevancia: Relevancia) => {
+                        switch (relevancia) {
+                          case 'ALTA':
+                            return 'bg-red-50 border-red-200';
+                          case 'MEDIA':
+                            return 'bg-yellow-50 border-yellow-200';
+                          case 'BAIXA':
+                            return 'bg-green-50 border-green-200';
+                          default:
+                            return 'bg-zinc-50 border-zinc-200';
+                        }
+                      };
+
+                      const getRelevanciaLabel = (relevancia: Relevancia) => {
+                        switch (relevancia) {
+                          case 'ALTA':
+                            return { text: 'Alta', color: 'bg-red-100 text-red-700 border-red-300' };
+                          case 'MEDIA':
+                            return { text: 'Média', color: 'bg-yellow-100 text-yellow-700 border-yellow-300' };
+                          case 'BAIXA':
+                            return { text: 'Baixa', color: 'bg-green-100 text-green-700 border-green-300' };
+                          default:
+                            return { text: '', color: '' };
+                        }
+                      };
+
+                      const relevanciaLabel = getRelevanciaLabel(note.relevancia);
+                      
+                      return (
+                        <div key={note.id} className="flex items-start gap-3">
+                          <Avatar name={note.author} size="sm" />
+                          <div className={clsx('flex-1 rounded-xl p-4 border-2', getRelevanciaColor(note.relevancia))}>
+                            <div className="flex items-center justify-between mb-2">
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium text-zinc-900 text-sm">{note.author}</span>
+                                {relevanciaLabel.text && (
+                                  <span className={clsx('px-2 py-0.5 rounded-full text-xs font-semibold border', relevanciaLabel.color)}>
+                                    Relevância: {relevanciaLabel.text}
+                                  </span>
+                                )}
+                              </div>
+                              <span className={STYLES.small}>{new Date(note.createdAt).toLocaleDateString('pt-BR')}</span>
+                            </div>
+                            <p className="text-zinc-700 text-sm">{note.content}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-zinc-400">
+                    <MessageSquare className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>Nenhuma nota ainda</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {detailTab === 'arquivos' && (
+              <div className="space-y-4">
+                <div className="flex items-center gap-3 p-4 border-2 border-dashed border-zinc-300 rounded-xl bg-zinc-50">
+                  <Upload className="h-5 w-5 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={newFileName}
+                    onChange={(e) => setNewFileName(e.target.value)}
+                    placeholder="Nome do arquivo (ex: documento.pdf)"
+                    className="flex-1 bg-transparent text-sm focus:outline-none"
+                  />
+                  <button
+                    onClick={handleAddFile}
+                    disabled={!newFileName.trim()}
+                    className="px-3 py-1.5 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    Adicionar
+                  </button>
+                </div>
+
+                {selectedTask.arquivos && selectedTask.arquivos.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedTask.arquivos.map((file) => (
+                      <div key={file.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl hover:bg-zinc-100 transition-colors">
+                        <div className="flex items-center gap-3">
+                          <div className="p-2 bg-white rounded-lg border border-zinc-200">
+                            <FileText className="h-5 w-5 text-zinc-500" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-zinc-900 text-sm">{file.name}</p>
+                            <p className={STYLES.small}>{file.size} • {file.uploadedBy} • {new Date(file.uploadedAt).toLocaleDateString('pt-BR')}</p>
+                          </div>
+                        </div>
+                        <button className="p-2 rounded-lg hover:bg-white transition-colors">
+                          <Download className="h-4 w-4 text-zinc-500" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-zinc-400">
+                    <Paperclip className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>Nenhum arquivo anexado</p>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {detailTab === 'pessoas' && (
+              <div className="space-y-4">
+                <div className="relative">
+                  <button
+                    onClick={() => setShowAddMember(!showAddMember)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-dashed border-zinc-300 text-zinc-600 text-sm hover:border-zinc-400 hover:bg-zinc-50 transition-colors"
+                  >
+                    <UserPlus className="h-4 w-4" />
+                    Adicionar pessoa
+                  </button>
+
+                  {showAddMember && (
+                    <>
+                      <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
+                      <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-2">
+                        {MOCK_RESPONSAVEIS.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).map((person) => (
+                          <button
+                            key={person.id}
+                            onClick={() => handleAddMember(person.id)}
+                            className="w-full flex items-center gap-3 px-4 py-2 hover:bg-zinc-50 transition-colors"
+                          >
+                            <Avatar name={person.name} size="sm" />
+                            <span className="text-sm text-zinc-700">{person.name}</span>
+                          </button>
+                        ))}
+                        {MOCK_RESPONSAVEIS.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).length === 0 && (
+                          <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
+                        )}
+                      </div>
+                    </>
+                  )}
+                </div>
+
+                {selectedTask.membros && selectedTask.membros.length > 0 ? (
+                  <div className="space-y-2">
+                    {selectedTask.membros.map((member) => (
+                      <div key={member.id} className="flex items-center justify-between p-3 bg-zinc-50 rounded-xl">
+                        <div className="flex items-center gap-3">
+                          <Avatar name={member.name} size="md" />
+                          <div>
+                            <p className="font-medium text-zinc-900 text-sm">{member.name}</p>
+                            <p className={STYLES.small}>{member.role}</p>
+                          </div>
+                        </div>
+                        {member.role !== 'Responsável' && (
+                          <button
+                            onClick={() => handleRemoveMember(member.id)}
+                            className="p-2 rounded-lg hover:bg-white text-zinc-400 hover:text-red-500 transition-colors"
+                          >
+                            <X className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="text-center py-8 text-zinc-400">
+                    <Users className="h-12 w-12 mx-auto mb-3 opacity-50" />
+                    <p>Nenhuma pessoa atribuída</p>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Footer */}
+          <div className="flex items-center justify-between p-6 border-t border-zinc-200 bg-zinc-50">
+            <button
+              onClick={() => handleDeleteTask(selectedTask.id)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-red-600 text-sm font-medium hover:bg-red-50 transition-colors"
+            >
+              <Trash2 className="h-4 w-4" />
+              Excluir tarefa
+            </button>
+            <div className="flex items-center gap-3">
+              {detailTab === 'detalhes' && (
+                editMode ? (
+                  <>
+                    <button
+                      onClick={() => setEditMode(false)}
+                      className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors"
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      onClick={handleSaveEdit}
+                      disabled={!editForm.titulo.trim()}
+                      className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                    >
+                      Salvar
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    onClick={() => setEditMode(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
+                  >
+                    <Pencil className="h-4 w-4" />
+                    Editar
+                  </button>
+                )
+              )}
+              {detailTab !== 'detalhes' && (
+                <>
+                  <button
+                    onClick={() => setSelectedTask(null)}
+                    className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-white transition-colors"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    onClick={() => setSelectedTask(null)}
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
+                  >
+                    <CheckCircle className="h-4 w-4" />
+                    Salvar
+                  </button>
+                </>
+              )}
+            </div>
+          </div>
+        </div>
+        </div>
+      </div>
+      , document.body
+    );
+  };
+
+  const renderContent = () => (
+    <>
+      {view === 'lista' ? (
+        <div>
+          {renderControls()}
+          <div className="mt-4">
+          {filteredTasks.length === 0 ? (
+            <div className="text-center py-12">
+              <CheckCircle className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
+              <p className={STYLES.muted}>Nenhuma tarefa encontrada.</p>
+              <button
+                onClick={() => setShowNewTaskModal(true)}
+                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-zinc-400 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              >
+                <Plus className="h-4 w-4" />
+                Criar tarefa
+              </button>
+            </div>
+          ) : (
+            <>
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold text-zinc-900">
+                  Minhas tarefas ({filteredTasks.length})
+                </h3>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full">
+                <thead>
+                  <tr className="border-b border-zinc-200">
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm w-16">#</th>
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Tarefa</th>
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Status</th>
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Prioridade</th>
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Responsável</th>
+                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Prazo</th>
+                    <th className="w-12"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTasks.map(renderTaskRow)}
+                </tbody>
+              </table>
+            </div>
+            </>
+          )}
+          </div>
+        </div>
+      ) : (
+        <div>
+          {renderControls()}
+          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
+            {KANBAN_COLUMNS.map((status) => {
+              const config = STATUS_CONFIG[status];
+              const StatusIcon = config.icon;
+              const columnTasks = tasksByStatus[status];
+
+              return (
+                <div key={status} className={clsx('rounded-2xl p-4 border-2', config.columnBg, config.border)}>
+                  <div className="flex items-center justify-between mb-4">
+                    <div className="flex items-center gap-2">
+                      <div className={clsx('p-1.5 rounded-lg', config.bg)}>
+                        <StatusIcon className={clsx('h-4 w-4', config.color)} />
+                      </div>
+                      <span className={clsx('font-semibold text-sm', config.color)}>{config.label}</span>
+                    </div>
+                    <span className={clsx('px-2.5 py-1 rounded-lg text-xs font-bold', config.bg, config.color)}>
+                      {columnTasks.length}
+                    </span>
+                  </div>
+                  <div className="space-y-3">
+                    {columnTasks.map(renderKanbanCard)}
+                    <button
+                      onClick={() => {
+                        setNewTaskStatus(status);
+                        setShowNewTaskModal(true);
+                      }}
+                      className={clsx(
+                        'w-full py-2.5 rounded-xl border-2 border-dashed text-sm font-medium transition-all duration-200',
+                        config.border.replace('border-', 'border-'),
+                        config.color,
+                        'hover:bg-white/80'
+                      )}
+                    >
+                      + Adicionar
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+
+  if (isExpanded) {
+    return createPortal(
+      <>
+        <div 
+          className="fixed top-0 left-0 w-screen h-screen bg-white overflow-auto"
+          style={{ zIndex: 99999 }}
+        >
+          <div className="w-full min-h-full p-6">
+            {renderContent()}
+          </div>
+        </div>
+        
+        {/* Modais continuam funcionando no modo expandido */}
+        {showNewTaskModal && renderNewTaskModal()}
+        {renderTaskDetailPanel()}
+        {showFilterDropdown && (
+          <div 
+            className="fixed top-0 left-0 w-screen h-screen" 
+            style={{ zIndex: 99998 }}
+            onClick={() => setShowFilterDropdown(false)} 
+          />
+        )}
+      </>,
+      document.body
+    );
+  }
+
+  // Calcular contadores para os tabs
+  const filterCounts = useMemo(() => {
+    const minhas = tasks.filter(t => t.responsavel?.id === 'u1').length; // Assumindo que 'u1' é o usuário atual
+    const criadas = tasks.length; // Todas as tarefas
+    const vencidas = tasks.filter(t => {
+      if (!t.prazo || t.status === 'CONCLUIDA') return false;
+      return new Date(t.prazo) < new Date();
+    }).length;
+    const delegadasPara = tasks.filter(t => t.responsavel?.id === 'u1').length;
+    const delegadasPor = tasks.length;
+    return { minhas, criadas, vencidas, delegadasPara, delegadasPor };
+  }, [tasks]);
+
+  return (
+    <div className="space-y-6">
+      {/* Tabs de filtro - FORÇAR ORDEM: Nova tarefa PRIMEIRO */}
+      <div className="w-full pb-2" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
+        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto', gap: '6px', justifyContent: 'center' }}>
+          <button
+            onClick={() => { setNewTaskStatus('NAO_INICIADA'); setShowNewTaskModal(true); }}
+            style={{ 
+              display: 'inline-flex', 
+              alignItems: 'center', 
+              gap: '6px', 
+              padding: '8px 12px', 
+              borderRadius: '12px', 
+              fontSize: '14px', 
+              fontWeight: '500', 
+              flexShrink: 0, 
+              whiteSpace: 'nowrap',
+              backgroundColor: '#18181b',
+              color: 'white',
+              border: 'none',
+              cursor: 'pointer',
+              margin: 0,
+              order: 0
+            }}
+            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#27272a'}
+            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#18181b'}
+          >
+            <Plus className="h-4 w-4" />
+            <span>Nova tarefa</span>
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('minhas')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'minhas'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <CheckSquare className="h-4 w-4" />
+            <span>Minhas tarefas</span>
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('criadas')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'criadas'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <User className="h-4 w-4" />
+            <span>Criadas por mim</span>
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('vencidas')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors relative flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'vencidas'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <AlertCircle className="h-4 w-4" />
+            <span>Prazos vencidos</span>
+            {filterCounts.vencidas > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 bg-red-500 text-white rounded-full text-xs font-semibold">
+                {filterCounts.vencidas}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('delegadas-para')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'delegadas-para'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <Send className="h-4 w-4" />
+            <span>Delegadas para mim</span>
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('delegadas-por')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'delegadas-por'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <List className="h-4 w-4" />
+            <span>Delegadas por mim</span>
+          </button>
+          <button
+            onClick={() => setActiveFilterTab('board')}
+            className={clsx(
+              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
+              activeFilterTab === 'board'
+                ? 'bg-zinc-900 text-white'
+                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
+            )}
+          >
+            <LayoutGrid className="h-4 w-4" />
+            <span>Board geral</span>
+          </button>
+        </div>
+      </div>
+
+      {renderContent()}
+
+      {/* Modal Nova Tarefa */}
+      {showNewTaskModal && renderNewTaskModal()}
+
+      {/* Painel de Detalhes da Tarefa */}
+      {renderTaskDetailPanel()}
+
+    </div>
+  );
+
+  function renderNewTaskModal() {
+    return createPortal(
+      <div 
+        className="fixed bg-black/50 overflow-y-auto"
+        style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: isExpanded ? 999999 : 9999, margin: 0 }}
+      >
+        <div className="min-h-full flex items-center justify-center p-4">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto">
+          <div className="flex items-center justify-between p-6 border-b border-zinc-200">
+            <h2 className="text-lg font-semibold text-zinc-900">Nova Tarefa</h2>
+            <button
+              onClick={() => setShowNewTaskModal(false)}
+              className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+          <div className="p-6 space-y-4">
+            <div>
+              <label className={STYLES.label}>Título *</label>
+              <input
+                type="text"
+                value={newTask.titulo}
+                onChange={(e) => setNewTask({ ...newTask, titulo: e.target.value })}
+                className={clsx(STYLES.input, 'mt-1')}
+                placeholder="Ex: Implementar funcionalidade X"
+              />
+            </div>
+            <div>
+              <label className={STYLES.label}>Descrição</label>
+              <textarea
+                value={newTask.descricao}
+                onChange={(e) => setNewTask({ ...newTask, descricao: e.target.value })}
+                className={clsx(STYLES.input, 'mt-1 resize-none')}
+                rows={3}
+                placeholder="Descreva a tarefa..."
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={STYLES.label}>Status</label>
+                <select
+                  value={newTaskStatus}
+                  onChange={(e) => setNewTaskStatus(e.target.value as TaskStatus)}
+                  className={clsx(STYLES.input, 'mt-1')}
+                >
+                  {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                    <option key={key} value={key}>{config.label}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={STYLES.label}>Prioridade</label>
+                <select
+                  value={newTask.prioridade}
+                  onChange={(e) => setNewTask({ ...newTask, prioridade: e.target.value as TaskPriority })}
+                  className={clsx(STYLES.input, 'mt-1')}
+                >
+                  {Object.entries(PRIORITY_CONFIG).map(([key, config]) => (
+                    <option key={key} value={key}>{config.label}</option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className={STYLES.label}>Responsável</label>
+                <select
+                  value={newTask.responsavelId}
+                  onChange={(e) => setNewTask({ ...newTask, responsavelId: e.target.value })}
+                  className={clsx(STYLES.input, 'mt-1')}
+                >
+                  <option value="">Selecione...</option>
+                  {MOCK_RESPONSAVEIS.map((r) => (
+                    <option key={r.id} value={r.id}>{r.name}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={STYLES.label}>Prazo</label>
+                <input
+                  type="date"
+                  value={newTask.prazo}
+                  onChange={(e) => setNewTask({ ...newTask, prazo: e.target.value })}
+                  className={clsx(STYLES.input, 'mt-1')}
+                />
+              </div>
+            </div>
+            <div>
+              <label className={STYLES.label}>Tags (separadas por vírgula)</label>
+              <input
+                type="text"
+                value={newTask.tags}
+                onChange={(e) => setNewTask({ ...newTask, tags: e.target.value })}
+                className={clsx(STYLES.input, 'mt-1')}
+                placeholder="Ex: frontend, urgente, bug"
+              />
+            </div>
+          </div>
+          <div className="flex items-center justify-end gap-3 p-6 border-t border-zinc-200">
+            <button
+              onClick={() => setShowNewTaskModal(false)}
+              className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+            >
+              Cancelar
+            </button>
+            <button
+              onClick={handleCreateTask}
+              disabled={!newTask.titulo.trim()}
+              className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              Criar tarefa
+            </button>
+          </div>
+        </div>
+        </div>
+      </div>
+      , document.body
+    );
+  }
+}

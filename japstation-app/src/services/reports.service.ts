@@ -73,11 +73,11 @@ export function getMockExecutiveData(): ExecutiveData {
     totalTasks: 78,
     completedTasks: 45,
     projects: [
-      { id: 'mock-p1', nome: 'Portal do Cliente', codigoInterno: 'PRJ-001', status: 'EM_ANDAMENTO', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 60, diasRestantes: 45, pm: { id: 'pm1', name: 'Maria Silva' }, _count: { tarefas: 20, milestones: 3 } },
-      { id: 'mock-p2', nome: 'App Mobile V2', codigoInterno: 'PRJ-002', status: 'EM_ANDAMENTO', saude: 'ATENCAO', dataTerminoPlanejada: null, prazoHard: null, progress: 36, diasRestantes: 30, pm: { id: 'pm2', name: 'João Santos' }, _count: { tarefas: 14, milestones: 2 } },
-      { id: 'mock-p3', nome: 'API de Pagamentos', codigoInterno: 'PRJ-003', status: 'EM_ANDAMENTO', saude: 'EM_RISCO', dataTerminoPlanejada: null, prazoHard: null, progress: 35, diasRestantes: -2, pm: { id: 'pm3', name: 'Administrador JAPHub' }, _count: { tarefas: 12, milestones: 2 } },
-      { id: 'mock-p4', nome: 'Integração ERP', codigoInterno: 'PRJ-004', status: 'EM_PLANEJAMENTO', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 0, diasRestantes: 60, pm: { id: 'pm4', name: 'Ana Costa' }, _count: { tarefas: 8, milestones: 1 } },
-      { id: 'mock-p6', nome: 'API de Relatórios', codigoInterno: 'PRJ-006', status: 'NAO_INICIADO', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 0, diasRestantes: 90, pm: { id: 'pm6', name: 'Carla Mendes' }, _count: { tarefas: 6, milestones: 0 } },
+      { id: 'mock-p1', nome: 'Portal do Cliente', codigoInterno: 'PRJ-001', status: 'DESENVOLVIMENTO', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 60, diasRestantes: 45, pm: { id: 'pm1', name: 'Maria Silva' }, _count: { tarefas: 20, milestones: 3 } },
+      { id: 'mock-p2', nome: 'App Mobile V2', codigoInterno: 'PRJ-002', status: 'DESENVOLVIMENTO', saude: 'ATENCAO', dataTerminoPlanejada: null, prazoHard: null, progress: 36, diasRestantes: 30, pm: { id: 'pm2', name: 'João Santos' }, _count: { tarefas: 14, milestones: 2 } },
+      { id: 'mock-p3', nome: 'API de Pagamentos', codigoInterno: 'PRJ-003', status: 'DESENVOLVIMENTO', saude: 'EM_RISCO', dataTerminoPlanejada: null, prazoHard: null, progress: 35, diasRestantes: -2, pm: { id: 'pm3', name: 'Administrador JAPHub' }, _count: { tarefas: 12, milestones: 2 } },
+      { id: 'mock-p4', nome: 'Integração ERP', codigoInterno: 'PRJ-004', status: 'PLANEJAMENTO_TECNICO', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 0, diasRestantes: 60, pm: { id: 'pm4', name: 'Ana Costa' }, _count: { tarefas: 8, milestones: 1 } },
+      { id: 'mock-p6', nome: 'API de Relatórios', codigoInterno: 'PRJ-006', status: 'BACKLOG_IDEIAS', saude: 'NO_TRILHO', dataTerminoPlanejada: null, prazoHard: null, progress: 0, diasRestantes: 90, pm: { id: 'pm6', name: 'Carla Mendes' }, _count: { tarefas: 6, milestones: 0 } },
     ],
   };
 }

@@ -11,6 +11,7 @@ export interface MockMember {
   email: string;
   role: MemberRoleKey;
   addedAt: string;
+  active?: boolean; // true = ativo, false = desativado
 }
 
 /** Chaves das permissões que podem ser marcadas por perfil */
@@ -70,11 +71,11 @@ export interface MockIntegration {
 }
 
 export const MOCK_MEMBERS: MockMember[] = [
-  { id: 'm1', name: 'Você (Admin)', email: 'admin@japura.com.br', role: 'HEAD', addedAt: '2025-01-15T10:00:00Z' },
-  { id: 'm2', name: 'Maria Silva', email: 'maria.silva@empresa.com', role: 'DIRETORA', addedAt: '2025-02-01T09:00:00Z' },
-  { id: 'm3', name: 'João Santos', email: 'joao.santos@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-02-10T14:00:00Z' },
-  { id: 'm4', name: 'Ana Costa', email: 'ana.costa@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-03-01T11:00:00Z' },
-  { id: 'm5', name: 'Pedro Lima', email: 'pedro.lima@empresa.com', role: 'VISUALIZADOR', addedAt: '2025-03-05T08:00:00Z' },
+  { id: 'm1', name: 'Você (Admin)', email: 'admin@japura.com.br', role: 'HEAD', addedAt: '2025-01-15T10:00:00Z', active: true },
+  { id: 'm2', name: 'Maria Silva', email: 'maria.silva@empresa.com', role: 'DIRETORA', addedAt: '2025-02-01T09:00:00Z', active: true },
+  { id: 'm3', name: 'João Santos', email: 'joao.santos@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-02-10T14:00:00Z', active: true },
+  { id: 'm4', name: 'Ana Costa', email: 'ana.costa@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-03-01T11:00:00Z', active: true },
+  { id: 'm5', name: 'Pedro Lima', email: 'pedro.lima@empresa.com', role: 'VISUALIZADOR', addedAt: '2025-03-05T08:00:00Z', active: false },
 ];
 
 /** Valores iniciais das permissões por perfil (marcar, não escrever) */

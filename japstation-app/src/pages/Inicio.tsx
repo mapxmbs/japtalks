@@ -5,6 +5,8 @@ import {
   Flag,
   AlertTriangle,
   Users,
+  FolderKanban,
+  Lock,
 } from 'lucide-react';
 import { inicioService, getMockDashboardData, type DashboardData } from '@/services/inicio.service';
 import { useConfig } from '@/context/ConfigContext';
@@ -18,8 +20,7 @@ import { ProximasEntregasSection } from '@/components/dashboard/ProximasEntregas
 import { LogPreviewSection } from '@/components/dashboard/LogPreviewSection';
 import {
   MOCK_SPARKLINE_DATA,
-  MOCK_TOP_TAREFAS_CRITICAS,
-  MOCK_PROXIMOS_MILESTONES,
+  MOCK_BLOQUEIOS,
   MOCK_PROJETO_ATRASADO,
   MOCK_TAREFAS_VENCIDAS,
   MOCK_SOBRECARREGADOS,
@@ -77,13 +78,14 @@ export default function Inicio() {
             bgClass="bg-violet-200/95 backdrop-blur-sm"
           />
           <MetricCardWithList
-            label="Top 3 Críticas"
-            listTitle=""
-            items={MOCK_TOP_TAREFAS_CRITICAS}
-            variant="tarefas"
-            icon={<CheckSquare className="w-5 h-5 text-violet-600" />}
+            label="Bloqueios / pendências"
+            value={MOCK_BLOQUEIOS.length}
+            subLabel="Tarefas bloqueadas ou aguardando"
+            items={MOCK_BLOQUEIOS}
+            variant="bloqueios"
+            icon={<Lock className="w-5 h-5 text-red-600" />}
             to="/tarefas"
-            bgClass="bg-violet-200/90 backdrop-blur-sm"
+            bgClass="bg-red-200/95 backdrop-blur-sm"
           />
           <MetricCard
             label="Próximas entregas"
@@ -93,14 +95,13 @@ export default function Inicio() {
             to="/relatorios"
             bgClass="bg-emerald-200/95 backdrop-blur-sm"
           />
-          <MetricCardWithList
-            label="Próximos Milestones"
-            listTitle=""
-            items={MOCK_PROXIMOS_MILESTONES}
-            variant="milestones"
-            icon={<Flag className="w-5 h-5 text-emerald-600" />}
-            to="/relatorios"
-            bgClass="bg-emerald-200/90 backdrop-blur-sm"
+          <MetricCard
+            label="Projetos que participo"
+            value={cards?.projetosQueParticipo ?? 0}
+            subLabel="Membro ou PM"
+            icon={<FolderKanban className="w-5 h-5 text-blue-600" />}
+            to="/projetos"
+            bgClass="bg-blue-200/95 backdrop-blur-sm"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

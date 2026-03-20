@@ -21,6 +21,8 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     const where: any = {};
     const andParts: any[] = [];
+    // Lista só projetos raiz (não módulos); módulos são vistos dentro do projeto pai
+    andParts.push({ projetoPaiId: null });
     if (search.trim()) {
       andParts.push({
         OR: [
@@ -31,32 +33,64 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     }
     if (filter === 'meus') {
       andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+    } else if (filter === 'favoritos') {
+      andParts.push(
+        { OR: [{ pmId: userId }, { membros: { some: { userId } } }] },
+        { userPrefs: { some: { userId, favorito: true } } }
+      );
     } else if (filter === 'arquivo') {
       where.status = 'CANCELADO';
     }
     if (andParts.length) where.AND = andParts;
-    // favoritos: poderia usar tabela de favoritos; por ora igual a meus
 
     const projects = await prisma.japProject.findMany({
       where,
       include: {
         pm: { select: { id: true, name: true, email: true } },
         _count: { select: { tarefas: true, milestones: true } },
+        userPrefs: { where: { userId }, select: { favorito: true, pinned: true } },
       },
       orderBy: { atualizadoEm: 'desc' },
     });
-    return res.json({ success: true, data: projects });
+    const prefsByProject = new Map<string, { favorito: boolean; pinned: boolean }>();
+    const data = projects.map((p) => {
+      const prefs = p.userPrefs?.[0];
+      const favorito = prefs?.favorito ?? false;
+      const pinned = prefs?.pinned ?? false;
+      prefsByProject.set(p.id, { favorito, pinned });
+      const { userPrefs, ...rest } = p;
+      return { ...rest, favorito, pinned };
+    });
+    data.sort((a, b) => {
+      const pa = prefsByProject.get(a.id);
+      const pb = prefsByProject.get(b.id);
+      const pinA = pa?.pinned ?? false;
+      const pinB = pb?.pinned ?? false;
+      if (pinA && !pinB) return -1;
+      if (!pinA && pinB) return 1;
+      return 0;
+    });
+    return res.json({ success: true, data });
   } catch (e: any) {
     logger.error('JapStation list projects', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar projetos' });
   }
 });
 
-// POST /api/jap/projects — criar projeto (ADMIN ou quem tem acesso ao módulo = gerente)
+// POST /api/jap/projects — criar projeto ou módulo (módulo = projeto com projetoPaiId)
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {
     const body = req.body as Record<string, unknown>;
     const userId = req.user!.id;
+    const projetoPaiId = body['projetoPaiId'] as string | undefined;
+    if (projetoPaiId) {
+      const membro = await prisma.japProjectMember.findUnique({
+        where: { projetoId_userId: { projetoId: projetoPaiId, userId } },
+      });
+      if (!membro) {
+        return res.status(403).json({ success: false, message: 'Apenas membros do projeto podem criar módulos.' });
+      }
+    }
     const codigoInterno = (body['codigoInterno'] as string) || `JAP-${Date.now()}`;
     const existing = await prisma.japProject.findUnique({ where: { codigoInterno } });
     if (existing) {
@@ -68,7 +102,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         nome: (body['nome'] as string) ?? 'Novo projeto',
         descricaoCurta: (body['descricaoCurta'] as string) ?? null,
         descricaoCompleta: (body['descricaoCompleta'] as string) ?? null,
-        status: ((body['status'] as JapProjectStatus) ?? 'NAO_INICIADO') as JapProjectStatus,
+        status: ((body['status'] as JapProjectStatus) ?? 'BACKLOG_IDEIAS') as JapProjectStatus,
         saude: ((body['saude'] as JapProjectSaude) ?? 'NO_TRILHO') as JapProjectSaude,
         prioridade: ((body['prioridade'] as JapPrioridade) ?? 'MEDIA') as JapPrioridade,
         visibilidade: ((body['visibilidade'] as JapVisibilidade) ?? 'TIME') as JapVisibilidade,
@@ -77,6 +111,12 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         prazoHard: body['prazoHard'] ? new Date(body['prazoHard'] as string) : null,
         categoria: (body['categoria'] as string) ?? null,
         tags: Array.isArray(body['tags']) ? (body['tags'] as string[]) : [],
+        setores: Array.isArray(body['setores']) ? (body['setores'] as string[]) : [],
+        complexidade: (body['complexidade'] as string) ?? null,
+        ferramentas: Array.isArray(body['ferramentas']) ? (body['ferramentas'] as string[]) : [],
+        stakeholders: Array.isArray(body['stakeholders']) ? (body['stakeholders'] as string[]) : [],
+        orcamentoLancamento: (body['orcamentoLancamento'] as number) ?? null,
+        custoManutencao: (body['custoManutencao'] as number) ?? null,
         objetivo: (body['objetivo'] as string) ?? null,
         okrVinculado: (body['okrVinculado'] as string) ?? null,
         criteriosSucesso: Array.isArray(body['criteriosSucesso']) ? (body['criteriosSucesso'] as string[]) : [],
@@ -87,6 +127,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         camposCustomizados: (body['camposCustomizados'] as object) ?? null,
         templateOrigemId: (body['templateOrigemId'] as string) ?? null,
         pmId: (body['pmId'] as string) ?? userId,
+        corCard: (body['corCard'] as string) ?? null,
+        projetoPaiId: projetoPaiId || null,
+        repositoriosGithub: Array.isArray(body['repositoriosGithub']) ? (body['repositoriosGithub'] as object[]) : (body['repositoriosGithub'] as object) ?? null,
       },
       include: {
         pm: { select: { id: true, name: true, email: true } },
@@ -120,7 +163,7 @@ router.get('/:id/logs', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// GET /api/jap/projects/:id — projeto completo com milestones, tarefas e membros
+// GET /api/jap/projects/:id — projeto completo com milestones, tarefas, membros e módulos (subprojetos)
 router.get('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
@@ -129,6 +172,14 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
       where: { id },
       include: {
         pm: { select: { id: true, name: true, email: true } },
+        projetoPai: { select: { id: true, nome: true, codigoInterno: true } },
+        modulos: {
+          include: {
+            pm: { select: { id: true, name: true, email: true } },
+            _count: { select: { tarefas: true } },
+            tarefas: { select: { id: true, status: true } },
+          },
+        },
         milestones: { orderBy: { ordem: 'asc' } },
         tarefas: {
           include: {
@@ -185,10 +236,11 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     const body = req.body as Record<string, any>;
     const allowed = [
-      'nome', 'descricaoCurta', 'descricaoCompleta', 'status', 'saude', 'prioridade', 'visibilidade',
-      'dataInicio', 'dataTerminoPlanejada', 'prazoHard', 'categoria', 'tags', 'objetivo', 'okrVinculado',
-      'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado', 'clienteInterno',
-      'camposCustomizados', 'pmId',
+      'nome', 'codigoInterno', 'descricaoCurta', 'descricaoCompleta', 'status', 'saude', 'prioridade', 'visibilidade',
+      'dataInicio', 'dataTerminoPlanejada', 'prazoHard', 'categoria', 'tags', 'setores', 'complexidade',
+      'ferramentas', 'stakeholders', 'orcamentoLancamento', 'custoManutencao',
+      'objetivo', 'okrVinculado', 'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado',
+      'clienteInterno', 'camposCustomizados', 'pmId', 'corCard', 'repositoriosGithub',
     ];
     const data: any = {};
     for (const k of allowed) {
@@ -251,6 +303,36 @@ router.post('/:id/archive', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// PATCH /api/jap/projects/:id/prefs — favorito e/ou pinned (body: { favorito?: boolean, pinned?: boolean })
+router.patch('/:id/prefs', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const userId = req.user!.id;
+    const body = req.body as Record<string, unknown>;
+    const favorito = body['favorito'] as boolean | undefined;
+    const pinned = body['pinned'] as boolean | undefined;
+    if (favorito === undefined && pinned === undefined) {
+      return res.status(400).json({ success: false, message: 'Envie favorito e/ou pinned' });
+    }
+    const project = await prisma.japProject.findUnique({ where: { id } });
+    if (!project) return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+    const existing = await prisma.japProjectUserPref.findUnique({
+      where: { userId_projetoId: { userId, projetoId: id } },
+    });
+    const nextFavorito = favorito !== undefined ? favorito : (existing?.favorito ?? false);
+    const nextPinned = pinned !== undefined ? pinned : (existing?.pinned ?? false);
+    await prisma.japProjectUserPref.upsert({
+      where: { userId_projetoId: { userId, projetoId: id } },
+      create: { userId, projetoId: id, favorito: nextFavorito, pinned: nextPinned },
+      update: { favorito: nextFavorito, pinned: nextPinned },
+    });
+    return res.json({ success: true, data: { favorito: nextFavorito, pinned: nextPinned } });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar preferências' });
+  }
+});
+
 // GET /api/jap/projects/:id/members — membros com ocupação calculada
 router.get('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
@@ -286,7 +368,7 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
-    const body = req.body as { userId?: string; role?: string };
+    const body = req.body as { userId?: string; role?: string; atribuicao?: string };
     const userId = body.userId;
     if (!userId) {
       return res.status(400).json({ success: false, message: 'userId é obrigatório' });
@@ -296,6 +378,7 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
         projetoId: id,
         userId,
         role: (body.role as JapMemberRole) ?? JapMemberRole.MEMBRO,
+        atribuicao: body.atribuicao?.trim() || null,
       },
       include: {
         user: { select: { id: true, name: true, email: true } },

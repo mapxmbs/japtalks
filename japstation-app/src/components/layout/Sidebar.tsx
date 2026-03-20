@@ -7,8 +7,6 @@ import {
   Users,
   User,
   BarChart2,
-  LayoutTemplate,
-  Bell,
   Settings,
   LayoutGrid,
   LogOut,
@@ -79,8 +77,6 @@ const NAV_ITEMS: {
       { label: 'Desempenho', to: '/relatorios?view=desempenho' },
     ],
   },
-  { to: '/templates', icon: LayoutTemplate, label: 'Templates', end: true },
-  { to: '/notificacoes', icon: Bell, label: 'Notificações', end: true },
   { to: '/configuracoes', icon: Settings, label: 'Configurações', end: false },
 ];
 
@@ -220,7 +216,7 @@ export function Sidebar({ user, unreadNotificationsCount = 0 }: SidebarProps) {
               {NAV_ITEMS.map((item) => {
                 const active = isActive(item.to, item.end);
                 const Icon = item.icon;
-                const badge = item.to === '/notificacoes' ? unreadNotificationsCount : item.badge;
+                const badge = item.badge;
 
                 if (collapsed) {
                   return (

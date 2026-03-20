@@ -71,7 +71,7 @@ export async function seedJapStation(prisma: PrismaClient): Promise<void> {
       codigoInterno: 'JAPSTATION-MVP-001',
       nome: 'JapStation MVP',
       descricaoCurta: 'MVP do módulo de gestão de projetos de inovação',
-      status: JapProjectStatus.EM_ANDAMENTO,
+      status: JapProjectStatus.DESENVOLVIMENTO,
       saude: JapProjectSaude.NO_TRILHO,
       prioridade: JapPrioridade.ALTA,
       tags: ['mvp', 'inovação', 'gestão'],

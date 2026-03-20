@@ -12,6 +12,7 @@ export type ProjectWithCount = JapProject & {
   pm?: { id: string; name: string | null; email: string | null };
   progressMock?: number;
   favorito?: boolean;
+  pinned?: boolean;
   arquivado?: boolean;
   atrasado?: boolean;
 };
@@ -28,13 +29,14 @@ const MOCK_DEFS: Array<{
   prazoDays: number;
   favorito?: boolean;
   arquivado?: boolean;
+  corCard?: string | null;
 }> = [
-  { id: 'mock-p1', nome: 'Portal do Cliente', codigo: 'PRJ-001', status: 'EM_ANDAMENTO', saude: 'NO_TRILHO', progressPct: 60, totalTasks: 20, pmName: 'Maria Silva', prazoDays: 45, favorito: true },
-  { id: 'mock-p2', nome: 'App Mobile V2', codigo: 'PRJ-002', status: 'EM_ANDAMENTO', saude: 'ATENCAO', progressPct: 36, totalTasks: 14, pmName: 'João Santos', prazoDays: 30, favorito: true },
-  { id: 'mock-p3', nome: 'API de Pagamentos', codigo: 'PRJ-003', status: 'EM_ANDAMENTO', saude: 'EM_RISCO', progressPct: 35, totalTasks: 12, pmName: 'Administrador JAPHub', prazoDays: -2 },
-  { id: 'mock-p4', nome: 'Integração ERP', codigo: 'PRJ-004', status: 'EM_PLANEJAMENTO', saude: 'NO_TRILHO', progressPct: 0, totalTasks: 8, pmName: 'Ana Costa', prazoDays: 60 },
-  { id: 'mock-p5', nome: 'Dashboard Executivo', codigo: 'PRJ-005', status: 'EM_REVISAO', saude: 'NO_TRILHO', progressPct: 100, totalTasks: 18, pmName: 'Pedro Lima', prazoDays: 15, arquivado: true },
-  { id: 'mock-p6', nome: 'API de Relatórios', codigo: 'PRJ-006', status: 'NAO_INICIADO', saude: 'NO_TRILHO', progressPct: 0, totalTasks: 6, pmName: 'Carla Mendes', prazoDays: 90 },
+  { id: 'mock-p1', nome: 'Portal do Cliente', codigo: 'PRJ-001', status: 'DESENVOLVIMENTO', saude: 'NO_TRILHO', progressPct: 60, totalTasks: 20, pmName: 'Maria Silva', prazoDays: 45, favorito: true, corCard: 'blue' },
+  { id: 'mock-p2', nome: 'App Mobile V2', codigo: 'PRJ-002', status: 'DESENVOLVIMENTO', saude: 'ATENCAO', progressPct: 36, totalTasks: 14, pmName: 'João Santos', prazoDays: 30, favorito: true, corCard: 'violet' },
+  { id: 'mock-p3', nome: 'API de Pagamentos', codigo: 'PRJ-003', status: 'DESENVOLVIMENTO', saude: 'EM_RISCO', progressPct: 35, totalTasks: 12, pmName: 'Administrador JAPHub', prazoDays: -2, corCard: 'red' },
+  { id: 'mock-p4', nome: 'Integração ERP', codigo: 'PRJ-004', status: 'PLANEJAMENTO_TECNICO', saude: 'NO_TRILHO', progressPct: 0, totalTasks: 8, pmName: 'Ana Costa', prazoDays: 60, corCard: 'emerald' },
+  { id: 'mock-p5', nome: 'Dashboard Executivo', codigo: 'PRJ-005', status: 'CODE_REVIEW', saude: 'NO_TRILHO', progressPct: 100, totalTasks: 18, pmName: 'Pedro Lima', prazoDays: 15, arquivado: true, corCard: 'slate' },
+  { id: 'mock-p6', nome: 'API de Relatórios', codigo: 'PRJ-006', status: 'BACKLOG_IDEIAS', saude: 'NO_TRILHO', progressPct: 0, totalTasks: 6, pmName: 'Carla Mendes', prazoDays: 90, corCard: 'amber' },
 ];
 
 function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
@@ -81,6 +83,12 @@ function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
     prazoHard: def.prazoDays > 0 ? iso(addDays(now, def.prazoDays)) : null,
     categoria: null,
     tags: [],
+    setores: [],
+    complexidade: null,
+    ferramentas: [],
+    stakeholders: [],
+    orcamentoLancamento: null,
+    custoManutencao: null,
     objetivo: null,
     okrVinculado: null,
     criteriosSucesso: [],
@@ -90,6 +98,7 @@ function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
     clienteInterno: null,
     camposCustomizados: null,
     templateOrigemId: null,
+    corCard: def.corCard ?? null,
     pmId: 'pm-1',
     criadoEm: iso(addDays(now, -30)),
     atualizadoEm: iso(now),
@@ -112,6 +121,7 @@ export function buildMockProjects(): ProjectWithCount[] {
       _count: { tarefas: def.totalTasks, milestones: 2 },
       progressMock: def.progressPct,
       favorito: def.favorito ?? false,
+      pinned: false,
       arquivado: def.arquivado ?? false,
       atrasado: def.prazoDays < 0,
     };

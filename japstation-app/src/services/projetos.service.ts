@@ -10,7 +10,12 @@ export interface ListProjectsParams {
 
 export interface ListProjectsResponse {
   success: boolean;
-  data: (JapProject & { _count?: { tarefas: number; milestones: number }; pm?: { id: string; name: string | null; email: string | null } })[];
+  data: (JapProject & {
+    _count?: { tarefas: number; milestones: number };
+    pm?: { id: string; name: string | null; email: string | null };
+    favorito?: boolean;
+    pinned?: boolean;
+  })[];
 }
 
 export interface CreateProjectPayload {
@@ -18,15 +23,23 @@ export interface CreateProjectPayload {
   descricaoCurta?: string | null;
   categoria?: string | null;
   tags?: string[];
+  setores?: string[];
+  complexidade?: string | null;
+  ferramentas?: string[];
+  stakeholders?: string[];
+  orcamentoLancamento?: number | null;
+  custoManutencao?: number | null;
   dataInicio?: string | null;
   dataTerminoPlanejada?: string | null;
   prazoHard?: string | null;
   pmId: string;
   membros?: string[];
   objetivo?: string | null;
-  okrVinculado?: string | null;
   criteriosSucesso?: string[];
   riscos?: { descricao: string; nivel: string }[];
+  corCard?: string | null;
+  projetoPaiId?: string | null;
+  repositoriosGithub?: { url: string; descricao?: string }[] | null;
   [key: string]: unknown;
 }
 
@@ -45,6 +58,9 @@ export const projetosService = {
 
   arquivar: (id: string) =>
     japApi.post<{ success: boolean; message?: string }>(`/projects/${id}/archive`),
+
+  setPrefs: (id: string, prefs: { favorito?: boolean; pinned?: boolean }) =>
+    japApi.patch<{ success: boolean; data: { favorito: boolean; pinned: boolean } }>(`/projects/${id}/prefs`, prefs),
 
   getLogs: (id: string) =>
     japApi.get<{ success: boolean; data: JapActivityLogItem[] }>(`/projects/${id}/logs`),

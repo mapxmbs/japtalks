@@ -11,9 +11,9 @@ interface MetricCardWithListProps {
   icon?: React.ReactNode;
   to?: string;
   listTitle?: string;
-  /** Lista de itens: { nome, sub? } ou { nome, dono, horas } ou { nome, capacidade } ou { nome, diasAtraso } */
-  items: Array<{ nome: string; sub?: string; dono?: string; horas?: number; data?: string; capacidade?: number; diasAtraso?: number }>;
-  variant?: 'default' | 'tarefas' | 'milestones' | 'vencidas' | 'sobrecarregados';
+  /** Lista de itens: { nome, sub? } ou { nome, dono, horas } ou { nome, projeto } ou { nome, capacidade } ou { nome, diasAtraso } */
+  items: Array<{ nome: string; sub?: string; dono?: string; horas?: number; data?: string; capacidade?: number; diasAtraso?: number; projeto?: string }>;
+  variant?: 'default' | 'tarefas' | 'milestones' | 'vencidas' | 'sobrecarregados' | 'bloqueios';
   bgClass?: string;
 }
 
@@ -68,6 +68,17 @@ export function MetricCardWithList({
             <div className="h-full bg-orange-500 rounded-full" style={{ width: `${Math.min(item.capacidade ?? 0, 100)}%` }} />
           </div>
           <span className="text-[10px] font-medium text-orange-700 flex-shrink-0">{item.capacidade}%</span>
+        </li>
+      );
+    }
+    if (variant === 'bloqueios') {
+      return (
+        <li key={i} className="flex justify-between items-center gap-2 text-xs text-zinc-600 min-w-0">
+          <span className="truncate flex items-center gap-1.5">
+            <span className="text-zinc-400">{i + 1}.</span>
+            {item.nome}
+          </span>
+          {item.projeto && <span className="flex-shrink-0 text-zinc-500 truncate max-w-[100px]">{item.projeto}</span>}
         </li>
       );
     }

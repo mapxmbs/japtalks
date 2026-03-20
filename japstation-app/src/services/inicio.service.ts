@@ -7,6 +7,8 @@ export interface DashboardCards {
   prazosVencidos: number;
   membrosSobrecarregados: number;
   marcosProximos: number;
+  /** Número de projetos em que o usuário é membro ou PM */
+  projetosQueParticipo?: number;
 }
 
 export interface DashboardProjectRisco {
@@ -64,6 +66,7 @@ export function getMockDashboardData(): DashboardData {
       prazosVencidos: 3,
       membrosSobrecarregados: 2,
       marcosProximos: 4,
+      projetosQueParticipo: 4,
     },
     projetosEmRisco: [
       {

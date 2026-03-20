@@ -21,18 +21,19 @@ export function ConfigIntegracoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/configuracoes"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-          title="Voltar"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-      </div>
+      <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-card">
+        <div className="flex items-center gap-3 mb-6">
+          <Link
+            to="/configuracoes"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            title="Voltar"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+        </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {integrations.map((i) => (
           <div
             key={i.id}
@@ -62,8 +63,9 @@ export function ConfigIntegracoesPage() {
             </button>
           </div>
         ))}
+        </div>
+        <p className="text-sm text-zinc-500 mt-6">Dados de demonstração. Ativar/desativar apenas atualiza o estado local.</p>
       </div>
-      <p className="text-sm text-zinc-500">Dados de demonstração. Ativar/desativar apenas atualiza o estado local.</p>
     </div>
   );
 }

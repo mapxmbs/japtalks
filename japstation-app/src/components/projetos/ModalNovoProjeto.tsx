@@ -6,26 +6,44 @@ import { Modal } from '@/components/ui/Modal';
 import { projetosService, type CreateProjectPayload } from '@/services/projetos.service';
 import { teamService, type TeamMember } from '@/services/team.service';
 import { japApi } from '@/services/api';
+import {
+  SETORES,
+  CATEGORIAS,
+  COMPLEXIDADE_OPCOES,
+  CARD_COLORS,
+  CARD_COLOR_BUTTON_CLASS,
+  RISCOS_NIVEL,
+  MAX_DESCRICAO,
+} from '@/constants/projetoForm';
 
-const CATEGORIAS = [
-  { value: 'Produto', label: 'Produto' },
-  { value: 'Infra', label: 'Infra' },
-  { value: 'Processo', label: 'Processo' },
-  { value: 'Experiência do Cliente', label: 'Experiência do Cliente' },
-  { value: 'Outro', label: 'Outro' },
+/** Opções de responsabilidade no projeto (quem faz o quê). Valores reais para o banco — ver JAPSTATION_BACKEND_MANUAL.md. */
+export const RESPONSABILIDADE_OPCOES = [
+  'Estratégia e Descoberta',
+  'Produto',
+  'UX e Design',
+  'Arquitetura e Planejamento Técnico',
+  'Desenvolvimento - Backend',
+  'Desenvolvimento - Frontend',
+  'Automações e Integrações',
+  'Qualidade e Testes',
+  'Implantação',
+  'Operação e Evolução',
+  'Executive Sponsor',
+  'Product Owner',
+  'Project Lead',
 ] as const;
 
-const RISCOS_NIVEL = ['baixo', 'médio', 'alto'] as const;
+export type ResponsabilidadeTipo = (typeof RESPONSABILIDADE_OPCOES)[number];
 
-const MAX_DESCRICAO = 120;
-
-/** Dados fictícios para protótipo: gestores e você como admin/gerente (acesso total). */
+/** Integrantes do time para protótipo. */
 const MOCK_TEAM: TeamMember[] = [
   { id: 'mock-admin', name: 'Você (Admin/Gerente)', email: 'admin@japura.com.br', activeTasks: 0, projectCount: 0, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
-  { id: 'mock-maira', name: 'Maira', email: 'maira@empresa.com', activeTasks: 2, projectCount: 3, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
-  { id: 'mock-helena', name: 'Helena', email: 'helena@empresa.com', activeTasks: 1, projectCount: 2, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
-  { id: 'mock-dev1', name: 'Carlos Dev', email: 'carlos@empresa.com', activeTasks: 4, projectCount: 2, role: 'MEMBRO', especialidadePrincipal: 'Frontend', especialidadesSecundarias: [] },
-  { id: 'mock-dev2', name: 'Fernanda QA', email: 'fernanda@empresa.com', activeTasks: 3, projectCount: 2, role: 'MEMBRO', especialidadePrincipal: 'QA', especialidadesSecundarias: [] },
+  { id: 'mock-mai', name: 'Mai', email: 'mai@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'UX', especialidadesSecundarias: [] },
+  { id: 'mock-marcos', name: 'Marcos', email: 'marcos@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Backend', especialidadesSecundarias: [] },
+  { id: 'mock-paulo', name: 'Paulo', email: 'paulo@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Fullstack', especialidadesSecundarias: [] },
+  { id: 'mock-silvio', name: 'Silvio', email: 'silvio@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Automação', especialidadesSecundarias: [] },
+  { id: 'mock-daniel', name: 'Daniel', email: 'daniel@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
+  { id: 'mock-vinicius', name: 'Vinicius', email: 'vinicius@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
 ];
 
 /** Datas padrão fictícias para protótipo */
@@ -36,16 +54,22 @@ const MOCK_PRAZO_HARD = '2026-06-10';
 interface ModalNovoProjetoProps {
   onClose: () => void;
   onCreated: (projectId: string) => void;
+  /** Quando preenchido, o modal cria um módulo (subprojeto) deste projeto. */
+  projetoPaiId?: string;
+  projetoNomePai?: string;
 }
 
-export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) {
+export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNomePai }: ModalNovoProjetoProps) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [team, setTeam] = useState<TeamMember[]>([]);
 
   const [nome, setNome] = useState('');
   const [descricaoCurta, setDescricaoCurta] = useState('');
-  const [categoria, setCategoria] = useState<string>('Produto');
+  const [setores, setSetores] = useState<Set<string>>(new Set());
+  const [categoria, setCategoria] = useState<string>('');
+  const [complexidade, setComplexidade] = useState<string>('medio');
+  const [corCard, setCorCard] = useState<string>('');
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
@@ -54,9 +78,18 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
   const [prazoHard, setPrazoHard] = useState(MOCK_PRAZO_HARD);
   const [pmId, setPmId] = useState('');
   const [membrosIds, setMembrosIds] = useState<Set<string>>(new Set());
+  const [membrosAtribuicoes, setMembrosAtribuicoes] = useState<Record<string, string[]>>({});
+  const [ferramentas, setFerramentas] = useState<string[]>([]);
+  const [ferramentaInput, setFerramentaInput] = useState('');
+  const [repositoriosGithub, setRepositoriosGithub] = useState<{ url: string; descricao?: string }[]>([]);
+  const [repoUrl, setRepoUrl] = useState('');
+  const [repoDescricao, setRepoDescricao] = useState('');
+  const [stakeholders, setStakeholders] = useState<string[]>([]);
+  const [stakeholderInput, setStakeholderInput] = useState('');
+  const [orcamentoLancamento, setOrcamentoLancamento] = useState('');
+  const [custoManutencao, setCustoManutencao] = useState('');
 
   const [objetivo, setObjetivo] = useState('');
-  const [okrVinculado, setOkrVinculado] = useState('');
   const [criteriosSucesso, setCriteriosSucesso] = useState<string[]>([]);
   const [criterioInput, setCriterioInput] = useState('');
   const [riscos, setRiscos] = useState<{ descricao: string; nivel: string }[]>([]);
@@ -120,6 +153,39 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
     });
   }, []);
 
+  const toggleSetor = useCallback((s: string) => {
+    setSetores((prev) => {
+      const next = new Set(prev);
+      if (next.has(s)) next.delete(s);
+      else next.add(s);
+      return next;
+    });
+  }, []);
+
+  const addFerramenta = useCallback(() => {
+    const t = ferramentaInput.trim();
+    if (t && !ferramentas.includes(t)) {
+      setFerramentas((prev) => [...prev, t]);
+      setFerramentaInput('');
+    }
+  }, [ferramentaInput, ferramentas]);
+
+  const removeFerramenta = useCallback((t: string) => {
+    setFerramentas((prev) => prev.filter((x) => x !== t));
+  }, []);
+
+  const addStakeholder = useCallback(() => {
+    const t = stakeholderInput.trim();
+    if (t && !stakeholders.includes(t)) {
+      setStakeholders((prev) => [...prev, t]);
+      setStakeholderInput('');
+    }
+  }, [stakeholderInput, stakeholders]);
+
+  const removeStakeholder = useCallback((t: string) => {
+    setStakeholders((prev) => prev.filter((x) => x !== t));
+  }, []);
+
   const validateStep1 = (): boolean => {
     if (nome.trim().length < 3) {
       toast.error('Nome deve ter no mínimo 3 caracteres.');
@@ -133,15 +199,7 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
   };
 
   const validateStep2 = (): boolean => {
-    if (!dataInicio) {
-      toast.error('Data de início é obrigatória.');
-      return false;
-    }
-    if (!dataTerminoPlanejada) {
-      toast.error('Data de término planejada é obrigatória.');
-      return false;
-    }
-    if (dataTerminoPlanejada < dataInicio) {
+    if (dataInicio && dataTerminoPlanejada && dataTerminoPlanejada < dataInicio) {
       toast.error('Data de término deve ser igual ou posterior à data de início.');
       return false;
     }
@@ -172,26 +230,61 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
         nome: nome.trim(),
         descricaoCurta: descricaoCurta.trim() || null,
         categoria: categoria || null,
+        setores: [...setores],
+        complexidade: complexidade || null,
+        corCard: corCard || null,
         tags,
         dataInicio: dataInicio || null,
         dataTerminoPlanejada: dataTerminoPlanejada || null,
         prazoHard: prazoHard || null,
         pmId,
+        ferramentas,
+        stakeholders,
+        orcamentoLancamento: orcamentoLancamento.trim() ? (parseFloat(orcamentoLancamento.replace(',', '.')) || null) : null,
+        custoManutencao: custoManutencao.trim() ? (parseFloat(custoManutencao.replace(',', '.')) || null) : null,
         objetivo: objetivo.trim() || null,
-        okrVinculado: okrVinculado.trim() || null,
         criteriosSucesso,
         riscos: riscos.length > 0 ? riscos : undefined,
+        ...(repositoriosGithub.length > 0 ? { repositoriosGithub } : {}),
+        ...(projetoPaiId ? { projetoPaiId } : {}),
       };
-      const res = await projetosService.criar(payload);
-      const projectId = (res.data as { data?: { id: string } })?.data?.id;
-      if (!projectId) throw new Error('Projeto criado sem ID');
-
-      const toAdd = [...membrosIds].filter((id) => id !== pmId);
-      for (const userId of toAdd) {
-        await japApi.post(`/projects/${projectId}/members`, { userId, role: 'MEMBRO' });
+      let projectId: string;
+      try {
+        const res = await projetosService.criar(payload);
+        projectId = (res.data as { data?: { id: string } })?.data?.id;
+        if (!projectId) throw new Error('Projeto criado sem ID');
+        const toAdd = [...membrosIds].filter((id) => id !== pmId);
+        for (const userId of toAdd) {
+          await japApi.post(`/projects/${projectId}/members`, {
+            userId,
+            role: 'MEMBRO',
+            atribuicao: (membrosAtribuicoes[userId] ?? []).length > 0
+              ? (membrosAtribuicoes[userId] ?? []).join(', ')
+              : undefined,
+          });
+        }
+        toast.success('Projeto criado com sucesso.');
+      } catch (apiErr: unknown) {
+        const isDbError = String((apiErr as { response?: { data?: unknown } })?.response?.data ?? '').includes('does not exist') || (apiErr as { response?: { status: number } })?.response?.status === 500;
+        if (isDbError) {
+          projectId = `prototipo-${Date.now()}`;
+          try {
+            const stored = JSON.parse(localStorage.getItem('jap_projetos_prototipo') || '[]');
+            stored.push({ id: projectId, ...payload, membrosAtribuicoes, criadoEm: new Date().toISOString() });
+            localStorage.setItem('jap_projetos_prototipo', JSON.stringify(stored));
+            toast.success('Projeto salvo localmente (modo protótipo). Banco de teste indisponível.');
+          } catch {
+            toast.error('Erro ao criar projeto. Tabela jap_projects pode não existir no banco.');
+            setLoading(false);
+            return;
+          }
+        } else {
+          const msg = (apiErr as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao criar projeto.';
+          toast.error(msg);
+          setLoading(false);
+          return;
+        }
       }
-
-      toast.success('Projeto criado com sucesso.');
       onCreated(projectId);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao criar projeto.';
@@ -204,7 +297,7 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
   return (
     <Modal open onClose={onClose} className="max-w-2xl">
       <div className="flex items-center justify-between border-b border-zinc-200 pb-4 mb-4">
-        <h2 className="text-lg font-semibold text-zinc-900">Novo Projeto</h2>
+        <h2 className="text-lg font-semibold text-zinc-900">{projetoPaiId ? 'Novo Módulo' : 'Novo Projeto'}{projetoNomePai ? ` — ${projetoNomePai}` : ''}</h2>
         <button type="button" onClick={onClose} className="p-2 rounded-lg border border-zinc-300 bg-zinc-100 text-zinc-700 hover:bg-zinc-200" aria-label="Fechar">
           <X className="w-5 h-5" />
         </button>
@@ -253,6 +346,18 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
             <p className="text-xs text-zinc-500 mt-0.5">{descricaoCurta.length}/{MAX_DESCRICAO}</p>
           </div>
           <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Setor(es)</label>
+            <p className="text-xs text-zinc-500 mb-2">Marque um ou mais setores (tags)</p>
+            <div className="flex flex-wrap gap-2">
+              {SETORES.map((s) => (
+                <label key={s} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-zinc-300 bg-white cursor-pointer hover:bg-zinc-50">
+                  <input type="checkbox" checked={setores.has(s)} onChange={() => toggleSetor(s)} className="rounded border-zinc-400" />
+                  <span className="text-sm text-zinc-800">{s}</span>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1">Categoria</label>
             <select
               value={categoria}
@@ -264,6 +369,38 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
                 <option key={c.value} value={c.value}>{c.label}</option>
               ))}
             </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Nível de complexidade</label>
+            <select
+              value={complexidade}
+              onChange={(e) => setComplexidade(e.target.value)}
+              className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
+            >
+              {COMPLEXIDADE_OPCOES.map((c) => (
+                <option key={c.value} value={c.value}>{c.label}</option>
+              ))}
+            </select>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Cor do card</label>
+            <p className="text-xs text-zinc-500 mb-2">Use como tag visual (setor, prioridade, etc.)</p>
+            <div className="flex flex-wrap gap-2">
+              {CARD_COLORS.map((c) => (
+                <button
+                  key={c.value || 'none'}
+                  type="button"
+                  onClick={() => setCorCard(c.value)}
+                  className={clsx(
+                    'w-9 h-9 rounded-lg border-2 transition-all',
+                    !c.value ? 'bg-white border-zinc-300 hover:border-zinc-400' : CARD_COLOR_BUTTON_CLASS[c.value],
+                    corCard === c.value && 'ring-2 ring-offset-2 ring-zinc-600'
+                  )}
+                  title={c.label}
+                  aria-label={c.label}
+                />
+              ))}
+            </div>
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1">Tags</label>
@@ -292,15 +429,57 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
               </button>
             </div>
           </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Repositórios GitHub (opcional)</label>
+            <p className="text-xs text-zinc-500 mb-2">Ex.: https://github.com/empresa/repo — Descrição do repositório</p>
+            <div className="space-y-2 mb-2">
+              {repositoriosGithub.map((r, i) => (
+                <div key={i} className="flex items-center gap-2 flex-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-2">
+                  <span className="text-sm text-zinc-800 truncate flex-1 min-w-0">{r.url}</span>
+                  {r.descricao && <span className="text-xs text-zinc-500">— {r.descricao}</span>}
+                  <button type="button" onClick={() => setRepositoriosGithub((prev) => prev.filter((_, j) => j !== i))} className="text-zinc-500 hover:text-red-600 text-sm">Remover</button>
+                </div>
+              ))}
+            </div>
+            <div className="flex gap-2 flex-wrap">
+              <input
+                type="url"
+                value={repoUrl}
+                onChange={(e) => setRepoUrl(e.target.value)}
+                placeholder="URL do repositório"
+                className="flex-1 min-w-[200px] border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900 text-sm"
+              />
+              <input
+                type="text"
+                value={repoDescricao}
+                onChange={(e) => setRepoDescricao(e.target.value)}
+                placeholder="Descrição (opcional)"
+                className="flex-1 min-w-[140px] border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900 text-sm"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (repoUrl.trim()) {
+                    setRepositoriosGithub((prev) => [...prev, { url: repoUrl.trim(), descricao: repoDescricao.trim() || undefined }]);
+                    setRepoUrl('');
+                    setRepoDescricao('');
+                  }
+                }}
+                className="px-4 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm font-medium hover:bg-zinc-300"
+              >
+                Adicionar
+              </button>
+            </div>
+          </div>
         </div>
       )}
 
-      {/* Step 2 — Datas & Time */}
+      {/* Step 2 — Cronograma, time, ferramentas, orçamentos */}
       {step === 2 && (
         <div className="space-y-4">
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Data de início *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Data de início (opcional)</label>
               <input
                 type="date"
                 value={dataInicio}
@@ -309,7 +488,7 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Data de término planejada *</label>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Data de término (opcional)</label>
               <input
                 type="date"
                 value={dataTerminoPlanejada}
@@ -321,7 +500,7 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
           </div>
           <div>
             <label className="block text-sm font-medium text-zinc-700 mb-1 text-red-700">
-              Deadline real — não pode ser alterado sem justificativa
+              Deadline real (opcional) — não pode ser alterado sem justificativa
             </label>
             <input
               type="date"
@@ -344,25 +523,124 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
             </select>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-2">Membros</label>
-            <div className="border border-zinc-300 rounded-lg divide-y divide-zinc-200 max-h-48 overflow-y-auto bg-zinc-50/50">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">Quem vai participar</label>
+            <div className="border border-zinc-300 rounded-lg divide-y divide-zinc-200 max-h-64 overflow-y-auto bg-zinc-50/50">
               {team.filter((u) => u.id !== pmId).map((u) => (
-                <label key={u.id} className="flex items-center gap-3 px-3 py-2 hover:bg-zinc-100 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={membrosIds.has(u.id)}
-                    onChange={() => toggleMembro(u.id)}
-                    className="rounded border-zinc-400"
-                  />
-                  <span className="text-sm font-medium text-zinc-800">{u.name}</span>
-                  <span className={clsx('text-xs px-2 py-0.5 rounded', u.role === 'GERENTE' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-200 text-zinc-700')}>
-                    {u.role === 'GERENTE' ? 'Gerente' : 'Membro'}
-                  </span>
-                </label>
+                <div key={u.id} className="px-3 py-2 hover:bg-zinc-100">
+                  <label className="flex items-center gap-3 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={membrosIds.has(u.id)}
+                      onChange={() => toggleMembro(u.id)}
+                      className="rounded border-zinc-400"
+                    />
+                    <span className="text-sm font-medium text-zinc-800">{u.name}</span>
+                    <span className={clsx('text-xs px-2 py-0.5 rounded', u.role === 'GERENTE' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-200 text-zinc-700')}>
+                      {u.role === 'GERENTE' ? 'Gerente' : 'Membro'}
+                    </span>
+                  </label>
+                  {membrosIds.has(u.id) && (
+                    <div className="mt-2 ml-6">
+                      <span className="text-xs font-medium text-zinc-600 block mb-1.5">Responsabilidades (pode escolher mais de uma)</span>
+                      <div className="flex flex-col gap-1.5">
+                        {RESPONSABILIDADE_OPCOES.map((op) => {
+                          const selected = (membrosAtribuicoes[u.id] ?? []).includes(op);
+                          return (
+                            <label key={op} className="flex items-center gap-1.5 cursor-pointer text-sm text-zinc-800">
+                              <input
+                                type="checkbox"
+                                checked={selected}
+                                onChange={() => {
+                                  setMembrosAtribuicoes((prev) => {
+                                    const list = prev[u.id] ?? [];
+                                    const next = selected ? list.filter((x) => x !== op) : [...list, op];
+                                    return { ...prev, [u.id]: next };
+                                  });
+                                }}
+                                className="rounded border-zinc-400"
+                              />
+                              {op}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </div>
               ))}
               {team.length === 0 && (
                 <p className="px-3 py-4 text-sm text-zinc-500">Nenhum usuário disponível. O time é preenchido ao participar de projetos.</p>
               )}
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Ferramentas (opcional)</label>
+            <p className="text-xs text-zinc-500 mb-2">Ex.: Jira, Figma, GitHub</p>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {ferramentas.map((f) => (
+                <span key={f} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-zinc-200 text-zinc-800 text-sm">
+                  {f}
+                  <button type="button" onClick={() => removeFerramenta(f)} className="text-zinc-500 hover:text-zinc-700">×</button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={ferramentaInput}
+                onChange={(e) => setFerramentaInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addFerramenta())}
+                placeholder="Digite e pressione Enter"
+                className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
+              />
+              <button type="button" onClick={addFerramenta} className="px-4 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm font-medium hover:bg-zinc-300">Adicionar</button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-zinc-700 mb-1">Stakeholders / peças chave (opcional)</label>
+            <p className="text-xs text-zinc-500 mb-2">Ex.: Gerente da Logística, TI Infra</p>
+            <div className="flex flex-wrap gap-2 mb-2">
+              {stakeholders.map((s) => (
+                <span key={s} className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-violet-100 text-violet-800 text-sm">
+                  {s}
+                  <button type="button" onClick={() => removeStakeholder(s)} className="text-violet-500 hover:text-violet-700">×</button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={stakeholderInput}
+                onChange={(e) => setStakeholderInput(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addStakeholder())}
+                placeholder="Digite e pressione Enter"
+                className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
+              />
+              <button type="button" onClick={addStakeholder} className="px-4 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm font-medium hover:bg-zinc-300">Adicionar</button>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Orçamento até lançamento (opcional)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={orcamentoLancamento}
+                onChange={(e) => setOrcamentoLancamento(e.target.value)}
+                placeholder="Ex.: 50000"
+                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-zinc-700 mb-1">Custo para manter (opcional)</label>
+              <input
+                type="text"
+                inputMode="decimal"
+                value={custoManutencao}
+                onChange={(e) => setCustoManutencao(e.target.value)}
+                placeholder="Ex.: mensal"
+                className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
+              />
             </div>
           </div>
         </div>
@@ -377,15 +655,6 @@ export function ModalNovoProjeto({ onClose, onCreated }: ModalNovoProjetoProps) 
               value={objetivo}
               onChange={(e) => setObjetivo(e.target.value)}
               rows={3}
-              className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
-            />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">OKR vinculado</label>
-            <input
-              type="text"
-              value={okrVinculado}
-              onChange={(e) => setOkrVinculado(e.target.value)}
               className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900"
             />
           </div>

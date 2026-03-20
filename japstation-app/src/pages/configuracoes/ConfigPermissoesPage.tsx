@@ -52,23 +52,24 @@ export function ConfigPermissoesPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <Link
-          to="/configuracoes"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-          title="Voltar"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        {!canEdit && (
-          <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
-            Acesso e edição restritos ao perfil Head.
-          </p>
-        )}
-      </div>
+      <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-card">
+        <div className="flex items-center gap-3 mb-6">
+          <Link
+            to="/configuracoes"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            title="Voltar"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          {!canEdit && (
+            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+              Acesso e edição restritos ao perfil Head.
+            </p>
+          )}
+        </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {roles.map((r) => {
           const draft = getDraft(r.id);
           const hasChange = hasDraftChange(r.id);
@@ -133,6 +134,7 @@ export function ConfigPermissoesPage() {
             </div>
           );
         })}
+        </div>
       </div>
     </div>
   );

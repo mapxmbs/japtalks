@@ -78,16 +78,16 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
                 <li key={item.id}>
                   <Link
                     to={item.projetoId ? `/projetos/${item.projetoId}` : '#'}
-                    className="flex items-start gap-3 rounded-3xl bg-zinc-700 border border-zinc-600 p-3.5 shadow-dashboard-card hover:shadow-dashboard-card-hover hover:border-zinc-500 transition-all duration-300 hover:-translate-y-1"
+                    className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card hover:shadow-dashboard-card-hover hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1"
                   >
-                    <Avatar size="sm" className="bg-zinc-600 text-zinc-200 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
+                    <Avatar size="sm" className="bg-zinc-200 text-zinc-700 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
-                        <span className="font-semibold text-white">{item.autor?.name ?? 'Usuário'}</span>
+                        <span className="font-semibold text-zinc-900">{item.autor?.name ?? 'Usuário'}</span>
                         {' '}
-                        <span className="text-zinc-300">{actionDescription(item)}</span>
+                        <span className="text-zinc-600">{actionDescription(item)}</span>
                       </p>
-                      <p className="text-xs text-zinc-400 mt-0.5">
+                      <p className="text-xs text-zinc-500 mt-0.5">
                         {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
                       </p>
                     </div>

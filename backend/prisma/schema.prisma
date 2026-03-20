@@ -78,6 +78,7 @@ model User {
   // JapStation
   japProjectsAsPm            JapProject[]              @relation("JapProjectPM")
   japProjectMembers         JapProjectMember[]
+  japProjectUserPrefs       JapProjectUserPref[]
   japTaskCollaborators      JapTaskCollaborator[]
   japComments                JapComment[]              @relation("JapCommentAuthor")
   japNotes                   JapNote[]                 @relation("JapNoteAuthor")
@@ -1905,13 +1906,18 @@ model TyreRotation {
 // ===== JAPSTATION - Gestão de Projetos de Inovação =====
 
 enum JapProjectStatus {
-  RASCUNHO
-  NAO_INICIADO
-  EM_PLANEJAMENTO
-  EM_ANDAMENTO
-  EM_REVISAO
+  BACKLOG_IDEIAS
+  ANALISE_MAPEAMENTO_DOR
+  ARQUITETURA_SOLUCAO
+  DESIGN_UX_PROTOTIPACAO
+  PLANEJAMENTO_TECNICO
+  DESENVOLVIMENTO
+  AUTOMACOES_INTEGRACOES
+  CODE_REVIEW
+  TESTES
+  DEPLOY
+  MONITORAMENTO_MELHORIAS
   PAUSADO
-  CONCLUIDO
   CANCELADO
 }
 
@@ -1969,7 +1975,7 @@ model JapProject {
   nome                 String
   descricaoCurta       String?   @map("descricao_curta")
   descricaoCompleta    String?   @map("descricao_completa")
-  status               JapProjectStatus @default(NAO_INICIADO)
+  status               JapProjectStatus @default(BACKLOG_IDEIAS)
   saude                JapProjectSaude  @default(NO_TRILHO)
   prioridade           JapPrioridade    @default(MEDIA)
   visibilidade         JapVisibilidade  @default(TIME)
@@ -1978,6 +1984,12 @@ model JapProject {
   prazoHard            DateTime? @map("prazo_hard")
   categoria            String?
   tags                 String[]
+  setores              String[]  @map("setores")
+  complexidade         String?   @map("complexidade")
+  ferramentas          String[]  @map("ferramentas")
+  stakeholders         String[]  @map("stakeholders")
+  orcamentoLancamento  Float?    @map("orcamento_lancamento")
+  custoManutencao      Float?    @map("custo_manutencao")
   objetivo             String?
   okrVinculado         String?   @map("okr_vinculado")
   criteriosSucesso     String[]  @map("criterios_sucesso")
@@ -1987,12 +1999,18 @@ model JapProject {
   clienteInterno       String?   @map("cliente_interno")
   camposCustomizados   Json?     @map("campos_customizados")
   templateOrigemId     String?   @map("template_origem_id")
+  corCard              String?   @map("cor_card")
   pmId                 String    @map("pm_id")
+  projetoPaiId         String?   @map("projeto_pai_id")
+  repositoriosGithub   Json?     @map("repositorios_github")
   criadoEm             DateTime  @default(now()) @map("criado_em")
   atualizadoEm         DateTime  @updatedAt @map("atualizado_em")
   pm                   User      @relation("JapProjectPM", fields: [pmId], references: [id])
+  projetoPai           JapProject?  @relation("ProjectModules", fields: [projetoPaiId], references: [id], onDelete: SetNull)
+  modulos              JapProject[]   @relation("ProjectModules")
   milestones           JapMilestone[]
   membros              JapProjectMember[]
+  userPrefs            JapProjectUserPref[]
   tarefas              JapTask[]
   comentarios          JapComment[]
   notas                JapNote[]
@@ -2076,14 +2094,27 @@ model JapTaskCollaborator {
 }
 
 model JapProjectMember {
-  projetoId String @map("projeto_id")
-  userId    String @map("user_id")
-  role      JapMemberRole @default(MEMBRO)
-  projeto   JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projetoId     String  @map("projeto_id")
+  userId        String  @map("user_id")
+  role          JapMemberRole @default(MEMBRO)
+  atribuicao    String? @map("atribuicao")
+  projeto       JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@id([projetoId, userId])
   @@map("jap_project_members")
+}
+
+model JapProjectUserPref {
+  userId    String   @map("user_id")
+  projetoId String   @map("projeto_id")
+  favorito  Boolean  @default(false)
+  pinned    Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projeto   JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+
+  @@id([userId, projetoId])
+  @@map("jap_project_user_prefs")
 }
 
 model JapComment {

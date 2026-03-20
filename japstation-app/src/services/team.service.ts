@@ -19,10 +19,10 @@ export interface TeamListResponse {
 export interface WorkloadItem {
   userId: string;
   name: string;
-  capacidadeHorasSemana: number;
-  alocadoHoras: number;
-  disponivelHoras: number;
-  percentual: number;
+  totalTarefas: number;
+  totalProjetos: number;
+  complexidadeMedia: number; // 1-5 (BAIXA=1, MEDIA=3, ALTA=5)
+  percentual: number; // Calculado baseado em tarefas, projetos e complexidade
   status: string;
 }
 

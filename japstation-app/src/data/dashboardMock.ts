@@ -4,17 +4,11 @@
 
 export const MOCK_SPARKLINE_DATA = [2, 3, 2, 4, 3, 5, 4, 5, 4, 5, 5, 4, 5, 5, 5, 4, 5, 5, 5, 5, 4, 5, 5, 5, 5, 5, 5, 5, 5, 5];
 
-export const MOCK_TOP_TAREFAS_CRITICAS = [
-  { nome: 'Testes Mobile', dono: 'Ana', horas: 12 },
-  { nome: 'Deploy API', dono: 'João', horas: 16 },
-  { nome: 'Code Review', dono: 'Pedro', horas: 8 },
-];
-
-export const MOCK_PROXIMOS_MILESTONES = [
-  { nome: 'UI Mobile', data: '15/Mai' },
-  { nome: 'Docs API', data: '18/Mai' },
-  { nome: 'Beta Test', data: '22/Mai' },
-  { nome: 'Relatório', data: '25/Mai' },
+/** Bloqueios / pendências — tarefas bloqueadas ou aguardando */
+export const MOCK_BLOQUEIOS = [
+  { nome: 'Integração API externa', projeto: 'Portal do Cliente' },
+  { nome: 'Aprovação de layout', projeto: 'App Mobile V2' },
+  { nome: 'Dependência do time de infra', projeto: 'API de Pagamentos' },
 ];
 
 export const MOCK_PROJETO_ATRASADO = { nome: 'API de Pagamentos', diasAtraso: 2 };

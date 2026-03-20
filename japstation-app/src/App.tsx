@@ -13,8 +13,6 @@ import ProjetosPage from './pages/ProjetosPage';
 import { TarefasPage } from './pages/TarefasPage';
 import { TimePage } from './pages/TimePage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
-import { TemplatesPage } from './pages/TemplatesPage';
-import { NotificacoesPage } from './pages/NotificacoesPage';
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage';
 import { LogsPage } from './pages/LogsPage';
 import ProjetoDetalhe from './pages/projeto/ProjetoDetalhe';
@@ -46,8 +44,6 @@ function App() {
             <Route path="/tarefas" element={<TarefasPage />} />
             <Route path="/time" element={<TimePage />} />
             <Route path="/relatorios" element={<RelatoriosPage />} />
-            <Route path="/templates" element={<TemplatesPage />} />
-            <Route path="/notificacoes" element={<NotificacoesPage />} />
             <Route path="/configuracoes/*" element={<ConfiguracoesPage />} />
             <Route path="/inicio/logs" element={<LogsPage />} />
           </Route>

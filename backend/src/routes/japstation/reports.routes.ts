@@ -111,7 +111,7 @@ router.get('/executive', async (_req: AuthRequest, res: Response) => {
         if (prazo) {
           const diff = Math.ceil((prazo.getTime() - now.getTime()) / (24 * 60 * 60 * 1000));
           diasRestantes = diff;
-          if (p.status === 'CONCLUIDO') {
+          if (p.status === 'MONITORAMENTO_MELHORIAS') {
             // no-op
           } else if (diasRestantes < 0) projetosAtrasados++;
           else projetosNoPrazo++;
@@ -122,7 +122,7 @@ router.get('/executive', async (_req: AuthRequest, res: Response) => {
     return res.json({
       success: true,
       data: {
-        projetosAtivos: projectsWithMeta.filter((p) => p.status !== 'CANCELADO' && p.status !== 'CONCLUIDO').length,
+        projetosAtivos: projectsWithMeta.filter((p) => p.status !== 'CANCELADO' && p.status !== 'MONITORAMENTO_MELHORIAS').length,
         progressPercent,
         projetosNoPrazo,
         projetosAtrasados,

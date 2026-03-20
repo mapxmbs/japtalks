@@ -46,7 +46,7 @@ export function ProgressBar({
         />
       </div>
       {showLabel && (
-        <p className="mt-1 text-xs text-zinc-500">
+        <p className="mt-1 text-xs text-zinc-700">
           {Math.round(pct)}%
         </p>
       )}

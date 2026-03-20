@@ -1,4 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
+import { X } from 'lucide-react';
 import clsx from 'clsx';
 
 interface ModalProps {
@@ -45,10 +46,18 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
         onClick={(e) => e.stopPropagation()}
       >
         {title && (
-          <div className="border-b border-zinc-200 px-4 py-3">
+          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
             <h2 id="modal-title" className="text-lg font-semibold text-zinc-900">
               {title}
             </h2>
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 transition-colors"
+              aria-label="Fechar"
+            >
+              <X className="h-5 w-5" />
+            </button>
           </div>
         )}
         <div className="p-4">{children}</div>

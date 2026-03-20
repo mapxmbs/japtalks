@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Users, BarChart3, ChevronRight, X } from 'lucide-react';
+import { Users, BarChart3, ChevronRight, X, CheckCircle2, FolderKanban, MessageSquare, Calendar, TrendingUp, Clock, Cake, Building2, Smile } from 'lucide-react';
 import clsx from 'clsx';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem } from '@/services/team.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
@@ -23,6 +24,17 @@ const ESPECIALIDADES = [
   'Data',
 ] as const;
 
+const CARGOS = [
+  'Todas',
+  'Head',
+  'COO',
+  'Desenvolvedor Senior',
+  'Desenvolvedor Pleno',
+  'Desenvolvedor Junior',
+  'Desenvolvedor Trainee',
+  'Suporte',
+] as const;
+
 const ESPECIALIDADE_COLOR: Record<string, string> = {
   Backend: 'bg-blue-100 text-blue-800',
   Frontend: 'bg-violet-100 text-violet-800',
@@ -38,6 +50,19 @@ const ESPECIALIDADE_COLOR: Record<string, string> = {
 function roleToEspecialidade(role: string): string {
   if (role === 'GERENTE' || role === 'ADMIN') return 'PM';
   if (role === 'MEMBRO' || role === 'VISUALIZADOR') return 'Membro';
+  return role;
+}
+
+function roleToCargo(role: string): string {
+  const roleUpper = role.toUpperCase();
+  if (roleUpper === 'GERENTE' || roleUpper === 'HEAD') return 'Head';
+  if (roleUpper === 'COO' || roleUpper === 'ADMIN') return 'COO';
+  if (roleUpper.includes('SENIOR') || roleUpper === 'SENIOR') return 'Desenvolvedor Senior';
+  if (roleUpper.includes('PLENO') || roleUpper === 'PLENO') return 'Desenvolvedor Pleno';
+  if (roleUpper.includes('JUNIOR') || roleUpper === 'JUNIOR') return 'Desenvolvedor Junior';
+  if (roleUpper.includes('TRAINEE') || roleUpper === 'TRAINEE') return 'Desenvolvedor Trainee';
+  if (roleUpper === 'SUPORTE' || roleUpper === 'SUPPORT') return 'Suporte';
+  if (roleUpper === 'MEMBRO' || roleUpper === 'VISUALIZADOR') return 'Desenvolvedor Pleno'; // padrão
   return role;
 }
 
@@ -63,18 +88,162 @@ function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'dang
 }
 
 export const TimePage = () => {
+  const { user } = useAuthGuard();
   const [searchParams] = useSearchParams();
   const view = searchParams.get('view');
   const [tab, setTab] = useState<'visao' | 'carga'>(view === 'carga' ? 'carga' : 'visao');
-  const [especialidadeFilter, setEspecialidadeFilter] = useState<string>('Todas');
+  const [cargoFilter, setCargoFilter] = useState<string>('Todas');
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [workload, setWorkload] = useState<WorkloadItem[]>([]);
   const [workloadPeriod, setWorkloadPeriod] = useState<'week' | '2weeks' | 'month'>('week');
   const [loadingVisao, setLoadingVisao] = useState(true);
   const [loadingCarga, setLoadingCarga] = useState(false);
-  const [drawerUserId, setDrawerUserId] = useState<string | null>(null);
-  const [drawerTasks, setDrawerTasks] = useState<MemberTaskItem[]>([]);
-  const [drawerLoading, setDrawerLoading] = useState(false);
+  const [modalUserId, setModalUserId] = useState<string | null>(null);
+  const [modalMember, setModalMember] = useState<TeamMember | null>(null);
+  const [modalTasks, setModalTasks] = useState<MemberTaskItem[]>([]);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [memberStatus, setMemberStatus] = useState<Record<string, string>>({});
+  
+  const canEditStatus = modalUserId && user?.id && (modalUserId === user.id || modalUserId === 'u1'); // Permitir edição do próprio perfil
+  
+  // Função para calcular tempo de empresa
+  const calculateTimeAtCompany = (startDate: string): string => {
+    const start = new Date(startDate);
+    const now = new Date();
+    const diffTime = Math.abs(now.getTime() - start.getTime());
+    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+    
+    if (diffDays < 30) {
+      return `${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}`;
+    } else if (diffDays < 365) {
+      const months = Math.floor(diffDays / 30);
+      return `${months} ${months === 1 ? 'mês' : 'meses'}`;
+    } else {
+      const years = Math.floor(diffDays / 365);
+      const remainingMonths = Math.floor((diffDays % 365) / 30);
+      if (remainingMonths === 0) {
+        return `${years} ${years === 1 ? 'ano' : 'anos'}`;
+      }
+      return `${years} ${years === 1 ? 'ano' : 'anos'} e ${remainingMonths} ${remainingMonths === 1 ? 'mês' : 'meses'}`;
+    }
+  };
+  
+  // Dados mock para informações pessoais
+  const getMemberPersonalInfo = (userId: string) => {
+    const mockData: Record<string, {
+      dataAniversario: string;
+      dataInicioEmpresa: string;
+      statusInicial: string;
+    }> = {
+      u1: {
+        dataAniversario: '1985-03-15',
+        dataInicioEmpresa: '2023-06-01',
+        statusInicial: 'Focado em entregar resultados de qualidade!',
+      },
+      u2: {
+        dataAniversario: '1992-07-22',
+        dataInicioEmpresa: '2024-06-15',
+        statusInicial: 'Aprendendo muito e me sentindo produtiva!',
+      },
+      u3: {
+        dataAniversario: '1988-11-08',
+        dataInicioEmpresa: '2023-01-10',
+        statusInicial: 'Bem ocupado, mas no controle!',
+      },
+      u4: {
+        dataAniversario: '1995-04-30',
+        dataInicioEmpresa: '2024-08-01',
+        statusInicial: 'Tudo fluindo bem!',
+      },
+      u5: {
+        dataAniversario: '1990-09-12',
+        dataInicioEmpresa: '2023-03-20',
+        statusInicial: 'Muitos projetos, mas animado!',
+      },
+    };
+    return mockData[userId] || {
+      dataAniversario: '',
+      dataInicioEmpresa: '',
+      statusInicial: '',
+    };
+  };
+  
+  // Dados mock para métricas completas
+  const getMemberMetrics = (userId: string) => {
+    const mockData: Record<string, {
+      projetos: Array<{ id: string; nome: string; status: string }>;
+      tarefasConcluidas: number;
+      tarefasAbertas: number;
+      tarefasAtrasadas: number;
+      notasFeitas: number;
+      complexidadeMedia: number;
+    }> = {
+      u1: {
+        projetos: [
+          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
+          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
+          { id: 'p3', nome: 'App Mobile V2', status: 'PLANEJAMENTO' },
+        ],
+        tarefasConcluidas: 24,
+        tarefasAbertas: 5,
+        tarefasAtrasadas: 1,
+        notasFeitas: 12,
+        complexidadeMedia: 3.5,
+      },
+      u2: {
+        projetos: [
+          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
+          { id: 'p4', nome: 'Dashboard Executivo', status: 'EM_ANDAMENTO' },
+        ],
+        tarefasConcluidas: 15,
+        tarefasAbertas: 2,
+        tarefasAtrasadas: 0,
+        notasFeitas: 8,
+        complexidadeMedia: 2.0,
+      },
+      u3: {
+        projetos: [
+          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
+          { id: 'p3', nome: 'App Mobile V2', status: 'EM_ANDAMENTO' },
+        ],
+        tarefasConcluidas: 18,
+        tarefasAbertas: 6,
+        tarefasAtrasadas: 2,
+        notasFeitas: 10,
+        complexidadeMedia: 4.2,
+      },
+      u4: {
+        projetos: [
+          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
+        ],
+        tarefasConcluidas: 12,
+        tarefasAbertas: 4,
+        tarefasAtrasadas: 0,
+        notasFeitas: 6,
+        complexidadeMedia: 3.0,
+      },
+      u5: {
+        projetos: [
+          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
+          { id: 'p3', nome: 'App Mobile V2', status: 'EM_ANDAMENTO' },
+          { id: 'p4', nome: 'Dashboard Executivo', status: 'PLANEJAMENTO' },
+        ],
+        tarefasConcluidas: 20,
+        tarefasAbertas: 8,
+        tarefasAtrasadas: 3,
+        notasFeitas: 15,
+        complexidadeMedia: 4.5,
+      },
+    };
+    return mockData[userId] || {
+      projetos: [],
+      tarefasConcluidas: 0,
+      tarefasAbertas: 0,
+      tarefasAtrasadas: 0,
+      notasFeitas: 0,
+      complexidadeMedia: 0,
+    };
+  };
 
   const getMockMembers = (): TeamMember[] => [
     { id: 'u1', name: 'Administrador JAPHub', email: 'admin@japura.com.br', activeTasks: 5, projectCount: 3, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: ['Backend'] },
@@ -85,11 +254,11 @@ export const TimePage = () => {
   ];
 
   const getMockWorkload = (): WorkloadItem[] => [
-    { userId: 'u1', name: 'Administrador JAPHub', capacidadeHorasSemana: 40, alocadoHoras: 38, disponivelHoras: 2, percentual: 95, status: 'PARCIALMENTE_OCUPADO' },
-    { userId: 'u2', name: 'Maria Silva', capacidadeHorasSemana: 40, alocadoHoras: 18, disponivelHoras: 22, percentual: 45, status: 'DISPONIVEL' },
-    { userId: 'u3', name: 'João Santos', capacidadeHorasSemana: 40, alocadoHoras: 44, disponivelHoras: 0, percentual: 110, status: 'SOBRECARREGADO' },
-    { userId: 'u4', name: 'Ana Costa', capacidadeHorasSemana: 40, alocadoHoras: 32, disponivelHoras: 8, percentual: 80, status: 'PARCIALMENTE_OCUPADO' },
-    { userId: 'u5', name: 'Pedro Lima', capacidadeHorasSemana: 40, alocadoHoras: 42, disponivelHoras: 0, percentual: 105, status: 'SOBRECARREGADO' },
+    { userId: 'u1', name: 'Administrador JAPHub', totalTarefas: 5, totalProjetos: 3, complexidadeMedia: 3.5, percentual: 95, status: 'PARCIALMENTE_OCUPADO' },
+    { userId: 'u2', name: 'Maria Silva', totalTarefas: 2, totalProjetos: 2, complexidadeMedia: 2.0, percentual: 45, status: 'DISPONIVEL' },
+    { userId: 'u3', name: 'João Santos', totalTarefas: 6, totalProjetos: 2, complexidadeMedia: 4.2, percentual: 110, status: 'SOBRECARREGADO' },
+    { userId: 'u4', name: 'Ana Costa', totalTarefas: 4, totalProjetos: 1, complexidadeMedia: 3.0, percentual: 80, status: 'PARCIALMENTE_OCUPADO' },
+    { userId: 'u5', name: 'Pedro Lima', totalTarefas: 8, totalProjetos: 3, complexidadeMedia: 4.5, percentual: 105, status: 'SOBRECARREGADO' },
   ];
 
   const loadMembers = useCallback(() => {
@@ -120,9 +289,13 @@ export const TimePage = () => {
   }, [tab, loadMembers, loadWorkload, workloadPeriod]);
 
   const filteredMembers = members.filter((m) => {
-    if (especialidadeFilter === 'Todas') return true;
-    const esp = roleToEspecialidade(m.especialidadePrincipal);
-    return esp === especialidadeFilter;
+    // Filtro por cargo
+    if (cargoFilter !== 'Todas') {
+      const cargo = roleToCargo(m.role);
+      if (cargo !== cargoFilter) return false;
+    }
+    
+    return true;
   });
 
   const getMockMemberTasks = (userId: string): MemberTaskItem[] => {
@@ -138,16 +311,18 @@ export const TimePage = () => {
     return byUser[userId] ?? [];
   };
 
-  const openDrawer = (userId: string) => {
-    setDrawerUserId(userId);
-    setDrawerLoading(true);
+  const openModal = (userId: string) => {
+    const member = members.find(m => m.id === userId);
+    setModalUserId(userId);
+    setModalMember(member || null);
+    setModalLoading(true);
     teamService.getMemberTasks(userId).then((res) => {
       const data = (res.data as { data?: MemberTaskItem[] })?.data ?? [];
-      setDrawerTasks(data);
-    }).catch(() => setDrawerTasks(getMockMemberTasks(userId))).finally(() => setDrawerLoading(false));
+      setModalTasks(data);
+    }).catch(() => setModalTasks(getMockMemberTasks(userId))).finally(() => setModalLoading(false));
   };
 
-  const tasksByProject = drawerTasks.reduce<Record<string, MemberTaskItem[]>>((acc, t) => {
+  const tasksByProject = modalTasks.reduce<Record<string, MemberTaskItem[]>>((acc, t) => {
     const key = t.projetoId;
     if (!acc[key]) acc[key] = [];
     acc[key].push(t);
@@ -157,11 +332,6 @@ export const TimePage = () => {
   return (
     <div className="space-y-6 md:space-y-8">
       <div className="bg-white rounded-2xl shadow-card-strong border border-zinc-300 p-6 min-h-[320px]">
-        <h2 className="text-xl font-bold text-japhub-text mb-1">Time</h2>
-        <p className="text-sm text-japhub-section-label mb-6">
-          Especialidade principal e secundárias; capacidade semanal em horas. Ocupação: Disponível (até 70%), Parcialmente ocupado (70–100%), Sobrecarregado (&gt;100%).
-        </p>
-
         <div className="flex flex-wrap gap-2 border-b border-zinc-300 pb-4 mb-6">
           {TABS.map((t) => {
             const Icon = t.icon;
@@ -184,26 +354,30 @@ export const TimePage = () => {
           })}
         </div>
 
+        <p className="text-sm text-japhub-section-label mb-6">
+          Especialidade principal e secundárias. Ocupação baseada em quantidade de tarefas, projetos e nível de complexidade. Disponível (até 70%), Parcialmente ocupado (70–100%), Sobrecarregado (&gt;100%).
+        </p>
+
         {tab === 'visao' && (
           <>
             <div className="mb-6">
-              <h3 className="text-sm font-semibold text-japhub-text mb-2">Filtrar por especialidade</h3>
+              <h3 className="text-sm font-semibold text-japhub-text mb-2">Filtrar por cargo</h3>
               <div className="flex flex-wrap gap-2">
-                {ESPECIALIDADES.map((e) => (
+                {CARGOS.map((c) => (
                   <button
-                    key={e}
+                    key={c}
                     type="button"
-                    onClick={(ev) => { ev.preventDefault(); setEspecialidadeFilter(e); }}
+                    onClick={(ev) => { ev.preventDefault(); setCargoFilter(c); }}
                     className={clsx(
                       'inline-flex items-center justify-center min-w-[3rem] px-3 py-2 rounded-xl text-xs font-medium transition-all border shadow-sm',
-                      especialidadeFilter === e
+                      cargoFilter === c
                         ? 'ring-2 ring-japhub-text ring-offset-1 border-zinc-600 bg-japhub-text text-white'
-                        : e === 'Todas'
+                        : c === 'Todas'
                           ? 'bg-zinc-200 text-zinc-800 border-zinc-300 hover:bg-zinc-300'
-                          : (ESPECIALIDADE_COLOR[e] ?? ESPECIALIDADE_COLOR.default) + ' border border-zinc-300'
+                          : 'bg-zinc-100 text-zinc-700 border border-zinc-300 hover:bg-zinc-200'
                     )}
                   >
-                    <span>{e}</span>
+                    <span>{c}</span>
                   </button>
                 ))}
               </div>
@@ -231,7 +405,7 @@ export const TimePage = () => {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => openDrawer(m.id)}
+                      onClick={() => openModal(m.id)}
                       className="text-left rounded-2xl bg-white shadow-card border border-zinc-300 p-4 hover:shadow-card-hover transition-shadow"
                     >
                       <div className="flex items-start gap-3">
@@ -314,8 +488,7 @@ export const TimePage = () => {
               <>
                 <div className="space-y-3 mb-8">
                   {workload.map((w) => {
-                    const cap = Number(w.capacidadeHorasSemana) || 1;
-                    const pct = Math.min(100, (Number(w.alocadoHoras) / cap) * 100);
+                    const pct = Math.min(100, w.percentual);
                     return (
                       <div key={w.userId} className="flex items-center gap-4">
                         <div className="w-8 h-8 rounded-full bg-zinc-200 flex items-center justify-center text-sm font-medium text-zinc-700 flex-shrink-0">
@@ -328,7 +501,9 @@ export const TimePage = () => {
                             style={{ width: `${Math.min(100, pct)}%` }}
                           />
                         </div>
-                        <span className="text-sm text-zinc-600 whitespace-nowrap">{w.alocadoHoras}h / {w.capacidadeHorasSemana}h</span>
+                        <span className="text-sm text-zinc-600 whitespace-nowrap">
+                          {w.totalTarefas} tarefas · {w.totalProjetos} projetos · Complexidade {w.complexidadeMedia.toFixed(1)}
+                        </span>
                       </div>
                     );
                   })}
@@ -339,9 +514,9 @@ export const TimePage = () => {
                     <thead>
                       <tr className="bg-zinc-100 border-b border-zinc-300">
                         <th className="text-left py-3 px-4 font-semibold text-zinc-700">Membro</th>
-                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Capacidade (h/sem)</th>
-                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Alocado</th>
-                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Disponível</th>
+                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Tarefas</th>
+                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Projetos</th>
+                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Complexidade</th>
                         <th className="text-right py-3 px-4 font-semibold text-zinc-700">%</th>
                         <th className="text-left py-3 px-4 font-semibold text-zinc-700">Status</th>
                       </tr>
@@ -350,9 +525,9 @@ export const TimePage = () => {
                       {workload.map((w) => (
                         <tr key={w.userId} className="border-b border-zinc-200 hover:bg-zinc-50">
                           <td className="py-3 px-4 font-medium text-zinc-900">{w.name}</td>
-                          <td className="py-3 px-4 text-right text-zinc-600">{w.capacidadeHorasSemana}</td>
-                          <td className="py-3 px-4 text-right text-zinc-600">{w.alocadoHoras}</td>
-                          <td className="py-3 px-4 text-right text-zinc-600">{w.disponivelHoras}</td>
+                          <td className="py-3 px-4 text-right text-zinc-600">{w.totalTarefas}</td>
+                          <td className="py-3 px-4 text-right text-zinc-600">{w.totalProjetos}</td>
+                          <td className="py-3 px-4 text-right text-zinc-600">{w.complexidadeMedia.toFixed(1)}</td>
                           <td className="py-3 px-4 text-right text-zinc-600">{w.percentual}%</td>
                           <td className="py-3 px-4">
                             <Badge variant={w.percentual > 100 ? 'danger' : w.percentual >= 70 ? 'warning' : 'success'}>
@@ -370,72 +545,239 @@ export const TimePage = () => {
         )}
       </div>
 
-      {/* Drawer lateral: tarefas do membro agrupadas por projeto */}
-      {drawerUserId !== null && (
-        <>
+      {/* Modal centralizado: perfil completo do membro */}
+      {modalUserId !== null && modalMember && (
+        <div
+          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          onClick={() => setModalUserId(null)}
+        >
           <div
-            className="fixed inset-0 bg-black/40 z-40"
-            aria-hidden
-            onClick={() => setDrawerUserId(null)}
-          />
-          <div className="fixed right-0 top-0 bottom-0 w-full max-w-md bg-white shadow-xl z-50 flex flex-col">
+            className="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[85vh] overflow-hidden flex flex-col"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
             <div className="flex items-center justify-between p-4 border-b border-zinc-200">
-              <h3 className="text-lg font-semibold text-zinc-900">Tarefas abertas</h3>
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm"
+                  style={{ backgroundColor: hashToColor(modalMember.name) }}
+                >
+                  {modalMember.name.slice(0, 2).toUpperCase()}
+                </div>
+                <div>
+                  <h2 className="text-lg font-bold text-zinc-900">{modalMember.name}</h2>
+                  <p className="text-xs text-zinc-600">{modalMember.email}</p>
+                  <div className="flex items-center gap-1.5 mt-1">
+                    <Badge variant="default" className="text-[10px] px-1.5 py-0.5">{roleToCargo(modalMember.role)}</Badge>
+                    <span className={clsx('px-1.5 py-0.5 rounded text-[10px] font-medium', ESPECIALIDADE_COLOR[roleToEspecialidade(modalMember.especialidadePrincipal)] ?? ESPECIALIDADE_COLOR.default)}>
+                      {roleToEspecialidade(modalMember.especialidadePrincipal)}
+                    </span>
+                  </div>
+                </div>
+              </div>
               <button
                 type="button"
-                onClick={() => setDrawerUserId(null)}
-                className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
+                onClick={() => setModalUserId(null)}
+                className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 transition-colors"
                 aria-label="Fechar"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
+
+            {/* Content */}
             <div className="flex-1 overflow-y-auto p-4">
-              {drawerLoading ? (
-                <div className="space-y-2">
-                  {[1, 2, 3, 4, 5].map((i) => (
-                    <Skeleton key={i} className="h-14 rounded-lg" />
+              {modalLoading ? (
+                <div className="space-y-4">
+                  {[1, 2, 3, 4].map((i) => (
+                    <Skeleton key={i} className="h-24 rounded-lg" />
                   ))}
                 </div>
-              ) : Object.keys(tasksByProject).length === 0 ? (
-                <p className="text-sm text-zinc-500">Nenhuma tarefa aberta.</p>
               ) : (
-                <div className="space-y-6">
-                  {Object.entries(tasksByProject).map(([projetoId, tasks]) => {
-                    const proj = tasks[0]?.projeto;
-                    const nome = proj?.nome ?? projetoId;
+                <>
+                  {(() => {
+                    const metrics = getMemberMetrics(modalUserId);
+                    const personalInfo = getMemberPersonalInfo(modalUserId);
+                    const currentStatus = memberStatus[modalUserId] || personalInfo.statusInicial;
+                    const tempoEmpresa = personalInfo.dataInicioEmpresa 
+                      ? calculateTimeAtCompany(personalInfo.dataInicioEmpresa)
+                      : null;
+                    
                     return (
-                      <div key={projetoId}>
-                        <Link
-                          to={`/projetos/${projetoId}`}
-                          className="text-sm font-semibold text-zinc-900 hover:underline flex items-center gap-1"
-                        >
-                          {nome}
-                          <ChevronRight className="w-4 h-4" />
-                        </Link>
-                        <ul className="mt-2 space-y-1">
-                          {tasks.map((t) => (
-                            <li key={t.id}>
-                              <Link
-                                to={`/projetos/${projetoId}`}
-                                className="block px-3 py-2 rounded-lg border border-zinc-100 hover:bg-zinc-50 text-sm text-zinc-700"
-                              >
-                                {t.titulo}
-                                {t.milestone && (
-                                  <span className="text-xs text-zinc-500 ml-1">· {t.milestone.nome}</span>
+                      <>
+                        {/* Informações pessoais */}
+                        <div className="mb-4 space-y-3">
+                          <div className="flex items-center gap-4 text-xs text-zinc-600">
+                            {personalInfo.dataAniversario && (
+                              <div className="flex items-center gap-1.5">
+                                <Cake className="w-3.5 h-3.5" />
+                                <span>
+                                  Aniversário: {new Date(personalInfo.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                                </span>
+                              </div>
+                            )}
+                            {tempoEmpresa && (
+                              <div className="flex items-center gap-1.5">
+                                <Building2 className="w-3.5 h-3.5" />
+                                <span>Tempo de empresa: {tempoEmpresa}</span>
+                              </div>
+                            )}
+                          </div>
+                          
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-start gap-2">
+                              <Smile className="w-4 h-4 text-purple-600 mt-0.5 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <label className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide mb-1 block">
+                                  Status
+                                </label>
+                                {canEditStatus ? (
+                                  <textarea
+                                    value={currentStatus}
+                                    onChange={(e) => setMemberStatus({ ...memberStatus, [modalUserId]: e.target.value })}
+                                    placeholder="Como você está se sentindo?"
+                                    className="w-full text-xs text-zinc-900 bg-transparent border-0 p-0 resize-none focus:outline-none focus:ring-0"
+                                    rows={2}
+                                  />
+                                ) : (
+                                  <p className="text-xs text-zinc-900">{currentStatus || 'Sem status definido'}</p>
                                 )}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        
+                        {/* Métricas principais */}
+                        <div className="grid grid-cols-3 gap-3 mb-4">
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                              <span className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">Tarefas Concluídas</span>
+                            </div>
+                            <p className="text-xl font-bold text-zinc-900">{metrics.tarefasConcluidas}</p>
+                          </div>
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <Clock className="w-3.5 h-3.5 text-amber-600" />
+                              <span className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">Tarefas Abertas</span>
+                            </div>
+                            <p className="text-xl font-bold text-zinc-900">{metrics.tarefasAbertas}</p>
+                          </div>
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <MessageSquare className="w-3.5 h-3.5 text-purple-600" />
+                              <span className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">Notas Feitas</span>
+                            </div>
+                            <p className="text-xl font-bold text-zinc-900">{metrics.notasFeitas}</p>
+                          </div>
+                        </div>
+
+                        {/* Projetos */}
+                        <div className="mb-4">
+                          <h3 className="text-sm font-semibold text-zinc-900 mb-2 flex items-center gap-1.5">
+                            <FolderKanban className="w-4 h-4" />
+                            Projetos ({metrics.projetos.length})
+                          </h3>
+                          <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                            {metrics.projetos.map((proj) => (
+                              <Link
+                                key={proj.id}
+                                to={`/projetos/${proj.id}`}
+                                className="block p-2.5 rounded-lg border border-zinc-200 hover:bg-zinc-50 hover:border-zinc-300 transition-colors"
+                              >
+                                <div className="flex items-center justify-between">
+                                  <span className="text-sm font-medium text-zinc-900">{proj.nome}</span>
+                                  <Badge variant={proj.status === 'EM_ANDAMENTO' ? 'warning' : 'default'} className="text-[10px] px-1.5 py-0.5">
+                                    {proj.status}
+                                  </Badge>
+                                </div>
                               </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Tarefas abertas */}
+                        <div className="mb-4">
+                          <h3 className="text-sm font-semibold text-zinc-900 mb-2 flex items-center gap-1.5">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Tarefas Abertas ({modalTasks.length})
+                          </h3>
+                          {Object.keys(tasksByProject).length === 0 ? (
+                            <p className="text-xs text-zinc-500">Nenhuma tarefa aberta.</p>
+                          ) : (
+                            <div className="space-y-2">
+                              {Object.entries(tasksByProject).map(([projetoId, tasks]) => {
+                                const proj = tasks[0]?.projeto;
+                                const nome = proj?.nome ?? projetoId;
+                                return (
+                                  <div key={projetoId} className="border border-zinc-200 rounded-lg p-2.5">
+                                    <Link
+                                      to={`/projetos/${projetoId}`}
+                                      className="text-xs font-semibold text-zinc-900 hover:underline flex items-center gap-1 mb-2"
+                                    >
+                                      {nome}
+                                      <ChevronRight className="w-3 h-3" />
+                                    </Link>
+                                    <ul className="space-y-1.5">
+                                      {tasks.map((t) => (
+                                        <li key={t.id}>
+                                          <Link
+                                            to={`/projetos/${projetoId}`}
+                                            className="block px-2 py-1.5 rounded border border-zinc-100 hover:bg-zinc-50 text-xs text-zinc-700"
+                                          >
+                                            {t.titulo}
+                                            {t.milestone && (
+                                              <span className="text-[10px] text-zinc-500 ml-1">· {t.milestone.nome}</span>
+                                            )}
+                                            {t.prazo && (
+                                              <span className="text-[10px] text-zinc-500 ml-1">
+                                                · Prazo: {new Date(t.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                              </span>
+                                            )}
+                                          </Link>
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+
+                        {/* Estatísticas adicionais */}
+                        <div className="grid grid-cols-2 gap-3">
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <TrendingUp className="w-3.5 h-3.5 text-blue-600" />
+                              <span className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">Complexidade Média</span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <ProgressBar
+                                value={(metrics.complexidadeMedia / 5) * 100}
+                                max={100}
+                                showLabel={true}
+                                variant={metrics.complexidadeMedia >= 4 ? 'danger' : metrics.complexidadeMedia >= 3 ? 'warning' : 'default'}
+                              />
+                              <span className="text-xs font-bold text-zinc-900">{metrics.complexidadeMedia.toFixed(1)}/5</span>
+                            </div>
+                          </div>
+                          <div className="bg-zinc-50 rounded-lg p-3 border border-zinc-200">
+                            <div className="flex items-center gap-1.5 mb-1.5">
+                              <Clock className="w-3.5 h-3.5 text-red-600" />
+                              <span className="text-[10px] font-semibold text-zinc-700 uppercase tracking-wide">Tarefas Atrasadas</span>
+                            </div>
+                            <p className="text-xl font-bold text-zinc-900">{metrics.tarefasAtrasadas}</p>
+                          </div>
+                        </div>
+                      </>
                     );
-                  })}
-                </div>
+                  })()}
+                </>
               )}
             </div>
           </div>
-        </>
+        </div>
       )}
     </div>
   );

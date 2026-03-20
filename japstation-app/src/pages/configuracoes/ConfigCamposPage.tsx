@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Plus, Trash2, ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useConfig } from '@/context/ConfigContext';
@@ -24,6 +25,14 @@ const SCOPE_LABELS: Record<CustomFieldScope, string> = {
 };
 
 export function ConfigCamposPage() {
+  const { user } = useAuthGuard();
+  const userRole = (user?.role || '').toLowerCase();
+  const isAdmin = userRole === 'admin' || userRole === 'head';
+  
+  if (!isAdmin) {
+    return <Navigate to="/configuracoes" replace />;
+  }
+  
   const { customFields, addCustomField, removeCustomField, addActivityLog } = useConfig();
   const [showAddModal, setShowAddModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MockCustomField | null>(null);
@@ -128,26 +137,25 @@ export function ConfigCamposPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <Link
-          to="/configuracoes"
-          className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-          title="Voltar"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-5 w-5" />
-        </Link>
-        <button
-          type="button"
-          onClick={() => setShowAddModal(true)}
-          className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          <Plus className="h-4 w-4" />
-          Novo campo
-        </button>
-      </div>
-
       <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
+        <div className="flex items-center justify-between gap-4 p-6 border-b border-zinc-200">
+          <Link
+            to="/configuracoes"
+            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
+            title="Voltar"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-5 w-5" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setShowAddModal(true)}
+            className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          >
+            <Plus className="h-4 w-4" />
+            Novo campo
+          </button>
+        </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>

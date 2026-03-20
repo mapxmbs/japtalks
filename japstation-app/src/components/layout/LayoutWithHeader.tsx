@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { getMetaForPath } from '@/config/routes';
 import { Topbar } from './Topbar';
 import { icons } from '@/config/icons';
+import { PageMetaProvider, usePageMeta } from '@/context/PageMetaContext';
 
 const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera';
 
@@ -31,13 +32,21 @@ function SloganFooter() {
   );
 }
 
-/**
- * Estrutura igual ao JAPForm / dashboard: Sidebar + coluna (main rolável + footer fixo).
- * Header rola com o conteúdo; footer escuro fixo no rodapé.
- */
-export function LayoutWithHeader() {
+function LayoutWithHeaderInner() {
   const location = useLocation();
-  const { title, subtitle } = getMetaForPath(location.pathname);
+  const pathMeta = getMetaForPath(location.pathname);
+  const pageMeta = usePageMeta();
+  const title = pageMeta?.title ?? pathMeta.title;
+  const subtitle = pageMeta?.subtitle ?? pathMeta.subtitle;
+
+  // Reseta o título apenas quando SAI de uma rota de projeto (não entre sub-rotas do mesmo projeto)
+  const isProjetoRoute = location.pathname.startsWith('/projetos/') && !location.pathname.includes('/novo');
+  const setPageMeta = pageMeta?.setPageMeta;
+  useEffect(() => {
+    if (setPageMeta && !isProjetoRoute) {
+      setPageMeta(null, null);
+    }
+  }, [location.pathname, isProjetoRoute, setPageMeta]);
 
   return (
     <div className="flex flex-col flex-1 min-h-0 bg-japhub-gray-light">
@@ -62,5 +71,17 @@ export function LayoutWithHeader() {
 
       <SloganFooter />
     </div>
+  );
+}
+
+/**
+ * Estrutura igual ao JAPForm / dashboard: Sidebar + coluna (main rolável + footer fixo).
+ * Header rola com o conteúdo; footer escuro fixo no rodapé.
+ */
+export function LayoutWithHeader() {
+  return (
+    <PageMetaProvider>
+      <LayoutWithHeaderInner />
+    </PageMetaProvider>
   );
 }

@@ -14,7 +14,7 @@ const variantClasses: Record<BadgeVariant, string> = {
   success: 'bg-emerald-100 text-emerald-800',
   warning: 'bg-amber-100 text-amber-800',
   danger: 'bg-red-100 text-red-800',
-  neutral: 'bg-zinc-100 text-zinc-600',
+  neutral: 'bg-zinc-100 text-zinc-800',
 };
 
 export function Badge({ children, variant = 'default', className }: BadgeProps) {
