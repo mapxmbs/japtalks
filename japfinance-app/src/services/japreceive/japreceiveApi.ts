@@ -110,7 +110,19 @@ export const japreceiveApi = {
 
   /** Listagem de títulos (tela Títulos). Requer canAccessJapReceiveTitulos. */
   async getTitulos(
-    params?: { page?: number; pageSize?: number; status?: string; situacaoCobranca?: string; clienteNome?: string },
+    params?: {
+      page?: number;
+      pageSize?: number;
+      status?: string;
+      situacaoCobranca?: string;
+      clienteNome?: string;
+      vencimentoDe?: string;
+      vencimentoAte?: string;
+      empresa?: string;
+      estabelecimento?: string;
+      tipoDocumento?: string;
+      tipoDocumentoCodigo?: string;
+    },
     signal?: AbortSignal
   ): Promise<{ items: import('./types').JapReceiveTituloListItem[]; total: number }> {
     const searchParams = new URLSearchParams();
@@ -119,6 +131,12 @@ export const japreceiveApi = {
     if (params?.status) searchParams.set('status', params.status);
     if (params?.situacaoCobranca) searchParams.set('situacaoCobranca', params.situacaoCobranca);
     if (params?.clienteNome) searchParams.set('clienteNome', params.clienteNome);
+    if (params?.vencimentoDe) searchParams.set('vencimentoDe', params.vencimentoDe);
+    if (params?.vencimentoAte) searchParams.set('vencimentoAte', params.vencimentoAte);
+    if (params?.empresa) searchParams.set('empresa', params.empresa);
+    if (params?.estabelecimento) searchParams.set('estabelecimento', params.estabelecimento);
+    if (params?.tipoDocumento) searchParams.set('tipoDocumento', params.tipoDocumento);
+    if (params?.tipoDocumentoCodigo) searchParams.set('tipoDocumentoCodigo', params.tipoDocumentoCodigo);
     const qs = searchParams.toString();
     const res = await api.get<{ success: boolean; data?: import('./types').JapReceiveTituloListItem[]; total?: number }>(
       `${PREFIX}/titulos${qs ? `?${qs}` : ''}`,
@@ -127,6 +145,12 @@ export const japreceiveApi = {
     const data = res.data;
     const items = data?.success && Array.isArray(data.data) ? data.data : [];
     return { items, total: data?.total ?? items.length };
+  },
+
+  /** Opções distintas do campo `tipoDocumento` (ex.: DUP-ADTCAR). */
+  async getTipoDocumentoOptions(signal?: AbortSignal): Promise<string[]> {
+    const { data } = await api.get<{ success: boolean; data?: string[] }>(`${PREFIX}/titulos/tipo-documento-options`, { signal });
+    return data.success && Array.isArray(data.data) ? data.data : [];
   },
 
   /** Estatísticas do dashboard admin. */

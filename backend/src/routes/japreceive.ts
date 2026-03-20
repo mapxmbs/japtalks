@@ -945,12 +945,63 @@ router.get('/titulos', async (req: Request, res: Response) => {
     const sitRaw = typeof req.query['situacaoCobranca'] === 'string' ? req.query['situacaoCobranca'] : undefined;
 
     const clienteNome = typeof req.query['clienteNome'] === 'string' ? req.query['clienteNome'] : undefined;
+    const vencimentoDeRaw = typeof req.query['vencimentoDe'] === 'string' ? req.query['vencimentoDe'] : undefined;
+    const vencimentoAteRaw = typeof req.query['vencimentoAte'] === 'string' ? req.query['vencimentoAte'] : undefined;
+    const empresaRaw = typeof req.query['empresa'] === 'string' ? req.query['empresa'] : undefined;
+    const estabelecimentoRaw = typeof req.query['estabelecimento'] === 'string' ? req.query['estabelecimento'] : undefined;
+    const tipoDocumentoRaw = typeof req.query['tipoDocumento'] === 'string' ? req.query['tipoDocumento'] : undefined;
+    const tipoDocumentoCodigoRaw = typeof req.query['tipoDocumentoCodigo'] === 'string' ? req.query['tipoDocumentoCodigo'] : undefined;
     const where: any = {};
     if (sitRaw) where.situacaoCobranca = sitRaw;
     if (clienteNome) {
       where.cliente = {
         nome: { contains: clienteNome, mode: 'insensitive' },
       };
+    }
+
+    const parseDate = (raw?: string) => {
+      if (!raw) return undefined;
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return undefined;
+      return d;
+    };
+
+    const vencimentoDe = parseDate(vencimentoDeRaw);
+    const vencimentoAte = parseDate(vencimentoAteRaw);
+    if (vencimentoDe || vencimentoAte) {
+      where.vencimento = {
+        ...(vencimentoDe ? { gte: vencimentoDe } : {}),
+        ...(vencimentoAte ? { lte: vencimentoAte } : {}),
+      };
+    }
+
+    if (empresaRaw) {
+      // "empresa" vem como MSM/JAPURA, então fazemos match parcial.
+      where.nomeEmpresa = { contains: empresaRaw, mode: 'insensitive' };
+    }
+    if (estabelecimentoRaw) {
+      where.estabelecimento = { contains: estabelecimentoRaw, mode: 'insensitive' };
+    }
+    // Tipo de Doc (seleção) - ex.: DUP-ADTCAR
+    if (tipoDocumentoCodigoRaw) {
+      where.tipoDocumento = { contains: tipoDocumentoCodigoRaw.trim(), mode: 'insensitive' };
+    }
+
+    // Documento (CPF/CNPJ digitável) - aqui usamos apenas os campos de documento do título.
+    if (tipoDocumentoRaw) {
+      const raw = tipoDocumentoRaw.trim();
+      const digits = raw.replace(/\D/g, '');
+      const orConditions: any[] = [
+        { doc: { contains: raw, mode: 'insensitive' } },
+        { numeroDocumento: { contains: raw, mode: 'insensitive' } },
+      ];
+      if (digits && digits !== raw) {
+        orConditions.push(
+          { doc: { contains: digits, mode: 'insensitive' } },
+          { numeroDocumento: { contains: digits, mode: 'insensitive' } },
+        );
+      }
+      where.AND = [...(where.AND ?? []), { OR: orConditions }];
     }
     if (statusRaw === 'PAGO') {
       where.dataLiquidacao = { not: null };
@@ -976,6 +1027,18 @@ router.get('/titulos', async (req: Request, res: Response) => {
               nome: true,
               doc: true,
               externalId: true,
+              // Puxa contato (email/telefone) no formato esperado pelo frontend.
+              contatos: {
+                take: 5,
+                orderBy: { createdAt: 'desc' },
+                select: {
+                  email: true,
+                  telefone: true,
+                  whatsapp: true,
+                  consentEmail: true,
+                  consentWhatsapp: true,
+                },
+              },
             },
           },
         },
@@ -1010,11 +1073,79 @@ router.get('/titulos', async (req: Request, res: Response) => {
             externalId: t.cliente.externalId,
           }
         : null,
+      // Para a UI "Títulos": mantemos o shape "contato" compatível com o frontend.
+      // Email/Telefone devem vir de `cliente.contatos[0]` (regra real do banco).
+      contato: (() => {
+        const emailTitulo = typeof (t as any).email === 'string' && (t as any).email.trim() !== '' ? (t as any).email.trim() : null;
+        const telefoneTitulo =
+          typeof (t as any).telefone === 'string' && (t as any).telefone.trim() !== ''
+            ? (t as any).telefone.trim()
+            : null;
+
+        const contatos = ((t.cliente as any)?.contatos ?? []) as Array<{
+          email?: string | null;
+          telefone?: string | null;
+          whatsapp?: string | null;
+          consentEmail?: boolean | null;
+          consentWhatsapp?: boolean | null;
+        }>;
+
+        const emailContato = contatos.find((c) => typeof c.email === 'string' && c.email.trim() !== '') ?? null;
+        const telefoneContato =
+          contatos.find((c) => typeof c.telefone === 'string' && c.telefone.trim() !== '') ??
+          (contatos.find((c) => typeof c.whatsapp === 'string' && c.whatsapp.trim() !== '') ?? null);
+
+        return {
+          // Prioriza campos da própria tabela de títulos (jap_receive_titulos),
+          // pois podem já vir preenchidos direto da integração SISPRO/Supabase.
+          email: emailTitulo ?? emailContato?.email ?? null,
+          whatsapp: null, // removido do template
+          telefone: telefoneTitulo ?? telefoneContato?.telefone ?? telefoneContato?.whatsapp ?? null,
+          consentEmail: emailContato?.consentEmail ?? false,
+          consentWhatsapp: telefoneContato?.consentWhatsapp ?? false,
+        };
+      })(),
     }));
 
     res.json({ success: true, data: items, total });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar títulos' });
+  }
+});
+
+// GET /api/japreceive/titulos/tipo-documento-options — opções distintas de `tipoDocumento` (ex.: DUP-ADTCAR).
+router.get('/titulos/tipo-documento-options', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role: string } };
+    const userId = authReq.user?.id;
+    const isAdmin = authReq.user?.role === 'admin';
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const canAccessTitulos = isAdmin || (permission?.canAccessJapReceiveTitulos === true) || (permission?.canAccessJapReceiveAdmin === true);
+    if (!canAccessTitulos) {
+      res.status(403).json({ success: false, message: 'Sem permissão para acessar Títulos' });
+      return;
+    }
+
+    const rows = await prisma.japReceiveTitulo.findMany({
+      where: { tipoDocumento: { not: null } },
+      distinct: ['tipoDocumento'],
+      select: { tipoDocumento: true },
+      take: 2000,
+    });
+
+    const options = rows
+      .map((r) => r.tipoDocumento)
+      .filter((v): v is string => typeof v === 'string' && v.trim() !== '')
+      .sort((a, b) => a.localeCompare(b));
+
+    res.json({ success: true, data: options });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar opções de Tipo de Doc' });
   }
 });
 

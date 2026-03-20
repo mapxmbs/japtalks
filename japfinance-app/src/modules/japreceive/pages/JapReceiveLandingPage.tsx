@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, type ComponentType } from 'react';
-import { ClipboardCheck, DollarSign, FileText, Gavel, LayoutDashboard, Receipt, Scale, Shield, ArrowDownToLine, ArrowLeft } from 'lucide-react';
+import { ClipboardCheck, DollarSign, FileText, Gavel, LayoutDashboard, Receipt, Scale, Shield, ArrowDownToLine, ArrowLeft, Lock } from 'lucide-react';
 import { getUser } from '@japhub/shared';
 import { AdminDashboard } from '../components/AdminDashboard';
 import { AdminCollectionPanel } from '../components/AdminCollectionPanel';
@@ -14,7 +14,7 @@ import { AuditoriaPanel } from '../components/AuditoriaPanel';
 import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
 import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissionsForSidebar';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const SECTION_ORDER = ['dashboard', 'titulos', 'collection', 'recebiveis', 'conciliacao', 'baixas', 'serasa', 'juridico', 'auditoria'] as const;
 const SECTION_META: Record<string, { label: string; description: string; icon: ComponentType<{ className?: string }> }> = {
@@ -36,12 +36,13 @@ const SECTION_META: Record<string, { label: string; description: string; icon: C
  */
 export function JapReceiveLandingPage() {
   const { japfinance, isLoading } = useModulePermissionsForSidebar();
+  const navigate = useNavigate();
   const user = getUser();
   const isAdmin = user?.role === 'admin';
   const canAccessJapReceiveAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
   const canAccessCobranca = (japfinance?.canAccessJapReceive ?? false) || (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
 
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section');
 
   const allowedSectionIds = useMemo(() => {
@@ -67,23 +68,6 @@ export function JapReceiveLandingPage() {
     // abre direto a seção correspondente.
     if (sectionFromQuery) setActiveSection(sectionFromQuery);
   }, [sectionFromQuery]);
-
-  useEffect(() => {
-    // Se veio em /japreceive sem query, evita ficar preso na tela de seleção.
-    // Prioridade: Cobrança; fallback: primeira seção permitida.
-    if (isLoading) return;
-    if (sectionFromQuery) return;
-    if (activeSection) return;
-    if (!allowedSectionIds.length) return;
-
-    if (allowedSectionIds.includes('collection')) {
-      setActiveSection('collection');
-      return;
-    }
-
-    const firstAllowed = SECTION_ORDER.find((id) => allowedSectionIds.includes(id));
-    if (firstAllowed) setActiveSection(firstAllowed);
-  }, [activeSection, allowedSectionIds, isLoading, sectionFromQuery]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -136,6 +120,21 @@ export function JapReceiveLandingPage() {
 
   const selectedMeta = activeSection ? SECTION_META[activeSection] : null;
 
+  const handleSelectSection = (sectionId: string, allowed: boolean) => {
+    if (!allowed) return;
+    setActiveSection(sectionId);
+    // Mantém URL compatível com o menu lateral (/japreceive?section=...)
+    setSearchParams({ section: sectionId });
+  };
+
+  const handleBackToSelection = () => {
+    setActiveSection(null);
+    // Remove o query string para voltar ao modo "Selecione uma seção"
+    setSearchParams({});
+    // Mantém rota limpa sem forçar recarregamento
+    navigate('/japreceive', { replace: true });
+  };
+
   return (
     <section className="space-y-4">
       {!activeSection ? (
@@ -149,21 +148,39 @@ export function JapReceiveLandingPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-            {orderedSections.map((sectionId) => {
+            {SECTION_ORDER.map((sectionId) => {
               const meta = SECTION_META[sectionId];
               const Icon = meta.icon;
+              const allowed = allowedSectionIds.includes(sectionId);
+
               return (
                 <button
                   key={sectionId}
                   type="button"
-                  onClick={() => setActiveSection(sectionId)}
-                  className="w-full text-center rounded-2xl border border-gray-200 bg-white p-5 shadow-card transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 hover:shadow-md hover:-translate-y-0.5"
+                  disabled={!allowed}
+                  onClick={() => handleSelectSection(sectionId, allowed)}
+                  className={[
+                    'relative w-full text-center rounded-2xl border p-5 shadow-card transition-all duration-200 focus:outline-none focus:ring-2',
+                    allowed
+                      ? 'border-gray-200 bg-white focus:ring-japhub-gray-dark/20 hover:shadow-md hover:-translate-y-0.5'
+                      : 'border-gray-200 bg-gray-100 opacity-60 cursor-not-allowed focus:ring-transparent',
+                  ].join(' ')}
+                  aria-disabled={!allowed}
                 >
-                  <div className="flex justify-center mb-4">
+                  {!allowed && (
+                    <div className="absolute top-3 right-3">
+                      <div className="w-7 h-7 rounded-full bg-white/60 flex items-center justify-center border border-gray-200">
+                        <Lock className="w-4 h-4 text-gray-600" />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="flex justify-center mb-4 relative">
                     <div className="w-12 h-12 rounded-xl flex items-center justify-center bg-japhub-gray-light shadow-sm">
-                      <Icon className="w-6 h-6 text-japhub-gray-dark" />
+                      <Icon className={allowed ? 'w-6 h-6 text-japhub-gray-dark' : 'w-6 h-6 text-japhub-gray-dark/60'} />
                     </div>
                   </div>
+
                   <h3 className="text-2xl font-bold text-japhub-black mb-1">{meta.label}</h3>
                   <p className="text-sm text-japhub-gray-medium leading-relaxed">{meta.description}</p>
                 </button>
@@ -172,19 +189,19 @@ export function JapReceiveLandingPage() {
           </div>
         </>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-1">
           <button
             type="button"
-            onClick={() => setActiveSection(null)}
+            onClick={handleBackToSelection}
             className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
           >
             <ArrowLeft className="w-4 h-4" />
             Voltar para seleção de seção
           </button>
-          {selectedMeta && (
+          {selectedMeta && activeSection !== 'collection' && activeSection !== 'titulos' && (
             <h3 className="text-2xl font-bold text-japhub-black">{selectedMeta.label}</h3>
           )}
-          <div className="pt-1">{renderContent()}</div>
+          <div>{renderContent()}</div>
         </div>
       )}
     </section>

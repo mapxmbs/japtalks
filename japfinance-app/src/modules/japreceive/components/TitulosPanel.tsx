@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FileText, Filter, ChevronLeft, ChevronRight } from 'lucide-react';
+import { FileText, Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
 
-const PAGE_SIZE = 20;
+const DEFAULT_PAGE_SIZE = 50;
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos os status' },
   { value: 'ABERTO', label: 'Aberto' },
@@ -34,25 +34,103 @@ function formatDate(value: string): string {
   }
 }
 
+function applyCpfCnpjMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 14);
+  if (!digits) return '';
+
+  // CPF: 000.000.000-00
+  if (digits.length <= 11) {
+    return digits
+      .replace(/^(\d{3})(\d)/, '$1.$2')
+      .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
+      .replace(/\.(\d{3})(\d)/, '.$1-$2');
+  }
+
+  // CNPJ: 00.000.000/0000-00
+  return digits
+    .replace(/^(\d{2})(\d)/, '$1.$2')
+    .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
+    .replace(/\.(\d{3})(\d)/, '.$1/$2')
+    .replace(/(\d{4})(\d)/, '$1-$2');
+}
+
 export function TitulosPanel() {
   const [items, setItems] = useState<JapReceiveTituloListItem[]>([]);
   const [total, setTotal] = useState(0);
   const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('');
   const [situacaoCobranca, setSituacaoCobranca] = useState('');
   const [clienteNome, setClienteNome] = useState('');
+  const [vencimentoDe, setVencimentoDe] = useState('');
+  const [vencimentoAte, setVencimentoAte] = useState('');
+  const [empresa, setEmpresa] = useState<'MSM' | 'JAPURA' | ''>('');
+  const [estabelecimento, setEstabelecimento] = useState('');
+  const [tipoDocumento, setTipoDocumento] = useState('');
+  const [tipoDocumentoCodigo, setTipoDocumentoCodigo] = useState('');
+  const [tipoDocumentoCodigoOptions, setTipoDocumentoCodigoOptions] = useState<string[]>([]);
+  const [loadingTipoDocumentoCodigoOptions, setLoadingTipoDocumentoCodigoOptions] = useState(false);
+  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  const [debouncedClienteNome, setDebouncedClienteNome] = useState('');
+  const [debouncedEstabelecimento, setDebouncedEstabelecimento] = useState('');
+  const [debouncedTipoDocumento, setDebouncedTipoDocumento] = useState('');
+  const [selectedTitulo, setSelectedTitulo] = useState<JapReceiveTituloListItem | null>(null);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedClienteNome(clienteNome), 350);
+    return () => clearTimeout(t);
+  }, [clienteNome]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedEstabelecimento(estabelecimento), 350);
+    return () => clearTimeout(t);
+  }, [estabelecimento]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedTipoDocumento(tipoDocumento), 350);
+    return () => clearTimeout(t);
+  }, [tipoDocumento]);
+
+  // Carrega as variações (ex.: DUP-ADTCAR) para o filtro de seleção "Tipo de Doc".
+  useEffect(() => {
+    let cancelled = false;
+    const run = async () => {
+      setLoadingTipoDocumentoCodigoOptions(true);
+      try {
+        const list = await japreceiveApi.getTipoDocumentoOptions();
+        if (cancelled) return;
+        setTipoDocumentoCodigoOptions(list);
+      } catch {
+        if (cancelled) return;
+        setTipoDocumentoCodigoOptions([]);
+      } finally {
+        if (cancelled) return;
+        setLoadingTipoDocumentoCodigoOptions(false);
+      }
+    };
+    run();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const fetchTitulos = useCallback(async () => {
     setLoading(true);
     try {
       const params: Parameters<typeof japreceiveApi.getTitulos>[0] = {
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
       };
       if (status) params.status = status;
       if (situacaoCobranca) params.situacaoCobranca = situacaoCobranca;
-      if (clienteNome.trim()) params.clienteNome = clienteNome.trim();
+      if (debouncedClienteNome.trim()) params.clienteNome = debouncedClienteNome.trim();
+      if (vencimentoDe) params.vencimentoDe = vencimentoDe;
+      if (vencimentoAte) params.vencimentoAte = vencimentoAte;
+      if (empresa) params.empresa = empresa;
+      if (debouncedEstabelecimento.trim()) params.estabelecimento = debouncedEstabelecimento.trim();
+      if (debouncedTipoDocumento.trim()) params.tipoDocumento = debouncedTipoDocumento.trim();
+      if (tipoDocumentoCodigo) params.tipoDocumentoCodigo = tipoDocumentoCodigo;
       const { items: list, total: t } = await japreceiveApi.getTitulos(params);
       setItems(list);
       setTotal(t);
@@ -62,7 +140,19 @@ export function TitulosPanel() {
     } finally {
       setLoading(false);
     }
-  }, [page, status, situacaoCobranca, clienteNome]);
+  }, [
+    page,
+    pageSize,
+    status,
+    situacaoCobranca,
+    debouncedClienteNome,
+    vencimentoDe,
+    vencimentoAte,
+    empresa,
+    debouncedEstabelecimento,
+    debouncedTipoDocumento,
+    tipoDocumentoCodigo,
+  ]);
 
   useEffect(() => {
     fetchTitulos();
@@ -72,24 +162,36 @@ export function TitulosPanel() {
     setPage(newPage);
   };
 
-  const handleApplyFilters = () => {
-    setPage(1);
-    fetchTitulos();
-  };
-
   const handleClearFilters = () => {
     setStatus('');
     setSituacaoCobranca('');
     setClienteNome('');
+    setVencimentoDe('');
+    setVencimentoAte('');
+    setEmpresa('');
+    setEstabelecimento('');
+    setTipoDocumento('');
+    setTipoDocumentoCodigo('');
     setPage(1);
   };
 
-  const totalPages = Math.ceil(total / PAGE_SIZE);
-  const start = total === 0 ? 0 : (page - 1) * PAGE_SIZE + 1;
-  const end = Math.min(page * PAGE_SIZE, total);
+  const totalPages = Math.ceil(total / pageSize);
+  const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
+  const end = Math.min(page * pageSize, total);
+  const activeFiltersCount = [
+    status,
+    situacaoCobranca,
+    clienteNome.trim(),
+    vencimentoDe,
+    vencimentoAte,
+    empresa,
+    estabelecimento.trim(),
+    tipoDocumento.trim(),
+    tipoDocumentoCodigo.trim(),
+  ].filter(Boolean).length;
 
   return (
-    <div className="px-10 py-8 max-w-[1440px] mx-auto">
+    <div className="px-10 py-6 max-w-[1440px] mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <h1 className="text-[24px] font-semibold text-black flex items-center gap-2">
           <FileText className="w-6 h-6 text-[#827F7F]" />
@@ -97,14 +199,67 @@ export function TitulosPanel() {
         </h1>
       </div>
 
-      <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
-        <div className="p-4 border-b border-[#F0EFEE] bg-[#F0EFEE]">
-          <div className="flex flex-wrap items-end gap-3">
+      <div className="bg-white rounded-[20px] border border-[#E8E8E8] shadow-sm overflow-hidden">
+        <div className="border-b border-[#E8E8E8] bg-[#F7F8FA] p-5">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#202121] text-white shadow-sm">
+                <Filter className="w-5 h-5" />
+              </span>
+              <div>
+                <h2 className="text-[20px] font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
+                <p className="text-[13px] text-[#6B7280]">Refine seus resultados em tempo real</p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+              <div className="inline-flex items-center gap-3 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] text-[#4B5563]">
+                <span>
+                  <span className="font-semibold text-[#202121]">{activeFiltersCount}</span> ativos
+                </span>
+                {total > 0 && (
+                  <span className="border-l border-[#E5E7EB] pl-3">
+                    <span className="font-semibold text-[#202121]">{total.toLocaleString('pt-BR')}</span> registros
+                  </span>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setFiltersCollapsed((prev) => !prev)}
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#374151] hover:bg-[#F9FAFB]"
+              >
+                {filtersCollapsed ? 'Expandir' : 'Recolher'}
+                {filtersCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {!filtersCollapsed && (
+          <div className="p-5 bg-white border-b border-[#E8E8E8] space-y-5">
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-[12px] font-medium text-[#6B7280]">Filtros aplicados automaticamente</span>
+              <button
+                type="button"
+                onClick={handleClearFilters}
+                className="h-9 px-3 rounded-[10px] border border-[#E5E7EB] bg-[#202121] text-[12px] font-medium text-white hover:bg-[#111111]"
+              >
+                Limpar filtros
+              </button>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[14px] font-semibold text-[#202121]">Status e Situação</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#827F7F]">Status</label>
               <select
                 value={status}
-                onChange={(e) => setStatus(e.target.value)}
+                onChange={(e) => {
+                  setStatus(e.target.value);
+                  setPage(1);
+                }}
                 className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 {STATUS_OPTIONS.map((opt) => (
@@ -114,11 +269,15 @@ export function TitulosPanel() {
                 ))}
               </select>
             </div>
+
             <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#827F7F]">Sit. de cobrança</label>
               <select
                 value={situacaoCobranca}
-                onChange={(e) => setSituacaoCobranca(e.target.value)}
+                onChange={(e) => {
+                  setSituacaoCobranca(e.target.value);
+                  setPage(1);
+                }}
                 className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 {SITUACAO_OPTIONS.map((opt) => (
@@ -128,41 +287,135 @@ export function TitulosPanel() {
                 ))}
               </select>
             </div>
+
             <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Empresa</label>
+              <select
+                value={empresa}
+                onChange={(e) => {
+                  setEmpresa(e.target.value as 'MSM' | 'JAPURA' | '');
+                  setPage(1);
+                }}
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              >
+                <option value="">Todas</option>
+                <option value="MSM">MSM</option>
+                <option value="JAPURA">JAPURA</option>
+              </select>
+            </div>
+
+            <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Tipo de Doc</label>
+              <select
+                value={tipoDocumentoCodigo}
+                onChange={(e) => {
+                  setTipoDocumentoCodigo(e.target.value);
+                  setPage(1);
+                }}
+                disabled={loadingTipoDocumentoCodigoOptions}
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6] disabled:opacity-60 disabled:cursor-not-allowed"
+              >
+                <option value="">Todos</option>
+                {tipoDocumentoCodigoOptions.map((code) => (
+                  <option key={code} value={code}>
+                    {code}
+                  </option>
+                ))}
+              </select>
+            </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[14px] font-semibold text-[#202121]">Identificação do Cliente</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Documento (CPF/CNPJ)</label>
+              <input
+                type="text"
+                value={tipoDocumento}
+                onChange={(e) => {
+                  const input = e.target.value;
+                  const hasLetters = /[a-zA-Z]/.test(input);
+                  const next = hasLetters ? input.toUpperCase() : applyCpfCnpjMask(input);
+                  setTipoDocumento(next);
+                  setPage(1);
+                }}
+                placeholder="Digite CPF ou CNPJ"
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              />
+            </div>
+
+              <div className="flex flex-col gap-1">
               <label className="text-[12px] font-medium text-[#827F7F]">Nome do cliente</label>
               <input
                 type="text"
                 value={clienteNome}
-                onChange={(e) => setClienteNome(e.target.value)}
+                onChange={(e) => {
+                  setClienteNome(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Digite o nome"
-                className="w-48 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
-            <button
-              type="button"
-              onClick={handleApplyFilters}
-              className="inline-flex items-center gap-2 h-11 rounded-[12px] bg-black px-4 py-2 text-[14px] font-medium text-white hover:bg-[#3E3F40]"
-            >
-              <Filter className="w-4 h-4" />
-              Filtrar
-            </button>
-            <button
-              type="button"
-              onClick={handleClearFilters}
-              className="inline-flex items-center h-11 rounded-[12px] border border-[#F0EFEE] px-4 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE]"
-            >
-              Limpar
-            </button>
-          </div>
-        </div>
 
-        <div className="overflow-x-auto">
+              <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Estabelecimento</label>
+              <input
+                type="text"
+                value={estabelecimento}
+                onChange={(e) => {
+                  setEstabelecimento(e.target.value);
+                  setPage(1);
+                }}
+                placeholder="Ex.: 16"
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              />
+            </div>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              <h3 className="text-[14px] font-semibold text-[#202121]">Período de Vencimento</h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (De)</label>
+              <input
+                type="date"
+                value={vencimentoDe}
+                onChange={(e) => {
+                  setVencimentoDe(e.target.value);
+                  setPage(1);
+                }}
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              />
+            </div>
+
+              <div className="flex flex-col gap-1">
+              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (Até)</label>
+              <input
+                type="date"
+                value={vencimentoAte}
+                onChange={(e) => {
+                  setVencimentoAte(e.target.value);
+                  setPage(1);
+                }}
+                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+              />
+            </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="overflow-x-auto bg-white p-2">
           {loading ? (
             <div className="p-12 text-center text-[#827F7F]">Carregando títulos...</div>
           ) : items.length === 0 ? (
             <div className="p-12 text-center text-[#827F7F]">Nenhum título encontrado.</div>
           ) : (
-            <table className="w-full text-left text-[14px]">
+            <table className="w-full text-left text-[14px] min-w-[900px]">
               <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
                 <tr>
                   <th className="px-4 py-3 font-semibold text-[#827F7F]">Cliente</th>
@@ -172,6 +425,7 @@ export function TitulosPanel() {
                   <th className="px-4 py-3 font-semibold text-[#827F7F]">Saldo</th>
                   <th className="px-4 py-3 font-semibold text-[#827F7F]">Status</th>
                   <th className="px-4 py-3 font-semibold text-[#827F7F]">Sit. cobrança</th>
+                  <th className="px-4 py-3 font-semibold text-[#827F7F] w-[90px]"> </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE]">
@@ -202,6 +456,17 @@ export function TitulosPanel() {
                     <td className="px-4 py-3 text-[#827F7F]">
                       {t.situacaoCobranca ?? '—'}
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTitulo(t)}
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] transition-colors"
+                        aria-label={`Ver detalhes do título ${t.externalId ?? t.id}`}
+                        title="Ver detalhes"
+                      >
+                        <Eye className="w-4 h-4 text-[#827F7F]" strokeWidth={2} />
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -217,6 +482,20 @@ export function TitulosPanel() {
                 <span className="font-medium text-black">{total}</span> títulos
               </span>
               <div className="flex items-center gap-2">
+                <select
+                  value={pageSize}
+                  onChange={(e) => {
+                    setPageSize(Number(e.target.value));
+                    setPage(1);
+                  }}
+                  className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#202121] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                  aria-label="Linhas por página"
+                  title="Linhas por página"
+                >
+                  <option value={50}>50 linhas</option>
+                  <option value={75}>75 linhas</option>
+                  <option value={100}>100 linhas</option>
+                </select>
                 <button
                   type="button"
                   onClick={() => handlePageChange(page - 1)}
@@ -242,7 +521,112 @@ export function TitulosPanel() {
             </div>
           </div>
         )}
+
+        {selectedTitulo && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+            <button
+              type="button"
+              aria-label="Fechar detalhes"
+              className="absolute inset-0 bg-black/40"
+              onClick={() => setSelectedTitulo(null)}
+            />
+
+            <div className="relative w-full max-w-4xl bg-white rounded-[20px] shadow-2xl overflow-hidden">
+              <div className="p-5 bg-[#F0EFEE] border-b border-[#F0EFEE] flex items-start justify-between gap-4">
+                <div className="min-w-0">
+                  <h3 className="text-xl font-bold text-black truncate">Detalhes do Título</h3>
+                  <p className="text-sm text-[#827F7F] truncate">
+                    ID: {selectedTitulo.externalId ?? selectedTitulo.id}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSelectedTitulo(null)}
+                  className="w-10 h-10 rounded-xl border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] flex items-center justify-center transition-colors"
+                  aria-label="Fechar"
+                  title="Fechar"
+                >
+                  <X className="w-5 h-5 text-[#827F7F]" strokeWidth={2} />
+                </button>
+              </div>
+
+              <div className="p-6 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
+                    <p className="text-[12px] font-medium text-[#827F7F]">Cliente</p>
+                    <p className="text-[16px] font-semibold text-black">
+                      {selectedTitulo.cliente?.nome ?? '—'}
+                    </p>
+                    <p className="text-sm text-[#827F7F] mt-1">
+                      Documento: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
+                    <p className="text-[12px] font-medium text-[#827F7F]">Situação</p>
+                    <p className="text-[16px] font-semibold text-black">
+                      {selectedTitulo.status}
+                    </p>
+                    <p className="text-sm text-[#827F7F] mt-1">
+                      Sit. cobrança: {selectedTitulo.situacaoCobranca ?? '—'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
+                    <p className="text-[12px] font-medium text-[#827F7F]">Vencimento</p>
+                    <p className="text-[16px] font-semibold text-black">
+                      {formatDate(selectedTitulo.vencimento)}
+                    </p>
+                    <p className="text-sm text-[#827F7F] mt-1">
+                      Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}
+                    </p>
+                  </div>
+
+                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
+                    <p className="text-[12px] font-medium text-[#827F7F]">Valores</p>
+                    <p className="text-[16px] font-semibold text-black">
+                      Valor: {formatCurrency(selectedTitulo.valor)}
+                    </p>
+                    <p className="text-sm text-[#827F7F] mt-1">
+                      Saldo: {formatCurrency(selectedTitulo.saldo)}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-[16px] border border-[#F0EFEE] p-4">
+                  <p className="text-[12px] font-medium text-[#827F7F]">Contato & Identificadores</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
+                    <div>
+                      <p className="text-sm font-medium text-black">Tipo Doc.</p>
+                      <p className="text-sm text-[#827F7F]">{selectedTitulo.tipoDocumento ?? '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-black">Empresa</p>
+                      <p className="text-sm text-[#827F7F]">{selectedTitulo.nomeEmpresa ?? '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-black">Estabelecimento</p>
+                      <p className="text-sm text-[#827F7F]">{selectedTitulo.estabelecimento ?? '—'}</p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
+                    <div>
+                      <p className="text-sm font-medium text-black">E-mail</p>
+                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.email ?? '—'}</p>
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-black">Telefone</p>
+                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.telefone ?? '—'}</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
 }
+

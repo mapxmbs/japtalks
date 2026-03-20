@@ -262,9 +262,18 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     
     if (targetModule === 'japfinance') {
       const isJapreceiveRoute = location.pathname.startsWith('/japreceive');
+      const isModulesRoute = location.pathname === '/modules';
       if (isJapreceiveRoute) {
         // Acesso ao módulo JAPReceive só com Admin ou Cobrador (não por rotas isoladas)
         hasAccess = isAdmin || (japfinancePermissions?.canAccessJapReceive ?? false) || (japfinancePermissions?.canAccessJapReceiveAdmin ?? false);
+      } else if (isModulesRoute) {
+        // Na tela de seleção de apps/módulos (/modules), basta ter acesso a qualquer área
+        // (ex.: só JAPReceive), para não esconder a UI.
+        hasAccess =
+          isAdmin ||
+          (japfinancePermissions?.canAccess ?? false) ||
+          (japfinancePermissions?.canAccessJapReceive ?? false) ||
+          (japfinancePermissions?.canAccessJapReceiveAdmin ?? false);
       } else {
         hasAccess = (japfinancePermissions?.canAccess ?? false) || isAdmin;
       }
@@ -280,7 +289,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         return <Navigate to="/modules" replace />;
       }
       // Se já está em /modules e não tem acesso, não renderizar nada
-      // (ModuleSelectorPage já trata esse caso)
+      // (a tela de seleção do JAPFinance trata o caso de permissões)
       return <></>;
     }
   }

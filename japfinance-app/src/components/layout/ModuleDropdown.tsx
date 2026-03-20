@@ -100,9 +100,8 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
           <div
             className={clsx(
               'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
-              hasActiveRoute
-                ? 'bg-japhub-gray-medium text-white'
-                : 'bg-japhub-gray-light text-japhub-gray-dark'
+              // Padroniza a cor do ícone (evita ícone branco demais no "ativo").
+              'bg-japhub-gray-light text-japhub-gray-dark'
             )}
           >
             <Icon className="h-5 w-5" strokeWidth={hasActiveRoute ? 2 : 1.5} aria-hidden="true" />

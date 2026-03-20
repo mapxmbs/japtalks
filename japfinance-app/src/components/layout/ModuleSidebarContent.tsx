@@ -151,8 +151,8 @@ export const ModuleSidebarContent = ({
                       w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 text-left
                       ${collapsed ? 'justify-center' : ''}
                       ${isActive
-                        ? 'bg-white/5 text-white'
-                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
+                        ? 'bg-white/5 text-white/80'
+                        : 'text-white/70 hover:bg-white/10 hover:text-white/90'}
                     `}
                     title={collapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
                   >

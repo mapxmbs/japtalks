@@ -2,6 +2,7 @@ import axios from 'axios';
 import fs from 'fs';
 import path from 'path';
 import { logger } from '../../utils/logger';
+import { prisma } from '../../lib/prisma';
 
 interface GoToTokenBundle {
   accessToken: string;
@@ -14,6 +15,8 @@ const TOKEN_FILE =
   process.env['GOTO_TOKEN_FILE'] ??
   path.join(__dirname, '../../../data/goto-tokens.json');
 
+const SYSTEM_SETTING_KEY = 'goto_tokens';
+
 function getClientConfig() {
   const clientId = process.env['GOTO_CLIENT_ID'];
   const clientSecret = process.env['GOTO_CLIENT_SECRET'];
@@ -24,7 +27,49 @@ function getClientConfig() {
   return { clientId, clientSecret, redirectUri };
 }
 
-function persistTokenBundle(bundle: GoToTokenBundle) {
+function tokenBundleFromSystemSettingValue(value: unknown): GoToTokenBundle | null {
+  if (!value || typeof value !== 'object') return null;
+  const v = value as Record<string, unknown>;
+  const accessToken = typeof v['accessToken'] === 'string' ? v['accessToken'] : null;
+  if (!accessToken) return null;
+  const refreshToken = typeof v['refreshToken'] === 'string' ? v['refreshToken'] : undefined;
+  const expiresAt =
+    typeof v['expiresAt'] === 'number' && Number.isFinite(v['expiresAt'])
+      ? v['expiresAt']
+      : undefined;
+  return {
+    accessToken,
+    ...(refreshToken ? { refreshToken } : {}),
+    ...(expiresAt !== undefined ? { expiresAt } : {}),
+  };
+}
+
+async function persistTokenBundleToSystemSetting(bundle: GoToTokenBundle): Promise<void> {
+  try {
+    await prisma.systemSetting.upsert({
+      where: { key: SYSTEM_SETTING_KEY },
+      update: {
+        value: {
+          accessToken: bundle.accessToken,
+          ...(bundle.refreshToken ? { refreshToken: bundle.refreshToken } : {}),
+          ...(bundle.expiresAt !== undefined ? { expiresAt: bundle.expiresAt } : {}),
+        },
+      },
+      create: {
+        key: SYSTEM_SETTING_KEY,
+        value: {
+          accessToken: bundle.accessToken,
+          ...(bundle.refreshToken ? { refreshToken: bundle.refreshToken } : {}),
+          ...(bundle.expiresAt !== undefined ? { expiresAt: bundle.expiresAt } : {}),
+        },
+      },
+    });
+  } catch (e: any) {
+    logger.warn('[GoTo OAuth] Falha ao persistir tokens no SystemSetting', { message: e?.message });
+  }
+}
+
+function persistTokenBundleToDisk(bundle: GoToTokenBundle) {
   tokenBundle = bundle;
   try {
     const dir = path.dirname(TOKEN_FILE);
@@ -73,7 +118,23 @@ function loadTokenBundleFromDisk() {
   }
 }
 
-// Carrega tokens salvos (se existirem) assim que o módulo for importado.
+async function loadTokenBundleFromSystemSetting(): Promise<void> {
+  try {
+    const s = await prisma.systemSetting.findUnique({
+      where: { key: SYSTEM_SETTING_KEY },
+      select: { value: true },
+    });
+    const fromDb = tokenBundleFromSystemSettingValue(s?.value);
+    if (fromDb) {
+      tokenBundle = fromDb;
+      logger.info('[GoTo OAuth] Token bundle carregado do SystemSetting', { key: SYSTEM_SETTING_KEY });
+    }
+  } catch (e: any) {
+    logger.warn('[GoTo OAuth] Falha ao ler SystemSetting para tokens', { message: e?.message });
+  }
+}
+
+// Carrega tokens do disco (para dev). Em produção o fluxo principal será SystemSetting.
 loadTokenBundleFromDisk();
 
 export function getCurrentTokenBundle(): GoToTokenBundle | null {
@@ -100,11 +161,16 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
   };
 
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
-  persistTokenBundle({
+  const nextBundle: GoToTokenBundle = {
     accessToken: data.access_token,
     ...(data.refresh_token ? { refreshToken: data.refresh_token } : {}),
     ...(expiresAt !== undefined ? { expiresAt } : {}),
-  });
+  };
+
+  tokenBundle = nextBundle;
+  await persistTokenBundleToSystemSetting(nextBundle);
+  // Mantém compatibilidade local: também tenta escrever no arquivo caso exista/esteja configurado.
+  persistTokenBundleToDisk(nextBundle);
 
   logger.info('[GoTo OAuth] Tokens obtidos com sucesso');
 }
@@ -131,15 +197,23 @@ export async function refreshAccessToken(): Promise<void> {
     expires_in?: number;
   };
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
-  persistTokenBundle({
+
+  const nextBundle: GoToTokenBundle = {
     accessToken: data.access_token,
     refreshToken: data.refresh_token ?? tokenBundle.refreshToken,
     ...(expiresAt !== undefined ? { expiresAt } : {}),
-  });
+  };
+  tokenBundle = nextBundle;
+  await persistTokenBundleToSystemSetting(nextBundle);
+  persistTokenBundleToDisk(nextBundle);
   logger.info('[GoTo OAuth] Access token renovado');
 }
 
 export async function getAccessToken(): Promise<string> {
+  if (!tokenBundle) {
+    // Primeiro tenta pegar do banco (Railway/produção).
+    await loadTokenBundleFromSystemSetting();
+  }
   if (!tokenBundle) {
     throw new Error('GoTo OAuth ainda não foi inicializado; acesse /api/japreceive/goto/authorize primeiro.');
   }

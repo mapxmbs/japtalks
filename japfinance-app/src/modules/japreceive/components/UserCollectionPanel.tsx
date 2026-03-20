@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
@@ -16,7 +15,6 @@ interface UserCollectionPanelProps {
 }
 
 export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps) {
-  const navigate = useNavigate();
   const [cobradorDetalhe, setCobradorDetalhe] = useState<CobradorDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -93,13 +91,6 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
     return (
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
-          <button
-            type="button"
-            onClick={() => navigate(viewingUserId ? '/japreceive/user' : '/japreceive')}
-            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-[#F0EFEE] hover:border-[#827F7F] hover:bg-[#F0EFEE] text-[#827F7F] hover:text-black transition-colors shrink-0"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
           <h2 className="text-[30px] font-semibold text-black">
             {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
           </h2>
@@ -142,14 +133,6 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               {viewingUserId ? 'Metas e atividades atribuídas ao cobrador' : 'Suas metas e atividades atribuídas pelo administrador'}
             </p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate(viewingUserId ? '/japreceive/user' : '/japreceive')}
-            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-[#F0EFEE] hover:border-[#827F7F] hover:bg-[#F0EFEE] text-[#827F7F] hover:text-black transition-colors shrink-0"
-            title={viewingUserId ? 'Voltar para seleção de cobradores' : 'Voltar para seleção Cobrança (Admin / Usuário)'}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
         </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
