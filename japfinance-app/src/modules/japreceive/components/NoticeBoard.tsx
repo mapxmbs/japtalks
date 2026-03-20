@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
+import { Plus, Pin, Trash2, Bell, Clock, ChevronRight, ArrowLeft } from 'lucide-react';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
 interface UpdateHistoryEntry {
@@ -197,7 +197,18 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   // ---------- Modo admin: Mural de Avisos (criar, fixar, excluir) ----------
   return (
     <div className="p-8">
-      <div className="mb-8 flex items-center justify-between">
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          className="inline-flex items-center gap-2 mb-5 text-sm font-medium text-[#827F7F] hover:text-black transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Voltar para Painel do Admin
+        </button>
+      )}
+
+      <div className="mb-6 flex items-center justify-between">
         <div>
           <h2 className="text-[30px] font-semibold text-black">Mural de Avisos</h2>
           <p className="text-[#827F7F] mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>

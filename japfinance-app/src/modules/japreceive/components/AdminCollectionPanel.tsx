@@ -1,11 +1,9 @@
 import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import {
   Bell,
   Users,
   User,
-  ChevronDown,
-  ChevronUp,
   FileText,
   Scale,
   Target,
@@ -13,7 +11,6 @@ import {
   Calendar,
   AlertTriangle,
   CheckSquare,
-  ArrowLeft,
   CheckCircle,
   Trash2,
   Pencil,
@@ -68,7 +65,7 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
 }
 
 export function AdminCollectionPanel() {
-  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [collectors, setCollectors] = useState<CollectorData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -81,7 +78,6 @@ export function AdminCollectionPanel() {
   const [showCollectionRuler, setShowCollectionRuler] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
   const [showDashboard, setShowDashboard] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -224,15 +220,20 @@ export function AdminCollectionPanel() {
     setShowViewModal(true);
   };
 
-  const openEPUFromView = () => {
-    if (!viewedCollector) return;
-    setShowViewModal(false);
-    openEPUForCollector(viewedCollector);
-    setViewedCollector(null);
+  const openNoticeBoard = () => {
+    setShowNoticeBoard(true);
+    const next = new URLSearchParams(searchParams);
+    next.set('section', 'collection');
+    next.set('collectionView', 'avisos');
+    setSearchParams(next);
   };
 
-  const toggleCardExpansion = (id: string) => {
-    setExpandedCards((prev) => ({ ...prev, [id]: !prev[id] }));
+  const closeNoticeBoard = () => {
+    setShowNoticeBoard(false);
+    const next = new URLSearchParams(searchParams);
+    next.set('section', 'collection');
+    next.delete('collectionView');
+    setSearchParams(next);
   };
 
   if (showReports) {
@@ -242,14 +243,6 @@ export function AdminCollectionPanel() {
   if (showCollaboratorManagement) {
     return (
       <div className="p-8">
-        <button
-          type="button"
-          onClick={() => setShowCollaboratorManagement(false)}
-          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-6 font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </button>
         <CollaboratorsPanel />
       </div>
     );
@@ -260,32 +253,12 @@ export function AdminCollectionPanel() {
   }
 
   if (showNoticeBoard) {
-    return (
-      <div className="p-8">
-        <button
-          type="button"
-          onClick={() => setShowNoticeBoard(false)}
-          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-6 font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </button>
-        <NoticeBoard mode="admin" />
-      </div>
-    );
+    return <NoticeBoard mode="admin" onClose={closeNoticeBoard} />;
   }
 
   if (showDashboard) {
     return (
       <div className="p-8">
-        <button
-          type="button"
-          onClick={() => setShowDashboard(false)}
-          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-6 font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </button>
         <AdminCollectionDashboard />
       </div>
     );
@@ -296,22 +269,14 @@ export function AdminCollectionPanel() {
       <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
         <div className="flex items-start gap-4">
           <div>
-            <h2 className="text-[30px] font-semibold text-black">Regras de Cobrança</h2>
+            <h2 className="text-[30px] font-semibold text-black">Painel do Admin</h2>
             <p className="text-[#827F7F] mt-2">Gerencie as regras para cada cobrador</p>
           </div>
-          <button
-            type="button"
-            onClick={() => navigate('/japreceive')}
-            className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-[#F0EFEE] hover:border-[#827F7F] hover:bg-[#F0EFEE] text-[#827F7F] hover:text-black transition-colors shrink-0"
-            title="Voltar para seleção Cobrança (Admin / Usuário)"
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </button>
         </div>
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
-            onClick={() => setShowNoticeBoard(true)}
+            onClick={openNoticeBoard}
             className="px-4 py-2.5 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black flex items-center gap-2 font-medium shadow-sm transition-colors"
           >
             <Bell className="w-5 h-5" />
@@ -349,7 +314,7 @@ export function AdminCollectionPanel() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
         {!loading && collectors.map((collector) => {
           const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : 0;
-          const isExpanded = expandedCards[collector.id];
+          const isExpanded = false;
           return (
             <div
               key={collector.id}
@@ -395,32 +360,7 @@ export function AdminCollectionPanel() {
                   <CheckSquare className="w-4 h-4" />
                   Ver Detalhes
                 </button>
-                <button
-                  type="button"
-                  onClick={() => openEPUForCollector(collector)}
-                  className="flex-1 py-2 bg-[#F0EFEE] hover:bg-black hover:text-white rounded-[12px] flex items-center justify-center gap-2 text-[#827F7F] font-medium transition-colors text-[13px]"
-                >
-                  <Pencil className="w-4 h-4" />
-                  Editar
-                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => toggleCardExpansion(collector.id)}
-                className="w-full py-2.5 bg-[#F0EFEE] hover:bg-[#F0EFEE] rounded-[12px] flex items-center justify-center gap-2 text-[#827F7F] font-medium transition-colors"
-              >
-                {isExpanded ? (
-                  <>
-                    <ChevronUp className="w-4 h-4" />
-                    Ocultar Detalhes
-                  </>
-                ) : (
-                  <>
-                    <ChevronDown className="w-4 h-4" />
-                    Ver Mais Detalhes
-                  </>
-                )}
-              </button>
 
               {isExpanded && (
                 <div className="mt-4 space-y-4 pt-4 border-t border-[#F0EFEE]">
@@ -547,55 +487,55 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-6 rounded-t-[24px] sticky top-0">
+            <div className="bg-[#3E3F40] text-white p-6 rounded-t-[24px] sticky top-0">
               <div className="flex items-center gap-4">
                 <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-[24px] font-bold text-white">
                   {viewedCollector.avatar}
                 </div>
                 <div>
                   <h2 className="text-[24px] font-semibold">{viewedCollector.name}</h2>
-                  <p className="text-blue-100">Visualização Detalhada das Atividades</p>
+                  <p className="text-white/80">Visualização Detalhada das Atividades</p>
                 </div>
               </div>
             </div>
 
             <div className="p-6 space-y-6">
               {/* Foco do Dia */}
-              <div className="bg-green-50 rounded-[12px] p-6 border-2 border-green-300">
-                <h3 className="text-[18px] font-bold text-green-900 mb-4 flex items-center gap-2">
+              <div className="bg-[#F8F8F8] rounded-[12px] p-6 border border-[#F0EFEE]">
+                <h3 className="text-[18px] font-bold text-black mb-4 flex items-center gap-2">
                   <Target className="w-6 h-6" />
                   Foco do Dia
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                     <div className="text-[14px] text-[#827F7F] mb-1">Tipo de Cobrança</div>
-                    <div className="text-[20px] font-bold text-green-900">{viewedCollector.focoDia.tipoCobranca}</div>
+                    <div className="text-[20px] font-bold text-black">{viewedCollector.focoDia.tipoCobranca}</div>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                     <div className="text-[14px] text-[#827F7F] mb-1">Meta de Ligações</div>
-                    <div className="text-[20px] font-bold text-green-900">{viewedCollector.focoDia.metaLigacoes} clientes</div>
+                    <div className="text-[20px] font-bold text-black">{viewedCollector.focoDia.metaLigacoes} clientes</div>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                     <div className="text-[14px] text-[#827F7F] mb-1">Revisitas Pendentes</div>
-                    <div className="text-[20px] font-bold text-green-900">{viewedCollector.focoDia.revisitasPendentes}</div>
+                    <div className="text-[20px] font-bold text-black">{viewedCollector.focoDia.revisitasPendentes}</div>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                     <div className="text-[14px] text-[#827F7F] mb-1">Acordos a Confirmar</div>
-                    <div className="text-[20px] font-bold text-green-900">{viewedCollector.focoDia.acordosConfirmar}</div>
+                    <div className="text-[20px] font-bold text-black">{viewedCollector.focoDia.acordosConfirmar}</div>
                   </div>
                 </div>
               </div>
 
               {/* Agenda do Dia */}
-              <div className="bg-blue-50 rounded-[12px] p-6 border-2 border-blue-300">
-                <h3 className="text-[18px] font-bold text-blue-900 mb-4 flex items-center gap-2">
+              <div className="bg-[#F8F8F8] rounded-[12px] p-6 border border-[#F0EFEE]">
+                <h3 className="text-[18px] font-bold text-black mb-4 flex items-center gap-2">
                   <Calendar className="w-6 h-6" />
                   Agenda do Dia
                 </h3>
                 <div className="space-y-3">
                   {viewedCollector.agendaDia.map((item, idx) => (
-                    <div key={idx} className="bg-white rounded-[12px] p-4 border border-blue-200 flex items-center gap-4">
-                      <div className="bg-blue-600 text-white px-3 py-2 rounded-[12px] font-semibold text-[14px] min-w-[140px] text-center">
+                    <div key={idx} className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] flex items-center gap-4">
+                      <div className="bg-[#3E3F40] text-white px-3 py-2 rounded-[12px] font-semibold text-[14px] min-w-[140px] text-center">
                         {item.horario}
                       </div>
                       <div className="text-black">→ {item.atividade}</div>
@@ -605,23 +545,23 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Pontos de Atenção / Gargalos */}
-              <div className="bg-yellow-50 rounded-[12px] p-6 border-2 border-yellow-300">
-                <h3 className="text-[18px] font-bold text-yellow-900 mb-3 flex items-center gap-2">
+              <div className="bg-[#F8F8F8] rounded-[12px] p-6 border border-[#F0EFEE]">
+                <h3 className="text-[18px] font-bold text-black mb-3 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6" />
                   Pontos de Atenção / Gargalos
                 </h3>
-                <div className="bg-white rounded-[12px] p-4 border border-yellow-200">
+                <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                   <p className="text-black">{viewedCollector.pontosAtencao}</p>
                 </div>
               </div>
 
               {/* Ações para Amanhã */}
-              <div className="bg-purple-50 rounded-[12px] p-6 border-2 border-purple-300">
-                <h3 className="text-[18px] font-bold text-purple-900 mb-3 flex items-center gap-2">
+              <div className="bg-[#F8F8F8] rounded-[12px] p-6 border border-[#F0EFEE]">
+                <h3 className="text-[18px] font-bold text-black mb-3 flex items-center gap-2">
                   <Zap className="w-6 h-6" />
                   Ações para Amanhã
                 </h3>
-                <div className="bg-white rounded-[12px] p-4 border border-purple-200">
+                <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE]">
                   <p className="text-black">{viewedCollector.acoesAmanha}</p>
                 </div>
               </div>
@@ -637,7 +577,7 @@ export function AdminCollectionPanel() {
                 </div>
                 <div className="h-4 bg-[#F0EFEE] rounded-full overflow-hidden mb-2">
                   <div
-                    className="h-full bg-gradient-to-r from-blue-500 to-purple-600 transition-all"
+                    className="h-full bg-[#3E3F40] transition-all"
                     style={{ width: `${viewedCollector.meta > 0 ? Math.min((viewedCollector.collected / viewedCollector.meta) * 100, 100) : 0}%` }}
                   />
                 </div>
@@ -649,14 +589,6 @@ export function AdminCollectionPanel() {
             </div>
 
             <div className="p-6 bg-[#F0EFEE] rounded-b-[24px] flex justify-end gap-3">
-              <button
-                type="button"
-                onClick={openEPUFromView}
-                className="px-6 py-2.5 bg-purple-600 text-white rounded-[12px] hover:bg-purple-700 font-medium flex items-center gap-2"
-              >
-                <Pencil className="w-4 h-4" />
-                Editar Regras
-              </button>
               <button
                 type="button"
                 onClick={() => { setShowViewModal(false); setViewedCollector(null); }}

@@ -44,6 +44,7 @@ export function JapReceiveLandingPage() {
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section');
+  const collectionView = searchParams.get('collectionView');
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return [...SECTION_ORDER];
@@ -190,14 +191,16 @@ export function JapReceiveLandingPage() {
         </>
       ) : (
         <div className="space-y-1">
-          <button
-            type="button"
-            onClick={handleBackToSelection}
-            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Voltar para seleção de seção
-          </button>
+          {!(activeSection === 'collection' && collectionView === 'avisos') && (
+            <button
+              type="button"
+              onClick={handleBackToSelection}
+              className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
+            >
+              <ArrowLeft className="w-4 h-4" />
+              Voltar para seleção de seção
+            </button>
+          )}
           {selectedMeta && activeSection !== 'collection' && activeSection !== 'titulos' && (
             <h3 className="text-2xl font-bold text-japhub-black">{selectedMeta.label}</h3>
           )}

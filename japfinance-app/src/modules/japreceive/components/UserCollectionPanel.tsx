@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, ArrowLeft, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
+import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
 import { CollectorQueue } from './CollectorQueue';
@@ -61,14 +61,6 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
   if (showDashboard) {
     return (
       <div className="p-8">
-        <button
-          type="button"
-          onClick={() => setShowDashboard(false)}
-          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-6 font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </button>
         <UserDashboard />
       </div>
     );
