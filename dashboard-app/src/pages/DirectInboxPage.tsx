@@ -280,6 +280,9 @@ export const DirectInboxPage: React.FC = () => {
   const stats = useMemo(() => {
     if (!inbox) return { total: 0, pending: 0, approved: 0, rejected: 0 }
     const subs = inbox.submissions
+    if (!inbox.requiresApproval) {
+      return { total: subs.length, pending: 0, approved: 0, rejected: 0 }
+    }
     return {
       total: subs.length,
       pending: subs.filter((s) => s.status === 'pending').length,
@@ -411,9 +414,9 @@ export const DirectInboxPage: React.FC = () => {
           <div className="p-3 space-y-2 border-b border-gray-200 flex-shrink-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <FilterChip active={filterStatus === 'all'} onClick={() => setFilterStatus('all')} count={stats.total}>Todos</FilterChip>
-              {stats.pending > 0 && <FilterChip active={filterStatus === 'pending'} onClick={() => setFilterStatus('pending')} count={stats.pending} color="amber">Pendentes</FilterChip>}
-              {stats.approved > 0 && <FilterChip active={filterStatus === 'approved'} onClick={() => setFilterStatus('approved')} count={stats.approved} color="emerald">Aprovados</FilterChip>}
-              {stats.rejected > 0 && <FilterChip active={filterStatus === 'rejected'} onClick={() => setFilterStatus('rejected')} count={stats.rejected} color="red">Rejeitados</FilterChip>}
+              {inbox?.requiresApproval && stats.pending > 0 && <FilterChip active={filterStatus === 'pending'} onClick={() => setFilterStatus('pending')} count={stats.pending} color="amber">Pendentes</FilterChip>}
+              {inbox?.requiresApproval && stats.approved > 0 && <FilterChip active={filterStatus === 'approved'} onClick={() => setFilterStatus('approved')} count={stats.approved} color="emerald">Aprovados</FilterChip>}
+              {inbox?.requiresApproval && stats.rejected > 0 && <FilterChip active={filterStatus === 'rejected'} onClick={() => setFilterStatus('rejected')} count={stats.rejected} color="red">Rejeitados</FilterChip>}
               <button onClick={loadData} className="p-1.5 rounded-lg hover:bg-gray-100 text-gray-400 hover:text-gray-600 transition-colors ml-auto" title="Atualizar">
                 <RefreshCw className="w-3.5 h-3.5" />
               </button>
@@ -444,7 +447,8 @@ export const DirectInboxPage: React.FC = () => {
             ) : (
               filteredSubmissions.map((sub) => {
                 const name = sub.submitter?.name || sub.submitter?.email || 'Anônimo'
-                const statusCfg = STATUS_CONFIG[sub.status] || STATUS_CONFIG.pending
+                const showStatus = inbox?.requiresApproval && STATUS_CONFIG[sub.status]
+                const statusCfg = showStatus ? STATUS_CONFIG[sub.status] : null
                 const isActive = selectedSubmission?.id === sub.id
                 return (
                   <button
@@ -459,10 +463,12 @@ export const DirectInboxPage: React.FC = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold text-japhub-text truncate">{name}</p>
-                          <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusCfg.cls}`}>
-                            {statusCfg.icon}
-                            {statusCfg.label}
-                          </span>
+                          {statusCfg && (
+                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusCfg.cls}`}>
+                              {statusCfg.icon}
+                              {statusCfg.label}
+                            </span>
+                          )}
                         </div>
                         {sub.submitter?.email && sub.submitter.email !== name && (
                           <p className="text-[11px] text-gray-400 truncate">{sub.submitter.email}</p>
@@ -496,7 +502,7 @@ export const DirectInboxPage: React.FC = () => {
                     </p>
                     <p className="text-[11px] text-gray-400">{formatDate(selectedSubmission.submittedAt)}</p>
                   </div>
-                  {(() => {
+                  {inbox?.requiresApproval && (() => {
                     const cfg = STATUS_CONFIG[selectedSubmission.status] || STATUS_CONFIG.pending
                     return (
                       <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cfg.cls}`}>
@@ -523,7 +529,7 @@ export const DirectInboxPage: React.FC = () => {
                       </span>
                     )}
                   </button>
-                  {inbox?.isApprover && selectedSubmission.status === 'pending' && (
+                  {inbox?.requiresApproval && inbox?.isApprover && selectedSubmission.status === 'pending' && (
                     <>
                       <button
                         onClick={() => handleOpenApproval('approve', selectedSubmission.id)}
