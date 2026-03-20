@@ -26,10 +26,13 @@ import {
   Table2,
   SlidersHorizontal,
   Calendar,
+  MessageSquare,
+  Send,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { redirectTo } from '@japhub/shared'
 import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormField } from '../services/tableV2Api'
+import { dashboardApi, type SubmissionCommentResponse } from '../services/dashboardApi'
 import { useSubmissionStream } from '../hooks/useSubmissionStream'
 import { DirectSidebar } from '../components/layout/DirectSidebar'
 import { SubmissionAttachments } from '../components/inbox/SubmissionAttachments'
@@ -105,12 +108,40 @@ export const DirectInboxPage: React.FC = () => {
   const [selectedSubmission, setSelectedSubmission] = useState<InboxSubmission | null>(null)
   const [isApproving, setIsApproving] = useState(false)
   const [approvalModal, setApprovalModal] = useState<{ mode: ApprovalModalMode; submissionId?: string; submissionName?: string } | null>(null)
+  const [comments, setComments] = useState<SubmissionCommentResponse[]>([])
+  const [commentText, setCommentText] = useState('')
+  const [isCommentOpen, setIsCommentOpen] = useState(false)
+  const [isSendingComment, setIsSendingComment] = useState(false)
 
   const handleSearchChange = useCallback((text: string) => {
     setSearchInput(text)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
     searchTimerRef.current = setTimeout(() => setSearchText(text), 250)
   }, [])
+
+  useEffect(() => {
+    if (selectedSubmission) {
+      setComments([])
+      setIsCommentOpen(false)
+      setCommentText('')
+      dashboardApi.getSubmissionComments(selectedSubmission.id).then(setComments).catch(() => {})
+    }
+  }, [selectedSubmission?.id])
+
+  const handleSendComment = useCallback(async () => {
+    if (!commentText.trim() || isSendingComment || !selectedSubmission) return
+    setIsSendingComment(true)
+    try {
+      const newComment = await dashboardApi.addSubmissionComment(selectedSubmission.id, commentText.trim())
+      setComments((prev) => [...prev, newComment])
+      setCommentText('')
+      toast.success('Comentário adicionado', { duration: 2000 })
+    } catch {
+      toast.error('Erro ao adicionar comentário')
+    } finally {
+      setIsSendingComment(false)
+    }
+  }, [commentText, selectedSubmission, isSendingComment])
 
   useEffect(() => {
     if (authLoading) return
@@ -474,26 +505,45 @@ export const DirectInboxPage: React.FC = () => {
                     )
                   })()}
                 </div>
-                {inbox?.isApprover && selectedSubmission.status === 'pending' && (
-                  <div className="flex items-center gap-2 flex-shrink-0">
-                    <button
-                      onClick={() => handleOpenApproval('approve', selectedSubmission.id)}
-                      disabled={isApproving}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
-                    >
-                      <CheckCircle className="w-4 h-4" />
-                      Aprovar
-                    </button>
-                    <button
-                      onClick={() => handleOpenApproval('reject', selectedSubmission.id)}
-                      disabled={isApproving}
-                      className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-50"
-                    >
-                      <XCircle className="w-4 h-4" />
-                      Rejeitar
-                    </button>
-                  </div>
-                )}
+                <div className="flex items-center gap-2 flex-shrink-0">
+                  <button
+                    onClick={() => setIsCommentOpen((v) => !v)}
+                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-sm font-semibold transition-colors border ${
+                      isCommentOpen
+                        ? 'text-blue-800 bg-blue-100 border-blue-200'
+                        : 'text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border-gray-200'
+                    }`}
+                    title="Comentar"
+                  >
+                    <MessageSquare className="w-4 h-4" />
+                    Comentar
+                    {comments.length > 0 && (
+                      <span className="ml-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                        {comments.length}
+                      </span>
+                    )}
+                  </button>
+                  {inbox?.isApprover && selectedSubmission.status === 'pending' && (
+                    <>
+                      <button
+                        onClick={() => handleOpenApproval('approve', selectedSubmission.id)}
+                        disabled={isApproving}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-50"
+                      >
+                        <CheckCircle className="w-4 h-4" />
+                        Aprovar
+                      </button>
+                      <button
+                        onClick={() => handleOpenApproval('reject', selectedSubmission.id)}
+                        disabled={isApproving}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-sm font-semibold bg-red-600 text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+                      >
+                        <XCircle className="w-4 h-4" />
+                        Rejeitar
+                      </button>
+                    </>
+                  )}
+                </div>
               </div>
 
               {/* Submission data */}
@@ -515,9 +565,78 @@ export const DirectInboxPage: React.FC = () => {
                         <SubmissionAttachments fileFields={fileFields} />
                       )}
 
+                      {/* Comentários do sistema */}
+                      {(isCommentOpen || comments.length > 0) && (
+                        <div>
+                          <div className="flex items-center gap-2 mb-3">
+                            <span className="text-japhub-gray-medium"><MessageSquare className="w-3.5 h-3.5" /></span>
+                            <h3 className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
+                          </div>
+                          <div className="space-y-3">
+                            {comments.length > 0 && (
+                              <div className="relative">
+                                {comments.length > 1 && (
+                                  <div className="absolute left-[15px] top-4 bottom-4 w-px bg-gray-200" />
+                                )}
+                                <div className="space-y-0">
+                                  {comments.map((c) => (
+                                    <div key={c.id} className="relative flex items-start gap-3 py-2.5">
+                                      <div className="relative z-10 w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0 border-2 bg-blue-50 border-blue-200">
+                                        <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+                                      </div>
+                                      <div className="flex-1 min-w-0 pt-0.5">
+                                        <div className="flex items-center gap-2 flex-wrap">
+                                          <span className="text-sm font-medium text-japhub-text">{c.user.name}</span>
+                                          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">COMENTÁRIO</span>
+                                        </div>
+                                        <p className="text-xs text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
+                                        <p className="text-[10px] text-gray-400 mt-0.5">
+                                          {formatDate(c.createdAt)}
+                                        </p>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+
+                            {isCommentOpen && (
+                              <div className="bg-white rounded-xl border border-gray-200 p-3">
+                                <textarea
+                                  value={commentText}
+                                  onChange={(e) => setCommentText(e.target.value)}
+                                  placeholder="Adicione um comentário..."
+                                  rows={3}
+                                  className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+                                  disabled={isSendingComment}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSendComment()
+                                  }}
+                                />
+                                <div className="flex items-center justify-between mt-2">
+                                  <span className="text-[10px] text-gray-400">Ctrl+Enter para enviar</span>
+                                  <button
+                                    onClick={handleSendComment}
+                                    disabled={isSendingComment || !commentText.trim()}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                                  >
+                                    {isSendingComment ? (
+                                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                    ) : (
+                                      <Send className="w-3.5 h-3.5" />
+                                    )}
+                                    {isSendingComment ? 'Enviando...' : 'Enviar'}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
                       {selectedSubmission.comments && (
                         <div className="bg-amber-50 rounded-xl border border-amber-200 px-4 py-3">
-                          <p className="text-[11px] font-semibold text-amber-600 uppercase tracking-wide mb-1">Comentários</p>
+                          <p className="text-[11px] font-semibold text-amber-600 uppercase tracking-wide mb-1">Observação da aprovação</p>
                           <p className="text-sm text-amber-800 whitespace-pre-wrap">{selectedSubmission.comments}</p>
                         </div>
                       )}
