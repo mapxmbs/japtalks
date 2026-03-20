@@ -471,7 +471,7 @@ export class N8NService {
             error: error.message,
             bodyTemplate: bodyTemplate?.substring(0, 500)
           });
-          body = this.getDefaultBody(event, data);
+          body = await this.getDefaultBody(event, data);
         }
       } else {
         // Body padrão (quando não há template ou template está vazio)
@@ -481,7 +481,7 @@ export class N8NService {
           formId: submission.formId,
           hasJotFormMapping: !!form?.formSchema?.metadata?.jotformQidMapping
         });
-        body = this.getDefaultBody(event, data);
+        body = await this.getDefaultBody(event, data);
       }
 
       // Fazer requisição HTTP
@@ -525,13 +525,64 @@ export class N8NService {
   }
 
   /**
-   * Body padrão para webhook N8N
+   * Detecta se um valor parece ser um array de metadados de arquivo (upload)
    */
-  private static getDefaultBody(
+  private static looksLikeFileArray(value: any): boolean {
+    return Array.isArray(value) && value.length > 0
+      && typeof value[0] === 'object' && value[0] !== null
+      && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+  }
+
+  /**
+   * Processa submissionData para converter file IDs em signed URLs
+   * e formatar campos de geolocalização.
+   * Retorna uma cópia processada dos dados.
+   */
+  private static async processSubmissionData(
+    submissionData: Record<string, any>
+  ): Promise<Record<string, any>> {
+    const processed: Record<string, any> = {};
+
+    for (const [key, value] of Object.entries(submissionData)) {
+      if (this.looksLikeFileArray(value)) {
+        const fileIds = (value as any[])
+          .map((item: any) => (typeof item === 'object' && item?.id) ? item.id : null)
+          .filter(Boolean) as string[];
+
+        const urls = await this.convertFileIdsToUrls(fileIds);
+
+        processed[key] = urls;
+        processed[`${key}_metadata`] = value;
+
+        logger.debug(`Campo de upload processado (default body): ${key}`, {
+          fileIds,
+          urlsCount: urls.length
+        });
+      } else if (
+        value && typeof value === 'object' && !Array.isArray(value)
+        && 'lat' in value && 'lng' in value
+      ) {
+        processed[key] = value;
+        processed[`${key}_url`] = `https://www.google.com/maps?q=${value.lat},${value.lng}`;
+      } else {
+        processed[key] = value;
+      }
+    }
+
+    return processed;
+  }
+
+  /**
+   * Body padrão para webhook N8N (formulários nativos JAPForm)
+   */
+  private static async getDefaultBody(
     event: 'submission' | 'approval' | 'rejection',
     data: any
-  ): any {
+  ): Promise<any> {
     const { submission, form, submitter, approver, approved } = data;
+
+    const rawData = submission.submissionData as Record<string, any> || {};
+    const processedData = await this.processSubmissionData(rawData);
 
     return {
       event,
@@ -543,7 +594,7 @@ export class N8NService {
       submission: {
         id: submission.id,
         status: submission.status,
-        data: submission.submissionData,
+        data: processedData,
         createdAt: submission.createdAt,
         updatedAt: submission.updatedAt
       },
