@@ -1648,6 +1648,43 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     overscan: 5,
   })
 
+  // Auto-scroll to keep focused cell visible during keyboard navigation
+  useEffect(() => {
+    if (!selection.focus) return
+    const rowIdx = rowIndexMap.get(selection.focus.rowId)
+    const colIdx = colIndexMap.get(selection.focus.columnId)
+    if (rowIdx == null || colIdx == null) return
+
+    rowVirtualizer.scrollToIndex(rowIdx, { align: 'auto' })
+
+    const scrollEl = scrollRef.current
+    if (!scrollEl) return
+
+    const col = sortedVisibleColumns[colIdx]
+    if (!col || pinnedLeftOffsets.has(col.id)) return
+
+    let colLeft = ROW_NUM_WIDTH
+    for (let i = 0; i < colIdx; i++) {
+      colLeft += getColWidth(sortedVisibleColumns[i])
+    }
+    const colRight = colLeft + getColWidth(col)
+
+    let pinnedRight = ROW_NUM_WIDTH
+    for (const pCol of sortedVisibleColumns) {
+      if (!pCol.pinned) break
+      pinnedRight = (pinnedLeftOffsets.get(pCol.id) ?? 0) + getColWidth(pCol)
+    }
+
+    const visibleLeft = scrollEl.scrollLeft + pinnedRight
+    const visibleRight = scrollEl.scrollLeft + scrollEl.clientWidth
+
+    if (colLeft < visibleLeft) {
+      scrollEl.scrollLeft = colLeft - pinnedRight
+    } else if (colRight > visibleRight) {
+      scrollEl.scrollLeft = colRight - scrollEl.clientWidth
+    }
+  }, [selection.focus, rowIndexMap, colIndexMap, rowVirtualizer, sortedVisibleColumns, getColWidth, pinnedLeftOffsets])
+
   const totalWidth = useMemo(
     () => visibleColumns.reduce((sum, c) => sum + getColWidth(c), 0) + ROW_NUM_WIDTH,
     [visibleColumns, getColWidth]
