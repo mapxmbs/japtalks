@@ -1,4 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import { Bell, Eye, Users, FileText, Target, AlertTriangle, Clock, StickyNote, LayoutDashboard, Calendar, ListTodo } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe } from '../../../services/japreceive/types';
@@ -15,16 +16,34 @@ interface UserCollectionPanelProps {
 }
 
 export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps) {
+  const location = useLocation();
+  /** Na landing o voltar fica só no topo; em `.../japreceive/user/:id` (ver como cobrador) mantém seta no painel. */
+  const hideSubpanelInlineBack = !location.pathname.includes('/japreceive/user/');
+
+  const [searchParams, setSearchParams] = useSearchParams();
+  const collectionView = searchParams.get('collectionView');
+
+  const openCollectionSubview = useCallback(
+    (view: string) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('collectionView', view);
+      if (!next.get('section')) next.set('section', 'collection');
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const clearCollectionSubview = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('collectionView');
+    setSearchParams(next);
+  }, [searchParams, setSearchParams]);
+
   const [cobradorDetalhe, setCobradorDetalhe] = useState<CobradorDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showRulesModal, setShowRulesModal] = useState(false);
-  const [showCollectorQueue, setShowCollectorQueue] = useState(false);
-  const [showRelatorioPanel, setShowRelatorioPanel] = useState(false);
-  const [showMetasPanel, setShowMetasPanel] = useState(false);
-  const [showNotasPanel, setShowNotasPanel] = useState(false);
   const [showNoticeBoard, setShowNoticeBoard] = useState(false);
-  const [showDashboard, setShowDashboard] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,13 +73,27 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
     ? (cobradorDetalhe.collected / cobradorDetalhe.meta) * 100
     : 0;
 
-  if (showCollectorQueue) return <CollectorQueue onBack={() => setShowCollectorQueue(false)} />;
-  if (showRelatorioPanel) return <RelatorioPanel onBack={() => setShowRelatorioPanel(false)} variant="user" />;
-  if (showMetasPanel) return <MetasPanel onBack={() => setShowMetasPanel(false)} />;
-  if (showNotasPanel) return <NotasPanel onBack={() => setShowNotasPanel(false)} />;
-  if (showDashboard) {
+  if (collectionView === 'fila') {
+    return <CollectorQueue onBack={clearCollectionSubview} compactTop={!location.pathname.includes('/japreceive/user/')} />;
+  }
+  if (collectionView === 'relatorios') {
     return (
-      <div className="p-8">
+      <RelatorioPanel
+        onBack={clearCollectionSubview}
+        variant="user"
+        hideInlineBack={hideSubpanelInlineBack}
+      />
+    );
+  }
+  if (collectionView === 'metas') {
+    return <MetasPanel onBack={clearCollectionSubview} hideInlineBack={hideSubpanelInlineBack} />;
+  }
+  if (collectionView === 'notas') {
+    return <NotasPanel onBack={clearCollectionSubview} hideInlineBack={hideSubpanelInlineBack} />;
+  }
+  if (collectionView === 'dashboard') {
+    return (
+      <div className="px-6 sm:px-8 pb-8 pt-0">
         <UserDashboard />
       </div>
     );
@@ -71,7 +104,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
           <h2 className="text-[30px] font-semibold text-black">
-            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
           </h2>
         </div>
         <div className="py-12 text-center text-[#827F7F]">Carregando...</div>
@@ -84,7 +117,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
           <h2 className="text-[30px] font-semibold text-black">
-            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+            {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
           </h2>
         </div>
         <div className="py-4 px-4 rounded-[12px] bg-red-50 text-red-700">{error ?? 'Cobrador não encontrado'}</div>
@@ -119,7 +152,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               <p className="text-[14px] text-[#827F7F] mb-1">Visualizando cobrador (modo administrador)</p>
             )}
             <h2 className="text-[30px] font-semibold text-black">
-              {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Minhas Regras de Cobrança'}
+              {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
             </h2>
             <p className="text-[#827F7F] mt-2">
               {viewingUserId ? 'Metas e atividades atribuídas ao cobrador' : 'Suas metas e atividades atribuídas pelo administrador'}
@@ -130,7 +163,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="lg:col-span-2">
           {/* Template inicial: só resumo, meta e foco do dia. Resto em "Visualizar Tudo". */}
-          <div className="bg-gradient-to-br from-white to-blue-50 rounded-[20px] border-2 border-blue-200 p-6 shadow-sm">
+          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-semibold text-[20px] shrink-0">
@@ -142,12 +175,20 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 </div>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button type="button" onClick={() => setShowNoticeBoard(true)} className="px-3 py-2 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black flex items-center gap-1.5 text-[14px] font-medium">
-                  <Bell className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() => setShowNoticeBoard(true)}
+                  className="px-3 py-2 h-10 rounded-[12px] border border-[#3E3F40] bg-[#3E3F40] text-[14px] font-medium text-white hover:bg-[#525454] hover:border-[#525454] flex items-center gap-1.5 transition-colors [&_svg]:text-white shadow-sm"
+                >
+                  <Bell className="w-4 h-4 shrink-0 text-white" strokeWidth={2} />
                   Avisos
                 </button>
-                <button type="button" onClick={() => setShowRulesModal(true)} className="px-3 py-2 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black flex items-center gap-1.5 text-[14px] font-medium">
-                  <Eye className="w-4 h-4" />
+                <button
+                  type="button"
+                  onClick={() => setShowRulesModal(true)}
+                  className="px-3 py-2 h-10 rounded-[12px] border border-[#3E3F40] bg-[#3E3F40] text-[14px] font-medium text-white hover:bg-[#525454] hover:border-[#525454] flex items-center gap-1.5 transition-colors [&_svg]:text-white shadow-sm"
+                >
+                  <Eye className="w-4 h-4 shrink-0 text-white" strokeWidth={2} />
                   Visualizar Tudo
                 </button>
               </div>
@@ -160,7 +201,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               </div>
               <div className="h-2.5 bg-[#F0EFEE] rounded-full overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-500 ${percentage >= 100 ? 'bg-gradient-to-r from-green-500 to-green-600' : percentage >= 70 ? 'bg-gradient-to-r from-blue-500 to-blue-600' : 'bg-gradient-to-r from-orange-500 to-orange-600'}`}
+                  className="h-full bg-[#3E3F40] transition-all duration-500"
                   style={{ width: `${Math.min(percentage, 100)}%` }}
                 />
               </div>
@@ -171,9 +212,9 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             </div>
 
             {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
-              <div className="rounded-[12px] border border-green-200 bg-green-50/80 p-3">
+              <div className="rounded-[12px] border border-[#F0EFEE] bg-[#F8F8F8] p-3">
                 <h4 className="font-semibold text-[14px] text-black mb-2 flex items-center gap-2">
-                  <Target className="w-4 h-4 text-green-600" />
+                  <Target className="w-4 h-4 text-[#827F7F]" />
                   Foco do Dia
                 </h4>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1 text-[14px] text-[#827F7F]">
@@ -190,7 +231,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         <div>
           <button
             type="button"
-            onClick={() => setShowCollectorQueue(true)}
+            onClick={() => openCollectionSubview('fila')}
             className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-[#827F7F] h-full flex flex-col justify-center items-center w-full text-center"
           >
             <div className="flex justify-center mb-8">
@@ -206,7 +247,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
 
       {/* Dashboard, Relatórios, Metas e Notas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
-        <button type="button" onClick={() => setShowDashboard(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
+        <button type="button" onClick={() => openCollectionSubview('dashboard')} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <LayoutDashboard className="w-8 h-8" />
           </div>
@@ -214,7 +255,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           <p className="text-[#827F7F] text-[14px]">Visão geral do seu desempenho de cobranças.</p>
         </button>
 
-        <button type="button" onClick={() => setShowRelatorioPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
+        <button type="button" onClick={() => openCollectionSubview('relatorios')} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <FileText className="w-8 h-8" />
           </div>
@@ -222,7 +263,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           <p className="text-[#827F7F] text-[14px]">Acesse relatórios detalhados do seu desempenho.</p>
         </button>
 
-<button type="button" onClick={() => setShowMetasPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
+        <button type="button" onClick={() => openCollectionSubview('metas')} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Target className="w-8 h-8" />
           </div>
@@ -230,7 +271,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           <p className="text-[#827F7F] text-[14px]">Acompanhe o progresso das suas metas mensais.</p>
         </button>
 
-        <button type="button" onClick={() => setShowNotasPanel(true)} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
+        <button type="button" onClick={() => openCollectionSubview('notas')} className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-[#827F7F] group">
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <StickyNote className="w-8 h-8" />
           </div>
@@ -242,47 +283,47 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       {showRulesModal && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowRulesModal(false)}>
           <div className="bg-white rounded-[24px] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-8 rounded-t-[24px] sticky top-0 z-10">
+            <div className="bg-gradient-to-br from-[#4a4b4d] to-[#3E3F40] text-white p-8 rounded-t-[24px] sticky top-0 z-10 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
               <div className="flex items-center gap-4 mb-3">
-                <div className="w-16 h-16 rounded-full bg-white/20 flex items-center justify-center text-white font-semibold text-[24px]">
+                <div className="w-16 h-16 rounded-full bg-white/12 ring-1 ring-white/10 flex items-center justify-center text-white font-semibold text-[24px]">
                   {cobradorDetalhe.avatar}
                 </div>
                 <div>
-                  <h2 className="text-[30px] font-semibold">{cobradorDetalhe.name}</h2>
-                  <p className="text-blue-100 mt-1">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
+                  <h2 className="text-[30px] font-semibold tracking-tight">{cobradorDetalhe.name}</h2>
+                  <p className="text-white/75 mt-1 text-[15px]">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
                 </div>
               </div>
             </div>
             <div className="p-8 space-y-6">
-              <div className="bg-gradient-to-br from-green-50 to-white rounded-[20px] border-2 border-green-200 p-6 shadow-md">
+              <div className="bg-[#F8F8F8] rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
                 <h3 className="font-semibold text-[20px] text-black mb-4 flex items-center gap-2">
-                  <Target className="w-6 h-6 text-green-600" />
+                  <Target className="w-6 h-6 text-[#3E3F40]" />
                   Desempenho do mês
                 </h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
-                    <p className="text-[12px] text-[#827F7F] mb-1">Meta</p>
-                    <p className="font-semibold text-black">R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</p>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm border-l-[3px] border-l-[#3E3F40]">
+                    <p className="text-[12px] text-[#827F7F] mb-1 uppercase tracking-wide">Meta</p>
+                    <p className="font-semibold text-[#202121]">R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</p>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
-                    <p className="text-[12px] text-[#827F7F] mb-1">Arrecadado</p>
-                    <p className="font-semibold text-black">R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm border-l-[3px] border-l-[#3E3F40]">
+                    <p className="text-[12px] text-[#827F7F] mb-1 uppercase tracking-wide">Arrecadado</p>
+                    <p className="font-semibold text-[#202121]">R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
-                    <p className="text-[12px] text-[#827F7F] mb-1">Performance</p>
-                    <p className="font-semibold text-black">{cobradorDetalhe.performance}%</p>
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm border-l-[3px] border-l-[#3E3F40]">
+                    <p className="text-[12px] text-[#827F7F] mb-1 uppercase tracking-wide">Performance</p>
+                    <p className="font-semibold text-[#202121]">{cobradorDetalhe.performance}%</p>
                   </div>
-                  <div className="bg-white rounded-[12px] p-4 border border-green-200">
-                    <p className="text-[12px] text-[#827F7F] mb-1">Títulos pendentes</p>
-                    <p className="font-semibold text-black">{cobradorDetalhe.pendingTitles}</p>
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm border-l-[3px] border-l-[#3E3F40]">
+                    <p className="text-[12px] text-[#827F7F] mb-1 uppercase tracking-wide">Títulos pendentes</p>
+                    <p className="font-semibold text-[#202121]">{cobradorDetalhe.pendingTitles}</p>
                   </div>
                 </div>
               </div>
 
               {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
-                <div className="bg-gradient-to-br from-green-50 to-white rounded-[20px] border-2 border-green-200 p-6 shadow-md">
+                <div className="bg-[#F8F8F8] rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
                   <h3 className="font-semibold text-[20px] text-black mb-4 flex items-center gap-2">
-                    <Target className="w-6 h-6 text-green-600" />
+                    <Target className="w-6 h-6 text-[#3E3F40]" />
                     Foco do Dia
                   </h3>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-[#827F7F]">
@@ -294,26 +335,26 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 </div>
               )}
 
-              <div className="bg-gradient-to-br from-orange-50 to-white rounded-[20px] border-2 border-orange-200 p-6 shadow-md">
+              <div className="bg-[#F8F8F8] rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
                 <h3 className="font-semibold text-[20px] text-black mb-4 flex items-center gap-2">
-                  <AlertTriangle className="w-6 h-6 text-orange-600" />
+                  <AlertTriangle className="w-6 h-6 text-[#3E3F40]" />
                   Pontos de Atenção / Notas
                 </h3>
-                <div className="bg-white rounded-[12px] p-4 border border-orange-200">
-                  <p className="text-[#827F7F] leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
+                <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm">
+                  <p className="text-[#202121] leading-relaxed">{cobradorDetalhe.notes || '—'}</p>
                 </div>
               </div>
 
               {Array.isArray(cobradorDetalhe.agendaDia) && cobradorDetalhe.agendaDia.length > 0 && (
-                <div className="bg-gradient-to-br from-amber-50 to-white rounded-[20px] border-2 border-amber-200 p-6 shadow-md">
+                <div className="bg-[#F8F8F8] rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
                   <h3 className="font-semibold text-[20px] text-black mb-4 flex items-center gap-2">
-                    <Calendar className="w-6 h-6 text-amber-600" />
+                    <Calendar className="w-6 h-6 text-[#3E3F40]" />
                     Agenda do Dia
                   </h3>
                   <ul className="space-y-2">
                     {cobradorDetalhe.agendaDia.map((item, idx) => (
-                      <li key={idx} className="flex gap-3 bg-white rounded-[12px] p-3 border border-amber-200">
-                        <span className="font-medium shrink-0">{item.horario || '—'}</span>
+                      <li key={idx} className="flex gap-3 bg-white rounded-[12px] p-3 border border-[#F0EFEE] shadow-sm items-center">
+                        <span className="font-semibold shrink-0 text-[#3E3F40] text-[13px] tabular-nums min-w-[8.5rem]">{item.horario || '—'}</span>
                         <span className="text-[#827F7F]">{item.atividade || '—'}</span>
                       </li>
                     ))}
@@ -322,13 +363,13 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               )}
 
               {cobradorDetalhe.acoesAmanha != null && cobradorDetalhe.acoesAmanha.trim() !== '' && (
-                <div className="bg-gradient-to-br from-purple-50 to-white rounded-[20px] border-2 border-purple-200 p-6 shadow-md">
+                <div className="bg-[#F8F8F8] rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm">
                   <h3 className="font-semibold text-[20px] text-black mb-4 flex items-center gap-2">
-                    <ListTodo className="w-6 h-6 text-purple-600" />
+                    <ListTodo className="w-6 h-6 text-[#3E3F40]" />
                     Ações para Amanhã
                   </h3>
-                  <div className="bg-white rounded-[12px] p-4 border border-purple-200">
-                    <p className="text-[#827F7F] whitespace-pre-wrap leading-relaxed">{cobradorDetalhe.acoesAmanha}</p>
+                  <div className="bg-white rounded-[12px] p-4 border border-[#F0EFEE] shadow-sm">
+                    <p className="text-[#202121] whitespace-pre-wrap leading-relaxed">{cobradorDetalhe.acoesAmanha}</p>
                   </div>
                 </div>
               )}
@@ -339,7 +380,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                     <Clock className="w-4 h-4 inline mr-2" />
                     Nível: {cobradorDetalhe.performanceLevel} · Taxa sucesso: {cobradorDetalhe.successRate}%
                   </span>
-                  <button type="button" onClick={() => setShowRulesModal(false)} className="px-6 py-2 bg-blue-600 text-white rounded-[12px] hover:bg-blue-700 font-semibold transition-colors">
+                  <button type="button" onClick={() => setShowRulesModal(false)} className="px-6 py-2 bg-[#3E3F40] text-white rounded-[12px] hover:bg-[#525454] font-semibold transition-colors shadow-sm">
                     Fechar
                   </button>
                 </div>

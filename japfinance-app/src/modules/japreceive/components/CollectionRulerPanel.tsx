@@ -36,6 +36,8 @@ import type { JapReceiveTituloListItem, RevisitaItem } from '../../../services/j
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
+  /** Quando true, oculta o botão com seta no cabeçalho (voltar só pelo link superior da página). */
+  hideHeaderBack?: boolean;
 }
 
 type RegraAtual = 'D-7' | 'D-3' | 'D-0' | 'D+1' | 'D+5' | 'D+10';
@@ -251,7 +253,7 @@ function apiTituloToTituloAtribuir(item: JapReceiveTituloListItem): TituloAtribu
   };
 }
 
-export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
+export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: CollectionRulerPanelProps) {
   const { config } = useJapReceiveConfig();
   const gotoEnabled = config?.integrations?.goto?.enabled === true;
 
@@ -709,19 +711,27 @@ export function CollectionRulerPanel({ onBack }: CollectionRulerPanelProps) {
   };
 
   return (
-    <div className={`min-h-screen ${palette.bg} p-4 sm:p-6 lg:p-8`}>
+    <div
+      className={`min-h-screen ${palette.bg} ${
+        hideHeaderBack
+          ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 lg:pb-8 px-4 sm:px-6 lg:px-8'
+          : 'p-4 sm:p-6 lg:p-8'
+      }`}
+    >
       {/* Cabeçalho – igual Fila do Cobrador */}
-      <div className="mb-6 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-[12px] p-2 transition-colors hover:bg-white/80"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-6 w-6 text-black" />
-        </button>
+      <div className={`flex items-center gap-4 ${hideHeaderBack ? 'mb-4 sm:mb-5' : 'mb-6'}`}>
+        {!hideHeaderBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="rounded-[12px] p-2 transition-colors hover:bg-white/80"
+            aria-label="Voltar"
+          >
+            <ArrowLeft className="h-6 w-6 text-black" />
+          </button>
+        )}
         <div>
-          <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Régua de Cobrança</h2>
+          <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Fila do Cobrador</h2>
           <p className="mt-1 text-[14px] text-[#827F7F]">Resumo, réguas automáticas e gestão de títulos</p>
         </div>
       </div>

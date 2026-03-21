@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import {
-  ArrowLeft,
   FileText,
   TrendingUp,
   CheckCircle,
@@ -118,6 +117,8 @@ const statusReativaMap: Record<string, { label: string; color: string }> = {
 
 interface CollectorQueueProps {
   onBack: () => void;
+  /** Menos padding no topo quando o voltar está só no link da página (landing). */
+  compactTop?: boolean;
 }
 
 function formatCurrency(value: number) {
@@ -138,7 +139,7 @@ function formatDateTime(date: string) {
   });
 }
 
-export function CollectorQueue({ onBack }: CollectorQueueProps) {
+export function CollectorQueue({ onBack, compactTop = false }: CollectorQueueProps) {
   const { config } = useJapReceiveConfig();
   const gotoEnabled = config?.integrations?.goto?.enabled === true;
   const [cobrancas, setCobrancas] = useState<CobrancaFila[]>([]);
@@ -375,20 +376,16 @@ export function CollectorQueue({ onBack }: CollectorQueueProps) {
   };
 
   return (
-    <div className={`min-h-screen ${palette.bg} p-4 sm:p-6 lg:p-8`}>
-      <div className="mb-6 flex items-center gap-4">
-        <button
-          type="button"
-          onClick={onBack}
-          className="rounded-[12px] p-2 transition-colors hover:bg-white/80"
-          aria-label="Voltar"
-        >
-          <ArrowLeft className="h-6 w-6 text-black" />
-        </button>
-        <div>
-          <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Fila do Cobrador</h2>
-          <p className="mt-1 text-[14px] text-[#827F7F]">Títulos e ligações reativas para cobrança manual</p>
-        </div>
+    <div
+      className={`min-h-screen ${palette.bg} ${
+        compactTop
+          ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 lg:pb-8 px-4 sm:px-6 lg:px-8'
+          : 'p-4 sm:p-6 lg:p-8'
+      }`}
+    >
+      <div className={compactTop ? 'mb-4 sm:mb-5' : 'mb-6'}>
+        <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Fila do Cobrador</h2>
+        <p className="mt-1 text-[14px] text-[#827F7F]">Títulos e ligações reativas para cobrança manual</p>
       </div>
 
       {/* Summary Cards */}

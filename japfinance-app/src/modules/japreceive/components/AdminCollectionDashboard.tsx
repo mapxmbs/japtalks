@@ -88,9 +88,9 @@ export function AdminCollectionDashboard() {
     .slice(0, 5);
 
   return (
-    <div className="min-h-screen p-6 lg:px-10 lg:py-8" style={{ maxWidth: 1440, margin: '0 auto' }}>
+    <div className="min-h-screen pt-0 pb-6 lg:pb-8 px-0" style={{ maxWidth: 1440, margin: '0 auto' }}>
       <div>
-        <div className="mb-8">
+        <div className="mb-6">
           <h1 className="text-[30px] font-bold text-black tracking-tight">Dashboard de Cobrança</h1>
           <p className="text-[14px] text-[#827F7F] mt-1">Resumo geral da operação de cobrança para administração</p>
         </div>

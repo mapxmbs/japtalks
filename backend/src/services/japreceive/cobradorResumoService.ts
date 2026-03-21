@@ -415,6 +415,20 @@ function getWeekStartsInMonth(year: number, month: number): Date[] {
   return starts;
 }
 
+/** Verifica se o usuário pode receber meta/regras de cobrança (mesmo critério do resumo). */
+export async function isJapReceiveCobradorTarget(prisma: PrismaClient, userId: string): Promise<boolean> {
+  const row = await prisma.modulePermission.findFirst({
+    where: {
+      moduleName: 'japfinance',
+      userId,
+      OR: [{ canAccessJapReceive: true }, { canAccessJapReceiveAdmin: true }],
+      user: { isActive: true },
+    },
+    select: { userId: true },
+  });
+  return !!row;
+}
+
 export async function upsertCobradorMeta(
   prisma: PrismaClient,
   userId: string,

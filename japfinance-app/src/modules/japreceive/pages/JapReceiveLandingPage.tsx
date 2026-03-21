@@ -17,6 +17,26 @@ import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissi
 import { useNavigate, useSearchParams } from 'react-router-dom';
 
 const SECTION_ORDER = ['dashboard', 'titulos', 'collection', 'recebiveis', 'conciliacao', 'baixas', 'serasa', 'juridico', 'auditoria'] as const;
+
+/** Sub-rotas do Painel do Usuário (Cobrança) — voltar só remove `collectionView`, mantém `section=collection`. */
+const USER_PANEL_COLLECTION_VIEWS = new Set(['fila', 'relatorios', 'metas', 'notas', 'dashboard']);
+
+function isUserPanelCollectionView(v: string | null): boolean {
+  return v != null && USER_PANEL_COLLECTION_VIEWS.has(v);
+}
+
+/** Sub-rotas do Painel do Admin (Cobrança): mural, dashboard admin, relatórios, colaboradores, régua. */
+const ADMIN_PANEL_COLLECTION_VIEWS = new Set([
+  'avisos',
+  'admin-dashboard',
+  'admin-relatorios',
+  'admin-colaboradores',
+  'admin-regua',
+]);
+
+function isAdminPanelCollectionView(v: string | null): boolean {
+  return v != null && ADMIN_PANEL_COLLECTION_VIEWS.has(v);
+}
 const SECTION_META: Record<string, { label: string; description: string; icon: ComponentType<{ className?: string }> }> = {
   dashboard: { label: 'Dashboard', description: 'Visão geral de cobrança e desempenho.', icon: LayoutDashboard },
   titulos: { label: 'Títulos', description: 'Gestão dos títulos e status atuais.', icon: FileText },
@@ -136,6 +156,22 @@ export function JapReceiveLandingPage() {
     navigate('/japreceive', { replace: true });
   };
 
+  const handleTopBack = () => {
+    if (activeSection === 'collection' && isUserPanelCollectionView(collectionView)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('collectionView');
+      setSearchParams(next);
+      return;
+    }
+    if (activeSection === 'collection' && isAdminPanelCollectionView(collectionView)) {
+      const next = new URLSearchParams(searchParams);
+      next.delete('collectionView');
+      setSearchParams(next);
+      return;
+    }
+    handleBackToSelection();
+  };
+
   return (
     <section className="space-y-4">
       {!activeSection ? (
@@ -190,17 +226,19 @@ export function JapReceiveLandingPage() {
           </div>
         </>
       ) : (
-        <div className="space-y-1">
-          {!(activeSection === 'collection' && collectionView === 'avisos') && (
-            <button
-              type="button"
-              onClick={handleBackToSelection}
-              className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Voltar para seleção de seção
-            </button>
-          )}
+        <div className="flex flex-col gap-3">
+          <button
+            type="button"
+            onClick={handleTopBack}
+            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0"
+          >
+            <ArrowLeft className="w-4 h-4 shrink-0" />
+            {activeSection === 'collection' && isUserPanelCollectionView(collectionView)
+              ? 'Voltar Para o Painel do Usuário'
+              : activeSection === 'collection' && isAdminPanelCollectionView(collectionView)
+                ? 'Voltar para o painel do admin'
+                : 'Voltar para seleção de seção'}
+          </button>
           {selectedMeta && activeSection !== 'collection' && activeSection !== 'titulos' && (
             <h3 className="text-2xl font-bold text-japhub-black">{selectedMeta.label}</h3>
           )}

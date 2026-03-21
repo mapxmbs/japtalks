@@ -24,6 +24,8 @@ interface RelatorioPanelProps {
   onBack: () => void;
   /** 'admin' = relatórios de cobrança (tabela/gráfico). 'user' = gerar e histórico de relatórios por módulo. */
   variant?: 'admin' | 'user';
+  /** Variante user: oculta seta ao lado do título (voltar pelo link superior). */
+  hideInlineBack?: boolean;
 }
 
 // ---- Tipos e dados para a variante USER (Relatórios do usuário/cobrador) ----
@@ -90,7 +92,7 @@ function formatSaldo(value: number): string {
 
 const EMPTY_HISTORICO_USER: RelatorioUser[] = [];
 
-export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProps) {
+export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = false }: RelatorioPanelProps) {
   const [viewMode, setViewMode] = useState<'table' | 'chart'>('table');
   const [showFilters, setShowFilters] = useState(true);
   const [periodo, setPeriodo] = useState('2024');
@@ -161,11 +163,13 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
   // ---------- Variante USER: tela de Relatórios do usuário/cobrador ----------
   if (variant === 'user') {
     return (
-      <div className="p-8">
-        <div className="mb-8 flex items-center gap-4">
-          <button type="button" onClick={onBack} className="p-2 hover:bg-[#F0EFEE] rounded-[12px] transition-colors">
-            <ArrowLeft className="w-6 h-6 text-[#827F7F]" />
-          </button>
+      <div className={hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8'}>
+        <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
+          {!hideInlineBack && (
+            <button type="button" onClick={onBack} className="p-2 hover:bg-[#F0EFEE] rounded-[12px] transition-colors">
+              <ArrowLeft className="w-6 h-6 text-[#827F7F]" />
+            </button>
+          )}
           <div className="flex-1">
             <h2 className="text-[30px] font-semibold text-black">RELATÓRIOS</h2>
             <p className="text-[#827F7F] mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
@@ -484,16 +488,18 @@ export function RelatorioPanel({ onBack, variant = 'admin' }: RelatorioPanelProp
 
   // ---------- Variante ADMIN: Relatórios de Cobrança (tabela/gráfico) ----------
   return (
-    <div className="min-h-screen bg-[#F0EFEE] p-8">
-      <div className="mb-8">
-        <button
-          type="button"
-          onClick={onBack}
-          className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors font-medium"
-        >
-          <ArrowLeft className="w-5 h-5" />
-          Voltar
-        </button>
+    <div className="min-h-screen bg-[#F0EFEE] px-6 sm:px-8 pb-8 pt-0">
+      <div className="mb-6">
+        {!hideInlineBack && (
+          <button
+            type="button"
+            onClick={onBack}
+            className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors font-medium"
+          >
+            <ArrowLeft className="w-5 h-5" />
+            Voltar
+          </button>
+        )}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
             <h1 className="text-[30px] font-bold text-black">Relatórios de Cobrança</h1>

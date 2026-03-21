@@ -52,8 +52,8 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] p-8">
-      <div className="mb-8">
+    <div className="min-h-screen bg-[#F0EFEE] px-0 pb-8 pt-0">
+      <div className="mb-6">
         {onBack && (
           <button
             type="button"

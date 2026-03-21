@@ -11,6 +11,8 @@ interface HistoricoSemanal {
 
 interface MetasPanelProps {
   onBack: () => void;
+  /** Quando true, oculta a seta ao lado do título (voltar só pelo link superior do JAPReceive). */
+  hideInlineBack?: boolean;
 }
 
 const MESES: Record<string, string> = {
@@ -28,7 +30,8 @@ function getMesAnoAtual(): string {
 
 const calcularPercentual = (realizado: number, meta: number) => (meta > 0 ? (realizado / meta) * 100 : 0);
 
-export function MetasPanel({ onBack }: MetasPanelProps) {
+export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) {
+  const pagePad = hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8';
   const [detalhe, setDetalhe] = useState<CobradorDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -56,10 +59,12 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
 
   if (loading) {
     return (
-      <div className="p-8">
-        <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
-          <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
-        </button>
+      <div className={pagePad}>
+        {!hideInlineBack && (
+          <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
+            <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
+          </button>
+        )}
         <div className="py-12 text-center text-[#827F7F]">Carregando metas...</div>
       </div>
     );
@@ -67,10 +72,12 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
 
   if (error || !detalhe) {
     return (
-      <div className="p-8">
-        <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
-          <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
-        </button>
+      <div className={pagePad}>
+        {!hideInlineBack && (
+          <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
+            <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
+          </button>
+        )}
         <div className="py-4 px-4 rounded-[12px] bg-red-50 text-red-700">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
@@ -101,11 +108,13 @@ export function MetasPanel({ onBack }: MetasPanelProps) {
         : 'bg-gradient-to-r from-orange-500 to-orange-600';
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center gap-4">
-        <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
-          <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
-        </button>
+    <div className={pagePad}>
+      <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
+        {!hideInlineBack && (
+          <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
+            <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
+          </button>
+        )}
         <div className="flex-1">
           <h2 className="text-[30px] font-semibold text-black">MINHAS METAS</h2>
           <p className="mt-2 text-[#827F7F]">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>

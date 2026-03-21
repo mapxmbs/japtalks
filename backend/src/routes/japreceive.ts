@@ -11,7 +11,12 @@ import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
 import { exchangeCodeForTokens } from '../services/japreceive/gotoAuthService';
 import { calcularStatusTitulo } from '../services/japreceive/tituloStatusUtils';
 import { SisproIngestionService } from '../services/japreceive/sisproIngestionService';
-import { getResumoCobradores, getDetalheCobrador, upsertCobradorMeta } from '../services/japreceive/cobradorResumoService';
+import {
+  getResumoCobradores,
+  getDetalheCobrador,
+  isJapReceiveCobradorTarget,
+  upsertCobradorMeta,
+} from '../services/japreceive/cobradorResumoService';
 import { runReguaCarteiraSemanal } from '../services/japreceive/reguaJobs';
 import { z } from 'zod';
 
@@ -1474,6 +1479,18 @@ router.patch('/cobradores/:id/meta', async (req: Request, res: Response) => {
     const acoesAmanha = req.body?.acoesAmanha !== undefined ? String(req.body.acoesAmanha) : undefined;
     if (metaValor === undefined && notas === undefined && focoDia === undefined && agendaDia === undefined && acoesAmanha === undefined) {
       res.status(400).json({ success: false, message: 'Envie ao menos um campo: metaValor, notas, focoDia, agendaDia ou acoesAmanha' });
+      return;
+    }
+    const targetOk = await isJapReceiveCobradorTarget(prisma, id);
+    if (!targetOk) {
+      res.status(400).json({
+        success: false,
+        message: 'Usuário não encontrado ou sem permissão de cobrança (JAPReceive) ativa',
+      });
+      return;
+    }
+    if (metaValor !== undefined && (!Number.isFinite(metaValor) || metaValor < 0)) {
+      res.status(400).json({ success: false, message: 'metaValor deve ser um número ≥ 0' });
       return;
     }
     const data: Parameters<typeof upsertCobradorMeta>[3] = {};

@@ -4,9 +4,12 @@ import { japreceiveApi, type JapReceiveNotaItem } from '../../../services/japrec
 
 interface NotasPanelProps {
   onBack: () => void;
+  /** Quando true, oculta a seta ao lado do título (voltar só pelo link superior do JAPReceive). */
+  hideInlineBack?: boolean;
 }
 
-export function NotasPanel({ onBack }: NotasPanelProps) {
+export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) {
+  const pagePad = hideInlineBack ? 'px-6 sm:px-8 pb-8 pt-0' : 'p-8';
   const [notas, setNotas] = useState<JapReceiveNotaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -143,11 +146,13 @@ export function NotasPanel({ onBack }: NotasPanelProps) {
   const notasEnviadas = notas.filter((n) => n.status === 'enviado').length;
 
   return (
-    <div className="p-8">
-      <div className="mb-8 flex items-center gap-4">
-        <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
-          <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
-        </button>
+    <div className={pagePad}>
+      <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
+        {!hideInlineBack && (
+          <button type="button" onClick={onBack} className="rounded-[12px] p-2 transition-colors hover:bg-[#F0EFEE]">
+            <ArrowLeft className="h-5 w-5 text-[#827F7F]" />
+          </button>
+        )}
         <div className="flex-1">
           <h2 className="text-[30px] font-semibold text-black">OUTROS ASSUNTOS</h2>
           <p className="mt-2 text-[#827F7F]">

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   Bell,
@@ -49,6 +49,13 @@ const defaultFocoDia = {
   acordosConfirmar: 0,
 };
 
+function applyDateMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
 function resumoToCollectorData(r: import('../../../services/japreceive/types').CobradorResumoItem): CollectorData {
   return {
     id: r.id,
@@ -66,6 +73,7 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
 
 export function AdminCollectionPanel() {
   const [searchParams, setSearchParams] = useSearchParams();
+  const collectionView = searchParams.get('collectionView');
   const [collectors, setCollectors] = useState<CollectorData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,11 +81,22 @@ export function AdminCollectionPanel() {
   const [viewedCollector, setViewedCollector] = useState<CollectorData | null>(null);
   const [showEPTModal, setShowEPTModal] = useState(false);
   const [showEPUModal, setShowEPUModal] = useState(false);
-  const [showReports, setShowReports] = useState(false);
-  const [showCollaboratorManagement, setShowCollaboratorManagement] = useState(false);
-  const [showCollectionRuler, setShowCollectionRuler] = useState(false);
-  const [showNoticeBoard, setShowNoticeBoard] = useState(false);
-  const [showDashboard, setShowDashboard] = useState(false);
+
+  const openAdminSubview = useCallback(
+    (view: string) => {
+      const next = new URLSearchParams(searchParams);
+      next.set('collectionView', view);
+      if (!next.get('section')) next.set('section', 'collection');
+      setSearchParams(next);
+    },
+    [searchParams, setSearchParams]
+  );
+
+  const clearAdminSubview = useCallback(() => {
+    const next = new URLSearchParams(searchParams);
+    next.delete('collectionView');
+    setSearchParams(next);
+  }, [searchParams, setSearchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -220,45 +239,29 @@ export function AdminCollectionPanel() {
     setShowViewModal(true);
   };
 
-  const openNoticeBoard = () => {
-    setShowNoticeBoard(true);
-    const next = new URLSearchParams(searchParams);
-    next.set('section', 'collection');
-    next.set('collectionView', 'avisos');
-    setSearchParams(next);
-  };
-
-  const closeNoticeBoard = () => {
-    setShowNoticeBoard(false);
-    const next = new URLSearchParams(searchParams);
-    next.set('section', 'collection');
-    next.delete('collectionView');
-    setSearchParams(next);
-  };
-
-  if (showReports) {
-    return <RelatorioPanel onBack={() => setShowReports(false)} />;
+  if (collectionView === 'admin-relatorios') {
+    return <RelatorioPanel onBack={clearAdminSubview} hideInlineBack />;
   }
 
-  if (showCollaboratorManagement) {
+  if (collectionView === 'admin-colaboradores') {
     return (
-      <div className="p-8">
+      <div className="px-6 sm:px-8 pb-8 pt-0">
         <CollaboratorsPanel />
       </div>
     );
   }
 
-  if (showCollectionRuler) {
-    return <CollectionRulerPanel onBack={() => setShowCollectionRuler(false)} />;
+  if (collectionView === 'admin-regua') {
+    return <CollectionRulerPanel onBack={clearAdminSubview} hideHeaderBack />;
   }
 
-  if (showNoticeBoard) {
-    return <NoticeBoard mode="admin" onClose={closeNoticeBoard} />;
+  if (collectionView === 'avisos') {
+    return <NoticeBoard mode="admin" />;
   }
 
-  if (showDashboard) {
+  if (collectionView === 'admin-dashboard') {
     return (
-      <div className="p-8">
+      <div className="px-6 sm:px-8 pb-8 pt-0">
         <AdminCollectionDashboard />
       </div>
     );
@@ -276,7 +279,7 @@ export function AdminCollectionPanel() {
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"
-            onClick={openNoticeBoard}
+            onClick={() => openAdminSubview('avisos')}
             className="px-4 py-2.5 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black flex items-center gap-2 font-medium shadow-sm transition-colors"
           >
             <Bell className="w-5 h-5" />
@@ -418,11 +421,11 @@ export function AdminCollectionPanel() {
         })}
       </div>
 
-      {/* Cartões: Dashboard, Relatórios, Colaboradores e Régua de Cobrança */}
+      {/* Cartões: Dashboard, Relatórios, Colaboradores e Fila do Cobrador (admin-regua) */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <button
           type="button"
-          onClick={() => setShowDashboard(true)}
+          onClick={() => openAdminSubview('admin-dashboard')}
           className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
@@ -436,7 +439,7 @@ export function AdminCollectionPanel() {
 
         <button
           type="button"
-          onClick={() => setShowReports(true)}
+          onClick={() => openAdminSubview('admin-relatorios')}
           className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
@@ -450,7 +453,7 @@ export function AdminCollectionPanel() {
 
         <button
           type="button"
-          onClick={() => setShowCollaboratorManagement(true)}
+          onClick={() => openAdminSubview('admin-colaboradores')}
           className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
@@ -464,15 +467,15 @@ export function AdminCollectionPanel() {
 
         <button
           type="button"
-          onClick={() => setShowCollectionRuler(true)}
+          onClick={() => openAdminSubview('admin-regua')}
           className="bg-white rounded-[20px] border-2 border-[#F0EFEE] p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
           <div className="w-16 h-16 mx-auto mb-4 rounded-[20px] bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Scale className="w-8 h-8" />
           </div>
-          <h3 className="text-[20px] font-semibold text-black mb-2">Régua de Cobrança</h3>
+          <h3 className="text-[20px] font-semibold text-black mb-2">Fila do Cobrador</h3>
           <p className="text-[#827F7F] text-[14px]">
-            Configure réguas de cobrança personalizadas para cada cliente.
+            Visão administrativa: fila operacional, régua automática e títulos por cliente.
           </p>
         </button>
       </div>
@@ -611,9 +614,9 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-purple-600 text-white p-6 rounded-t-[24px] sticky top-0">
+            <div className="bg-[#3E3F40] text-white p-6 rounded-t-[24px] sticky top-0">
               <h2 className="text-[24px] font-semibold">EPT - Editar Para Todos</h2>
-              <p className="text-purple-100 mt-1">Aplique configurações gerais para todos os cobradores</p>
+              <p className="text-white/80 mt-1">Aplique configurações gerais para todos os cobradores</p>
             </div>
             <div className="p-6 space-y-6">
               <div>
@@ -626,7 +629,7 @@ export function AdminCollectionPanel() {
                       value={eptFocoDia.tipoCobranca}
                       onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))}
                       placeholder="Ex: Proativa"
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                     />
                   </div>
                   <div>
@@ -636,7 +639,7 @@ export function AdminCollectionPanel() {
                       value={eptFocoDia.metaLigacoes}
                       onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))}
                       placeholder="Ex: 20"
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                     />
                   </div>
                   <div>
@@ -645,7 +648,7 @@ export function AdminCollectionPanel() {
                       type="number"
                       value={eptFocoDia.revisitasPendentes}
                       onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))}
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                     />
                   </div>
                   <div>
@@ -654,7 +657,7 @@ export function AdminCollectionPanel() {
                       type="number"
                       value={eptFocoDia.acordosConfirmar}
                       onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))}
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -667,16 +670,18 @@ export function AdminCollectionPanel() {
                       <input
                         type="text"
                         value={item.horario}
-                        onChange={(e) => updateEptAgendaSlot(idx, 'horario', e.target.value)}
-                        placeholder="Horário"
-                        className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        onChange={(e) => updateEptAgendaSlot(idx, 'horario', applyDateMask(e.target.value))}
+                        placeholder="dd/mm/aaaa"
+                        inputMode="numeric"
+                        maxLength={10}
+                        className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                       />
                       <input
                         type="text"
                         value={item.atividade}
                         onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)}
                         placeholder="Atividade"
-                        className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                       />
                       <button
                         type="button"
@@ -691,7 +696,7 @@ export function AdminCollectionPanel() {
                   <button
                     type="button"
                     onClick={addEptAgendaSlot}
-                    className="text-purple-600 hover:text-purple-700 text-[14px] font-medium"
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] border border-[#D9D9D9] bg-white text-[14px] font-medium text-[#3E3F40] hover:bg-[#F0EFEE] hover:border-[#C8C8C8] transition-colors"
                   >
                     + Adicionar horário
                   </button>
@@ -704,7 +709,7 @@ export function AdminCollectionPanel() {
                   value={eptPontosAtencao}
                   onChange={(e) => setEptPontosAtencao(e.target.value)}
                   placeholder="Descreva situações gerais que todos devem observar..."
-                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent resize-y"
                 />
               </div>
               <div>
@@ -714,7 +719,7 @@ export function AdminCollectionPanel() {
                   value={eptAcoesAmanha}
                   onChange={(e) => setEptAcoesAmanha(e.target.value)}
                   placeholder="Planeje o foco geral do próximo dia..."
-                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent resize-y"
                 />
               </div>
               <div>
@@ -723,14 +728,18 @@ export function AdminCollectionPanel() {
                   type="number"
                   value={eptMeta}
                   onChange={(e) => setEptMeta(Number(e.target.value) || 0)}
-                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                 />
               </div>
-              <div className="flex gap-3 pt-4">
+              <div className="sticky bottom-0 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85 border-t border-[#F0EFEE] -mx-6 px-6 pt-4 pb-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                <p className="text-[12px] text-[#827F7F]">
+                  Revise os campos e clique em <strong>Aplicar Para Todos</strong> para salvar.
+                </p>
+                <div className="flex gap-3 w-full sm:w-auto">
                 <button
                   type="button"
                   onClick={applyEPT}
-                  className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-[12px] hover:bg-purple-700 font-semibold flex items-center justify-center gap-2"
+                  className="flex-1 sm:min-w-[240px] px-4 py-3 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black font-semibold flex items-center justify-center gap-2 shadow-sm"
                 >
                   <CheckCircle className="w-5 h-5" />
                   Aplicar Para Todos
@@ -738,10 +747,11 @@ export function AdminCollectionPanel() {
                 <button
                   type="button"
                   onClick={() => setShowEPTModal(false)}
-                  className="px-6 py-3 bg-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#F0EFEE] font-medium"
+                  className="px-6 py-3 bg-[#F0EFEE] text-[#5F5F5F] rounded-[12px] hover:bg-[#E7E6E5] font-medium"
                 >
                   Fechar
                 </button>
+                </div>
               </div>
             </div>
           </div>
@@ -761,9 +771,9 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-purple-600 text-white p-6 rounded-t-[24px] sticky top-0">
+            <div className="bg-[#3E3F40] text-white p-6 rounded-t-[24px] sticky top-0">
               <h2 className="text-[24px] font-semibold">EPU - Editar Por Usuário</h2>
-              <p className="text-purple-100 mt-1">
+              <p className="text-white/80 mt-1">
                 {selectedCollector ? `Editando ${selectedCollector.name}` : 'Selecione um cobrador para editar'}
               </p>
             </div>
@@ -776,7 +786,7 @@ export function AdminCollectionPanel() {
                       key={collector.id}
                       type="button"
                       onClick={() => openEPUForCollector(collector)}
-                      className="w-full p-4 border-2 border-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] hover:border-purple-300 flex items-center gap-3 transition-colors"
+                      className="w-full p-4 border-2 border-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] hover:border-[#827F7F] flex items-center gap-3 transition-colors"
                     >
                       <div className="w-10 h-10 rounded-full bg-black flex items-center justify-center text-white font-semibold">
                         {collector.avatar}
@@ -796,7 +806,7 @@ export function AdminCollectionPanel() {
                           type="text"
                           value={epuFocoDia.tipoCobranca}
                           onChange={(e) => setEpuFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))}
-                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                         />
                       </div>
                       <div>
@@ -805,7 +815,7 @@ export function AdminCollectionPanel() {
                           type="number"
                           value={epuFocoDia.metaLigacoes}
                           onChange={(e) => setEpuFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))}
-                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                         />
                       </div>
                       <div>
@@ -814,7 +824,7 @@ export function AdminCollectionPanel() {
                           type="number"
                           value={epuFocoDia.revisitasPendentes}
                           onChange={(e) => setEpuFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))}
-                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                         />
                       </div>
                       <div>
@@ -823,7 +833,7 @@ export function AdminCollectionPanel() {
                           type="number"
                           value={epuFocoDia.acordosConfirmar}
                           onChange={(e) => setEpuFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))}
-                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                          className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                         />
                       </div>
                     </div>
@@ -836,16 +846,18 @@ export function AdminCollectionPanel() {
                           <input
                             type="text"
                             value={item.horario}
-                            onChange={(e) => updateEpuAgendaSlot(idx, 'horario', e.target.value)}
-                            placeholder="Horário"
-                            className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            onChange={(e) => updateEpuAgendaSlot(idx, 'horario', applyDateMask(e.target.value))}
+                            placeholder="dd/mm/aaaa"
+                            inputMode="numeric"
+                            maxLength={10}
+                            className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                           />
                           <input
                             type="text"
                             value={item.atividade}
                             onChange={(e) => updateEpuAgendaSlot(idx, 'atividade', e.target.value)}
                             placeholder="Atividade"
-                            className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            className="px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                           />
                           <button
                             type="button"
@@ -860,7 +872,7 @@ export function AdminCollectionPanel() {
                       <button
                         type="button"
                         onClick={addEpuAgendaSlot}
-                        className="text-purple-600 hover:text-purple-700 text-[14px] font-medium"
+                        className="text-[#3E3F40] hover:text-black text-[14px] font-medium"
                       >
                         + Adicionar horário
                       </button>
@@ -872,7 +884,7 @@ export function AdminCollectionPanel() {
                       rows={3}
                       value={epuPontosAtencao}
                       onChange={(e) => setEpuPontosAtencao(e.target.value)}
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent resize-y"
                     />
                   </div>
                   <div>
@@ -881,7 +893,7 @@ export function AdminCollectionPanel() {
                       rows={3}
                       value={epuAcoesAmanha}
                       onChange={(e) => setEpuAcoesAmanha(e.target.value)}
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent resize-y"
                     />
                   </div>
                   <div>
@@ -890,7 +902,7 @@ export function AdminCollectionPanel() {
                       type="number"
                       value={epuMeta}
                       onChange={(e) => setEpuMeta(Number(e.target.value) || 0)}
-                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:ring-2 focus:ring-[#3E3F40] focus:border-transparent"
                     />
                   </div>
                 </div>
@@ -900,7 +912,7 @@ export function AdminCollectionPanel() {
                   <button
                     type="button"
                     onClick={saveEPU}
-                    className="flex-1 px-4 py-3 bg-purple-600 text-white rounded-[12px] hover:bg-purple-700 font-semibold flex items-center justify-center gap-2"
+                    className="flex-1 px-4 py-3 bg-[#3E3F40] text-white rounded-[12px] hover:bg-black font-semibold flex items-center justify-center gap-2"
                   >
                     <CheckCircle className="w-5 h-5" />
                     Salvar Alterações
