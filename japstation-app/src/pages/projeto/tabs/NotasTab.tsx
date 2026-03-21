@@ -4,14 +4,16 @@ import { Plus, Search, FileText, Calendar, Pin, X, CheckSquare, MoreHorizontal, 
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Avatar } from '@/components/ui/Avatar';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  label: 'text-sm font-medium text-zinc-600',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-600',
-  input: 'w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all',
+  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
+  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, 'focus:outline-none focus:ring-2 focus:ring-zinc-400', DesignTokens.animation.transition),
 };
 
 type Relevancia = 'ALTA' | 'MEDIA' | 'BAIXA';
@@ -200,66 +202,54 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
     }
   };
 
+  const filterOptions = CATEGORIAS.map(cat => ({ 
+    id: cat, 
+    label: cat
+  }));
+
   return (
-    <div className={STYLES.section}>
-      {/* Controles */}
-      <div className="flex flex-wrap items-center gap-3 mb-4 pb-4 border-b border-zinc-100">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            placeholder="Buscar nota..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
-          />
-        </div>
-        <div className="flex items-center gap-2 ml-auto">
-          {onShowHistory && (
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={categoriaAtiva}
+        onFilterChange={setCategoriaAtiva}
+        searchPlaceholder="Buscar nota..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={true}
+        primaryActionLabel="Nova nota"
+        onPrimaryAction={() => setShowNewNote(true)}
+        primaryActionIcon={Plus}
+        rightActions={
+          onShowHistory ? (
             <button
               onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.primary,
+                DesignTokens.border.default,
+                DesignTokens.text.secondary,
+                'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                DesignTokens.animation.transition
+              )}
               title="Ver histórico de alterações"
             >
               <History className="h-4 w-4" />
             </button>
-          )}
-          <button
-            onClick={() => setShowNewNote(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
-          >
-            <Plus className="h-4 w-4" />
-            Nova nota
-          </button>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Filtro por categoria */}
-      <div className="flex flex-wrap gap-2 mb-6">
-        {CATEGORIAS.map((cat) => (
-          <button
-            key={cat}
-            onClick={() => setCategoriaAtiva(cat)}
-            className={clsx(
-              'px-3 py-1.5 rounded-lg text-sm font-medium transition-all duration-200',
-              categoriaAtiva === cat
-                ? 'bg-zinc-900 text-white'
-                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200'
-            )}
-          >
-            {cat}
-          </button>
-        ))}
-      </div>
-
-      {/* Notas fixadas */}
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        {/* Notas fixadas */}
       {pinnedNotes.length > 0 && (
         <div className="mb-6">
-          <h3 className="text-sm font-semibold text-zinc-600 mb-3 flex items-center gap-2">
-            <Pin className="h-4 w-4 text-amber-500" />
+          <h3 className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.secondary, 'mb-3 flex items-center', DesignTokens.spacing.gapSmall)}>
+            <Pin className={clsx('h-4 w-4', DesignTokens.text.warning)} />
             Fixadas
           </h3>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={clsx('grid grid-cols-1 md:grid-cols-3', DesignTokens.spacing.gap)}>
             {pinnedNotes.map((note) => (
               <NoteCard 
                 key={note.id} 
@@ -278,9 +268,9 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
       {otherNotes.length > 0 && (
         <div>
           {pinnedNotes.length > 0 && (
-            <h3 className="text-sm font-semibold text-zinc-600 mb-3">Outras notas</h3>
+            <h3 className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.secondary, 'mb-3')}>Outras notas</h3>
           )}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className={clsx('grid grid-cols-1 md:grid-cols-3', DesignTokens.spacing.gap)}>
             {otherNotes.map((note) => (
               <NoteCard 
                 key={note.id} 
@@ -302,29 +292,30 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
           <p className={STYLES.muted}>Nenhuma nota encontrada.</p>
           <button
             onClick={() => setShowNewNote(true)}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-zinc-400 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+            className={clsx('mt-4 inline-flex items-center gap-2 px-4 py-2', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-400', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
           >
             <Plus className="h-4 w-4" />
             Criar primeira nota
           </button>
         </div>
       )}
+      </div>
 
       {/* Modal Nova Nota */}
       {showNewNote && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-lg">
-              <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-              <h2 className="text-lg font-semibold text-zinc-900">Nova Nota</h2>
+            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-lg')}>
+              <div className={clsx('flex items-center justify-between p-6 border-b', DesignTokens.border.default)}>
+              <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Nova Nota</h2>
               <button
                 onClick={() => setShowNewNote(false)}
-                className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+                className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
                 <label className={STYLES.label}>Título *</label>
                 <input
@@ -373,17 +364,17 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
                 </select>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t border-zinc-200">
+            <div className={clsx('flex items-center justify-end p-6 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => setShowNewNote(false)}
-                className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleCreateNote}
                 disabled={!newNote.titulo.trim() || !newNote.relevancia}
-                className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
               >
                 Criar nota
               </button>
@@ -624,7 +615,7 @@ function NoteCard({ note, onTogglePin, onEdit, onDelete, onClick }: NoteCardProp
     <div 
       onClick={onClick}
       className={clsx(
-        'rounded-2xl border-2 p-5 shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer group',
+        DesignTokens.border.radiusLarge, DesignTokens.border.strong, 'p-5 shadow-lg hover:shadow-xl', DesignTokens.animation.transition, 'cursor-pointer group',
         'flex flex-col h-full min-h-[280px]',
         getRelevanciaColor(note.relevancia)
       )}
@@ -705,20 +696,20 @@ function NoteCard({ note, onTogglePin, onEdit, onDelete, onClick }: NoteCardProp
         </div>
       </div>
       <div className="flex-1 flex flex-col">
-        <h3 className="text-base font-semibold text-zinc-900 mb-2 line-clamp-2">{note.titulo}</h3>
-        <p className="text-sm text-zinc-600 line-clamp-3 mb-4 flex-1">{note.conteudo}</p>
+        <h3 className={clsx(DesignTokens.typography.body, 'font-semibold', DesignTokens.text.primary, 'mb-2 line-clamp-2')}>{note.titulo}</h3>
+        <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'line-clamp-3 mb-4 flex-1')}>{note.conteudo}</p>
         {note.taskTitulo && (
           <p className="text-xs text-blue-600 mb-3 truncate">
             📋 {note.taskTitulo}
           </p>
         )}
       </div>
-      <div className="flex items-center justify-between text-xs text-zinc-600 mt-auto pt-3 border-t border-zinc-200/50">
-        <div className="flex items-center gap-2">
+      <div className={clsx('flex items-center justify-between mt-auto pt-3 border-t border-zinc-200/50', DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
+        <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
           <Avatar initials={note.autor.name.slice(0, 2).toUpperCase()} size="sm" />
           <span className="font-medium">{note.autor.name}</span>
         </div>
-        <div className="flex items-center gap-1">
+        <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
           <Calendar className="h-3 w-3" />
           {new Date(note.criadoEm).toLocaleDateString('pt-BR')}
         </div>

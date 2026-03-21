@@ -7,15 +7,17 @@ import { projetosService } from '@/services/projetos.service';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import type { JapProjectMember, JapMemberRole } from '@/types/japstation';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  label: 'text-sm font-semibold text-zinc-700',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-600',
-  input: 'w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all',
+  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
+  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, 'focus:outline-none focus:ring-2 focus:ring-zinc-400', DesignTokens.animation.transition),
 };
 
 interface MemberWithTasks extends JapProjectMember {
@@ -286,77 +288,75 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   };
 
   return (
-    <div className={STYLES.section}>
-      {/* Controles */}
-      <div className="flex flex-wrap items-center gap-3 mb-4 pb-4 border-b border-zinc-100">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            placeholder="Buscar membro..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
-          />
-        </div>
-        <div className="flex items-center gap-3 ml-auto">
-          {onShowHistory && (
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        searchPlaceholder="Buscar membro..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={true}
+        primaryActionLabel="Adicionar membro"
+        primaryActionIcon={UserPlus}
+        onPrimaryAction={() => setShowAddModal(true)}
+        rightActions={
+          onShowHistory ? (
             <button
               onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.primary,
+                DesignTokens.border.default,
+                DesignTokens.text.secondary,
+                'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                DesignTokens.animation.transition
+              )}
               title="Ver histórico de alterações"
             >
               <History className="h-4 w-4" />
             </button>
-          )}
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
-          >
-            <UserPlus className="h-4 w-4" />
-            Adicionar membro
-          </button>
-        </div>
-      </div>
+          ) : undefined
+        }
+      />
 
-      {/* Stats inline */}
-      <div className="flex flex-wrap items-center gap-4 text-sm mb-6">
-        <div className="flex items-center gap-1.5">
-          <span className="font-bold text-zinc-900">{totalMembers}</span>
-          <span className="text-zinc-700 font-medium">membros</span>
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        {/* Stats inline - padronizado */}
+        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 border-b border-zinc-200 mb-4')}>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={DesignTokens.tabStats.value}>{totalMembers}</span>
+          <span className={DesignTokens.tabStats.label}>membros</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">{disponiveis}</span>
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-emerald-100 text-emerald-700')}>{disponiveis}</span>
           <span className="text-emerald-700 font-medium">disponíveis</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-amber-100 text-amber-700 text-xs font-bold">{ocupados}</span>
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-amber-100 text-amber-700')}>{ocupados}</span>
           <span className="text-amber-700 font-medium">ocupados</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-100 text-red-700 text-xs font-bold">{sobrecarregados}</span>
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-red-100 text-red-700')}>{sobrecarregados}</span>
           <span className="text-red-700 font-medium">sobrecarregados</span>
         </div>
-      </div>
-
-      {/* Lista de membros */}
-      {filteredList.length === 0 ? (
-        <div className="text-center py-12">
-          <Users className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
-          <p className={STYLES.muted}>Nenhum membro encontrado.</p>
-          <button 
-            onClick={() => setShowAddModal(true)}
-            className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-zinc-400 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-          >
-            <UserPlus className="h-4 w-4" />
-            Adicionar primeiro membro
-          </button>
         </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+
+        {/* Lista de membros */}
+        {filteredList.length === 0 ? (
+          <div className="text-center py-12">
+            <Users className={clsx('h-12 w-12', DesignTokens.text.muted, 'mx-auto mb-3')} />
+            <p className={STYLES.muted}>Nenhum membro encontrado.</p>
+            <button
+              onClick={() => setShowAddModal(true)}
+              className={clsx('mt-4 inline-flex items-center gap-2 px-4 py-2', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-400', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
+            >
+              <UserPlus className="h-4 w-4" />
+              Adicionar primeiro membro
+            </button>
+          </div>
+        ) : (
+          <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
           {filteredList.map((m) => {
             const activeTasks = (m as MemberWithTasks).activeTasks ?? 0;
             const ocupacaoPct = Math.min(100, activeTasks * 25);
@@ -367,27 +367,36 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                   const profileData = getMemberProfileData(m as MemberWithTasks, projectId);
                   setSelectedMemberProfile(profileData);
                 }}
-                className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-lg hover:shadow-xl transition-all duration-200 group cursor-pointer"
+                className={clsx(
+                  DesignTokens.border.radiusLarge, 
+                  DesignTokens.border.default, 
+                  DesignTokens.bg.primary, 
+                  DesignTokens.card.paddingSmall, 
+                  'shadow-md hover:shadow-xl hover:border-zinc-300', 
+                  DesignTokens.animation.transition, 
+                  'group cursor-pointer'
+                )}
               >
-                <div className="flex items-start gap-4">
+                <div className={clsx('flex items-start gap-3')}>
                   <Avatar
                     initials={m.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
                     size="lg"
                     className="flex-shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <p className="font-semibold text-zinc-900">{m.user?.name ?? 'Membro'}</p>
-                        <p className={clsx(STYLES.small, 'mt-0.5')}>{m.user?.email ?? ''}</p>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <p className={clsx('font-semibold truncate', DesignTokens.text.primary)}>{m.user?.name ?? 'Membro'}</p>
+                        <p className={clsx(STYLES.small, 'mt-0.5 truncate')}>{m.user?.email ?? 'Sem e-mail'}</p>
                       </div>
-                      <div className="relative">
+                      <div className="relative flex-shrink-0">
                         <button 
                           onClick={(e) => {
                             e.stopPropagation();
                             setOpenMenuId(openMenuId === m.userId ? null : m.userId);
                           }}
                           className="p-1.5 rounded-lg hover:bg-zinc-100 text-zinc-500 opacity-0 group-hover:opacity-100 transition-all duration-200"
+                          title="Mais opções"
                         >
                           <MoreHorizontal className="h-4 w-4" />
                         </button>
@@ -421,19 +430,19 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                         )}
                       </div>
                     </div>
-                    <div className="flex flex-wrap gap-2 mt-2">
+                    <div className="flex flex-wrap gap-2 mt-3">
                       <Badge variant="neutral">{ROLE_LABELS[m.role] ?? m.role}</Badge>
                       <Badge variant={availabilityVariant(activeTasks)}>
                         {availabilityLabel(activeTasks)}
                       </Badge>
                     </div>
                     {(m as MemberWithTasks).atribuicao && (
-                      <p className={clsx(STYLES.small, 'mt-2 text-zinc-700')}>{(m as MemberWithTasks).atribuicao}</p>
+                      <p className={clsx(STYLES.small, 'mt-2 text-zinc-700 line-clamp-2')}>{(m as MemberWithTasks).atribuicao}</p>
                     )}
-                    <div className="mt-4">
-                      <div className="flex items-center justify-between mb-1">
-                        <span className={STYLES.small}>Carga de trabalho</span>
-                        <span className={STYLES.small}>{activeTasks} tarefas</span>
+                    <div className="mt-4 pt-4 border-t border-zinc-100">
+                      <div className={clsx('flex items-center justify-between mb-2')}>
+                        <span className={clsx(STYLES.small, 'font-medium')}>Carga de trabalho</span>
+                        <span className={clsx(STYLES.small, 'font-semibold')}>{activeTasks} tarefas</span>
                       </div>
                       <ProgressBar
                         value={ocupacaoPct}
@@ -447,24 +456,25 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
               </div>
             );
           })}
-        </div>
-      )}
+          </div>
+        )}
+      </div>
 
       {/* Modal Adicionar Membro */}
       {showAddModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-            <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-              <h2 className="text-lg font-semibold text-zinc-900">Adicionar Membro</h2>
+          <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
+            <div className={clsx('flex items-center justify-between p-6 border-b', DesignTokens.border.default)}>
+              <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Adicionar Membro</h2>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+                className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
                 <label className={STYLES.label}>Selecionar usuário *</label>
                 <select
@@ -535,17 +545,17 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                 )}
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t border-zinc-200">
+            <div className={clsx('flex items-center justify-end p-6 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => setShowAddModal(false)}
-                className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleAddMember}
                 disabled={!selectedUserId}
-                className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed')}
               >
                 Adicionar
               </button>

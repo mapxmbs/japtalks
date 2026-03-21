@@ -4,13 +4,15 @@ import { Search, Upload, FolderPlus, FileText, FileImage, FileCode, FileArchive,
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Avatar } from '@/components/ui/Avatar';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  label: 'text-sm font-medium text-zinc-600',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-600',
+  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
 };
 
 type FileType = 'documento' | 'imagem' | 'codigo' | 'arquivo' | 'pasta';
@@ -245,90 +247,96 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
     handleFileUpload(e);
   }, [handleFileUpload]);
 
+  const viewOptions = [
+    { id: 'grid', label: 'Grid', icon: Grid },
+    { id: 'lista', label: 'Lista', icon: List },
+  ];
+
   return (
-    <div className={STYLES.section}>
-      {/* Controles */}
-      <div className="flex flex-wrap items-center gap-3 mb-4 pb-4 border-b border-zinc-100">
-        {/* Breadcrumb */}
-        {currentFolder && (
-          <div className="flex items-center gap-1 text-sm mr-4">
-            <button
-              onClick={() => setCurrentFolder(null)}
-              className="text-zinc-500 hover:text-zinc-700 font-medium transition-colors"
-            >
-              Arquivos
-            </button>
-            <ChevronRight className="h-4 w-4 text-zinc-400" />
-            <span className="text-zinc-900 font-semibold">{currentFolder}</span>
-          </div>
-        )}
-
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            placeholder="Buscar arquivo..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
-          />
-        </div>
-
-        <div className="flex items-center gap-3 ml-auto">
-          {onShowHistory && (
-            <button
-              onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-              title="Ver histórico de alterações"
-            >
-              <History className="h-4 w-4" />
-            </button>
-          )}
-          <div className="flex rounded-xl border border-zinc-300 overflow-hidden">
-            <button
-              onClick={() => setView('grid')}
-              className={clsx(
-                'p-2 transition-colors',
-                view === 'grid' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <Grid className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => setView('lista')}
-              className={clsx(
-                'p-2 transition-colors',
-                view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
-              )}
-            >
-              <List className="h-4 w-4" />
-            </button>
-          </div>
-          <button 
-            onClick={() => setShowNewFolderModal(true)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+    <div className={clsx(DesignTokens.spacing.section)}>
+      {/* Breadcrumb */}
+      {currentFolder && (
+        <div className={clsx('flex items-center gap-1', DesignTokens.typography.bodySmall, 'mb-2')}>
+          <button
+            onClick={() => setCurrentFolder(null)}
+            className={clsx(DesignTokens.text.secondary, 'hover:text-zinc-900 font-medium', DesignTokens.animation.transition)}
           >
-            <FolderPlus className="h-4 w-4" />
-            Nova pasta
+            Arquivos
           </button>
-          <button 
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
-          >
-            <Upload className="h-4 w-4" />
-            Upload
-          </button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            multiple
-            className="hidden"
-            onChange={handleFileUpload}
-          />
+          <ChevronRight className="h-4 w-4 text-zinc-400" />
+          <span className={clsx(DesignTokens.text.primary, 'font-semibold')}>{currentFolder}</span>
         </div>
-      </div>
+      )}
 
-      {/* Área de drop */}
+      <PageToolbar
+        searchPlaceholder="Buscar arquivo..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        views={viewOptions}
+        activeView={view}
+        onViewChange={(id) => setView(id as ViewMode)}
+        rightActions={
+          <>
+            {onShowHistory && (
+              <button
+                onClick={onShowHistory}
+                className={clsx(
+                  'h-10 w-10 flex items-center justify-center',
+                  DesignTokens.border.radiusSmall,
+                  DesignTokens.bg.primary,
+                  DesignTokens.border.default,
+                  DesignTokens.text.secondary,
+                  'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                  DesignTokens.animation.transition
+                )}
+                title="Ver histórico de alterações"
+              >
+                <History className="h-4 w-4" />
+              </button>
+            )}
+            <button
+              onClick={() => setShowNewFolderModal(true)}
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.primary,
+                DesignTokens.border.default,
+                DesignTokens.text.secondary,
+                'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                DesignTokens.animation.transition
+              )}
+              title="Nova pasta"
+            >
+              <FolderPlus className="h-4 w-4" />
+            </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.dark,
+                DesignTokens.text.white,
+                'shadow-sm hover:shadow-md hover:bg-zinc-800',
+                DesignTokens.animation.transition
+              )}
+              title="Fazer upload"
+            >
+              <Upload className="h-4 w-4" />
+            </button>
+          </>
+        }
+      />
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        className="hidden"
+        onChange={handleFileUpload}
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        {/* Área de drop */}
       <div
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
@@ -336,13 +344,13 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
         onDrop={handleDropZone}
         onClick={() => fileInputRef.current?.click()}
         className={clsx(
-          'rounded-2xl border-2 border-dashed p-8 text-center transition-all duration-200 cursor-pointer mb-6',
+          DesignTokens.border.radiusLarge, DesignTokens.border.strong, 'border-dashed p-8 text-center', DesignTokens.animation.transition, 'cursor-pointer mb-6',
           dragActive
             ? 'border-zinc-500 bg-zinc-200 border-solid'
             : 'border-zinc-300 bg-zinc-50/50 hover:border-zinc-400 hover:bg-zinc-100'
         )}
       >
-        <Upload className="h-10 w-10 text-zinc-400 mx-auto mb-3" />
+        <Upload className={clsx('h-10 w-10', DesignTokens.text.muted, 'mx-auto mb-3')} />
         <p className={STYLES.body}>Arraste arquivos aqui ou clique para fazer upload</p>
         <p className={STYLES.small}>Suporta PDF, imagens, documentos e arquivos compactados</p>
       </div>
@@ -350,11 +358,11 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
       {/* Grid ou Lista de arquivos */}
       {filteredFiles.length === 0 ? (
         <div className="text-center py-12">
-          <Folder className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
+          <Folder className={clsx('h-12 w-12', DesignTokens.text.muted, 'mx-auto mb-3')} />
           <p className={STYLES.muted}>Nenhum arquivo encontrado.</p>
         </div>
       ) : view === 'grid' ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+        <div className={clsx('grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5', DesignTokens.spacing.gap)}>
           {filteredFiles.map((file) => (
             <FileCard
               key={file.id}
@@ -438,25 +446,26 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
           </table>
         </div>
       )}
+      </div>
 
       {/* Modal Nova Pasta */}
       {showNewFolderModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md">
-              <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-              <h2 className="text-lg font-semibold text-zinc-900">Nova Pasta</h2>
+            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
+              <div className={clsx('flex items-center justify-between p-6 border-b', DesignTokens.border.default)}>
+              <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Nova Pasta</h2>
               <button
                 onClick={() => {
                   setShowNewFolderModal(false);
                   setNewFolderName('');
                 }}
-                className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+                className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
                 <label className={STYLES.label}>Nome da pasta *</label>
                 <input
@@ -476,20 +485,20 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
                 />
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 p-6 border-t border-zinc-200">
+            <div className={clsx('flex items-center justify-end p-6 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => {
                   setShowNewFolderModal(false);
                   setNewFolderName('');
                 }}
-                className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleCreateFolder}
                 disabled={!newFolderName.trim()}
-                className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50"
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
               >
                 Criar pasta
               </button>
@@ -548,10 +557,10 @@ function FileCard({
       onDragLeave={onDragLeave}
       onDrop={onDrop}
       className={clsx(
-        'rounded-2xl border-2 p-4 shadow-lg hover:shadow-xl transition-all duration-200 cursor-pointer group',
+        DesignTokens.border.radiusLarge, DesignTokens.border.strong, 'p-4 shadow-lg hover:shadow-xl', DesignTokens.animation.transition, 'cursor-pointer group',
         isDraggedOver
           ? 'border-blue-400 bg-blue-50 scale-105'
-          : 'border-zinc-200 bg-white',
+          : clsx(DesignTokens.border.default, DesignTokens.bg.primary),
         file.tipo === 'pasta' && 'cursor-pointer'
       )}
       onClick={file.tipo === 'pasta' ? onClick : undefined}
@@ -647,8 +656,8 @@ function FileCard({
         </div>
       ) : (
         <>
-          <p className="font-semibold text-zinc-900 text-sm truncate mb-1">{file.nome}</p>
-          <div className="flex items-center justify-between text-xs text-zinc-600">
+          <p className={clsx('font-semibold', DesignTokens.text.primary, DesignTokens.typography.bodySmall, 'truncate mb-1')}>{file.nome}</p>
+          <div className={clsx('flex items-center justify-between', DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
             <span className="font-medium">{file.tamanho ?? 'Pasta'}</span>
             <span>{new Date(file.criadoEm).toLocaleDateString('pt-BR')}</span>
           </div>

@@ -10,15 +10,16 @@ import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
+import { DesignTokens } from '@/constants/designTokens';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  sectionTitle: 'text-lg font-semibold text-zinc-900 mb-4',
-  label: 'text-sm font-medium text-zinc-500',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-500',
-  input: 'w-full rounded-xl border border-zinc-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all',
+  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  sectionTitle: clsx(DesignTokens.typography.sectionTitle, DesignTokens.text.primary, 'mb-4'),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.tertiary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, 'focus:outline-none focus:ring-2 focus:ring-zinc-400', DesignTokens.animation.transition),
 };
 
 type TaskStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'EM_REVISAO' | 'BLOQUEADA' | 'CONCLUIDA';
@@ -258,6 +259,21 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
     }).length;
     return { total, concluidas, emAndamento, bloqueadas, atrasadas };
   }, [tasks]);
+
+  const filterCounts = useMemo(() => {
+    const minhas = tasks.filter((t) => t.responsavel?.id === 'u1').length;
+    const criadas = tasks.length;
+    const vencidas = tasks.filter((t) => {
+      if (!t.prazo || t.status === 'CONCLUIDA') return false;
+      return new Date(t.prazo) < new Date();
+    }).length;
+    const delegadasPara = tasks.filter((t) => t.responsavel?.id === 'u1').length;
+    const delegadasPor = tasks.length;
+    return { minhas, criadas, vencidas, delegadasPara, delegadasPor };
+  }, [tasks]);
+
+  /** Card principal da aba — definido cedo para renderContent / modo expandido */
+  const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
 
   const hasActiveFilters = filterStatus !== 'TODOS' || filterPriority !== 'TODOS' || filterResponsavel !== 'TODOS' || filterData !== 'TODAS';
 
@@ -499,10 +515,10 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   };
 
   const renderStatsInline = () => (
-    <div className="flex flex-wrap items-center gap-4 text-sm">
+    <div className={`flex flex-wrap items-center ${DesignTokens.spacing.gapSmall} ${DesignTokens.typography.bodySmall}`}>
       <div className="flex items-center gap-1.5">
-        <span className="font-bold text-zinc-900">{stats.total}</span>
-        <span className="text-zinc-700 font-medium">tarefas</span>
+        <span className={`${DesignTokens.typography.body} font-bold`}>{stats.total}</span>
+        <span className={DesignTokens.typography.bodySecondary}>tarefas</span>
       </div>
       <span className="text-zinc-400">•</span>
       <div className="flex items-center gap-1.5">
@@ -535,190 +551,368 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
     </div>
   );
 
-  const renderControls = () => (
-    <div className="space-y-4 mb-0 pb-4 border-b border-zinc-100">
-      {/* Estatísticas inline */}
-      <div className="flex items-center justify-between">
-        {renderStatsInline()}
+  /** Pills alinhados à PageToolbar / tabs do projeto (h-10, text-sm) */
+  const screenActionBarPill = clsx(
+    'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap',
+    DesignTokens.border.radiusSmall,
+    DesignTokens.animation.transition,
+    'text-sm font-medium'
+  );
+
+  const renderTarefasScreenActions = () => (
+    <div className="w-full space-y-3 pb-4 border-b border-zinc-200" role="toolbar" aria-label="Ações e filtros de tarefas">
+      {/* Linha 1: Filtros principais - scroll horizontal se necessário */}
+      <div className="overflow-x-auto -mx-1 px-1 pb-1" style={{ scrollbarWidth: 'thin', scrollbarColor: '#d4d4d8 transparent' }}>
+        <div className="flex items-center gap-2 min-w-max">
+          <button
+            type="button"
+            onClick={() => {
+              setNewTaskStatus('NAO_INICIADA');
+              setShowNewTaskModal(true);
+            }}
+            className={clsx(
+              screenActionBarPill,
+              DesignTokens.bg.dark,
+              DesignTokens.text.white,
+              'shadow-md hover:opacity-95 flex-shrink-0'
+            )}
+          >
+            <Plus className="h-4 w-4 flex-shrink-0" />
+            <span>Nova tarefa</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('minhas')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'minhas'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <CheckSquare
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'minhas' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Minhas tarefas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('criadas')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'criadas'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <User
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'criadas' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Criadas por mim</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('vencidas')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'vencidas'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <AlertCircle
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'vencidas' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Prazos vencidos</span>
+            {filterCounts.vencidas > 0 && (
+              <span
+                className={clsx(
+                  'min-w-[18px] h-4 px-1 rounded-full flex items-center justify-center text-xs font-semibold',
+                  activeFilterTab === 'vencidas' ? 'bg-white/20 text-white' : 'bg-red-500 text-white'
+                )}
+              >
+                {filterCounts.vencidas}
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('delegadas-para')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'delegadas-para'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <Send
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'delegadas-para' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Delegadas para mim</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('delegadas-por')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'delegadas-por'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <List
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'delegadas-por' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Delegadas por mim</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveFilterTab('board')}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'board'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+            )}
+          >
+            <LayoutGrid
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'board' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Board geral</span>
+          </button>
+        </div>
       </div>
-      
-      {/* Controles */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+
+      {/* Linha 2: Busca + Controles - sempre organizada */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+        {/* Busca */}
+        <div className="relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
           <input
             type="text"
             placeholder="Buscar tarefa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+            className="w-full h-10 pl-10 pr-4 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all"
+            aria-label="Buscar tarefa"
           />
         </div>
 
-        <div className="flex items-center gap-3 ml-auto">
-        <div className="relative">
+        {/* Controles - sempre organizados, sem sobreposição */}
+        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+          {/* Filtrar */}
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+              className={clsx(
+                'inline-flex items-center gap-2 h-10 px-3 rounded-xl border text-sm transition-colors',
+                hasActiveFilters
+                  ? 'border-zinc-900 bg-zinc-900 text-white'
+                  : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+              )}
+            >
+              <Filter className="h-4 w-4" />
+              Filtrar
+              {hasActiveFilters && (
+                <span className="ml-1 px-1.5 py-0.5 bg-white text-zinc-900 rounded-full text-xs font-medium">
+                  {[filterStatus !== 'TODOS', filterPriority !== 'TODOS', filterResponsavel !== 'TODOS', filterData !== 'TODAS'].filter(Boolean).length}
+                </span>
+              )}
+              <ChevronDown className="h-4 w-4" />
+            </button>
+
+            {showFilterDropdown && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setShowFilterDropdown(false)} />
+                <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-40 p-4">
+                  <div className="space-y-4">
+                    <div>
+                      <label className={STYLES.label}>Status</label>
+                      <select
+                        value={filterStatus}
+                        onChange={(e) => setFilterStatus(e.target.value as TaskStatus | 'TODOS')}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      >
+                        <option value="TODOS">Todos</option>
+                        {Object.entries(STATUS_CONFIG).map(([key, config]) => (
+                          <option key={key} value={key}>{config.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Prioridade</label>
+                      <select
+                        value={filterPriority}
+                        onChange={(e) => setFilterPriority(e.target.value as TaskPriority | 'TODOS')}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      >
+                        <option value="TODOS">Todas</option>
+                        {Object.entries(PRIORITY_CONFIG).map(([key, config]) => (
+                          <option key={key} value={key}>{config.label}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Responsável</label>
+                      <select
+                        value={filterResponsavel}
+                        onChange={(e) => setFilterResponsavel(e.target.value)}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      >
+                        <option value="TODOS">Todos</option>
+                        {MOCK_RESPONSAVEIS.map((r) => (
+                          <option key={r.id} value={r.id}>{r.name}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className={STYLES.label}>Data (Prazo)</label>
+                      <select
+                        value={filterData}
+                        onChange={(e) => {
+                          setFilterData(e.target.value);
+                          if (e.target.value !== 'RANGE') {
+                            setFilterDataInicio('');
+                            setFilterDataFim('');
+                          }
+                        }}
+                        className={clsx(STYLES.input, 'mt-1')}
+                      >
+                        <option value="TODAS">Todas</option>
+                        <option value="HOJE">Hoje</option>
+                        <option value="ESTA_SEMANA">Esta semana</option>
+                        <option value="ESTE_MES">Este mês</option>
+                        <option value="VENCIDAS">Vencidas</option>
+                        <option value="FUTURAS">Futuras</option>
+                        <option value="RANGE">Período específico</option>
+                      </select>
+                    </div>
+                    {filterData === 'RANGE' && (
+                      <div className="space-y-3 pt-2 border-t border-zinc-200">
+                        <div>
+                          <label className={STYLES.label}>Data inicial</label>
+                          <input
+                            type="date"
+                            value={filterDataInicio}
+                            onChange={(e) => setFilterDataInicio(e.target.value)}
+                            className={clsx(STYLES.input, 'mt-1')}
+                          />
+                        </div>
+                        <div>
+                          <label className={STYLES.label}>Data final</label>
+                          <input
+                            type="date"
+                            value={filterDataFim}
+                            onChange={(e) => setFilterDataFim(e.target.value)}
+                            className={clsx(STYLES.input, 'mt-1')}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    {hasActiveFilters && (
+                      <button
+                        type="button"
+                        onClick={clearFilters}
+                        className="w-full py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors border-t border-zinc-200 pt-3"
+                      >
+                        Limpar filtros
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Visualização List/Grid */}
+          <div className="flex h-10 items-stretch rounded-xl border border-zinc-300 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setView('lista')}
+              className={clsx(
+                'px-2.5 transition-colors inline-flex items-center justify-center',
+                view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+              )}
+              title="Lista"
+              aria-label="Visualização em lista"
+            >
+              <List className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setView('board')}
+              className={clsx(
+                'px-2.5 transition-colors inline-flex items-center justify-center',
+                view === 'board' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+              )}
+              title="Board"
+              aria-label="Visualização em board"
+            >
+              <LayoutGrid className="h-4 w-4" />
+            </button>
+          </div>
+
+          {/* Expandir */}
           <button
-            onClick={() => setShowFilterDropdown(!showFilterDropdown)}
+            type="button"
+            onClick={() => setIsExpanded(!isExpanded)}
             className={clsx(
-              'inline-flex items-center gap-2 px-3 py-2 rounded-xl border text-sm transition-colors',
-              hasActiveFilters 
-                ? 'border-zinc-900 bg-zinc-900 text-white' 
-                : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+              'h-10 w-10 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors',
+              DesignTokens.animation.transition
             )}
+            title={isExpanded ? 'Minimizar' : 'Expandir'}
           >
-            <Filter className="h-4 w-4" />
-            Filtrar
-            {hasActiveFilters && (
-              <span className="ml-1 px-1.5 py-0.5 bg-white text-zinc-900 rounded-full text-xs font-medium">
-                {[filterStatus !== 'TODOS', filterPriority !== 'TODOS', filterResponsavel !== 'TODOS', filterData !== 'TODAS'].filter(Boolean).length}
-              </span>
-            )}
-            <ChevronDown className="h-4 w-4" />
+            {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
           </button>
 
-          {showFilterDropdown && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setShowFilterDropdown(false)} />
-              <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-40 p-4">
-              <div className="space-y-4">
-                <div>
-                  <label className={STYLES.label}>Status</label>
-                  <select
-                    value={filterStatus}
-                    onChange={(e) => setFilterStatus(e.target.value as TaskStatus | 'TODOS')}
-                    className={clsx(STYLES.input, 'mt-1')}
-                  >
-                    <option value="TODOS">Todos</option>
-                    {Object.entries(STATUS_CONFIG).map(([key, config]) => (
-                      <option key={key} value={key}>{config.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={STYLES.label}>Prioridade</label>
-                  <select
-                    value={filterPriority}
-                    onChange={(e) => setFilterPriority(e.target.value as TaskPriority | 'TODOS')}
-                    className={clsx(STYLES.input, 'mt-1')}
-                  >
-                    <option value="TODOS">Todas</option>
-                    {Object.entries(PRIORITY_CONFIG).map(([key, config]) => (
-                      <option key={key} value={key}>{config.label}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={STYLES.label}>Responsável</label>
-                  <select
-                    value={filterResponsavel}
-                    onChange={(e) => setFilterResponsavel(e.target.value)}
-                    className={clsx(STYLES.input, 'mt-1')}
-                  >
-                    <option value="TODOS">Todos</option>
-                    {MOCK_RESPONSAVEIS.map((r) => (
-                      <option key={r.id} value={r.id}>{r.name}</option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className={STYLES.label}>Data (Prazo)</label>
-                  <select
-                    value={filterData}
-                    onChange={(e) => {
-                      setFilterData(e.target.value);
-                      if (e.target.value !== 'RANGE') {
-                        setFilterDataInicio('');
-                        setFilterDataFim('');
-                      }
-                    }}
-                    className={clsx(STYLES.input, 'mt-1')}
-                  >
-                    <option value="TODAS">Todas</option>
-                    <option value="HOJE">Hoje</option>
-                    <option value="ESTA_SEMANA">Esta semana</option>
-                    <option value="ESTE_MES">Este mês</option>
-                    <option value="VENCIDAS">Vencidas</option>
-                    <option value="FUTURAS">Futuras</option>
-                    <option value="RANGE">Período específico</option>
-                  </select>
-                </div>
-                {filterData === 'RANGE' && (
-                  <div className="space-y-3 pt-2 border-t border-zinc-200">
-                    <div>
-                      <label className={STYLES.label}>Data inicial</label>
-                      <input
-                        type="date"
-                        value={filterDataInicio}
-                        onChange={(e) => setFilterDataInicio(e.target.value)}
-                        className={clsx(STYLES.input, 'mt-1')}
-                      />
-                    </div>
-                    <div>
-                      <label className={STYLES.label}>Data final</label>
-                      <input
-                        type="date"
-                        value={filterDataFim}
-                        onChange={(e) => setFilterDataFim(e.target.value)}
-                        className={clsx(STYLES.input, 'mt-1')}
-                      />
-                    </div>
-                  </div>
-                )}
-                {hasActiveFilters && (
-                  <button
-                    onClick={clearFilters}
-                    className="w-full py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors border-t border-zinc-200 pt-3"
-                  >
-                    Limpar filtros
-                  </button>
-                )}
-              </div>
-            </div>
-            </>
+          {/* Histórico */}
+          {onShowHistory && (
+            <button
+              type="button"
+              onClick={onShowHistory}
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors',
+                DesignTokens.animation.transition
+              )}
+              title="Ver histórico de alterações"
+            >
+              <History className="h-4 w-4" />
+            </button>
           )}
         </div>
+      </div>
+    </div>
+  );
 
-        <div className="flex items-center rounded-xl border border-zinc-300 overflow-hidden">
-          <button
-            onClick={() => setView('lista')}
-            className={clsx(
-              'p-2 transition-colors',
-              view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
-            )}
-            title="Lista"
-          >
-            <List className="h-4 w-4" />
-          </button>
-          <button
-            onClick={() => setView('board')}
-            className={clsx(
-              'p-2 transition-colors',
-              view === 'board' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
-            )}
-            title="Board"
-          >
-            <LayoutGrid className="h-4 w-4" />
-          </button>
-        </div>
-
-        <button
-          onClick={() => setIsExpanded(!isExpanded)}
-          className="p-2 rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors"
-          title={isExpanded ? 'Minimizar' : 'Expandir'}
-        >
-          {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
-        </button>
-
-        {onShowHistory && (
-          <button
-            onClick={onShowHistory}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-            title="Ver histórico de alterações"
-          >
-            <History className="h-4 w-4" />
-          </button>
-        )}
-        </div>
+  const renderControls = () => (
+    <div className="pt-3 pb-4 border-b border-zinc-200">
+      <div className="flex items-center justify-between">
+        {renderStatsInline()}
       </div>
     </div>
   );
@@ -1439,16 +1633,17 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   const renderContent = () => (
     <>
       {view === 'lista' ? (
-        <div>
+        <section className={containerClass}>
+          {renderTarefasScreenActions()}
           {renderControls()}
-          <div className="mt-4">
+          <div className="mt-6">
           {filteredTasks.length === 0 ? (
             <div className="text-center py-12">
               <CheckCircle className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
-              <p className={STYLES.muted}>Nenhuma tarefa encontrada.</p>
+              <p className={DesignTokens.typography.bodySecondary}>Nenhuma tarefa encontrada.</p>
               <button
                 onClick={() => setShowNewTaskModal(true)}
-                className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-zinc-400 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+                className={clsx(DesignTokens.button.secondary, 'mt-4')}
               >
                 <Plus className="h-4 w-4" />
                 Criar tarefa
@@ -1457,20 +1652,20 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           ) : (
             <>
               <div className="mb-4">
-                <h3 className="text-lg font-semibold text-zinc-900">
+                <h3 className={`${DesignTokens.typography.sectionTitle} text-zinc-900`}>
                   Minhas tarefas ({filteredTasks.length})
                 </h3>
               </div>
-              <div className="overflow-x-auto">
+              <div className="overflow-x-auto rounded-xl border border-zinc-200">
                 <table className="w-full">
-                <thead>
+                <thead className="bg-zinc-50">
                   <tr className="border-b border-zinc-200">
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm w-16">#</th>
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Tarefa</th>
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Status</th>
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Prioridade</th>
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Responsável</th>
-                    <th className="text-left px-4 pb-3 font-semibold text-zinc-700 text-sm">Prazo</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700 w-16`}>#</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Tarefa</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Status</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Prioridade</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Responsável</th>
+                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Prazo</th>
                     <th className="w-12"></th>
                   </tr>
                 </thead>
@@ -1482,11 +1677,12 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             </>
           )}
           </div>
-        </div>
+        </section>
       ) : (
-        <div>
+        <section className={containerClass}>
+          {renderTarefasScreenActions()}
           {renderControls()}
-          <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 gap-4 mt-6">
+          <div className={`grid grid-cols-1 md:grid-cols-3 lg:grid-cols-5 ${DesignTokens.spacing.gap} mt-6`}>
             {KANBAN_COLUMNS.map((status) => {
               const config = STATUS_CONFIG[status];
               const StatusIcon = config.icon;
@@ -1526,7 +1722,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
               );
             })}
           </div>
-        </div>
+        </section>
       )}
     </>
   );
@@ -1558,129 +1754,8 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
     );
   }
 
-  // Calcular contadores para os tabs
-  const filterCounts = useMemo(() => {
-    const minhas = tasks.filter(t => t.responsavel?.id === 'u1').length; // Assumindo que 'u1' é o usuário atual
-    const criadas = tasks.length; // Todas as tarefas
-    const vencidas = tasks.filter(t => {
-      if (!t.prazo || t.status === 'CONCLUIDA') return false;
-      return new Date(t.prazo) < new Date();
-    }).length;
-    const delegadasPara = tasks.filter(t => t.responsavel?.id === 'u1').length;
-    const delegadasPor = tasks.length;
-    return { minhas, criadas, vencidas, delegadasPara, delegadasPor };
-  }, [tasks]);
-
   return (
-    <div className="space-y-6">
-      {/* Tabs de filtro - FORÇAR ORDEM: Nova tarefa PRIMEIRO */}
-      <div className="w-full pb-2" style={{ display: 'flex', justifyContent: 'center', width: '100%' }}>
-        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'nowrap', overflowX: 'auto', gap: '6px', justifyContent: 'center' }}>
-          <button
-            onClick={() => { setNewTaskStatus('NAO_INICIADA'); setShowNewTaskModal(true); }}
-            style={{ 
-              display: 'inline-flex', 
-              alignItems: 'center', 
-              gap: '6px', 
-              padding: '8px 12px', 
-              borderRadius: '12px', 
-              fontSize: '14px', 
-              fontWeight: '500', 
-              flexShrink: 0, 
-              whiteSpace: 'nowrap',
-              backgroundColor: '#18181b',
-              color: 'white',
-              border: 'none',
-              cursor: 'pointer',
-              margin: 0,
-              order: 0
-            }}
-            onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#27272a'}
-            onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#18181b'}
-          >
-            <Plus className="h-4 w-4" />
-            <span>Nova tarefa</span>
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('minhas')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'minhas'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <CheckSquare className="h-4 w-4" />
-            <span>Minhas tarefas</span>
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('criadas')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'criadas'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <User className="h-4 w-4" />
-            <span>Criadas por mim</span>
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('vencidas')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors relative flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'vencidas'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <AlertCircle className="h-4 w-4" />
-            <span>Prazos vencidos</span>
-            {filterCounts.vencidas > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 bg-red-500 text-white rounded-full text-xs font-semibold">
-                {filterCounts.vencidas}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('delegadas-para')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'delegadas-para'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <Send className="h-4 w-4" />
-            <span>Delegadas para mim</span>
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('delegadas-por')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'delegadas-por'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <List className="h-4 w-4" />
-            <span>Delegadas por mim</span>
-          </button>
-          <button
-            onClick={() => setActiveFilterTab('board')}
-            className={clsx(
-              'inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm font-medium transition-colors flex-shrink-0 whitespace-nowrap',
-              activeFilterTab === 'board'
-                ? 'bg-zinc-900 text-white'
-                : 'bg-white text-zinc-700 border border-zinc-300 hover:bg-zinc-50'
-            )}
-          >
-            <LayoutGrid className="h-4 w-4" />
-            <span>Board geral</span>
-          </button>
-        </div>
-      </div>
-
+    <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
       {renderContent()}
 
       {/* Modal Nova Tarefa */}

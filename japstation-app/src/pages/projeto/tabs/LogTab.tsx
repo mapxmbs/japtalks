@@ -5,13 +5,15 @@ import { Activity, Search, Filter, RefreshCw, CheckCircle, Edit, Trash2, Plus, U
 import clsx from 'clsx';
 import { projetosService, type JapActivityLogItem } from '@/services/projetos.service';
 import { Avatar } from '@/components/ui/Avatar';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  label: 'text-sm font-semibold text-zinc-700',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-600',
+  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
 };
 
 interface LogTabProps {
@@ -130,7 +132,7 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
 
   if (loading) {
     return (
-      <div className={STYLES.section}>
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
         <div className="animate-pulse space-y-4">
           <div className="h-6 bg-zinc-200 rounded w-1/4"></div>
           <div className="h-16 bg-zinc-100 rounded"></div>
@@ -142,133 +144,139 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
   }
 
   return (
-    <div className={STYLES.section}>
-      {/* Controles */}
-      <div className="flex flex-wrap items-center gap-3 mb-4 pb-4 border-b border-zinc-100">
-        <div className="relative flex-1 min-w-[200px] max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
-          <input
-            type="text"
-            placeholder="Buscar atividade..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
-          />
-        </div>
-        <div className="flex items-center gap-3 ml-auto">
-          <button className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors">
-            <Filter className="h-4 w-4" />
-            Filtrar
-          </button>
-          {onShowHistory && (
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        searchPlaceholder="Buscar atividade..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        rightActions={
+          <>
             <button
-              onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-              title="Ver histórico de alterações"
+              onClick={handleRefresh}
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.primary,
+                DesignTokens.border.default,
+                DesignTokens.text.secondary,
+                'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                DesignTokens.animation.transition,
+                refreshing && 'animate-spin'
+              )}
+              title="Atualizar"
             >
-              <History className="h-4 w-4" />
+              <RefreshCw className="h-4 w-4" />
             </button>
-          )}
-          <button
-            onClick={handleRefresh}
-            className={clsx(
-              'p-2 rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 transition-colors',
-              refreshing && 'animate-spin'
+            {onShowHistory && (
+              <button
+                onClick={onShowHistory}
+                className={clsx(
+                  'h-10 w-10 flex items-center justify-center',
+                  DesignTokens.border.radiusSmall,
+                  DesignTokens.bg.primary,
+                  DesignTokens.border.default,
+                  DesignTokens.text.secondary,
+                  'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                  DesignTokens.animation.transition
+                )}
+                title="Ver histórico de alterações"
+              >
+                <History className="h-4 w-4" />
+              </button>
             )}
-          >
-            <RefreshCw className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      {/* Stats inline */}
-      <div className="flex flex-wrap items-center gap-4 text-sm mb-6">
-        <div className="flex items-center gap-1.5">
-          <span className="font-bold text-zinc-900">{logs.length}</span>
-          <span className="text-zinc-700 font-medium">atividades</span>
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        {/* Stats inline - padronizado */}
+        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 border-b border-zinc-200 mb-4')}>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={DesignTokens.tabStats.value}>{logs.length}</span>
+          <span className={DesignTokens.tabStats.label}>atividades</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-blue-100 text-blue-700 text-xs font-bold">
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-blue-100 text-blue-700')}>
             {logs.filter((l) => isToday(new Date(l.criadoEm))).length}
           </span>
           <span className="text-blue-700 font-medium">hoje</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 text-xs font-bold">
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-emerald-100 text-emerald-700')}>
             {logs.filter((l) => isThisWeek(new Date(l.criadoEm), { weekStartsOn: 0 })).length}
           </span>
           <span className="text-emerald-700 font-medium">esta semana</span>
         </div>
-        <span className="text-zinc-400">•</span>
-        <div className="flex items-center gap-1.5">
-          <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-violet-100 text-violet-700 text-xs font-bold">
+        <span className={DesignTokens.tabStats.separator}>•</span>
+        <div className={DesignTokens.tabStats.item}>
+          <span className={clsx(DesignTokens.tabStats.badge, 'bg-violet-100 text-violet-700')}>
             {new Set(logs.map((l) => l.autor?.id)).size}
           </span>
           <span className="text-violet-700 font-medium">participantes</span>
         </div>
-      </div>
-
-      {/* Empty state */}
-      {filteredLogs.length === 0 ? (
-        <div className="text-center py-12">
-          <Activity className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
-          <p className={STYLES.muted}>Nenhuma atividade encontrada.</p>
-          <p className={clsx(STYLES.small, 'mt-1')}>As ações no projeto aparecerão aqui.</p>
         </div>
-      ) : (
-        /* Timeline */
-        <div className="space-y-6">
-          {grouped.map((g) => (
-            <div key={g.label}>
-              <div className="flex items-center gap-3 mb-4">
-                <h3 className="text-sm font-semibold text-zinc-700">{g.label}</h3>
-                <div className="flex-1 h-px bg-zinc-200"></div>
-              </div>
-              <div className="space-y-2">
-                {g.items.map((item) => {
-                  const { action, target } = getActionText(item);
-                  const tipo = item.tipoAcao ?? 'alteração';
-                  const ActionIcon = ACTION_ICONS[tipo] ?? Activity;
-                  const colorClass = ACTION_COLORS[tipo] ?? 'bg-zinc-100 text-zinc-600';
-                  const RefIcon = REF_ICONS[item.refTipo ?? 'project'] ?? Activity;
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="flex items-start gap-4 p-4 rounded-xl bg-zinc-50 hover:bg-zinc-100 transition-all duration-200"
-                    >
-                      <div className={clsx('p-2 rounded-xl flex-shrink-0', colorClass)}>
-                        <ActionIcon className="h-4 w-4" />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <Avatar
-                            initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
-                            size="sm"
-                          />
-                          <span className="font-semibold text-zinc-900">{item.autor?.name ?? 'Usuário'}</span>
-                          <span className={STYLES.body}>{action}</span>
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-white border border-zinc-200 text-xs font-medium text-zinc-700">
-                            <RefIcon className="h-3 w-3" />
-                            {target}
-                          </span>
+        {/* Empty state / timeline */}
+        {filteredLogs.length === 0 ? (
+          <div className="text-center py-12">
+            <Activity className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
+            <p className={STYLES.muted}>Nenhuma atividade encontrada.</p>
+            <p className={clsx(STYLES.small, 'mt-1')}>As ações no projeto aparecerão aqui.</p>
+          </div>
+        ) : (
+          <div className={DesignTokens.spacing.section}>
+            {grouped.map((g) => (
+              <div key={g.label}>
+                <div className={clsx('flex items-center mb-4', DesignTokens.spacing.gapSmall)}>
+                  <h3 className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.secondary)}>{g.label}</h3>
+                  <div className={clsx('flex-1 h-px', DesignTokens.bg.tertiary)}></div>
+                </div>
+                <div className={DesignTokens.spacing.gapSmall}>
+                  {g.items.map((item) => {
+                    const { action, target } = getActionText(item);
+                    const tipo = item.tipoAcao ?? 'alteração';
+                    const ActionIcon = ACTION_ICONS[tipo] ?? Activity;
+                    const colorClass = ACTION_COLORS[tipo] ?? 'bg-zinc-100 text-zinc-600';
+                    const RefIcon = REF_ICONS[item.refTipo ?? 'project'] ?? Activity;
+
+                    return (
+                      <div
+                        key={item.id}
+                        className={clsx('flex items-start p-4', DesignTokens.border.radius, DesignTokens.bg.secondary, 'hover:bg-zinc-100', DesignTokens.animation.transition, DesignTokens.spacing.gap)}
+                      >
+                        <div className={clsx('p-2 rounded-xl flex-shrink-0', colorClass)}>
+                          <ActionIcon className="h-4 w-4" />
                         </div>
-                        <p className={clsx(STYLES.small, 'mt-1')}>
-                          {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
-                          {' · '}
-                          {format(new Date(item.criadoEm), 'HH:mm', { locale: ptBR })}
-                        </p>
+                        <div className="min-w-0 flex-1">
+                          <div className={clsx('flex items-center flex-wrap', DesignTokens.spacing.gapSmall)}>
+                            <Avatar
+                              initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'}
+                              size="sm"
+                            />
+                            <span className={clsx('font-semibold', DesignTokens.text.primary)}>{item.autor?.name ?? 'Usuário'}</span>
+                            <span className={STYLES.body}>{action}</span>
+                            <span className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-lg', DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary)}>
+                              <RefIcon className="h-3 w-3" />
+                              {target}
+                            </span>
+                          </div>
+                          <p className={clsx(STYLES.small, 'mt-1')}>
+                            {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
+                            {' · '}
+                            {format(new Date(item.criadoEm), 'HH:mm', { locale: ptBR })}
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  );
-                })}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

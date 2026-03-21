@@ -12,6 +12,7 @@ import {
   RISCOS_NIVEL,
   MAX_DESCRICAO,
 } from '@/constants/projetoForm';
+import { DesignTokens } from '@/constants/designTokens';
 
 const MOCK_TEAM: TeamMember[] = [
   { id: 'mock-admin', name: 'Você (Admin/Gerente)', email: 'admin@japura.com.br', activeTasks: 0, projectCount: 0, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
@@ -213,123 +214,128 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
 
   return (
     <Modal open={true} onClose={onClose} title="Editar projeto">
-      <form onSubmit={handleSubmit} className="max-h-[80vh] overflow-y-auto space-y-6 pr-1">
+      <form onSubmit={handleSubmit} className={clsx(DesignTokens.spacing.section)}>
         {/* Identidade */}
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-zinc-700 border-b border-zinc-200 pb-1">Identidade</h3>
+        <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Identidade</h3>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Nome *</label>
-            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" required />
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Nome *</label>
+            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} required />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Código interno</label>
-            <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Código interno</label>
+            <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Descrição curta (máx. {MAX_DESCRICAO})</label>
-            <textarea value={descricaoCurta} onChange={(e) => setDescricaoCurta(e.target.value.slice(0, MAX_DESCRICAO))} rows={2} maxLength={MAX_DESCRICAO} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
-            <p className="text-xs text-zinc-500">{descricaoCurta.length}/{MAX_DESCRICAO}</p>
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Descrição curta (máx. {MAX_DESCRICAO})</label>
+            <textarea value={descricaoCurta} onChange={(e) => setDescricaoCurta(e.target.value.slice(0, MAX_DESCRICAO))} rows={2} maxLength={MAX_DESCRICAO} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-1')}>{descricaoCurta.length}/{MAX_DESCRICAO}</p>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Setor(es)</label>
-            <div className="flex flex-wrap gap-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Setor(es)</label>
+            <div className={clsx('flex flex-col', DesignTokens.spacing.gapSmall)}>
               {SETORES.map((s) => (
-                <label key={s} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-zinc-300 bg-white cursor-pointer hover:bg-zinc-50 text-sm">
-                  <input type="checkbox" checked={setores.has(s)} onChange={() => toggleSetor(s)} className="rounded border-zinc-400" />
-                  {s}
+                <label key={s} className={clsx('flex items-center gap-2 px-2 py-1.5 rounded-lg cursor-pointer', DesignTokens.animation.transition, 'hover:bg-zinc-50', DesignTokens.typography.body)}>
+                  <input 
+                    type="checkbox" 
+                    checked={setores.has(s)} 
+                    onChange={() => toggleSetor(s)} 
+                    className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0"
+                  />
+                  <span className={DesignTokens.text.primary}>{s}</span>
                 </label>
               ))}
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Categoria</label>
-              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900">
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Categoria</label>
+              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
                 <option value="">Selecione</option>
                 {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Complexidade</label>
-              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900">
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Complexidade</label>
+              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
                 {COMPLEXIDADE_OPCOES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Cor do card</label>
-            <div className="flex flex-wrap gap-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Cor do card</label>
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall)}>
               {CARD_COLORS.map((c) => (
-                <button key={c.value || 'none'} type="button" onClick={() => setCorCard(c.value)} className={clsx('w-8 h-8 rounded-lg border-2 transition-all', !c.value ? 'bg-white border-zinc-300' : CARD_COLOR_BUTTON_CLASS[c.value], corCard === c.value && 'ring-2 ring-offset-2 ring-zinc-600')} title={c.label} aria-label={c.label} />
+                <button key={c.value || 'none'} type="button" onClick={() => setCorCard(c.value)} className={clsx('w-8 h-8', DesignTokens.border.radiusSmall, 'border-2', DesignTokens.animation.transition, !c.value ? clsx(DesignTokens.bg.primary, DesignTokens.border.default) : CARD_COLOR_BUTTON_CLASS[c.value], corCard === c.value && 'ring-2 ring-offset-2 ring-zinc-600')} title={c.label} aria-label={c.label} />
               ))}
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Tags</label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Tags</label>
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall, 'mb-2')}>
               {tags.map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 text-sm">
-                  {t} <button type="button" onClick={() => removeTag(t)} className="text-zinc-500 hover:text-zinc-700">×</button>
+                <span key={t} className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-full', DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body)}>
+                  {t} <button type="button" onClick={() => removeTag(t)} className={clsx(DesignTokens.text.tertiary, 'hover:text-zinc-700')}>×</button>
                 </span>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Nova tag + Enter" className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900" />
-              <button type="button" onClick={addTag} className="px-3 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
+              <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Nova tag + Enter" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <button type="button" onClick={addTag} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Repositórios GitHub</label>
-            <div className="space-y-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Repositórios GitHub</label>
+            <div className={clsx(DesignTokens.spacing.section, 'mb-2')}>
               {repositoriosGithub.map((r, i) => (
-                <div key={i} className="flex items-center gap-2 flex-wrap rounded-lg border border-zinc-200 bg-zinc-50 p-2 text-sm">
-                  <span className="text-zinc-800 truncate flex-1 min-w-0">{r.url}</span>
-                  {r.descricao && <span className="text-xs text-zinc-500">— {r.descricao}</span>}
-                  <button type="button" onClick={() => setRepositoriosGithub((prev) => prev.filter((_, j) => j !== i))} className="text-zinc-500 hover:text-red-600">Remover</button>
+                <div key={i} className={clsx('flex items-center', DesignTokens.spacing.gapSmall, 'flex-wrap', DesignTokens.border.radiusSmall, DesignTokens.border.default, DesignTokens.bg.secondary, 'p-2', DesignTokens.typography.bodySmall)}>
+                  <span className={clsx(DesignTokens.text.primary, 'truncate flex-1 min-w-0')}>{r.url}</span>
+                  {r.descricao && <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>— {r.descricao}</span>}
+                  <button type="button" onClick={() => setRepositoriosGithub((prev) => prev.filter((_, j) => j !== i))} className={clsx(DesignTokens.text.tertiary, DesignTokens.animation.transition, 'hover:text-red-600')}>Remover</button>
                 </div>
               ))}
             </div>
-            <div className="flex gap-2 flex-wrap">
-              <input type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="URL" className="flex-1 min-w-[160px] border border-zinc-300 rounded-lg px-2 py-1.5 text-sm" />
-              <input type="text" value={repoDescricao} onChange={(e) => setRepoDescricao(e.target.value)} placeholder="Descrição" className="flex-1 min-w-[100px] border border-zinc-300 rounded-lg px-2 py-1.5 text-sm" />
-              <button type="button" onClick={() => { if (repoUrl.trim()) { setRepositoriosGithub((prev) => [...prev, { url: repoUrl.trim(), descricao: repoDescricao.trim() || undefined }]); setRepoUrl(''); setRepoDescricao(''); } }} className="px-3 py-1.5 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall, 'flex-wrap')}>
+              <input type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="URL" className={clsx('flex-1 min-w-[160px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-2 py-1.5', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" value={repoDescricao} onChange={(e) => setRepoDescricao(e.target.value)} placeholder="Descrição" className={clsx('flex-1 min-w-[100px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-2 py-1.5', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <button type="button" onClick={() => { if (repoUrl.trim()) { setRepositoriosGithub((prev) => [...prev, { url: repoUrl.trim(), descricao: repoDescricao.trim() || undefined }]); setRepoUrl(''); setRepoDescricao(''); } }} className={clsx('px-3 py-1.5', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.bodySmall, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
         </section>
 
         {/* Cronograma e status */}
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-zinc-700 border-b border-zinc-200 pb-1">Cronograma e status</h3>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Cronograma e status</h3>
+          <div className={clsx('grid grid-cols-1 sm:grid-cols-3', DesignTokens.spacing.gap)}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Início</label>
-              <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Início</label>
+              <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Término planejado</label>
-              <input type="date" value={dataTerminoPlanejada} onChange={(e) => setDataTerminoPlanejada(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Término planejado</label>
+              <input type="date" value={dataTerminoPlanejada} onChange={(e) => setDataTerminoPlanejada(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Prazo hard</label>
-              <input type="date" value={prazoHard} onChange={(e) => setPrazoHard(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Prazo hard</label>
+              <input type="date" value={prazoHard} onChange={(e) => setPrazoHard(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Gestor do projeto</label>
-            <select value={pmId} onChange={(e) => setPmId(e.target.value)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Gestor do projeto</label>
+            <select value={pmId} onChange={(e) => setPmId(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
               {teamList.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Status (fase)</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value as JapProjectStatus)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900 bg-white">
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Status (fase)</label>
+              <select value={status} onChange={(e) => setStatus(e.target.value as JapProjectStatus)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, DesignTokens.bg.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
                 {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
               </select>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Saúde</label>
-              <select value={saude} onChange={(e) => setSaude(e.target.value as JapProjectSaude)} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900 bg-white">
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Saúde</label>
+              <select value={saude} onChange={(e) => setSaude(e.target.value as JapProjectSaude)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, DesignTokens.bg.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
                 {SAUDE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -337,94 +343,94 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
         </section>
 
         {/* Ferramentas e orçamento */}
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-zinc-700 border-b border-zinc-200 pb-1">Ferramentas e orçamento</h3>
+        <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Ferramentas e orçamento</h3>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Ferramentas</label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Ferramentas</label>
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall, 'mb-2')}>
               {ferramentas.map((f) => (
-                <span key={f} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 text-sm">
-                  {f} <button type="button" onClick={() => removeFerramenta(f)} className="text-zinc-500 hover:text-zinc-700">×</button>
+                <span key={f} className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-full', DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body)}>
+                  {f} <button type="button" onClick={() => removeFerramenta(f)} className={clsx(DesignTokens.text.tertiary, 'hover:text-zinc-700')}>×</button>
                 </span>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={ferramentaInput} onChange={(e) => setFerramentaInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addFerramenta())} placeholder="Ex.: Jira, Figma" className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900" />
-              <button type="button" onClick={addFerramenta} className="px-3 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
+              <input type="text" value={ferramentaInput} onChange={(e) => setFerramentaInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addFerramenta())} placeholder="Ex.: Jira, Figma" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <button type="button" onClick={addFerramenta} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Stakeholders</label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Stakeholders</label>
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall, 'mb-2')}>
               {stakeholders.map((s) => (
-                <span key={s} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-800 text-sm">
-                  {s} <button type="button" onClick={() => removeStakeholder(s)} className="text-violet-500 hover:text-violet-700">×</button>
+                <span key={s} className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-violet-100 text-violet-800', DesignTokens.typography.body)}>
+                  {s} <button type="button" onClick={() => removeStakeholder(s)} className={clsx('text-violet-500', DesignTokens.animation.transition, 'hover:text-violet-700')}>×</button>
                 </span>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={stakeholderInput} onChange={(e) => setStakeholderInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addStakeholder())} placeholder="Ex.: Gerente Logística" className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900" />
-              <button type="button" onClick={addStakeholder} className="px-3 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
+              <input type="text" value={stakeholderInput} onChange={(e) => setStakeholderInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addStakeholder())} placeholder="Ex.: Gerente Logística" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <button type="button" onClick={addStakeholder} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Orçamento até lançamento</label>
-              <input type="text" inputMode="decimal" value={orcamentoLancamento} onChange={(e) => setOrcamentoLancamento(e.target.value)} placeholder="Ex.: 50000" className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Orçamento até lançamento</label>
+              <input type="text" inputMode="decimal" value={orcamentoLancamento} onChange={(e) => setOrcamentoLancamento(e.target.value)} placeholder="Ex.: 50000" className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700 mb-1">Custo para manter</label>
-              <input type="text" inputMode="decimal" value={custoManutencao} onChange={(e) => setCustoManutencao(e.target.value)} placeholder="Ex.: mensal" className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Custo para manter</label>
+              <input type="text" inputMode="decimal" value={custoManutencao} onChange={(e) => setCustoManutencao(e.target.value)} placeholder="Ex.: mensal" className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
             </div>
           </div>
         </section>
 
         {/* Escopo */}
-        <section className="space-y-4">
-          <h3 className="text-sm font-semibold text-zinc-700 border-b border-zinc-200 pb-1">Escopo</h3>
+        <section className={clsx(DesignTokens.spacing.section, 'space-y-4')}>
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Escopo</h3>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Objetivo principal</label>
-            <textarea value={objetivo} onChange={(e) => setObjetivo(e.target.value)} rows={3} className="w-full border border-zinc-300 rounded-lg px-3 py-2 text-zinc-900" />
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Objetivo principal</label>
+            <textarea value={objetivo} onChange={(e) => setObjetivo(e.target.value)} rows={3} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Critérios de sucesso</label>
-            <div className="flex flex-wrap gap-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Critérios de sucesso</label>
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall, 'mb-2')}>
               {criteriosSucesso.map((c) => (
-                <span key={c} className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-zinc-200 text-zinc-800 text-sm">
-                  {c} <button type="button" onClick={() => removeCriterio(c)} className="text-zinc-500 hover:text-zinc-700">×</button>
+                <span key={c} className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-full', DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body)}>
+                  {c} <button type="button" onClick={() => removeCriterio(c)} className={clsx(DesignTokens.text.tertiary, 'hover:text-zinc-700')}>×</button>
                 </span>
               ))}
             </div>
-            <div className="flex gap-2">
-              <input type="text" value={criterioInput} onChange={(e) => setCriterioInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCriterio())} placeholder="Novo critério" className="flex-1 border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900" />
-              <button type="button" onClick={addCriterio} className="px-3 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
+              <input type="text" value={criterioInput} onChange={(e) => setCriterioInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCriterio())} placeholder="Novo critério" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <button type="button" onClick={addCriterio} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
           <div>
-            <label className="block text-sm font-medium text-zinc-700 mb-1">Riscos</label>
-            <ul className="space-y-2 mb-2">
+            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Riscos</label>
+            <ul className={clsx(DesignTokens.spacing.section, 'mb-2')}>
               {riscos.map((r, i) => (
-                <li key={i} className="flex items-center justify-between gap-2 py-1.5 px-2 rounded-lg bg-zinc-50 text-sm">
-                  <span className="text-zinc-800">{r.descricao} — {r.nivel}</span>
-                  <button type="button" onClick={() => removeRisco(i)} className="text-zinc-500 hover:text-red-600">Remover</button>
+                <li key={i} className={clsx('flex items-center justify-between', DesignTokens.spacing.gapSmall, 'py-1.5 px-2', DesignTokens.border.radiusSmall, DesignTokens.bg.secondary, DesignTokens.typography.body)}>
+                  <span className={DesignTokens.text.primary}>{r.descricao} — {r.nivel}</span>
+                  <button type="button" onClick={() => removeRisco(i)} className={clsx(DesignTokens.text.tertiary, 'hover:text-red-600')}>Remover</button>
                 </li>
               ))}
             </ul>
-            <div className="flex gap-2 flex-wrap">
-              <input type="text" value={riscoDesc} onChange={(e) => setRiscoDesc(e.target.value)} placeholder="Descrição do risco" className="flex-1 min-w-[120px] border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900" />
-              <select value={riscoNivel} onChange={(e) => setRiscoNivel(e.target.value)} className="border border-zinc-300 rounded-lg px-3 py-2 text-sm text-zinc-900">
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall, 'flex-wrap')}>
+              <input type="text" value={riscoDesc} onChange={(e) => setRiscoDesc(e.target.value)} placeholder="Descrição do risco" className={clsx('flex-1 min-w-[120px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <select value={riscoNivel} onChange={(e) => setRiscoNivel(e.target.value)} className={clsx(DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
                 {RISCOS_NIVEL.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
-              <button type="button" onClick={addRisco} className="px-3 py-2 rounded-lg bg-zinc-200 text-zinc-800 text-sm">Adicionar</button>
+              <button type="button" onClick={addRisco} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
         </section>
 
-        <div className="flex justify-end gap-2 border-t border-zinc-200 pt-4">
-          <button type="button" onClick={onClose} className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-200">
+        <div className={clsx('flex justify-end', DesignTokens.spacing.gapSmall, 'pt-4 mt-6 border-t border-zinc-100')}>
+          <button type="button" onClick={onClose} className={clsx(DesignTokens.button.secondary, 'outline-none focus:outline-none focus-visible:outline-none')}>
             Cancelar
           </button>
-          <button type="submit" className="rounded-xl bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+          <button type="submit" className={clsx(DesignTokens.button.primary, 'outline-none focus:outline-none focus-visible:outline-none')}>
             Salvar
           </button>
         </div>

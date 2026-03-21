@@ -22,9 +22,13 @@ import {
   Plus,
   Trash2,
   UserPlus,
-  History
+  History,
+  Search
 } from 'lucide-react';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
+import clsx from 'clsx';
 
 interface PapelItem {
   id: number;
@@ -484,75 +488,83 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Header com descrição */}
-      <div className="flex items-start justify-between">
-        <div>
-          <h2 className="text-display-sm text-japhub-text font-bold mb-2">Papéis do Projeto</h2>
-          <p className="text-sm text-japhub-section-label leading-relaxed">
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        searchPlaceholder="Buscar papel..."
+        searchValue=""
+        onSearchChange={() => {}}
+        showPrimaryAction={canEdit}
+        primaryActionLabel="Novo papel"
+        primaryActionIcon={Plus}
+        onPrimaryAction={() => setShowCreateModal(true)}
+        rightActions={
+          onShowHistory ? (
+            <button
+              onClick={onShowHistory}
+              className={clsx(
+                'h-10 w-10 flex items-center justify-center',
+                DesignTokens.border.radiusSmall,
+                DesignTokens.bg.primary,
+                DesignTokens.border.default,
+                DesignTokens.text.secondary,
+                'shadow-sm hover:shadow-md hover:bg-zinc-50',
+                DesignTokens.animation.transition
+              )}
+              title="Ver histórico de alterações"
+            >
+              <History className="w-4 h-4" />
+            </button>
+          ) : undefined
+        }
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        {/* Cabeçalho com título e descrição */}
+        <div className="mb-6">
+          <h2 className={clsx(DesignTokens.typography.sectionTitle, 'mb-2')}>Papéis do Projeto</h2>
+          <p className={clsx(DesignTokens.typography.bodySecondary, 'leading-relaxed')}>
             Definição clara dos papéis, responsabilidades e entregas esperadas de cada área envolvida no projeto.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          {onShowHistory && (
-            <button
-              onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-              title="Ver histórico de alterações"
-            >
-              <History className="h-4 w-4" />
-            </button>
-          )}
-          {canEdit && (
-            <button
-              onClick={() => setShowCreateModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
-            >
-              <UserPlus className="w-4 h-4" />
-              Novo Papel
-            </button>
-          )}
-        </div>
-      </div>
 
-      {/* Grid de Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+        {/* Grid de Cards */}
+        <div className={clsx('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
         {papéis.map((p) => (
           <div
             key={p.id}
             onClick={() => handleView(p)}
-            className={`
-              group relative rounded-2xl border-2 ${p.borderColor} bg-white
-              shadow-card hover:shadow-card-hover transition-all duration-300
-              overflow-hidden flex flex-col cursor-pointer
-            `}
+            className={clsx(
+              'group relative rounded-2xl border-2', p.borderColor, DesignTokens.bg.primary,
+              'shadow-card hover:shadow-card-hover', DesignTokens.animation.transitionSlow,
+              'overflow-hidden flex flex-col cursor-pointer'
+            )}
           >
             {/* Header do Card */}
-            <div className={`${p.bgColor} px-5 py-4 border-b-2 ${p.borderColor}`}>
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3 flex-1 min-w-0">
+            <div className={clsx(p.bgColor, 'px-5 py-4 border-b-2', p.borderColor)}>
+              <div className={clsx('flex items-start justify-between', DesignTokens.spacing.gapSmall)}>
+                <div className={clsx('flex items-center flex-1 min-w-0', DesignTokens.spacing.gapSmall)}>
                   {/* Ícone */}
-                  <div className={`
-                    flex-shrink-0 w-12 h-12 rounded-xl ${p.color} ${p.bgColor}
-                    flex items-center justify-center border-2 ${p.borderColor}
-                    bg-white
-                  `}>
+                  <div className={clsx(
+                    'flex-shrink-0 w-12 h-12 rounded-xl', p.color, p.bgColor,
+                    'flex items-center justify-center border-2', p.borderColor,
+                    DesignTokens.bg.primary
+                  )}>
                     {p.icon}
                   </div>
 
                   {/* Título e número */}
                   <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <span className={`
-                        inline-flex items-center justify-center w-6 h-6 rounded-md
-                        text-xs font-bold ${p.color} ${p.bgColor}
-                      `}>
+                    <div className={clsx('flex items-center mb-1', DesignTokens.spacing.gapSmall)}>
+                      <span className={clsx(
+                        'inline-flex items-center justify-center w-6 h-6 rounded-md',
+                        DesignTokens.typography.bodySmall, 'font-bold', p.color, p.bgColor
+                      )}>
                         {p.id}
                       </span>
-                      <h3 className={`
-                        font-bold text-base leading-tight ${p.color}
-                        line-clamp-2
-                      `}>
+                      <h3 className={clsx(
+                        DesignTokens.typography.body, 'font-bold leading-tight', p.color,
+                        'line-clamp-2'
+                      )}>
                         {p.titulo}
                       </h3>
                     </div>
@@ -561,16 +573,16 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
 
                 {/* Botões de Ação */}
                 {canEdit && (
-                  <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+                  <div className={clsx('flex items-center opacity-0 group-hover:opacity-100', DesignTokens.spacing.gapSmall, DesignTokens.animation.transition)}>
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
                         handleEdit(p);
                       }}
-                      className={`
-                        flex-shrink-0 p-2 rounded-lg ${p.color} ${p.bgColor}
-                        hover:scale-110 active:scale-95 transition-transform
-                      `}
+                      className={clsx(
+                        'flex-shrink-0 p-2 rounded-lg', p.color, p.bgColor,
+                        'hover:scale-110 active:scale-95', DesignTokens.animation.transition
+                      )}
                       title="Editar papel"
                     >
                       <Edit className="w-4 h-4" />
@@ -580,7 +592,10 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
                         e.stopPropagation();
                         handleDelete(p.id);
                       }}
-                      className="flex-shrink-0 p-2 rounded-lg text-red-600 bg-red-50 hover:bg-red-100 hover:scale-110 active:scale-95 transition-transform"
+                      className={clsx(
+                        'flex-shrink-0 p-2 rounded-lg', DesignTokens.text.error, 'bg-red-50 hover:bg-red-100',
+                        'hover:scale-110 active:scale-95', DesignTokens.animation.transition
+                      )}
                       title="Excluir papel"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -591,47 +606,47 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
             </div>
 
             {/* Conteúdo do Card */}
-            <div className="flex-1 p-5 space-y-4">
+            <div className={clsx('flex-1 p-5', DesignTokens.spacing.section)}>
               {/* Objetivo */}
               <div>
-                <div className="flex items-center gap-2 mb-2">
-                  <Target className={`w-3.5 h-3.5 ${p.color}`} />
-                  <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+                <div className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall)}>
+                  <Target className={clsx('w-3.5 h-3.5', p.color)} />
+                  <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                     Objetivo
                   </h4>
                 </div>
-                <p className="text-sm text-japhub-text leading-relaxed line-clamp-3">
+                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'leading-relaxed line-clamp-3')}>
                   {p.objetivo}
                 </p>
               </div>
 
               {/* Responsabilidades - Preview */}
               <div>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className={`w-3.5 h-3.5 ${p.color}`} />
-                    <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+                <div className={clsx('flex items-center justify-between mb-2')}>
+                  <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
+                    <CheckCircle2 className={clsx('w-3.5 h-3.5', p.color)} />
+                    <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                       Responsabilidades
                     </h4>
                   </div>
-                  <span className="text-xs font-semibold text-zinc-400">
+                  <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.muted)}>
                     {p.responsabilidades.length}
                   </span>
                 </div>
-                <ul className="space-y-1.5">
+                <ul className={DesignTokens.spacing.section}>
                   {p.responsabilidades.slice(0, 3).map((r, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <div className={`
-                        flex-shrink-0 w-1 h-1 rounded-full mt-2
-                        ${p.color.replace('text-', 'bg-')}
-                      `} />
-                      <span className="text-xs text-japhub-text leading-relaxed line-clamp-2">
+                    <li key={i} className={clsx('flex items-start', DesignTokens.spacing.gapSmall)}>
+                      <div className={clsx(
+                        'flex-shrink-0 w-1 h-1 rounded-full mt-2',
+                        p.color.replace('text-', 'bg-')
+                      )} />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'leading-relaxed line-clamp-2')}>
                         {r}
                       </span>
                     </li>
                   ))}
                   {p.responsabilidades.length > 3 && (
-                    <li className="text-xs text-japhub-section-label font-medium pl-3">
+                    <li className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'font-medium pl-3')}>
                       +{p.responsabilidades.length - 3} mais
                     </li>
                   )}
@@ -641,33 +656,33 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
               {/* Entregáveis - Preview */}
               {p.entregaveis.length > 0 && (
                 <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <FileText className={`w-3.5 h-3.5 ${p.color}`} />
-                      <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+                  <div className={clsx('flex items-center justify-between mb-2')}>
+                    <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
+                      <FileText className={clsx('w-3.5 h-3.5', p.color)} />
+                      <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                         Entregáveis
                       </h4>
                     </div>
-                    <span className="text-xs font-semibold text-zinc-400">
+                    <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.muted)}>
                       {p.entregaveis.length}
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall)}>
                     {p.entregaveis.slice(0, 3).map((e, i) => (
                       <span
                         key={i}
-                        className={`
-                          inline-flex items-center gap-1 px-2 py-0.5 rounded-md
-                          text-xs font-medium ${p.color} ${p.bgColor}
-                          border ${p.borderColor}
-                        `}
+                        className={clsx(
+                          'inline-flex items-center gap-1 px-2 py-0.5 rounded-md',
+                          DesignTokens.typography.bodySmall, 'font-medium', p.color, p.bgColor,
+                          DesignTokens.border.default, p.borderColor
+                        )}
                       >
                         <Sparkles className="w-2.5 h-2.5" />
                         {e}
                       </span>
                     ))}
                     {p.entregaveis.length > 3 && (
-                      <span className="text-xs text-japhub-section-label font-medium px-2">
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'font-medium px-2')}>
                         +{p.entregaveis.length - 3}
                       </span>
                     )}
@@ -677,17 +692,17 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
 
               {/* Papel no projeto (se houver) */}
               {p.papelNoProjeto && (
-                <div className={`
-                  rounded-lg p-3 border ${p.borderColor}
-                  ${p.bgColor}
-                `}>
-                  <div className="flex items-center gap-2 mb-1">
-                    <Users className={`w-3.5 h-3.5 ${p.color}`} />
-                    <h4 className="text-xs font-bold uppercase tracking-wider opacity-90">
+                <div className={clsx(
+                  DesignTokens.border.radiusSmall, 'p-3', DesignTokens.border.default, p.borderColor,
+                  p.bgColor
+                )}>
+                  <div className={clsx('flex items-center mb-1', DesignTokens.spacing.gapSmall)}>
+                    <Users className={clsx('w-3.5 h-3.5', p.color)} />
+                    <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider opacity-90')}>
                       Papel no Projeto
                     </h4>
                   </div>
-                  <p className="text-xs font-medium leading-relaxed opacity-90 line-clamp-2">
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium leading-relaxed opacity-90 line-clamp-2')}>
                     {p.papelNoProjeto}
                   </p>
                 </div>
@@ -695,43 +710,44 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
             </div>
           </div>
         ))}
+        </div>
       </div>
 
       {/* Modal de Visualização */}
       {viewingPapel && !editingPapel && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-4xl my-8 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-4xl my-8 max-h-[90vh] flex flex-col overflow-hidden')}>
             {/* Header do Modal */}
-            <div className={`
-              flex items-center justify-between px-6 py-5 border-b-2 ${viewingPapel.borderColor}
-              ${viewingPapel.bgColor}
-            `}>
-              <div className="flex items-center gap-3">
-                <div className={`
-                  w-12 h-12 rounded-xl ${viewingPapel.color} ${viewingPapel.bgColor}
-                  flex items-center justify-center border-2 ${viewingPapel.borderColor}
-                  bg-white
-                `}>
+            <div className={clsx(
+              'flex items-center justify-between px-6 py-5 border-b-2', viewingPapel.borderColor,
+              viewingPapel.bgColor
+            )}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
+                <div className={clsx(
+                  'w-12 h-12 rounded-xl', viewingPapel.color, viewingPapel.bgColor,
+                  'flex items-center justify-center border-2', viewingPapel.borderColor,
+                  DesignTokens.bg.primary
+                )}>
                   {viewingPapel.icon}
                 </div>
                 <div>
-                  <h2 className={`text-xl font-bold ${viewingPapel.color}`}>
+                  <h2 className={clsx(DesignTokens.typography.modalTitle, viewingPapel.color)}>
                     {viewingPapel.titulo}
                   </h2>
-                  <p className="text-xs text-japhub-section-label">
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
                     Papel #{viewingPapel.id}
                   </p>
                 </div>
               </div>
-              <div className="flex items-center gap-2">
+              <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
                 {canEdit && (
                   <button
                     onClick={() => handleEdit(viewingPapel)}
-                    className={`
-                      flex items-center gap-2 px-4 py-2 rounded-lg ${viewingPapel.color} ${viewingPapel.bgColor}
-                      hover:opacity-90 transition-opacity
-                    `}
+                    className={clsx(
+                      'flex items-center gap-2 px-4 py-2 rounded-lg', viewingPapel.color, viewingPapel.bgColor,
+                      'hover:opacity-90', DesignTokens.animation.transition
+                    )}
                   >
                     <Edit className="w-4 h-4" />
                     Editar
@@ -739,47 +755,47 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
                 )}
                 <button
                   onClick={() => setViewingPapel(null)}
-                  className="p-2 rounded-lg hover:bg-white/50 transition-colors"
+                  className={clsx('p-2 rounded-lg hover:bg-white/50', DesignTokens.animation.transition)}
                 >
-                  <X className="w-5 h-5 text-japhub-text" />
+                  <X className={clsx('w-5 h-5', DesignTokens.text.primary)} />
                 </button>
               </div>
             </div>
 
             {/* Conteúdo do Modal */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className={clsx('flex-1 overflow-y-auto p-6', DesignTokens.spacing.section)}>
               {/* Objetivo */}
-              <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-3">
-                  <Target className={`w-4 h-4 ${viewingPapel.color}`} />
-                  <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+              <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'p-5', DesignTokens.border.default, 'shadow-sm')}>
+                <div className={clsx('flex items-center mb-3', DesignTokens.spacing.gapSmall)}>
+                  <Target className={clsx('w-4 h-4', viewingPapel.color)} />
+                  <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                     Objetivo
                   </h4>
                 </div>
-                <p className="text-sm text-japhub-text leading-relaxed font-medium">
+                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'leading-relaxed font-medium')}>
                   {viewingPapel.objetivo}
                 </p>
               </div>
 
               {/* Responsabilidades */}
-              <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
-                <div className="flex items-center gap-2 mb-4">
-                  <CheckCircle2 className={`w-4 h-4 ${viewingPapel.color}`} />
-                  <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+              <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'p-5', DesignTokens.border.default, 'shadow-sm')}>
+                <div className={clsx('flex items-center mb-4', DesignTokens.spacing.gapSmall)}>
+                  <CheckCircle2 className={clsx('w-4 h-4', viewingPapel.color)} />
+                  <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                     Responsabilidades
                   </h4>
-                  <span className="ml-auto text-xs font-semibold text-zinc-400">
+                  <span className={clsx('ml-auto', DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.muted)}>
                     {viewingPapel.responsabilidades.length} itens
                   </span>
                 </div>
-                <ul className="space-y-2.5">
+                <ul className={DesignTokens.spacing.section}>
                   {viewingPapel.responsabilidades.map((r, i) => (
-                    <li key={i} className="flex items-start gap-3">
-                      <div className={`
-                        flex-shrink-0 w-1.5 h-1.5 rounded-full mt-2
-                        ${viewingPapel.color.replace('text-', 'bg-')}
-                      `} />
-                      <span className="text-sm text-japhub-text leading-relaxed flex-1">
+                    <li key={i} className={clsx('flex items-start', DesignTokens.spacing.gapSmall)}>
+                      <div className={clsx(
+                        'flex-shrink-0 w-1.5 h-1.5 rounded-full mt-2',
+                        viewingPapel.color.replace('text-', 'bg-')
+                      )} />
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'leading-relaxed flex-1')}>
                         {r}
                       </span>
                     </li>
@@ -789,25 +805,25 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
 
               {/* Entregáveis */}
               {viewingPapel.entregaveis.length > 0 && (
-                <div className="bg-white rounded-2xl p-5 border border-zinc-200 shadow-sm">
-                  <div className="flex items-center gap-2 mb-4">
-                    <FileText className={`w-4 h-4 ${viewingPapel.color}`} />
-                    <h4 className="text-xs font-bold text-japhub-section-label uppercase tracking-wider">
+                <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'p-5', DesignTokens.border.default, 'shadow-sm')}>
+                  <div className={clsx('flex items-center mb-4', DesignTokens.spacing.gapSmall)}>
+                    <FileText className={clsx('w-4 h-4', viewingPapel.color)} />
+                    <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider', DesignTokens.text.secondary)}>
                       Entregáveis
                     </h4>
-                    <span className="ml-auto text-xs font-semibold text-zinc-400">
+                    <span className={clsx('ml-auto', DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.text.muted)}>
                       {viewingPapel.entregaveis.length} itens
                     </span>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall)}>
                     {viewingPapel.entregaveis.map((e, i) => (
                       <span
                         key={i}
-                        className={`
-                          inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg
-                          text-xs font-medium ${viewingPapel.color} ${viewingPapel.bgColor}
-                          border ${viewingPapel.borderColor}
-                        `}
+                        className={clsx(
+                          'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg',
+                          DesignTokens.typography.bodySmall, 'font-medium', viewingPapel.color, viewingPapel.bgColor,
+                          DesignTokens.border.default, viewingPapel.borderColor
+                        )}
                       >
                         <Sparkles className="w-3 h-3" />
                         {e}
@@ -819,17 +835,17 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
 
               {/* Papel no projeto (se houver) */}
               {viewingPapel.papelNoProjeto && (
-                <div className={`
-                  rounded-2xl p-5 border-2 ${viewingPapel.borderColor}
-                  ${viewingPapel.bgColor} ${viewingPapel.color}
-                `}>
-                  <div className="flex items-center gap-2 mb-2">
+                <div className={clsx(
+                  DesignTokens.border.radiusLarge, 'p-5 border-2', viewingPapel.borderColor,
+                  viewingPapel.bgColor, viewingPapel.color
+                )}>
+                  <div className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall)}>
                     <Users className="w-4 h-4" />
-                    <h4 className="text-xs font-bold uppercase tracking-wider opacity-90">
+                    <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-bold uppercase tracking-wider opacity-90')}>
                       Papel no Projeto
                     </h4>
                   </div>
-                  <p className="text-sm font-medium leading-relaxed opacity-90">
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium leading-relaxed opacity-90')}>
                     {viewingPapel.papelNoProjeto}
                   </p>
                 </div>
@@ -880,27 +896,27 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
             <div className="flex-1 overflow-y-auto p-6 space-y-6">
               {/* Título */}
               <div>
-                <label className="block text-sm font-semibold text-japhub-text mb-2">
+                <label className={clsx('block mb-2', DesignTokens.typography.label, DesignTokens.text.primary)}>
                   Título
                 </label>
                 <input
                   type="text"
                   value={editForm.titulo || ''}
                   onChange={(e) => setEditForm({ ...editForm, titulo: e.target.value })}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-zinc-200 focus:border-zinc-400 focus:outline-none text-sm"
+                  className={clsx('w-full px-4 py-2.5', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-200 focus:border-zinc-400 focus:outline-none', DesignTokens.typography.bodySmall)}
                 />
               </div>
 
               {/* Objetivo */}
               <div>
-                <label className="block text-sm font-semibold text-japhub-text mb-2">
+                <label className={clsx('block mb-2', DesignTokens.typography.label, DesignTokens.text.primary)}>
                   Objetivo
                 </label>
                 <textarea
                   value={editForm.objetivo || ''}
                   onChange={(e) => setEditForm({ ...editForm, objetivo: e.target.value })}
                   rows={3}
-                  className="w-full px-4 py-2.5 rounded-xl border-2 border-zinc-200 focus:border-zinc-400 focus:outline-none text-sm resize-none"
+                  className={clsx('w-full px-4 py-2.5', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-200 focus:border-zinc-400 focus:outline-none', DesignTokens.typography.bodySmall, 'resize-none')}
                 />
               </div>
 
@@ -991,20 +1007,20 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
             </div>
 
             {/* Footer do Modal */}
-            <div className="flex items-center justify-end gap-3 px-6 py-5 border-t border-zinc-200">
+            <div className={clsx('flex items-center justify-end px-6 py-5 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={handleCancel}
-                className="px-4 py-2.5 rounded-xl border-2 border-zinc-300 text-sm font-medium text-japhub-text hover:bg-zinc-50 transition-colors"
+                className={clsx('px-4 py-2.5', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.primary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleSave}
-                className={`
-                  px-4 py-2.5 rounded-xl ${editingPapel.color} ${editingPapel.bgColor}
-                  text-sm font-medium hover:opacity-90 transition-opacity
-                  flex items-center gap-2
-                `}
+                className={clsx(
+                  'px-4 py-2.5', DesignTokens.border.radius, editingPapel.color, editingPapel.bgColor,
+                  DesignTokens.typography.bodySmall, 'font-medium hover:opacity-90', DesignTokens.animation.transition,
+                  'flex items-center gap-2'
+                )}
               >
                 <Save className="w-4 h-4" />
                 Salvar Alterações
@@ -1186,17 +1202,17 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
             </div>
 
             {/* Footer do Modal */}
-            <div className="flex items-center justify-end gap-3 px-6 py-5 border-t border-zinc-200">
+            <div className={clsx('flex items-center justify-end px-6 py-5 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => setShowCreateModal(false)}
-                className="px-4 py-2.5 rounded-xl border-2 border-zinc-300 text-sm font-medium text-japhub-text hover:bg-zinc-50 transition-colors"
+                className={clsx('px-4 py-2.5', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.primary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleCreate}
                 disabled={!newPapelForm.titulo || !newPapelForm.objetivo}
-                className="px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                className={clsx('px-4 py-2.5', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2')}
               >
                 <Save className="w-4 h-4" />
                 Criar Papel

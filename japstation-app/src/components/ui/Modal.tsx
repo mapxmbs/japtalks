@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect } from 'react';
 import { X } from 'lucide-react';
 import clsx from 'clsx';
+import { DesignTokens } from '@/constants/designTokens';
 
 interface ModalProps {
   open: boolean;
@@ -28,39 +29,44 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4 min-h-screen min-w-full"
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby={title ? 'modal-title' : undefined}
     >
+      {/* Overlay - backdrop */}
       <div
-        className="fixed inset-0 min-h-screen min-w-full bg-black/60 backdrop-blur-[1px]"
+        className="fixed inset-0 bg-black/50 backdrop-blur-sm"
         onClick={onClose}
         aria-hidden="true"
+        style={{ zIndex: 1 }}
       />
+      {/* Modal Container - acima do overlay */}
       <div
         className={clsx(
-          'relative z-10 w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-2xl border border-zinc-200',
+          DesignTokens.modal.container,
+          'bg-white relative',
           className
         )}
         onClick={(e) => e.stopPropagation()}
+        style={{ zIndex: 2 }}
       >
         {title && (
-          <div className="flex items-center justify-between border-b border-zinc-200 px-4 py-3">
-            <h2 id="modal-title" className="text-lg font-semibold text-zinc-900">
+          <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between')}>
+            <h2 id="modal-title" className={DesignTokens.typography.modalTitle}>
               {title}
             </h2>
             <button
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700 transition-colors"
+              className={clsx(DesignTokens.button.icon, 'outline-none focus:outline-none focus-visible:outline-none')}
               aria-label="Fechar"
             >
               <X className="h-5 w-5" />
             </button>
           </div>
         )}
-        <div className="p-4">{children}</div>
+        <div className={DesignTokens.modal.body}>{children}</div>
       </div>
     </div>
   );
