@@ -1220,7 +1220,8 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   : isEvenRow
                   ? '#ffffff'
                   : '#f5f5f5',
-                boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
+                boxShadow: isLastPinned ? '4px 0 12px -2px rgba(0,0,0,0.15)' : undefined,
+                borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
               } : {}),
             }}
             onMouseDown={(e) => {
@@ -1945,8 +1946,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                       zIndex: 29,
                       backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
                       boxShadow: isLastPinned
-                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 2px 0 6px -1px rgba(0,0,0,0.08)' : '2px 0 6px -1px rgba(0,0,0,0.08)')
+                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 4px 0 12px -2px rgba(0,0,0,0.15)' : '4px 0 12px -2px rgba(0,0,0,0.15)')
                         : (isDragTarget ? 'inset 3px 0 0 0 #3b82f6' : undefined),
+                      borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
                     } : {}),
                   }}
                 >
