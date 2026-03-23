@@ -10,7 +10,6 @@ import {
   Table2,
   LogOut,
   Megaphone,
-  Heart,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { User } from '../../types/auth'
@@ -179,24 +178,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
             >
               <Table2 className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Minhas Tabelas</span>}
-            </Link>
-
-            {!collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
-            {collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
-            <Link
-              to="/wellness"
-              onClick={() => setMobileMenuOpen(false)}
-              className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-                ${collapsed ? 'justify-center' : ''}
-                ${location.pathname === '/wellness'
-                  ? 'bg-emerald-500/30 text-white'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
-              `}
-              title={collapsed ? 'Bem Estar' : undefined}
-            >
-              <Heart className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
-              {!collapsed && <span className="truncate">Bem Estar</span>}
             </Link>
 
             {pinnedForms && pinnedForms.length > 0 && (

@@ -14,7 +14,6 @@ import {
   ChevronRight,
   LogOut,
   Layers,
-  Heart,
 } from 'lucide-react'
 import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
@@ -64,7 +63,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     { name: 'Construtor de Layout', href: '/forms/layout-builder', icon: Layers, permission: 'view_responses' as const },
     { name: 'Inbox', href: '/inbox', icon: Inbox, permission: 'approve_submissions' as const },
     { name: 'Sistemas de Aprovação', href: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
-    { name: 'Bem Estar', href: '/wellness', icon: Heart, permission: null },
+    // { name: 'Bem Estar', href: '/wellness', icon: Heart, permission: null },
   ]
 
   const handleReturnToApps = () => {
