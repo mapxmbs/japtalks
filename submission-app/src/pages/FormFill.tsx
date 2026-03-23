@@ -46,6 +46,7 @@ export const FormFill: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Record<string, any>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [alreadySubmittedError, setAlreadySubmittedError] = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [draftId, setDraftId] = useState<string | null>(null)
 
@@ -81,7 +82,11 @@ export const FormFill: React.FC = () => {
       const processedData = { ...data }
       Object.keys(processedData).forEach(key => {
         const value = processedData[key]
-        if (value && typeof value === 'object' && value.id) {
+        if (Array.isArray(value)) {
+          processedData[key] = value.map(v =>
+            v && typeof v === 'object' && v.id ? v.id : v
+          )
+        } else if (value && typeof value === 'object' && value.id) {
           processedData[key] = value.id
         }
       })
@@ -182,7 +187,12 @@ export const FormFill: React.FC = () => {
       }
       Object.keys(processedSubmissionData).forEach(key => {
         const value = processedSubmissionData[key]
-        if (value && typeof value === 'object' && value.id) {
+        if (Array.isArray(value)) {
+          const normalized = value.map(v =>
+            v && typeof v === 'object' && v.id ? v.id : v
+          )
+          processedSubmissionData[key] = normalized
+        } else if (value && typeof value === 'object' && value.id) {
           processedSubmissionData[key] = value.id
         }
       })
@@ -208,7 +218,10 @@ export const FormFill: React.FC = () => {
         },
       })
     } catch (err) {
-      if (err instanceof ApiError && err.validationErrors?.length) {
+      if (err instanceof ApiError && err.statusCode === 409) {
+        setAlreadySubmittedError(true)
+        toast.error('Você já enviou este formulário anteriormente.', { duration: 6000 })
+      } else if (err instanceof ApiError && err.validationErrors?.length) {
         const fieldMessages = err.validationErrors
           .map(e => e.message)
           .slice(0, 3)
@@ -374,6 +387,17 @@ export const FormFill: React.FC = () => {
       />
 
       <main className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-20">
+        {alreadySubmittedError && (
+          <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 flex items-start gap-3 shadow-sm">
+            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-amber-900">Você já enviou este formulário</p>
+              <p className="text-sm text-amber-700 mt-1">
+                Este formulário não permite múltiplas submissões. Se precisar enviar novamente, entre em contato com o responsável pelo formulário.
+              </p>
+            </div>
+          </div>
+        )}
         {/* Card do formulário — contraste claro: borda visível, sombra e cabeçalho definido */}
         <div className="rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden">
           {/* Cabeçalho do formulário — fundo cinza claro para contraste com a área dos campos */}

@@ -105,7 +105,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
     status: initialForm?.isPublished ? 'PUBLISHED' : 'DRAFT',
     thankYouMessage: initialForm?.formSchema?.settings?.successMessage || 'Obrigado! Seu formulário foi enviado com sucesso.',
     submitButtonText: initialForm?.formSchema?.settings?.submitButtonText || 'Enviar',
-    allowMultipleSubmissions: initialForm?.formSchema?.settings?.allowMultipleSubmissions || false,
+    allowMultipleSubmissions: initialForm?.formSchema?.settings?.allowMultipleSubmissions ?? true,
     requireAuthentication: initialForm?.formSchema?.settings?.requireAuthentication || false,
     showProgressBar: initialForm?.formSchema?.settings?.showProgressBar !== undefined ? initialForm.formSchema.settings.showProgressBar : true,
     redirectUrl: initialForm?.formSchema?.settings?.redirectUrl || '',
