@@ -867,16 +867,28 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides, installmentAmountOverrides]);
 
-  // Gerar parcelas quando parâmetros mudarem
+  // Gerar parcelas quando parâmetros mudarem (ou limpar se condições não forem atendidas)
   useEffect(() => {
     if (installmentType === 'single') {
       generateInstallments();
-    } else if (installmentType === 'installments' && installmentsCount > 0 && firstInstallmentDate) {
-      generateInstallments();
-    } else if (installmentType === 'down_payment_installments' && installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
-      generateInstallments();
-    } else if (installmentType === 'installments_no_down_payment' && installmentPattern && firstInstallmentDate) {
-      generateInstallments();
+    } else if (installmentType === 'installments') {
+      if (installmentsCount > 0 && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
+    } else if (installmentType === 'down_payment_installments') {
+      if (installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
+    } else if (installmentType === 'installments_no_down_payment') {
+      if (installmentPattern && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
@@ -1257,29 +1269,40 @@ export const PaymentRequestsPage = () => {
         setCpfError('');
       }
 
-      // Validar parcelas
-      if (installmentType !== 'single' && installments.length === 0) {
-        setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
-        toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
-        return;
-      }
-
-      // Validar entrada vs valor total (para entrada + parcelas)
+      // Validar campos específicos ANTES de checar parcelas vazias (para dar mensagens úteis)
       if (installmentType === 'down_payment_installments') {
+        if (downPaymentAmount <= 0) {
+          toast.error('Informe o valor da entrada para gerar as parcelas');
+          return;
+        }
+        if (!firstInstallmentDate) {
+          toast.error('Informe a data da entrada para gerar as parcelas');
+          return;
+        }
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento para gerar as parcelas');
+          return;
+        }
         if (downPaymentAmount >= Number(totalAmount)) {
           toast.error('O valor da entrada deve ser menor que o valor total');
           return;
         }
-        if (downPaymentAmount <= 0) {
-          toast.error('O valor da entrada deve ser maior que zero');
+      }
+
+      if (installmentType === 'installments_no_down_payment') {
+        if (!firstInstallmentDate) {
+          toast.error('Informe a data da primeira parcela');
+          return;
+        }
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento');
           return;
         }
       }
-      
-      // Validar padrão de parcelamento (para parcelas sem entrada)
-      if (installmentType === 'installments_no_down_payment') {
-        if (!installmentPattern) {
-          toast.error('Selecione um padrão de parcelamento');
+
+      if (installmentType === 'installments') {
+        if (installmentsCount <= 0) {
+          toast.error('Informe o número de parcelas');
           return;
         }
         if (!firstInstallmentDate) {
@@ -1287,12 +1310,12 @@ export const PaymentRequestsPage = () => {
           return;
         }
       }
-      
-      if (installmentType === 'down_payment_installments' || installmentType === 'installments_no_down_payment') {
-        if (!installmentPattern) {
-          toast.error('Selecione um padrão de parcelamento');
-          return;
-        }
+
+      // Validar parcelas (genérico — só chega aqui se campos específicos estão OK)
+      if (installmentType !== 'single' && installments.length === 0) {
+        setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
+        toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
+        return;
       }
 
       // Validar soma das parcelas
@@ -2733,7 +2756,7 @@ export const PaymentRequestsPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Forma de pagamento {isAlreadyPaid ? '*' : '*'}
-                  <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX e BOLETO" />
+                  <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX, BOLETO e TRANSFERÊNCIA" />
                 </span>
                 <select
                   className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
@@ -3292,6 +3315,24 @@ export const PaymentRequestsPage = () => {
                         </select>
                       </label>
                     </div>
+                  </div>
+                )}
+
+                {/* Dica quando parcelas ainda não foram geradas */}
+                {installmentType !== 'single' && installments.length === 0 && (
+                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>
+                      {installmentType === 'down_payment_installments' && (
+                        <>Preencha <strong>valor da entrada</strong>, <strong>data da entrada</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>
+                      )}
+                      {installmentType === 'installments_no_down_payment' && (
+                        <>Preencha <strong>data da primeira parcela</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>
+                      )}
+                      {installmentType === 'installments' && (
+                        <>Preencha <strong>número de parcelas</strong> e <strong>data da primeira parcela</strong> para gerar o resumo das parcelas.</>
+                      )}
+                    </span>
                   </div>
                 )}
 
