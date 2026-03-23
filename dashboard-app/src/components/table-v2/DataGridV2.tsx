@@ -1049,8 +1049,6 @@ interface VirtualRowProps {
   cfg: DataGridV2Config
   getColWidth: (col: TableColumn) => number
   totalWidth: number
-  pinnedPaneWidth: number
-  lastPinnedColId: string | null
   selectCell: (pos: CellPosition, e?: { shiftKey?: boolean; ctrlKey?: boolean; metaKey?: boolean }) => void
   selectRow: (rowId: string, e?: { ctrlKey?: boolean; metaKey?: boolean }) => void
   onDragStart: (pos: CellPosition) => void
@@ -1061,6 +1059,8 @@ interface VirtualRowProps {
   commitEdit: () => void
   cancelEdit: () => void
   onCellChange: (rowId: string, key: string, value: any) => void
+  pinnedLeftOffsets: Map<string, number>
+  lastPinnedColId: string | null
   onContextMenu?: (e: React.MouseEvent, target: { type: 'cell' | 'row' | 'column'; rowId?: string; columnId?: string }) => void
   onRowClick?: (rowId: string) => void
   setHoveredRowId: (id: string | null) => void
@@ -1073,7 +1073,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
   editingCell, editValue, setEditValue,
   selectionCells, selectionFocus, fillRange, selectionBounds,
   canEdit, cfg, getColWidth, totalWidth,
-  pinnedPaneWidth, lastPinnedColId,
+  pinnedLeftOffsets, lastPinnedColId,
   selectCell, selectRow, onDragStart, onDragMove,
   onFillStart, onFillMove, startEdit, commitEdit, cancelEdit,
   onCellChange, onContextMenu, onRowClick, setHoveredRowId, overlayActive,
@@ -1082,158 +1082,6 @@ const VirtualRow = React.memo<VirtualRowProps>(({
   const rowBg = isEvenRow ? 'bg-white' : 'bg-neutral-50'
   const rowBgHover = isHovered && !hasSelectedCells ? 'bg-japhub-gray-light' : rowBg
 
-  let pinnedCount = 0
-  for (const col of visibleColumns) {
-    if (!col.pinned) break
-    pinnedCount++
-  }
-
-  const renderCell = (col: TableColumn, ci: number) => {
-    const key = cellKey(row.id, col.id)
-    const isSelected = selectionCells.has(key)
-    const isFocused = selectionFocus?.rowId === row.id && selectionFocus?.columnId === col.id
-    const isFillTarget = fillRange?.has(key) ?? false
-    const w = getColWidth(col)
-    const isOnlyOneFocused = isFocused && selectionCells.size === 1
-    const isPinned = ci < pinnedCount
-    const isLastPinned = col.id === lastPinnedColId
-
-    const borders = selectionBounds
-      ? {
-          top:    rowIndex === selectionBounds.minR && ci >= selectionBounds.minC && ci <= selectionBounds.maxC,
-          bottom: rowIndex === selectionBounds.maxR && ci >= selectionBounds.minC && ci <= selectionBounds.maxC,
-          left:   ci === selectionBounds.minC && rowIndex >= selectionBounds.minR && rowIndex <= selectionBounds.maxR,
-          right:  ci === selectionBounds.maxC && rowIndex >= selectionBounds.minR && rowIndex <= selectionBounds.maxR,
-        }
-      : { top: false, bottom: false, left: false, right: false }
-
-    let rangeBorderStyles: React.CSSProperties | undefined
-    if (isSelected && !isOnlyOneFocused) {
-      const s: React.CSSProperties = {}
-      if (borders.top)    { s.borderTopWidth = '2px';    s.borderTopColor = '#3b82f6';    s.borderTopStyle = 'solid' }
-      if (borders.bottom) { s.borderBottomWidth = '2px'; s.borderBottomColor = '#3b82f6'; s.borderBottomStyle = 'solid' }
-      if (borders.left)   { s.borderLeftWidth = '2px';   s.borderLeftColor = '#3b82f6';   s.borderLeftStyle = 'solid' }
-      if (borders.right)  { s.borderRightWidth = '2px';  s.borderRightColor = '#3b82f6';  s.borderRightStyle = 'solid' }
-      if (Object.keys(s).length > 0) rangeBorderStyles = s
-    }
-
-    const isCellEditable = canEdit && col.editable !== false
-    const isSelectLikeCol = (col.type === 'select' || col.type === 'radio') && col.options && col.options.length > 0
-    const cellCursor = !canEdit ? 'cursor-default' : !isCellEditable ? 'cursor-not-allowed' : isSelectLikeCol ? 'cursor-pointer' : 'cursor-cell'
-
-    const isTextExpandable = isOnlyOneFocused && !overlayActive
-      && !(editingCell?.rowId === row.id && editingCell?.columnId === col.id)
-      && col.type !== 'checkbox' && col.type !== 'status'
-      && col.type !== 'file' && col.type !== 'image'
-      && row[col.key] != null && row[col.key] !== ''
-
-    return (
-      <div
-        key={col.id}
-        {...(isTextExpandable ? { 'data-cell-container': '' } : {})}
-        className={`flex-shrink-0 flex items-center px-2 relative ${cellCursor} transition-colors duration-75
-          ${isFillTarget || (isSelected && !isOnlyOneFocused) ? 'bg-blue-50' : ''}
-          ${isOnlyOneFocused ? 'ring-2 ring-blue-500 ring-inset z-10 bg-white' : ''}
-          ${!isSelected && !isFillTarget ? 'border-b border-gray-200' : ''}
-          ${!isSelected && !isFillTarget && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
-          ${isSelected && !borders.bottom ? 'border-b border-gray-200' : ''}
-          ${isSelected && !borders.right && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
-        `}
-        style={{
-          width: w,
-          height: cfg.rowHeight,
-          ...rangeBorderStyles,
-          boxSizing: 'border-box',
-          ...(isPinned ? {
-            backgroundColor: isSelected || isFillTarget
-              ? '#eff6ff'
-              : isOnlyOneFocused
-              ? '#ffffff'
-              : isHovered && !hasSelectedCells
-              ? '#e5e7eb'
-              : isEvenRow
-              ? '#ffffff'
-              : '#f5f5f5',
-            boxShadow: isLastPinned ? '4px 0 12px -2px rgba(0,0,0,0.15)' : undefined,
-            borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
-          } : {}),
-        }}
-        onMouseDown={(e) => {
-          if (e.button !== 0) return
-          const pos: CellPosition = { rowId: row.id, columnId: col.id }
-          const isEditing = editingCell?.rowId === row.id && editingCell?.columnId === col.id
-          if (isOnlyOneFocused && !e.shiftKey && !e.ctrlKey && !e.metaKey && isCellEditable && !isEditing) {
-            e.preventDefault()
-            e.stopPropagation()
-            startEdit(pos)
-            return
-          }
-          selectCell(pos, e)
-          onDragStart(pos)
-        }}
-        onMouseEnter={() => {
-          onDragMove({ rowId: row.id, columnId: col.id })
-          onFillMove({ rowId: row.id, columnId: col.id })
-        }}
-        onDoubleClick={() => {
-          if (editingCell?.rowId === row.id && editingCell?.columnId === col.id) return
-          if (isCellEditable) startEdit({ rowId: row.id, columnId: col.id })
-        }}
-        onContextMenu={(e) => {
-          e.preventDefault()
-          selectCell({ rowId: row.id, columnId: col.id })
-          onContextMenu?.(e, { type: 'cell', rowId: row.id, columnId: col.id })
-        }}
-      >
-        <div className="w-full overflow-hidden whitespace-nowrap">
-          {editingCell?.rowId === row.id && editingCell?.columnId === col.id ? (
-            <CellEditor
-              col={col}
-              rowId={row.id}
-              editValue={editValue}
-              rawValue={row[col.key]}
-              setEditValue={setEditValue}
-              onCommit={commitEdit}
-              onCancel={cancelEdit}
-              onDirectChange={onCellChange}
-            />
-          ) : (col.type === 'file' || col.type === 'image') ? (
-            <FileCellDisplay
-              value={row[col.key]}
-              rowId={row.id}
-              columnKey={col.key}
-              onCellChange={onCellChange}
-              canEdit={canEdit}
-            />
-          ) : (
-            <>
-              <CellDisplay value={row[col.key]} col={col} />
-              {isTextExpandable && (
-                <ExpandedTextPortal
-                  onClick={isCellEditable
-                    ? () => startEdit({ rowId: row.id, columnId: col.id })
-                    : undefined
-                  }
-                >
-                  <CellDisplay value={row[col.key]} col={col} isExpanded={true} />
-                </ExpandedTextPortal>
-              )}
-            </>
-          )}
-        </div>
-
-        {isFocused && canEdit && cfg.fillHandle && (
-          <div
-            className="absolute -bottom-[3px] -right-[3px] w-[7px] h-[7px] bg-japhub-gray-dark border-2 border-white rounded-sm cursor-crosshair z-20 shadow-sm"
-            onMouseDown={(e) => { e.stopPropagation(); onFillStart({ rowId: row.id, columnId: col.id }) }}
-          />
-        )}
-      </div>
-    )
-  }
-
-  const pinnedBg = isRowSelected ? '#eff6ff' : isHovered && !hasSelectedCells ? '#e5e7eb' : isEvenRow ? '#ffffff' : '#f5f5f5'
-
   return (
     <div
       className={`absolute left-0 flex transition-colors duration-75 ${rowBgHover}`}
@@ -1241,80 +1089,218 @@ const VirtualRow = React.memo<VirtualRowProps>(({
       onMouseEnter={() => setHoveredRowId(row.id)}
       onMouseLeave={() => setHoveredRowId(null)}
     >
-      {/* Container sticky para ROW_NUM + colunas fixadas */}
+      {/* Row number — cores alternadas alinhadas à linha */}
       <div
-        className="flex flex-shrink-0 transition-colors duration-75"
+        className="flex-shrink-0 border-r border-b border-gray-200 flex items-center sticky left-0 z-10 transition-colors duration-75 group/rownum"
         style={{
-          position: 'sticky',
-          left: 0,
-          zIndex: 10,
-          width: pinnedPaneWidth,
-          overflow: 'hidden',
-          backgroundColor: pinnedBg,
+          width: ROW_NUM_WIDTH,
+          backgroundColor: isRowSelected ? '#eff6ff' : isHovered ? '#e5e7eb' : isEvenRow ? '#ffffff' : '#f5f5f5',
         }}
       >
-        {/* Row number */}
+        {/* Left: Row number OR Checkbox */}
         <div
-          className="flex-shrink-0 border-r border-b border-gray-200 flex items-center transition-colors duration-75 group/rownum"
-          style={{
-            width: ROW_NUM_WIDTH,
-            backgroundColor: isRowSelected ? '#eff6ff' : isHovered ? '#e5e7eb' : isEvenRow ? '#ffffff' : '#f5f5f5',
-          }}
+          className="flex items-center justify-center cursor-pointer h-full flex-shrink-0"
+          style={{ width: 28 }}
+          onClick={(e) => { e.stopPropagation(); selectRow(row.id, e) }}
+          title={isRowSelected ? 'Desselecionar linha' : 'Selecionar linha'}
         >
-          <div
-            className="flex items-center justify-center cursor-pointer h-full flex-shrink-0"
-            style={{ width: 28 }}
-            onClick={(e) => { e.stopPropagation(); selectRow(row.id, e) }}
-            title={isRowSelected ? 'Desselecionar linha' : 'Selecionar linha'}
-          >
-            {isRowSelected || isHovered ? (
-              <input
-                type="checkbox"
-                checked={isRowSelected}
-                readOnly
-                className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
-              />
-            ) : (
-              <span className="tabular-nums text-[11px] text-japhub-gray-medium select-none">
-                {rowIndex + 1}
-              </span>
-            )}
-          </div>
-          <button
-            className="flex items-center justify-center flex-shrink-0 h-full"
-            style={{ width: 24 }}
-            onClick={(e) => { e.stopPropagation(); onRowClick?.(row.id) }}
-            title="Ver detalhes"
-          >
-            {isRowSelected ? (
-              <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
-            ) : (
-              <Star className={`w-4 h-4 transition-colors ${isHovered ? 'text-amber-500' : 'text-gray-400'}`} />
-            )}
-          </button>
-          <div className="flex items-center justify-center flex-shrink-0" style={{ width: 20 }}>
-            {isHovered && (
-              <button
-                className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 transition-colors"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  onContextMenu?.(e as any, { type: 'row', rowId: row.id })
-                }}
-                title="Opções"
-              >
-                <MoreVertical className="w-3.5 h-3.5 text-japhub-gray-medium" />
-              </button>
-            )}
-          </div>
+          {isRowSelected || isHovered ? (
+            <input
+              type="checkbox"
+              checked={isRowSelected}
+              readOnly
+              className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
+            />
+          ) : (
+            <span className="tabular-nums text-[11px] text-japhub-gray-medium select-none">
+              {rowIndex + 1}
+            </span>
+          )}
         </div>
-        {/* Pinned cells */}
-        {visibleColumns.slice(0, pinnedCount).map((col, i) => renderCell(col, i))}
+
+        {/* Center: Star (always visible) */}
+        <button
+          className="flex items-center justify-center flex-shrink-0 h-full"
+          style={{ width: 24 }}
+          onClick={(e) => { e.stopPropagation(); onRowClick?.(row.id) }}
+          title="Ver detalhes"
+        >
+          {isRowSelected ? (
+            <Star className="w-4 h-4 text-amber-400 fill-amber-400" />
+          ) : (
+            <Star className={`w-4 h-4 transition-colors ${isHovered ? 'text-amber-500' : 'text-gray-400'}`} />
+          )}
+        </button>
+
+        {/* Right: 3-dot menu (only on hover) */}
+        <div className="flex items-center justify-center flex-shrink-0" style={{ width: 20 }}>
+          {isHovered && (
+            <button
+              className="w-5 h-5 rounded flex items-center justify-center hover:bg-gray-200 transition-colors"
+              onClick={(e) => {
+                e.stopPropagation()
+                onContextMenu?.(e as any, { type: 'row', rowId: row.id })
+              }}
+              title="Opções"
+            >
+              <MoreVertical className="w-3.5 h-3.5 text-japhub-gray-medium" />
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Non-pinned cells */}
-      {visibleColumns.slice(pinnedCount).map((col, i) => renderCell(col, pinnedCount + i))}
+      {/* Cells */}
+      {visibleColumns.map((col, ci) => {
+        const key = cellKey(row.id, col.id)
+        const isSelected = selectionCells.has(key)
+        const isFocused = selectionFocus?.rowId === row.id && selectionFocus?.columnId === col.id
+        const isFillTarget = fillRange?.has(key) ?? false
+        const w = getColWidth(col)
+        const isOnlyOneFocused = isFocused && selectionCells.size === 1
+        const isPinned = pinnedLeftOffsets.has(col.id)
+        const isLastPinned = col.id === lastPinnedColId
 
-      {/* Filler */}
+        // Compute borders inline (replaces getCellBorders useCallback)
+        const borders = selectionBounds
+          ? {
+              top:    rowIndex === selectionBounds.minR && ci >= selectionBounds.minC && ci <= selectionBounds.maxC,
+              bottom: rowIndex === selectionBounds.maxR && ci >= selectionBounds.minC && ci <= selectionBounds.maxC,
+              left:   ci === selectionBounds.minC && rowIndex >= selectionBounds.minR && rowIndex <= selectionBounds.maxR,
+              right:  ci === selectionBounds.maxC && rowIndex >= selectionBounds.minR && rowIndex <= selectionBounds.maxR,
+            }
+          : { top: false, bottom: false, left: false, right: false }
+
+        let rangeBorderStyles: React.CSSProperties | undefined
+        if (isSelected && !isOnlyOneFocused) {
+          const s: React.CSSProperties = {}
+          if (borders.top)    { s.borderTopWidth = '2px';    s.borderTopColor = '#3b82f6';    s.borderTopStyle = 'solid' }
+          if (borders.bottom) { s.borderBottomWidth = '2px'; s.borderBottomColor = '#3b82f6'; s.borderBottomStyle = 'solid' }
+          if (borders.left)   { s.borderLeftWidth = '2px';   s.borderLeftColor = '#3b82f6';   s.borderLeftStyle = 'solid' }
+          if (borders.right)  { s.borderRightWidth = '2px';  s.borderRightColor = '#3b82f6';  s.borderRightStyle = 'solid' }
+          if (Object.keys(s).length > 0) rangeBorderStyles = s
+        }
+
+        const isCellEditable = canEdit && col.editable !== false
+        const isSelectLikeCol = (col.type === 'select' || col.type === 'radio') && col.options && col.options.length > 0
+        const cellCursor = !canEdit ? 'cursor-default' : !isCellEditable ? 'cursor-not-allowed' : isSelectLikeCol ? 'cursor-pointer' : 'cursor-cell'
+
+        const isTextExpandable = isOnlyOneFocused && !overlayActive
+          && !(editingCell?.rowId === row.id && editingCell?.columnId === col.id)
+          && col.type !== 'checkbox' && col.type !== 'status'
+          && col.type !== 'file' && col.type !== 'image'
+          && row[col.key] != null && row[col.key] !== ''
+
+        return (
+          <div
+            key={col.id}
+            {...(isTextExpandable ? { 'data-cell-container': '' } : {})}
+            className={`flex-shrink-0 flex items-center px-2 relative ${cellCursor} transition-colors duration-75
+              ${isFillTarget || (isSelected && !isOnlyOneFocused) ? 'bg-blue-50' : ''}
+              ${isOnlyOneFocused ? 'ring-2 ring-blue-500 ring-inset z-10 bg-white' : ''}
+              ${!isSelected && !isFillTarget ? 'border-b border-gray-200' : ''}
+              ${!isSelected && !isFillTarget && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
+              ${isSelected && !borders.bottom ? 'border-b border-gray-200' : ''}
+              ${isSelected && !borders.right && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
+            `}
+            style={{
+              width: w,
+              height: cfg.rowHeight,
+              ...rangeBorderStyles,
+              boxSizing: 'border-box',
+              ...(isPinned ? {
+                position: 'sticky',
+                left: pinnedLeftOffsets.get(col.id),
+                zIndex: 11,
+                backgroundColor: isSelected || isFillTarget
+                  ? '#eff6ff'
+                  : isOnlyOneFocused
+                  ? '#ffffff'
+                  : isHovered && !hasSelectedCells
+                  ? '#e5e7eb'
+                  : isEvenRow
+                  ? '#ffffff'
+                  : '#f5f5f5',
+                boxShadow: isLastPinned ? '4px 0 12px -2px rgba(0,0,0,0.15)' : undefined,
+                borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
+              } : {}),
+            }}
+            onMouseDown={(e) => {
+              if (e.button !== 0) return
+              const pos: CellPosition = { rowId: row.id, columnId: col.id }
+              const isEditing = editingCell?.rowId === row.id && editingCell?.columnId === col.id
+
+              if (isOnlyOneFocused && !e.shiftKey && !e.ctrlKey && !e.metaKey && isCellEditable && !isEditing) {
+                e.preventDefault()
+                e.stopPropagation()
+                startEdit(pos)
+                return
+              }
+
+              selectCell(pos, e)
+              onDragStart(pos)
+            }}
+            onMouseEnter={() => {
+              onDragMove({ rowId: row.id, columnId: col.id })
+              onFillMove({ rowId: row.id, columnId: col.id })
+            }}
+            onDoubleClick={() => {
+              if (editingCell?.rowId === row.id && editingCell?.columnId === col.id) return
+              if (isCellEditable) startEdit({ rowId: row.id, columnId: col.id })
+            }}
+            onContextMenu={(e) => {
+              e.preventDefault()
+              selectCell({ rowId: row.id, columnId: col.id })
+              onContextMenu?.(e, { type: 'cell', rowId: row.id, columnId: col.id })
+            }}
+          >
+            <div className="w-full overflow-hidden whitespace-nowrap">
+              {editingCell?.rowId === row.id && editingCell?.columnId === col.id ? (
+                <CellEditor
+                  col={col}
+                  rowId={row.id}
+                  editValue={editValue}
+                  rawValue={row[col.key]}
+                  setEditValue={setEditValue}
+                  onCommit={commitEdit}
+                  onCancel={cancelEdit}
+                  onDirectChange={onCellChange}
+                />
+              ) : (col.type === 'file' || col.type === 'image') ? (
+                <FileCellDisplay
+                  value={row[col.key]}
+                  rowId={row.id}
+                  columnKey={col.key}
+                  onCellChange={onCellChange}
+                  canEdit={canEdit}
+                />
+              ) : (
+                <>
+                  <CellDisplay value={row[col.key]} col={col} />
+                  {isTextExpandable && (
+                    <ExpandedTextPortal
+                      onClick={isCellEditable
+                        ? () => startEdit({ rowId: row.id, columnId: col.id })
+                        : undefined
+                      }
+                    >
+                      <CellDisplay value={row[col.key]} col={col} isExpanded={true} />
+                    </ExpandedTextPortal>
+                  )}
+                </>
+              )}
+            </div>
+
+            {isFocused && canEdit && cfg.fillHandle && (
+              <div
+                className="absolute -bottom-[3px] -right-[3px] w-[7px] h-[7px] bg-japhub-gray-dark border-2 border-white rounded-sm cursor-crosshair z-20 shadow-sm"
+                onMouseDown={(e) => { e.stopPropagation(); onFillStart({ rowId: row.id, columnId: col.id }) }}
+              />
+            )}
+          </div>
+        )
+      })}
+
+      {/* Filler — preenche o espaço restante após a última coluna */}
       <div className="flex-1 min-w-0 border-b border-gray-200" />
     </div>
   )
@@ -1374,49 +1360,22 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     [colWidths]
   )
 
-  // Rastreia largura do scroll container para limitar area sticky
-  const [scrollContainerWidth, setScrollContainerWidth] = useState(0)
-  useEffect(() => {
-    const el = scrollRef.current
-    if (!el) return
-    const ro = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        setScrollContainerWidth(entry.contentRect.width)
-      }
-    })
-    ro.observe(el)
-    setScrollContainerWidth(el.clientWidth)
-    return () => ro.disconnect()
-  }, [])
-
-  // Colunas pinned/non-pinned e dimensoes dos paineis
-  const pinnedColumns = useMemo(() => sortedVisibleColumns.filter((c) => c.pinned), [sortedVisibleColumns])
-  const nonPinnedColumns = useMemo(() => sortedVisibleColumns.filter((c) => !c.pinned), [sortedVisibleColumns])
-
-  const pinnedContentWidth = useMemo(
-    () => ROW_NUM_WIDTH + pinnedColumns.reduce((sum, c) => sum + getColWidth(c), 0),
-    [pinnedColumns, getColWidth]
-  )
-  const nonPinnedContentWidth = useMemo(
-    () => nonPinnedColumns.reduce((sum, c) => sum + getColWidth(c), 0),
-    [nonPinnedColumns, getColWidth]
-  )
-
-  const pinnedPaneWidth = useMemo(() => {
-    if (pinnedColumns.length === 0) return ROW_NUM_WIDTH
-    const vw = scrollContainerWidth || window.innerWidth
-    // Se nao ha colunas non-pinned, pinned ocupa tudo
-    if (nonPinnedColumns.length === 0) return pinnedContentWidth
-    // Se tudo cabe no viewport, sem necessidade de limitar
-    if (pinnedContentWidth + nonPinnedContentWidth <= vw) return pinnedContentWidth
-    // Reserva espaço minimo para non-pinned (30% do viewport ou a largura total non-pinned, o que for menor)
-    const minNpSpace = Math.min(nonPinnedContentWidth, Math.floor(vw * 0.3))
-    return Math.max(ROW_NUM_WIDTH, Math.min(pinnedContentWidth, vw - minNpSpace))
-  }, [pinnedColumns.length, nonPinnedColumns.length, pinnedContentWidth, nonPinnedContentWidth, scrollContainerWidth])
+  // Offsets sticky das colunas fixadas: colId → left px
+  const pinnedLeftOffsets = useMemo(() => {
+    const map = new Map<string, number>()
+    let left = ROW_NUM_WIDTH
+    for (const col of sortedVisibleColumns) {
+      if (!col.pinned) break
+      map.set(col.id, left)
+      left += getColWidth(col)
+    }
+    return map
+  }, [sortedVisibleColumns, getColWidth])
 
   const lastPinnedColId = useMemo(() => {
-    return pinnedColumns.length > 0 ? pinnedColumns[pinnedColumns.length - 1].id : null
-  }, [pinnedColumns])
+    const pinned = sortedVisibleColumns.filter((c) => c.pinned)
+    return pinned.length > 0 ? pinned[pinned.length - 1].id : null
+  }, [sortedVisibleColumns])
 
   // Resize state
   const resizingCol = useRef<{ id: string; startX: number; startW: number } | null>(null)
@@ -1721,28 +1680,33 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     if (!scrollEl) return
 
     const col = sortedVisibleColumns[colIdx]
-    if (!col || col.pinned) return
+    if (!col || pinnedLeftOffsets.has(col.id)) return
 
-    let colLeft = pinnedPaneWidth
-    const pinnedCount = sortedVisibleColumns.filter((c) => c.pinned).length
-    for (let i = pinnedCount; i < colIdx; i++) {
+    let colLeft = ROW_NUM_WIDTH
+    for (let i = 0; i < colIdx; i++) {
       colLeft += getColWidth(sortedVisibleColumns[i])
     }
     const colRight = colLeft + getColWidth(col)
 
-    const visibleLeft = scrollEl.scrollLeft + pinnedPaneWidth
+    let pinnedRight = ROW_NUM_WIDTH
+    for (const pCol of sortedVisibleColumns) {
+      if (!pCol.pinned) break
+      pinnedRight = (pinnedLeftOffsets.get(pCol.id) ?? 0) + getColWidth(pCol)
+    }
+
+    const visibleLeft = scrollEl.scrollLeft + pinnedRight
     const visibleRight = scrollEl.scrollLeft + scrollEl.clientWidth
 
     if (colLeft < visibleLeft) {
-      scrollEl.scrollLeft = colLeft - pinnedPaneWidth
+      scrollEl.scrollLeft = colLeft - pinnedRight
     } else if (colRight > visibleRight) {
       scrollEl.scrollLeft = colRight - scrollEl.clientWidth
     }
-  }, [selection.focus, rowIndexMap, colIndexMap, rowVirtualizer, sortedVisibleColumns, getColWidth, pinnedPaneWidth])
+  }, [selection.focus, rowIndexMap, colIndexMap, rowVirtualizer, sortedVisibleColumns, getColWidth, pinnedLeftOffsets])
 
   const totalWidth = useMemo(
-    () => pinnedPaneWidth + nonPinnedContentWidth,
-    [pinnedPaneWidth, nonPinnedContentWidth]
+    () => visibleColumns.reduce((sum, c) => sum + getColWidth(c), 0) + ROW_NUM_WIDTH,
+    [visibleColumns, getColWidth]
   )
 
   // ============================================================================
@@ -1934,65 +1898,60 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
             className="sticky top-0 z-20 flex"
             style={{ height: cfg.headerHeight }}
           >
-            {/* Pinned header group (sticky container) */}
+            {/* Row number header */}
             <div
-              className="flex flex-shrink-0"
-              style={{
-                position: 'sticky',
-                left: 0,
-                zIndex: 25,
-                width: pinnedPaneWidth,
-                overflow: 'hidden',
-                backgroundColor: '#ffffff',
-              }}
+              className="flex-shrink-0 border-r border-b border-gray-300 flex items-center justify-center gap-2 bg-japhub-gray-light sticky left-0 z-30"
+              style={{ width: ROW_NUM_WIDTH }}
             >
-              {/* Row number header */}
-              <div
-                className="flex-shrink-0 border-r border-b border-gray-300 flex items-center justify-center gap-2 bg-japhub-gray-light"
-                style={{ width: ROW_NUM_WIDTH }}
-              >
-                <input
-                  type="checkbox"
-                  className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
-                  title="Selecionar tudo"
-                  readOnly
-                  onClick={() => selectAll()}
-                />
-                <ChevronDown className="w-3.5 h-3.5 text-japhub-gray-medium" />
-              </div>
-              {/* Pinned column headers */}
-              {pinnedColumns.map((col) => {
-                const w = getColWidth(col)
-                const sortEntry = sorts.find((s) => s.columnId === col.id)
-                const sortIndex = sortEntry ? sorts.indexOf(sortEntry) : -1
-                const isSorted = !!sortEntry
-                const showPriority = sorts.filter((s) => s.direction).length > 1
-                const isLastPinned = col.id === lastPinnedColId
-                const isDragTarget = dropTargetColId === col.id && dragColId !== col.id
+              <input
+                type="checkbox"
+                className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
+                title="Selecionar tudo"
+                readOnly
+                onClick={() => selectAll()}
+              />
+              <ChevronDown className="w-3.5 h-3.5 text-japhub-gray-medium" />
+            </div>
 
-                return (
-                  <div
-                    key={col.id}
-                    draggable={!!onColumnReorder && !col.isSystem}
-                    onDragStart={(e) => handleColDragStart(e, col.id)}
-                    onDragOver={(e) => handleColDragOver(e, col.id)}
-                    onDrop={(e) => handleColDrop(e, col.id)}
-                    onDragEnd={handleColDragEnd}
-                    className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
-                      ${dragColId === col.id ? 'opacity-40' : ''}
-                      ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
-                      border-r border-gray-300
-                    `}
-                    style={{
-                      width: w,
+            {sortedVisibleColumns.map((col, ci) => {
+              const w = getColWidth(col)
+              const sortEntry = sorts.find((s) => s.columnId === col.id)
+              const sortIndex = sortEntry ? sorts.indexOf(sortEntry) : -1
+              const isSorted = !!sortEntry
+              const showPriority = sorts.filter((s) => s.direction).length > 1
+              const isPinned = pinnedLeftOffsets.has(col.id)
+              const isLastPinned = col.id === lastPinnedColId
+
+              const isDragTarget = dropTargetColId === col.id && dragColId !== col.id
+
+              return (
+                <div
+                  key={col.id}
+                  draggable={!!onColumnReorder && !col.isSystem}
+                  onDragStart={(e) => handleColDragStart(e, col.id)}
+                  onDragOver={(e) => handleColDragOver(e, col.id)}
+                  onDrop={(e) => handleColDrop(e, col.id)}
+                  onDragEnd={handleColDragEnd}
+                  className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
+                    ${dragColId === col.id ? 'opacity-40' : ''}
+                    ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
+                    border-r border-gray-300
+                  `}
+                  style={{
+                    width: w,
+                    ...(isDragTarget ? { boxShadow: 'inset 3px 0 0 0 #3b82f6' } : {}),
+                    ...(isPinned ? {
+                      position: 'sticky',
+                      left: pinnedLeftOffsets.get(col.id),
+                      zIndex: 29,
                       backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
-                      ...(isDragTarget ? { boxShadow: 'inset 3px 0 0 0 #3b82f6' } : {}),
                       boxShadow: isLastPinned
                         ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 4px 0 12px -2px rgba(0,0,0,0.15)' : '4px 0 12px -2px rgba(0,0,0,0.15)')
                         : (isDragTarget ? 'inset 3px 0 0 0 #3b82f6' : undefined),
                       borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
-                    }}
-                  >
+                    } : {}),
+                  }}
+                >
                   {/* Clickable header area */}
                   <div
                     className="flex-1 flex items-center gap-1.5 px-3 h-full cursor-pointer min-w-0"
@@ -2064,101 +2023,6 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                 </div>
               )
             })}
-            </div>
-
-            {/* Non-pinned column headers */}
-            {nonPinnedColumns.map((col) => {
-              const w = getColWidth(col)
-              const sortEntry = sorts.find((s) => s.columnId === col.id)
-              const sortIndex = sortEntry ? sorts.indexOf(sortEntry) : -1
-              const isSorted = !!sortEntry
-              const showPriority = sorts.filter((s) => s.direction).length > 1
-              const isDragTarget = dropTargetColId === col.id && dragColId !== col.id
-
-              return (
-                <div
-                  key={col.id}
-                  draggable={!!onColumnReorder && !col.isSystem}
-                  onDragStart={(e) => handleColDragStart(e, col.id)}
-                  onDragOver={(e) => handleColDragOver(e, col.id)}
-                  onDrop={(e) => handleColDrop(e, col.id)}
-                  onDragEnd={handleColDragEnd}
-                  className={`flex-shrink-0 border-b border-gray-300 flex items-center select-none group relative transition-colors duration-100
-                    ${dragColId === col.id ? 'opacity-40' : ''}
-                    ${isSorted ? 'bg-blue-100/60' : 'bg-japhub-gray-light hover:bg-neutral-200'}
-                    border-r border-gray-300
-                  `}
-                  style={{
-                    width: w,
-                    ...(isDragTarget ? { boxShadow: 'inset 3px 0 0 0 #3b82f6' } : {}),
-                  }}
-                >
-                  <div
-                    className="flex-1 flex items-center gap-1.5 px-3 h-full cursor-pointer min-w-0"
-                    onClick={() => { if (col.sortable) toggleSort(col.id) }}
-                    onContextMenu={(e) => {
-                      e.preventDefault()
-                      const rect = e.currentTarget.getBoundingClientRect()
-                      onColumnSelect?.(col.id, { x: e.clientX, y: rect.top, bottom: rect.bottom })
-                    }}
-                  >
-                    {(() => {
-                      const Icon = COLUMN_TYPE_ICON[col.type]
-                      return Icon ? <Icon className="flex-shrink-0 w-3.5 h-3.5 text-japhub-gray-medium" /> : null
-                    })()}
-                    <span className="text-sm font-semibold text-japhub-gray-dark truncate">
-                      {col.label}
-                    </span>
-                    {col.editable === false && (
-                      <span title="Coluna não-editável"><Lock className="flex-shrink-0 w-2.5 h-2.5 text-japhub-gray-medium" /></span>
-                    )}
-                    {isSorted && (
-                      <span
-                        className="flex-shrink-0 flex items-center gap-0.5 transition-transform duration-150"
-                        title={sortTooltip}
-                      >
-                        {sortEntry!.direction === 'asc'
-                          ? <ArrowUp className="w-3 h-3 text-japhub-text" />
-                          : <ArrowDown className="w-3 h-3 text-japhub-text" />
-                        }
-                        {showPriority && (
-                          <span className="text-[9px] font-bold text-japhub-text leading-none -mt-0.5">
-                            {sortIndex + 1}
-                          </span>
-                        )}
-                      </span>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-0.5 mr-1 flex-shrink-0">
-                    {isSorted && (
-                      <span className="w-4 h-4 rounded flex items-center justify-center text-blue-500">
-                        {sortEntry!.direction === 'asc'
-                          ? <ArrowUp className="w-3 h-3" />
-                          : <ArrowDown className="w-3 h-3" />
-                        }
-                      </span>
-                    )}
-                    <button
-                      className="opacity-0 group-hover:opacity-100 w-5 h-5 rounded flex items-center justify-center hover:bg-japhub-gray-light transition-all duration-100 flex-shrink-0"
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        const rect = e.currentTarget.getBoundingClientRect()
-                        onColumnSelect?.(col.id, { x: rect.left, y: rect.top, bottom: rect.bottom })
-                      }}
-                      title="Configurar coluna"
-                    >
-                      <MoreVertical className="w-3.5 h-3.5 text-gray-400" />
-                    </button>
-                  </div>
-                  <div
-                    className="absolute right-0 top-0 bottom-0 w-1 cursor-col-resize hover:bg-blue-400 active:bg-japhub-gray-dark transition-colors z-10"
-                    onMouseDown={(e) => onResizeStart(e, col)}
-                  >
-                    <div className="absolute inset-y-0 -left-1 -right-1" />
-                  </div>
-                </div>
-              )
-            })}
 
             {/* Filler — preenche o espaço restante após a última coluna */}
             <div className="flex-1 min-w-0 border-b border-gray-300 bg-japhub-gray-light" />
@@ -2191,7 +2055,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                   cfg={cfg}
                   getColWidth={getColWidth}
                   totalWidth={totalWidth}
-                  pinnedPaneWidth={pinnedPaneWidth}
+                  pinnedLeftOffsets={pinnedLeftOffsets}
                   lastPinnedColId={lastPinnedColId}
                   selectCell={selectCell}
                   selectRow={selectRow}
