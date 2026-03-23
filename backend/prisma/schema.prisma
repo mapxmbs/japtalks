@@ -1849,6 +1849,22 @@ model Feedback {
   @@map("feedbacks")
 }
 
+model SupportRequest {
+  id        String   @id @default(uuid())
+  where     String
+  type      String
+  urgency   String
+  message   String?  @db.Text
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([urgency])
+  @@map("support_requests")
+}
+
 // ─── JapFleet: Controle de Pneus ─────────────────────────────────────────────
 
 enum TyrePosition {

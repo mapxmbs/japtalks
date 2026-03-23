@@ -105,6 +105,17 @@ router.post('/suporte', async (req: Request, res: Response) => {
       userEmail?: string;
     };
 
+    const supportRequest = await prisma.supportRequest.create({
+      data: {
+        where: String(where).slice(0, 500),
+        type: String(type).slice(0, 500),
+        urgency: String(urgency).slice(0, 500),
+        message: message ? String(message).slice(0, 3000) : null,
+        userName: userName ? String(userName).slice(0, 200) : null,
+        userEmail: userEmail ? String(userEmail).slice(0, 200) : null,
+      },
+    });
+
     const safe = (s: string, max = 500) => escapeHtml(String(s).slice(0, max));
     const html = `
       <!DOCTYPE html>
@@ -124,17 +135,19 @@ router.post('/suporte', async (req: Request, res: Response) => {
       </html>
     `;
 
-    const sent = await emailService.sendEmail({
+    emailService.sendEmail({
       from: FROM_JAPHUB,
       to: SUPORTE_TO,
       subject: `[JAPHub] Suporte – ${safe(urgency)} – ${safe(type, 50)}`,
       html,
+    }).then(sent => {
+      if (sent) {
+        prisma.supportRequest.update({ where: { id: supportRequest.id }, data: { emailSent: true } }).catch(() => {});
+      }
+    }).catch(err => {
+      logger.warn('Falha ao enviar e-mail de suporte (salvo no banco):', err);
     });
 
-    if (!sent) {
-      res.status(500).json({ success: false, message: 'Falha ao enviar solicitação de suporte.' });
-      return;
-    }
     res.json({ success: true });
   } catch (e) {
     logger.error('Erro ao enviar suporte:', e);
