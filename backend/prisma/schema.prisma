@@ -1833,6 +1833,22 @@ model FormTableShareLink {
   @@map("form_table_share_links")
 }
 
+// ─── Feedback da Home ────────────────────────────────────────────────────────
+
+model Feedback {
+  id        String   @id @default(uuid())
+  rating    Int      // 1-5
+  message   String?  @db.Text
+  anonymous Boolean  @default(false)
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("feedbacks")
+}
+
 // ─── JapFleet: Controle de Pneus ─────────────────────────────────────────────
 
 enum TyrePosition {

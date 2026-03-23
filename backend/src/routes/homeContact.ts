@@ -1,10 +1,11 @@
 /**
  * Rotas públicas para Feedback e Suporte da home JAPHub.
- * Enviam emails para os endereços configurados.
+ * Feedback é persistido no banco; e-mail é enviado como notificação (não-bloqueante).
  */
 import { Router, Request, Response } from 'express';
 import { emailService } from '../services/emailService';
 import { logger } from '../utils/logger';
+import { prisma } from '../lib/prisma';
 
 const router = Router();
 
@@ -35,9 +36,21 @@ router.post('/feedback', async (req: Request, res: Response) => {
       userEmail?: string;
     };
 
-    const safeMessage = escapeHtml(String(message || '').slice(0, 5000));
-    const safeRating = Math.min(5, Math.max(1, Number(rating) || 0));
+    const safeRating = Math.min(5, Math.max(1, Number(rating) || 1));
     const isAnonymous = !!anonymous;
+
+    const feedback = await prisma.feedback.create({
+      data: {
+        rating: safeRating,
+        message: message ? String(message).slice(0, 5000) : null,
+        anonymous: isAnonymous,
+        userName: isAnonymous ? null : (userName ? String(userName).slice(0, 200) : null),
+        userEmail: isAnonymous ? null : (userEmail ? String(userEmail).slice(0, 200) : null),
+      },
+    });
+
+    // Tenta enviar e-mail em background (não bloqueia a resposta)
+    const safeMessage = escapeHtml(String(message || '').slice(0, 5000));
     const ident = isAnonymous
       ? 'Enviado de forma anônima'
       : `Nome: ${escapeHtml(String(userName || '').slice(0, 200))}<br/>E-mail: ${escapeHtml(String(userEmail || '').slice(0, 200))}`;
@@ -57,17 +70,19 @@ router.post('/feedback', async (req: Request, res: Response) => {
       </html>
     `;
 
-    const sent = await emailService.sendEmail({
+    emailService.sendEmail({
       from: FROM_JAPHUB,
       to: FEEDBACK_TO,
       subject: `[JAPHub] Feedback – ${safeRating} pneus${isAnonymous ? ' (anônimo)' : ''}`,
       html,
+    }).then(sent => {
+      if (sent) {
+        prisma.feedback.update({ where: { id: feedback.id }, data: { emailSent: true } }).catch(() => {});
+      }
+    }).catch(err => {
+      logger.warn('Falha ao enviar e-mail de feedback (salvo no banco):', err);
     });
 
-    if (!sent) {
-      res.status(500).json({ success: false, message: 'Falha ao enviar feedback.' });
-      return;
-    }
     res.json({ success: true });
   } catch (e) {
     logger.error('Erro ao enviar feedback:', e);
