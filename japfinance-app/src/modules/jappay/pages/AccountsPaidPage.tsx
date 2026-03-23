@@ -148,12 +148,12 @@ export const AccountsPaidPage = () => {
       }
       
       // Buscar lista principal primeiro (crítico), summaries em paralelo (não-crítico)
-      const listParams = {
+      const listParams: ListPaymentRequestsQuery = {
         status: ACCOUNTS_PAID_STATUSES,
         page,
         limit: 20,
         search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD',
+        excludePaymentMethod: 'CARD' as const,
         sortBy: sortBy || 'lastPaidAt',
         sortOrder: sortBy ? sortOrder : 'desc',
         invoiceLaunched: invoiceLaunchedFilter,
@@ -165,7 +165,7 @@ export const AccountsPaidPage = () => {
       
       console.log('📦 [AccountsPaidPage] response keys:', Object.keys(response));
       console.log('📦 [AccountsPaidPage] response.data length:', Array.isArray(response.data) ? response.data.length : 'NOT ARRAY', typeof response.data);
-      console.log('📦 [AccountsPaidPage] response.pagination:', response.pagination);
+      console.log('📦 [AccountsPaidPage] response.pagination:', JSON.stringify(response.pagination));
       if (response.data && response.data.length > 0) {
         console.log('📦 [AccountsPaidPage] first item status:', response.data[0]?.status, 'id:', response.data[0]?.id);
       }
