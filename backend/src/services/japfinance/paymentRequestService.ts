@@ -3172,6 +3172,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         } else if (input.status === PaymentComplianceStatus.REJECTED) {
           await NotificationService.createNotification({
@@ -3184,6 +3185,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         }
       } catch (error: any) {
@@ -3554,6 +3556,7 @@ export class JAPFinanceService {
             message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
             type: 'success',
             data: { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/requests` },
+            skipSlack: true,
           });
         } catch (error: any) {
           logger.error('Erro ao criar notificações de scheduling (pós-transação):', {
@@ -3858,6 +3861,7 @@ export class JAPFinanceService {
             resourceId: request.id,
             actionUrl: `/jappay/requests`,
           },
+          skipSlack: true,
         });
 
         // Notificar usuários de accounts paid
@@ -4365,6 +4369,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
 
           // Notificar usuários de compliance se estava em compliance
