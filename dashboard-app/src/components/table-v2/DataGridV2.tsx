@@ -1374,33 +1374,34 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   }, [])
 
   // Offsets sticky das colunas fixadas: colId → left px
-  // Adapta ao espaço disponivel — colunas pinned que excedem 70% do container perdem o sticky
+  // Todas as colunas pinned recebem sticky — o usuario decide quais fixar
   const pinnedLeftOffsets = useMemo(() => {
     const map = new Map<string, number>()
-    const vw = scrollContainerWidth || window.innerWidth
-    const hasNonPinned = sortedVisibleColumns.some((c) => !c.pinned)
-    const maxPinnedWidth = hasNonPinned ? Math.floor(vw * 0.7) : vw
     let left = ROW_NUM_WIDTH
     for (const col of sortedVisibleColumns) {
       if (!col.pinned) break
-      const w = getColWidth(col)
-      if (left + w > maxPinnedWidth) break
       map.set(col.id, left)
-      left += w
+      left += getColWidth(col)
     }
     return map
-  }, [sortedVisibleColumns, getColWidth, scrollContainerWidth])
+  }, [sortedVisibleColumns, getColWidth])
 
-  const totalPinnedCount = useMemo(
-    () => sortedVisibleColumns.filter((c) => c.pinned).length,
-    [sortedVisibleColumns]
-  )
-  const overflowPinnedCount = totalPinnedCount - pinnedLeftOffsets.size
+  // Largura total das colunas fixadas (incluindo ROW_NUM)
+  const totalPinnedWidth = useMemo(() => {
+    let w = ROW_NUM_WIDTH
+    for (const col of sortedVisibleColumns) {
+      if (!col.pinned) break
+      w += getColWidth(col)
+    }
+    return w
+  }, [sortedVisibleColumns, getColWidth])
+
+  const pinnedExceedsViewport = scrollContainerWidth > 0 && totalPinnedWidth > scrollContainerWidth * 0.85
 
   const lastPinnedColId = useMemo(() => {
-    const pinnedIds = Array.from(pinnedLeftOffsets.keys())
-    return pinnedIds.length > 0 ? pinnedIds[pinnedIds.length - 1] : null
-  }, [pinnedLeftOffsets])
+    const pinned = sortedVisibleColumns.filter((c) => c.pinned)
+    return pinned.length > 0 ? pinned[pinned.length - 1].id : null
+  }, [sortedVisibleColumns])
 
   // Resize state
   const resizingCol = useRef<{ id: string; startX: number; startW: number } | null>(null)
@@ -2159,10 +2160,10 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
               Busca: &ldquo;{searchText}&rdquo;
             </span>
           )}
-          {overflowPinnedCount > 0 && (
-            <span className="text-xs text-amber-600 flex items-center gap-1" title="Expanda a janela ou recolha a sidebar para fixar todas as colunas">
+          {pinnedExceedsViewport && (
+            <span className="text-xs text-amber-600 flex items-center gap-1" title="Desafixe algumas colunas ou expanda a janela para melhorar o scroll horizontal">
               <span className="w-1 h-1 rounded-full bg-amber-500" />
-              {overflowPinnedCount} coluna{overflowPinnedCount !== 1 ? 's' : ''} sem espaço para fixar
+              Colunas fixadas excedem a tela — desafixe ou expanda a janela
             </span>
           )}
         </div>
