@@ -227,7 +227,7 @@ export function PlanoTab({ project, onRefresh }: PlanoTabProps) {
       <button
         type="button"
         onClick={() => setShowNovoMilestone(true)}
-        className="inline-flex items-center gap-2 rounded-lg border border-dashed border-zinc-300 bg-white px-4 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-50"
+        className={clsx('inline-flex items-center gap-2', DesignTokens.border.radiusSmall, 'border-0 bg-zinc-100', 'px-4 py-2 shadow-sm', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-200/80', DesignTokens.animation.transition)}
       >
         <Plus className="h-4 w-4" /> Milestone
       </button>

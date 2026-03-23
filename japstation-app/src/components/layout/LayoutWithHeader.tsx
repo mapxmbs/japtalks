@@ -4,6 +4,7 @@ import { getMetaForPath } from '@/config/routes';
 import { Topbar } from './Topbar';
 import { icons } from '@/config/icons';
 import { PageMetaProvider, usePageMeta } from '@/context/PageMetaContext';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 
 const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera';
 
@@ -17,7 +18,7 @@ function SloganFooter() {
     >
       <div className="max-w-screen-2xl mx-auto flex justify-center">
         {imgError ? (
-          <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
+          <p className="text-base font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
         ) : (
           <img
             src={icons.sloganHorizontal}
@@ -38,6 +39,7 @@ function LayoutWithHeaderInner() {
   const pageMeta = usePageMeta();
   const title = pageMeta?.title ?? pathMeta.title;
   const subtitle = pageMeta?.subtitle ?? pathMeta.subtitle;
+  const { user } = useAuthGuard();
 
   // Reseta o título apenas quando SAI de uma rota de projeto (não entre sub-rotas do mesmo projeto)
   const isProjetoRoute = location.pathname.startsWith('/projetos/') && !location.pathname.includes('/novo');
@@ -53,11 +55,11 @@ function LayoutWithHeaderInner() {
       <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
         {/* Header — rola com o conteúdo (padrão dashboard/JAPForm) */}
         <div
-          className="flex-shrink-0 w-full min-w-0 flex items-center border-b bg-japhub-gray-light shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
-          style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}
+          className="flex-shrink-0 w-full min-w-0 flex items-start bg-japhub-gray-light shadow-[0_2px_8px_rgba(0,0,0,0.04)]"
+          style={{ height: '96px', paddingTop: '1.75rem' }}
         >
-          <div className="w-full flex items-center px-6 lg:px-8 xl:px-10 max-w-[1440px] mx-auto">
-            <Topbar title={title} subtitle={subtitle} />
+          <div className="w-full flex items-start px-6 lg:px-8 xl:px-10 max-w-[1440px] mx-auto">
+            <Topbar title={title} subtitle={subtitle} user={user} />
           </div>
         </div>
 

@@ -5,10 +5,14 @@ import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
-import { PageToolbar } from '@/components/layout/PageToolbar';
+import {
+  ProjectTabCard,
+  ProjectTabToolbar,
+  projectTabPillClass,
+} from '@/components/layout/ProjectTabToolbar';
 
 const STYLES = {
-  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
   label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
   body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
   muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
@@ -247,10 +251,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
     handleFileUpload(e);
   }, [handleFileUpload]);
 
-  const viewOptions = [
-    { id: 'grid', label: 'Grid', icon: Grid },
-    { id: 'lista', label: 'Lista', icon: List },
-  ];
+  const pt = DesignTokens.projectTab;
 
   return (
     <div className={clsx(DesignTokens.spacing.section)}>
@@ -268,74 +269,90 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
         </div>
       )}
 
-      <PageToolbar
-        searchPlaceholder="Buscar arquivo..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        views={viewOptions}
-        activeView={view}
-        onViewChange={(id) => setView(id as ViewMode)}
-        rightActions={
-          <>
-            {onShowHistory && (
+      <ProjectTabCard>
+        <ProjectTabToolbar
+          topRow={
+            <>
               <button
-                onClick={onShowHistory}
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
                 className={clsx(
-                  'h-10 w-10 flex items-center justify-center',
-                  DesignTokens.border.radiusSmall,
-                  DesignTokens.bg.primary,
-                  DesignTokens.border.default,
-                  DesignTokens.text.secondary,
-                  'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                  DesignTokens.animation.transition
+                  pt.pill,
+                  DesignTokens.bg.dark,
+                  DesignTokens.text.white,
+                  'shadow-md hover:opacity-95'
                 )}
-                title="Ver histórico de alterações"
               >
-                <History className="h-4 w-4" />
+                <Upload className="h-4 w-4 flex-shrink-0" />
+                <span>Enviar arquivos</span>
               </button>
-            )}
-            <button
-              onClick={() => setShowNewFolderModal(true)}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
-                DesignTokens.text.secondary,
-                'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                DesignTokens.animation.transition
-              )}
-              title="Nova pasta"
-            >
-              <FolderPlus className="h-4 w-4" />
-            </button>
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.dark,
-                DesignTokens.text.white,
-                'shadow-sm hover:shadow-md hover:bg-zinc-800',
-                DesignTokens.animation.transition
-              )}
-              title="Fazer upload"
-            >
-              <Upload className="h-4 w-4" />
-            </button>
-          </>
-        }
-      />
+              <button
+                type="button"
+                onClick={() => setShowNewFolderModal(true)}
+                className={projectTabPillClass(false)}
+              >
+                <FolderPlus
+                  className={clsx('h-4 w-4 flex-shrink-0', DesignTokens.text.secondary)}
+                />
+                <span>Nova pasta</span>
+              </button>
+            </>
+          }
+          searchPlaceholder="Buscar arquivo..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchAriaLabel="Buscar arquivo"
+          trailing={
+            <>
+              <div className={pt.viewSegment} role="group" aria-label="Visualização">
+                <button
+                  type="button"
+                  onClick={() => setView('grid')}
+                  className={clsx(
+                    pt.viewSegmentBtn,
+                    view === 'grid' ? pt.viewSegmentBtnActive : pt.viewSegmentBtnIdle
+                  )}
+                  title="Grade"
+                  aria-pressed={view === 'grid'}
+                >
+                  <Grid className="h-4 w-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setView('lista')}
+                  className={clsx(
+                    pt.viewSegmentBtn,
+                    view === 'lista' ? pt.viewSegmentBtnActive : pt.viewSegmentBtnIdle
+                  )}
+                  title="Lista"
+                  aria-pressed={view === 'lista'}
+                >
+                  <List className="h-4 w-4" />
+                </button>
+              </div>
+              {onShowHistory ? (
+                <button
+                  type="button"
+                  onClick={onShowHistory}
+                  className={pt.iconBtn}
+                  title="Ver histórico de alterações"
+                  aria-label="Ver histórico de alterações"
+                >
+                  <History className="h-4 w-4" />
+                </button>
+              ) : null}
+            </>
+          }
+        />
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple
-        className="hidden"
-        onChange={handleFileUpload}
-      />
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple
+          className="hidden"
+          onChange={handleFileUpload}
+        />
 
-      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
         {/* Área de drop */}
       <div
         onDragEnter={handleDrag}
@@ -446,14 +463,14 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
           </table>
         </div>
       )}
-      </div>
+      </ProjectTabCard>
 
       {/* Modal Nova Pasta */}
       {showNewFolderModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
             <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
-              <div className={clsx('flex items-center justify-between p-6 border-b', DesignTokens.border.default)}>
+              <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
               <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Nova Pasta</h2>
               <button
                 onClick={() => {
@@ -485,13 +502,13 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
                 />
               </div>
             </div>
-            <div className={clsx('flex items-center justify-end p-6 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
+            <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => {
                   setShowNewFolderModal(false);
                   setNewFolderName('');
                 }}
-                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
+                className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
               >
                 Cancelar
               </button>
@@ -560,7 +577,7 @@ function FileCard({
         DesignTokens.border.radiusLarge, DesignTokens.border.strong, 'p-4 shadow-lg hover:shadow-xl', DesignTokens.animation.transition, 'cursor-pointer group',
         isDraggedOver
           ? 'border-blue-400 bg-blue-50 scale-105'
-          : clsx(DesignTokens.border.default, DesignTokens.bg.primary),
+          : clsx('border-0', DesignTokens.bg.primary, 'shadow-sm'),
         file.tipo === 'pasta' && 'cursor-pointer'
       )}
       onClick={file.tipo === 'pasta' ? onClick : undefined}

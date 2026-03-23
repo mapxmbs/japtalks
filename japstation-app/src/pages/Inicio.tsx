@@ -13,11 +13,10 @@ import { useConfig } from '@/context/ConfigContext';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { MetricCardWithList } from '@/components/dashboard/MetricCardWithList';
 import { ProjetoAtrasadoCard } from '@/components/dashboard/ProjetoAtrasadoCard';
-import { StatusBarChartCard } from '@/components/dashboard/StatusBarChartCard';
-import { ProjetosEmRiscoSection } from '@/components/dashboard/ProjetosEmRiscoSection';
 import { AtividadeRecenteSection } from '@/components/dashboard/AtividadeRecenteSection';
 import { ProximasEntregasSection } from '@/components/dashboard/ProximasEntregasSection';
 import { LogPreviewSection } from '@/components/dashboard/LogPreviewSection';
+import { ModalProximasEntregas } from '@/components/dashboard/ModalProximasEntregas';
 import {
   MOCK_SPARKLINE_DATA,
   MOCK_BLOQUEIOS,
@@ -25,11 +24,34 @@ import {
   MOCK_TAREFAS_VENCIDAS,
   MOCK_SOBRECARREGADOS,
   MOCK_STATUS_BARS,
+  MOCK_PROXIMAS_ENTREGAS,
 } from '@/data/dashboardMock';
+import { DesignTokens } from '@/constants/designTokens';
+import { projetosService } from '@/services/projetos.service';
+import { teamService } from '@/services/team.service';
+import { MOCK_MEMBERS } from '@/data/mockConfiguracoes';
+import type { JapProjectStatus } from '@/types/japstation';
 
 export default function Inicio() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [showProximasEntregas, setShowProximasEntregas] = useState(false);
+  const [projetosStatus, setProjetosStatus] = useState<Record<JapProjectStatus, number>>({
+    BACKLOG_IDEIAS: 0,
+    ANALISE_MAPEAMENTO_DOR: 0,
+    ARQUITETURA_SOLUCAO: 0,
+    DESIGN_UX_PROTOTIPACAO: 0,
+    PLANEJAMENTO_TECNICO: 0,
+    DESENVOLVIMENTO: 0,
+    AUTOMACOES_INTEGRACOES: 0,
+    CODE_REVIEW: 0,
+    TESTES: 0,
+    DEPLOY: 0,
+    MONITORAMENTO_MELHORIAS: 0,
+    PAUSADO: 0,
+    CANCELADO: 0,
+  });
+  const [membrosAtivos, setMembrosAtivos] = useState<number>(0);
   const { activityLog } = useConfig();
   const logPreview = activityLog.slice(0, 5);
 
@@ -48,17 +70,65 @@ export default function Inicio() {
     return () => clearInterval(interval);
   }, [fetchDashboard]);
 
+  // Buscar status dos projetos
+  useEffect(() => {
+    projetosService.listar({ filter: 'todos' })
+      .then((res) => {
+        const projetos = (res.data as { data?: any[] })?.data ?? [];
+        const statusCount: Record<JapProjectStatus, number> = {
+          BACKLOG_IDEIAS: 0,
+          ANALISE_MAPEAMENTO_DOR: 0,
+          ARQUITETURA_SOLUCAO: 0,
+          DESIGN_UX_PROTOTIPACAO: 0,
+          PLANEJAMENTO_TECNICO: 0,
+          DESENVOLVIMENTO: 0,
+          AUTOMACOES_INTEGRACOES: 0,
+          CODE_REVIEW: 0,
+          TESTES: 0,
+          DEPLOY: 0,
+          MONITORAMENTO_MELHORIAS: 0,
+          PAUSADO: 0,
+          CANCELADO: 0,
+        };
+        projetos.forEach((p: any) => {
+          if (p.status && statusCount[p.status] !== undefined) {
+            statusCount[p.status]++;
+          }
+        });
+        setProjetosStatus(statusCount);
+      })
+      .catch(() => {
+        // Usar dados mockados em caso de erro
+      });
+  }, []);
+
+  // Buscar membros ativos
+  useEffect(() => {
+    teamService.listar()
+      .then((res) => {
+        const members = (res.data as { data?: any[] })?.data ?? [];
+        const ativos = members.filter((m: any) => m.active !== false).length;
+        setMembrosAtivos(ativos);
+      })
+      .catch(() => {
+        // Usar dados mockados em caso de erro
+        const ativos = MOCK_MEMBERS.filter(m => m.active !== false).length;
+        setMembrosAtivos(ativos);
+      });
+  }, []);
+
   const cards = data?.cards ?? null;
 
-  const containerClass = 'rounded-3xl bg-white p-6 lg:p-8 shadow-dashboard-container';
-  const containerClassSmall = 'rounded-2xl bg-white p-4 lg:p-5 shadow-dashboard-container';
+  // Containers padronizados usando design tokens
+  const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
+  const containerClassSmall = `${DesignTokens.bg.primary} rounded-2xl shadow-dashboard-container ${DesignTokens.card.paddingSmall} lg:p-5 ${DesignTokens.animation.transition}`;
 
   return (
-    <div className="space-y-6 lg:space-y-8">
+    <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
       {/* Indicadores principais — só os cards, sem container */}
       <section>
-        <h2 className="text-xs font-bold text-zinc-600 uppercase tracking-widest mb-4">Indicadores principais</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4 mb-4">
+        <h2 className={`${DesignTokens.typography.sectionSubtitle} mb-4`}>Indicadores principais</h2>
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3 mb-4`}>
           <MetricCard
             label="Projetos ativos"
             value={cards?.projetosAtivos ?? 0}
@@ -74,25 +144,27 @@ export default function Inicio() {
             value={cards?.tarefasAbertas ?? 0}
             subLabel="Não concluídas"
             icon={<CheckSquare className="w-5 h-5 text-violet-600" />}
-            to="/tarefas"
+            to="/tarefas?filter=abertas&all=true"
             bgClass="bg-violet-200/95 backdrop-blur-sm"
           />
           <MetricCardWithList
-            label="Bloqueios / pendências"
+            label="Tarefas Bloqueadas"
             value={MOCK_BLOQUEIOS.length}
-            subLabel="Tarefas bloqueadas ou aguardando"
+            subLabel="Tarefas bloqueadas"
             items={MOCK_BLOQUEIOS}
             variant="bloqueios"
             icon={<Lock className="w-5 h-5 text-red-600" />}
-            to="/tarefas"
+            to="/tarefas?status=BLOQUEADA"
             bgClass="bg-red-200/95 backdrop-blur-sm"
           />
-          <MetricCard
+          <MetricCardWithList
             label="Próximas entregas"
-            value={cards?.marcosProximos ?? 0}
-            subLabel="Próximos 14 dias"
+            value={MOCK_PROXIMAS_ENTREGAS.length}
+            subLabel="Mês vigente"
+            items={MOCK_PROXIMAS_ENTREGAS}
+            variant="milestones"
             icon={<Flag className="w-5 h-5 text-emerald-600" />}
-            to="/relatorios"
+            onClick={() => setShowProximasEntregas(true)}
             bgClass="bg-emerald-200/95 backdrop-blur-sm"
           />
           <MetricCard
@@ -104,7 +176,7 @@ export default function Inicio() {
             bgClass="bg-blue-200/95 backdrop-blur-sm"
           />
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3`}>
           <ProjetoAtrasadoCard
             nome={MOCK_PROJETO_ATRASADO.nome}
             diasAtraso={MOCK_PROJETO_ATRASADO.diasAtraso}
@@ -130,20 +202,19 @@ export default function Inicio() {
             to="/time?view=carga"
             bgClass="bg-orange-200/95 backdrop-blur-sm"
           />
-          <StatusBarChartCard
-            items={MOCK_STATUS_BARS}
-            title="Status dos projetos"
+          <MetricCard
+            label="Membros ativos"
+            value={membrosAtivos}
+            subLabel="Membros do time"
+            icon={<Users className="w-5 h-5 text-slate-600" />}
+            to="/time"
+            bgClass="bg-slate-200/95 backdrop-blur-sm"
           />
         </div>
       </section>
 
-      {/* Projetos em risco — container menor, seção retrátil */}
-      <section className={containerClassSmall}>
-        <ProjetosEmRiscoSection items={data?.projetosEmRisco ?? []} loading={loading} />
-      </section>
-
       {/* Containers 3, 4 e 5: Atividade recente | Próximas entregas + Log */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-8">
+      <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gapLarge} lg:gap-8`}>
         <section className={containerClass}>
           <AtividadeRecenteSection
             items={data?.feedAtividade ?? []}
@@ -151,7 +222,7 @@ export default function Inicio() {
             maxItems={6}
           />
         </section>
-        <div className="space-y-6 lg:space-y-8">
+        <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
           <section className={containerClass}>
             <ProximasEntregasSection marcos={data?.proximosMarcos ?? []} loading={loading} />
           </section>
@@ -160,6 +231,11 @@ export default function Inicio() {
           </section>
         </div>
       </div>
+
+      <ModalProximasEntregas
+        open={showProximasEntregas}
+        onClose={() => setShowProximasEntregas(false)}
+      />
     </div>
   );
 }

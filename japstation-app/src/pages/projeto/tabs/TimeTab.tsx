@@ -1,6 +1,26 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { Users, MoreHorizontal, UserPlus, Search, X, Trash2, Edit, CheckCircle, Clock, Lock, Pause, FileText, Activity, Calendar, Paperclip, Briefcase, History } from 'lucide-react';
+import {
+  Users,
+  MoreHorizontal,
+  UserPlus,
+  X,
+  Trash2,
+  Edit,
+  CheckCircle,
+  Clock,
+  Lock,
+  Pause,
+  FileText,
+  Activity,
+  Calendar,
+  Paperclip,
+  Briefcase,
+  History,
+  Layers,
+  CircleCheck,
+  Flame,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { useNavigate, useParams } from 'react-router-dom';
 import { projetosService } from '@/services/projetos.service';
@@ -8,16 +28,20 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { DesignTokens } from '@/constants/designTokens';
-import { PageToolbar } from '@/components/layout/PageToolbar';
+import {
+  ProjectTabCard,
+  ProjectTabToolbar,
+  projectTabPillClass,
+} from '@/components/layout/ProjectTabToolbar';
 import type { JapProjectMember, JapMemberRole } from '@/types/japstation';
 
 const STYLES = {
-  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
   label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
   body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
   muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
   small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
-  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, 'focus:outline-none focus:ring-2 focus:ring-zinc-400', DesignTokens.animation.transition),
+  input: clsx(DesignTokens.form.control, DesignTokens.typography.bodySmall, DesignTokens.animation.transition),
 };
 
 interface MemberWithTasks extends JapProjectMember {
@@ -183,6 +207,9 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
   const [selectedMemberProfile, setSelectedMemberProfile] = useState<MemberProfileData | null>(null);
   const [filteredView, setFilteredView] = useState<{ type: 'notas' | 'arquivos' | 'tarefas' | null; status?: string }>({ type: null });
+  const [memberAvailabilityFilter, setMemberAvailabilityFilter] = useState<
+    'todos' | 'disponiveis' | 'ocupados' | 'sobrecarregados'
+  >('todos');
 
   // Form para adicionar membro
   const [selectedUserId, setSelectedUserId] = useState('');
@@ -206,10 +233,31 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
 
   const list = membersWithTasks.length ? membersWithTasks : members.map((m) => ({ ...m, activeTasks: 0 }));
 
-  const filteredList = list.filter((m) =>
-    (m.user?.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    (m.user?.email ?? '').toLowerCase().includes(search.toLowerCase())
+  const searchFiltered = useMemo(
+    () =>
+      list.filter(
+        (m) =>
+          (m.user?.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+          (m.user?.email ?? '').toLowerCase().includes(search.toLowerCase())
+      ),
+    [list, search]
   );
+
+  const filteredList = useMemo(() => {
+    return searchFiltered.filter((m) => {
+      const t = (m as MemberWithTasks).activeTasks ?? 0;
+      switch (memberAvailabilityFilter) {
+        case 'disponiveis':
+          return t === 0;
+        case 'ocupados':
+          return t > 0 && t <= 3;
+        case 'sobrecarregados':
+          return t > 3;
+        default:
+          return true;
+      }
+    });
+  }, [searchFiltered, memberAvailabilityFilter]);
 
   const totalMembers = list.length;
   const disponiveis = list.filter((m) => (m as MemberWithTasks).activeTasks === 0).length;
@@ -287,40 +335,138 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
     navigate(url);
   };
 
+  const pt = DesignTokens.projectTab;
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <PageToolbar
-        searchPlaceholder="Buscar membro..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        showPrimaryAction={true}
-        primaryActionLabel="Adicionar membro"
-        primaryActionIcon={UserPlus}
-        onPrimaryAction={() => setShowAddModal(true)}
-        rightActions={
-          onShowHistory ? (
-            <button
-              onClick={onShowHistory}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
-                DesignTokens.text.secondary,
-                'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                DesignTokens.animation.transition
-              )}
-              title="Ver histórico de alterações"
-            >
-              <History className="h-4 w-4" />
-            </button>
-          ) : undefined
-        }
-      />
+      <ProjectTabCard>
+        <ProjectTabToolbar
+          topRow={
+            <>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className={clsx(
+                  pt.pill,
+                  DesignTokens.bg.dark,
+                  DesignTokens.text.white,
+                  'shadow-md hover:opacity-95'
+                )}
+              >
+                <UserPlus className="h-4 w-4 flex-shrink-0" />
+                <span>Adicionar membro</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMemberAvailabilityFilter('todos')}
+                className={projectTabPillClass(memberAvailabilityFilter === 'todos')}
+              >
+                <Layers
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    memberAvailabilityFilter === 'todos' ? 'text-white' : DesignTokens.text.secondary
+                  )}
+                />
+                <span className="truncate">Todos</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setMemberAvailabilityFilter('disponiveis')}
+                className={projectTabPillClass(memberAvailabilityFilter === 'disponiveis')}
+              >
+                <CircleCheck
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    memberAvailabilityFilter === 'disponiveis' ? 'text-white' : 'text-emerald-600'
+                  )}
+                />
+                <span className="truncate">Disponíveis</span>
+                {disponiveis > 0 && (
+                  <span
+                    className={clsx(
+                      'flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-semibold',
+                      memberAvailabilityFilter === 'disponiveis'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-emerald-500 text-white'
+                    )}
+                  >
+                    {disponiveis}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMemberAvailabilityFilter('ocupados')}
+                className={projectTabPillClass(memberAvailabilityFilter === 'ocupados')}
+              >
+                <Clock
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    memberAvailabilityFilter === 'ocupados' ? 'text-white' : 'text-amber-600'
+                  )}
+                />
+                <span className="truncate">Ocupados</span>
+                {ocupados > 0 && (
+                  <span
+                    className={clsx(
+                      'flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-semibold',
+                      memberAvailabilityFilter === 'ocupados'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-amber-500 text-white'
+                    )}
+                  >
+                    {ocupados}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMemberAvailabilityFilter('sobrecarregados')}
+                className={projectTabPillClass(memberAvailabilityFilter === 'sobrecarregados')}
+              >
+                <Flame
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    memberAvailabilityFilter === 'sobrecarregados' ? 'text-white' : 'text-red-600'
+                  )}
+                />
+                <span className="truncate">Sobrecarregados</span>
+                {sobrecarregados > 0 && (
+                  <span
+                    className={clsx(
+                      'flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-semibold',
+                      memberAvailabilityFilter === 'sobrecarregados'
+                        ? 'bg-white/20 text-white'
+                        : 'bg-red-500 text-white'
+                    )}
+                  >
+                    {sobrecarregados}
+                  </span>
+                )}
+              </button>
+            </>
+          }
+          searchPlaceholder="Buscar membro..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchAriaLabel="Buscar membro"
+          trailing={
+            onShowHistory ? (
+              <button
+                type="button"
+                onClick={onShowHistory}
+                className={pt.iconBtn}
+                title="Ver histórico de alterações"
+                aria-label="Ver histórico de alterações"
+              >
+                <History className="h-4 w-4" />
+              </button>
+            ) : undefined
+          }
+        />
 
-      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
         {/* Stats inline - padronizado */}
-        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 border-b border-zinc-200 mb-4')}>
+        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 mb-4')}>
         <div className={DesignTokens.tabStats.item}>
           <span className={DesignTokens.tabStats.value}>{totalMembers}</span>
           <span className={DesignTokens.tabStats.label}>membros</span>
@@ -349,7 +495,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             <p className={STYLES.muted}>Nenhum membro encontrado.</p>
             <button
               onClick={() => setShowAddModal(true)}
-              className={clsx('mt-4 inline-flex items-center gap-2 px-4 py-2', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-400', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
+              className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium', 'mt-4 inline-flex items-center gap-2')}
             >
               <UserPlus className="h-4 w-4" />
               Adicionar primeiro membro
@@ -369,10 +515,10 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                 }}
                 className={clsx(
                   DesignTokens.border.radiusLarge, 
-                  DesignTokens.border.default, 
+                  'border-0', 
                   DesignTokens.bg.primary, 
                   DesignTokens.card.paddingSmall, 
-                  'shadow-md hover:shadow-xl hover:border-zinc-300', 
+                  'shadow-md hover:shadow-xl', 
                   DesignTokens.animation.transition, 
                   'group cursor-pointer'
                 )}
@@ -458,14 +604,14 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
           })}
           </div>
         )}
-      </div>
+      </ProjectTabCard>
 
       {/* Modal Adicionar Membro */}
       {showAddModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
           <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
-            <div className={clsx('flex items-center justify-between p-6 border-b', DesignTokens.border.default)}>
+            <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
               <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Adicionar Membro</h2>
               <button
                 onClick={() => setShowAddModal(false)}
@@ -506,7 +652,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
               <div>
                 <label className={STYLES.label}>Atribuições / Funções</label>
                 <p className="text-xs text-zinc-500 mb-2">Selecione uma ou mais atribuições</p>
-                <div className="max-h-48 overflow-y-auto border border-zinc-200 rounded-xl p-3 space-y-2">
+                <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl p-3 space-y-2">
                   {ATRIBUICAO_OPCOES.map((opt) => (
                     <label 
                       key={opt} 
@@ -545,10 +691,10 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                 )}
               </div>
             </div>
-            <div className={clsx('flex items-center justify-end p-6 border-t', DesignTokens.border.default, DesignTokens.spacing.gapSmall)}>
+            <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
               <button
                 onClick={() => setShowAddModal(false)}
-                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition)}
+                className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
               >
                 Cancelar
               </button>
@@ -580,7 +726,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
           <div className="p-4 w-full h-full flex items-center justify-center">
             <div className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl my-8 transform transition-all duration-300 scale-100">
               {/* Header */}
-              <div className="flex items-center justify-between p-4 border-b border-zinc-300 bg-zinc-50 rounded-t-2xl">
+              <div className="flex items-center justify-between p-4 bg-zinc-50/90 rounded-t-2xl">
               <div className="flex items-center gap-3">
                 <Avatar
                   initials={selectedMemberProfile.member.user?.name?.slice(0, 2).toUpperCase() ?? '?'}

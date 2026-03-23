@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
-import { Link } from 'react-router-dom';
 import { useProjects, MOCK_AVAILABLE_USERS } from '@/context/ProjectsContext';
 import type { Project, ProjectStatus, ProjectHealth } from '@/types/project';
+import { DesignTokens } from '@/constants/designTokens';
+import clsx from 'clsx';
+import { Link } from 'react-router-dom';
 
 const STATUS_OPTIONS: { value: ProjectStatus; label: string }[] = [
   { value: 'rascunho', label: 'Rascunho' },
@@ -82,18 +83,8 @@ export const CreateProjectPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <Link
-          to="/projetos"
-          className="p-2 rounded-xl border border-gray-200 hover:bg-gray-50 text-japhub-text"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <h2 className="text-xl font-bold text-japhub-text">Novo projeto</h2>
-      </div>
-
-      <form onSubmit={handleSubmit} className="bg-white rounded-2xl shadow-md border border-gray-200 p-6 space-y-6">
+    <div className={DesignTokens.spacing.section}>
+      <form onSubmit={handleSubmit} className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.spacing.section)}>
         <div>
           <label className="block text-sm font-medium text-japhub-text mb-1">Nome do projeto *</label>
           <input

@@ -30,3 +30,11 @@ export const MOCK_STATUS_BARS = [
   { label: 'Overdue', value: 1, color: 'bg-red-500' },
   { label: 'Completed', value: 5, color: 'bg-emerald-500' },
 ];
+
+/** Próximas entregas do mês vigente - tarefas, projetos e módulos */
+export const MOCK_PROXIMAS_ENTREGAS = [
+  { nome: 'Implementar autenticação JWT', projeto: 'API de Pagamentos', data: '15/03/2026' },
+  { nome: 'Portal do Cliente V2', projeto: '', data: '20/03/2026' },
+  { nome: 'Módulo de Dashboard', projeto: 'App Mobile V2', data: '25/03/2026' },
+  { nome: 'Deploy produção', projeto: 'API de Pagamentos', data: '28/03/2026' },
+];

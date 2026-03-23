@@ -5,6 +5,7 @@ import clsx from 'clsx';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { notificationsService, type JapNotificationItem } from '@/services/notifications.service';
+import { DesignTokens } from '@/constants/designTokens';
 
 const ICON_BY_TIPO: Record<string, React.ComponentType<{ className?: string }>> = {
   tarefa: CheckSquare,
@@ -103,7 +104,7 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
         type="button"
         onClick={() => setOpen((o) => !o)}
         className={clsx(
-          'flex items-center gap-2.5 w-full px-2.5 py-2 rounded-lg text-sm font-medium transition-colors',
+          'flex items-center', DesignTokens.spacing.gapSmall, 'w-full', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.animation.transition,
           'text-white/85 hover:bg-white/10 hover:text-white',
           collapsed && 'justify-center'
         )}
@@ -111,7 +112,7 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
         aria-expanded={open}
       >
         <span className="relative flex-shrink-0">
-          <Icon className="w-5 h-5" strokeWidth={2} />
+          <Icon className="w-6 h-6" strokeWidth={2} />
           {count > 0 && (
             <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center px-1">
               {count > 99 ? '99+' : count}
@@ -123,17 +124,17 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
 
       {open && (
         <div
-          className="absolute left-full ml-1 top-0 z-[200] w-[360px] max-w-[calc(100vw-24px)] rounded-xl border border-zinc-200 bg-white shadow-xl overflow-hidden"
+          className={clsx('absolute left-full ml-1 top-0 z-[200] w-[360px] max-w-[calc(100vw-24px)]', DesignTokens.border.radius, 'border-0', DesignTokens.bg.primary, 'shadow-xl overflow-hidden')}
           role="dialog"
           aria-label="Painel de notificações"
         >
-          <div className="flex items-center justify-between px-4 py-3 border-b border-zinc-100">
-            <h3 className="font-semibold text-zinc-900">Notificações</h3>
+          <div className={clsx('flex items-center justify-between', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'bg-zinc-50/80')}>
+            <h3 className={clsx('font-semibold', DesignTokens.text.primary)}>Notificações</h3>
             {count > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAllRead}
-                className="text-xs font-medium text-zinc-600 hover:text-zinc-900"
+                className={clsx(DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:text-zinc-900')}
               >
                 Marcar todas como lidas
               </button>
@@ -141,11 +142,11 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
           </div>
           <div className="max-h-[320px] overflow-y-auto">
             {loading ? (
-              <div className="p-6 text-center text-sm text-zinc-500">Carregando...</div>
+              <div className={clsx(DesignTokens.spacing.pLarge, 'text-center', DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Carregando...</div>
             ) : listError ? (
-              <div className="p-4 text-center text-sm text-amber-700">{listError}</div>
+              <div className={clsx(DesignTokens.spacing.pMedium, 'text-center', DesignTokens.typography.bodySmall, DesignTokens.text.warning)}>{listError}</div>
             ) : list.length === 0 ? (
-              <div className="p-6 text-center text-sm text-zinc-500">Nenhuma notificação</div>
+              <div className={clsx(DesignTokens.spacing.pLarge, 'text-center', DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Nenhuma notificação</div>
             ) : (
               <ul className="divide-y divide-zinc-100">
                 {list.map((n) => {
@@ -155,14 +156,14 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
                       <button
                         type="button"
                         onClick={() => handleItemClick(n)}
-                        className="flex gap-3 w-full px-4 py-3 text-left hover:bg-zinc-50 transition-colors"
+                        className={clsx('flex', DesignTokens.spacing.gapSmall, 'w-full', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'text-left hover:bg-zinc-50', DesignTokens.animation.transition)}
                       >
-                        <span className="flex-shrink-0 text-zinc-400 mt-0.5">
-                          <ItemIcon className="w-4 h-4" />
+                        <span className={clsx('flex-shrink-0', DesignTokens.text.muted, 'mt-0.5')}>
+                          <ItemIcon className="w-5 h-5" />
                         </span>
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm text-zinc-900 line-clamp-2">{n.conteudo}</p>
-                          <p className="text-xs text-zinc-500 mt-0.5">
+                          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'line-clamp-2')}>{n.conteudo}</p>
+                          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>
                             {formatDistanceToNow(new Date(n.criadoEm), { addSuffix: true, locale: ptBR })}
                           </p>
                         </div>
@@ -176,11 +177,11 @@ export function NotificationBell({ collapsed, className }: NotificationBellProps
               </ul>
             )}
           </div>
-          <div className="border-t border-zinc-100 px-4 py-2">
+          <div className={clsx('border-t border-zinc-100', DesignTokens.spacing.pxMedium, DesignTokens.spacing.py)}>
             <Link
               to="/notificacoes"
               onClick={() => setOpen(false)}
-              className="text-sm font-medium text-zinc-600 hover:text-zinc-900"
+              className={clsx(DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary, 'hover:' + DesignTokens.text.primary)}
             >
               Ver todas →
             </Link>

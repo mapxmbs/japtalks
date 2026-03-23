@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Save } from 'lucide-react';
+import { Save } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
 import type { MockRole, PermissionKey } from '@/data/mockConfiguracoes';
 import { MOCK_ROLES as INITIAL_ROLES, PERMISSION_OPTIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
@@ -51,58 +52,50 @@ export function ConfigPermissoesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-card">
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/configuracoes"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
+    <div className={DesignTokens.spacing.section}>
+      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
+        <div className={`flex items-center ${DesignTokens.spacing.gapSmall} mb-6`}>
           {!canEdit && (
-            <p className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2">
+            <p className={`${DesignTokens.typography.body} ${DesignTokens.text.warning} bg-amber-50 ${DesignTokens.border.default} border-amber-200 ${DesignTokens.border.radius} px-3 py-2`}>
               Acesso e edição restritos ao perfil Head.
             </p>
           )}
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gap}`}>
         {roles.map((r) => {
           const draft = getDraft(r.id);
           const hasChange = hasDraftChange(r.id);
           return (
             <div
               key={r.id}
-              className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card"
+              className={`${DesignTokens.card.base} ${DesignTokens.card.paddingSmall}`}
             >
-              <div className="flex items-start justify-between gap-2 mb-4">
-                <h3 className="font-semibold text-zinc-900">{r.name}</h3>
-                <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
+              <div className={`flex items-start justify-between ${DesignTokens.spacing.gapSmall} mb-4`}>
+                <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary}`}>{r.name}</h3>
+                <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
                   {r.key}
                 </span>
               </div>
-              <div className="space-y-3">
-                <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Definir permissões</p>
+              <div className={DesignTokens.spacing.gapSmall}>
+                <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Definir permissões</p>
                 <ul className="space-y-2">
                   {PERMISSION_OPTIONS.map((opt) => {
                     const checked = draft.includes(opt.id);
                     return (
-                      <li key={opt.id} className="flex items-start gap-3">
+                      <li key={opt.id} className={`flex items-start ${DesignTokens.spacing.gapSmall}`}>
                         <input
                           type="checkbox"
                           id={`${r.id}-${opt.id}`}
                           checked={checked}
                           onChange={() => toggleDraft(r.id, opt.id)}
                           disabled={!canEdit}
-                          className="mt-1 h-4 w-4 rounded border-zinc-300 text-zinc-700 focus:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                          className={`mt-1 h-4 w-4 ${DesignTokens.border.radiusSmall} ${DesignTokens.border.default} ${DesignTokens.text.primary} focus:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed`}
                         />
                         <label
                           htmlFor={`${r.id}-${opt.id}`}
                           className={clsx(
-                            'text-sm text-zinc-700 select-none',
+                            `${DesignTokens.typography.body} ${DesignTokens.text.secondary} select-none`,
                             canEdit ? 'cursor-pointer' : 'cursor-default'
                           )}
                         >
@@ -113,16 +106,14 @@ export function ConfigPermissoesPage() {
                   })}
                 </ul>
                 {canEdit && (
-                  <div className="pt-3 border-t border-zinc-100">
+                  <div className={`pt-3 ${DesignTokens.border.default} border-t`}>
                     <button
                       type="button"
                       onClick={() => saveRole(r.id)}
                       disabled={!hasDraftChange(r.id)}
                       className={clsx(
-                        'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors',
-                        hasDraftChange(r.id)
-                          ? 'bg-zinc-800 text-white hover:bg-zinc-900'
-                          : 'bg-zinc-100 text-zinc-400 cursor-not-allowed'
+                        DesignTokens.button.primary,
+                        !hasDraftChange(r.id) && 'bg-zinc-100 text-zinc-400 cursor-not-allowed hover:bg-zinc-100'
                       )}
                     >
                       <Save className="h-4 w-4" />

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { DesignTokens } from '@/constants/designTokens';
 import type { MockIntegration } from '@/data/mockConfiguracoes';
 import { MOCK_INTEGRATIONS as INITIAL_INTEGRATIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
@@ -20,28 +20,18 @@ export function ConfigIntegracoesPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-card">
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/configuracoes"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-        </div>
+    <div className={DesignTokens.spacing.section}>
+      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div className={`grid grid-cols-1 md:grid-cols-2 ${DesignTokens.spacing.gap}`}>
         {integrations.map((i) => (
           <div
             key={i.id}
-            className="rounded-2xl border border-zinc-200 bg-white p-5 shadow-card flex items-start justify-between gap-4"
+            className={`${DesignTokens.card.base} ${DesignTokens.card.paddingSmall} flex items-start justify-between ${DesignTokens.spacing.gap}`}
           >
             <div>
-              <h3 className="font-semibold text-zinc-900">{i.name}</h3>
-              <p className="mt-1 text-sm text-zinc-600">{i.description}</p>
+              <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary}`}>{i.name}</h3>
+              <p className={`mt-1 ${DesignTokens.typography.body} ${DesignTokens.text.secondary}`}>{i.description}</p>
             </div>
             <button
               type="button"
@@ -49,13 +39,15 @@ export function ConfigIntegracoesPage() {
               aria-checked={i.enabled}
               onClick={() => toggle(i.id)}
               className={clsx(
-                'flex-shrink-0 relative inline-flex h-7 w-12 rounded-full border-2 transition-colors',
-                i.enabled ? 'bg-japhub-text border-japhub-text' : 'bg-zinc-200 border-zinc-300'
+                'flex-shrink-0 relative inline-flex h-7 w-12 rounded-full border-2',
+                DesignTokens.animation.transition,
+                i.enabled ? `${DesignTokens.bg.dark} border-zinc-900` : `${DesignTokens.bg.tertiary} ${DesignTokens.border.default}`
               )}
             >
               <span
                 className={clsx(
-                  'inline-block h-6 w-6 rounded-full bg-white shadow transition-transform',
+                  'inline-block h-6 w-6 rounded-full bg-white shadow',
+                  DesignTokens.animation.transition,
                   i.enabled ? 'translate-x-5' : 'translate-x-0.5'
                 )}
                 style={{ marginTop: 2 }}
@@ -64,7 +56,7 @@ export function ConfigIntegracoesPage() {
           </div>
         ))}
         </div>
-        <p className="text-sm text-zinc-500 mt-6">Dados de demonstração. Ativar/desativar apenas atualiza o estado local.</p>
+        <p className={`${DesignTokens.typography.body} ${DesignTokens.text.tertiary} mt-6`}>Dados de demonstração. Ativar/desativar apenas atualiza o estado local.</p>
       </div>
     </div>
   );

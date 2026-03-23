@@ -20,6 +20,8 @@ import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { projetosService } from '@/services/projetos.service';
 import { buildMockProjects } from '@/data/mockProjetos';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
 
@@ -187,69 +189,64 @@ export const RelatoriosPage = () => {
       })()
     : [];
 
+  const filterOptions = TABS.map(t => ({ 
+    id: t.id, 
+    label: t.label,
+    icon: t.icon
+  }));
+
+  const [search, setSearch] = useState('');
+
   return (
-    <div className="space-y-6 md:space-y-8">
-      <div className="bg-white rounded-2xl shadow-card-strong border border-gray-200 p-6">
-        <h2 className="text-xl font-bold text-japhub-text mb-1">Relatórios</h2>
-        <p className="text-sm text-japhub-section-label mb-6">
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={tab}
+        onFilterChange={(id) => setTab(id as 'executivo' | 'projeto' | 'desempenho')}
+        searchPlaceholder="Buscar projetos ou membros..."
+        searchValue={search}
+        onSearchChange={setSearch}
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-1')}>Relatórios</h2>
+        <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
           Dashboard Executivo acessível via link somente leitura (sem login). Exportação: PDF formatado, CSV/Excel e link compartilhável.
         </p>
-
-        <div className="flex flex-wrap gap-2 border-b border-zinc-300 pb-4 mb-6">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={(e) => { e.preventDefault(); setTab(t.id); }}
-                className={clsx(
-                  'inline-flex items-center gap-2 min-w-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all border shadow-sm',
-                  tab === t.id
-                    ? 'bg-japhub-text text-white border-zinc-700 shadow-md'
-                    : 'bg-zinc-200 text-zinc-800 border-zinc-300 hover:bg-zinc-300'
-                )}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t.label}</span>
-              </button>
-            );
-          })}
-        </div>
 
         {tab === 'executivo' && (
           <>
             {loading ? (
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+              <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-6')}>
                 {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} className="h-24 rounded-xl" />
+                  <Skeleton key={i} className={clsx('h-24', DesignTokens.border.radius)} />
                 ))}
               </div>
             ) : execData ? (
               <>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
-                  <div className="rounded-xl border border-zinc-200 p-4 bg-white shadow-card">
-                    <p className="text-sm text-zinc-500">Projetos ativos</p>
-                    <p className="text-2xl font-bold text-zinc-900 mt-1">{execData.projetosAtivos}</p>
+                <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-8')}>
+                  <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingSmall)}>
+                    <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Projetos ativos</p>
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{execData.projetosAtivos}</p>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 p-4 bg-white shadow-card">
-                    <p className="text-sm text-zinc-500">% médio de progresso</p>
-                    <p className="text-2xl font-bold text-zinc-900 mt-1">{execData.progressPercent}%</p>
+                  <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingSmall)}>
+                    <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>% médio de progresso</p>
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{execData.progressPercent}%</p>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 p-4 bg-white shadow-card flex items-center gap-2">
-                    <span className="text-green-600 font-semibold">{execData.projetosNoPrazo} no prazo</span>
-                    <span className="text-zinc-400">/</span>
-                    <span className="text-red-600 font-semibold">{execData.projetosAtrasados} atrasados</span>
+                  <div className={clsx(DesignTokens.border.radius, 'border-0', DesignTokens.card.paddingSmall, DesignTokens.bg.primary, 'shadow-card flex items-center', DesignTokens.spacing.gapSmall)}>
+                    <span className={clsx(DesignTokens.text.success, 'font-semibold')}>{execData.projetosNoPrazo} no prazo</span>
+                    <span className={DesignTokens.text.muted}>/</span>
+                    <span className={clsx(DesignTokens.text.error, 'font-semibold')}>{execData.projetosAtrasados} atrasados</span>
                   </div>
-                  <div className="rounded-xl border border-zinc-200 p-4 bg-white shadow-card">
-                    <p className="text-sm text-zinc-500">Tarefas entregues no mês</p>
-                    <p className="text-2xl font-bold text-zinc-900 mt-1">{execData.tarefasEntreguesNoMes}</p>
+                  <div className={clsx(DesignTokens.card.base, DesignTokens.card.paddingSmall)}>
+                    <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Tarefas entregues no mês</p>
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{execData.tarefasEntreguesNoMes}</p>
                   </div>
                 </div>
 
                 {barData && (
                   <div className="mb-8">
-                    <h3 className="text-sm font-semibold text-zinc-700 mb-4">Progresso por projeto (%)</h3>
+                    <h3 className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-4')}>Progresso por projeto (%)</h3>
                     <div className="h-80">
                       <Bar
                         data={barData}
@@ -266,35 +263,35 @@ export const RelatoriosPage = () => {
                   </div>
                 )}
 
-                <div className="mb-6 flex justify-end">
+                <div className={clsx('mb-6 flex justify-end')}>
                   <button
                     type="button"
                     onClick={handleShareLink}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-japhub-text text-white text-sm font-medium hover:opacity-90 border border-zinc-700 shadow-sm"
+                    className={clsx(DesignTokens.button.primary, DesignTokens.spacing.gapSmall)}
                   >
-                    <Link2 className="w-4 h-4" />
+                    <Link2 className="w-5 h-5" />
                     Gerar link somente leitura
                   </button>
                 </div>
 
-                <div className="overflow-x-auto rounded-lg border border-zinc-200">
-                  <table className="w-full text-sm">
+                <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
+                  <table className={clsx('w-full', DesignTokens.typography.label)}>
                     <thead>
-                      <tr className="bg-zinc-50 border-b border-zinc-200">
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">Nome</th>
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">PM</th>
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">Status</th>
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">Saúde</th>
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">Progresso</th>
-                        <th className="text-left py-3 px-4 font-semibold text-zinc-700">Prazo</th>
-                        <th className="text-right py-3 px-4 font-semibold text-zinc-700">Dias restantes</th>
+                      <tr className={clsx(DesignTokens.bg.secondary, 'border-0')}>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Nome</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>PM</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Status</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Saúde</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Progresso</th>
+                        <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Prazo</th>
+                        <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Dias restantes</th>
                       </tr>
                     </thead>
                     <tbody>
                       {execData.projects.map((p: ExecutiveProject) => (
-                        <tr key={p.id} className="border-b border-zinc-100 hover:bg-zinc-50/50">
-                          <td className="py-3 px-4 font-medium text-zinc-900">{p.nome}</td>
-                          <td className="py-3 px-4 text-zinc-600">{p.pm?.name ?? '—'}</td>
+                        <tr key={p.id} className={clsx('border-0 hover:bg-zinc-50/50')}>
+                          <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{p.nome}</td>
+                          <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>{p.pm?.name ?? '—'}</td>
                           <td className="py-3 px-4">
                             <Badge variant="neutral">{STATUS_LABEL[p.status] ?? p.status}</Badge>
                           </td>
@@ -308,12 +305,12 @@ export const RelatoriosPage = () => {
                               <ProgressBar value={p.progress ?? 0} max={100} showLabel={false} />
                             </div>
                           </td>
-                          <td className="py-3 px-4 text-zinc-600">
+                          <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>
                             {p.dataTerminoPlanejada
                               ? new Date(p.dataTerminoPlanejada).toLocaleDateString('pt-BR')
                               : '—'}
                           </td>
-                          <td className={clsx('py-3 px-4 text-right font-medium', (p.diasRestantes ?? 0) < 0 ? 'text-red-600' : 'text-zinc-600')}>
+                          <td className={clsx('py-3 px-4 text-right font-medium', (p.diasRestantes ?? 0) < 0 ? DesignTokens.text.error : DesignTokens.text.secondary)}>
                             {p.diasRestantes != null ? p.diasRestantes : '—'}
                           </td>
                         </tr>
@@ -323,7 +320,7 @@ export const RelatoriosPage = () => {
                 </div>
               </>
             ) : (
-              <p className="text-sm text-zinc-500">Não foi possível carregar os dados.</p>
+              <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Não foi possível carregar os dados.</p>
             )}
           </>
         )}
@@ -331,11 +328,11 @@ export const RelatoriosPage = () => {
         {tab === 'projeto' && (
           <>
             <div className="mb-6">
-              <label className="block text-sm font-medium text-zinc-700 mb-2">Projeto</label>
+              <label className={clsx('block', DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-2')}>Projeto</label>
               <select
                 value={projectId}
                 onChange={(e) => setProjectId(e.target.value)}
-                className="w-full max-w-xs rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-900 focus:ring-2 focus:ring-zinc-800 focus:border-transparent"
+                className={clsx('w-full max-w-xs', DesignTokens.border.radiusSmall, 'border border-zinc-300', DesignTokens.card.paddingSmall, DesignTokens.typography.label, DesignTokens.text.primary, 'focus:ring-2 focus:ring-zinc-800 focus:border-transparent')}
               >
                 <option value="">Selecione</option>
                 {projectOptions.map((p) => (
@@ -345,15 +342,15 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <div className="space-y-4">
-                <Skeleton className="h-48 rounded-xl" />
-                <Skeleton className="h-32 rounded-xl" />
+              <div className={DesignTokens.spacing.section}>
+                <Skeleton className={clsx('h-48', DesignTokens.border.radius)} />
+                <Skeleton className={clsx('h-32', DesignTokens.border.radius)} />
               </div>
             ) : projectReport ? (
               <>
                 {pieData && (
                   <div className="mb-8 max-w-sm">
-                    <h3 className="text-sm font-semibold text-zinc-700 mb-4">Tarefas por status</h3>
+                    <h3 className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-4')}>Tarefas por status</h3>
                     <div className="h-64">
                       <Doughnut
                         data={pieData}
@@ -364,16 +361,16 @@ export const RelatoriosPage = () => {
                 )}
 
                 <div className="mb-8">
-                  <h3 className="text-sm font-semibold text-zinc-700 mb-4">Marcos</h3>
-                  <ul className="space-y-3">
+                  <h3 className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-4')}>Marcos</h3>
+                  <ul className={DesignTokens.spacing.section}>
                     {projectReport.milestones.map((m) => {
                       const total = m.tarefas?.length ?? 0;
                       const done = m.tarefas?.filter((t) => t.status === 'CONCLUIDA').length ?? 0;
                       const pct = total ? Math.round((done / total) * 100) : 0;
                       return (
-                        <li key={m.id} className="flex items-center gap-4 rounded-lg border border-zinc-200 p-3">
+                        <li key={m.id} className={clsx('flex items-center', DesignTokens.spacing.gap, DesignTokens.border.radiusSmall, 'border-0 bg-zinc-50/80 shadow-sm', DesignTokens.card.paddingSmall)}>
                           <div className="flex-1 min-w-0">
-                            <p className="font-medium text-zinc-900">{m.nome}</p>
+                            <p className={clsx('font-medium', DesignTokens.text.primary)}>{m.nome}</p>
                             <div className="w-full max-w-xs mt-1">
                               <ProgressBar value={pct} max={100} showLabel={false} />
                             </div>
@@ -386,25 +383,25 @@ export const RelatoriosPage = () => {
                 </div>
 
                 <div>
-                  <h3 className="text-sm font-semibold text-zinc-700 mb-4">Membros mais ativos (tarefas concluídas)</h3>
-                  <div className="overflow-x-auto rounded-lg border border-zinc-200">
-                    <table className="w-full text-sm">
+                  <h3 className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-4')}>Membros mais ativos (tarefas concluídas)</h3>
+                  <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
+                    <table className={clsx('w-full', DesignTokens.typography.label)}>
                       <thead>
-                        <tr className="bg-zinc-50 border-b border-zinc-200">
-                          <th className="text-left py-3 px-4 font-semibold text-zinc-700">Membro</th>
-                          <th className="text-right py-3 px-4 font-semibold text-zinc-700">Tarefas concluídas</th>
+                        <tr className={clsx(DesignTokens.bg.secondary, 'border-0')}>
+                          <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Membro</th>
+                          <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Tarefas concluídas</th>
                         </tr>
                       </thead>
                       <tbody>
                         {topMembers.map(({ name, count }) => (
-                          <tr key={name} className="border-b border-zinc-100">
-                            <td className="py-3 px-4 font-medium text-zinc-900">{name}</td>
-                            <td className="py-3 px-4 text-right text-zinc-600">{count}</td>
+                          <tr key={name} className={clsx('border-0')}>
+                            <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{name}</td>
+                            <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{count}</td>
                           </tr>
                         ))}
                         {topMembers.length === 0 && (
                           <tr>
-                            <td colSpan={2} className="py-6 text-center text-zinc-500">Nenhum dado</td>
+                            <td colSpan={2} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum dado</td>
                           </tr>
                         )}
                       </tbody>
@@ -413,26 +410,26 @@ export const RelatoriosPage = () => {
                 </div>
               </>
             ) : projectId ? (
-              <p className="text-sm text-zinc-500">Não foi possível carregar o relatório do projeto.</p>
+              <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Não foi possível carregar o relatório do projeto.</p>
             ) : (
-              <p className="text-sm text-zinc-500">Selecione um projeto.</p>
+              <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Selecione um projeto.</p>
             )}
           </>
         )}
 
         {tab === 'desempenho' && (
           <>
-            <div className="flex flex-wrap gap-2 mb-6">
+            <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall, 'mb-6')}>
               {(['week', 'month', '3months'] as const).map((p) => (
                 <button
                   key={p}
                   type="button"
                   onClick={(e) => { e.preventDefault(); setTeamPeriod(p); }}
                   className={clsx(
-                    'inline-flex items-center justify-center min-w-[4rem] px-4 py-2 rounded-xl text-sm font-medium transition-all border shadow-sm',
+                    'inline-flex items-center justify-center min-w-[4rem] px-4 py-2', DesignTokens.border.radius, DesignTokens.typography.label, DesignTokens.animation.transition, 'border shadow-sm',
                     teamPeriod === p
-                      ? 'bg-japhub-text text-white border-zinc-700 shadow-md'
-                      : 'bg-zinc-200 text-zinc-800 border-zinc-300 hover:bg-zinc-300'
+                      ? clsx(DesignTokens.button.active, 'border-zinc-700 shadow-md')
+                      : clsx(DesignTokens.bg.tertiary, DesignTokens.text.primary, 'border-zinc-300 hover:bg-zinc-300')
                   )}
                 >
                   <span>{p === 'week' ? 'Semana' : p === 'month' ? 'Mês' : '3 meses'}</span>
@@ -441,19 +438,19 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <Skeleton className="h-64 rounded-xl" />
+              <Skeleton className={clsx('h-64', DesignTokens.border.radius)} />
             ) : (
-              <div className="overflow-x-auto rounded-lg border border-zinc-200">
-                <table className="w-full text-sm">
+              <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
+                <table className={clsx('w-full', DesignTokens.typography.label)}>
                   <thead>
-                    <tr className="bg-zinc-50 border-b border-zinc-200">
-                      <th className="text-left py-3 px-4 font-semibold text-zinc-700">Membro</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">Concluídas</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">No prazo</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">Com atraso</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">% pontualidade</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">Horas est.</th>
-                      <th className="text-right py-3 px-4 font-semibold text-zinc-700">Horas reais</th>
+                    <tr className={clsx(DesignTokens.bg.secondary, 'border-0')}>
+                      <th className={clsx('text-left py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Membro</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Concluídas</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>No prazo</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Com atraso</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>% pontualidade</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Horas est.</th>
+                      <th className={clsx('text-right py-3 px-4 font-semibold', DesignTokens.text.secondary)}>Horas reais</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -461,22 +458,22 @@ export const RelatoriosPage = () => {
                       <tr
                         key={r.userId}
                         className={clsx(
-                          'border-b border-zinc-100 hover:bg-zinc-50/50',
+                          'border-0 hover:bg-zinc-50/50',
                           r.pontualidade < 70 && r.concluidas > 0 && 'bg-red-50'
                         )}
                       >
-                        <td className="py-3 px-4 font-medium text-zinc-900">{r.name}</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.concluidas}</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.noPrazo}</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.comAtraso}</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.pontualidade}%</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.horasEst}</td>
-                        <td className="py-3 px-4 text-right text-zinc-600">{r.horasReais}</td>
+                        <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{r.name}</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.concluidas}</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.noPrazo}</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.comAtraso}</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.pontualidade}%</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasEst}</td>
+                        <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{r.horasReais}</td>
                       </tr>
                     ))}
                     {teamData.length === 0 && (
                       <tr>
-                        <td colSpan={7} className="py-6 text-center text-zinc-500">Nenhum dado no período</td>
+                        <td colSpan={7} className={clsx('py-6 text-center', DesignTokens.text.tertiary)}>Nenhum dado no período</td>
                       </tr>
                     )}
                   </tbody>
@@ -490,30 +487,30 @@ export const RelatoriosPage = () => {
       {/* Modal link somente leitura */}
       {shareModalOpen && (
         <>
-          <div className="fixed inset-0 bg-black/40 z-40" aria-hidden onClick={() => setShareModalOpen(false)} />
-          <div className="fixed left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-full max-w-md rounded-xl border border-zinc-200 bg-white p-6 shadow-xl">
-            <h3 className="text-lg font-semibold text-zinc-900 mb-2">Link somente leitura</h3>
-            <p className="text-sm text-zinc-500 mb-4">Válido por 7 dias.</p>
-            <div className="flex gap-2">
+          <div className={DesignTokens.modal.overlay} aria-hidden onClick={() => setShareModalOpen(false)} />
+          <div className={clsx(DesignTokens.modal.container, 'w-full max-w-md')}>
+            <h3 className={clsx(DesignTokens.typography.pageTitle, 'mb-2')}>Link somente leitura</h3>
+            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary, 'mb-4')}>Válido por 7 dias.</p>
+            <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
               <input
                 type="text"
                 readOnly
                 value={shareUrl}
-                className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-700 bg-zinc-50"
+                className={clsx('flex-1', DesignTokens.border.radiusSmall, 'border border-zinc-300', DesignTokens.card.paddingSmall, DesignTokens.typography.label, DesignTokens.text.secondary, DesignTokens.bg.secondary)}
               />
               <button
                 type="button"
                 onClick={copyShareUrl}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-japhub-text text-white text-sm font-medium hover:opacity-90 border border-zinc-700 shadow-sm"
+                className={clsx(DesignTokens.button.primary, DesignTokens.spacing.gapSmall)}
               >
-                {shareCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {shareCopied ? <Check className="w-5 h-5" /> : <Copy className="w-5 h-5" />}
                 {shareCopied ? 'Copiado' : 'Copiar'}
               </button>
             </div>
             <button
               type="button"
               onClick={() => setShareModalOpen(false)}
-              className="mt-4 w-full py-2 rounded-lg border border-zinc-200 text-sm font-medium text-zinc-700 hover:bg-zinc-50"
+              className={clsx('mt-4 w-full py-2', DesignTokens.border.radiusSmall, 'border-0 bg-zinc-100', DesignTokens.typography.label, DesignTokens.text.secondary, 'hover:bg-zinc-200/80 shadow-sm')}
             >
               Fechar
             </button>

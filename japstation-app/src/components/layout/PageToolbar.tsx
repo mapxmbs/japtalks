@@ -108,7 +108,7 @@ export function PageToolbar({
                   DesignTokens.animation.transition,
                   isActive
                     ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                    : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                    : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
                 )}
               >
                 {FilterIcon && (
@@ -140,8 +140,8 @@ export function PageToolbar({
           className={clsx(
             'flex-shrink-0 flex items-center',
             DesignTokens.border.radiusSmall,
-            DesignTokens.bg.primary,
-            DesignTokens.border.default,
+            DesignTokens.bg.secondary,
+            'border-0',
             'shadow-sm',
             'px-1',
             barClass
@@ -207,11 +207,11 @@ export function PageToolbar({
               className={clsx(
                 'flex-shrink-0 h-10 w-10 flex items-center justify-center',
                 DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
+                DesignTokens.bg.secondary,
+                'border-0',
                 'shadow-sm hover:shadow-md',
                 DesignTokens.text.secondary,
-                'hover:bg-zinc-50',
+                'hover:bg-zinc-200/70',
                 DesignTokens.animation.transition
               )}
               title={searchPlaceholder}
@@ -224,8 +224,8 @@ export function PageToolbar({
               className={clsx(
                 'flex items-center',
                 DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
+                DesignTokens.bg.secondary,
+                'border-0',
                 'shadow-sm',
                 'pl-3 pr-2',
                 barClass,

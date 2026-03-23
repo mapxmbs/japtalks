@@ -11,6 +11,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { tasksService, type TaskFull, type JapComment } from '@/services/tasks.service';
 import type { JapProjectMember, JapMilestone, JapTask } from '@/types/japstation';
 import type { JapTaskChecklistItem } from '@/types/japstation';
+import { DesignTokens } from '@/constants/designTokens';
 
 const STATUS_STEPS = [
   { key: 'NAO_INICIADA', label: 'Não Iniciada' },
@@ -194,7 +195,7 @@ export function ModalTarefa({
 
   const modalContent = (
     <>
-      <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
+      <div className="flex items-center justify-between bg-zinc-50/80 px-6 py-4">
         <div className="min-w-0 flex-1 pr-4">
           {editingTitle ? (
             <input
@@ -203,7 +204,7 @@ export function ModalTarefa({
               onChange={(e) => setTitleEdit(e.target.value)}
               onBlur={handleTitleBlur}
               onKeyDown={(e) => e.key === 'Enter' && handleTitleBlur()}
-              className="w-full text-xl font-semibold text-zinc-900 border-0 border-b-2 border-zinc-300 bg-transparent focus:border-zinc-500 focus:ring-0"
+              className="w-full text-xl font-semibold text-zinc-900 border-0 bg-zinc-100/80 rounded-lg px-2 py-1 focus:bg-white focus:ring-2 focus:ring-zinc-300/70 focus:outline-none"
               autoFocus
             />
           ) : (
@@ -223,12 +224,12 @@ export function ModalTarefa({
 
       <div className="flex flex-1 min-h-0 overflow-hidden">
         {/* Coluna principal 60% */}
-        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto border-r border-zinc-200" style={{ width: '60%' }}>
+        <div className="flex-1 min-w-0 flex flex-col overflow-y-auto shadow-[4px_0_12px_-8px_rgba(0,0,0,0.12)]" style={{ width: '60%' }}>
           <div className="p-6 space-y-6">
             {!isCreate && (
               <>
                 {blockedBy && (
-                  <div className="rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-amber-800 text-sm">
+                  <div className="rounded-lg bg-amber-50 border-0 shadow-inner shadow-amber-900/5 px-4 py-3 text-amber-800 text-sm">
                     Esta tarefa está bloqueada. Aguardando: <strong>{blockedBy}</strong>
                   </div>
                 )}
@@ -267,7 +268,7 @@ export function ModalTarefa({
                     onBlur={(e) => patchTask({ descricao: e.target.value })}
                     placeholder="Descreva a tarefa..."
                     rows={4}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900 text-sm resize-y"
+                    className={clsx(DesignTokens.form.controlSm, 'text-sm resize-y')}
                   />
                 </div>
 
@@ -284,7 +285,7 @@ export function ModalTarefa({
                           type="checkbox"
                           checked={c.done}
                           onChange={() => toggleChecklistItem(i)}
-                          className="rounded border-zinc-300"
+                          className="h-4 w-4 rounded border-0 text-zinc-900 accent-zinc-900"
                         />
                         <span className={clsx('text-sm', c.done && 'line-through text-zinc-500')}>{c.label}</span>
                       </li>
@@ -297,7 +298,7 @@ export function ModalTarefa({
                       onChange={(e) => setNewChecklistItem(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addChecklistItem())}
                       placeholder="Novo item"
-                      className="flex-1 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
+                      className={clsx(DesignTokens.form.controlInline, 'text-sm py-1.5')}
                     />
                     <button type="button" onClick={addChecklistItem} className="px-3 py-1.5 rounded-lg bg-zinc-100 text-zinc-700 text-sm font-medium hover:bg-zinc-200">
                       + Item
@@ -343,7 +344,7 @@ export function ModalTarefa({
                       onChange={(e) => setCommentText(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), sendComment())}
                       placeholder="Escreva um comentário..."
-                      className="flex-1 rounded-lg border border-zinc-300 px-3 py-2 text-sm"
+                      className={clsx(DesignTokens.form.controlInline, 'text-sm')}
                     />
                     <button type="button" onClick={sendComment} className="px-4 py-2 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800">
                       Enviar
@@ -361,7 +362,7 @@ export function ModalTarefa({
                     type="text"
                     value={titleEdit}
                     onChange={(e) => setTitleEdit(e.target.value)}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900"
+                    className={clsx(DesignTokens.form.controlSm)}
                     placeholder="Nome da tarefa"
                   />
                 </div>
@@ -370,7 +371,7 @@ export function ModalTarefa({
                   <select
                     value={createForm.responsavelId}
                     onChange={(e) => setCreateForm((p) => ({ ...p, responsavelId: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900"
+                    className={clsx(DesignTokens.form.controlSm)}
                   >
                     <option value="">Nenhum</option>
                     {members.map((m) => (
@@ -383,7 +384,7 @@ export function ModalTarefa({
                   <select
                     value={createForm.milestoneId}
                     onChange={(e) => setCreateForm((p) => ({ ...p, milestoneId: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900"
+                    className={clsx(DesignTokens.form.controlSm)}
                   >
                     <option value="">Nenhum</option>
                     {milestones.map((m) => (
@@ -397,7 +398,7 @@ export function ModalTarefa({
                     type="date"
                     value={createForm.prazo}
                     onChange={(e) => setCreateForm((p) => ({ ...p, prazo: e.target.value }))}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900"
+                    className={clsx(DesignTokens.form.controlSm)}
                   />
                 </div>
                 <div>
@@ -405,7 +406,7 @@ export function ModalTarefa({
                   <select
                     value={createForm.prioridade}
                     onChange={(e) => setCreateForm((p) => ({ ...p, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' | 'CRITICA' }))}
-                    className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-zinc-900"
+                    className={clsx(DesignTokens.form.controlSm)}
                   >
                     {PRIORIDADES.map((p) => (
                       <option key={p.key} value={p.key}>{p.label}</option>
@@ -428,7 +429,7 @@ export function ModalTarefa({
               <select
                 value={task.responsavelId ?? ''}
                 onChange={(e) => patchTask({ responsavelId: e.target.value || null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               >
                 <option value="">Nenhum</option>
                 {members.map((m) => (
@@ -443,7 +444,7 @@ export function ModalTarefa({
               <select
                 value={task.revisadoPorId ?? ''}
                 onChange={(e) => patchTask({ revisadoPorId: e.target.value || null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               >
                 <option value="">Nenhum</option>
                 {members.map((m) => (
@@ -456,7 +457,7 @@ export function ModalTarefa({
               <select
                 value={task.especialidadeRequerida ?? ''}
                 onChange={(e) => patchTask({ especialidadeRequerida: e.target.value || null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               >
                 <option value="">Nenhuma</option>
                 {ESPECIALIDADES.map((e) => (
@@ -469,7 +470,7 @@ export function ModalTarefa({
               <select
                 value={task.prioridade ?? 'MEDIA'}
                 onChange={(e) => patchTask({ prioridade: e.target.value })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               >
                 {PRIORIDADES.map((p) => (
                   <option key={p.key} value={p.key}>{p.label}</option>
@@ -481,7 +482,7 @@ export function ModalTarefa({
               <select
                 value={task.milestoneId ?? ''}
                 onChange={(e) => patchTask({ milestoneId: e.target.value || null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               >
                 <option value="">Nenhum</option>
                 {milestones.filter((m) => m.status !== 'BLOQUEADO').map((m) => (
@@ -495,7 +496,7 @@ export function ModalTarefa({
                 type="date"
                 value={task.dataInicio ? (task.dataInicio as string).slice(0, 10) : ''}
                 onChange={(e) => patchTask({ dataInicio: e.target.value || null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               />
             </div>
             <div>
@@ -506,7 +507,11 @@ export function ModalTarefa({
                 type="date"
                 value={task.prazo ? (task.prazo as string).slice(0, 10) : ''}
                 onChange={(e) => patchTask({ prazo: e.target.value || null })}
-                className={clsx('w-full rounded-lg border bg-white px-3 py-2 text-sm text-zinc-900', task.prazo && task.status !== 'CONCLUIDA' && new Date(task.prazo) < new Date() && 'border-red-300')}
+                className={clsx(
+                  DesignTokens.form.controlSm,
+                  'text-sm',
+                  task.prazo && task.status !== 'CONCLUIDA' && new Date(task.prazo) < new Date() && 'bg-red-50 focus:ring-red-200/80'
+                )}
               />
             </div>
             <div>
@@ -517,7 +522,7 @@ export function ModalTarefa({
                 step={0.5}
                 value={task.estimativaHoras ?? ''}
                 onChange={(e) => patchTask({ estimativaHoras: e.target.value ? Number(e.target.value) : null })}
-                className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx(DesignTokens.form.controlSm, 'text-sm')}
               />
               <span className="text-xs text-zinc-500 ml-1">h</span>
             </div>
@@ -556,7 +561,7 @@ export function ModalTarefa({
                 <input
                   type="text"
                   placeholder="+ tag"
-                  className="w-20 rounded border border-zinc-300 px-2 py-0.5 text-xs"
+                  className={clsx('w-20 rounded-lg border-0 bg-zinc-100 px-2 py-0.5 text-xs focus:bg-white focus:ring-2 focus:ring-zinc-300/70')}
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') {
                       const v = (e.target as HTMLInputElement).value.trim();
@@ -580,7 +585,7 @@ export function ModalTarefa({
                 ))}
               </ul>
               <select
-                className="mt-2 w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm text-zinc-900"
+                className={clsx('mt-2 w-full', DesignTokens.form.controlSm, 'text-sm')}
                 value=""
                 onChange={(e) => {
                   const depId = e.target.value;
@@ -607,7 +612,7 @@ export function ModalTarefa({
   );
 
   return (
-    <Modal open onClose={onClose} className="!max-w-[900px] w-[90vw] !max-h-[85vh] !p-0 flex flex-col !rounded-2xl overflow-hidden bg-white">
+    <Modal open onClose={onClose}>
       <div className="flex flex-col flex-1 min-h-0 bg-white" style={{ minHeight: '60vh' }}>
         {loading ? (
           <div className="flex items-center justify-center flex-1 p-8">

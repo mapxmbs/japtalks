@@ -2,6 +2,8 @@ import React from 'react';
 import { Routes, Route, Link } from 'react-router-dom';
 import { Users, Shield, Plug, User } from 'lucide-react';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
+import clsx from 'clsx';
 import { ConfigMembrosPage } from '@/pages/configuracoes/ConfigMembrosPage';
 import { ConfigPermissoesPage } from '@/pages/configuracoes/ConfigPermissoesPage';
 import { ConfigIntegracoesPage } from '@/pages/configuracoes/ConfigIntegracoesPage';
@@ -40,19 +42,19 @@ function ConfiguracoesHome() {
     : USER_SECTIONS;
 
   return (
-    <div className="bg-white rounded-2xl shadow-card-strong border border-zinc-200 p-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+    <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
+      <div className={`grid grid-cols-1 md:grid-cols-2 ${DesignTokens.spacing.gap}`}>
         {allSections.map(({ id, path, label, icon: Icon, desc }) => (
           <Link
             key={id}
             to={`/configuracoes/${path}`}
-            className="p-5 rounded-2xl border border-zinc-200 bg-white shadow-card hover:bg-zinc-800 hover:border-zinc-700 hover:shadow-card-strong-hover transition-all duration-200 flex items-start gap-3 group"
+            className={`${DesignTokens.card.base} ${DesignTokens.card.padding} ${DesignTokens.animation.transition} flex items-start ${DesignTokens.spacing.gapSmall} group hover:bg-zinc-800 hover:border-zinc-700 hover:text-white`}
           >
-            <div className="p-2 rounded-xl bg-zinc-100 group-hover:bg-zinc-600 transition-colors">
-              <Icon className="w-5 h-5 text-zinc-700 group-hover:text-white transition-colors" />
+            <div className={`p-2 ${DesignTokens.border.radius} bg-zinc-100 group-hover:bg-zinc-600 ${DesignTokens.animation.transition}`}>
+              <Icon className={`w-6 h-6 ${DesignTokens.text.secondary} group-hover:text-white ${DesignTokens.animation.transition}`} />
             </div>
             <div className="min-w-0">
-              <h3 className="font-semibold text-japhub-text group-hover:text-white transition-colors">{label}</h3>
+              <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary} group-hover:text-white ${DesignTokens.animation.transition}`}>{label}</h3>
             </div>
           </Link>
         ))}
@@ -63,7 +65,7 @@ function ConfiguracoesHome() {
 
 export function ConfiguracoesPage() {
   return (
-    <div className="space-y-6 md:space-y-8">
+    <div className={DesignTokens.spacing.section}>
       <Routes>
         <Route index element={<ConfiguracoesHome />} />
         <Route path="membros" element={<ConfigMembrosPage />} />

@@ -1,24 +1,9 @@
 import { useState, useEffect, useMemo, type ReactNode } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
-  DndContext,
-  DragOverlay,
-  PointerSensor,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-  type DragStartEvent,
-} from '@dnd-kit/core';
-import { useDraggable } from '@dnd-kit/core';
-import { useDroppable } from '@dnd-kit/core';
-import {
   LayoutGrid,
   List,
-  Columns3,
-  GanttChart,
   FolderKanban,
-  Plus,
-  Search,
   Star,
   Pin,
   Archive,
@@ -39,6 +24,8 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 /** Apenas estes usuários podem criar projetos (top-level). Módulos podem ser criados por qualquer membro do projeto. */
 const ALLOWED_PROJECT_CREATORS = ['helena', 'maira', 'admin', 'administrador'];
@@ -49,7 +36,7 @@ function canUserCreateProject(user: { name?: string | null; email?: string | nul
   return ALLOWED_PROJECT_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
 }
 
-type ViewMode = 'grid' | 'lista' | 'kanban' | 'gantt';
+type ViewMode = 'grid' | 'lista';
 
 type FilterTab = ProjectListFilter | 'todos' | 'atrasados';
 
@@ -64,8 +51,6 @@ const FILTERS: { id: FilterTab; label: string }[] = [
 const VIEWS: { id: ViewMode; label: string; icon: typeof LayoutGrid }[] = [
   { id: 'grid', label: 'Grid', icon: LayoutGrid },
   { id: 'lista', label: 'Lista', icon: List },
-  { id: 'kanban', label: 'Kanban', icon: Columns3 },
-  { id: 'gantt', label: 'Gantt', icon: GanttChart },
 ];
 
 type ProjectWithCount = JapProject & {
@@ -106,21 +91,6 @@ function getCardListRowClass(corCard?: string | null): string {
   return `border-l-4 ${left}`;
 }
 
-/** Cor de preenchimento da barra de progresso (Gantt) por projeto. */
-const GANTT_BAR_FILL: Record<string, string> = {
-  blue: 'bg-blue-500',
-  violet: 'bg-violet-500',
-  emerald: 'bg-emerald-500',
-  amber: 'bg-amber-500',
-  red: 'bg-red-500',
-  orange: 'bg-orange-500',
-  slate: 'bg-slate-500',
-  zinc: 'bg-zinc-500',
-};
-function getGanttBarFillClass(corCard?: string | null): string {
-  if (!corCard) return 'bg-zinc-500';
-  return GANTT_BAR_FILL[corCard] ?? 'bg-zinc-500';
-}
 
 const PROTOTIPO_STORAGE_KEY = 'jap_projetos_prototipo';
 
@@ -220,189 +190,6 @@ function statusLabel(s: JapProjectStatus): string {
   return labels[s] ?? s;
 }
 
-const KANBAN_STATUSES: JapProjectStatus[] = [
-  'BACKLOG_IDEIAS',
-  'ANALISE_MAPEAMENTO_DOR',
-  'ARQUITETURA_SOLUCAO',
-  'DESIGN_UX_PROTOTIPACAO',
-  'PLANEJAMENTO_TECNICO',
-  'DESENVOLVIMENTO',
-  'AUTOMACOES_INTEGRACOES',
-  'CODE_REVIEW',
-  'TESTES',
-  'DEPLOY',
-  'MONITORAMENTO_MELHORIAS',
-  'PAUSADO',
-  'CANCELADO',
-];
-
-function KanbanCard({
-  project,
-  currentStatus,
-  progressPct,
-  onNavigate,
-}: {
-  project: ProjectWithCount;
-  currentStatus: JapProjectStatus;
-  progressPct: (p: ProjectWithCount) => number;
-  onNavigate: (id: string) => void;
-}) {
-  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({
-    id: project.id,
-    data: { project, currentStatus },
-  });
-  const style = transform ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)` } : undefined;
-  return (
-    <div
-      ref={setNodeRef}
-      style={style}
-      {...attributes}
-      {...listeners}
-      role="button"
-      tabIndex={0}
-      onClick={(e) => { e.stopPropagation(); onNavigate(project.id); }}
-      onKeyDown={(e) => { if (e.key === 'Enter') { e.stopPropagation(); onNavigate(project.id); } }}
-      className={clsx(
-        'rounded-xl border-2 p-3 cursor-grab active:cursor-grabbing text-left shadow-md hover:shadow-lg transition-shadow border-l-4 border-l-zinc-500',
-        getCardBgClass(project.corCard),
-        getCardBorderClass(project.corCard),
-        isDragging && 'opacity-0 pointer-events-none'
-      )}
-    >
-      <h4 className="font-medium text-zinc-900 text-sm truncate">{project.nome}</h4>
-      <p className="text-xs text-zinc-700 mt-0.5">{project.codigoInterno}</p>
-      <div className="mt-2">
-        <ProgressBar value={progressPct(project)} max={100} className="h-1.5" />
-      </div>
-      <div className="mt-2 flex items-center gap-1.5">
-        <Avatar initials={project.pm?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" className="flex-shrink-0" />
-        <span className="text-xs text-zinc-700 truncate flex-1">{project.pm?.name ?? '—'}</span>
-      </div>
-    </div>
-  );
-}
-
-function KanbanColumn({
-  statusKey,
-  label,
-  count,
-  children,
-  isOver,
-}: {
-  statusKey: JapProjectStatus;
-  label: string;
-  count: number;
-  children: ReactNode;
-  isOver?: boolean;
-}) {
-  const { setNodeRef, isOver: isOverDnd } = useDroppable({ id: statusKey });
-  const over = isOver ?? isOverDnd;
-  return (
-    <div
-      ref={setNodeRef}
-      className={clsx(
-        'flex-shrink-0 w-[280px] rounded-xl overflow-hidden border border-zinc-200 min-h-[140px] transition-colors bg-white shadow-lg',
-        over && 'ring-2 ring-zinc-300 ring-offset-2'
-      )}
-    >
-      <div className="px-3 py-2.5 border-b border-zinc-200 bg-zinc-50">
-        <h3 className="text-sm font-semibold text-zinc-900">{label}</h3>
-        <span className="text-xs text-zinc-600">{count} projeto(s)</span>
-      </div>
-      <div className="p-2 space-y-2 min-h-[100px] bg-zinc-50/50">{children}</div>
-    </div>
-  );
-}
-
-function KanbanBoard({
-  filteredBySearch,
-  progressPct,
-  onNavigate,
-  onStatusChange,
-}: {
-  filteredBySearch: ProjectWithCount[];
-  progressPct: (p: ProjectWithCount) => number;
-  onNavigate: (id: string) => void;
-  onStatusChange: (projectId: string, newStatus: JapProjectStatus) => void;
-}) {
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 8 } })
-  );
-
-  const handleDragStart = (event: DragStartEvent) => {
-    setActiveId(event.active.id as string);
-  };
-
-  const handleDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    setActiveId(null);
-    if (!over || over.id === active.id) return;
-    const currentStatus = (active.data.current as { currentStatus?: JapProjectStatus })?.currentStatus;
-    const newStatus = over.id as JapProjectStatus;
-    if (!currentStatus || currentStatus === newStatus) return;
-    if (!KANBAN_STATUSES.includes(newStatus)) return;
-    const projectId = active.id as string;
-    projetosService
-      .atualizar(projectId, { status: newStatus } as { status: JapProjectStatus })
-      .then(() => {
-        onStatusChange(projectId, newStatus);
-        toast.success(`Status atualizado para ${statusLabel(newStatus)}`);
-      })
-      .catch(() => toast.error('Erro ao atualizar status do projeto'));
-  };
-
-  const activeProject = activeId ? filteredBySearch.find((p) => p.id === activeId) : null;
-
-  return (
-    <DndContext sensors={sensors} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-      <div className="flex gap-4 overflow-x-auto pb-4">
-        {KANBAN_STATUSES.map((statusKey) => {
-          const columnProjects = filteredBySearch.filter((p) => p.status === statusKey);
-          return (
-            <KanbanColumn
-              key={statusKey}
-              statusKey={statusKey}
-              label={statusLabel(statusKey)}
-              count={columnProjects.length}
-            >
-              {columnProjects.map((p) => (
-                <KanbanCard
-                  key={p.id}
-                  project={p}
-                  currentStatus={statusKey}
-                  progressPct={progressPct}
-                  onNavigate={onNavigate}
-                />
-              ))}
-            </KanbanColumn>
-          );
-        })}
-      </div>
-      <DragOverlay dropAnimation={null}>
-        {activeProject ? (
-          <div
-            className={clsx(
-              'rounded-xl border-2 p-3 cursor-grabbing text-left shadow-xl border-l-4 border-l-zinc-500 w-[264px]',
-              getCardBgClass(activeProject.corCard),
-              getCardBorderClass(activeProject.corCard)
-            )}
-          >
-            <h4 className="font-medium text-zinc-900 text-sm truncate">{activeProject.nome}</h4>
-            <p className="text-xs text-zinc-700 mt-0.5">{activeProject.codigoInterno}</p>
-            <div className="mt-2">
-              <ProgressBar value={progressPct(activeProject)} max={100} className="h-1.5" />
-            </div>
-            <div className="mt-2 flex items-center gap-1.5">
-              <Avatar initials={activeProject.pm?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" className="flex-shrink-0" />
-              <span className="text-xs text-zinc-700 truncate flex-1">{activeProject.pm?.name ?? '—'}</span>
-            </div>
-          </div>
-        ) : null}
-      </DragOverlay>
-    </DndContext>
-  );
-}
 
 export function Projetos() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -540,72 +327,27 @@ export function Projetos() {
   };
 
 
-  const barClass = 'h-10 flex items-center';
   return (
-    <div className="space-y-6">
-      <div className="flex flex-nowrap items-center gap-2 w-full overflow-x-auto pb-1">
-        {FILTERS.map((f, i) => (
-          <button
-            key={`${f.id}-${i}`}
-            type="button"
-            onClick={() => setFilter(f.id)}
-            className={clsx(
-              'flex-shrink-0 h-10 inline-flex items-center px-3 rounded-lg text-sm font-medium transition-colors shadow-md',
-              filterFromUrl === f.id
-                ? 'bg-zinc-800 text-white shadow-lg'
-                : 'bg-white border border-zinc-200 text-zinc-600 hover:bg-zinc-50 hover:shadow-lg'
-            )}
-          >
-            {f.label}
-          </button>
-        ))}
-        <div className={clsx('flex-1 min-w-0 flex items-center rounded-lg border border-zinc-200 bg-white pl-3 pr-2 text-sm shadow-md', barClass)}>
-          <Search className="w-4 h-4 text-zinc-400 flex-shrink-0 mr-2" />
-          <input
-            type="text"
-            placeholder="Buscar por nome ou código..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="flex-1 min-w-0 w-full outline-none py-0 h-full min-h-0 bg-transparent"
-          />
-        </div>
-        <div className={clsx('flex-shrink-0 flex items-center rounded-xl border border-zinc-200 bg-white px-1 shadow-dashboard-card', barClass)}>
-          {VIEWS.map((v) => {
-            const Icon = v.icon;
-            return (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => setView(v.id)}
-                className={clsx(
-                  'inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-sm font-medium transition-colors',
-                  view === v.id
-                    ? 'bg-zinc-800 text-white shadow-md'
-                    : 'bg-transparent text-zinc-600 hover:bg-zinc-100'
-                )}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                {v.label}
-              </button>
-            );
-          })}
-        </div>
-        {canCreateProject && (
-          <button
-            type="button"
-            onClick={() => setShowNovoModal(true)}
-            className={clsx('flex-shrink-0 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 shadow-md hover:shadow-lg', barClass)}
-          >
-            <Plus className="w-4 h-4 flex-shrink-0" />
-            Novo Projeto
-          </button>
-        )}
-      </div>
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={FILTERS}
+        activeFilter={filterFromUrl}
+        onFilterChange={(id) => setFilter(id as FilterTab)}
+        searchPlaceholder="Buscar por nome ou código..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        views={VIEWS}
+        activeView={view}
+        onViewChange={(id) => setView(id as ViewMode)}
+        showPrimaryAction={canCreateProject}
+        primaryActionLabel="Novo Projeto"
+        onPrimaryAction={() => setShowNovoModal(true)}
+      />
 
       {loading && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="rounded-xl border border-zinc-200 bg-white p-4">
+            <div key={i} className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
               <Skeleton className="h-5 w-3/4 mb-2" />
               <Skeleton className="h-3 w-1/2 mb-4" />
               <Skeleton className="h-2 w-full mb-4" />
@@ -624,7 +366,7 @@ export function Projetos() {
             <button
               type="button"
               onClick={() => setShowNovoModal(true)}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+              className={DesignTokens.button.primary}
             >
               Criar primeiro projeto
             </button>
@@ -641,7 +383,7 @@ export function Projetos() {
             <button
               type="button"
               onClick={() => setShowNovoModal(true)}
-              className="rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+              className={DesignTokens.button.primary}
             >
               Criar primeiro projeto
             </button>
@@ -650,7 +392,7 @@ export function Projetos() {
       )}
 
       {!loading && !error && view === 'grid' && filteredBySearch.length > 0 && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
           {filteredBySearch.map((p) => (
             <div
               key={p.id}
@@ -659,15 +401,19 @@ export function Projetos() {
               onClick={() => navigate(`/projetos/${p.id}`)}
               onKeyDown={(e) => e.key === 'Enter' && navigate(`/projetos/${p.id}`)}
               className={clsx(
-                'rounded-xl border p-4 border-l-4 shadow-card transition-all hover:shadow-card-hover cursor-pointer text-left relative group',
+                DesignTokens.card.base,
+                DesignTokens.card.padding,
+                'border-l-4 cursor-pointer text-left relative group',
                 getCardBgClass(p.corCard),
                 getCardBorderClass(p.corCard),
-                statusBorderColor(p.status)
+                statusBorderColor(p.status),
+                DesignTokens.card.hover
               )}
             >
               <div
                 className={clsx(
-                  'absolute top-3 right-3 flex items-center gap-0.5 transition-opacity',
+                  'absolute top-3 right-3 flex items-center gap-0.5',
+                  DesignTokens.animation.transition,
                   getPrefs(p).pinned || getPrefs(p).favorito ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
                 )}
               >
@@ -675,40 +421,40 @@ export function Projetos() {
                   type="button"
                   onClick={(e) => togglePin(e, p)}
                   className={clsx(
-                    'p-1.5 rounded-lg hover:bg-zinc-100',
-                    getPrefs(p).pinned ? 'text-zinc-700' : 'text-zinc-400 hover:text-zinc-600'
+                    DesignTokens.button.icon,
+                    getPrefs(p).pinned ? DesignTokens.text.secondary : DesignTokens.text.muted
                   )}
                   aria-label={getPrefs(p).pinned ? 'Desfixar' : 'Fixar no topo'}
                   title={getPrefs(p).pinned ? 'Desfixar' : 'Fixar no topo'}
                 >
-                  <Pin className={clsx('w-4 h-4', getPrefs(p).pinned && 'fill-current')} />
+                  <Pin className={clsx('w-5 h-5', getPrefs(p).pinned && 'fill-current')} />
                 </button>
                 <button
                   type="button"
                   onClick={(e) => toggleFavorito(e, p)}
                   className={clsx(
-                    'p-1.5 rounded-lg hover:bg-zinc-100',
-                    getPrefs(p).favorito ? 'text-amber-500' : 'text-zinc-400 hover:text-amber-500'
+                    DesignTokens.button.icon,
+                    getPrefs(p).favorito ? 'text-amber-500' : clsx(DesignTokens.text.muted, 'hover:text-amber-500')
                   )}
                   aria-label={getPrefs(p).favorito ? 'Remover dos favoritos' : 'Favoritar'}
                   title={getPrefs(p).favorito ? 'Remover dos favoritos' : 'Favoritar'}
                 >
-                  <Star className={clsx('w-4 h-4', getPrefs(p).favorito && 'fill-current')} />
+                  <Star className={clsx('w-5 h-5', getPrefs(p).favorito && 'fill-current')} />
                 </button>
               </div>
-              <h3 className="font-semibold text-zinc-900 pr-16">{p.nome}</h3>
-              <p className="text-xs text-zinc-700 mt-0.5">{p.codigoInterno}</p>
+              <h3 className={clsx(DesignTokens.typography.cardTitle, 'pr-16')}>{p.nome}</h3>
+              <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-0.5')}>{p.codigoInterno}</p>
               <div className="mt-3">
                 <ProgressBar value={progressPct(p)} max={100} showLabel />
               </div>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
+              <div className={clsx('mt-3 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
                 <Avatar
                   src={null}
                   initials={p.pm?.name?.slice(0, 2).toUpperCase() ?? '?'}
                   size="sm"
                   className="flex-shrink-0"
                 />
-                <span className="text-xs text-zinc-700 truncate flex-1 min-w-0">
+                <span className={clsx(DesignTokens.typography.bodySmall, 'truncate flex-1 min-w-0')}>
                   {p.pm?.name ?? 'Sem PM'}
                 </span>
                 <Badge variant={statusBadgeVariant(p.status)}>{statusLabel(p.status)}</Badge>
@@ -720,19 +466,19 @@ export function Projetos() {
       )}
 
       {!loading && !error && view === 'lista' && filteredBySearch.length > 0 && (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-card overflow-hidden">
+        <div className={clsx(DesignTokens.card.base, 'overflow-hidden')}>
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={clsx('w-full', DesignTokens.typography.body)}>
               <thead>
-                <tr className="border-b border-zinc-200 bg-zinc-50">
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Nome</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Código</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">PM</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Status</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Saúde</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Progresso</th>
-                  <th className="text-left py-3 px-4 font-medium text-zinc-700">Prazo Hard</th>
-                  <th className="text-right py-3 px-4 font-medium text-zinc-700">Ações</th>
+                <tr className={clsx('border-0', DesignTokens.bg.secondary)}>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Nome</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Código</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>PM</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Status</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Saúde</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Progresso</th>
+                  <th className={clsx('text-left py-3 px-4', DesignTokens.typography.label)}>Prazo Hard</th>
+                  <th className={clsx('text-right py-3 px-4', DesignTokens.typography.label)}>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -744,67 +490,70 @@ export function Projetos() {
                     onClick={() => navigate(`/projetos/${p.id}`)}
                     onKeyDown={(e) => e.key === 'Enter' && navigate(`/projetos/${p.id}`)}
                     className={clsx(
-                      'border-b border-zinc-100 transition-colors cursor-pointer',
+                      'border-0 cursor-pointer',
+                      DesignTokens.animation.transition,
                       getCardBgClass(p.corCard),
                       getCardListRowClass(p.corCard),
                       p.corCard ? 'hover:brightness-95' : 'hover:bg-zinc-50/50'
                     )}
                   >
-                    <td className="py-3 px-4 font-medium text-zinc-900">{p.nome}</td>
-                    <td className="py-3 px-4 text-zinc-500">{p.codigoInterno}</td>
-                    <td className="py-3 px-4 text-zinc-600">{p.pm?.name ?? '—'}</td>
+                    <td className={clsx('py-3 px-4', DesignTokens.text.primary, 'font-medium')}>{p.nome}</td>
+                    <td className={clsx('py-3 px-4', DesignTokens.text.tertiary)}>{p.codigoInterno}</td>
+                    <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>{p.pm?.name ?? '—'}</td>
                     <td className="py-3 px-4">
                       <Badge variant={statusBadgeVariant(p.status)}>{statusLabel(p.status)}</Badge>
                     </td>
                     <td className="py-3 px-4">
                       <span className={clsx('inline-block w-2 h-2 rounded-full', saudeColor(p.saude))} />
-                      <span className="ml-1.5 text-zinc-600">{p.saude}</span>
+                      <span className={clsx('ml-1.5', DesignTokens.text.secondary)}>{p.saude}</span>
                     </td>
                     <td className="py-3 px-4">
                       <ProgressBar value={progressPct(p)} max={100} className="max-w-[80px]" />
                     </td>
-                    <td className="py-3 px-4 text-zinc-600">
+                    <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>
                       {p.prazoHard ? new Date(p.prazoHard).toLocaleDateString('pt-BR') : '—'}
                     </td>
                     <td className="py-3 px-4 text-right">
-                      <div className="flex items-center justify-end gap-1">
+                      <div className={clsx('flex items-center justify-end', DesignTokens.spacing.gapSmall, 'gap-1')}>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); navigate(`/projetos/${p.id}`); }}
-                          className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-500 hover:text-zinc-700"
+                          className={clsx(DesignTokens.button.icon, 'p-2', DesignTokens.text.tertiary, 'hover:text-zinc-700')}
                           title="Abrir"
                         >
-                          <ExternalLink className="w-4 h-4" />
+                          <ExternalLink className="w-5 h-5" />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => togglePin(e, p)}
                           className={clsx(
-                            'p-2 rounded-lg hover:bg-zinc-100',
-                            getPrefs(p).pinned ? 'text-zinc-700' : 'text-zinc-500 hover:text-zinc-600'
+                            DesignTokens.button.icon,
+                            'p-2',
+                            getPrefs(p).pinned ? DesignTokens.text.secondary : clsx(DesignTokens.text.tertiary, 'hover:text-zinc-600')
                           )}
                           title={getPrefs(p).pinned ? 'Desfixar' : 'Fixar no topo'}
                         >
-                          <Pin className={clsx('w-4 h-4', getPrefs(p).pinned && 'fill-current')} />
+                          <Pin className={clsx('w-5 h-5', getPrefs(p).pinned && 'fill-current')} />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => toggleFavorito(e, p)}
                           className={clsx(
-                            'p-2 rounded-lg hover:bg-zinc-100',
-                            getPrefs(p).favorito ? 'text-amber-500' : 'text-zinc-500 hover:text-amber-500'
+                            DesignTokens.button.icon,
+                            'p-2',
+                            getPrefs(p).favorito ? 'text-amber-500' : clsx(DesignTokens.text.tertiary, 'hover:text-amber-500')
                           )}
                           title={getPrefs(p).favorito ? 'Remover dos favoritos' : 'Favoritar'}
                         >
-                          <Star className={clsx('w-4 h-4', getPrefs(p).favorito && 'fill-current')} />
+                          <Star className={clsx('w-5 h-5', getPrefs(p).favorito && 'fill-current')} />
                         </button>
                         <button
                           type="button"
                           onClick={(e) => { e.stopPropagation(); setArchiveTarget(p); }}
-                          className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-500 hover:text-red-600"
+                          className={clsx(DesignTokens.button.icon, 'p-2', DesignTokens.text.tertiary, 'hover:text-red-600')}
                           title="Arquivar"
                         >
-                          <Archive className="w-4 h-4" />
+                          <Archive className="w-5 h-5" />
                         </button>
                       </div>
                     </td>
@@ -816,77 +565,6 @@ export function Projetos() {
         </div>
       )}
 
-      {!loading && !error && view === 'kanban' && filteredBySearch.length > 0 && (
-        <KanbanBoard
-          filteredBySearch={filteredBySearch}
-          progressPct={progressPct}
-          onNavigate={(id) => navigate(`/projetos/${id}`)}
-          onStatusChange={(projectId, newStatus) => {
-            setProjects((prev) =>
-              prev.map((p) => (p.id === projectId ? { ...p, status: newStatus } : p))
-            );
-          }}
-        />
-      )}
-
-      {!loading && !error && view === 'gantt' && filteredBySearch.length > 0 && (
-        <div className="rounded-xl border border-zinc-200 bg-white overflow-x-auto">
-          <div className="min-w-[800px]">
-            <div className="grid grid-cols-[200px_1fr] border-b border-zinc-200 bg-zinc-50">
-              <div className="py-2 px-3 font-medium text-zinc-700 text-sm">Projeto</div>
-              <div className="py-2 px-3 font-medium text-zinc-700 text-sm">Timeline</div>
-            </div>
-            {filteredBySearch.map((p) => {
-              const start = p.dataInicio ? new Date(p.dataInicio) : new Date();
-              const end = p.dataTerminoPlanejada ? new Date(p.dataTerminoPlanejada) : new Date(start.getTime() + 90 * 24 * 60 * 60 * 1000);
-              const minStart = new Date(start);
-              minStart.setDate(minStart.getDate() - 7);
-              const maxEnd = new Date(end);
-              maxEnd.setDate(maxEnd.getDate() + 7);
-              const total = maxEnd.getTime() - minStart.getTime();
-              const left = ((start.getTime() - minStart.getTime()) / total) * 100;
-              const width = Math.max(5, ((end.getTime() - start.getTime()) / total) * 100);
-              return (
-                <div
-                  key={p.id}
-                  className="grid grid-cols-[200px_1fr] border-b border-zinc-100 hover:bg-zinc-50/50"
-                >
-                  <div
-                    className="py-2 px-3 cursor-pointer"
-                    onClick={() => navigate(`/projetos/${p.id}`)}
-                  >
-                    <p className="font-medium text-zinc-900 text-sm truncate">{p.nome}</p>
-                    <p className="text-xs text-zinc-700">{p.codigoInterno}</p>
-                  </div>
-                  <div className="py-2 px-3 relative h-10">
-                    <div
-                      className="absolute inset-y-2 left-0 right-0 rounded-lg bg-zinc-200 overflow-hidden cursor-pointer flex items-center"
-                      onClick={() => navigate(`/projetos/${p.id}`)}
-                      title={`${start.toLocaleDateString('pt-BR')} – ${end.toLocaleDateString('pt-BR')} · ${progressPct(p)}%`}
-                    >
-                      <div
-                        className={clsx('h-full rounded-l-lg transition-[width] min-w-0', getGanttBarFillClass(p.corCard))}
-                        style={{ width: `${Math.min(100, Math.max(0, progressPct(p)))}%` }}
-                      />
-                      <span className="absolute inset-0 flex items-center justify-center text-xs font-medium text-zinc-700 pointer-events-none">
-                        {progressPct(p)}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {!loading && !error && (view === 'kanban' || view === 'gantt') && filteredBySearch.length === 0 && (
-        <EmptyState
-          icon={view === 'kanban' ? <Columns3 className="w-12 h-12" /> : <GanttChart className="w-12 h-12" />}
-          title={view === 'kanban' ? 'Nenhum projeto para Kanban' : 'Nenhum projeto para Gantt'}
-          description="Ajuste os filtros ou crie um projeto."
-        />
-      )}
 
       <ConfirmDialog
         open={!!archiveTarget}

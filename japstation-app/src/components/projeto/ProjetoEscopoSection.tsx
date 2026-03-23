@@ -42,12 +42,9 @@ export function ProjetoEscopoSection({ project, compact }: ProjetoEscopoSectionP
               <li key={i} className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
                 <span
                   className={clsx(
-                    'inline-flex h-5 w-5 items-center justify-center rounded',
-                    DesignTokens.border.default,
-                    DesignTokens.bg.primary,
-                    DesignTokens.text.muted,
-                    'flex-shrink-0'
+                    'inline-flex h-2 w-2 rounded-full bg-zinc-300 mt-1.5 flex-shrink-0'
                   )}
+                  aria-hidden
                 />
                 <span className={DesignTokens.typography.body}>
                   {typeof c === 'string' ? c : (c as { label?: string }).label ?? String(c)}

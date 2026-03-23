@@ -7,7 +7,7 @@ interface AppShellProps {
   unreadNotificationsCount?: number;
 }
 
-const HEADER_HEIGHT = '128px';
+const HEADER_HEIGHT = '160px';
 
 export function AppShell({ children, user, unreadNotificationsCount, ...rest }: AppShellProps) {
   return (
@@ -16,7 +16,7 @@ export function AppShell({ children, user, unreadNotificationsCount, ...rest }: 
       style={{ ['--header-height' as string]: HEADER_HEIGHT }}
       {...rest}
     >
-      <Sidebar user={user} unreadNotificationsCount={unreadNotificationsCount} />
+      <Sidebar unreadNotificationsCount={unreadNotificationsCount} />
       <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden bg-japhub-gray-light">
         {children}
       </div>

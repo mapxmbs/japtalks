@@ -4,7 +4,7 @@ import {
   Plus, Search, Filter, LayoutGrid, List, CheckCircle, Circle, Clock, AlertCircle, Lock, 
   MoreHorizontal, Calendar, X, ChevronDown, Eye, Pencil, Trash2, FileText, Users, Paperclip,
   MessageSquare, Send, Download, Upload, UserPlus, ChevronRight, Hash, Tag, Flag, Maximize2, Minimize2, History,
-  CheckSquare, User
+  CheckSquare, User, ArrowDownUp, ArrowUpNarrowWide, ArrowDownWideNarrow, Layers
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
@@ -13,13 +13,13 @@ import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 
 const STYLES = {
-  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
   sectionTitle: clsx(DesignTokens.typography.sectionTitle, DesignTokens.text.primary, 'mb-4'),
   label: clsx(DesignTokens.typography.label, DesignTokens.text.tertiary),
   body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
   muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
   small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
-  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.default, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, 'focus:outline-none focus:ring-2 focus:ring-zinc-400', DesignTokens.animation.transition),
+  input: clsx(DesignTokens.form.control, DesignTokens.typography.bodySmall),
 };
 
 type TaskStatus = 'NAO_INICIADA' | 'EM_ANDAMENTO' | 'EM_REVISAO' | 'BLOQUEADA' | 'CONCLUIDA';
@@ -62,6 +62,8 @@ interface Task {
   prioridade: TaskPriority;
   prazo?: string;
   responsavel?: { id: string; name: string };
+  /** Quem criou a tarefa (para filtros “criadas por mim” / delegação) */
+  criadoPorId: string;
   tags?: string[];
   notas?: TaskNote[];
   arquivos?: TaskFile[];
@@ -86,6 +88,56 @@ const PRIORITY_CONFIG: Record<TaskPriority, { label: string; variant: 'neutral' 
 
 const KANBAN_COLUMNS: TaskStatus[] = ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA', 'CONCLUIDA'];
 
+/** Ordem fixa para ordenar por status (alinhada ao fluxo do board) */
+const STATUS_SORT_INDEX: Record<TaskStatus, number> = {
+  NAO_INICIADA: 0,
+  EM_ANDAMENTO: 1,
+  EM_REVISAO: 2,
+  BLOQUEADA: 3,
+  CONCLUIDA: 4,
+};
+
+const PRIORITY_SORT_INDEX: Record<TaskPriority, number> = {
+  BAIXA: 0,
+  MEDIA: 1,
+  ALTA: 2,
+  URGENTE: 3,
+};
+
+type ListSortColumn = 'numero' | 'status' | 'prioridade' | 'responsavel' | 'prazo';
+
+function compareTasksForListSort(
+  a: Task,
+  b: Task,
+  column: ListSortColumn,
+  direction: 'asc' | 'desc'
+): number {
+  const m = direction === 'asc' ? 1 : -1;
+  switch (column) {
+    case 'numero':
+      return m * (a.numero - b.numero);
+    case 'status':
+      return m * (STATUS_SORT_INDEX[a.status] - STATUS_SORT_INDEX[b.status]);
+    case 'prioridade':
+      return m * (PRIORITY_SORT_INDEX[a.prioridade] - PRIORITY_SORT_INDEX[b.prioridade]);
+    case 'responsavel': {
+      const na = a.responsavel?.name ?? '\uffff';
+      const nb = b.responsavel?.name ?? '\uffff';
+      return m * na.localeCompare(nb, 'pt-BR', { sensitivity: 'base' });
+    }
+    case 'prazo': {
+      const ta = a.prazo ? new Date(a.prazo + 'T12:00:00').getTime() : Number.NaN;
+      const tb = b.prazo ? new Date(b.prazo + 'T12:00:00').getTime() : Number.NaN;
+      if (Number.isNaN(ta) && Number.isNaN(tb)) return 0;
+      if (Number.isNaN(ta)) return 1 * m;
+      if (Number.isNaN(tb)) return -1 * m;
+      return m * (ta - tb);
+    }
+    default:
+      return 0;
+  }
+}
+
 const MOCK_RESPONSAVEIS = [
   { id: 'u1', name: 'Maria Silva' },
   { id: 'u2', name: 'João Santos' },
@@ -94,12 +146,24 @@ const MOCK_RESPONSAVEIS = [
   { id: 'u5', name: 'Fernanda Lima' },
 ];
 
+/** Usuário logado no mock (filtros “minhas”, “delegadas”, etc.) — João Santos */
+const CURRENT_USER_ID = 'u2';
+
+function isPrazoVencido(t: Task): boolean {
+  if (!t.prazo || t.status === 'CONCLUIDA') return false;
+  const taskDate = new Date(t.prazo);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  taskDate.setHours(0, 0, 0, 0);
+  return taskDate < today;
+}
+
 const INITIAL_TASKS: Task[] = [
   { 
     id: '1', numero: 1, titulo: 'Configurar ambiente de desenvolvimento', 
     descricao: 'Configurar Docker, Node.js, PostgreSQL e todas as dependências necessárias para o ambiente de desenvolvimento local.',
     status: 'CONCLUIDA', prioridade: 'ALTA', prazo: '2026-03-10', 
-    responsavel: { id: 'u1', name: 'Maria Silva' }, tags: ['setup', 'devops'],
+    responsavel: { id: 'u1', name: 'Maria Silva' }, criadoPorId: 'u1', tags: ['setup', 'devops'],
     createdAt: '2026-03-01',
     notas: [
       { id: 'n1', content: 'Docker compose configurado com sucesso', author: 'Maria Silva', createdAt: '2026-03-02', relevancia: 'ALTA' },
@@ -117,7 +181,7 @@ const INITIAL_TASKS: Task[] = [
     id: '2', numero: 2, titulo: 'Criar estrutura do banco de dados', 
     descricao: 'Modelar e implementar o schema do banco de dados PostgreSQL com todas as tabelas necessárias.',
     status: 'EM_ANDAMENTO', prioridade: 'ALTA', prazo: '2026-03-15', 
-    responsavel: { id: 'u2', name: 'João Santos' }, tags: ['backend', 'database'],
+    responsavel: { id: 'u2', name: 'João Santos' }, criadoPorId: 'u1', tags: ['backend', 'database'],
     createdAt: '2026-03-02',
     notas: [],
     arquivos: [],
@@ -127,7 +191,7 @@ const INITIAL_TASKS: Task[] = [
     id: '3', numero: 3, titulo: 'Implementar autenticação JWT', 
     descricao: 'Criar sistema de autenticação utilizando JSON Web Tokens com refresh token.',
     status: 'EM_ANDAMENTO', prioridade: 'MEDIA', prazo: '2026-03-18', 
-    responsavel: { id: 'u1', name: 'Maria Silva' }, tags: ['backend', 'auth', 'security'],
+    responsavel: { id: 'u1', name: 'Maria Silva' }, criadoPorId: 'u2', tags: ['backend', 'auth', 'security'],
     createdAt: '2026-03-03',
     notas: [{ id: 'n3', content: 'Usando biblioteca jose para JWT', author: 'Maria Silva', createdAt: '2026-03-05', relevancia: 'MEDIA' }],
     arquivos: [],
@@ -137,7 +201,7 @@ const INITIAL_TASKS: Task[] = [
     id: '4', numero: 4, titulo: 'Desenvolver tela de login', 
     descricao: 'Criar interface de login responsiva com validações e feedback visual.',
     status: 'NAO_INICIADA', prioridade: 'MEDIA', prazo: '2026-03-20', 
-    responsavel: { id: 'u3', name: 'Ana Costa' }, tags: ['frontend', 'ui'],
+    responsavel: { id: 'u3', name: 'Ana Costa' }, criadoPorId: 'u3', tags: ['frontend', 'ui'],
     createdAt: '2026-03-04',
     notas: [],
     arquivos: [],
@@ -147,7 +211,7 @@ const INITIAL_TASKS: Task[] = [
     id: '5', numero: 5, titulo: 'Criar componentes de UI base', 
     descricao: 'Desenvolver biblioteca de componentes reutilizáveis: Button, Input, Card, Modal, etc.',
     status: 'EM_REVISAO', prioridade: 'BAIXA', prazo: '2026-03-12', 
-    responsavel: { id: 'u3', name: 'Ana Costa' }, tags: ['frontend', 'ui', 'design-system'],
+    responsavel: { id: 'u3', name: 'Ana Costa' }, criadoPorId: 'u3', tags: ['frontend', 'ui', 'design-system'],
     createdAt: '2026-03-05',
     notas: [],
     arquivos: [
@@ -162,7 +226,7 @@ const INITIAL_TASKS: Task[] = [
     id: '6', numero: 6, titulo: 'Documentar API endpoints', 
     descricao: 'Criar documentação Swagger/OpenAPI para todos os endpoints da API.',
     status: 'BLOQUEADA', prioridade: 'BAIXA', prazo: '2026-03-25', 
-    responsavel: { id: 'u2', name: 'João Santos' }, tags: ['docs', 'api'],
+    responsavel: { id: 'u2', name: 'João Santos' }, criadoPorId: 'u1', tags: ['docs', 'api'],
     createdAt: '2026-03-06',
     notas: [{ id: 'n4', content: 'Aguardando finalização dos endpoints', author: 'João Santos', createdAt: '2026-03-07', relevancia: 'BAIXA' }],
     arquivos: [],
@@ -175,6 +239,8 @@ interface TarefasTabProps {
   onShowHistory?: () => void;
 }
 
+type FilterTabId = 'todas' | 'minhas' | 'criadas' | 'vencidas' | 'delegadas-para' | 'delegadas-por';
+
 export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   const [searchParams] = useSearchParams();
   const responsavelFilter = searchParams.get('responsavel');
@@ -184,7 +250,13 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   const [search, setSearch] = useState('');
   const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
   const [nextNumero, setNextNumero] = useState(7);
-  const [activeFilterTab, setActiveFilterTab] = useState<'minhas' | 'criadas' | 'vencidas' | 'delegadas-para' | 'delegadas-por' | 'board'>('minhas');
+  /** Padrão: todas as demandas do projeto (visão completa). Outras pills refinam. */
+  const [activeFilterTab, setActiveFilterTab] = useState<FilterTabId>('todas');
+  /** Uma coluna ativa; só dois estados: asc ↔ desc (alterna a cada clique na mesma coluna) */
+  const [listSort, setListSort] = useState<{
+    column: ListSortColumn;
+    direction: 'asc' | 'desc';
+  }>({ column: 'numero', direction: 'asc' });
 
   // Filtros
   const [showFilterDropdown, setShowFilterDropdown] = useState(false);
@@ -253,22 +325,29 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
     const concluidas = tasks.filter(t => t.status === 'CONCLUIDA').length;
     const emAndamento = tasks.filter(t => t.status === 'EM_ANDAMENTO').length;
     const bloqueadas = tasks.filter(t => t.status === 'BLOQUEADA').length;
-    const atrasadas = tasks.filter(t => {
-      if (!t.prazo || t.status === 'CONCLUIDA') return false;
-      return new Date(t.prazo) < new Date();
-    }).length;
+    const atrasadas = tasks.filter((t) => isPrazoVencido(t)).length;
     return { total, concluidas, emAndamento, bloqueadas, atrasadas };
   }, [tasks]);
 
   const filterCounts = useMemo(() => {
-    const minhas = tasks.filter((t) => t.responsavel?.id === 'u1').length;
-    const criadas = tasks.length;
-    const vencidas = tasks.filter((t) => {
-      if (!t.prazo || t.status === 'CONCLUIDA') return false;
-      return new Date(t.prazo) < new Date();
-    }).length;
-    const delegadasPara = tasks.filter((t) => t.responsavel?.id === 'u1').length;
-    const delegadasPor = tasks.length;
+    const minhas = tasks.filter(
+      (t) => t.responsavel?.id === CURRENT_USER_ID && t.status !== 'CONCLUIDA'
+    ).length;
+    const criadas = tasks.filter((t) => t.criadoPorId === CURRENT_USER_ID).length;
+    const vencidas = tasks.filter((t) => isPrazoVencido(t)).length;
+    const delegadasPara = tasks.filter(
+      (t) =>
+        t.responsavel?.id === CURRENT_USER_ID &&
+        t.criadoPorId !== CURRENT_USER_ID &&
+        t.status !== 'CONCLUIDA'
+    ).length;
+    const delegadasPor = tasks.filter(
+      (t) =>
+        t.criadoPorId === CURRENT_USER_ID &&
+        t.responsavel?.id != null &&
+        t.responsavel.id !== CURRENT_USER_ID &&
+        t.status !== 'CONCLUIDA'
+    ).length;
     return { minhas, criadas, vencidas, delegadasPara, delegadasPor };
   }, [tasks]);
 
@@ -277,70 +356,158 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
 
   const hasActiveFilters = filterStatus !== 'TODOS' || filterPriority !== 'TODOS' || filterResponsavel !== 'TODOS' || filterData !== 'TODAS';
 
-  const filteredTasks = tasks.filter((t) => {
-    const matchSearch = t.titulo.toLowerCase().includes(search.toLowerCase()) ||
-                        t.descricao?.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = filterStatus === 'TODOS' || t.status === filterStatus;
-    const matchPriority = filterPriority === 'TODOS' || t.prioridade === filterPriority;
-    const matchResponsavel = filterResponsavel === 'TODOS' || t.responsavel?.id === filterResponsavel;
-    
-    // Filtro por data
-    let matchData = true;
-    if (filterData !== 'TODAS' && t.prazo) {
-      const taskDate = new Date(t.prazo);
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      
-      switch (filterData) {
-        case 'HOJE':
-          matchData = taskDate.toDateString() === today.toDateString();
-          break;
-        case 'ESTA_SEMANA':
-          const weekStart = new Date(today);
-          weekStart.setDate(today.getDate() - today.getDay());
-          const weekEnd = new Date(weekStart);
-          weekEnd.setDate(weekStart.getDate() + 6);
-          matchData = taskDate >= weekStart && taskDate <= weekEnd;
-          break;
-        case 'ESTE_MES':
-          matchData = taskDate.getMonth() === today.getMonth() && taskDate.getFullYear() === today.getFullYear();
-          break;
-        case 'VENCIDAS':
-          matchData = taskDate < today && t.status !== 'CONCLUIDA';
-          break;
-        case 'FUTURAS':
-          matchData = taskDate > today;
-          break;
-        case 'RANGE':
-          if (filterDataInicio && filterDataFim) {
-            const inicio = new Date(filterDataInicio);
-            const fim = new Date(filterDataFim);
-            fim.setHours(23, 59, 59, 999);
-            matchData = taskDate >= inicio && taskDate <= fim;
-          } else if (filterDataInicio) {
-            const inicio = new Date(filterDataInicio);
-            matchData = taskDate >= inicio;
-          } else if (filterDataFim) {
-            const fim = new Date(filterDataFim);
-            fim.setHours(23, 59, 59, 999);
-            matchData = taskDate <= fim;
-          }
-          break;
-        default:
-          matchData = true;
-      }
-    } else if (filterData !== 'TODAS' && !t.prazo) {
-      // Se não tem prazo e o filtro não é "TODAS", não mostrar
-      matchData = false;
+  /** Primeiro: pill da barra (todas, minhas, criadas, vencidas, …) */
+  const tabFilteredTasks = useMemo(() => {
+    switch (activeFilterTab) {
+      case 'todas':
+        return tasks;
+      case 'minhas':
+        return tasks.filter(
+          (t) => t.responsavel?.id === CURRENT_USER_ID && t.status !== 'CONCLUIDA'
+        );
+      case 'criadas':
+        return tasks.filter((t) => t.criadoPorId === CURRENT_USER_ID);
+      case 'vencidas':
+        return tasks.filter((t) => isPrazoVencido(t));
+      case 'delegadas-para':
+        return tasks.filter(
+          (t) =>
+            t.responsavel?.id === CURRENT_USER_ID &&
+            t.criadoPorId !== CURRENT_USER_ID &&
+            t.status !== 'CONCLUIDA'
+        );
+      case 'delegadas-por':
+        return tasks.filter(
+          (t) =>
+            t.criadoPorId === CURRENT_USER_ID &&
+            t.responsavel?.id != null &&
+            t.responsavel.id !== CURRENT_USER_ID &&
+            t.status !== 'CONCLUIDA'
+        );
+      default:
+        return tasks;
     }
-    
-    return matchSearch && matchStatus && matchPriority && matchResponsavel && matchData;
-  });
+  }, [tasks, activeFilterTab]);
 
-  const tasksByStatus = KANBAN_COLUMNS.reduce((acc, status) => {
-    acc[status] = filteredTasks.filter((t) => t.status === status);
-    return acc;
-  }, {} as Record<TaskStatus, Task[]>);
+  const filteredTasks = useMemo(() => {
+    return tabFilteredTasks.filter((t) => {
+      const matchSearch =
+        t.titulo.toLowerCase().includes(search.toLowerCase()) ||
+        t.descricao?.toLowerCase().includes(search.toLowerCase());
+      const matchStatus = filterStatus === 'TODOS' || t.status === filterStatus;
+      const matchPriority = filterPriority === 'TODOS' || t.prioridade === filterPriority;
+      const matchResponsavel =
+        filterResponsavel === 'TODOS' || t.responsavel?.id === filterResponsavel;
+
+      let matchData = true;
+      if (filterData !== 'TODAS' && t.prazo) {
+        const taskDate = new Date(t.prazo);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+
+        switch (filterData) {
+          case 'HOJE':
+            matchData = taskDate.toDateString() === today.toDateString();
+            break;
+          case 'ESTA_SEMANA': {
+            const weekStart = new Date(today);
+            weekStart.setDate(today.getDate() - today.getDay());
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekStart.getDate() + 6);
+            matchData = taskDate >= weekStart && taskDate <= weekEnd;
+            break;
+          }
+          case 'ESTE_MES':
+            matchData =
+              taskDate.getMonth() === today.getMonth() &&
+              taskDate.getFullYear() === today.getFullYear();
+            break;
+          case 'VENCIDAS':
+            matchData = taskDate < today && t.status !== 'CONCLUIDA';
+            break;
+          case 'FUTURAS':
+            matchData = taskDate > today;
+            break;
+          case 'RANGE':
+            if (filterDataInicio && filterDataFim) {
+              const inicio = new Date(filterDataInicio);
+              const fim = new Date(filterDataFim);
+              fim.setHours(23, 59, 59, 999);
+              matchData = taskDate >= inicio && taskDate <= fim;
+            } else if (filterDataInicio) {
+              const inicio = new Date(filterDataInicio);
+              matchData = taskDate >= inicio;
+            } else if (filterDataFim) {
+              const fim = new Date(filterDataFim);
+              fim.setHours(23, 59, 59, 999);
+              matchData = taskDate <= fim;
+            }
+            break;
+          default:
+            matchData = true;
+        }
+      } else if (filterData !== 'TODAS' && !t.prazo) {
+        matchData = false;
+      }
+
+      return matchSearch && matchStatus && matchPriority && matchResponsavel && matchData;
+    });
+  }, [
+    tabFilteredTasks,
+    search,
+    filterStatus,
+    filterPriority,
+    filterResponsavel,
+    filterData,
+    filterDataInicio,
+    filterDataFim,
+  ]);
+
+  /** Lista em tabela: ordenação por coluna (dois sentidos apenas) */
+  const sortedTasksForList = useMemo(() => {
+    const list = [...filteredTasks];
+    list.sort((a, b) =>
+      compareTasksForListSort(a, b, listSort.column, listSort.direction)
+    );
+    return list;
+  }, [filteredTasks, listSort.column, listSort.direction]);
+
+  const tasksByStatus = useMemo(
+    () =>
+      KANBAN_COLUMNS.reduce((acc, status) => {
+        acc[status] = filteredTasks.filter((t) => t.status === status);
+        return acc;
+      }, {} as Record<TaskStatus, Task[]>),
+    [filteredTasks]
+  );
+
+  const listSectionTitle = useMemo(() => {
+    switch (activeFilterTab) {
+      case 'todas':
+        return 'Todas as tarefas';
+      case 'minhas':
+        return 'Minhas tarefas';
+      case 'criadas':
+        return 'Criadas por mim';
+      case 'vencidas':
+        return 'Prazos vencidos';
+      case 'delegadas-para':
+        return 'Delegadas para mim';
+      case 'delegadas-por':
+        return 'Delegadas por mim';
+      default:
+        return 'Tarefas';
+    }
+  }, [activeFilterTab]);
+
+  const handleListSortClick = (column: ListSortColumn) => {
+    setListSort((prev) => {
+      if (prev.column === column) {
+        return { column, direction: prev.direction === 'asc' ? 'desc' : 'asc' };
+      }
+      return { column, direction: 'asc' };
+    });
+  };
 
   const clearFilters = () => {
     setFilterStatus('TODOS');
@@ -363,6 +530,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
       prioridade: newTask.prioridade,
       prazo: newTask.prazo || undefined,
       responsavel: newTask.responsavelId ? MOCK_RESPONSAVEIS.find(r => r.id === newTask.responsavelId) : undefined,
+      criadoPorId: CURRENT_USER_ID,
       tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
       createdAt: new Date().toISOString().split('T')[0],
       notas: [],
@@ -560,7 +728,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   );
 
   const renderTarefasScreenActions = () => (
-    <div className="w-full space-y-3 pb-4 border-b border-zinc-200" role="toolbar" aria-label="Ações e filtros de tarefas">
+    <div className="w-full space-y-3 pb-4" role="toolbar" aria-label="Ações e filtros de tarefas">
       {/* Linha 1: Filtros principais - scroll horizontal se necessário */}
       <div className="overflow-x-auto -mx-1 px-1 pb-1" style={{ scrollbarWidth: 'thin', scrollbarColor: '#d4d4d8 transparent' }}>
         <div className="flex items-center gap-2 min-w-max">
@@ -582,13 +750,38 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilterTab('minhas')}
+            onClick={() => {
+              setActiveFilterTab('todas');
+              setView('lista');
+            }}
+            className={clsx(
+              screenActionBarPill,
+              'flex-shrink-0',
+              activeFilterTab === 'todas'
+                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+            )}
+          >
+            <Layers
+              className={clsx(
+                'h-4 w-4 flex-shrink-0',
+                activeFilterTab === 'todas' ? DesignTokens.text.white : DesignTokens.text.secondary
+              )}
+            />
+            <span className="truncate">Todas as tarefas</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveFilterTab('minhas');
+              setView('lista');
+            }}
             className={clsx(
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'minhas'
                 ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
             )}
           >
             <CheckSquare
@@ -601,13 +794,16 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilterTab('criadas')}
+            onClick={() => {
+              setActiveFilterTab('criadas');
+              setView('lista');
+            }}
             className={clsx(
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'criadas'
                 ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
             )}
           >
             <User
@@ -620,13 +816,16 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilterTab('vencidas')}
+            onClick={() => {
+              setActiveFilterTab('vencidas');
+              setView('lista');
+            }}
             className={clsx(
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'vencidas'
                 ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
             )}
           >
             <AlertCircle
@@ -649,13 +848,16 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilterTab('delegadas-para')}
+            onClick={() => {
+              setActiveFilterTab('delegadas-para');
+              setView('lista');
+            }}
             className={clsx(
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'delegadas-para'
                 ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
             )}
           >
             <Send
@@ -668,13 +870,16 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </button>
           <button
             type="button"
-            onClick={() => setActiveFilterTab('delegadas-por')}
+            onClick={() => {
+              setActiveFilterTab('delegadas-por');
+              setView('lista');
+            }}
             className={clsx(
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'delegadas-por'
                 ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
             )}
           >
             <List
@@ -684,25 +889,6 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
               )}
             />
             <span className="truncate">Delegadas por mim</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveFilterTab('board')}
-            className={clsx(
-              screenActionBarPill,
-              'flex-shrink-0',
-              activeFilterTab === 'board'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
-            )}
-          >
-            <LayoutGrid
-              className={clsx(
-                'h-4 w-4 flex-shrink-0',
-                activeFilterTab === 'board' ? DesignTokens.text.white : DesignTokens.text.secondary
-              )}
-            />
-            <span className="truncate">Board geral</span>
           </button>
         </div>
       </div>
@@ -717,7 +903,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             placeholder="Buscar tarefa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full h-10 pl-10 pr-4 rounded-xl border border-zinc-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400 transition-all"
+            className={clsx(DesignTokens.form.controlSm, 'h-10 pl-10 pr-4 text-sm')}
             aria-label="Buscar tarefa"
           />
         </div>
@@ -730,10 +916,10 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
               type="button"
               onClick={() => setShowFilterDropdown(!showFilterDropdown)}
               className={clsx(
-                'inline-flex items-center gap-2 h-10 px-3 rounded-xl border text-sm transition-colors',
+                'inline-flex items-center gap-2 h-10 px-3 rounded-xl border-0 text-sm transition-colors',
                 hasActiveFilters
-                  ? 'border-zinc-900 bg-zinc-900 text-white'
-                  : 'border-zinc-300 text-zinc-700 hover:bg-zinc-50'
+                  ? 'bg-zinc-900 text-white shadow-md'
+                  : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200/80'
               )}
             >
               <Filter className="h-4 w-4" />
@@ -749,7 +935,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             {showFilterDropdown && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setShowFilterDropdown(false)} />
-                <div className="absolute right-0 top-full mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl z-40 p-4">
+                <div className="absolute right-0 top-full mt-2 w-72 bg-white border-0 rounded-xl shadow-xl z-40 p-4">
                   <div className="space-y-4">
                     <div>
                       <label className={STYLES.label}>Status</label>
@@ -813,7 +999,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                       </select>
                     </div>
                     {filterData === 'RANGE' && (
-                      <div className="space-y-3 pt-2 border-t border-zinc-200">
+                      <div className="space-y-3 pt-3 mt-2 bg-zinc-50/50 -mx-1 px-1 rounded-lg">
                         <div>
                           <label className={STYLES.label}>Data inicial</label>
                           <input
@@ -838,7 +1024,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
                       <button
                         type="button"
                         onClick={clearFilters}
-                        className="w-full py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors border-t border-zinc-200 pt-3"
+                        className="w-full py-2 text-sm text-zinc-600 hover:text-zinc-900 transition-colors pt-3 mt-1"
                       >
                         Limpar filtros
                       </button>
@@ -850,13 +1036,13 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
           </div>
 
           {/* Visualização List/Grid */}
-          <div className="flex h-10 items-stretch rounded-xl border border-zinc-300 overflow-hidden">
+          <div className="flex h-10 items-stretch rounded-xl border-0 bg-zinc-100 overflow-hidden shadow-sm">
             <button
               type="button"
               onClick={() => setView('lista')}
               className={clsx(
                 'px-2.5 transition-colors inline-flex items-center justify-center',
-                view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+                view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-transparent text-zinc-600 hover:bg-zinc-200/60'
               )}
               title="Lista"
               aria-label="Visualização em lista"
@@ -868,7 +1054,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
               onClick={() => setView('board')}
               className={clsx(
                 'px-2.5 transition-colors inline-flex items-center justify-center',
-                view === 'board' ? 'bg-zinc-900 text-white' : 'bg-white text-zinc-600 hover:bg-zinc-50'
+                view === 'board' ? 'bg-zinc-900 text-white' : 'bg-transparent text-zinc-600 hover:bg-zinc-200/60'
               )}
               title="Board"
               aria-label="Visualização em board"
@@ -882,7 +1068,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             className={clsx(
-              'h-10 w-10 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors',
+              'h-10 w-10 flex items-center justify-center rounded-xl border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900 transition-colors shadow-sm',
               DesignTokens.animation.transition
             )}
             title={isExpanded ? 'Minimizar' : 'Expandir'}
@@ -896,7 +1082,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
               type="button"
               onClick={onShowHistory}
               className={clsx(
-                'h-10 w-10 flex items-center justify-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900 transition-colors',
+                'h-10 w-10 flex items-center justify-center rounded-xl border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900 transition-colors shadow-sm',
                 DesignTokens.animation.transition
               )}
               title="Ver histórico de alterações"
@@ -910,7 +1096,7 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   );
 
   const renderControls = () => (
-    <div className="pt-3 pb-4 border-b border-zinc-200">
+    <div className="pt-3 pb-4">
       <div className="flex items-center justify-between">
         {renderStatsInline()}
       </div>
@@ -1630,6 +1816,46 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
     );
   };
 
+  const renderListSortHeader = (column: ListSortColumn, label: React.ReactNode, thClassName?: string) => {
+    const active = listSort.column === column;
+    const dir = listSort.direction;
+    const labelStr =
+      typeof label === 'string' ? label : column === 'numero' ? 'número do ticket' : 'coluna';
+    return (
+      <th
+        className={clsx(
+          'text-left px-4 py-3 text-zinc-700',
+          DesignTokens.typography.label,
+          thClassName
+        )}
+      >
+        <button
+          type="button"
+          onClick={() => handleListSortClick(column)}
+          className={clsx(
+            'inline-flex items-center gap-1 rounded-lg px-1.5 py-0.5 -ml-1',
+            'hover:bg-zinc-200/80 text-zinc-700 transition-colors',
+            DesignTokens.typography.label
+          )}
+          title={`Ordenar por ${labelStr} (${active ? (dir === 'asc' ? 'crescente' : 'decrescente') : 'crescente ao trocar de coluna'})`}
+          aria-label={`Ordenar por ${labelStr}`}
+          aria-sort={active ? (dir === 'asc' ? 'ascending' : 'descending') : 'none'}
+        >
+          {label}
+          {!active && (
+            <ArrowDownUp className="h-3.5 w-3.5 flex-shrink-0 text-zinc-400" aria-hidden />
+          )}
+          {active && dir === 'asc' && (
+            <ArrowUpNarrowWide className="h-3.5 w-3.5 flex-shrink-0 text-zinc-700" aria-hidden />
+          )}
+          {active && dir === 'desc' && (
+            <ArrowDownWideNarrow className="h-3.5 w-3.5 flex-shrink-0 text-zinc-700" aria-hidden />
+          )}
+        </button>
+      </th>
+    );
+  };
+
   const renderContent = () => (
     <>
       {view === 'lista' ? (
@@ -1653,24 +1879,38 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
             <>
               <div className="mb-4">
                 <h3 className={`${DesignTokens.typography.sectionTitle} text-zinc-900`}>
-                  Minhas tarefas ({filteredTasks.length})
+                  {listSectionTitle}{' '}
+                  <span className="text-zinc-600 font-semibold">
+                    (
+                    {filteredTasks.length}
+                    {filteredTasks.length !== tasks.length
+                      ? ` de ${tasks.length}`
+                      : ''}
+                    )
+                  </span>
                 </h3>
+                {filteredTasks.length < tasks.length && (
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 mt-1.5')}>
+                    Nenhuma demanda foi removida — apenas o filtro está ativo. Clique em{' '}
+                    <strong className="text-zinc-700">Todas as tarefas</strong> para listar as {tasks.length} do projeto.
+                  </p>
+                )}
               </div>
               <div className="overflow-x-auto rounded-xl border border-zinc-200">
                 <table className="w-full">
                 <thead className="bg-zinc-50">
                   <tr className="border-b border-zinc-200">
-                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700 w-16`}>#</th>
+                    {renderListSortHeader('numero', '#', 'w-28')}
                     <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Tarefa</th>
-                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Status</th>
-                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Prioridade</th>
-                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Responsável</th>
-                    <th className={`text-left px-4 py-3 ${DesignTokens.typography.label} text-zinc-700`}>Prazo</th>
+                    {renderListSortHeader('status', 'Status')}
+                    {renderListSortHeader('prioridade', 'Prioridade')}
+                    {renderListSortHeader('responsavel', 'Responsável')}
+                    {renderListSortHeader('prazo', 'Prazo')}
                     <th className="w-12"></th>
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredTasks.map(renderTaskRow)}
+                  {sortedTasksForList.map(renderTaskRow)}
                 </tbody>
               </table>
             </div>

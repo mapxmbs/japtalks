@@ -4,14 +4,16 @@ import clsx from 'clsx';
 import type { JapProject } from '@/types/japstation';
 import type { MockCustomField } from '@/data/mockConfiguracoes';
 import { useConfig, getFieldsForProject } from '@/context/ConfigContext';
+import { DesignTokens } from '@/constants/designTokens';
+import { ProjectTabCard, ProjectTabToolbar } from '@/components/layout/ProjectTabToolbar';
 
 const STYLES = {
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  label: 'text-sm font-semibold text-zinc-700',
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  muted: 'text-sm text-zinc-500',
-  small: 'text-xs text-zinc-600',
-  input: 'w-full rounded-xl border-2 border-zinc-300 px-3 py-2.5 text-sm transition-all duration-200 focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200 disabled:bg-zinc-50 disabled:text-zinc-500',
+  section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
+  body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
+  muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
+  small: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary),
+  input: clsx('w-full', DesignTokens.border.radius, DesignTokens.border.strong, 'border-zinc-300 px-3 py-2.5', DesignTokens.typography.bodySmall, DesignTokens.animation.transitionSlow, 'focus:border-zinc-500 focus:outline-none focus:ring-2 focus:ring-zinc-200 disabled:bg-zinc-50', DesignTokens.text.tertiary),
 };
 
 const TYPE_LABELS: Record<MockCustomField['type'], string> = {
@@ -41,17 +43,18 @@ export function CamposCustomizadosTab({ project, onShowHistory }: CamposCustomiz
   const { customFields, projectFieldValues, setProjectFieldValue } = useConfig();
   const fields = getFieldsForProject(customFields, project.id);
   const values = projectFieldValues[project.id] ?? {};
+  const pt = DesignTokens.projectTab;
 
   if (fields.length === 0) {
     return (
-      <div className={STYLES.section}>
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
         <div className="text-center py-12">
-          <Settings className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
-          <p className={STYLES.muted}>Nenhum campo customizado designado para este projeto.</p>
-          <p className={clsx(STYLES.small, 'mt-2')}>
+          <Settings className={clsx('h-12 w-12', DesignTokens.text.muted, 'mx-auto mb-3')} />
+          <p className={DesignTokens.typography.bodySecondary}>Nenhum campo customizado designado para este projeto.</p>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>
             Configure em <span className="font-semibold">Configurações → Campos customizados globais</span>
           </p>
-          <button className="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-zinc-400 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors">
+          <button className={clsx('mt-4', DesignTokens.button.secondary, 'inline-flex items-center gap-2')}>
             <Plus className="h-4 w-4" />
             Configurar campos
           </button>
@@ -61,48 +64,60 @@ export function CamposCustomizadosTab({ project, onShowHistory }: CamposCustomiz
   }
 
   return (
-    <div className={STYLES.section}>
-      {/* Header inline */}
-      <div className="flex items-center justify-between mb-6 pb-4 border-b border-zinc-100">
-        <div className="flex items-center gap-2 text-zinc-600">
-          <Info className="h-4 w-4" />
-          <span className={STYLES.small}>{fields.length} campo(s) configurado(s)</span>
-        </div>
-        <div className="flex items-center gap-2">
-          {onShowHistory && (
-            <button
-              onClick={onShowHistory}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
-              title="Ver histórico de alterações"
-            >
-              <History className="h-4 w-4" />
-            </button>
-          )}
-          <button className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-zinc-700 hover:bg-zinc-100 transition-colors">
-            <Plus className="h-4 w-4" />
-            Adicionar campo
-          </button>
-        </div>
-      </div>
+    <div className={DesignTokens.spacing.section}>
+      <ProjectTabCard>
+        <ProjectTabToolbar
+          trailing={
+            <>
+              <div
+                className={clsx(
+                  'inline-flex h-10 max-w-full items-center gap-2 rounded-lg border-0 bg-zinc-50 px-3 text-sm font-medium text-zinc-600 shadow-sm'
+                )}
+              >
+                <Info className="h-4 w-4 shrink-0" />
+                <span className="truncate">{fields.length} campo(s) configurado(s)</span>
+              </div>
+              {onShowHistory ? (
+                <button
+                  type="button"
+                  onClick={onShowHistory}
+                  className={pt.iconBtn}
+                  title="Ver histórico de alterações"
+                  aria-label="Ver histórico de alterações"
+                >
+                  <History className="h-4 w-4" />
+                </button>
+              ) : null}
+              <button
+                type="button"
+                className={pt.iconBtnPrimary}
+                title="Adicionar campo (em breve)"
+                aria-label="Adicionar campo"
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            </>
+          }
+        />
 
       {/* Campos */}
-      <div className="space-y-6">
+      <div className={DesignTokens.spacing.section}>
         {fields.map((f) => {
           const canEdit = f.canEdit.includes(CURRENT_USER_ROLE);
           const value = values[f.id];
           const displayValue = value !== undefined && value !== '' ? String(value) : null;
 
           return (
-            <div key={f.id} className="pb-6 border-b border-zinc-100 last:border-0 last:pb-0">
-              <div className="flex items-center gap-2 mb-3">
-                <span className="w-7 h-7 rounded-lg bg-zinc-100 flex items-center justify-center text-sm font-medium text-zinc-600">
+            <div key={f.id} className={clsx('pb-6 border-b border-zinc-100 last:border-0 last:pb-0')}>
+              <div className={clsx('flex items-center mb-3', DesignTokens.spacing.gapSmall)}>
+                <span className={clsx('w-7 h-7', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, 'flex items-center justify-center', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary)}>
                   {TYPE_ICONS[f.type]}
                 </span>
                 <label className={STYLES.label}>
                   {f.name}
-                  {f.required && <span className="text-red-500 ml-0.5">*</span>}
+                  {f.required && <span className={clsx(DesignTokens.text.error, 'ml-0.5')}>*</span>}
                 </label>
-                <span className={clsx(STYLES.small, 'px-2 py-0.5 rounded-full bg-zinc-100')}>
+                <span className={clsx(STYLES.small, 'px-2 py-0.5 rounded-full', DesignTokens.bg.tertiary)}>
                   {TYPE_LABELS[f.type]}
                 </span>
               </div>
@@ -171,7 +186,7 @@ export function CamposCustomizadosTab({ project, onShowHistory }: CamposCustomiz
               )}
 
               {!canEdit && (
-                <p className={clsx(STYLES.small, 'mt-2 text-amber-600')}>
+                <p className={clsx(STYLES.small, 'mt-2', DesignTokens.text.warning)}>
                   Você não tem permissão para editar este campo.
                 </p>
               )}
@@ -179,6 +194,7 @@ export function CamposCustomizadosTab({ project, onShowHistory }: CamposCustomiz
           );
         })}
       </div>
+      </ProjectTabCard>
     </div>
   );
 }

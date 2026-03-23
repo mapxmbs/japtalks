@@ -34,21 +34,22 @@ export const DesignTokens = {
     valueSmall: 'text-xl font-semibold text-zinc-900',
   },
 
-  // Cards
+  // Cards (sem contorno fino — só sombra)
   card: {
-    base: 'bg-white rounded-xl border border-zinc-200 shadow-card transition-all duration-200',
+    base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
     padding: 'p-6',
     paddingSmall: 'p-4',
     paddingLarge: 'p-8',
     hover: 'hover:shadow-card-hover hover:bg-zinc-50',
-    container: 'bg-white rounded-2xl border border-zinc-200 shadow-card-strong p-6',
-    containerLarge: 'bg-white rounded-2xl border border-zinc-200 shadow-dashboard-container p-8',
+    container: 'bg-white rounded-2xl border-0 shadow-card-strong p-6',
+    containerLarge: 'bg-white rounded-2xl border-0 shadow-dashboard-container p-8',
   },
 
   // Botões
   button: {
     primary: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 hover:text-white transition-colors shadow-sm',
-    secondary: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-zinc-300 bg-white text-zinc-700 text-base font-medium hover:bg-zinc-50 hover:border-zinc-400 transition-colors',
+    secondary:
+      'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 transition-colors shadow-sm',
     ghost: 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     danger: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-base font-medium hover:bg-red-700 hover:text-white transition-colors shadow-sm',
     icon: 'p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
@@ -57,13 +58,14 @@ export const DesignTokens = {
     activeSecondary: 'bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white',
   },
 
-  // Modals
+  // Modals (sem moldura fina no container / header / footer)
   modal: {
     overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4',
-    container: 'bg-white rounded-2xl shadow-2xl border border-zinc-200 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col relative z-10',
-    header: 'px-6 py-4 border-b border-zinc-200',
+    container:
+      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col relative z-10',
+    header: 'px-6 py-4 bg-zinc-50/80',
     body: 'px-6 py-6 overflow-y-auto flex-1 min-h-0',
-    footer: 'px-6 py-4 border-t border-zinc-200 flex items-center justify-end gap-3',
+    footer: 'px-6 py-4 bg-zinc-50/60 flex items-center justify-end gap-3 border-0',
   },
 
   // Espaçamento
@@ -113,9 +115,19 @@ export const DesignTokens = {
     dark: 'bg-zinc-900',
   },
 
-  // Bordas
+  /** Campos de formulário sem contorno fino (fundo + foco suave) */
+  form: {
+    control:
+      'w-full rounded-xl px-3 py-2.5 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70 focus:ring-offset-0',
+    controlSm:
+      'w-full rounded-lg px-3 py-2 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70 focus:ring-offset-0',
+    controlInline:
+      'flex-1 min-w-0 rounded-lg px-3 py-2 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70 focus:ring-offset-0',
+  },
+
+  // Bordas: evitar “caixa” com linha fina — preferir sombra/fundo; use strong só quando necessário
   border: {
-    default: 'border border-zinc-200',
+    default: 'border-0',
     strong: 'border-2 border-zinc-300',
     radius: 'rounded-xl',
     radiusSmall: 'rounded-lg',
@@ -131,7 +143,7 @@ export const DesignTokens = {
 
   /** Stats/resumo dentro de cards de abas */
   tabStats: {
-    container: 'flex flex-wrap items-center pb-4 mb-6 border-b border-zinc-200',
+    container: 'flex flex-wrap items-center pb-4 mb-6',
     item: 'flex items-center gap-2',
     value: 'font-bold text-zinc-900',
     label: 'text-zinc-600 font-medium',
@@ -142,18 +154,41 @@ export const DesignTokens = {
   /** Bloco único da Visão Geral (progresso, datas, resumo, escopo) */
   projectOverview: {
     eyebrow: 'text-xs font-semibold uppercase tracking-wider text-zinc-500',
-    sectionDivider: 'border-t border-zinc-100',
+    sectionDivider: 'pt-4 mt-2',
     dateCell:
-      'rounded-xl border border-zinc-200 bg-zinc-50/90 px-3 py-2 min-h-[2.75rem] flex flex-col justify-center',
+      'rounded-xl border-0 bg-zinc-100/90 px-3 py-2 min-h-[2.75rem] flex flex-col justify-center shadow-sm',
     dateLabel: 'text-xs font-medium text-zinc-500',
     dateValue: 'text-sm font-medium text-zinc-900 mt-0.5 tabular-nums',
     statGrid: 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full',
     statCard:
-      'flex items-center gap-2.5 rounded-xl border border-zinc-200 bg-white p-2.5 min-h-[3rem] shadow-sm hover:border-zinc-300 hover:shadow transition-all duration-200',
+      'flex items-center gap-2.5 rounded-xl border-0 bg-zinc-50 p-2.5 min-h-[3rem] shadow-sm hover:shadow-md transition-all duration-200',
     statIconWrap: 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
     statValue: 'text-base font-semibold tabular-nums text-zinc-900 leading-tight',
     statLabel: 'text-xs text-zinc-500 mt-0.5',
-    emptyScope:
-      'rounded-xl border border-dashed border-zinc-300 bg-zinc-50/50 px-4 py-6 text-center',
+    emptyScope: 'rounded-xl border-0 bg-zinc-100/60 px-4 py-6 text-center shadow-inner shadow-zinc-950/5',
+  },
+
+  /**
+   * Cartão + toolbar das abas internas do projeto (referência: Tarefas).
+   * Pills sem borda fina; busca em linha própria com ícones à direita.
+   */
+  projectTab: {
+    card: 'rounded-3xl bg-white p-6 lg:p-8 shadow-dashboard-container transition-all duration-200',
+    toolbarWrap: 'w-full space-y-3 pb-4',
+    pillsScroll: 'overflow-x-auto -mx-1 px-1 pb-1',
+    pillsRow: 'flex items-center gap-2 min-w-max',
+    pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-all duration-200 text-sm font-medium',
+    pillActive: 'bg-zinc-900 text-white shadow-md',
+    pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70',
+    controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
+    searchWrap: 'relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md',
+    iconBtn:
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-all duration-200 hover:bg-zinc-200/80 hover:shadow-md',
+    iconBtnPrimary:
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-all duration-200 hover:bg-zinc-800 hover:shadow-md',
+    viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 shadow-sm px-1',
+    viewSegmentBtn: 'inline-flex items-center justify-center px-2.5 transition-colors rounded-lg',
+    viewSegmentBtnActive: 'bg-zinc-900 text-white',
+    viewSegmentBtnIdle: 'text-zinc-600 hover:bg-zinc-200/60',
   },
 } as const;

@@ -1,5 +1,6 @@
 import React from 'react';
 import clsx from 'clsx';
+import { DesignTokens } from '@/constants/designTokens';
 
 interface DashboardCardProps {
   children: React.ReactNode;
@@ -24,7 +25,14 @@ export function DashboardCard({
   as: Component = 'div',
   href,
 }: DashboardCardProps) {
-  const base = 'rounded-3xl border border-zinc-200/80 p-4 shadow-dashboard-card hover:shadow-dashboard-card-hover transition-all duration-300 hover:-translate-y-1 min-h-0';
+  const base = clsx(
+    DesignTokens.border.radiusLarge,
+    DesignTokens.border.default,
+    'p-3',
+    'shadow-dashboard-card hover:shadow-dashboard-card-hover',
+    DesignTokens.animation.transitionSlow,
+    'hover:-translate-y-1 min-h-0 overflow-hidden'
+  );
   const border = borderLeft ? `border-l-4 ${borderLeftClass[borderLeft]}` : '';
 
   if (Component === 'a' && href) {

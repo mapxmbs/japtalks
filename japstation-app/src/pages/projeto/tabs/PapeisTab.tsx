@@ -23,11 +23,15 @@ import {
   Trash2,
   UserPlus,
   History,
-  Search
+  Layers
 } from 'lucide-react';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
-import { PageToolbar } from '@/components/layout/PageToolbar';
+import {
+  ProjectTabCard,
+  ProjectTabToolbar,
+  projectTabPillClass,
+} from '@/components/layout/ProjectTabToolbar';
 import clsx from 'clsx';
 
 interface PapelItem {
@@ -313,6 +317,24 @@ const PAPEIS: PapelItem[] = [
   },
 ];
 
+type PapelCategory = PapelItem['category'];
+const PAPEL_CATEGORY_ORDER: PapelCategory[] = [
+  'estrategia',
+  'design',
+  'tecnico',
+  'desenvolvimento',
+  'operacao',
+  'gestao',
+];
+const PAPEL_CATEGORY_LABELS: Record<PapelCategory, string> = {
+  estrategia: 'Estratégia',
+  design: 'UX & Design',
+  tecnico: 'Arquitetura',
+  desenvolvimento: 'Desenvolvimento',
+  operacao: 'Operação',
+  gestao: 'Gestão',
+};
+
 // Função para verificar se usuário é admin
 function isUserAdmin(user: { name?: string | null; email?: string | null } | null): boolean {
   if (!user) return false;
@@ -357,6 +379,21 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
     bgColor: 'bg-violet-50',
     borderColor: 'border-violet-200',
     category: 'estrategia',
+  });
+  const [papelSearch, setPapelSearch] = useState('');
+  const [papelCategoryFilter, setPapelCategoryFilter] = useState<'todos' | PapelCategory>('todos');
+
+  const filteredPapeis = papéis.filter((p) => {
+    const q = papelSearch.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      p.titulo.toLowerCase().includes(q) ||
+      p.objetivo.toLowerCase().includes(q) ||
+      (p.papelNoProjeto?.toLowerCase().includes(q) ?? false) ||
+      p.responsabilidades.some((r) => r.toLowerCase().includes(q)) ||
+      p.entregaveis.some((e) => e.toLowerCase().includes(q));
+    const matchCat = papelCategoryFilter === 'todos' || p.category === papelCategoryFilter;
+    return matchSearch && matchCat;
   });
 
   const handleView = (papel: PapelItem) => {
@@ -487,38 +524,73 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
     setEditForm({ ...editForm, entregaveis: newEntregaveis });
   };
 
+  const pt = DesignTokens.projectTab;
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <PageToolbar
-        searchPlaceholder="Buscar papel..."
-        searchValue=""
-        onSearchChange={() => {}}
-        showPrimaryAction={canEdit}
-        primaryActionLabel="Novo papel"
-        primaryActionIcon={Plus}
-        onPrimaryAction={() => setShowCreateModal(true)}
-        rightActions={
-          onShowHistory ? (
-            <button
-              onClick={onShowHistory}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
-                DesignTokens.text.secondary,
-                'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                DesignTokens.animation.transition
+      <ProjectTabCard>
+        <ProjectTabToolbar
+          topRow={
+            <>
+              {canEdit && (
+                <button
+                  type="button"
+                  onClick={() => setShowCreateModal(true)}
+                  className={clsx(
+                    pt.pill,
+                    DesignTokens.bg.dark,
+                    DesignTokens.text.white,
+                    'shadow-md hover:opacity-95'
+                  )}
+                >
+                  <Plus className="h-4 w-4 flex-shrink-0" />
+                  <span>Novo papel</span>
+                </button>
               )}
-              title="Ver histórico de alterações"
-            >
-              <History className="w-4 h-4" />
-            </button>
-          ) : undefined
-        }
-      />
+              <button
+                type="button"
+                onClick={() => setPapelCategoryFilter('todos')}
+                className={projectTabPillClass(papelCategoryFilter === 'todos')}
+              >
+                <Layers
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    papelCategoryFilter === 'todos' ? 'text-white' : DesignTokens.text.secondary
+                  )}
+                />
+                <span className="truncate">Todos</span>
+              </button>
+              {PAPEL_CATEGORY_ORDER.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setPapelCategoryFilter(cat)}
+                  className={projectTabPillClass(papelCategoryFilter === cat)}
+                >
+                  <span className="truncate">{PAPEL_CATEGORY_LABELS[cat]}</span>
+                </button>
+              ))}
+            </>
+          }
+          searchPlaceholder="Buscar papel..."
+          searchValue={papelSearch}
+          onSearchChange={setPapelSearch}
+          searchAriaLabel="Buscar papel"
+          trailing={
+            onShowHistory ? (
+              <button
+                type="button"
+                onClick={onShowHistory}
+                className={pt.iconBtn}
+                title="Ver histórico de alterações"
+                aria-label="Ver histórico de alterações"
+              >
+                <History className="h-4 w-4" />
+              </button>
+            ) : undefined
+          }
+        />
 
-      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
         {/* Cabeçalho com título e descrição */}
         <div className="mb-6">
           <h2 className={clsx(DesignTokens.typography.sectionTitle, 'mb-2')}>Papéis do Projeto</h2>
@@ -528,8 +600,14 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
         </div>
 
         {/* Grid de Cards */}
+        {filteredPapeis.length === 0 ? (
+          <div className="py-12 text-center">
+            <Briefcase className={clsx('mx-auto mb-3 h-12 w-12', DesignTokens.text.muted)} />
+            <p className={DesignTokens.typography.bodySecondary}>Nenhum papel encontrado com os filtros atuais.</p>
+          </div>
+        ) : (
         <div className={clsx('grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
-        {papéis.map((p) => (
+        {filteredPapeis.map((p) => (
           <div
             key={p.id}
             onClick={() => handleView(p)}
@@ -711,7 +789,9 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
           </div>
         ))}
         </div>
-      </div>
+        )}
+
+      </ProjectTabCard>
 
       {/* Modal de Visualização */}
       {viewingPapel && !editingPapel && createPortal(

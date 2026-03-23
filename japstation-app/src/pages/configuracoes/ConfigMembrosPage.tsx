@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Plus, Trash2, ArrowLeft, Eye, Pencil, Power } from 'lucide-react';
+import { Plus, Trash2, Eye, Pencil, Power } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import type { MockMember, MemberRoleKey } from '@/data/mockConfiguracoes';
 import { MOCK_MEMBERS as INITIAL_MEMBERS } from '@/data/mockConfiguracoes';
 import { Modal } from '@/components/ui/Modal';
@@ -54,7 +56,7 @@ export function ConfigMembrosPage() {
   if (!isReady) {
     return (
       <div className="flex items-center justify-center p-8">
-        <div className="text-sm text-zinc-600">Carregando...</div>
+        <div className={`${DesignTokens.typography.body} ${DesignTokens.text.secondary}`}>Carregando...</div>
       </div>
     );
   }
@@ -125,63 +127,52 @@ export function ConfigMembrosPage() {
   const isCurrentUser = (m: MockMember) => m.email === 'admin@japura.com.br';
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
-        <div className="flex items-center justify-between gap-4 p-6 border-b border-zinc-200">
-          <Link
-            to="/configuracoes"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            Adicionar membro
-          </button>
-        </div>
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        showPrimaryAction={true}
+        primaryActionLabel="Adicionar membro"
+        onPrimaryAction={() => setShowAddModal(true)}
+        primaryActionIcon={Plus}
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'overflow-hidden')}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className={`w-full ${DesignTokens.typography.bodySmall}`}>
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-100">
-                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Nome</th>
-                <th className="text-left py-3 px-4 font-semibold text-zinc-800">E-mail</th>
-                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Perfil</th>
-                <th className="text-left py-3 px-4 font-semibold text-zinc-800">Status</th>
-                <th className="text-right py-3 px-4 font-semibold text-zinc-800">Ações</th>
+              <tr className={`border-0 ${DesignTokens.bg.tertiary}`}>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Nome</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Status</th>
+                <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Ações</th>
               </tr>
             </thead>
             <tbody>
               {members.map((m) => (
-                <tr key={m.id} className={clsx('border-b border-zinc-100 hover:bg-zinc-50/50', !m.active && 'opacity-60')}>
-                  <td className="py-3 px-4 font-medium text-zinc-900">{m.name}</td>
-                  <td className="py-3 px-4 text-zinc-600">{m.email}</td>
+                <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.active && 'opacity-60')}>
+                  <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
+                  <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
                   <td className="py-3 px-4">
-                    <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
+                    <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
                       {ROLE_LABELS[m.role]}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <span className={clsx(
-                      'rounded-lg px-2.5 py-1 text-xs font-medium',
+                      `${DesignTokens.border.radiusSmall} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium`,
                       m.active 
                         ? 'bg-emerald-100 text-emerald-800' 
-                        : 'bg-zinc-200 text-zinc-600'
+                        : `${DesignTokens.bg.tertiary} ${DesignTokens.text.secondary}`
                     )}>
                       {m.active ? 'Ativo' : 'Desativado'}
                     </span>
                   </td>
                   <td className="py-3 px-4 text-right">
-                    <div className="flex items-center justify-end gap-1">
+                    <div className={`flex items-center justify-end ${DesignTokens.spacing.gapSmall}`}>
                       <button
                         type="button"
                         onClick={() => setViewMember(m)}
-                        className="p-2 rounded-lg hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900"
+                        className={DesignTokens.button.icon}
                         title="Visualizar"
                       >
                         <Eye className="h-4 w-4" />
@@ -189,7 +180,7 @@ export function ConfigMembrosPage() {
                       <button
                         type="button"
                         onClick={() => openEdit(m)}
-                        className="p-2 rounded-lg hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900"
+                        className={DesignTokens.button.icon}
                         title="Editar cargo"
                       >
                         <Pencil className="h-4 w-4" />
@@ -200,10 +191,10 @@ export function ConfigMembrosPage() {
                             type="button"
                             onClick={() => setToggleActiveTarget(m)}
                             className={clsx(
-                              'p-2 rounded-lg',
+                              DesignTokens.button.icon,
                               m.active
-                                ? 'hover:bg-amber-50 text-zinc-600 hover:text-amber-600'
-                                : 'hover:bg-emerald-50 text-zinc-600 hover:text-emerald-600'
+                                ? 'hover:bg-amber-50 hover:text-amber-600'
+                                : 'hover:bg-emerald-50 hover:text-emerald-600'
                             )}
                             title={m.active ? 'Desativar membro' : 'Ativar membro'}
                           >
@@ -212,7 +203,7 @@ export function ConfigMembrosPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteTarget(m)}
-                            className="p-2 rounded-lg hover:bg-red-50 text-zinc-600 hover:text-red-600"
+                            className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
                             title="Excluir"
                           >
                             <Trash2 className="h-4 w-4" />
@@ -230,46 +221,46 @@ export function ConfigMembrosPage() {
 
       {showAddModal && (
         <Modal open title="Adicionar membro" onClose={() => setShowAddModal(false)}>
-          <form onSubmit={handleAdd} className="space-y-4">
+          <form onSubmit={handleAdd} className={DesignTokens.spacing.gap}>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">Nome</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Nome</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
                 placeholder="Ex: Carla Souza"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">E-mail</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</label>
               <input
                 type="email"
                 value={form.email}
                 onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
                 placeholder="carla@empresa.com"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">Perfil</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil</label>
               <select
                 value={form.role}
                 onChange={(e) => setForm((f) => ({ ...f, role: e.target.value as MemberRoleKey }))}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                 ))}
               </select>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAddModal(false)} className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-200">
+            <div className={`flex justify-end ${DesignTokens.spacing.gapSmall} pt-2`}>
+              <button type="button" onClick={() => setShowAddModal(false)} className={DesignTokens.button.secondary}>
                 Cancelar
               </button>
-              <button type="submit" className="rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+              <button type="submit" className={DesignTokens.button.primary}>
                 Adicionar
               </button>
             </div>
@@ -279,41 +270,41 @@ export function ConfigMembrosPage() {
 
       {viewMember && (
         <Modal open title="Visualizar membro" onClose={() => setViewMember(null)}>
-          <div className="space-y-4">
+          <div className={DesignTokens.spacing.gap}>
             <div>
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Nome</p>
-              <p className="mt-0.5 font-medium text-zinc-900">{viewMember.name}</p>
+              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Nome</p>
+              <p className={`mt-0.5 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{viewMember.name}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">E-mail</p>
-              <p className="mt-0.5 text-zinc-700">{viewMember.email}</p>
+              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>E-mail</p>
+              <p className={`mt-0.5 ${DesignTokens.text.secondary}`}>{viewMember.email}</p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Perfil</p>
+              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Perfil</p>
               <p className="mt-1">
-                <span className="rounded-lg bg-zinc-700 px-2.5 py-1 text-xs font-medium text-white">
+                <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
                   {ROLE_LABELS[viewMember.role]}
                 </span>
               </p>
             </div>
             <div>
-              <p className="text-xs font-medium text-zinc-500 uppercase tracking-wide">Status</p>
+              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Status</p>
               <p className="mt-1">
                 <span className={clsx(
-                  'rounded-lg px-2.5 py-1 text-xs font-medium',
+                  `${DesignTokens.border.radiusSmall} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium`,
                   viewMember.active 
                     ? 'bg-emerald-100 text-emerald-800' 
-                    : 'bg-zinc-200 text-zinc-600'
+                    : `${DesignTokens.bg.tertiary} ${DesignTokens.text.secondary}`
                 )}>
                   {viewMember.active ? 'Ativo' : 'Desativado'}
                 </span>
               </p>
             </div>
-            <div className="flex justify-end pt-2">
+            <div className={`flex justify-end pt-2`}>
               <button
                 type="button"
                 onClick={() => setViewMember(null)}
-                className="rounded-xl bg-zinc-700 px-4 py-2 text-sm font-medium text-white hover:bg-zinc-800"
+                className={DesignTokens.button.primary}
               >
                 Fechar
               </button>
@@ -324,48 +315,48 @@ export function ConfigMembrosPage() {
 
       {editMember && editForm && (
         <Modal open title="Editar membro" onClose={() => { setEditMember(null); setEditForm(null); }}>
-          <form onSubmit={saveEdit} className="space-y-4">
+          <form onSubmit={saveEdit} className={DesignTokens.spacing.gap}>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">Nome</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Nome</label>
               <input
                 type="text"
                 value={editForm.name}
                 onChange={(e) => setEditForm((f) => f ? { ...f, name: e.target.value } : null)}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">E-mail</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</label>
               <input
                 type="email"
                 value={editForm.email}
                 onChange={(e) => setEditForm((f) => f ? { ...f, email: e.target.value } : null)}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-800">Perfil</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil</label>
               <select
                 value={editForm.role}
                 onChange={(e) => setEditForm((f) => f ? { ...f, role: e.target.value as MemberRoleKey } : null)}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
               >
                 {ROLE_OPTIONS.map((r) => (
                   <option key={r} value={r}>{ROLE_LABELS[r]}</option>
                 ))}
               </select>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className={`flex justify-end ${DesignTokens.spacing.gapSmall} pt-2`}>
               <button
                 type="button"
                 onClick={() => { setEditMember(null); setEditForm(null); }}
-                className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-zinc-800 hover:bg-zinc-200"
+                className={DesignTokens.button.secondary}
               >
                 Cancelar
               </button>
-              <button type="submit" className="rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+              <button type="submit" className={DesignTokens.button.primary}>
                 Salvar
               </button>
             </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Bell, CheckSquare, AlertCircle, Flag, UserPlus, MessageSquare, FileText, Plus, X } from 'lucide-react';
 import clsx from 'clsx';
@@ -6,6 +6,8 @@ import { formatDistanceToNow, format, isToday, isYesterday, isThisWeek, subMinut
 import { ptBR } from 'date-fns/locale';
 import { notificationsService, type JapNotificationItem } from '@/services/notifications.service';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const ICON_BY_TIPO: Record<string, React.ComponentType<{ className?: string }>> = {
   tarefa: CheckSquare,
@@ -138,9 +140,19 @@ export const NotificacoesPage = () => {
     setShowForm(false);
   };
 
-  const filteredItems = tipoFilter === 'Todas'
-    ? items
-    : items.filter((n) => n.tipo === tipoFilter);
+  const filteredItems = useMemo(() => {
+    let filtered = tipoFilter === 'Todas'
+      ? items
+      : items.filter((n) => n.tipo === tipoFilter);
+    
+    // Aplicar busca
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter((n) => n.conteudo.toLowerCase().includes(q));
+    }
+    
+    return filtered;
+  }, [items, tipoFilter, search]);
 
   const grouped = filteredItems.reduce<Record<string, JapNotificationItem[]>>((acc, n) => {
     const label = getGroupLabel(n.criadoEm);
@@ -149,40 +161,39 @@ export const NotificacoesPage = () => {
     return acc;
   }, {});
 
+  const filterOptions = TIPOS.map(t => ({ 
+    id: t, 
+    label: t.charAt(0).toUpperCase() + t.slice(1),
+    icon: t !== 'Todas' ? (ICON_BY_TIPO[t] as any) : undefined
+  }));
+
+  const [search, setSearch] = useState('');
+
   return (
-    <div className="space-y-6 md:space-y-8">
-      <div className="bg-white rounded-2xl shadow-card-strong border border-gray-200 p-6">
-        <h2 className="text-xl font-bold text-japhub-text mb-1">Notificações</h2>
-        <p className="text-sm text-japhub-section-label mb-6">
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={tipoFilter}
+        onFilterChange={handleFilterClick}
+        searchPlaceholder="Buscar por conteúdo..."
+        searchValue={search}
+        onSearchChange={setSearch}
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+        <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-1')}>Notificações</h2>
+        <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
           Eventos: atribuição a tarefa, prazo próximo (1/3/7 dias), atraso, menção @nome, dependência desbloqueada,
           alteração de status do projeto, milestone concluído, saúde Em risco, membro removido com tarefas abertas.
         </p>
 
-        <div className="flex flex-wrap gap-2 mb-6">
-          {TIPOS.map((t) => (
-            <button
-              key={t}
-              type="button"
-              onClick={(e) => { e.preventDefault(); handleFilterClick(t); }}
-              className={clsx(
-                'inline-flex items-center justify-center min-w-[4rem] px-3 py-2 rounded-xl text-sm font-medium transition-all border shadow-sm',
-                tipoFilter === t
-                  ? 'bg-japhub-text text-white border-zinc-700 shadow-md'
-                  : 'bg-zinc-200 text-zinc-800 border-zinc-300 hover:bg-zinc-300'
-              )}
-            >
-              <span className="truncate">{t}</span>
-            </button>
-          ))}
-        </div>
-
         {usandoMock && (
-          <div className="rounded-xl bg-zinc-100 border border-zinc-300 px-4 py-3 mb-6 flex flex-wrap items-center gap-3">
-            <span className="text-sm font-medium text-zinc-700">Dados de demonstração (protótipo)</span>
+          <div className={clsx(DesignTokens.border.radius, DesignTokens.bg.tertiary, 'border border-zinc-300', DesignTokens.card.paddingSmall, 'mb-6 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
+            <span className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary)}>Dados de demonstração (protótipo)</span>
             <button
               type="button"
               onClick={() => load()}
-              className="text-xs text-zinc-600 hover:text-zinc-900 underline"
+              className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'hover:text-zinc-900 underline')}
             >
               Tentar carregar do servidor
             </button>
@@ -190,13 +201,13 @@ export const NotificacoesPage = () => {
         )}
 
         {/* Criar notificações temporárias para protótipo */}
-        <div className="rounded-xl border border-zinc-200 bg-zinc-50/50 p-4 mb-6">
-          <h3 className="text-sm font-semibold text-zinc-700 mb-3">Criar notificação temporária (protótipo)</h3>
-          <div className="flex flex-wrap gap-2">
+        <div className={clsx(DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.bg.secondary, DesignTokens.card.paddingSmall, 'mb-6')}>
+          <h3 className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, 'mb-3')}>Criar notificação temporária (protótipo)</h3>
+          <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall)}>
             <button
               type="button"
               onClick={adicionarExemplo}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-100 shadow-sm"
+              className={clsx(DesignTokens.button.secondary, DesignTokens.spacing.gapSmall)}
             >
               <Plus className="w-4 h-4" />
               Adicionar exemplo aleatório
@@ -204,20 +215,20 @@ export const NotificacoesPage = () => {
             <button
               type="button"
               onClick={() => setShowForm((s) => !s)}
-              className="inline-flex items-center gap-2 px-3 py-2 rounded-lg bg-japhub-text text-white text-sm font-medium hover:opacity-90 shadow-sm"
+              className={clsx(DesignTokens.button.primary, DesignTokens.spacing.gapSmall)}
             >
               {showForm ? <X className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
               {showForm ? 'Fechar' : 'Nova notificação'}
             </button>
           </div>
           {showForm && (
-            <form onSubmit={adicionarNova} className="mt-4 p-4 rounded-lg bg-white border border-zinc-200 space-y-3">
+            <form onSubmit={adicionarNova} className={clsx('mt-4', DesignTokens.card.paddingSmall, DesignTokens.border.radiusSmall, DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.spacing.section)}>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">Tipo</label>
+                <label className={clsx('block', DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'mb-1')}>Tipo</label>
                 <select
                   value={novoTipo}
                   onChange={(e) => setNovoTipo(e.target.value)}
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800"
+                  className={clsx('w-full', DesignTokens.border.radiusSmall, 'border border-zinc-300', DesignTokens.card.paddingSmall, DesignTokens.typography.label, DesignTokens.text.primary)}
                 >
                   {TIPOS_SEM_TODAS.map((t) => (
                     <option key={t} value={t}>{t}</option>
@@ -225,18 +236,18 @@ export const NotificacoesPage = () => {
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-medium text-zinc-600 mb-1">Conteúdo</label>
+                <label className={clsx('block', DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'mb-1')}>Conteúdo</label>
                 <input
                   type="text"
                   value={novoConteudo}
                   onChange={(e) => setNovoConteudo(e.target.value)}
                   placeholder="Ex.: Você foi atribuído à tarefa..."
-                  className="w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm text-zinc-800 placeholder:text-zinc-400"
+                  className={clsx('w-full', DesignTokens.border.radiusSmall, DesignTokens.border.default, DesignTokens.card.paddingSmall, DesignTokens.typography.label, DesignTokens.text.primary, 'placeholder:text-zinc-400')}
                 />
               </div>
               <button
                 type="submit"
-                className="px-4 py-2 rounded-lg bg-japhub-text text-white text-sm font-medium hover:opacity-90"
+                className={clsx(DesignTokens.button.primary)}
               >
                 Adicionar
               </button>
@@ -245,17 +256,17 @@ export const NotificacoesPage = () => {
         </div>
 
         {loading ? (
-          <div className="space-y-3">
+          <div className={DesignTokens.spacing.section}>
             {[1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
-              <Skeleton key={i} className="h-16 rounded-xl bg-zinc-200" />
+              <Skeleton key={i} className={clsx('h-16', DesignTokens.border.radius, DesignTokens.bg.tertiary)} />
             ))}
           </div>
         ) : (
-          <div className="space-y-8">
+          <div className={DesignTokens.spacing.sectionLarge}>
             {Object.entries(grouped).map(([label, list]) => (
               <div key={label}>
-                <h3 className="text-sm font-semibold text-zinc-500 uppercase tracking-wider mb-3">{label}</h3>
-                <ul className="space-y-2">
+                <h3 className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.text.tertiary, 'mb-3')}>{label}</h3>
+                <ul className={DesignTokens.spacing.section}>
                   {list.map((n) => {
                     const Icon = ICON_BY_TIPO[n.tipo] ?? Bell;
                     return (
@@ -264,22 +275,22 @@ export const NotificacoesPage = () => {
                           to={getNotificationLink(n)}
                           onClick={() => handleMarkRead(n)}
                           className={clsx(
-                            'flex gap-3 rounded-xl border p-4 transition-colors',
-                            n.lida ? 'border-zinc-100 bg-white' : 'border-zinc-200 bg-zinc-50/50',
+                            'flex', DesignTokens.spacing.gapSmall, DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.card.paddingSmall, DesignTokens.animation.transition,
+                            n.lida ? clsx(DesignTokens.border.default, DesignTokens.bg.primary) : clsx(DesignTokens.border.default, DesignTokens.bg.secondary),
                             'hover:bg-zinc-50'
                           )}
                         >
-                          <span className="flex-shrink-0 text-zinc-400 mt-0.5">
+                          <span className={clsx('flex-shrink-0', DesignTokens.text.muted, 'mt-0.5')}>
                             <Icon className="w-5 h-5" />
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="text-sm text-zinc-900">{n.conteudo}</p>
-                            <p className="text-xs text-zinc-500 mt-0.5">
+                            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.primary)}>{n.conteudo}</p>
+                            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>
                               {formatDistanceToNow(new Date(n.criadoEm), { addSuffix: true, locale: ptBR })}
                             </p>
                           </div>
                           {!n.lida && (
-                            <span className="flex-shrink-0 w-2.5 h-2.5 rounded-full bg-blue-500 mt-1.5" aria-hidden />
+                            <span className={clsx('flex-shrink-0 w-2.5 h-2.5 rounded-full bg-blue-500 mt-1.5')} aria-hidden />
                           )}
                         </Link>
                       </li>
@@ -289,29 +300,29 @@ export const NotificacoesPage = () => {
               </div>
             ))}
             {filteredItems.length === 0 && (
-              <p className="text-sm text-zinc-500 py-8 text-center">Nenhuma notificação. Use os botões acima para adicionar exemplos.</p>
+              <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary, 'py-8 text-center')}>Nenhuma notificação. Use os botões acima para adicionar exemplos.</p>
             )}
           </div>
         )}
 
         {totalPages > 1 && !loading && (
-          <div className="flex items-center justify-center gap-2 mt-8">
+          <div className={clsx('flex items-center justify-center', DesignTokens.spacing.gapSmall, 'mt-8')}>
             <button
               type="button"
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               disabled={page <= 1}
-              className="px-4 py-2 rounded-lg border border-zinc-200 text-sm font-medium text-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-zinc-50"
+              className={clsx(DesignTokens.button.secondary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
             >
               Anterior
             </button>
-            <span className="text-sm text-zinc-600">
+            <span className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary)}>
               Página {page} de {totalPages}
             </span>
             <button
               type="button"
               onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
               disabled={page >= totalPages}
-              className="px-4 py-2 rounded-lg border border-zinc-200 text-sm font-medium text-zinc-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-zinc-50"
+              className={clsx(DesignTokens.button.secondary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
             >
               Próxima
             </button>

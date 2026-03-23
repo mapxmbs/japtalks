@@ -1,7 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle } from 'lucide-react';
+import clsx from 'clsx';
 import { DashboardCard } from './DashboardCard';
+import { DesignTokens } from '@/constants/designTokens';
 
 interface ProjetoAtrasadoCardProps {
   nome: string;
@@ -11,15 +13,15 @@ interface ProjetoAtrasadoCardProps {
 
 export function ProjetoAtrasadoCard({ nome, diasAtraso, to }: ProjetoAtrasadoCardProps) {
   const content = (
-    <>
-      <p className="text-[11px] font-semibold text-zinc-500 uppercase tracking-wider">Projeto atrasado</p>
-      <p className="text-2xl font-bold text-zinc-900 mt-1 tabular-nums">1</p>
-      <p className="text-xs text-zinc-700 mt-1 truncate">Projeto: {nome}</p>
-      <span className="inline-flex items-center gap-1 mt-2 px-2 py-1 rounded-lg text-xs font-semibold bg-amber-100 text-amber-800 border border-amber-200">
-        <AlertTriangle className="w-3.5 h-3.5" />
-        Atraso: {diasAtraso} dias
+    <div className="w-full min-w-0">
+      <p className={clsx('text-[11px] font-semibold', DesignTokens.text.tertiary, 'uppercase tracking-wider truncate')}>Projeto atrasado</p>
+      <p className={clsx('text-2xl font-bold', DesignTokens.text.primary, 'mt-0.5 tabular-nums break-words')}>1</p>
+      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'mt-0.5 truncate')}>Projeto: {nome}</p>
+      <span className={clsx('inline-flex items-center', DesignTokens.spacing.gapSmall, 'mt-1.5', DesignTokens.spacing.px, DesignTokens.spacing.pySmall, DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, 'font-semibold bg-amber-100 text-amber-800 border border-amber-200 whitespace-nowrap')}>
+        <AlertTriangle className="w-3.5 h-3.5 flex-shrink-0" />
+        <span className="truncate">Atraso: {diasAtraso} dias</span>
       </span>
-    </>
+    </div>
   );
 
   if (to) {

@@ -1,8 +1,10 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, LayoutGrid, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, Plus, CheckCircle2, MoreHorizontal, Search, ChevronDown, MessageSquare, Paperclip, FileText, Download, Upload, Filter } from 'lucide-react';
+import { CheckSquare, ListTodo, LayoutGrid, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, Plus, CheckCircle2, MoreHorizontal, Search, ChevronDown, MessageSquare, Paperclip, FileText, Download, Upload, Filter, CheckCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { Avatar } from '@/components/ui/Avatar';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
@@ -10,6 +12,7 @@ const TABS = [
   { id: 'vencidas', label: 'Prazos vencidos', icon: AlertTriangle },
   { id: 'delegadas-para', label: 'Delegadas para mim', icon: Send },
   { id: 'delegadas-por', label: 'Delegadas por mim', icon: ListTodo },
+  { id: 'concluidas', label: 'Concluídas', icon: CheckCircle },
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
@@ -64,18 +67,18 @@ const iso = (d: Date) => d.toISOString().slice(0, 10);
 const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 24 * 60 * 60 * 1000);
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
-  NAO_INICIADA: { label: 'Não Iniciada', color: 'text-zinc-600', bg: 'bg-zinc-100' },
+  NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary },
   EM_ANDAMENTO: { label: 'Em Andamento', color: 'text-blue-600', bg: 'bg-blue-100' },
-  EM_REVISAO: { label: 'Em Revisão', color: 'text-amber-600', bg: 'bg-amber-100' },
-  BLOQUEADA: { label: 'Bloqueada', color: 'text-red-600', bg: 'bg-red-100' },
-  CONCLUIDA: { label: 'Concluída', color: 'text-emerald-600', bg: 'bg-emerald-100' },
-  CANCELADA: { label: 'Cancelada', color: 'text-zinc-500', bg: 'bg-zinc-100' },
+  EM_REVISAO: { label: 'Em Revisão', color: DesignTokens.text.warning, bg: 'bg-amber-100' },
+  BLOQUEADA: { label: 'Bloqueada', color: DesignTokens.text.error, bg: 'bg-red-100' },
+  CONCLUIDA: { label: 'Concluída', color: DesignTokens.text.success, bg: 'bg-emerald-100' },
+  CANCELADA: { label: 'Cancelada', color: DesignTokens.text.tertiary, bg: DesignTokens.bg.tertiary },
 };
 
 const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
-  BAIXA: { label: 'Baixa', color: 'text-zinc-600' },
-  MEDIA: { label: 'Média', color: 'text-amber-600' },
-  ALTA: { label: 'Alta', color: 'text-red-600' },
+  BAIXA: { label: 'Baixa', color: DesignTokens.text.secondary },
+  MEDIA: { label: 'Média', color: DesignTokens.text.warning },
+  ALTA: { label: 'Alta', color: DesignTokens.text.error },
 };
 
 const RELEVANCIA_CONFIG: Record<Relevancia, { label: string; color: string; bg: string; border: string }> = {
@@ -378,10 +381,20 @@ export const TarefasPage = () => {
     prazoInicio?: string;
     prazoFim?: string;
   }>({});
+  const [search, setSearch] = useState('');
   
   useEffect(() => {
     const v = searchParams.get('view') as TabId | null;
     if (v && TABS.some((t) => t.id === v)) setTab(v);
+  }, [searchParams]);
+
+  // Detectar parâmetro filter=abertas da URL e aplicar filtro automaticamente
+  useEffect(() => {
+    const filterParam = searchParams.get('filter');
+    if (filterParam === 'abertas') {
+      // O filtro será aplicado no useMemo de listToShow
+      // Não precisamos fazer nada aqui, apenas garantir que o parâmetro seja detectado
+    }
   }, [searchParams]);
 
   useEffect(() => {
@@ -391,11 +404,12 @@ export const TarefasPage = () => {
   const hoje = iso(NOW);
   
   // Filtros por categoria
-  const minhas = useMemo(() => tasks.filter((t) => t.responsavel === 'Você'), [tasks]);
+  const minhas = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.status !== 'CONCLUIDA'), [tasks]);
   const criadas = useMemo(() => tasks.filter((t) => t.criadoPor === 'Você'), [tasks]);
   const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo < hoje && t.status !== 'CONCLUIDA'), [tasks, hoje]);
   const delegadasPara = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.criadoPor !== 'Você'), [tasks]);
   const delegadasPor = useMemo(() => tasks.filter((t) => t.responsavel !== 'Você' && t.criadoPor === 'Você'), [tasks]);
+  const concluidas = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.status === 'CONCLUIDA'), [tasks]);
 
   const setTabAndUrl = (id: TabId) => {
     setTab(id);
@@ -403,33 +417,78 @@ export const TarefasPage = () => {
     else setSearchParams({ view: id });
   };
 
-  const getListToShow = () => {
-    switch (tab) {
-      case 'minhas': return minhas;
-      case 'criadas': return criadas;
-      case 'vencidas': return vencidas;
-      case 'delegadas-para': return delegadasPara;
-      case 'delegadas-por': return delegadasPor;
-      default: return [];
-    }
-  };
-
   const getListLabel = () => {
+    const statusParam = searchParams.get('status');
+    const allParam = searchParams.get('all');
+    
+    if (statusParam === 'BLOQUEADA') {
+      return 'Tarefas Bloqueadas';
+    }
+    if (allParam === 'true') {
+      return 'Todas as Tarefas Abertas';
+    }
+    
     switch (tab) {
       case 'minhas': return 'Minhas tarefas';
       case 'criadas': return 'Criadas por mim';
       case 'vencidas': return 'Prazos vencidos';
       case 'delegadas-para': return 'Delegadas para mim';
       case 'delegadas-por': return 'Delegadas por mim';
+      case 'concluidas': return 'Tarefas concluídas';
       default: return 'Tarefas';
+    }
+  };
+
+  // Verificar filtros da URL
+  const filterParam = searchParams.get('filter');
+  const allParam = searchParams.get('all');
+  const statusParam = searchParams.get('status');
+  
+  const getListToShow = () => {
+    // Se há filtro de status específico, mostrar todas as tarefas com esse status
+    if (statusParam) {
+      return tasks.filter(t => t.status === statusParam);
+    }
+    
+    // Se all=true e filter=abertas, mostrar todas as tarefas abertas
+    if (filterParam === 'abertas' && allParam === 'true') {
+      return tasks.filter(t => t.status !== 'CONCLUIDA');
+    }
+    
+    // Caso contrário, usar as abas normais
+    switch (tab) {
+      case 'minhas': return minhas;
+      case 'criadas': return criadas;
+      case 'vencidas': return vencidas;
+      case 'delegadas-para': return delegadasPara;
+      case 'delegadas-por': return delegadasPor;
+      case 'concluidas': return concluidas;
+      default: return [];
     }
   };
 
   const baseList = getListToShow();
   
-  // Aplicar filtros adicionais
+  // Aplicar filtros adicionais e busca
   const listToShow = useMemo(() => {
     let filtered = [...baseList];
+    
+    // Aplicar busca
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      filtered = filtered.filter((t) =>
+        t.titulo.toLowerCase().includes(q) ||
+        t.projetoNome.toLowerCase().includes(q) ||
+        t.responsavel.toLowerCase().includes(q) ||
+        (t.moduloNome?.toLowerCase().includes(q) ?? false)
+      );
+    }
+    
+    // Filtro de "abertas" da URL - sempre exclui tarefas com status "CONCLUIDA"
+    // Mas não aplica se estiver na aba de concluídas ou se já foi aplicado acima
+    if (filterParam === 'abertas' && tab !== 'concluidas' && allParam !== 'true' && !statusParam) {
+      filtered = filtered.filter(t => t.status !== 'CONCLUIDA');
+    }
     
     if (filters.status) {
       filtered = filtered.filter(t => t.status === filters.status);
@@ -476,7 +535,7 @@ export const TarefasPage = () => {
     }
     
     return filtered;
-  }, [baseList, filters]);
+  }, [baseList, filters, searchParams, search]);
   
   const listLabel = getListLabel();
   
@@ -643,51 +702,37 @@ export const TarefasPage = () => {
     setShowAddFileModal(false);
   };
 
+  const filterOptions = TABS.map(t => ({ 
+    id: t.id, 
+    label: t.label,
+    icon: t.icon,
+    badge: t.id === 'vencidas' ? vencidas.length : undefined
+  }));
+  
   return (
-    <div className="space-y-6 md:space-y-8">
-      <div className="bg-white rounded-2xl shadow-xl border border-zinc-200 p-6 transition-all duration-200">
-        <div className="flex flex-nowrap items-center justify-center gap-2 border-b border-zinc-300 pb-4 mb-6 overflow-x-auto">
-          {TABS.map((t) => {
-            const Icon = t.icon;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                onClick={(e) => { e.preventDefault(); setTabAndUrl(t.id); }}
-                className={clsx(
-                  'inline-flex items-center gap-2 min-w-0 px-4 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 border shadow-sm',
-                  tab === t.id
-                    ? 'bg-zinc-900 text-white border-zinc-800 shadow-md scale-[1.02]'
-                    : 'bg-zinc-100 text-zinc-700 border-zinc-300 hover:bg-zinc-200 hover:border-zinc-400 hover:shadow-md'
-                )}
-              >
-                <Icon className="w-4 h-4 flex-shrink-0" />
-                <span className="truncate">{t.label}</span>
-                {t.id === 'vencidas' && vencidas.length > 0 && (
-                  <span className="ml-1 min-w-[20px] h-5 px-1.5 rounded-full bg-red-100 text-red-800 text-xs font-semibold flex items-center justify-center">
-                    {vencidas.length}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-          <button
-            onClick={() => setShowNewTaskModal(true)}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors shadow-sm flex-shrink-0"
-          >
-            <Plus className="h-4 w-4" />
-            Nova tarefa
-          </button>
-        </div>
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={tab}
+        onFilterChange={(id) => setTabAndUrl(id as TabId)}
+        searchPlaceholder="Buscar por título, projeto ou responsável..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={true}
+        primaryActionLabel="Nova tarefa"
+        onPrimaryAction={() => setShowNewTaskModal(true)}
+      />
+      
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
 
         <div className="min-h-[280px]">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-sm font-semibold text-zinc-800">{listLabel} ({listToShow.length})</p>
-            <div className="flex items-center gap-2">
+          <div className={clsx("flex items-center justify-between", DesignTokens.spacing.gapSmall, "mb-4")}>
+            <h2 className={DesignTokens.typography.sectionTitle}>{listLabel} ({listToShow.length})</h2>
+            <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
               {hasActiveFilters && (
                 <button
                   onClick={handleClearFilters}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-zinc-600 hover:bg-zinc-100 transition-colors"
+                  className={clsx(DesignTokens.button.ghost, DesignTokens.typography.bodySmall)}
                 >
                   <X className="h-3.5 w-3.5" />
                   Limpar filtros
@@ -696,16 +741,16 @@ export const TarefasPage = () => {
               <button
                 onClick={() => setShowFilterModal(true)}
                 className={clsx(
-                  'inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors',
+                  DesignTokens.spacing.gapSmall,
                   hasActiveFilters
-                    ? 'bg-zinc-900 text-white hover:bg-zinc-800'
-                    : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200 border border-zinc-300'
+                    ? DesignTokens.button.primary
+                    : DesignTokens.button.secondary
                 )}
               >
                 <Filter className="h-4 w-4" />
                 Filtros
                 {hasActiveFilters && (
-                  <span className="ml-1 min-w-[18px] h-4 px-1 rounded-full bg-white text-zinc-900 text-xs font-semibold flex items-center justify-center">
+                  <span className={clsx("ml-1 min-w-[18px] h-4 px-1", DesignTokens.border.radiusSmall, "rounded-full", DesignTokens.bg.primary, DesignTokens.text.primary, DesignTokens.typography.bodySmall, "font-semibold flex items-center justify-center")}>
                     {[filters.status, filters.prioridade, filters.projetoId, filters.dataInicio, filters.dataFim, filters.prazoInicio, filters.prazoFim].filter(Boolean).length}
                   </span>
                 )}
@@ -713,14 +758,14 @@ export const TarefasPage = () => {
             </div>
           </div>
           {listToShow.length === 0 ? (
-            <div className="rounded-xl border-2 border-dashed border-zinc-300 flex items-center justify-center bg-zinc-50 min-h-[240px] transition-all duration-200">
-              <div className="text-center text-zinc-500">
+            <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
+              <div className={clsx("text-center", DesignTokens.text.tertiary)}>
                 <CheckSquare className="w-12 h-12 mx-auto mb-3 opacity-40" />
-                <p className="text-sm font-medium text-zinc-600">Nenhuma tarefa nesta visualização.</p>
+                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "font-medium")}>Nenhuma tarefa nesta visualização.</p>
               </div>
             </div>
           ) : (
-            <ul className="space-y-3">
+            <ul className={DesignTokens.spacing.section}>
               {listToShow.map((task) => {
                 const estaVencida = task.prazo && task.prazo < hoje && task.status !== 'CONCLUIDA';
                 const podeEditar = task.responsavel === 'Você' || task.criadoPor === 'Você';
@@ -736,7 +781,7 @@ export const TarefasPage = () => {
                     case 'BAIXA':
                       return 'border-emerald-200 bg-emerald-50/60 hover:bg-emerald-50 hover:border-emerald-300';
                     default:
-                      return 'border-zinc-300 bg-white hover:bg-zinc-50 hover:border-zinc-400';
+                      return clsx(DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.hover);
                   }
                 };
 
@@ -744,7 +789,11 @@ export const TarefasPage = () => {
                   <li
                     key={task.id}
                     className={clsx(
-                      'flex flex-wrap items-center gap-4 rounded-xl border-2 p-4 transition-all duration-200 hover:shadow-md',
+                      'flex flex-wrap items-center',
+                      DesignTokens.spacing.gap,
+                      DesignTokens.card.base,
+                      DesignTokens.card.paddingSmall,
+                      DesignTokens.animation.transition,
                       getPriorityCardStyles()
                     )}
                   >
@@ -756,10 +805,10 @@ export const TarefasPage = () => {
                         }
                       }}
                       className={clsx(
-                        'w-5 h-5 flex-shrink-0 transition-colors duration-200 rounded border-2 flex items-center justify-center',
+                        'w-5 h-5 flex-shrink-0', DesignTokens.animation.transition, DesignTokens.border.radiusSmall, 'border-2 flex items-center justify-center',
                         task.status === 'CONCLUIDA' 
-                          ? 'text-emerald-600 border-emerald-600 bg-emerald-50' 
-                          : 'text-zinc-400 border-zinc-300 hover:border-zinc-500'
+                          ? clsx(DesignTokens.text.success, 'border-emerald-600 bg-emerald-50') 
+                          : clsx(DesignTokens.text.muted, DesignTokens.border.default, 'hover:border-zinc-500')
                       )}
                     >
                       {task.status === 'CONCLUIDA' && <CheckCircle2 className="w-3.5 h-3.5" />}
@@ -768,35 +817,35 @@ export const TarefasPage = () => {
                       className="min-w-0 flex-1 cursor-pointer"
                       onClick={() => setSelectedTask(task)}
                     >
-                      <p className="font-semibold text-zinc-900 truncate mb-1">{task.titulo}</p>
-                      <div className="text-xs text-zinc-600 space-y-0.5">
-                        <p className="flex items-center gap-2 flex-wrap">
-                          <FolderKanban className="w-3.5 h-3.5 text-zinc-500" />
-                          <span className="text-zinc-700 font-medium">{task.projetoNome}</span>
+                      <p className={clsx(DesignTokens.typography.cardTitle, "truncate mb-1")}>{task.titulo}</p>
+                      <div className={clsx(DesignTokens.typography.bodySmall, "space-y-0.5")}>
+                        <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, "flex-wrap")}>
+                          <FolderKanban className={clsx("w-3.5 h-3.5", DesignTokens.text.tertiary)} />
+                          <span className={clsx(DesignTokens.text.secondary, "font-medium")}>{task.projetoNome}</span>
                           {task.moduloNome && (
                             <>
-                              <span className="text-zinc-400">·</span>
-                              <span className="text-zinc-600">Módulo: {task.moduloNome}</span>
+                              <span className={DesignTokens.text.muted}>·</span>
+                              <span className={DesignTokens.text.secondary}>Módulo: {task.moduloNome}</span>
                             </>
                           )}
                           {task.projetoPaiNome && (
                             <>
-                              <span className="text-zinc-400">·</span>
-                              <span className="text-zinc-600">Projeto pai: {task.projetoPaiNome}</span>
+                              <span className={DesignTokens.text.muted}>·</span>
+                              <span className={DesignTokens.text.secondary}>Projeto pai: {task.projetoPaiNome}</span>
                             </>
                           )}
                         </p>
-                        <p className="flex items-center gap-2 flex-wrap">
-                          <span className="text-zinc-600">Responsável: {task.responsavel}</span>
+                        <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, "flex-wrap")}>
+                          <span className={DesignTokens.text.secondary}>Responsável: {task.responsavel}</span>
                           {tab === 'delegadas-para' && task.delegadoPor && (
                             <>
-                              <span className="text-zinc-400">·</span>
-                              <span className="text-zinc-700 font-medium">Delegado por: {task.delegadoPor}</span>
+                              <span className={DesignTokens.text.muted}>·</span>
+                              <span className={clsx(DesignTokens.text.secondary, "font-medium")}>Delegado por: {task.delegadoPor}</span>
                             </>
                           )}
                         </p>
                         {(task.dataInicio || task.dataFim) && (
-                          <p className="flex items-center gap-2 text-zinc-500">
+                          <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, DesignTokens.text.tertiary)}>
                             {task.dataInicio && (
                               <>
                                 <Calendar className="w-3 h-3" />
@@ -805,7 +854,7 @@ export const TarefasPage = () => {
                             )}
                             {task.dataFim && (
                               <>
-                                {task.dataInicio && <span className="text-zinc-400">·</span>}
+                                {task.dataInicio && <span className={DesignTokens.text.muted}>·</span>}
                                 <span>Fim: {new Date(task.dataFim + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
                               </>
                             )}
@@ -813,54 +862,40 @@ export const TarefasPage = () => {
                         )}
                       </div>
                     </div>
-                    <div className="flex items-center gap-3 flex-shrink-0">
+                    <div className={clsx("flex items-center flex-shrink-0", DesignTokens.spacing.gapSmall)}>
                       {task.prazo && (
                         <span className={clsx(
-                          'inline-flex items-center gap-1.5 text-xs font-medium px-2 py-1 rounded-lg transition-colors',
+                          'inline-flex items-center', DesignTokens.spacing.gapSmall, DesignTokens.typography.bodySmall, "font-medium px-2 py-1", DesignTokens.border.radiusSmall, DesignTokens.animation.transition,
                           estaVencida 
                             ? 'text-red-800 bg-red-100' 
-                            : 'text-zinc-700 bg-zinc-100'
+                            : clsx(DesignTokens.text.secondary, DesignTokens.bg.tertiary)
                         )}>
                           <Calendar className="w-3.5 h-3.5" />
                           {new Date(task.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
                         </span>
                       )}
                       <span className={clsx(
-                        'px-2.5 py-1 rounded-lg text-xs font-semibold transition-colors',
+                        'px-2.5 py-1', DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, "font-semibold", DesignTokens.animation.transition,
                         task.prioridade === 'ALTA' && 'bg-red-100 text-red-800 border border-red-200',
                         task.prioridade === 'MEDIA' && 'bg-amber-100 text-amber-800 border border-amber-200',
-                        task.prioridade === 'BAIXA' && 'bg-zinc-100 text-zinc-700 border border-zinc-300'
+                        task.prioridade === 'BAIXA' && clsx(DesignTokens.bg.tertiary, DesignTokens.text.secondary, DesignTokens.border.default)
                       )}>
                         {task.prioridade}
                       </span>
-                      <span className="text-xs font-medium text-zinc-600 px-2.5 py-1 rounded-lg bg-zinc-100 border border-zinc-300 capitalize">
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, "font-medium px-2.5 py-1", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.border.default, "capitalize")}>
                         {task.status.replace('_', ' ').toLowerCase()}
                       </span>
                       {podeEditar && (
-                        <div className="flex items-center gap-1">
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleEdit(task);
-                            }}
-                            className="p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
-                            title="Editar tarefa"
-                          >
-                            <Edit className="w-4 h-4" />
-                          </button>
-                          {task.status !== 'CONCLUIDA' && (
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleMarkComplete(task.id);
-                              }}
-                              className="p-1.5 rounded-lg text-emerald-600 hover:bg-emerald-50 hover:text-emerald-700 transition-colors"
-                              title="Concluir"
-                            >
-                              <CheckCircle2 className="w-4 h-4" />
-                            </button>
-                          )}
-                        </div>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleEdit(task);
+                          }}
+                          className={DesignTokens.button.icon}
+                          title="Editar tarefa"
+                        >
+                          <Edit className="w-5 h-5" />
+                        </button>
                       )}
                     </div>
                   </li>
@@ -874,53 +909,53 @@ export const TarefasPage = () => {
       {/* Modal de Detalhes da Tarefa */}
       {selectedTask && (
         <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className={DesignTokens.modal.overlay}
           onClick={() => setSelectedTask(null)}
         >
           <div 
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+            className={DesignTokens.modal.container}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
-            <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-              <h2 className="text-xl font-bold text-zinc-900">{selectedTask.titulo}</h2>
+            <div className={clsx("flex items-center justify-between", DesignTokens.modal.header)}>
+              <h2 className={DesignTokens.typography.modalTitle}>{selectedTask.titulo}</h2>
               <button
                 onClick={() => setSelectedTask(null)}
-                className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+                className={DesignTokens.button.icon}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
             {/* Content */}
-            <div className="flex-1 overflow-y-auto p-6 space-y-6">
+            <div className={clsx(DesignTokens.modal.body, DesignTokens.spacing.section)}>
               {editMode ? (
                 <>
                   <div>
-                    <label className="text-xs font-semibold text-zinc-700 mb-1 block">Título *</label>
+                    <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Título *</label>
                     <input
                       type="text"
                       value={editForm.titulo || ''}
                       onChange={(e) => setEditForm({ ...editForm, titulo: e.target.value })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-zinc-700 mb-1 block">Descrição</label>
+                    <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Descrição</label>
                     <textarea
                       value={editForm.descricao || ''}
                       onChange={(e) => setEditForm({ ...editForm, descricao: e.target.value })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       rows={4}
                     />
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-zinc-700 mb-1 block">Status</label>
+                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Status</label>
                       <select
                         value={editForm.status || ''}
                         onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                        className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       >
                         {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -928,11 +963,11 @@ export const TarefasPage = () => {
                       </select>
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-zinc-700 mb-1 block">Prioridade</label>
+                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
                       <select
                         value={editForm.prioridade || ''}
                         onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-                        className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -942,31 +977,31 @@ export const TarefasPage = () => {
                   </div>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="text-xs font-semibold text-zinc-700 mb-1 block">Data de Início</label>
+                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data de Início</label>
                       <input
                         type="date"
                         value={editForm.dataInicio || ''}
                         onChange={(e) => setEditForm({ ...editForm, dataInicio: e.target.value })}
-                        className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       />
                     </div>
                     <div>
-                      <label className="text-xs font-semibold text-zinc-700 mb-1 block">Data Final</label>
+                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data Final</label>
                       <input
                         type="date"
                         value={editForm.dataFim || ''}
                         onChange={(e) => setEditForm({ ...editForm, dataFim: e.target.value })}
-                        className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="text-xs font-semibold text-zinc-700 mb-1 block">Prazo</label>
+                    <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
                     <input
                       type="date"
                       value={editForm.prazo || ''}
                       onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                   {(() => {
@@ -975,7 +1010,7 @@ export const TarefasPage = () => {
                     return (
                       <>
                         <div>
-                          <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+                          <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
                             Projeto Pai *
                           </label>
                           <SearchableDropdown
@@ -993,7 +1028,7 @@ export const TarefasPage = () => {
                           />
                         </div>
                         <div>
-                          <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+                          <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
                             Módulo (opcional)
                           </label>
                           <SearchableDropdown
@@ -1012,17 +1047,17 @@ export const TarefasPage = () => {
                       </>
                     );
                   })()}
-                  <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
+                  <div className={DesignTokens.modal.footer}>
                     <button
                       onClick={handleCancelEdit}
-                      className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                      className={DesignTokens.button.secondary}
                     >
                       Cancelar
                     </button>
                     <button
                       onClick={handleSaveEdit}
                       disabled={!editForm.titulo || !editForm.projetoPaiId}
-                      className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
                     >
                       Salvar
                     </button>
@@ -1032,61 +1067,61 @@ export const TarefasPage = () => {
                 <>
                   {/* Descrição */}
                   <div>
-                    <h3 className="text-sm font-semibold text-zinc-700 mb-2">Descrição</h3>
+                    <h3 className={clsx(DesignTokens.typography.sectionTitle, "mb-2")}>Descrição</h3>
                     {selectedTask.descricao ? (
-                      <p className="text-sm text-zinc-600 leading-relaxed">{selectedTask.descricao}</p>
+                      <p className={clsx(DesignTokens.typography.bodySecondary, "leading-relaxed")}>{selectedTask.descricao}</p>
                     ) : (
-                      <p className="text-sm text-zinc-400 italic">Sem descrição</p>
+                      <p className={clsx(DesignTokens.typography.bodySecondary, DesignTokens.text.muted, "italic")}>Sem descrição</p>
                     )}
                   </div>
 
                   {/* Informações principais */}
                   <div className="grid grid-cols-2 gap-6">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3">
-                        <div className={clsx('p-2 rounded-lg', STATUS_CONFIG[selectedTask.status]?.bg || 'bg-zinc-100')}>
-                          <CheckSquare className={clsx('h-5 w-5', STATUS_CONFIG[selectedTask.status]?.color || 'text-zinc-600')} />
+                    <div className={DesignTokens.spacing.section}>
+                      <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                        <div className={clsx('p-2', DesignTokens.border.radiusSmall, STATUS_CONFIG[selectedTask.status]?.bg || DesignTokens.bg.tertiary)}>
+                          <CheckSquare className={clsx('h-5 w-5', STATUS_CONFIG[selectedTask.status]?.color || DesignTokens.text.secondary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Status</p>
-                          <p className="text-sm font-semibold text-zinc-900">
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Status</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                             {STATUS_CONFIG[selectedTask.status]?.label || selectedTask.status.replace('_', ' ')}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <Flag className={clsx('h-5 w-5', PRIORITY_CONFIG[selectedTask.prioridade]?.color || 'text-zinc-600')} />
+                      <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <Flag className={clsx('h-5 w-5', PRIORITY_CONFIG[selectedTask.prioridade]?.color || DesignTokens.text.secondary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Prioridade</p>
-                          <p className="text-sm font-semibold text-zinc-900">
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Prioridade</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                             {PRIORITY_CONFIG[selectedTask.prioridade]?.label || selectedTask.prioridade}
                           </p>
                         </div>
                       </div>
                     </div>
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <Calendar className="h-5 w-5 text-zinc-500" />
+                    <div className={DesignTokens.spacing.section}>
+                      <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Prazo</p>
-                          <p className="text-sm font-semibold text-zinc-900">
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Prazo</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                             {selectedTask.prazo 
                               ? new Date(selectedTask.prazo + 'T12:00:00').toLocaleDateString('pt-BR')
                               : '—'}
                           </p>
                         </div>
                       </div>
-                      <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <Users className="h-5 w-5 text-zinc-500" />
+                      <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <Users className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Responsável</p>
-                          <p className="text-sm font-semibold text-zinc-900">{selectedTask.responsavel}</p>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Responsável</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.responsavel}</p>
                         </div>
                       </div>
                     </div>
@@ -1096,26 +1131,26 @@ export const TarefasPage = () => {
                   {(selectedTask.dataInicio || selectedTask.dataFim) && (
                     <div className="grid grid-cols-2 gap-4">
                       {selectedTask.dataInicio && (
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-zinc-100">
-                            <Calendar className="h-5 w-5 text-zinc-500" />
+                        <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                          <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                            <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                           </div>
                           <div>
-                            <p className="text-xs font-medium text-zinc-500">Data de Início</p>
-                            <p className="text-sm font-semibold text-zinc-900">
+                            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data de Início</p>
+                            <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                               {new Date(selectedTask.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}
                             </p>
                           </div>
                         </div>
                       )}
                       {selectedTask.dataFim && (
-                        <div className="flex items-center gap-3">
-                          <div className="p-2 rounded-lg bg-zinc-100">
-                            <Calendar className="h-5 w-5 text-zinc-500" />
+                        <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                          <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                            <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                           </div>
                           <div>
-                            <p className="text-xs font-medium text-zinc-500">Data Final</p>
-                            <p className="text-sm font-semibold text-zinc-900">
+                            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data Final</p>
+                            <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                               {new Date(selectedTask.dataFim + 'T12:00:00').toLocaleDateString('pt-BR')}
                             </p>
                           </div>
@@ -1127,44 +1162,44 @@ export const TarefasPage = () => {
                   {/* Projeto e hierarquia */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="flex items-center gap-3">
-                      <div className="p-2 rounded-lg bg-zinc-100">
-                        <FolderKanban className="h-5 w-5 text-zinc-500" />
+                      <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                        <FolderKanban className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                       </div>
                       <div>
-                        <p className="text-xs font-medium text-zinc-500">Projeto</p>
-                        <p className="text-sm font-semibold text-zinc-900">{selectedTask.projetoNome}</p>
+                        <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Projeto</p>
+                        <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projetoNome}</p>
                       </div>
                     </div>
                     {selectedTask.moduloNome && (
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <FolderKanban className="h-5 w-5 text-zinc-500" />
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <FolderKanban className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Módulo</p>
-                          <p className="text-sm font-semibold text-zinc-900">{selectedTask.moduloNome}</p>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Módulo</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.moduloNome}</p>
                         </div>
                       </div>
                     )}
                     {selectedTask.projetoPaiNome && (
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <FolderKanban className="h-5 w-5 text-zinc-500" />
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <FolderKanban className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Projeto Pai</p>
-                          <p className="text-sm font-semibold text-zinc-900">{selectedTask.projetoPaiNome}</p>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Projeto Pai</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projetoPaiNome}</p>
                         </div>
                       </div>
                     )}
                     {selectedTask.delegadoPor && (
                       <div className="flex items-center gap-3">
-                        <div className="p-2 rounded-lg bg-zinc-100">
-                          <UserPlus className="h-5 w-5 text-zinc-500" />
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <UserPlus className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className="text-xs font-medium text-zinc-500">Delegado por</p>
-                          <p className="text-sm font-semibold text-zinc-900">{selectedTask.delegadoPor}</p>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Delegado por</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.delegadoPor}</p>
                         </div>
                       </div>
                     )}
@@ -1173,12 +1208,12 @@ export const TarefasPage = () => {
                   {/* Tags */}
                   {selectedTask.tags && selectedTask.tags.length > 0 && (
                     <div>
-                      <p className="text-xs font-medium text-zinc-500 mb-2">Tags</p>
-                      <div className="flex flex-wrap gap-2">
+                      <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary, "mb-2")}>Tags</p>
+                      <div className={clsx("flex flex-wrap", DesignTokens.spacing.gapSmall)}>
                         {selectedTask.tags.map((tag) => (
                           <span 
                             key={tag} 
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-medium border border-zinc-300"
+                            className={clsx("inline-flex items-center", DesignTokens.spacing.gapSmall, "px-2.5 py-1", DesignTokens.bg.tertiary, DesignTokens.text.secondary, DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, "font-medium", DesignTokens.border.default)}
                           >
                             <Tag className="h-3 w-3" />
                             {tag}
@@ -1190,8 +1225,8 @@ export const TarefasPage = () => {
 
                   {/* Data de criação */}
                   {selectedTask.criadoEm && (
-                    <div className="pt-4 border-t border-zinc-200">
-                      <p className="text-xs text-zinc-500">
+                    <div className={clsx("pt-4", DesignTokens.border.default, "border-t")}>
+                      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
                         Criada em {new Date(selectedTask.criadoEm + 'T12:00:00').toLocaleDateString('pt-BR')} por {selectedTask.criadoPor}
                       </p>
                     </div>
@@ -1199,12 +1234,12 @@ export const TarefasPage = () => {
 
                   {/* Botões de ação - Agrupados */}
                   <div className="pt-4 border-t border-zinc-200">
-                    <div className="flex flex-nowrap items-center justify-center gap-3 overflow-x-auto">
+                    <div className={clsx("flex flex-nowrap items-center justify-center overflow-x-auto", DesignTokens.spacing.gapSmall)}>
                       {(selectedTask.responsavel === 'Você' || selectedTask.criadoPor === 'Você') && (
                         <>
                           <button
                             onClick={() => handleEdit(selectedTask)}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors whitespace-nowrap flex-shrink-0"
+                            className={clsx(DesignTokens.button.secondary, "whitespace-nowrap flex-shrink-0")}
                           >
                             <Edit className="h-4 w-4" />
                             Editar
@@ -1215,7 +1250,7 @@ export const TarefasPage = () => {
                                 handleMarkComplete(selectedTask.id);
                                 setSelectedTask(null);
                               }}
-                              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 text-white text-sm font-medium hover:bg-emerald-700 transition-colors whitespace-nowrap flex-shrink-0"
+                              className={clsx("inline-flex items-center", DesignTokens.spacing.gapSmall, "px-4 py-2", DesignTokens.border.radius, "bg-emerald-600", DesignTokens.text.white, DesignTokens.typography.body, "font-medium hover:bg-emerald-700", DesignTokens.animation.transition, "whitespace-nowrap flex-shrink-0")}
                             >
                               <CheckCircle2 className="h-4 w-4" />
                               Concluir
@@ -1225,12 +1260,12 @@ export const TarefasPage = () => {
                       )}
                       <button
                         onClick={() => setShowAddNoteModal(true)}
-                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors whitespace-nowrap flex-shrink-0"
+                        className={clsx(DesignTokens.button.secondary, "whitespace-nowrap flex-shrink-0")}
                       >
                         <MessageSquare className="h-4 w-4" />
                         Adicionar Nota
                       </button>
-                      <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors cursor-pointer whitespace-nowrap flex-shrink-0">
+                      <label className={clsx(DesignTokens.button.secondary, "cursor-pointer whitespace-nowrap flex-shrink-0")}>
                         <Paperclip className="h-4 w-4" />
                         Anexar Arquivo
                         <input
@@ -1245,31 +1280,31 @@ export const TarefasPage = () => {
                   </div>
 
                   {/* Seção de Notas e Arquivos */}
-                  <div className="pt-6 border-t border-zinc-200 space-y-6">
+                  <div className={clsx("pt-6", DesignTokens.border.default, "border-t", DesignTokens.spacing.section)}>
 
                     {/* Notas */}
                     <div>
-                      <h3 className="text-sm font-semibold text-zinc-700 mb-3 flex items-center gap-2">
+                      <h3 className={clsx(DesignTokens.typography.sectionTitle, "mb-3 flex items-center", DesignTokens.spacing.gapSmall)}>
                         <MessageSquare className="h-4 w-4" />
                         Notas ({selectedTask.notas?.length || 0})
                       </h3>
                       {selectedTask.notas && selectedTask.notas.length > 0 ? (
-                        <div className="space-y-3">
+                        <div className={DesignTokens.spacing.section}>
                           {selectedTask.notas.map((note) => {
                             const relevanciaConfig = RELEVANCIA_CONFIG[note.relevancia];
                             return (
                               <div
                                 key={note.id}
                                 className={clsx(
-                                  'rounded-xl border-2 p-4 transition-all',
+                                  DesignTokens.border.radius, 'border-2 p-4', DesignTokens.animation.transition,
                                   relevanciaConfig.border,
                                   relevanciaConfig.bg
                                 )}
                               >
                                 <div className="flex items-start justify-between mb-2">
-                                  <div className="flex items-center gap-2">
+                                  <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
                                     <span className={clsx(
-                                      'px-2 py-0.5 rounded-lg text-xs font-semibold border',
+                                      'px-2 py-0.5', DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, "font-semibold border",
                                       relevanciaConfig.color,
                                       relevanciaConfig.bg,
                                       relevanciaConfig.border
@@ -1277,7 +1312,7 @@ export const TarefasPage = () => {
                                       Relevância: {relevanciaConfig.label}
                                     </span>
                                   </div>
-                                  <span className="text-xs text-zinc-500">
+                                  <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
                                     {new Date(note.createdAt).toLocaleDateString('pt-BR', {
                                       day: '2-digit',
                                       month: '2-digit',
@@ -1287,50 +1322,50 @@ export const TarefasPage = () => {
                                     })}
                                   </span>
                                 </div>
-                                <p className="text-sm text-zinc-700 leading-relaxed mb-2">{note.content}</p>
-                                <p className="text-xs text-zinc-500">Por: {note.author}</p>
+                                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "leading-relaxed mb-2")}>{note.content}</p>
+                                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Por: {note.author}</p>
                               </div>
                             );
                           })}
                         </div>
                       ) : (
-                        <div className="rounded-xl border-2 border-dashed border-zinc-300 p-6 text-center">
-                          <MessageSquare className="h-8 w-8 mx-auto mb-2 text-zinc-400" />
-                          <p className="text-sm text-zinc-500">Nenhuma nota adicionada ainda</p>
+                        <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "p-6 text-center")}>
+                          <MessageSquare className={clsx("h-8 w-8 mx-auto mb-2", DesignTokens.text.muted)} />
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.tertiary)}>Nenhuma nota adicionada ainda</p>
                         </div>
                       )}
                     </div>
 
                     {/* Arquivos */}
                     <div>
-                      <h3 className="text-sm font-semibold text-zinc-700 mb-3 flex items-center gap-2">
+                      <h3 className={clsx(DesignTokens.typography.sectionTitle, "mb-3 flex items-center", DesignTokens.spacing.gapSmall)}>
                         <Paperclip className="h-4 w-4" />
                         Arquivos Anexados ({selectedTask.arquivos?.length || 0})
                       </h3>
                       {selectedTask.arquivos && selectedTask.arquivos.length > 0 ? (
-                        <div className="space-y-2">
+                        <div className={DesignTokens.spacing.gapSmall}>
                           {selectedTask.arquivos.map((file) => (
                             <div
                               key={file.id}
-                              className="flex items-center justify-between p-3 rounded-xl border border-zinc-300 bg-white hover:bg-zinc-50 transition-colors"
+                              className={clsx("flex items-center justify-between p-3", DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.bg.primary, "hover:bg-zinc-50", DesignTokens.animation.transition)}
                             >
-                              <div className="flex items-center gap-3 flex-1 min-w-0">
-                                <div className="p-2 rounded-lg bg-zinc-100">
-                                  <FileText className="h-4 w-4 text-zinc-600" />
+                              <div className={clsx("flex items-center flex-1 min-w-0", DesignTokens.spacing.gapSmall)}>
+                                <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                                  <FileText className={clsx("h-4 w-4", DesignTokens.text.secondary)} />
                                 </div>
                                 <div className="min-w-0 flex-1">
-                                  <p className="text-sm font-medium text-zinc-900 truncate">{file.name}</p>
-                                  <p className="text-xs text-zinc-500">
+                                  <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-medium truncate")}>{file.name}</p>
+                                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
                                     {file.size} • {new Date(file.uploadedAt).toLocaleDateString('pt-BR')} • Por: {file.uploadedBy}
                                   </p>
                                 </div>
                               </div>
-                              <div className="flex items-center gap-2 flex-shrink-0">
+                              <div className={clsx("flex items-center flex-shrink-0", DesignTokens.spacing.gapSmall)}>
                                 {file.url && (
                                   <a
                                     href={file.url}
                                     download={file.name}
-                                    className="p-2 rounded-lg hover:bg-zinc-100 text-zinc-600 transition-colors"
+                                    className={clsx(DesignTokens.button.icon, DesignTokens.border.radiusSmall)}
                                     title="Download"
                                   >
                                     <Download className="h-4 w-4" />
@@ -1341,9 +1376,9 @@ export const TarefasPage = () => {
                           ))}
                         </div>
                       ) : (
-                        <div className="rounded-xl border-2 border-dashed border-zinc-300 p-6 text-center">
-                          <Paperclip className="h-8 w-8 mx-auto mb-2 text-zinc-400" />
-                          <p className="text-sm text-zinc-500">Nenhum arquivo anexado ainda</p>
+                        <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "p-6 text-center")}>
+                          <Paperclip className={clsx("h-8 w-8 mx-auto mb-2", DesignTokens.text.muted)} />
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.tertiary)}>Nenhum arquivo anexado ainda</p>
                         </div>
                       )}
                     </div>
@@ -1366,26 +1401,26 @@ export const TarefasPage = () => {
       {/* Modal de Filtros */}
       {showFilterModal && (
         <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className={DesignTokens.modal.overlay}
           onClick={() => setShowFilterModal(false)}
         >
           <div 
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg relative"
+            className={clsx(DesignTokens.modal.container, "max-w-lg relative")}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowFilterModal(false)}
-              className="absolute top-1 right-4 p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors z-10"
+              className={clsx(DesignTokens.button.icon, "absolute top-1 right-4 z-10")}
             >
               <X className="h-5 w-5" />
             </button>
-            <div className="p-6 space-y-4">
+            <div className={clsx(DesignTokens.modal.body, "space-y-4")}>
               <div>
-                <label className="text-xs font-semibold text-zinc-700 mb-1 block">Status</label>
+                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Status</label>
                 <select
                   value={filters.status || ''}
                   onChange={(e) => setFilters({ ...filters, status: e.target.value || undefined })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 >
                   <option value="">Todos</option>
                   {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
@@ -1394,11 +1429,11 @@ export const TarefasPage = () => {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-zinc-700 mb-1 block">Prioridade</label>
+                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
                 <select
                   value={filters.prioridade || ''}
                   onChange={(e) => setFilters({ ...filters, prioridade: e.target.value || undefined })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 >
                   <option value="">Todas</option>
                   {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
@@ -1407,11 +1442,11 @@ export const TarefasPage = () => {
                 </select>
               </div>
               <div>
-                <label className="text-xs font-semibold text-zinc-700 mb-1 block">Projeto</label>
+                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Projeto</label>
                 <select
                   value={filters.projetoId || ''}
                   onChange={(e) => setFilters({ ...filters, projetoId: e.target.value || undefined })}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 >
                   <option value="">Todos</option>
                   {MOCK_PROJETOS.map((projeto) => (
@@ -1420,64 +1455,64 @@ export const TarefasPage = () => {
                 </select>
               </div>
               
-              <div className="pt-2 border-t border-zinc-200">
-                <p className="text-xs font-semibold text-zinc-700 mb-3">Período de Execução</p>
-                <div className="grid grid-cols-2 gap-3">
+              <div className={clsx("pt-2", DesignTokens.border.default, "border-t")}>
+                <p className={clsx(DesignTokens.typography.label, "mb-3")}>Período de Execução</p>
+                <div className={clsx("grid grid-cols-2", DesignTokens.spacing.gapSmall)}>
                   <div>
-                    <label className="text-xs font-medium text-zinc-600 mb-1 block">Data de Início (de)</label>
+                    <label className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, "mb-1 block")}>Data de Início (de)</label>
                     <input
                       type="date"
                       value={filters.dataInicio || ''}
                       onChange={(e) => setFilters({ ...filters, dataInicio: e.target.value || undefined })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-zinc-600 mb-1 block">Data de Fim (até)</label>
+                    <label className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, "mb-1 block")}>Data de Fim (até)</label>
                     <input
                       type="date"
                       value={filters.dataFim || ''}
                       onChange={(e) => setFilters({ ...filters, dataFim: e.target.value || undefined })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                 </div>
               </div>
               
-              <div className="pt-2 border-t border-zinc-200">
-                <p className="text-xs font-semibold text-zinc-700 mb-3">Prazo</p>
-                <div className="grid grid-cols-2 gap-3">
+              <div className={clsx("pt-2", DesignTokens.border.default, "border-t")}>
+                <p className={clsx(DesignTokens.typography.label, "mb-3")}>Prazo</p>
+                <div className={clsx("grid grid-cols-2", DesignTokens.spacing.gapSmall)}>
                   <div>
-                    <label className="text-xs font-medium text-zinc-600 mb-1 block">Prazo (de)</label>
+                    <label className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, "mb-1 block")}>Prazo (de)</label>
                     <input
                       type="date"
                       value={filters.prazoInicio || ''}
                       onChange={(e) => setFilters({ ...filters, prazoInicio: e.target.value || undefined })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                   <div>
-                    <label className="text-xs font-medium text-zinc-600 mb-1 block">Prazo (até)</label>
+                    <label className={clsx(DesignTokens.typography.label, DesignTokens.text.secondary, "mb-1 block")}>Prazo (até)</label>
                     <input
                       type="date"
                       value={filters.prazoFim || ''}
                       onChange={(e) => setFilters({ ...filters, prazoFim: e.target.value || undefined })}
-                      className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                     />
                   </div>
                 </div>
               </div>
               
-              <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
+              <div className={DesignTokens.modal.footer}>
                 <button
                   onClick={handleClearFilters}
-                  className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                  className={DesignTokens.button.secondary}
                 >
                   Limpar
                 </button>
                 <button
                   onClick={() => setShowFilterModal(false)}
-                  className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
+                  className={DesignTokens.button.primary}
                 >
                   Aplicar
                 </button>
@@ -1490,7 +1525,7 @@ export const TarefasPage = () => {
       {/* Modal de Adicionar Nota */}
       {showAddNoteModal && selectedTask && (
         <div 
-          className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+          className={DesignTokens.modal.overlay}
           onClick={() => {
             setShowAddNoteModal(false);
             setNewNoteContent('');
@@ -1498,43 +1533,43 @@ export const TarefasPage = () => {
           }}
         >
           <div 
-            className="bg-white rounded-2xl shadow-2xl w-full max-w-lg"
+            className={clsx(DesignTokens.modal.container, "max-w-lg")}
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-              <h2 className="text-xl font-bold text-zinc-900">Adicionar Nota</h2>
+            <div className={clsx("flex items-center justify-between", DesignTokens.modal.header)}>
+              <h2 className={DesignTokens.typography.modalTitle}>Adicionar Nota</h2>
               <button
                 onClick={() => {
                   setShowAddNoteModal(false);
                   setNewNoteContent('');
                   setNewNoteRelevancia('');
                 }}
-                className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+                className={DesignTokens.button.icon}
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="p-6 space-y-4">
+            <div className={clsx(DesignTokens.modal.body, "space-y-4")}>
               <div>
-                <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
                   Conteúdo da Nota *
                 </label>
                 <textarea
                   value={newNoteContent}
                   onChange={(e) => setNewNoteContent(e.target.value)}
                   placeholder="Digite sua nota..."
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                  className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                   rows={5}
                 />
               </div>
               <div>
-                <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
                   Relevância *
                 </label>
                 <select
                   value={newNoteRelevancia}
                   onChange={(e) => setNewNoteRelevancia(e.target.value as Relevancia | '')}
-                  className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                   required
                 >
                   <option value="">Selecione...</option>
@@ -1543,21 +1578,21 @@ export const TarefasPage = () => {
                   <option value="BAIXA">Baixa</option>
                 </select>
               </div>
-              <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
+              <div className={DesignTokens.modal.footer}>
                 <button
                   onClick={() => {
                     setShowAddNoteModal(false);
                     setNewNoteContent('');
                     setNewNoteRelevancia('');
                   }}
-                  className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                  className={DesignTokens.button.secondary}
                 >
                   Cancelar
                 </button>
                 <button
                   onClick={handleAddNote}
                   disabled={!newNoteContent.trim() || !newNoteRelevancia}
-                  className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
                 >
                   Adicionar Nota
                 </button>
@@ -1628,16 +1663,16 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
         className={clsx(
-          'w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm text-left flex items-center justify-between',
+          'w-full', DesignTokens.border.radius, DesignTokens.border.default, 'px-3 py-2', DesignTokens.typography.body, 'text-left flex items-center justify-between',
           'focus:outline-none focus:ring-2 focus:ring-zinc-400',
-          disabled ? 'bg-zinc-100 cursor-not-allowed' : 'bg-white hover:border-zinc-400',
+          disabled ? clsx(DesignTokens.bg.tertiary, 'cursor-not-allowed') : clsx(DesignTokens.bg.primary, 'hover:border-zinc-400'),
           required && !value && 'border-red-300 bg-red-50'
         )}
       >
-        <span className={clsx('truncate', !selectedOption && 'text-zinc-400')}>
+        <span className={clsx('truncate', !selectedOption && DesignTokens.text.muted)}>
           {selectedOption ? selectedOption.nome : placeholder}
         </span>
-        <div className="flex items-center gap-1 flex-shrink-0">
+        <div className={clsx("flex items-center flex-shrink-0", DesignTokens.spacing.gapSmall)}>
           {selectedOption && !disabled && (
             <button
               type="button"
@@ -1645,33 +1680,33 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 e.stopPropagation();
                 handleClear();
               }}
-              className="p-0.5 rounded hover:bg-zinc-100 text-zinc-400 hover:text-zinc-600"
+              className={clsx("p-0.5", DesignTokens.border.radiusSmall, "hover:bg-zinc-100", DesignTokens.text.muted, "hover:text-zinc-600")}
             >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
-          <ChevronDown className={clsx('h-4 w-4 text-zinc-400 transition-transform', isOpen && 'rotate-180')} />
+          <ChevronDown className={clsx('h-4 w-4', DesignTokens.text.muted, DesignTokens.animation.transition, 'transition-transform', isOpen && 'rotate-180')} />
         </div>
       </button>
 
       {isOpen && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-zinc-300 rounded-xl shadow-lg max-h-60 overflow-hidden">
-          <div className="p-2 border-b border-zinc-200">
+        <div className={clsx("absolute z-50 w-full mt-1", DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.border.radius, "shadow-lg max-h-60 overflow-hidden")}>
+          <div className={clsx("p-2", DesignTokens.border.default)}>
             <div className="relative">
-              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+              <Search className={clsx("absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4", DesignTokens.text.muted)} />
               <input
                 type="text"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Pesquisar..."
-                className="w-full pl-8 pr-3 py-1.5 text-sm border border-zinc-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                className={clsx("w-full pl-8 pr-3 py-1.5", DesignTokens.typography.body, DesignTokens.border.default, DesignTokens.border.radiusSmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 autoFocus
               />
             </div>
           </div>
           <div className="overflow-y-auto max-h-48">
             {filteredOptions.length === 0 ? (
-              <div className="p-3 text-sm text-zinc-500 text-center">Nenhum resultado encontrado</div>
+              <div className={clsx("p-3", DesignTokens.typography.body, DesignTokens.text.tertiary, "text-center")}>Nenhum resultado encontrado</div>
             ) : (
               filteredOptions.map((option) => (
                 <button
@@ -1679,8 +1714,8 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                   type="button"
                   onClick={() => handleSelect(option)}
                   className={clsx(
-                    'w-full px-3 py-2 text-sm text-left hover:bg-zinc-50 transition-colors',
-                    value === option.id && 'bg-zinc-100 font-medium'
+                    'w-full px-3 py-2', DesignTokens.typography.body, 'text-left', DesignTokens.bg.secondary, 'hover:bg-zinc-50', DesignTokens.animation.transition,
+                    value === option.id && clsx(DesignTokens.bg.tertiary, 'font-medium')
                   )}
                 >
                   {option.nome}
@@ -1735,52 +1770,52 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
 
   return (
     <div 
-      className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4"
+      className={DesignTokens.modal.overlay}
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col"
+        className={DesignTokens.modal.container}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-zinc-200">
-          <h2 className="text-xl font-bold text-zinc-900">Nova Tarefa</h2>
+        <div className={clsx("flex items-center justify-between", DesignTokens.modal.header)}>
+          <h2 className={DesignTokens.typography.modalTitle}>Nova Tarefa</h2>
           <button
             onClick={onClose}
-            className="p-2 rounded-xl hover:bg-zinc-100 text-zinc-500 transition-colors"
+            className={DesignTokens.button.icon}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Content */}
-        <form onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-6 space-y-4">
+        <form onSubmit={handleSubmit} className={clsx(DesignTokens.modal.body, "space-y-4")}>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">Título *</label>
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Título *</label>
             <input
               type="text"
               value={form.titulo || ''}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               required
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">Descrição</label>
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Descrição</label>
             <textarea
               value={form.descricao || ''}
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400"
+              className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               rows={4}
             />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-semibold text-zinc-700 mb-1 block">Status</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Status</label>
               <select
                 value={form.status || 'NAO_INICIADA'}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               >
                 {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1788,11 +1823,11 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
               </select>
             </div>
             <div>
-              <label className="text-xs font-semibold text-zinc-700 mb-1 block">Prioridade</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prioridade</label>
               <select
                 value={form.prioridade || 'MEDIA'}
                 onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1802,35 +1837,35 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
           </div>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="text-xs font-semibold text-zinc-700 mb-1 block">Data de Início</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data de Início</label>
               <input
                 type="date"
                 value={form.dataInicio || ''}
                 onChange={(e) => setForm({ ...form, dataInicio: e.target.value || null })}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               />
             </div>
             <div>
-              <label className="text-xs font-semibold text-zinc-700 mb-1 block">Data Final</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data Final</label>
               <input
                 type="date"
                 value={form.dataFim || ''}
                 onChange={(e) => setForm({ ...form, dataFim: e.target.value || null })}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               />
             </div>
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">Prazo</label>
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
             <input
               type="date"
               value={form.prazo || ''}
               onChange={(e) => setForm({ ...form, prazo: e.target.value || null })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
               Projeto Pai *
             </label>
             <SearchableDropdown
@@ -1849,7 +1884,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
             />
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
               Módulo (opcional)
             </label>
             <SearchableDropdown
@@ -1867,22 +1902,22 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
           </div>
           {(!form.projetoPaiId || !form.moduloId) && (
             <div>
-              <label className="text-xs font-semibold text-zinc-700 mb-1 block">Projeto</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Projeto</label>
               <input
                 type="text"
                 value={form.projetoNome || ''}
                 onChange={(e) => setForm({ ...form, projetoNome: e.target.value })}
-                className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 placeholder="Nome do projeto"
               />
             </div>
           )}
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">Responsável</label>
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Responsável</label>
             <select
               value={form.responsavel || 'Você'}
               onChange={(e) => setForm({ ...form, responsavel: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
             >
               {MOCK_RESPONSAVEIS.map((r) => (
                 <option key={r.id} value={r.name}>{r.name}</option>
@@ -1890,27 +1925,27 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
             </select>
           </div>
           <div>
-            <label className="text-xs font-semibold text-zinc-700 mb-1 block">Tags (separadas por vírgula)</label>
+            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Tags (separadas por vírgula)</label>
             <input
               type="text"
               value={form.tags?.join(', ') || ''}
               onChange={(e) => setForm({ ...form, tags: e.target.value ? e.target.value.split(',').map(t => t.trim()) : [] })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               placeholder="Ex: frontend, urgente, bug"
             />
           </div>
-          <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
+          <div className={DesignTokens.modal.footer}>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+              className={DesignTokens.button.secondary}
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={!form.titulo || !form.projetoPaiId}
-              className="px-4 py-2 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
             >
               Criar Tarefa
             </button>

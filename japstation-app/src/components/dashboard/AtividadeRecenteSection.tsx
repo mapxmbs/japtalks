@@ -76,10 +76,7 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
             <ul className="space-y-2">
               {groupItems.slice(0, maxItems).map((item) => (
                 <li key={item.id}>
-                  <Link
-                    to={item.projetoId ? `/projetos/${item.projetoId}` : '#'}
-                    className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card hover:shadow-dashboard-card-hover hover:border-zinc-300 transition-all duration-300 hover:-translate-y-1"
-                  >
+                  <div className="flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card">
                     <Avatar size="sm" className="bg-zinc-200 text-zinc-700 flex-shrink-0" initials={item.autor?.name?.slice(0, 2).toUpperCase() ?? '?'} />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm">
@@ -91,7 +88,7 @@ export function AtividadeRecenteSection({ items, loading, maxItems = 6 }: Ativid
                         {formatDistanceToNow(new Date(item.criadoEm), { addSuffix: true, locale: ptBR })}
                       </p>
                     </div>
-                  </Link>
+                  </div>
                 </li>
               ))}
             </ul>

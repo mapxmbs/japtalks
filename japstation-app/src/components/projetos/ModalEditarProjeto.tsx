@@ -220,15 +220,15 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
           <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Identidade</h3>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Nome *</label>
-            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} required />
+            <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} required />
           </div>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Código interno</label>
-            <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+            <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
           </div>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Descrição curta (máx. {MAX_DESCRICAO})</label>
-            <textarea value={descricaoCurta} onChange={(e) => setDescricaoCurta(e.target.value.slice(0, MAX_DESCRICAO))} rows={2} maxLength={MAX_DESCRICAO} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+            <textarea value={descricaoCurta} onChange={(e) => setDescricaoCurta(e.target.value.slice(0, MAX_DESCRICAO))} rows={2} maxLength={MAX_DESCRICAO} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-1')}>{descricaoCurta.length}/{MAX_DESCRICAO}</p>
           </div>
           <div>
@@ -250,14 +250,14 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
           <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Categoria</label>
-              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+              <select value={categoria} onChange={(e) => setCategoria(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}>
                 <option value="">Selecione</option>
                 {CATEGORIAS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Complexidade</label>
-              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+              <select value={complexidade} onChange={(e) => setComplexidade(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}>
                 {COMPLEXIDADE_OPCOES.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
               </select>
             </div>
@@ -266,7 +266,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Cor do card</label>
             <div className={clsx('flex flex-wrap', DesignTokens.spacing.gapSmall)}>
               {CARD_COLORS.map((c) => (
-                <button key={c.value || 'none'} type="button" onClick={() => setCorCard(c.value)} className={clsx('w-8 h-8', DesignTokens.border.radiusSmall, 'border-2', DesignTokens.animation.transition, !c.value ? clsx(DesignTokens.bg.primary, DesignTokens.border.default) : CARD_COLOR_BUTTON_CLASS[c.value], corCard === c.value && 'ring-2 ring-offset-2 ring-zinc-600')} title={c.label} aria-label={c.label} />
+                <button key={c.value || 'none'} type="button" onClick={() => setCorCard(c.value)} className={clsx('w-8 h-8', DesignTokens.border.radiusSmall, 'border-0', DesignTokens.animation.transition, !c.value ? clsx(DesignTokens.bg.tertiary, 'ring-1 ring-zinc-300/40') : CARD_COLOR_BUTTON_CLASS[c.value], corCard === c.value && 'ring-2 ring-offset-2 ring-zinc-600')} title={c.label} aria-label={c.label} />
               ))}
             </div>
           </div>
@@ -280,7 +280,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </div>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
-              <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Nova tag + Enter" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" value={tagInput} onChange={(e) => setTagInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())} placeholder="Nova tag + Enter" className={clsx(DesignTokens.form.controlInline, DesignTokens.typography.body)} />
               <button type="button" onClick={addTag} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
@@ -288,7 +288,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Repositórios GitHub</label>
             <div className={clsx(DesignTokens.spacing.section, 'mb-2')}>
               {repositoriosGithub.map((r, i) => (
-                <div key={i} className={clsx('flex items-center', DesignTokens.spacing.gapSmall, 'flex-wrap', DesignTokens.border.radiusSmall, DesignTokens.border.default, DesignTokens.bg.secondary, 'p-2', DesignTokens.typography.bodySmall)}>
+                <div key={i} className={clsx('flex items-center', DesignTokens.spacing.gapSmall, 'flex-wrap', DesignTokens.border.radiusSmall, 'border-0 bg-zinc-100', 'p-2', DesignTokens.typography.bodySmall)}>
                   <span className={clsx(DesignTokens.text.primary, 'truncate flex-1 min-w-0')}>{r.url}</span>
                   {r.descricao && <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>— {r.descricao}</span>}
                   <button type="button" onClick={() => setRepositoriosGithub((prev) => prev.filter((_, j) => j !== i))} className={clsx(DesignTokens.text.tertiary, DesignTokens.animation.transition, 'hover:text-red-600')}>Remover</button>
@@ -296,8 +296,8 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </div>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall, 'flex-wrap')}>
-              <input type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="URL" className={clsx('flex-1 min-w-[160px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-2 py-1.5', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
-              <input type="text" value={repoDescricao} onChange={(e) => setRepoDescricao(e.target.value)} placeholder="Descrição" className={clsx('flex-1 min-w-[100px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-2 py-1.5', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="url" value={repoUrl} onChange={(e) => setRepoUrl(e.target.value)} placeholder="URL" className={clsx(DesignTokens.form.controlInline, 'min-w-[160px] py-1.5 px-2', DesignTokens.typography.bodySmall)} />
+              <input type="text" value={repoDescricao} onChange={(e) => setRepoDescricao(e.target.value)} placeholder="Descrição" className={clsx(DesignTokens.form.controlInline, 'min-w-[100px] py-1.5 px-2', DesignTokens.typography.bodySmall)} />
               <button type="button" onClick={() => { if (repoUrl.trim()) { setRepositoriosGithub((prev) => [...prev, { url: repoUrl.trim(), descricao: repoDescricao.trim() || undefined }]); setRepoUrl(''); setRepoDescricao(''); } }} className={clsx('px-3 py-1.5', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.bodySmall, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
@@ -309,33 +309,33 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
           <div className={clsx('grid grid-cols-1 sm:grid-cols-3', DesignTokens.spacing.gap)}>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Início</label>
-              <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             </div>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Término planejado</label>
-              <input type="date" value={dataTerminoPlanejada} onChange={(e) => setDataTerminoPlanejada(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="date" value={dataTerminoPlanejada} onChange={(e) => setDataTerminoPlanejada(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             </div>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Prazo hard</label>
-              <input type="date" value={prazoHard} onChange={(e) => setPrazoHard(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="date" value={prazoHard} onChange={(e) => setPrazoHard(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             </div>
           </div>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Gestor do projeto</label>
-            <select value={pmId} onChange={(e) => setPmId(e.target.value)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+            <select value={pmId} onChange={(e) => setPmId(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}>
               {teamList.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </div>
           <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Status (fase)</label>
-              <select value={status} onChange={(e) => setStatus(e.target.value as JapProjectStatus)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, DesignTokens.bg.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+              <select value={status} onChange={(e) => setStatus(e.target.value as JapProjectStatus)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}>
                 {STATUS_OPTIONS.map((s) => <option key={s} value={s}>{STATUS_LABELS[s]}</option>)}
               </select>
             </div>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Saúde</label>
-              <select value={saude} onChange={(e) => setSaude(e.target.value as JapProjectSaude)} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, DesignTokens.bg.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+              <select value={saude} onChange={(e) => setSaude(e.target.value as JapProjectSaude)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}>
                 {SAUDE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>
             </div>
@@ -355,7 +355,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </div>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
-              <input type="text" value={ferramentaInput} onChange={(e) => setFerramentaInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addFerramenta())} placeholder="Ex.: Jira, Figma" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" value={ferramentaInput} onChange={(e) => setFerramentaInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addFerramenta())} placeholder="Ex.: Jira, Figma" className={clsx(DesignTokens.form.controlInline, DesignTokens.typography.body)} />
               <button type="button" onClick={addFerramenta} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
@@ -369,18 +369,18 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </div>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
-              <input type="text" value={stakeholderInput} onChange={(e) => setStakeholderInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addStakeholder())} placeholder="Ex.: Gerente Logística" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" value={stakeholderInput} onChange={(e) => setStakeholderInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addStakeholder())} placeholder="Ex.: Gerente Logística" className={clsx(DesignTokens.form.controlInline, DesignTokens.typography.body)} />
               <button type="button" onClick={addStakeholder} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
           <div className={clsx('grid grid-cols-1 sm:grid-cols-2', DesignTokens.spacing.gap)}>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Orçamento até lançamento</label>
-              <input type="text" inputMode="decimal" value={orcamentoLancamento} onChange={(e) => setOrcamentoLancamento(e.target.value)} placeholder="Ex.: 50000" className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" inputMode="decimal" value={orcamentoLancamento} onChange={(e) => setOrcamentoLancamento(e.target.value)} placeholder="Ex.: 50000" className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             </div>
             <div>
               <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Custo para manter</label>
-              <input type="text" inputMode="decimal" value={custoManutencao} onChange={(e) => setCustoManutencao(e.target.value)} placeholder="Ex.: mensal" className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" inputMode="decimal" value={custoManutencao} onChange={(e) => setCustoManutencao(e.target.value)} placeholder="Ex.: mensal" className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
             </div>
           </div>
         </section>
@@ -390,7 +390,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
           <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4')}>Escopo</h3>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Objetivo principal</label>
-            <textarea value={objetivo} onChange={(e) => setObjetivo(e.target.value)} rows={3} className={clsx('w-full', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+            <textarea value={objetivo} onChange={(e) => setObjetivo(e.target.value)} rows={3} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
           </div>
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Critérios de sucesso</label>
@@ -402,7 +402,7 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </div>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall)}>
-              <input type="text" value={criterioInput} onChange={(e) => setCriterioInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCriterio())} placeholder="Novo critério" className={clsx('flex-1', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
+              <input type="text" value={criterioInput} onChange={(e) => setCriterioInput(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), addCriterio())} placeholder="Novo critério" className={clsx(DesignTokens.form.controlInline, DesignTokens.typography.body)} />
               <button type="button" onClick={addCriterio} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>
             </div>
           </div>
@@ -417,8 +417,8 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
               ))}
             </ul>
             <div className={clsx('flex', DesignTokens.spacing.gapSmall, 'flex-wrap')}>
-              <input type="text" value={riscoDesc} onChange={(e) => setRiscoDesc(e.target.value)} placeholder="Descrição do risco" className={clsx('flex-1 min-w-[120px]', DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')} />
-              <select value={riscoNivel} onChange={(e) => setRiscoNivel(e.target.value)} className={clsx(DesignTokens.border.default, DesignTokens.border.radiusSmall, 'px-3 py-2', DesignTokens.typography.body, DesignTokens.text.primary, 'focus:outline-none focus:ring-2 focus:ring-zinc-500 focus:ring-offset-0')}>
+              <input type="text" value={riscoDesc} onChange={(e) => setRiscoDesc(e.target.value)} placeholder="Descrição do risco" className={clsx(DesignTokens.form.controlInline, 'min-w-[120px]', DesignTokens.typography.body)} />
+              <select value={riscoNivel} onChange={(e) => setRiscoNivel(e.target.value)} className={clsx(DesignTokens.form.controlSm, 'w-auto min-w-[100px]', DesignTokens.typography.body)}>
                 {RISCOS_NIVEL.map((n) => <option key={n} value={n}>{n}</option>)}
               </select>
               <button type="button" onClick={addRisco} className={clsx('px-3 py-2', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary, DesignTokens.text.primary, DesignTokens.typography.body, DesignTokens.animation.transition, 'hover:bg-zinc-300', 'outline-none focus:outline-none focus-visible:outline-none')}>Adicionar</button>

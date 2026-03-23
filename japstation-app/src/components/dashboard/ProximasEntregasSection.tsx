@@ -1,5 +1,4 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -58,13 +57,13 @@ export function ProximasEntregasSection({ marcos, loading }: ProximasEntregasSec
           const urgencia = getUrgenciaBadge(m.dataFim);
           const isHoje = m.dataFim && new Date(m.dataFim).toDateString() === new Date().toDateString();
           return (
-            <li key={m.id} className="rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card hover:shadow-dashboard-card-hover transition-all duration-300 hover:-translate-y-1">
+            <li key={m.id} className="rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5 shadow-dashboard-card">
               <div className="flex flex-wrap items-center gap-2">
                 <div className="flex-1 min-w-0">
                   <p className="font-medium text-zinc-900 text-sm">{m.nome}</p>
-                  <Link to={`/projetos/${m.projetoId}`} className="text-xs text-zinc-500 hover:underline">
+                  <p className="text-xs text-zinc-500">
                     {m.projeto?.nome ?? m.projetoId}
-                  </Link>
+                  </p>
                 </div>
                 <div className="w-20 flex-shrink-0">
                   <ProgressBar value={m.progress} max={100} />

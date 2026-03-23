@@ -5,30 +5,7 @@ import type { JapProject, JapProjectModuleRef, JapProjectStatus, JapProjectSaude
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
-
-// Estilos padronizados
-const STYLES = {
-  // Container principal de seção
-  section: 'rounded-2xl border border-zinc-200 bg-white p-6 shadow-xl transition-all duration-200',
-  // Título de seção (h2)
-  sectionTitle: 'text-lg font-semibold text-zinc-900 mb-4',
-  // Subtítulo (h3)
-  subtitle: 'text-base font-semibold text-zinc-800',
-  // Label/categoria
-  label: 'text-sm font-medium text-zinc-500',
-  // Texto corrido
-  body: 'text-sm text-zinc-700 leading-relaxed',
-  // Texto secundário
-  muted: 'text-sm text-zinc-500',
-  // Texto pequeno
-  small: 'text-xs text-zinc-500',
-  // Card interno vazio (dashed)
-  emptyState: 'rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 p-6 flex flex-col items-center justify-center gap-3 transition-all duration-200',
-  // Card de módulo
-  moduleCard: 'rounded-xl border p-4 border-l-4 shadow-md transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 cursor-pointer text-left',
-  // Botão de criar (card dashed)
-  createCard: 'rounded-xl border-2 border-dashed border-zinc-300 bg-zinc-50/50 p-4 flex flex-col items-center justify-center gap-2 cursor-pointer transition-all duration-200 hover:bg-zinc-100 hover:border-zinc-400 hover:shadow-md min-h-[140px]',
-};
+import { DesignTokens } from '@/constants/designTokens';
 
 const CARD_COLOR_CLASSES: Record<string, { bg: string; border: string }> = {
   yellow: { bg: 'bg-amber-50', border: 'border-amber-200' },
@@ -115,22 +92,17 @@ function moduleProgress(m: JapProjectModuleRef): number {
 export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavigateModulo, onShowHistory }: VisaoGeralTabProps) {
   const modulos = project.modulos ?? [];
 
-  const criterios = Array.isArray(project.criteriosSucesso) ? project.criteriosSucesso : [];
-  const riscos = project.riscos != null
-    ? (Array.isArray(project.riscos) ? project.riscos as { descricao?: string; nivel?: string }[] : [])
-    : [];
-
   return (
-    <div className="space-y-6">
-      {/* Seção Módulos */}
+    <div className={DesignTokens.spacing.section}>
+      {/* Módulos + Escopo no mesmo card (projeto raiz) */}
       {modulos.length >= 0 && !project.projetoPaiId && (
-        <section className={STYLES.section}>
-          <div className="flex items-center justify-between mb-4">
-            <h2 className={STYLES.sectionTitle}>Módulos</h2>
+        <section className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
+          <div className={clsx('flex items-center justify-between mb-4')}>
+            <h2 className={DesignTokens.typography.sectionTitle}>Módulos</h2>
             {onShowHistory && (
               <button
                 onClick={onShowHistory}
-                className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-zinc-300 text-sm font-medium text-zinc-700 hover:bg-zinc-50 transition-colors"
+                className={clsx(DesignTokens.button.secondary, 'inline-flex items-center gap-2')}
                 title="Ver histórico de alterações"
               >
                 <History className="h-4 w-4" />
@@ -138,14 +110,14 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
             )}
           </div>
           {modulos.length === 0 ? (
-            <div className={STYLES.emptyState}>
-              <FolderKanban className="h-10 w-10 text-zinc-400" />
-              <p className={STYLES.muted}>Nenhum módulo ainda.</p>
+            <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, 'border-dashed border-zinc-300', DesignTokens.bg.secondary, DesignTokens.card.padding, 'flex flex-col items-center justify-center', DesignTokens.spacing.gapSmall, DesignTokens.animation.transition)}>
+              <FolderKanban className={clsx('h-10 w-10', DesignTokens.text.muted)} />
+              <p className={DesignTokens.typography.bodySecondary}>Nenhum módulo ainda.</p>
               {canCreateModulo && onCriarModulo && (
                 <button
                   type="button"
                   onClick={onCriarModulo}
-                  className="inline-flex items-center gap-2 rounded-xl border-2 border-zinc-400 bg-white px-4 py-2 text-sm font-medium text-zinc-800 transition-all duration-200 hover:bg-zinc-50 hover:shadow-md"
+                  className={clsx(DesignTokens.button.secondary, 'inline-flex items-center gap-2', DesignTokens.animation.transition, 'hover:shadow-md')}
                 >
                   <Plus className="h-4 w-4" />
                   Criar módulo
@@ -153,7 +125,7 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
               )}
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
               {modulos.map((m) => (
                 <div
                   key={m.id}
@@ -162,25 +134,29 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
                   onClick={() => onNavigateModulo?.(m.id)}
                   onKeyDown={(e) => e.key === 'Enter' && onNavigateModulo?.(m.id)}
                   className={clsx(
-                    STYLES.moduleCard,
+                    DesignTokens.card.base,
+                    DesignTokens.card.paddingSmall,
+                    'border-l-4',
+                    DesignTokens.animation.transition,
+                    'hover:shadow-lg hover:-translate-y-0.5 cursor-pointer text-left',
                     getCardBgClass(m.corCard),
                     getCardBorderClass(m.corCard),
                     'border-l-zinc-400'
                   )}
                 >
-                  <h3 className={STYLES.subtitle}>{m.nome}</h3>
-                  <p className={clsx(STYLES.small, 'mt-0.5')}>{m.codigoInterno}</p>
+                  <h3 className={DesignTokens.typography.cardTitle}>{m.nome}</h3>
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>{m.codigoInterno}</p>
                   <div className="mt-3">
                     <ProgressBar value={moduleProgress(m)} max={100} showLabel />
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-2">
+                  <div className={clsx('mt-3 flex flex-wrap items-center', DesignTokens.spacing.gapSmall)}>
                     <Avatar
                       src={null}
                       initials={m.pm?.name?.slice(0, 2).toUpperCase() ?? '?'}
                       size="sm"
                       className="flex-shrink-0"
                     />
-                    <span className={clsx(STYLES.small, 'truncate flex-1 min-w-0')}>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'truncate flex-1 min-w-0')}>
                       {m.pm?.name ?? 'Sem PM'}
                     </span>
                     <Badge variant={statusBadgeVariant(m.status)}>{STATUS_LABELS[m.status] ?? m.status}</Badge>
@@ -194,66 +170,16 @@ export function VisaoGeralTab({ project, canCreateModulo, onCriarModulo, onNavig
                   tabIndex={0}
                   onClick={onCriarModulo}
                   onKeyDown={(e) => e.key === 'Enter' && onCriarModulo()}
-                  className={STYLES.createCard}
+                  className={clsx(DesignTokens.border.radius, 'border-2 border-dashed border-zinc-300', DesignTokens.bg.secondary, DesignTokens.card.paddingSmall, 'flex flex-col items-center justify-center gap-2 cursor-pointer', DesignTokens.animation.transition, 'hover:bg-zinc-100 hover:border-zinc-400 hover:shadow-md min-h-[140px]')}
                 >
-                  <Plus className="h-8 w-8 text-zinc-400" />
-                  <span className="text-sm font-medium text-zinc-600">Criar módulo</span>
+                  <Plus className={clsx('h-8 w-8', DesignTokens.text.muted)} />
+                  <span className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, 'font-medium')}>Criar módulo</span>
                 </div>
               )}
             </div>
           )}
         </section>
       )}
-
-      {/* Seção Escopo */}
-      <section className={STYLES.section}>
-        <h2 className={STYLES.sectionTitle}>Escopo</h2>
-        <div className="space-y-5">
-          {project.objetivo && (
-            <div>
-              <p className={STYLES.label}>Objetivo principal</p>
-              <p className={clsx(STYLES.body, 'mt-1')}>{project.objetivo}</p>
-            </div>
-          )}
-          {project.okrVinculado && (
-            <div>
-              <p className={STYLES.label}>OKR vinculado</p>
-              <p className={clsx(STYLES.body, 'mt-1')}>{project.okrVinculado}</p>
-            </div>
-          )}
-          {criterios.length > 0 && (
-            <div>
-              <p className={clsx(STYLES.label, 'mb-2')}>Critérios de sucesso</p>
-              <ul className="space-y-2">
-                {criterios.map((c, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-zinc-300 bg-white text-zinc-400 flex-shrink-0" />
-                    <span className={STYLES.body}>{typeof c === 'string' ? c : (c as { label?: string }).label ?? String(c)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {riscos.length > 0 && (
-            <div>
-              <p className={clsx(STYLES.label, 'mb-2')}>Riscos</p>
-              <ul className="space-y-2">
-                {riscos.map((r, i) => (
-                  <li key={i} className="flex items-center gap-2">
-                    <span className={STYLES.body}>{r.descricao ?? JSON.stringify(r)}</span>
-                    <Badge variant={r.nivel === 'alto' ? 'danger' : r.nivel === 'médio' ? 'warning' : 'neutral'}>
-                      {r.nivel ?? '—'}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {!project.objetivo && !project.okrVinculado && criterios.length === 0 && riscos.length === 0 && (
-            <p className={STYLES.muted}>Nenhum escopo definido ainda.</p>
-          )}
-        </div>
-      </section>
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, Navigate } from 'react-router-dom';
-import { Plus, Trash2, ArrowLeft } from 'lucide-react';
+import { Plus, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { Modal } from '@/components/ui/Modal';
@@ -139,14 +139,6 @@ export function ConfigCamposPage() {
     <div className="space-y-6">
       <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
         <div className="flex items-center justify-between gap-4 p-6 border-b border-zinc-200">
-          <Link
-            to="/configuracoes"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}

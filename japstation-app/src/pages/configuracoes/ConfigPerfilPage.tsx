@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Save, Cake, Building2, Smile, User } from 'lucide-react';
+import { Save, Cake, Building2, Smile, User } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
 import clsx from 'clsx';
 
 interface PersonalInfo {
@@ -82,22 +83,12 @@ export function ConfigPerfilPage() {
   const tempoEmpresa = form.dataInicioEmpresa ? calculateTimeAtCompany(form.dataInicioEmpresa) : null;
 
   return (
-    <div className="space-y-6">
-      <div className="bg-white rounded-2xl border border-zinc-200 p-6 shadow-card">
-        <div className="flex items-center gap-3 mb-6">
-          <Link
-            to="/configuracoes"
-            className="inline-flex items-center justify-center w-9 h-9 rounded-lg text-zinc-500 hover:text-zinc-800 hover:bg-zinc-100 transition-colors"
-            title="Voltar"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-5 w-5" />
-          </Link>
-        </div>
-        <div className="space-y-6">
+    <div className={DesignTokens.spacing.section}>
+      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
+        <div className={DesignTokens.spacing.section}>
           {/* Apelido */}
           <div>
-            <label className="block text-sm font-semibold text-zinc-700 mb-2 flex items-center gap-2">
+            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
               <User className="w-4 h-4" />
               Apelido
             </label>
@@ -106,13 +97,13 @@ export function ConfigPerfilPage() {
               value={form.apelido}
               onChange={(e) => setForm({ ...form, apelido: e.target.value })}
               placeholder="Como você gostaria de ser chamado?"
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
             />
           </div>
 
           {/* Data de Aniversário */}
           <div>
-            <label className="block text-sm font-semibold text-zinc-700 mb-2 flex items-center gap-2">
+            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
               <Cake className="w-4 h-4" />
               Data de Aniversário
             </label>
@@ -120,10 +111,10 @@ export function ConfigPerfilPage() {
               type="date"
               value={form.dataAniversario}
               onChange={(e) => setForm({ ...form, dataAniversario: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
             />
             {form.dataAniversario && (
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className={`${DesignTokens.typography.bodySmall} ${DesignTokens.text.tertiary} mt-1`}>
                 Aniversário: {new Date(form.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
               </p>
             )}
@@ -131,7 +122,7 @@ export function ConfigPerfilPage() {
 
           {/* Data de Início na Empresa */}
           <div>
-            <label className="block text-sm font-semibold text-zinc-700 mb-2 flex items-center gap-2">
+            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
               <Building2 className="w-4 h-4" />
               Data de Início na Empresa
             </label>
@@ -139,18 +130,18 @@ export function ConfigPerfilPage() {
               type="date"
               value={form.dataInicioEmpresa}
               onChange={(e) => setForm({ ...form, dataInicioEmpresa: e.target.value })}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-zinc-400"
+              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
             />
             {tempoEmpresa && (
-              <p className="text-xs text-zinc-500 mt-1">
-                Tempo de empresa: <span className="font-medium text-zinc-700">{tempoEmpresa}</span>
+              <p className={`${DesignTokens.typography.bodySmall} ${DesignTokens.text.tertiary} mt-1`}>
+                Tempo de empresa: <span className={`font-medium ${DesignTokens.text.secondary}`}>{tempoEmpresa}</span>
               </p>
             )}
           </div>
 
           {/* Status */}
           <div>
-            <label className="block text-sm font-semibold text-zinc-700 mb-2 flex items-center gap-2">
+            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
               <Smile className="w-4 h-4" />
               Status
             </label>
@@ -159,19 +150,19 @@ export function ConfigPerfilPage() {
               onChange={(e) => setForm({ ...form, status: e.target.value })}
               placeholder="Como você está se sentindo? Compartilhe seu status..."
               rows={3}
-              className="w-full rounded-xl border border-zinc-300 px-3 py-2 text-sm resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400"
+              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400`}
             />
           </div>
 
           {/* Botão Salvar */}
-          <div className="pt-4 border-t border-zinc-200">
+          <div className={`pt-4 ${DesignTokens.border.default} border-t`}>
             <button
               type="button"
               onClick={handleSave}
               disabled={loading}
               className={clsx(
-                'inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-colors',
-                'bg-zinc-800 text-white hover:bg-zinc-900 disabled:opacity-50 disabled:cursor-not-allowed'
+                DesignTokens.button.primary,
+                'disabled:opacity-50 disabled:cursor-not-allowed'
               )}
             >
               <Save className="h-4 w-4" />

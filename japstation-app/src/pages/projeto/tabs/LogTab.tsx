@@ -1,15 +1,19 @@
 import React, { useState, useEffect } from 'react';
 import { formatDistanceToNow, isToday, isYesterday, isThisWeek, format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { Activity, Search, Filter, RefreshCw, CheckCircle, Edit, Trash2, Plus, Users, FileText, Target, History } from 'lucide-react';
+import { Activity, RefreshCw, CheckCircle, Edit, Trash2, Plus, Users, FileText, Target, History, Layers, Calendar } from 'lucide-react';
 import clsx from 'clsx';
 import { projetosService, type JapActivityLogItem } from '@/services/projetos.service';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
-import { PageToolbar } from '@/components/layout/PageToolbar';
+import {
+  ProjectTabCard,
+  ProjectTabToolbar,
+  projectTabPillClass,
+} from '@/components/layout/ProjectTabToolbar';
 
 const STYLES = {
-  section: clsx(DesignTokens.border.radiusLarge, DesignTokens.border.default, DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
+  section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
   label: clsx(DesignTokens.typography.label, DesignTokens.text.secondary),
   body: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'leading-relaxed'),
   muted: clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary),
@@ -104,6 +108,7 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
+  const [logPeriod, setLogPeriod] = useState<'todas' | 'hoje' | 'semana'>('todas');
 
   const fetchLogs = () => {
     setLoading(true);
@@ -123,10 +128,21 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
     setTimeout(() => setRefreshing(false), 500);
   };
 
-  const filteredLogs = logs.filter((l) =>
-    (l.autor?.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
-    (l.tipoAcao ?? '').toLowerCase().includes(search.toLowerCase())
+  const periodFiltered = logs.filter((l) => {
+    const d = new Date(l.criadoEm);
+    if (logPeriod === 'hoje') return isToday(d);
+    if (logPeriod === 'semana') return isThisWeek(d, { weekStartsOn: 0 });
+    return true;
+  });
+
+  const filteredLogs = periodFiltered.filter(
+    (l) =>
+      (l.autor?.name ?? '').toLowerCase().includes(search.toLowerCase()) ||
+      (l.tipoAcao ?? '').toLowerCase().includes(search.toLowerCase())
   );
+
+  const countHoje = logs.filter((l) => isToday(new Date(l.criadoEm))).length;
+  const countSemana = logs.filter((l) => isThisWeek(new Date(l.criadoEm), { weekStartsOn: 0 })).length;
 
   const grouped = groupByDate(filteredLogs);
 
@@ -143,54 +159,107 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
     );
   }
 
+  const pt = DesignTokens.projectTab;
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <PageToolbar
-        searchPlaceholder="Buscar atividade..."
-        searchValue={search}
-        onSearchChange={setSearch}
-        rightActions={
-          <>
-            <button
-              onClick={handleRefresh}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.primary,
-                DesignTokens.border.default,
-                DesignTokens.text.secondary,
-                'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                DesignTokens.animation.transition,
-                refreshing && 'animate-spin'
-              )}
-              title="Atualizar"
-            >
-              <RefreshCw className="h-4 w-4" />
-            </button>
-            {onShowHistory && (
+      <ProjectTabCard>
+        <ProjectTabToolbar
+          topRow={
+            <>
               <button
-                onClick={onShowHistory}
-                className={clsx(
-                  'h-10 w-10 flex items-center justify-center',
-                  DesignTokens.border.radiusSmall,
-                  DesignTokens.bg.primary,
-                  DesignTokens.border.default,
-                  DesignTokens.text.secondary,
-                  'shadow-sm hover:shadow-md hover:bg-zinc-50',
-                  DesignTokens.animation.transition
-                )}
-                title="Ver histórico de alterações"
+                type="button"
+                onClick={() => setLogPeriod('todas')}
+                className={projectTabPillClass(logPeriod === 'todas')}
               >
-                <History className="h-4 w-4" />
+                <Layers
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    logPeriod === 'todas' ? 'text-white' : DesignTokens.text.secondary
+                  )}
+                />
+                <span className="truncate">Todas</span>
               </button>
-            )}
-          </>
-        }
-      />
+              <button
+                type="button"
+                onClick={() => setLogPeriod('hoje')}
+                className={projectTabPillClass(logPeriod === 'hoje')}
+              >
+                <Calendar
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    logPeriod === 'hoje' ? 'text-white' : 'text-blue-600'
+                  )}
+                />
+                <span className="truncate">Hoje</span>
+                {countHoje > 0 && (
+                  <span
+                    className={clsx(
+                      'flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-semibold',
+                      logPeriod === 'hoje' ? 'bg-white/20 text-white' : 'bg-blue-500 text-white'
+                    )}
+                  >
+                    {countHoje}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setLogPeriod('semana')}
+                className={projectTabPillClass(logPeriod === 'semana')}
+              >
+                <Activity
+                  className={clsx(
+                    'h-4 w-4 flex-shrink-0',
+                    logPeriod === 'semana' ? 'text-white' : 'text-emerald-600'
+                  )}
+                />
+                <span className="truncate">Esta semana</span>
+                {countSemana > 0 && (
+                  <span
+                    className={clsx(
+                      'flex h-4 min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-semibold',
+                      logPeriod === 'semana' ? 'bg-white/20 text-white' : 'bg-emerald-500 text-white'
+                    )}
+                  >
+                    {countSemana}
+                  </span>
+                )}
+              </button>
+            </>
+          }
+          searchPlaceholder="Buscar atividade..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          searchAriaLabel="Buscar atividade"
+          trailing={
+            <>
+              <button
+                type="button"
+                onClick={handleRefresh}
+                className={clsx(pt.iconBtn, refreshing && 'animate-spin')}
+                title="Atualizar"
+                aria-label="Atualizar log"
+              >
+                <RefreshCw className="h-4 w-4" />
+              </button>
+              {onShowHistory && (
+                <button
+                  type="button"
+                  onClick={onShowHistory}
+                  className={pt.iconBtn}
+                  title="Ver histórico de alterações"
+                  aria-label="Ver histórico de alterações"
+                >
+                  <History className="h-4 w-4" />
+                </button>
+              )}
+            </>
+          }
+        />
 
-      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
         {/* Stats inline - padronizado */}
-        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 border-b border-zinc-200 mb-4')}>
+        <div className={clsx(DesignTokens.tabStats.container, DesignTokens.typography.bodySmall, 'pb-4 mb-4')}>
         <div className={DesignTokens.tabStats.item}>
           <span className={DesignTokens.tabStats.value}>{logs.length}</span>
           <span className={DesignTokens.tabStats.label}>atividades</span>
@@ -257,7 +326,7 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
                             />
                             <span className={clsx('font-semibold', DesignTokens.text.primary)}>{item.autor?.name ?? 'Usuário'}</span>
                             <span className={STYLES.body}>{action}</span>
-                            <span className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-lg', DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary)}>
+                            <span className={clsx('inline-flex items-center gap-1 px-2 py-0.5 rounded-lg', DesignTokens.bg.secondary, 'border-0', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.secondary)}>
                               <RefIcon className="h-3 w-3" />
                               {target}
                             </span>
@@ -276,7 +345,7 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
             ))}
           </div>
         )}
-      </div>
+      </ProjectTabCard>
     </div>
   );
 }

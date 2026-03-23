@@ -17,10 +17,9 @@ const DEFAULT_META = { title: 'JapStation', subtitle: 'Gestão de Projetos de In
 
 interface JapStationLayoutProps {
   children: ReactNode;
-  user: { id: string; name?: string; email?: string; picture?: string } | null;
 }
 
-export const JapStationLayout = ({ children, user }: JapStationLayoutProps) => {
+export const JapStationLayout = ({ children }: JapStationLayoutProps) => {
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
 
@@ -42,7 +41,7 @@ export const JapStationLayout = ({ children, user }: JapStationLayoutProps) => {
       style={{ ['--header-height' as string]: '128px' }}
     >
       <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
-        <Sidebar user={user} />
+        <Sidebar />
         <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
           <main
             ref={mainRef}
