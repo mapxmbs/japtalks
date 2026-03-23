@@ -92,7 +92,7 @@ export function useProgressiveRows({
       cursorRef.current = first.meta.nextCursor
       setIsLoadingMore(true)
 
-      let hasMore = first.meta.hasMore
+      let hasMore: boolean = first.meta.hasMore
       while (hasMore && !ac.signal.aborted && mountedRef.current) {
         const batch = await tableV2Api.getRowsPaginated(
           formId,
