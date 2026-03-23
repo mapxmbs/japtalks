@@ -685,19 +685,57 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 )}
 
                 {field.type === 'file' && (
-                  <div>
-                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Tipos aceitos</label>
-                    <input
-                      type="text"
-                      value={field.properties?.accept || ''}
-                      onChange={(e) => handleUpdate({ 
-                        properties: { ...field.properties, accept: e.target.value } 
-                      })}
-                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
-                      placeholder="image/*, .pdf, .doc"
-                    />
-                    <p className="text-[10px] text-gray-400 mt-1">Ex: image/*, .pdf, .docx</p>
-                  </div>
+                  <>
+                    <label className="flex items-center justify-between p-2.5 bg-japhub-gray-light rounded-lg cursor-pointer hover:bg-japhub-gray-light transition-colors">
+                      <div className="flex items-center gap-2">
+                        <Upload className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                        <div>
+                          <span className="text-xs font-medium text-japhub-text block">Múltiplos arquivos</span>
+                          <span className="text-[10px] text-gray-400">
+                            {field.properties?.multiple !== false ? 'Aceita vários anexos' : 'Aceita apenas um arquivo'}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <input
+                          type="checkbox"
+                          checked={field.properties?.multiple !== false}
+                          onChange={(e) => handleUpdate({
+                            properties: { ...field.properties, multiple: e.target.checked }
+                          })}
+                          className="sr-only peer"
+                        />
+                        <div className="w-8 h-[18px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
+                        <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
+                      </div>
+                    </label>
+                    <div>
+                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Tipos aceitos</label>
+                      <input
+                        type="text"
+                        value={field.properties?.accept || ''}
+                        onChange={(e) => handleUpdate({ 
+                          properties: { ...field.properties, accept: e.target.value } 
+                        })}
+                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        placeholder="image/*, .pdf, .doc"
+                      />
+                      <p className="text-[10px] text-gray-400 mt-1">Ex: image/*, .pdf, .docx</p>
+                    </div>
+                    <div>
+                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Tamanho máximo (MB)</label>
+                      <input
+                        type="number"
+                        value={field.properties?.maxSize || 10}
+                        onChange={(e) => handleUpdate({
+                          properties: { ...field.properties, maxSize: Math.max(1, parseInt(e.target.value) || 10) }
+                        })}
+                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        min="1"
+                        max="100"
+                      />
+                    </div>
+                  </>
                 )}
               </div>
             </CollapsibleSection>

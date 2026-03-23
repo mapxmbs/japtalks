@@ -208,7 +208,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-japhub-gray-light/50 hover:bg-japhub-gray-light transition-colors">
             <Upload className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
             <p className="text-xs text-japhub-gray-medium font-medium">
-              {isPreview ? 'Clique para selecionar' : 'Upload de arquivo'}
+              {isPreview ? 'Clique para selecionar' : `Upload de arquivo${field.properties?.multiple !== false ? 's' : ''}`}
             </p>
             {field.properties?.accept && (
               <p className="text-[10px] text-gray-400 mt-0.5">

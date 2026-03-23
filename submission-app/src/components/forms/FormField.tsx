@@ -908,7 +908,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   onChange,
   error
 }) => {
-  const isMultiple = !!field.properties?.multiple
+  const isMultiple = field.properties?.multiple !== false
   const [uploading, setUploading] = useState(false)
   const [isDragging, setIsDragging] = useState(false)
   const dragCounterRef = React.useRef(0)
