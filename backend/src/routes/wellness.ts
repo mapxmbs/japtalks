@@ -7,7 +7,7 @@ import { getWeekStart } from '../services/wellness/wellnessSlotConfig';
 const router = Router();
 
 // GET /wellness/slots?week=2026-W13
-router.get('/slots', authenticateToken, async (req: Request, res: Response) => {
+router.get('/slots', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const weekParam = (req.query['week'] as string) || getCurrentWeekParam();
     const userId = (req as any).user.id;
@@ -15,14 +15,15 @@ router.get('/slots', authenticateToken, async (req: Request, res: Response) => {
     res.json({ success: true, data: result });
   } catch (error: any) {
     if (error instanceof WellnessError) {
-      return res.status(400).json({ success: false, error: error.code, message: error.message });
+      res.status(400).json({ success: false, error: error.code, message: error.message });
+      return;
     }
     res.status(500).json({ success: false, message: 'Erro ao buscar slots.' });
   }
 });
 
 // GET /wellness/my-bookings
-router.get('/my-bookings', authenticateToken, async (req: Request, res: Response) => {
+router.get('/my-bookings', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = (req as any).user.id;
     const bookings = await WellnessService.getMyBookings(userId);
@@ -33,16 +34,17 @@ router.get('/my-bookings', authenticateToken, async (req: Request, res: Response
 });
 
 // POST /wellness/bookings
-router.post('/bookings', authenticateToken, async (req: Request, res: Response) => {
+router.post('/bookings', authenticateToken, async (req: Request, res: Response): Promise<void> => {
   try {
     const userId = (req as any).user.id;
     const { date, startTime, location } = req.body;
 
     if (!date || !startTime || !location) {
-      return res.status(400).json({
+      res.status(400).json({
         success: false,
         message: 'Campos obrigatórios: date, startTime, location.',
       });
+      return;
     }
 
     const booking = await WellnessService.createBooking(userId, date, startTime, location);
@@ -58,11 +60,12 @@ router.post('/bookings', authenticateToken, async (req: Request, res: Response) 
         WEEKLY_LIMIT: 409,
         SLOT_TAKEN: 409,
       };
-      return res.status(statusMap[error.code] ?? 400).json({
+      res.status(statusMap[error.code] ?? 400).json({
         success: false,
         error: error.code,
         message: error.message,
       });
+      return;
     }
     res.status(500).json({ success: false, message: 'Erro ao criar agendamento.' });
   }
@@ -73,13 +76,15 @@ router.get(
   '/admin/bookings',
   authenticateToken,
   requireRole(['admin']),
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response): Promise<void> => {
     try {
-      const { weekStart, status } = req.query;
-      const bookings = await WellnessService.getAllBookings({
-        weekStart: weekStart as string | undefined,
-        status: status as string | undefined,
-      });
+      const weekStart = req.query['weekStart'] as string | undefined;
+      const status = req.query['status'] as string | undefined;
+      const filters: { weekStart?: string; status?: string } = {};
+      if (weekStart) filters.weekStart = weekStart;
+      if (status) filters.status = status;
+
+      const bookings = await WellnessService.getAllBookings(filters);
       res.json({ success: true, data: bookings });
     } catch (error: any) {
       res.status(500).json({ success: false, message: 'Erro ao buscar agendamentos.' });
@@ -92,7 +97,7 @@ router.delete(
   '/admin/bookings/:id',
   authenticateToken,
   requireRole(['admin']),
-  async (req: Request, res: Response) => {
+  async (req: Request, res: Response): Promise<void> => {
     try {
       const adminUserId = (req as any).user.id;
       const booking = await WellnessService.cancelBooking(req.params['id']!, adminUserId);
@@ -107,11 +112,12 @@ router.delete(
           NOT_FOUND: 404,
           ALREADY_CANCELLED: 400,
         };
-        return res.status(statusMap[error.code] ?? 400).json({
+        res.status(statusMap[error.code] ?? 400).json({
           success: false,
           error: error.code,
           message: error.message,
         });
+        return;
       }
       res.status(500).json({ success: false, message: 'Erro ao cancelar agendamento.' });
     }

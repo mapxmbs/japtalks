@@ -116,7 +116,6 @@ export class WellnessCalendarSync {
     if (booking.calendarEventId) {
       try {
         const { google } = await import('googleapis');
-        const { GoogleCalendarUserService: GCUS } = await import('../integrations/googleCalendarUserService');
         const credentials = JSON.parse(process.env['GOOGLE_SERVICE_ACCOUNT_KEY'] ?? '{}');
         const auth = new google.auth.JWT({
           email: credentials.client_email,
