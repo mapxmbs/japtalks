@@ -57,6 +57,7 @@ import { finesRoutes } from './routes/fines';
 import { routeRoutes } from './routes/routes';
 import { tyreRoutes } from './routes/tyres';
 import homeContactRoutes from './routes/homeContact';
+import wellnessRoutes from './routes/wellness';
 import { prisma } from './lib/prisma';
 
 const app = express();
@@ -244,6 +245,7 @@ app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas 
 app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestão de rotas e entregas
 app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
 app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
+app.use('/api/wellness', wellnessRoutes); // Agendamento Espaço Bem Estar
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

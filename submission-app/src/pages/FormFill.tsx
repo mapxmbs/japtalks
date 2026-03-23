@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useParams, useNavigate, useLocation } from 'react-router-dom'
+import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FormField } from '../components/forms/FormField'
 import { Form } from '../types/form'
@@ -274,9 +274,9 @@ export const FormFill: React.FC = () => {
   }
 
   const BEM_ESTAR_PATTERN = /bem[\s\-]*estar/i
-  const isSectorBlocked = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
+  const isSectorBemEstar = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
 
-  if (isSectorBlocked) {
+  if (isSectorBemEstar) {
     return (
       <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
         <header className="sticky top-0 z-50 bg-japhub-gray-dark text-white shadow-lg">
@@ -302,21 +302,19 @@ export const FormFill: React.FC = () => {
         </header>
         <div className="flex items-center justify-center px-4 py-20">
           <div className="text-center max-w-md">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
-              <Info className="w-8 h-8 text-amber-500" />
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mb-5 border border-emerald-200">
+              <Info className="w-8 h-8 text-emerald-500" />
             </div>
-            <h2 className="text-xl font-bold text-japhub-black mb-3">Formulário em migração</h2>
+            <h2 className="text-xl font-bold text-japhub-black mb-3">Espaço Bem Estar</h2>
             <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
-              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+              Agende sua sessão de relaxamento ou fisioterapia diretamente pela nova página do Espaço Bem Estar.
             </p>
-            <button
-              type="button"
-              onClick={handleBack}
-              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+            <Link
+              to="/wellness"
+              className="inline-flex items-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
             >
-              <Home className="w-4 h-4" />
-              Voltar para Formulários
-            </button>
+              Agendar sessão
+            </Link>
           </div>
         </div>
       </div>

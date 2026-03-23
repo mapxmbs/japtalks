@@ -23,6 +23,7 @@ import { StatsFormsPage } from './pages/stats/StatsFormsPage'
 import { StatsResponsesPage } from './pages/stats/StatsResponsesPage'
 import { StatsTodayPage } from './pages/stats/StatsTodayPage'
 import { StatsPendingPage } from './pages/stats/StatsPendingPage'
+import { WellnessAdmin } from './pages/WellnessAdmin'
 import { Loading } from './components/ui/Loading'
 import { TransitionOverlay } from './components/ui/TransitionOverlay'
 import { ErrorBoundary } from '@japhub/shared'
@@ -89,6 +90,7 @@ function AnimatedRoutes() {
             <Route path="/stats/today" element={<StatsTodayPage />} />
             <Route path="/stats/pending" element={<StatsPendingPage />} />
 
+            <Route path="/wellness" element={<WellnessAdmin />} />
             <Route path="/loading" element={<Loading />} />
           </Routes>
         </motion.div>
