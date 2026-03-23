@@ -1402,12 +1402,17 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     [nonPinnedColumns, getColWidth]
   )
 
-  const MAX_PINNED_RATIO = 0.6
   const pinnedPaneWidth = useMemo(() => {
     if (pinnedColumns.length === 0) return ROW_NUM_WIDTH
     const vw = scrollContainerWidth || window.innerWidth
-    return Math.min(pinnedContentWidth, Math.floor(vw * MAX_PINNED_RATIO))
-  }, [pinnedColumns.length, pinnedContentWidth, scrollContainerWidth])
+    // Se nao ha colunas non-pinned, pinned ocupa tudo
+    if (nonPinnedColumns.length === 0) return pinnedContentWidth
+    // Se tudo cabe no viewport, sem necessidade de limitar
+    if (pinnedContentWidth + nonPinnedContentWidth <= vw) return pinnedContentWidth
+    // Reserva espaço minimo para non-pinned (30% do viewport ou a largura total non-pinned, o que for menor)
+    const minNpSpace = Math.min(nonPinnedContentWidth, Math.floor(vw * 0.3))
+    return Math.max(ROW_NUM_WIDTH, Math.min(pinnedContentWidth, vw - minNpSpace))
+  }, [pinnedColumns.length, nonPinnedColumns.length, pinnedContentWidth, nonPinnedContentWidth, scrollContainerWidth])
 
   const lastPinnedColId = useMemo(() => {
     return pinnedColumns.length > 0 ? pinnedColumns[pinnedColumns.length - 1].id : null
