@@ -1252,10 +1252,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
               onContextMenu?.(e, { type: 'cell', rowId: row.id, columnId: col.id })
             }}
           >
-            <div
-              className="w-full overflow-hidden whitespace-nowrap"
-              style={!isPinned ? { contentVisibility: 'auto', containIntrinsicSize: `auto ${cfg.rowHeight}px` } as React.CSSProperties : undefined}
-            >
+            <div className="w-full overflow-hidden whitespace-nowrap">
               {editingCell?.rowId === row.id && editingCell?.columnId === col.id ? (
                 <CellEditor
                   col={col}
