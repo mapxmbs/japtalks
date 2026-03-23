@@ -138,6 +138,12 @@ export interface DataGridV2Props {
   onSortsChange?: (sorts: SortState[]) => void
   /** Suprime o ExpandedTextPortal quando algum overlay/modal está aberto */
   overlayActive?: boolean
+  /** Progressive loading: indica que dados ainda estão sendo carregados em background */
+  isLoadingMore?: boolean
+  /** Progressive loading: total de linhas no servidor */
+  totalServerCount?: number
+  /** Progressive loading: todos os dados já foram carregados */
+  isFullyLoaded?: boolean
 }
 
 // ============================================================================
@@ -1246,7 +1252,10 @@ const VirtualRow = React.memo<VirtualRowProps>(({
               onContextMenu?.(e, { type: 'cell', rowId: row.id, columnId: col.id })
             }}
           >
-            <div className="w-full overflow-hidden whitespace-nowrap">
+            <div
+              className="w-full overflow-hidden whitespace-nowrap"
+              style={!isPinned ? { contentVisibility: 'auto', containIntrinsicSize: `auto ${cfg.rowHeight}px` } as React.CSSProperties : undefined}
+            >
               {editingCell?.rowId === row.id && editingCell?.columnId === col.id ? (
                 <CellEditor
                   col={col}
@@ -1322,6 +1331,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   sorts = [],
   onSortsChange,
   overlayActive = false,
+  isLoadingMore = false,
+  totalServerCount,
+  isFullyLoaded = true,
 }, ref) => {
   const cfg = useMemo<DataGridV2Config>(
     () => ({ ...DEFAULT_GRID_CONFIG, ...configOverride }),
@@ -1417,20 +1429,30 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   // ============================================================================
 
   const processedRows = useMemo(() => {
-    let result = [...rows]
+    const needsSearch = searchText.trim().length > 0
+    const needsFilter = filters.length > 0
+    const activeSorts = sorts.filter((s) => s.direction)
+    const needsSort = activeSorts.length > 0
 
-    if (searchText.trim()) {
+    if (!needsSearch && !needsFilter && !needsSort) return rows
+
+    let result: TableRow[]
+
+    if (needsSearch) {
       const q = searchText.toLowerCase()
-      result = result.filter((row) =>
+      result = rows.filter((row) =>
         visibleColumns.some((col) => {
           const val = row[col.key]
           return val != null && String(val).toLowerCase().includes(q)
         })
       )
+    } else if (needsFilter) {
+      result = rows.slice()
+    } else {
+      result = rows.slice()
     }
 
-    // Lógica híbrida: mesma coluna = OR, colunas diferentes = AND
-    if (filters.length > 0) {
+    if (needsFilter) {
       const grouped = new Map<string, ColumnFilter[]>()
       for (const f of filters) {
         const list = grouped.get(f.columnId) ?? []
@@ -1465,10 +1487,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       })
     }
 
-    // Ordenação múltipla: índice 0 = maior prioridade (último a executar no comparador)
-    const activeSorts = sorts.filter((s) => s.direction)
-    if (activeSorts.length > 0) {
+    if (needsSort) {
       const colMap = new Map(columns.map((c) => [c.id, c]))
+      if (result === rows) result = rows.slice()
       result.sort((a, b) => {
         for (const s of activeSorts) {
           const col = colMap.get(s.columnId)
@@ -1477,7 +1498,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           const vb = b[col.key] ?? ''
           let cmp = 0
           if (col.type === 'number') cmp = Number(va) - Number(vb)
-          else if (col.type === 'date') cmp = new Date(va).getTime() - new Date(vb).getTime()
+          else if (col.type === 'date' || col.type === 'datetime') cmp = new Date(va as string).getTime() - new Date(vb as string).getTime()
           else cmp = String(va).localeCompare(String(vb), 'pt-BR')
           if (cmp !== 0) return s.direction === 'desc' ? -cmp : cmp
         }
@@ -1486,7 +1507,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     }
 
     return result
-  }, [rows, columns, searchText, filters, sorts])
+  }, [rows, columns, visibleColumns, searchText, filters, sorts])
 
   // ============================================================================
   // Selection
@@ -2013,6 +2034,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
             {virtualItems.map((vItem) => {
               const row = processedRows[vItem.index]
               if (!row) return null
+              const isEditingThisRow = editingCell?.rowId === row.id
               return (
                 <VirtualRow
                   key={row.id}
@@ -2023,8 +2045,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                   isRowSelected={selection.rows.has(row.id)}
                   isHovered={hoveredRowId === row.id}
                   hasSelectedCells={rowsWithSelectedCells.has(row.id)}
-                  editingCell={editingCell}
-                  editValue={editValue}
+                  editingCell={isEditingThisRow ? editingCell : null}
+                  editValue={isEditingThisRow ? editValue : ''}
                   setEditValue={setEditValue}
                   selectionCells={selection.cells}
                   selectionFocus={selection.focus}
@@ -2082,6 +2104,25 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
         <div className="flex items-center gap-4 px-2">
           {rows.length !== processedRows.length && (
             <span className="tabular-nums text-gray-400">de {rows.length}</span>
+          )}
+          {isLoadingMore && totalServerCount != null && totalServerCount > 0 && (
+            <span className="flex items-center gap-2 text-blue-600">
+              <div className="w-3 h-3 rounded-full border-2 border-blue-300 border-t-blue-600 animate-spin" />
+              <span className="tabular-nums text-xs">
+                Carregando... {rows.length}/{totalServerCount}
+              </span>
+              <div className="w-20 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 rounded-full transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.round((rows.length / totalServerCount) * 100))}%` }}
+                />
+              </div>
+            </span>
+          )}
+          {!isFullyLoaded && !isLoadingMore && rows.length > 0 && totalServerCount != null && rows.length < totalServerCount && (
+            <span className="text-xs text-amber-600 tabular-nums">
+              Dados parciais ({rows.length}/{totalServerCount})
+            </span>
           )}
           {selection.cells.size > 0 && (
             <span className="flex items-center gap-1">
