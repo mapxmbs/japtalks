@@ -1360,22 +1360,43 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     [colWidths]
   )
 
+  // Rastreia largura do scroll container para limitar area sticky
+  const [scrollContainerWidth, setScrollContainerWidth] = useState(0)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) {
+        setScrollContainerWidth(entry.contentRect.width)
+      }
+    })
+    ro.observe(el)
+    setScrollContainerWidth(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+
   // Offsets sticky das colunas fixadas: colId → left px
+  // Limita a area sticky a no maximo 60% do viewport para garantir espaco de scroll
+  const MAX_PINNED_RATIO = 0.6
   const pinnedLeftOffsets = useMemo(() => {
     const map = new Map<string, number>()
+    const vw = scrollContainerWidth || window.innerWidth
+    const maxPinnedWidth = vw * MAX_PINNED_RATIO
     let left = ROW_NUM_WIDTH
     for (const col of sortedVisibleColumns) {
       if (!col.pinned) break
+      const w = getColWidth(col)
+      if (left + w > maxPinnedWidth) break
       map.set(col.id, left)
-      left += getColWidth(col)
+      left += w
     }
     return map
-  }, [sortedVisibleColumns, getColWidth])
+  }, [sortedVisibleColumns, getColWidth, scrollContainerWidth])
 
   const lastPinnedColId = useMemo(() => {
-    const pinned = sortedVisibleColumns.filter((c) => c.pinned)
-    return pinned.length > 0 ? pinned[pinned.length - 1].id : null
-  }, [sortedVisibleColumns])
+    const pinnedIds = Array.from(pinnedLeftOffsets.keys())
+    return pinnedIds.length > 0 ? pinnedIds[pinnedIds.length - 1] : null
+  }, [pinnedLeftOffsets])
 
   // Resize state
   const resizingCol = useRef<{ id: string; startX: number; startW: number } | null>(null)
