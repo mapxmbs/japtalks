@@ -1875,6 +1875,60 @@ export const PaymentRequestsPage = () => {
             </div>
           </div>
 
+          {/* Seção: Despesa não prevista */}
+          <div className="space-y-3 pb-4 border-b border-neutral-200">
+            <div className={`flex items-center gap-2 p-3 rounded-lg border ${isUnplannedExpense ? 'bg-orange-50 border-orange-300' : 'bg-neutral-50 border-neutral-200'}`}>
+              <input
+                type="checkbox"
+                id="isUnplannedExpense"
+                className="h-4 w-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500"
+                {...register('isUnplannedExpense')}
+                onChange={(e) => {
+                  setValue('isUnplannedExpense', e.target.checked);
+                  if (e.target.checked) {
+                    setValue('itemId', undefined);
+                    setValue('itemCode', undefined);
+                    setValue('itemCategory', undefined);
+                    setSelectedExpenseItem(null);
+                  }
+                }}
+              />
+              <label htmlFor="isUnplannedExpense" className="flex items-center gap-2 text-sm font-medium text-japhub-text cursor-pointer">
+                Despesa não prevista
+                <Tooltip content="Marque se esta despesa não estava prevista no orçamento. Você poderá digitar o nome do item manualmente." />
+              </label>
+            </div>
+            {isUnplannedExpense && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2 font-medium text-orange-700">
+                  Por que esta despesa não foi prevista? *
+                </span>
+                <textarea
+                  className={`rounded-xl border ${(errors as any).unplannedJustification ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20 min-h-[80px]`}
+                  placeholder="Explique detalhadamente por que esta despesa não foi prevista no orçamento (mínimo 20 caracteres)..."
+                  {...register('unplannedJustification', {
+                    required: isUnplannedExpense ? 'Justificativa é obrigatória para despesa não prevista' : false,
+                    minLength: isUnplannedExpense ? { value: 20, message: 'Justificativa deve ter no mínimo 20 caracteres' } : undefined,
+                  })}
+                  rows={3}
+                />
+                <div className="flex justify-between">
+                  {(errors as any).unplannedJustification ? (
+                    <span className="text-xs text-error-500 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {(errors as any).unplannedJustification.message as string}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-orange-500">Mínimo 20 caracteres</span>
+                  )}
+                  <span className="text-xs text-neutral-400">
+                    {(watch('unplannedJustification') || '').length} caracteres
+                  </span>
+                </div>
+              </label>
+            )}
+          </div>
+
           {/* Seção 2: Item e Categoria */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
@@ -1971,8 +2025,23 @@ export const PaymentRequestsPage = () => {
                     <label className="flex flex-col gap-1 text-sm">
                       <span className="flex items-center gap-2">
                         Item *
-                        <Tooltip content="Digite para buscar um item cadastrado ou escreva livremente" />
+                        <Tooltip content={isUnplannedExpense ? "Digite o nome do item manualmente (despesa não prevista)" : "Digite para buscar um item cadastrado ou escreva livremente"} />
                       </span>
+                      {isUnplannedExpense ? (
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20`}
+                          placeholder="Digite o nome do item (despesa não prevista)"
+                          {...register('item', { required: 'Item é obrigatório' })}
+                          onChange={(e) => {
+                            setValue('item', e.target.value, { shouldValidate: true });
+                            setValue('itemId', undefined);
+                            setValue('itemCode', undefined);
+                            setValue('itemCategory', undefined);
+                            setSelectedExpenseItem(null);
+                          }}
+                        />
+                      ) : (
                       <Autocomplete
                         options={expenseItems.map((item) => ({
                           ...item,
@@ -1984,7 +2053,6 @@ export const PaymentRequestsPage = () => {
                         onChange={(value) => {
                           console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                           setValue('item', value, { shouldValidate: true });
-                          // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
                           if (selectedCostCenter) {
                             debouncedFetchExpenseItems(value);
                           }
@@ -1992,7 +2060,7 @@ export const PaymentRequestsPage = () => {
                         onFocus={() => {
                           console.log('👁️ Campo Item focado, buscando itens...');
                           if (selectedCostCenter && expenseItems.length === 0) {
-                            fetchExpenseItems(''); // Buscar todos os itens ao focar
+                            fetchExpenseItems('');
                           }
                         }}
                         onSelect={(option) => {
@@ -2004,27 +2072,13 @@ export const PaymentRequestsPage = () => {
                             setValue('itemCode', option.code);
                             setValue('itemCategory', option.category);
                             
-                            // Verificar metadata do centro de custo
                             if (selectedCostCenter) {
                               const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                              console.log('🔍 Verificando metadata do centro de custo:', {
-                                costCenterCode: selectedCostCenter,
-                                costCenter: costCenter,
-                                metadata: costCenter?.metadata,
-                                itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
-                                requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
-                              });
-                              
-                              // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
-                              setValue('itemCompany', ''); // Limpar para permitir seleção manual
-                              
-                              // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                              setValue('itemCompany', '');
                               if (costCenter?.metadata?.itemsAreSuppliers) {
-                                console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
                                 setValue('supplierName', option.item, { shouldValidate: true });
                               }
                             } else {
-                              // Se não tem centro de custo selecionado, não preencher empresa automaticamente
                               setValue('itemCompany', '');
                             }
                           } else {
@@ -2035,7 +2089,6 @@ export const PaymentRequestsPage = () => {
                             setValue('itemCategory', undefined);
                             setValue('itemCompany', undefined);
                             
-                            // Limpar fornecedor se estava preenchido automaticamente
                             if (selectedCostCenter) {
                               const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
                               if (costCenter?.metadata?.itemsAreSuppliers) {
@@ -2049,6 +2102,7 @@ export const PaymentRequestsPage = () => {
                         displayValue={(option) => option.item}
                         required
                       />
+                      )}
                       {errors.item && (
                         <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
@@ -2089,18 +2143,16 @@ export const PaymentRequestsPage = () => {
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2">
                     Item *
-                    <Tooltip content={selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
+                    <Tooltip content={isUnplannedExpense ? "Digite o nome do item manualmente (despesa não prevista)" : selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
                   </span>
-                  {selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
-                  // Input simples para "Compras e gastos 2025"
+                  {(selectedDepartmentId === 'COMPRAS_GASTOS_2025' || isUnplannedExpense) ? (
                   <input
                     type="text"
-                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
-                    placeholder="Digite o nome do item"
+                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : isUnplannedExpense ? 'border-orange-200 bg-orange-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm ${isUnplannedExpense ? 'focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20' : 'focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20'}`}
+                    placeholder={isUnplannedExpense ? "Digite o nome do item (despesa não prevista)" : "Digite o nome do item"}
                     {...register('item', { required: 'Item é obrigatório' })}
                     onChange={(e) => {
                       setValue('item', e.target.value, { shouldValidate: true });
-                      // Limpar campos relacionados quando for "Compras e gastos 2025"
                       setValue('itemId', undefined);
                       setValue('itemCode', undefined);
                       setValue('itemCategory', undefined);
@@ -2108,7 +2160,6 @@ export const PaymentRequestsPage = () => {
                     }}
                   />
                 ) : (
-                  // Autocomplete para outros departamentos
                   <Autocomplete
                   options={expenseItems.map((item) => ({
                     ...item,
@@ -2120,7 +2171,6 @@ export const PaymentRequestsPage = () => {
                   onChange={(value) => {
                     console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                     setValue('item', value, { shouldValidate: true });
-                    // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
                     if (selectedCostCenter) {
                       debouncedFetchExpenseItems(value);
                     }
@@ -2128,7 +2178,7 @@ export const PaymentRequestsPage = () => {
                   onFocus={() => {
                     console.log('👁️ Campo Item focado, buscando itens...');
                     if (selectedCostCenter && expenseItems.length === 0) {
-                      fetchExpenseItems(''); // Buscar todos os itens ao focar
+                      fetchExpenseItems('');
                     }
                   }}
                   onSelect={(option) => {
@@ -2140,27 +2190,13 @@ export const PaymentRequestsPage = () => {
                       setValue('itemCode', option.code);
                       setValue('itemCategory', option.category);
                       
-                      // Verificar metadata do centro de custo
                       if (selectedCostCenter) {
                         const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                        console.log('🔍 Verificando metadata do centro de custo:', {
-                          costCenterCode: selectedCostCenter,
-                          costCenter: costCenter,
-                          metadata: costCenter?.metadata,
-                          itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
-                          requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
-                        });
-                        
-                        // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
-                        setValue('itemCompany', ''); // Limpar para permitir seleção manual
-                        
-                        // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                        setValue('itemCompany', '');
                         if (costCenter?.metadata?.itemsAreSuppliers) {
-                          console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
                           setValue('supplierName', option.item, { shouldValidate: true });
                         }
                       } else {
-                        // Se não tem centro de custo selecionado, não preencher empresa automaticamente
                         setValue('itemCompany', '');
                       }
                     } else {
@@ -2171,7 +2207,6 @@ export const PaymentRequestsPage = () => {
                       setValue('itemCategory', undefined);
                       setValue('itemCompany', undefined);
                       
-                      // Limpar fornecedor se estava preenchido automaticamente
                       if (selectedCostCenter) {
                         const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
                         if (costCenter?.metadata?.itemsAreSuppliers) {
@@ -2586,51 +2621,6 @@ export const PaymentRequestsPage = () => {
               </div>
             );
           })()}
-
-          {/* Seção: Despesa não prevista */}
-          <div className="space-y-3 pb-4 border-b border-neutral-200">
-            <div className={`flex items-center gap-2 p-3 rounded-lg border ${isUnplannedExpense ? 'bg-orange-50 border-orange-300' : 'bg-neutral-50 border-neutral-200'}`}>
-              <input
-                type="checkbox"
-                id="isUnplannedExpense"
-                className="h-4 w-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500"
-                {...register('isUnplannedExpense')}
-              />
-              <label htmlFor="isUnplannedExpense" className="flex items-center gap-2 text-sm font-medium text-japhub-text cursor-pointer">
-                Despesa não prevista
-                <Tooltip content="Marque se esta despesa não estava prevista no orçamento. O sistema não bloqueará por falta de saldo, mas será necessária validação da justificativa." />
-              </label>
-            </div>
-            {isUnplannedExpense && (
-              <label className="flex flex-col gap-1 text-sm">
-                <span className="flex items-center gap-2 font-medium text-orange-700">
-                  Por que esta despesa não foi prevista? *
-                </span>
-                <textarea
-                  className={`rounded-xl border ${(errors as any).unplannedJustification ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20 min-h-[80px]`}
-                  placeholder="Explique detalhadamente por que esta despesa não foi prevista no orçamento (mínimo 20 caracteres)..."
-                  {...register('unplannedJustification', {
-                    required: isUnplannedExpense ? 'Justificativa é obrigatória para despesa não prevista' : false,
-                    minLength: isUnplannedExpense ? { value: 20, message: 'Justificativa deve ter no mínimo 20 caracteres' } : undefined,
-                  })}
-                  rows={3}
-                />
-                <div className="flex justify-between">
-                  {(errors as any).unplannedJustification ? (
-                    <span className="text-xs text-error-500 flex items-center gap-1">
-                      <AlertCircle className="h-3 w-3" />
-                      {(errors as any).unplannedJustification.message as string}
-                    </span>
-                  ) : (
-                    <span className="text-xs text-orange-500">Mínimo 20 caracteres</span>
-                  )}
-                  <span className="text-xs text-neutral-400">
-                    {(watch('unplannedJustification') || '').length} caracteres
-                  </span>
-                </div>
-              </label>
-            )}
-          </div>
 
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">
