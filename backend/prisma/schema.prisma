@@ -2011,7 +2011,6 @@ model JapProject {
   orcamentoLancamento  Float?    @map("orcamento_lancamento")
   custoManutencao      Float?    @map("custo_manutencao")
   objetivo             String?
-  okrVinculado         String?   @map("okr_vinculado")
   criteriosSucesso     String[]  @map("criterios_sucesso")
   riscos               Json?
   orcamentoEstimado    Float?    @map("orcamento_estimado")

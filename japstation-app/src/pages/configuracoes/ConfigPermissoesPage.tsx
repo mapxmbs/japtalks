@@ -8,10 +8,14 @@ import type { MockRole, PermissionKey } from '@/data/mockConfiguracoes';
 import { MOCK_ROLES as INITIAL_ROLES, PERMISSION_OPTIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
 
-/** Apenas HEAD pode acessar e editar esta tela. Em produção, verificar role vindo do backend. */
+/** Permissões gerais do módulo: apenas admin da plataforma e Head (Maira). Em produção: JWT + claims Supabase. */
+const HEAD_EMAILS = ['maira.dpi@japura.com.br', 'admin@japura.com.br'];
+
 function useCanEditPermissoes(): boolean {
   const { user } = useAuthGuard();
-  return user?.email === 'admin@japura.com.br' || (user as any)?.role === 'HEAD';
+  const email = (user?.email ?? '').toLowerCase();
+  const role = String((user as { role?: string } | null)?.role ?? '').toUpperCase();
+  return HEAD_EMAILS.some((e) => email === e.toLowerCase()) || role === 'HEAD' || role === 'ADMIN';
 }
 
 export function ConfigPermissoesPage() {
@@ -73,7 +77,13 @@ export function ConfigPermissoesPage() {
             >
               <div className={`flex items-start justify-between ${DesignTokens.spacing.gapSmall} mb-4`}>
                 <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary}`}>{r.name}</h3>
-                <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
+                <span
+                  className={clsx(
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.dark,
+                    'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                  )}
+                >
                   {r.key}
                 </span>
               </div>
@@ -110,13 +120,15 @@ export function ConfigPermissoesPage() {
                     <button
                       type="button"
                       onClick={() => saveRole(r.id)}
-                      disabled={!hasDraftChange(r.id)}
+                      disabled={!hasChange}
                       className={clsx(
-                        DesignTokens.button.primary,
-                        !hasDraftChange(r.id) && 'bg-zinc-100 text-zinc-400 cursor-not-allowed hover:bg-zinc-100'
+                        'inline-flex items-center justify-center gap-2 rounded-xl border-0 px-4 py-2.5 text-base font-medium shadow-sm transition-colors',
+                        hasChange
+                          ? 'bg-zinc-900 !text-white hover:bg-zinc-800 hover:!text-white [&_svg]:!text-white'
+                          : 'cursor-not-allowed bg-zinc-100 !text-zinc-400 hover:bg-zinc-100 [&_svg]:!text-zinc-400'
                       )}
                     >
-                      <Save className="h-4 w-4" />
+                      <Save className="h-4 w-4 shrink-0" aria-hidden />
                       Salvar
                     </button>
                   </div>

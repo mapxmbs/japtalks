@@ -81,7 +81,6 @@ export interface JapProject {
   orcamentoLancamento: number | null;
   custoManutencao: number | null;
   objetivo: string | null;
-  okrVinculado: string | null;
   criteriosSucesso: string[];
   riscos: Record<string, unknown> | null;
   orcamentoEstimado: number | null;
@@ -91,6 +90,11 @@ export interface JapProject {
   templateOrigemId: string | null;
   corCard: string | null;
   pmId: string;
+  /** true = agrupa linhas de produto (ex.: JapHub); não usa projetoMacroId */
+  ehProjetoMacro?: boolean;
+  /** Projeto de linha vinculado a um macro (opcional — projetos simples ficam null) */
+  projetoMacroId?: string | null;
+  projetoMacro?: { id: string; nome: string; codigoInterno: string } | null;
   projetoPaiId?: string | null;
   repositoriosGithub?: { url: string; descricao?: string }[] | null;
   criadoEm: string;

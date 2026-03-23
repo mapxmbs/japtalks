@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { Settings, Plus, Info, History } from 'lucide-react';
 import clsx from 'clsx';
 import type { JapProject } from '@/types/japstation';
@@ -54,10 +55,13 @@ export function CamposCustomizadosTab({ project, onShowHistory }: CamposCustomiz
           <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>
             Configure em <span className="font-semibold">Configurações → Campos customizados globais</span>
           </p>
-          <button className={clsx('mt-4', DesignTokens.button.secondary, 'inline-flex items-center gap-2')}>
+          <Link
+            to="/configuracoes/campos"
+            className={clsx('mt-4', DesignTokens.button.secondary, 'inline-flex items-center gap-2')}
+          >
             <Plus className="h-4 w-4" />
             Configurar campos
-          </button>
+          </Link>
         </div>
       </div>
     );

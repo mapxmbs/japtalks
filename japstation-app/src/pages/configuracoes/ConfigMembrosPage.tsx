@@ -144,16 +144,23 @@ export function ConfigMembrosPage() {
                   <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
                   <td className="py-3 px-4">
-                    <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
+                    <span
+                      className={clsx(
+                        DesignTokens.border.radiusSmall,
+                        DesignTokens.bg.dark,
+                        'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                      )}
+                    >
                       {ROLE_LABELS[m.role]}
                     </span>
                   </td>
                   <td className="py-3 px-4">
                     <span className={clsx(
-                      `${DesignTokens.border.radiusSmall} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium`,
-                      m.active 
-                        ? 'bg-emerald-100 text-emerald-800' 
-                        : `${DesignTokens.bg.tertiary} ${DesignTokens.text.secondary}`
+                      DesignTokens.border.radiusSmall,
+                      'px-2.5 py-1 text-sm font-medium',
+                      m.active
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : 'bg-zinc-200 text-zinc-800'
                     )}>
                       {m.active ? 'Ativo' : 'Desativado'}
                     </span>
@@ -273,7 +280,13 @@ export function ConfigMembrosPage() {
             <div>
               <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Perfil</p>
               <p className="mt-1">
-                <span className={`${DesignTokens.border.radiusSmall} ${DesignTokens.bg.dark} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium ${DesignTokens.text.white}`}>
+                <span
+                  className={clsx(
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.dark,
+                    'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                  )}
+                >
                   {ROLE_LABELS[viewMember.role]}
                 </span>
               </p>
@@ -281,12 +294,13 @@ export function ConfigMembrosPage() {
             <div>
               <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Status</p>
               <p className="mt-1">
-                <span className={clsx(
-                  `${DesignTokens.border.radiusSmall} px-2.5 py-1 ${DesignTokens.typography.bodySmall} font-medium`,
-                  viewMember.active 
-                    ? 'bg-emerald-100 text-emerald-800' 
-                    : `${DesignTokens.bg.tertiary} ${DesignTokens.text.secondary}`
-                )}>
+                <span
+                  className={clsx(
+                    DesignTokens.border.radiusSmall,
+                    'px-2.5 py-1 text-sm font-medium',
+                    viewMember.active ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
+                  )}
+                >
                   {viewMember.active ? 'Ativo' : 'Desativado'}
                 </span>
               </p>

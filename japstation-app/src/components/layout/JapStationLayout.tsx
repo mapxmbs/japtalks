@@ -6,7 +6,7 @@ import { SloganFooter } from './SloganFooter';
 
 const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Início', subtitle: 'Dashboard consolidado' },
-  '/projetos': { title: 'Projetos', subtitle: 'Todos · Meus · Favoritos · Arquivo' },
+  '/projetos': { title: 'Projetos', subtitle: 'Todos · Macros · Meus · Favoritos · Arquivo' },
   '/tarefas': { title: 'Tarefas', subtitle: 'Minhas · Delegadas · Board geral' },
   '/time': { title: 'Time', subtitle: 'Visão geral · Carga de trabalho' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Executivo · Por projeto · Desempenho' },
@@ -48,8 +48,8 @@ export const JapStationLayout = ({ children }: JapStationLayoutProps) => {
             className="flex-1 min-h-0 bg-japhub-gray-light overflow-x-hidden overflow-y-auto main-scroll-clean"
           >
             <Topbar title={current.title} subtitle={current.subtitle} />
-            <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
-              <div className="mx-auto w-full max-w-7xl space-y-6 md:space-y-8">
+            <div className="main-container min-w-0 pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+              <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 md:space-y-8">
                 {children}
               </div>
             </div>

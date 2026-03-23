@@ -89,169 +89,190 @@ export function PageToolbar({
     }
   }, [isSearchOpen]);
 
+  /** Só exibe busca quando há handler — evita ícone órfão e duplicado com o header global */
+  const showSearch = typeof onSearchChange === 'function';
+  const hasLeftCluster =
+    filters.length > 0 ||
+    customActions != null ||
+    views.length > 0 ||
+    (showPrimaryAction && Boolean(onPrimaryAction));
+  const hasTrailCluster = Boolean(rightActions) || showSearch;
+
   return (
-    <div className={clsx('flex flex-nowrap items-center w-full overflow-x-auto pb-1', DesignTokens.spacing.gapSmall)}>
-      {/* Filtros */}
-      {filters.length > 0 && (
-        <>
-          {filters.map((f, i) => {
-            const FilterIcon = f.icon;
-            const isActive = activeFilter === f.id;
-            return (
-              <button
-                key={`${f.id}-${i}`}
-                type="button"
-                onClick={() => onFilterChange?.(f.id)}
-                className={clsx(
-                  'flex-shrink-0 h-10 inline-flex items-center', DesignTokens.spacing.gapSmall, 'px-3', DesignTokens.border.radiusSmall,
-                  'text-sm font-medium',
-                  DesignTokens.animation.transition,
-                  isActive
-                    ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                    : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
-                )}
-              >
-                {FilterIcon && (
-                  <FilterIcon className={clsx('w-4 h-4 flex-shrink-0', isActive ? DesignTokens.text.white : DesignTokens.text.secondary)} />
-                )}
-                <span className="truncate">{f.label}</span>
-                {f.badge !== undefined && f.badge > 0 && (
-                  <span className={clsx(
-                    'min-w-[18px] h-4 px-1 rounded-full flex items-center justify-center',
-                    DesignTokens.typography.bodySmall,
-                    'font-semibold',
-                    isActive ? clsx('bg-white/20', DesignTokens.text.white) : clsx(DesignTokens.bg.tertiary, DesignTokens.text.primary)
-                  )}>
-                    {f.badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </>
-      )}
+    <div className="flex w-full min-w-0 items-center gap-2 pb-1">
+      {/* Área rolável: filtros, tabs, views — não empurra avatares/busca para fora da tela */}
+      <div
+        className={clsx(
+          'flex min-h-10 min-w-0 flex-1 flex-nowrap items-center overflow-x-auto overflow-y-hidden',
+          DesignTokens.spacing.gapSmall
+        )}
+        style={{ scrollbarWidth: 'thin' }}
+      >
+        {filters.length > 0 && (
+          <>
+            {filters.map((f, i) => {
+              const FilterIcon = f.icon;
+              const isActive = activeFilter === f.id;
+              return (
+                <button
+                  key={`${f.id}-${i}`}
+                  type="button"
+                  onClick={() => onFilterChange?.(f.id)}
+                  className={clsx(
+                    'flex-shrink-0 h-10 inline-flex items-center', DesignTokens.spacing.gapSmall, 'px-3', DesignTokens.border.radiusSmall,
+                    'text-sm font-medium',
+                    DesignTokens.animation.transition,
+                    isActive
+                      ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                      : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                  )}
+                >
+                  {FilterIcon && (
+                    <FilterIcon className={clsx('w-4 h-4 flex-shrink-0', isActive ? DesignTokens.text.white : DesignTokens.text.secondary)} />
+                  )}
+                  <span className="truncate">{f.label}</span>
+                  {f.badge !== undefined && f.badge > 0 && (
+                    <span className={clsx(
+                      'min-w-[18px] h-4 px-1 rounded-full flex items-center justify-center',
+                      DesignTokens.typography.bodySmall,
+                      'font-semibold',
+                      isActive ? clsx('bg-white/20', DesignTokens.text.white) : clsx(DesignTokens.bg.tertiary, DesignTokens.text.primary)
+                    )}>
+                      {f.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </>
+        )}
 
-      {/* Ações customizadas */}
-      {customActions}
+        {customActions}
 
-      {/* Visualizações */}
-      {views.length > 0 && (
+        {views.length > 0 && (
+          <div
+            className={clsx(
+              'flex-shrink-0 flex items-center',
+              DesignTokens.border.radiusSmall,
+              DesignTokens.bg.secondary,
+              'border-0',
+              'shadow-sm',
+              'px-1',
+              barClass
+            )}
+          >
+            {views.map((v) => {
+              const Icon = v.icon;
+              const isActive = activeView === v.id;
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => onViewChange?.(v.id)}
+                  className={clsx(
+                    'inline-flex items-center justify-center h-8 w-8',
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.animation.transition,
+                    isActive
+                      ? clsx(DesignTokens.bg.dark, DesignTokens.text.white)
+                      : clsx(DesignTokens.text.secondary, 'hover:bg-zinc-50')
+                  )}
+                  title={v.label}
+                  aria-label={v.label}
+                >
+                  <Icon className={clsx('w-4 h-4 flex-shrink-0', isActive ? DesignTokens.text.white : DesignTokens.text.secondary)} />
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {showPrimaryAction && onPrimaryAction && (
+          <button
+            type="button"
+            onClick={onPrimaryAction}
+            className={clsx(
+              'flex-shrink-0 h-10 w-10 flex items-center justify-center',
+              DesignTokens.border.radiusSmall,
+              DesignTokens.bg.dark,
+              DesignTokens.text.white,
+              'shadow-sm hover:shadow-md',
+              DesignTokens.animation.transition,
+              barClass
+            )}
+            title={primaryActionLabel}
+            aria-label={primaryActionLabel}
+          >
+            <PrimaryActionIcon className="w-5 h-5 flex-shrink-0" />
+          </button>
+        )}
+      </div>
+
+      {/* Fixo à direita: time, ações do projeto, busca (quando configurada) — sem sobreposição com as tabs */}
+      {hasTrailCluster && (
         <div
           className={clsx(
-            'flex-shrink-0 flex items-center',
-            DesignTokens.border.radiusSmall,
-            DesignTokens.bg.secondary,
-            'border-0',
-            'shadow-sm',
-            'px-1',
-            barClass
+            'flex shrink-0 items-center',
+            DesignTokens.spacing.gapSmall,
+            hasLeftCluster && 'border-l border-zinc-200/90 pl-2 sm:pl-3'
           )}
         >
-          {views.map((v) => {
-            const Icon = v.icon;
-            const isActive = activeView === v.id;
-            return (
-              <button
-                key={v.id}
-                type="button"
-                onClick={() => onViewChange?.(v.id)}
-                className={clsx(
-                  'inline-flex items-center justify-center h-8 w-8',
-                  DesignTokens.border.radiusSmall,
-                  DesignTokens.animation.transition,
-                  isActive
-                    ? clsx(DesignTokens.bg.dark, DesignTokens.text.white)
-                    : clsx(DesignTokens.text.secondary, 'hover:bg-zinc-50')
-                )}
-                title={v.label}
-                aria-label={v.label}
-              >
-                <Icon className={clsx('w-4 h-4 flex-shrink-0', isActive ? DesignTokens.text.white : DesignTokens.text.secondary)} />
-              </button>
-            );
-          })}
-        </div>
-      )}
-
-      {/* Botão de ação principal */}
-      {showPrimaryAction && onPrimaryAction && (
-        <button
-          type="button"
-          onClick={onPrimaryAction}
-          className={clsx(
-            'flex-shrink-0 h-10 w-10 flex items-center justify-center',
-            DesignTokens.border.radiusSmall,
-            DesignTokens.bg.dark,
-            DesignTokens.text.white,
-            'shadow-sm hover:shadow-md',
-            DesignTokens.animation.transition,
-            barClass
-          )}
-          title={primaryActionLabel}
-          aria-label={primaryActionLabel}
-        >
-          <PrimaryActionIcon className="w-5 h-5 flex-shrink-0" />
-        </button>
-      )}
-
-      {/* Ações à direita */}
-      {rightActions}
-
-      {/* Busca - sempre por último */}
-      {(onSearchChange || searchValue !== undefined) && (
-        <div className="flex-shrink-0 relative" ref={searchContainerRef}>
-          {!isSearchOpen ? (
-            <button
-              type="button"
-              onClick={() => setIsSearchOpen(true)}
-              className={clsx(
-                'flex-shrink-0 h-10 w-10 flex items-center justify-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.secondary,
-                'border-0',
-                'shadow-sm hover:shadow-md',
-                DesignTokens.text.secondary,
-                'hover:bg-zinc-200/70',
-                DesignTokens.animation.transition
+          {rightActions}
+          {showSearch && (
+            <div className="relative flex-shrink-0" ref={searchContainerRef}>
+              {!isSearchOpen ? (
+                <button
+                  type="button"
+                  onClick={() => setIsSearchOpen(true)}
+                  className={clsx(
+                    'flex-shrink-0 h-10 w-10 flex items-center justify-center',
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.secondary,
+                    'border-0',
+                    'shadow-sm hover:shadow-md',
+                    DesignTokens.text.secondary,
+                    'hover:bg-zinc-200/70',
+                    DesignTokens.animation.transition
+                  )}
+                  title={searchPlaceholder}
+                  aria-label={searchPlaceholder}
+                >
+                  <Search className="w-4 h-4 flex-shrink-0" />
+                </button>
+              ) : (
+                <div
+                  className={clsx(
+                    'flex items-center',
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.secondary,
+                    'border-0',
+                    'shadow-sm',
+                    'pl-3 pr-2',
+                    barClass,
+                    'min-w-[200px]'
+                  )}
+                >
+                  <Search className={clsx('w-4 h-4 flex-shrink-0 mr-2', DesignTokens.text.tertiary)} />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    placeholder={searchPlaceholder}
+                    value={searchValue}
+                    onChange={(e) => onSearchChange(e.target.value)}
+                    onBlur={() => {
+                      if (!searchValue) {
+                        setIsSearchOpen(false);
+                      }
+                    }}
+                    className={clsx(
+                      'flex-1 min-w-0 w-full outline-none py-0 h-full min-h-0 bg-transparent',
+                      DesignTokens.typography.bodySmall,
+                      DesignTokens.text.primary,
+                      'placeholder:text-zinc-400'
+                    )}
+                  />
+                </div>
               )}
-              title={searchPlaceholder}
-              aria-label={searchPlaceholder}
-            >
-              <Search className="w-4 h-4 flex-shrink-0" />
-            </button>
-          ) : (
-            <div
-              className={clsx(
-                'flex items-center',
-                DesignTokens.border.radiusSmall,
-                DesignTokens.bg.secondary,
-                'border-0',
-                'shadow-sm',
-                'pl-3 pr-2',
-                barClass,
-                'min-w-[200px]'
-              )}
-            >
-              <Search className={clsx('w-4 h-4 flex-shrink-0 mr-2', DesignTokens.text.tertiary)} />
-              <input
-                ref={searchInputRef}
-                type="text"
-                placeholder={searchPlaceholder}
-                value={searchValue}
-                onChange={(e) => onSearchChange?.(e.target.value)}
-                onBlur={() => {
-                  // Só fecha se não tiver valor
-                  if (!searchValue) {
-                    setIsSearchOpen(false);
-                  }
-                }}
-                className={clsx(
-                  'flex-1 min-w-0 w-full outline-none py-0 h-full min-h-0 bg-transparent',
-                  DesignTokens.typography.bodySmall,
-                  DesignTokens.text.primary,
-                  'placeholder:text-zinc-400'
-                )}
-              />
             </div>
           )}
         </div>

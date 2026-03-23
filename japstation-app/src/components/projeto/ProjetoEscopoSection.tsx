@@ -10,7 +10,7 @@ interface ProjetoEscopoSectionProps {
   compact?: boolean;
 }
 
-/** Conteúdo de escopo (objetivo, OKR, critérios, riscos) — reutilizável no card da Visão Geral */
+/** Conteúdo de escopo (objetivo, critérios, riscos) — reutilizável no card da Visão Geral */
 export function ProjetoEscopoSection({ project, compact }: ProjetoEscopoSectionProps) {
   const criterios = Array.isArray(project.criteriosSucesso) ? project.criteriosSucesso : [];
   const riscos =
@@ -26,12 +26,6 @@ export function ProjetoEscopoSection({ project, compact }: ProjetoEscopoSectionP
         <div>
           <p className={DesignTokens.typography.cardSubtitle}>Objetivo principal</p>
           <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, 'mt-1')}>{project.objetivo}</p>
-        </div>
-      )}
-      {project.okrVinculado && (
-        <div>
-          <p className={DesignTokens.typography.cardSubtitle}>OKR vinculado</p>
-          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, 'mt-1')}>{project.okrVinculado}</p>
         </div>
       )}
       {criterios.length > 0 && (
@@ -69,14 +63,14 @@ export function ProjetoEscopoSection({ project, compact }: ProjetoEscopoSectionP
           </ul>
         </div>
       )}
-      {!project.objetivo && !project.okrVinculado && criterios.length === 0 && riscos.length === 0 && (
+      {!project.objetivo && criterios.length === 0 && riscos.length === 0 && (
         <div className={DesignTokens.projectOverview.emptyScope}>
           <Target className={clsx('h-8 w-8 mx-auto mb-2', DesignTokens.text.muted)} aria-hidden />
           <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
             Nenhum escopo definido ainda.
           </p>
           <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-1 max-w-sm mx-auto')}>
-            Defina objetivo, OKR e critérios ao editar o projeto.
+            Defina objetivo e critérios ao editar o projeto.
           </p>
         </div>
       )}

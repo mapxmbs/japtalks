@@ -38,6 +38,9 @@ export interface CreateProjectPayload {
   criteriosSucesso?: string[];
   riscos?: { descricao: string; nivel: string }[];
   corCard?: string | null;
+  /** Criar como projeto macro (só admin/head na UI) */
+  ehProjetoMacro?: boolean;
+  projetoMacroId?: string | null;
   projetoPaiId?: string | null;
   repositoriosGithub?: { url: string; descricao?: string }[] | null;
   [key: string]: unknown;

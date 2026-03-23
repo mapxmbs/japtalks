@@ -9,13 +9,13 @@ import {
   Archive,
   AlertCircle,
   ExternalLink,
+  ChevronLeft,
 } from 'lucide-react';
 import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { projetosService, type ProjectListFilter, type ListProjectsResponse } from '@/services/projetos.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
-import { buildMockProjects } from '@/data/mockProjetos';
-import { PageHeader } from '@/components/layout/PageHeader';
+import { buildMockProjects, getMockMacroOptions } from '@/data/mockProjetos';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
@@ -36,12 +36,26 @@ function canUserCreateProject(user: { name?: string | null; email?: string | nul
   return ALLOWED_PROJECT_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
 }
 
+/** Projeto macro: só admin / head / gerência (devs não criam macro). */
+const MACRO_ROLE_CREATORS = ['helena', 'maira', 'admin', 'administrador', 'head', 'coo', 'gerente', 'pm'];
+function canUserCreateMacroProject(
+  user: { name?: string | null; email?: string | null; role?: string | null } | null
+): boolean {
+  if (!user) return false;
+  const name = (user.name ?? '').toLowerCase();
+  const email = (user.email ?? '').toLowerCase();
+  const role = (user.role ?? '').toLowerCase();
+  if (role === 'admin' || role === 'head' || role === 'gerente') return true;
+  return MACRO_ROLE_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
+}
+
 type ViewMode = 'grid' | 'lista';
 
-type FilterTab = ProjectListFilter | 'todos' | 'atrasados';
+type FilterTab = ProjectListFilter | 'todos' | 'atrasados' | 'macros';
 
 const FILTERS: { id: FilterTab; label: string }[] = [
   { id: 'todos', label: 'Todos' },
+  { id: 'macros', label: 'Macros' },
   { id: 'meus', label: 'Meus' },
   { id: 'atrasados', label: 'Atrasados' },
   { id: 'favoritos', label: 'Favoritos' },
@@ -126,7 +140,6 @@ function getProjetosPrototipo(): ProjectWithCount[] {
       orcamentoLancamento: null,
       custoManutencao: null,
       objetivo: (item.objetivo as string) || null,
-      okrVinculado: (item.okrVinculado as string) || null,
       criteriosSucesso: Array.isArray(item.criteriosSucesso) ? item.criteriosSucesso : [],
       riscos: null,
       orcamentoEstimado: null,
@@ -135,6 +148,12 @@ function getProjetosPrototipo(): ProjectWithCount[] {
       camposCustomizados: null,
       templateOrigemId: null,
       corCard: (item.corCard as string) || null,
+      ehProjetoMacro: Boolean(item.ehProjetoMacro),
+      projetoMacroId: (item.projetoMacroId as string) || null,
+      projetoMacro:
+        item.projetoMacro && typeof item.projetoMacro === 'object'
+          ? (item.projetoMacro as { id: string; nome: string; codigoInterno: string })
+          : null,
       pmId: (item.pmId as string) || '',
       criadoEm: (item.criadoEm as string) || new Date().toISOString(),
       atualizadoEm: (item.criadoEm as string) || new Date().toISOString(),
@@ -194,16 +213,21 @@ function statusLabel(s: JapProjectStatus): string {
 export function Projetos() {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
-  const filterFromUrl = (searchParams.get('filter') as FilterTab) || 'todos';
+  const rawFilter = (searchParams.get('filter') as FilterTab) || 'todos';
+  const filterFromUrl = FILTERS.some((f) => f.id === rawFilter) ? rawFilter : 'todos';
+  const macroIdFromUrl = searchParams.get('macro') || '';
   const [view, setView] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
   const [projects, setProjects] = useState<ProjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showNovoModal, setShowNovoModal] = useState(false);
+  const [novoModalCriarMacro, setNovoModalCriarMacro] = useState(false);
+  const [novoModalMacroIdFixo, setNovoModalMacroIdFixo] = useState<string | undefined>(undefined);
   const [archiveTarget, setArchiveTarget] = useState<ProjectWithCount | null>(null);
   const { user } = useAuthGuard();
   const canCreateProject = canUserCreateProject(user);
+  const canCreateMacro = canUserCreateMacroProject(user);
   const [usandoMock, setUsandoMock] = useState(false);
   /** Prefs locais quando está usando mock (sem API de prefs). */
   const [mockPrefsMap, setMockPrefsMap] = useState<Record<string, { favorito?: boolean; pinned?: boolean }>>({});
@@ -211,11 +235,15 @@ export function Projetos() {
   const setFilter = (filter: FilterTab) => {
     setSearchParams((p) => {
       p.set('filter', filter);
+      if (filter !== 'macros') p.delete('macro');
       return p;
     });
   };
 
-  const apiFilter: ProjectListFilter = filterFromUrl === 'todos' || filterFromUrl === 'atrasados' ? 'meus' : filterFromUrl as ProjectListFilter;
+  const apiFilter: ProjectListFilter =
+    filterFromUrl === 'todos' || filterFromUrl === 'atrasados' || filterFromUrl === 'macros'
+      ? 'meus'
+      : (filterFromUrl as ProjectListFilter);
 
   useEffect(() => {
     let cancelled = false;
@@ -242,19 +270,52 @@ export function Projetos() {
     return () => { cancelled = true; };
   }, [apiFilter, search]);
 
+  /** Só projetos “de lista” (módulos ficam dentro do detalhe do pai). */
+  const projectsTopLevel = useMemo(
+    () => projects.filter((p) => !p.projetoPaiId),
+    [projects]
+  );
+
+  const opcoesMacroLista = useMemo(() => {
+    const fromData = projectsTopLevel
+      .filter((p) => p.ehProjetoMacro)
+      .map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno }));
+    if (fromData.length > 0) return fromData;
+    return getMockMacroOptions();
+  }, [projectsTopLevel]);
+
+  const macroNomeAtual = useMemo(() => {
+    if (!macroIdFromUrl) return '';
+    return projectsTopLevel.find((p) => p.id === macroIdFromUrl)?.nome ?? '';
+  }, [macroIdFromUrl, projectsTopLevel]);
+
   const filteredByFilter = useMemo(() => {
-    const list = projects as (ProjectWithCount & { favorito?: boolean; arquivado?: boolean; atrasado?: boolean })[];
+    const list = projectsTopLevel as (ProjectWithCount & { favorito?: boolean; arquivado?: boolean; atrasado?: boolean })[];
+    if (filterFromUrl === 'macros') {
+      if (macroIdFromUrl) {
+        return list.filter(
+          (p) => p.projetoMacroId === macroIdFromUrl && !p.ehProjetoMacro
+        );
+      }
+      return list.filter((p) => Boolean(p.ehProjetoMacro));
+    }
+
+    /** Fora da aba Macros, projetos macro não entram na lista — só na aba Macros. */
+    const semProjetoMacro = list.filter((p) => !p.ehProjetoMacro);
+
     if (filterFromUrl === 'atrasados') {
       const now = new Date();
-      return list.filter((p) => p.atrasado === true || (p.prazoHard && new Date(p.prazoHard) < now));
+      return semProjetoMacro.filter(
+        (p) => p.atrasado === true || (p.prazoHard && new Date(p.prazoHard) < now)
+      );
     }
-    if (!usandoMock) return projects;
-    if (filterFromUrl === 'arquivo') return list.filter((p) => p.arquivado);
+    if (!usandoMock) return semProjetoMacro;
+    if (filterFromUrl === 'arquivo') return semProjetoMacro.filter((p) => p.arquivado);
     if (filterFromUrl === 'favoritos') {
-      return list.filter((p) => mockPrefsMap[p.id]?.favorito ?? p.favorito ?? false);
+      return semProjetoMacro.filter((p) => mockPrefsMap[p.id]?.favorito ?? p.favorito ?? false);
     }
-    return list.filter((p) => !p.arquivado);
-  }, [projects, filterFromUrl, usandoMock, mockPrefsMap]);
+    return semProjetoMacro.filter((p) => !p.arquivado);
+  }, [projectsTopLevel, filterFromUrl, macroIdFromUrl, usandoMock, mockPrefsMap]);
 
   const filteredBySearch = useMemo(() => {
     const base = filteredByFilter;
@@ -323,12 +384,76 @@ export function Projetos() {
 
   const handleCreated = (projectId: string) => {
     setShowNovoModal(false);
+    setNovoModalCriarMacro(false);
+    setNovoModalMacroIdFixo(undefined);
     navigate(`/projetos/${projectId}`);
   };
 
+  const showToolbarPrimary =
+    (filterFromUrl === 'macros' && !macroIdFromUrl && canCreateMacro) ||
+    (filterFromUrl === 'macros' && Boolean(macroIdFromUrl) && canCreateProject) ||
+    (filterFromUrl !== 'macros' && canCreateProject);
+
+  const primaryToolbarLabel =
+    filterFromUrl === 'macros' && !macroIdFromUrl ? 'Novo projeto macro' : 'Novo projeto';
+
+  const openNovoModal = () => {
+    if (filterFromUrl === 'macros' && !macroIdFromUrl && canCreateMacro) {
+      setNovoModalCriarMacro(true);
+      setNovoModalMacroIdFixo(undefined);
+    } else {
+      setNovoModalCriarMacro(false);
+      setNovoModalMacroIdFixo(
+        filterFromUrl === 'macros' && macroIdFromUrl ? macroIdFromUrl : undefined
+      );
+    }
+    setShowNovoModal(true);
+  };
+
+  const navigateToCard = (p: ProjectWithCount) => {
+    if (filterFromUrl === 'macros' && !macroIdFromUrl && p.ehProjetoMacro) {
+      setSearchParams((sp) => {
+        sp.set('filter', 'macros');
+        sp.set('macro', p.id);
+        return sp;
+      });
+      return;
+    }
+    navigate(`/projetos/${p.id}`);
+  };
 
   return (
     <div className={DesignTokens.spacing.section}>
+      {filterFromUrl === 'macros' && macroIdFromUrl && (
+        <div className={clsx('mb-3 flex flex-wrap items-center gap-2', DesignTokens.typography.bodySmall)}>
+          <button
+            type="button"
+            onClick={() =>
+              setSearchParams((sp) => {
+                sp.set('filter', 'macros');
+                sp.delete('macro');
+                return sp;
+              })
+            }
+            className={clsx(
+              'inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 bg-white px-3 py-2 font-medium',
+              DesignTokens.text.secondary,
+              'hover:bg-zinc-50 hover:text-zinc-900'
+            )}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Projetos macro
+          </button>
+          <span className={clsx(DesignTokens.text.tertiary)}>/</span>
+          <span className={clsx('font-semibold', DesignTokens.text.primary)}>
+            {macroNomeAtual || 'Macro'}
+          </span>
+          <span className={clsx(DesignTokens.text.tertiary)}>
+            — projetos desta linha (módulos ficam dentro de cada projeto)
+          </span>
+        </div>
+      )}
+
       <PageToolbar
         filters={FILTERS}
         activeFilter={filterFromUrl}
@@ -339,9 +464,9 @@ export function Projetos() {
         views={VIEWS}
         activeView={view}
         onViewChange={(id) => setView(id as ViewMode)}
-        showPrimaryAction={canCreateProject}
-        primaryActionLabel="Novo Projeto"
-        onPrimaryAction={() => setShowNovoModal(true)}
+        showPrimaryAction={showToolbarPrimary}
+        primaryActionLabel={primaryToolbarLabel}
+        onPrimaryAction={openNovoModal}
       />
 
       {loading && (
@@ -378,16 +503,20 @@ export function Projetos() {
         <EmptyState
           icon={<FolderKanban className="w-12 h-12" />}
           title="Nenhum projeto encontrado"
-          description="Crie um projeto ou ajuste os filtros."
-          action={canCreateProject ? (
-            <button
-              type="button"
-              onClick={() => setShowNovoModal(true)}
-              className={DesignTokens.button.primary}
-            >
-              Criar primeiro projeto
-            </button>
-          ) : undefined}
+          description={
+            filterFromUrl === 'macros' && !macroIdFromUrl
+              ? 'Nenhum projeto macro cadastrado. Apenas admin ou head podem criar.'
+              : filterFromUrl === 'macros' && macroIdFromUrl
+                ? 'Nenhum projeto nesta linha ainda. Crie um projeto vinculado a este macro.'
+                : 'Crie um projeto ou ajuste os filtros. Em Todos aparecem só projetos pai (incluindo os de uma linha macro); os agrupadores macro ficam só na aba Macros.'
+          }
+          action={
+            showToolbarPrimary ? (
+              <button type="button" onClick={openNovoModal} className={DesignTokens.button.primary}>
+                {filterFromUrl === 'macros' && !macroIdFromUrl ? 'Criar projeto macro' : 'Criar projeto'}
+              </button>
+            ) : undefined
+          }
         />
       )}
 
@@ -398,8 +527,8 @@ export function Projetos() {
               key={p.id}
               role="button"
               tabIndex={0}
-              onClick={() => navigate(`/projetos/${p.id}`)}
-              onKeyDown={(e) => e.key === 'Enter' && navigate(`/projetos/${p.id}`)}
+              onClick={() => navigateToCard(p)}
+              onKeyDown={(e) => e.key === 'Enter' && navigateToCard(p)}
               className={clsx(
                 DesignTokens.card.base,
                 DesignTokens.card.padding,
@@ -444,6 +573,21 @@ export function Projetos() {
               </div>
               <h3 className={clsx(DesignTokens.typography.cardTitle, 'pr-16')}>{p.nome}</h3>
               <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-0.5')}>{p.codigoInterno}</p>
+              <div className={clsx('mt-1.5 flex flex-wrap items-center gap-2')}>
+                {p.ehProjetoMacro ? (
+                  <Badge variant="neutral">Projeto macro</Badge>
+                ) : null}
+                {p.projetoMacro && !p.ehProjetoMacro ? (
+                  <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
+                    Macro: {p.projetoMacro.nome}
+                  </span>
+                ) : null}
+                {filterFromUrl === 'macros' && !macroIdFromUrl && p.ehProjetoMacro ? (
+                  <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
+                    Clique para ver os projetos desta linha
+                  </span>
+                ) : null}
+              </div>
               <div className="mt-3">
                 <ProgressBar value={progressPct(p)} max={100} showLabel />
               </div>
@@ -487,8 +631,8 @@ export function Projetos() {
                     key={p.id}
                     role="button"
                     tabIndex={0}
-                    onClick={() => navigate(`/projetos/${p.id}`)}
-                    onKeyDown={(e) => e.key === 'Enter' && navigate(`/projetos/${p.id}`)}
+                    onClick={() => navigateToCard(p)}
+                    onKeyDown={(e) => e.key === 'Enter' && navigateToCard(p)}
                     className={clsx(
                       'border-0 cursor-pointer',
                       DesignTokens.animation.transition,
@@ -497,7 +641,17 @@ export function Projetos() {
                       p.corCard ? 'hover:brightness-95' : 'hover:bg-zinc-50/50'
                     )}
                   >
-                    <td className={clsx('py-3 px-4', DesignTokens.text.primary, 'font-medium')}>{p.nome}</td>
+                    <td className={clsx('py-3 px-4', DesignTokens.text.primary, 'font-medium')}>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span>{p.nome}</span>
+                        {p.ehProjetoMacro ? <Badge variant="neutral">Macro</Badge> : null}
+                        {p.projetoMacro && !p.ehProjetoMacro ? (
+                          <span className={clsx(DesignTokens.typography.bodySmall, 'font-normal', DesignTokens.text.tertiary)}>
+                            ({p.projetoMacro.nome})
+                          </span>
+                        ) : null}
+                      </div>
+                    </td>
                     <td className={clsx('py-3 px-4', DesignTokens.text.tertiary)}>{p.codigoInterno}</td>
                     <td className={clsx('py-3 px-4', DesignTokens.text.secondary)}>{p.pm?.name ?? '—'}</td>
                     <td className="py-3 px-4">
@@ -578,8 +732,15 @@ export function Projetos() {
 
       {showNovoModal && (
         <ModalNovoProjeto
-          onClose={() => setShowNovoModal(false)}
+          onClose={() => {
+            setShowNovoModal(false);
+            setNovoModalCriarMacro(false);
+            setNovoModalMacroIdFixo(undefined);
+          }}
           onCreated={handleCreated}
+          criarComoProjetoMacro={novoModalCriarMacro}
+          projetoMacroIdInicial={novoModalMacroIdFixo}
+          listaMacrosDisponiveis={opcoesMacroLista}
         />
       )}
     </div>

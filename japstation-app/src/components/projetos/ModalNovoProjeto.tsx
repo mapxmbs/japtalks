@@ -58,9 +58,23 @@ interface ModalNovoProjetoProps {
   /** Quando preenchido, o modal cria um módulo (subprojeto) deste projeto. */
   projetoPaiId?: string;
   projetoNomePai?: string;
+  /** Cria um projeto macro (agrupador). Só deve ser usado com permissão admin/head. */
+  criarComoProjetoMacro?: boolean;
+  /** Ao criar projeto dentro de um macro, o select fica fixo neste ID. */
+  projetoMacroIdInicial?: string;
+  /** Lista de macros para o select opcional (aba Todos / novo projeto). */
+  listaMacrosDisponiveis?: { id: string; nome: string; codigoInterno?: string }[];
 }
 
-export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNomePai }: ModalNovoProjetoProps) {
+export function ModalNovoProjeto({
+  onClose,
+  onCreated,
+  projetoPaiId,
+  projetoNomePai,
+  criarComoProjetoMacro = false,
+  projetoMacroIdInicial,
+  listaMacrosDisponiveis = [],
+}: ModalNovoProjetoProps) {
   const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(false);
   const [team, setTeam] = useState<TeamMember[]>([]);
@@ -96,6 +110,11 @@ export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNome
   const [riscos, setRiscos] = useState<{ descricao: string; nivel: string }[]>([]);
   const [riscoDesc, setRiscoDesc] = useState('');
   const [riscoNivel, setRiscoNivel] = useState<string>('médio');
+  const [projetoMacroIdOpcional, setProjetoMacroIdOpcional] = useState('');
+
+  useEffect(() => {
+    setProjetoMacroIdOpcional(projetoMacroIdInicial ?? '');
+  }, [projetoMacroIdInicial, criarComoProjetoMacro]);
 
   useEffect(() => {
     teamService.listar().then((res) => {
@@ -248,6 +267,14 @@ export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNome
         riscos: riscos.length > 0 ? riscos : undefined,
         ...(repositoriosGithub.length > 0 ? { repositoriosGithub } : {}),
         ...(projetoPaiId ? { projetoPaiId } : {}),
+        ...(criarComoProjetoMacro
+          ? { ehProjetoMacro: true, projetoMacroId: null }
+          : {
+              projetoMacroId:
+                projetoMacroIdInicial || projetoMacroIdOpcional
+                  ? (projetoMacroIdInicial || projetoMacroIdOpcional)
+                  : null,
+            }),
       };
       let projectId: string;
       try {
@@ -298,7 +325,14 @@ export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNome
   return (
     <Modal open onClose={onClose}>
       <div className={clsx('flex items-center justify-between pb-4 mb-4')}>
-        <h2 className={DesignTokens.typography.modalTitle}>{projetoPaiId ? 'Novo Módulo' : 'Novo Projeto'}{projetoNomePai ? ` — ${projetoNomePai}` : ''}</h2>
+        <h2 className={DesignTokens.typography.modalTitle}>
+          {projetoPaiId
+            ? 'Novo Módulo'
+            : criarComoProjetoMacro
+              ? 'Novo projeto macro'
+              : 'Novo projeto'}
+          {projetoNomePai ? ` — ${projetoNomePai}` : ''}
+        </h2>
         <button type="button" onClick={onClose} className={clsx(DesignTokens.button.icon, 'p-2')} aria-label="Fechar">
           <X className="w-5 h-5" />
         </button>
@@ -360,6 +394,52 @@ export function ModalNovoProjeto({ onClose, onCreated, projetoPaiId, projetoNome
               ))}
             </div>
           </div>
+          {!projetoPaiId && !criarComoProjetoMacro && (
+            <div>
+              <label className={clsx('block mb-1', DesignTokens.typography.label)}>
+                Projeto macro <span className={clsx(DesignTokens.text.tertiary, 'font-normal')}>(opcional)</span>
+              </label>
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mb-2')}>
+                Projetos simples ficam sem macro. Linhas como JapHub agrupam JapLog, etc.
+              </p>
+              {projetoMacroIdInicial ? (
+                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary)}>
+                  Vinculado a:{' '}
+                  <strong>
+                    {listaMacrosDisponiveis.find((m) => m.id === projetoMacroIdInicial)?.nome ?? 'Macro selecionado'}
+                  </strong>
+                </p>
+              ) : (
+                <select
+                  value={projetoMacroIdOpcional}
+                  onChange={(e) => setProjetoMacroIdOpcional(e.target.value)}
+                  className={clsx(DesignTokens.form.controlSm)}
+                >
+                  <option value="">Nenhum — projeto simples</option>
+                  {listaMacrosDisponiveis.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.nome}
+                      {m.codigoInterno ? ` (${m.codigoInterno})` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
+          )}
+          {criarComoProjetoMacro && !projetoPaiId && (
+            <div
+              className={clsx(
+                DesignTokens.border.radius,
+                'border border-violet-200 bg-violet-50/80',
+                DesignTokens.card.paddingSmall
+              )}
+            >
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>
+                Este registro será um <strong>projeto macro</strong> (agrupador). Os projetos de linha (ex.: JapLog) são
+                criados depois e vinculados a ele.
+              </p>
+            </div>
+          )}
           <div>
             <label className={clsx('block mb-1', DesignTokens.typography.label)}>Categoria</label>
             <select

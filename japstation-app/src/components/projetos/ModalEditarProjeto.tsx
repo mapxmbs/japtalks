@@ -84,9 +84,11 @@ interface ModalEditarProjetoProps {
   project: JapProject;
   onClose: () => void;
   onSave: (data: Partial<JapProject> & Record<string, unknown>) => void;
+  /** Macros disponíveis para vincular (projetos de linha opcionais). */
+  opcoesMacro?: { id: string; nome: string; codigoInterno?: string }[];
 }
 
-export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProjetoProps) {
+export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] }: ModalEditarProjetoProps) {
   const [team, setTeam] = useState<TeamMember[]>([]);
 
   const [nome, setNome] = useState(project.nome);
@@ -125,6 +127,11 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
   const [riscos, setRiscos] = useState<{ descricao: string; nivel: string }[]>(() => parseRiscos(project.riscos));
   const [riscoDesc, setRiscoDesc] = useState('');
   const [riscoNivel, setRiscoNivel] = useState<string>('médio');
+  const [projetoMacroIdEdit, setProjetoMacroIdEdit] = useState(project.projetoMacroId ?? '');
+
+  useEffect(() => {
+    setProjetoMacroIdEdit(project.projetoMacroId ?? '');
+  }, [project.id, project.projetoMacroId]);
 
   useEffect(() => {
     teamService.listar().then((res) => {
@@ -182,6 +189,8 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
 
   const removeRisco = useCallback((i: number) => setRiscos((prev) => prev.filter((_, j) => j !== i)), []);
 
+  const showMacroSelector = !project.projetoPaiId && !project.ehProjetoMacro;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     onSave({
@@ -207,6 +216,9 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
       criteriosSucesso,
       riscos: riscos.length > 0 ? (riscos.reduce((acc, r, idx) => ({ ...acc, [idx]: r }), {} as Record<string, unknown>)) : null,
       repositoriosGithub: repositoriosGithub.length > 0 ? repositoriosGithub : undefined,
+      ...(showMacroSelector
+        ? { projetoMacroId: projetoMacroIdEdit || null }
+        : {}),
     });
   };
 
@@ -226,6 +238,26 @@ export function ModalEditarProjeto({ project, onClose, onSave }: ModalEditarProj
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Código interno</label>
             <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
           </div>
+          {showMacroSelector && (
+            <div>
+              <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>
+                Projeto macro <span className={clsx(DesignTokens.text.tertiary, 'font-normal')}>(opcional)</span>
+              </label>
+              <select
+                value={projetoMacroIdEdit}
+                onChange={(e) => setProjetoMacroIdEdit(e.target.value)}
+                className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)}
+              >
+                <option value="">Nenhum — projeto simples</option>
+                {opcoesMacro.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.nome}
+                    {m.codigoInterno ? ` (${m.codigoInterno})` : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Descrição curta (máx. {MAX_DESCRICAO})</label>
             <textarea value={descricaoCurta} onChange={(e) => setDescricaoCurta(e.target.value.slice(0, MAX_DESCRICAO))} rows={2} maxLength={MAX_DESCRICAO} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />

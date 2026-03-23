@@ -39,6 +39,7 @@ const NAV_ITEMS: {
     end: false,
     subs: [
       { label: 'Todos', to: '/projetos' },
+      { label: 'Macros', to: '/projetos?filter=macros' },
       { label: 'Meus', to: '/projetos?filter=meus' },
       { label: 'Favoritos', to: '/projetos?filter=favoritos' },
       { label: 'Arquivo', to: '/projetos?filter=arquivo' },

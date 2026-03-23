@@ -1,11 +1,11 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 2.0  
+**Versão:** 3.1  
 **Data:** Março 2026  
-**Status:** Implementação em andamento
+**Status:** Modelos `Jap*` alinhados ao `schema.prisma` atual; permissões globais (Admin **ou** Head); macros e pendências explícitas.
 
-Este documento descreve onde o JapStation se conecta ao JAPHub, quais entidades e rotas precisam ser criadas no backend, e como integrar com o sistema de permissões existente. **Atualizado com base nas implementações reais do frontend e regras de negócio definidas.**
+Este documento descreve onde o JapStation se conecta ao JAPHub, entidades Prisma reais (`JapProject`, `JapTask`, …), rotas `/api/jap/*`, **matriz de permissões** (plataforma × projeto × protótipo) e **o que migrar para o Supabase** (perfis, papéis, `app_access`, macros).
 
 ---
 
@@ -48,11 +48,76 @@ Assim, no **Sistema Admin** (aba de permissões por usuário) deve existir um ch
 
 Nenhuma alteração no backend é necessária para o proxy; apenas no front e nos scripts de start.
 
+### 2.4 Permissões globais do módulo (quem manda no “sistema”)
+
+Regra de produto **definida em Março/2026**:
+
+| Nível | Quem | O que pode |
+|--------|------|------------|
+| **Plataforma — permissões amplas** | **`User.role === 'admin'`** no JAPHub **ou** a **Head operacional** com e-mail canônico **`maira.dpi@japura.com.br`** (e, em demo, **`admin@japura.com.br`**) — *cada um destes grupos*, isoladamente | Alterar **matriz de permissões por perfil** (tela Configurações → Permissões), políticas que afetam **todos** os usuários do JapStation, e equivalentes no backend quando existirem. **Somente esses perfis** devem poder conceder/revocar “gerência da plataforma” no módulo. |
+| **Acesso ao app** | Qualquer usuário com `app_access` / `appName: 'japstation'` **ou** `role === 'admin'` | Entrar no JapStation (`requireJapStationAccess` em `japstationAuth.ts`). |
+| **Ações destrutivas globais** | Hoje: **`requireJapStationAdmin`** = apenas `req.user.role === 'admin'` | Ex.: `DELETE /api/jap/projects/:id`. **Recomendação:** evoluir para “admin **ou** Head (Maira)” quando o JWT trouxer claim `japstation_global_admin` ou `org_role === HEAD`. |
+
+**Implementação atual no front (protótipo):**
+
+- `ConfigPermissoesPage`: edição liberada para e-mails em lista canônica (`maira.dpi@japura.com.br`, `admin@japura.com.br`) **ou** `role` HEAD/ADMIN.
+- `Projetos.tsx`: **criar projeto macro** só para Head/admin/gerente (heurística nome + e-mail + `role`); **criar projeto** “normal” para lista restrita (ex.: helena, maira, admin).
+- `ProjetoDetalhe.tsx`: **admin** heurístico (`helena`, `maira`, `admin` no nome/e-mail ou `role === 'admin'`); **gerente** para editar projeto pai; **membros** editam módulos.
+
+**Para Supabase / produção:** persistir um claim ou tabela `japstation_org_role` (`HEAD`, `MEMBER`, …) ligada ao `user_id`, e **não** depender só de string no e-mail. A Head Maira deve ser **seed** ou **flag** explícita.
+
+### 2.5 Perfis organizacionais (Configurações → Membros / Permissões)
+
+Definidos no front em `mockConfiguracoes.ts` (protótipo; **espelho desejado no banco**):
+
+| Chave (`MemberRoleKey`) | Nome exibido | Uso |
+|-------------------------|--------------|-----|
+| `HEAD` | Head | Permissões máximas do módulo (junto com admin plataforma). |
+| `DIRETORA` | Diretora | Criar projetos, visualizar tudo, etc. (ver matriz de permissões). |
+| `DESENVOLVEDOR` | Desenvolvedor | Editar em projetos designados + leitura. |
+| `ESTAGIARIO` | Estagiário | Base vazia no mock — ajustar no admin. |
+| `SUPORTE` | Suporte | Idem. |
+| `VISUALIZADOR` | Visualizador | Somente leitura. |
+
+**Chaves de permissão** (`PermissionKey`) por perfil (editáveis na tela Permissões — mock):
+
+| ID | Label (resumo) |
+|----|----------------|
+| `gerencia_plataforma` | Gerenciar totalmente a plataforma (configurações, acessos full) |
+| `configuracoes` | Acessar configurações |
+| `criar_projetos` | Criar projetos |
+| `visualizar_tudo` | Visualizar tudo |
+| `editar_projeto_designado` | Editar itens em projetos designados |
+| `somente_leitura` | Somente leitura |
+
+**Matriz inicial mock** (`MOCK_ROLES`): Head tem todas; Diretora cria projeto + ver tudo; Desenvolvedor edita designado + leitura; Visualizador só leitura; Estagiário/Suporte sem flags até configurar.
+
+**Supabase sugerido:** tabelas `japstation_roles` (id, key, name), `japstation_permissions` (id, key, label), `japstation_role_permissions` (role_id, permission_id), e `user_japstation_profile` (user_id, role_id, active).
+
+### 2.6 Papéis **dentro do projeto** (`jap_project_members`)
+
+Enum Prisma **`JapMemberRole`**: `ADMIN` | `GERENTE` | `MEMBRO` | `VISUALIZADOR`.
+
+- **Projeto pai** (`projetoPaiId` nulo): edição forte (status, saúde, dados gerais) — **admin plataforma ou gerente de projeto** (regra de produto; front usa `isUserAdmin` / `isUserGerente`).
+- **Módulo** (`projetoPaiId` preenchido): **qualquer membro** do projeto pode editar (incl. status/saúde do módulo).
+
+Campo **`atribuicao`** (TEXT): responsabilidades (lista fixa — ver secção 3.3.1 do manual; valores em `RESPONSABILIDADE_OPCOES` no front).
+
+### 2.7 Projetos macro (hierarquia de produto)
+
+Implementado no **front**; **campos a adicionar no Prisma/Supabase** quando for persistir:
+
+- `eh_projeto_macro` (boolean): agrupador (ex.: JapHub).
+- `projeto_macro_id` (UUID, FK opcional para `jap_projects.id`): projeto de linha vinculado ao macro.
+- **Listagem:** aba “Todos” = só projetos **pai** que **não** são macro; aba “Macros” = só `eh_projeto_macro`; dentro do macro = projetos com `projeto_macro_id = macro` e sem `projetoPaiId`.
+
+**Regra:** criar **projeto macro** só Head/admin/gerência (não dev comum).
+
 ---
 
 ## 3. Entidades e modelo de dados (Prisma)
 
-As entidades abaixo devem ser criadas no `schema.prisma` e aplicadas via migration (ou SQL manual no Supabase). Relacionamentos com `User` usam o modelo `User` já existente.
+Os modelos **`JapProject`**, **`JapTask`**, **`JapMilestone`**, **`JapNote`**, **`JapComment`**, etc. **já estão** em `backend/prisma/schema.prisma` (tabelas `jap_*`). Use esta secção como referência do **estado atual** e do que ainda é **só produto/UI** (arquivos, papéis-template, macros no `JapProject`, perfil `JapStationMember`). Relacionamentos com `User` usam o modelo `User` existente.
 
 ### 3.1 User (estender ou usar tabela separada de "perfil JapStation")
 
@@ -66,87 +131,38 @@ O documento de produto fala em **especialidade principal**, **especialidades sec
 
 **Nota importante:** O sistema de ocupação foi alterado de **horas semanais** para **baseado em quantidade de tarefas, projetos e nível de complexidade**. Não há mais campo de capacidade em horas.
 
-### 3.2 Project
+### 3.2 Project (`JapProject`)
 
-```prisma
-model JapStationProject {
-  id                    String   @id @default(uuid())
-  codigoInterno         String   @unique @map("codigo_interno")  // ex: JAP-2026-007
-  nome                  String
-  descricaoCurta        String?  @map("descricao_curta")
-  descricaoCompleta     String?  @map("descricao_completa")   // rich text
-  status                String   // BACKLOG_IDEIAS | ANALISE_MAPEAMENTO_DOR | ARQUITETURA_SOLUCAO | DESIGN_UX_PROTOTIPACAO | PLANEJAMENTO_TECNICO | DESENVOLVIMENTO | AUTOMACOES_INTEGRACOES | CODE_REVIEW | TESTES | DEPLOY | MONITORAMENTO_MELHORIAS | PAUSADO | CANCELADO
-  saude                 String?  // NO_TRILHO | ATENCAO | EM_RISCO
-  prioridade            String   @default("MEDIA")  // BAIXA | MEDIA | ALTA | CRITICA
-  visibilidade          String   @default("TIME")  // TIME | RESTRITO | ADMINS
-  dataInicio            DateTime? @map("data_inicio")
-  dataTerminoPlanejada  DateTime? @map("data_termino_planejada")
-  prazoHard             DateTime? @map("prazo_hard")
-  categoria              String?  // Produto, Infra, Processo, etc.
-  tags                   String[]  // array ou JSON
-  setores                String[]  // array ou JSON
-  complexidade           String?  // Baixa, Média, Alta
-  ferramentas            String[]  // array ou JSON
-  stakeholders           String[]  // array ou JSON
-  orcamentoLancamento    Decimal? @map("orcamento_lancamento")  @db.Decimal(14, 2)
-  custoManutencao        Decimal? @map("custo_manutencao")     @db.Decimal(14, 2)
-  objetivo               String?
-  okrVinculado           String?  @map("okr_vinculado")
-  criteriosSucesso       Json?    @map("criterios_sucesso")  // array de strings
-  riscos                 Json?    // array de { description, level }
-  orcamentoEstimado      Decimal? @map("orcamento_estimado")  @db.Decimal(14, 2)
-  orcamentoRealizado     Decimal? @map("orcamento_realizado")     @db.Decimal(14, 2)
-  clienteInterno         String?  @map("cliente_interno")
-  camposCustomizados     Json?    @map("campos_customizados")
-  templateOrigemId       String?  @map("template_origem_id")
-  corCard                String?  @map("cor_card")  // yellow, green, blue, red, purple, pink, orange
-  projetoPaiId           String?  @map("projeto_pai_id")  // Para módulos (subprojetos)
-  repositoriosGithub     Json?    @map("repositorios_github")  // array de { url: string, descricao?: string }
-  pmId                   String   @map("pm_id")
-  criadoEm               DateTime @default(now()) @map("criado_em")
-  atualizadoEm           DateTime @updatedAt @map("atualizado_em")
+**Fonte de verdade:** `backend/prisma/schema.prisma` → `model JapProject` → tabela **`jap_projects`**.
 
-  pm                    User     @relation("JapStationProjectPM", fields: [pmId], references: [id])
-  projetoPai            JapStationProject? @relation("ProjectModules", fields: [projetoPaiId], references: [id])
-  modulos                JapStationProject[] @relation("ProjectModules")
-  members               JapStationProjectMember[]
-  milestones            JapStationMilestone[]
-  tasks                 JapStationTask[]
-  notes                 JapStationNote[]
-  files                 JapStationFile[]
-  activityLogs          JapStationActivityLog[]
-
-  @@map("jap_projects")
-}
-```
+- **Tipos fortes:** `status` → `JapProjectStatus`, `saude` → `JapProjectSaude`, `prioridade` → `JapPrioridade`, `visibilidade` → `JapVisibilidade` (não são strings livres na API persistida).
+- **Campos usados pelo front/API (resumo):** `codigoInterno`, `nome`, `descricaoCurta` / `descricaoCompleta`, `status`, `saude`, `prioridade`, `visibilidade`, datas (`dataInicio`, `dataTerminoPlanejada`, `prazoHard`), `categoria`, `tags`, `setores`, `complexidade`, `ferramentas`, `stakeholders`, orçamentos, `objetivo`, `criteriosSucesso`, `riscos`, `clienteInterno`, `camposCustomizados` (JSON), `templateOrigemId`, `corCard`, **`projetoPaiId`** (módulo quando preenchido), `repositoriosGithub` (JSON), **`pmId`** (User), timestamps.
+- **Removido do modelo:** campo **OKR** (`okr_vinculado` / `okrVinculado`) — ver migração `20250320140000_remove_okr_vinculado`.
+- **Macros (produto — front já implementado; DB pendente):** `ehProjetoMacro` (boolean), `projetoMacroId` (FK opcional para outro `JapProject`). Ver §2.7. Até migrar, o JapStation pode usar mock/localStorage.
 
 **Notas importantes:**
-- **Módulos (subprojetos):** Quando `projetoPaiId` está preenchido, o projeto é um módulo. A listagem GET `/api/jap/projects` retorna apenas projetos raiz (`projetoPaiId` nulo). Módulos são listados na tela do projeto pai.
-- **Permissões de edição:**
-  - **Módulos:** Todos os membros do projeto podem editar status, saúde e outras informações.
-  - **Projetos pai:** Apenas admin ou gerente podem editar.
-- **Repositórios GitHub:** Array JSON opcional de objetos `{ url: string, descricao?: string }`.
+- **Módulos (subprojetos):** `projetoPaiId` preenchido = módulo. GET `/api/jap/projects` em geral retorna raízes (`projetoPaiId` nulo); módulos na tela do pai.
+- **Permissões de edição (regra de produto):** módulos — qualquer membro; projeto pai — admin plataforma ou **gerente** no projeto (ver §2.4 e §6).
+- **Repositórios GitHub:** JSON array `{ url, descricao? }`.
 
-### 3.3 JapStationProjectMember
+### 3.3 Membro do projeto (`JapProjectMember`)
 
 ```prisma
-model JapStationProjectMember {
-  id          String   @id @default(uuid())
-  projetoId   String   @map("projeto_id")
-  userId      String   @map("user_id")
-  role        String   @default("MEMBRO")  // ADMIN | GERENTE | MEMBRO | VISUALIZADOR
-  atribuicao  String?  // Responsabilidades do membro (pode conter múltiplas, separadas por vírgula)
-  createdAt   DateTime @default(now()) @map("created_at")
+model JapProjectMember {
+  projetoId   String        @map("projeto_id")
+  userId      String        @map("user_id")
+  role        JapMemberRole @default(MEMBRO)
+  atribuicao  String?       @map("atribuicao")
 
-  projeto     JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projeto     JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([projetoId, userId])
+  @@id([projetoId, userId])
   @@map("jap_project_members")
 }
 ```
 
-**Nota para implementação atual (JAPHub):** A tabela real em uso é `jap_project_members`, com coluna opcional `atribuicao` (TEXT). O front-end envia um dos valores da lista de responsabilidades abaixo ao adicionar/editar membro (POST/PATCH `/api/jap/projects/:id/members`). Esses valores são **dados reais** e devem ser mantidos quando o backend estiver completo.
+**Nota:** Tabela real **`jap_project_members`**. `atribuicao` (TEXT): valores da lista §3.3.1; múltiplas separadas por vírgula. POST/PATCH `/api/jap/projects/:id/members`.
 
 #### 3.3.1 Atribuição do membro no projeto (`atribuicao`)
 
@@ -171,288 +187,211 @@ Define **quem faz o quê** no projeto. Valores permitidos (lista fixa — usar n
 - **Campo no banco:** `jap_project_members.atribuicao` (TEXT, opcional). Pode armazenar **múltiplas responsabilidades** para a mesma pessoa, separadas por vírgula e espaço (ex.: `"Desenvolvimento - Backend, UX e Design"`). Várias pessoas podem ter a mesma responsabilidade (sem restrição de unicidade).
 - **Front-end:** mesma lista em `RESPONSABILIDADE_OPCOES` (ModalNovoProjeto / configurações do projeto). O usuário escolhe uma ou mais responsabilidades por pessoa via checkboxes; ao enviar para a API, o front faz `array.join(', ')`. Ao integrar com o backend, manter essa lista como única fonte de verdade (ex.: tabela de domínio ou constante compartilhada).
 
-### 3.4 Milestone
+### 3.4 Milestone (`JapMilestone`)
+
+Tabela **`jap_milestones`**. `status` → enum **`JapMilestoneStatus`**. Existe `paraleloComId` (UUID opcional); **ainda não há** relação Prisma explícita `paraleloCom` no schema — pode ser evolução futura.
 
 ```prisma
-model JapStationMilestone {
-  id             String   @id @default(uuid())
-  projetoId      String   @map("projeto_id")
-  nome           String
-  ordem          Int      @default(0)
-  paraleloComId  String?  @map("paralelo_com_id")  // outro milestone para execução paralela
-  dataInicio     DateTime? @map("data_inicio")
-  dataFim        DateTime? @map("data_fim")
-  status         String   @default("NAO_INICIADO")  // BLOQUEADO | NAO_INICIADO | EM_ANDAMENTO | CONCLUIDO
-  criadoEm       DateTime @default(now()) @map("criado_em")
-  atualizadoEm   DateTime @updatedAt @map("atualizado_em")
-
-  projeto        JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  paraleloCom    JapStationMilestone? @relation("ParallelMilestones", fields: [paraleloComId], references: [id])
-  tasks         JapStationTask[]
+model JapMilestone {
+  id            String   @id @default(uuid())
+  nome          String
+  projetoId     String   @map("projeto_id")
+  ordem         Int
+  paraleloComId String?  @map("paralelo_com_id")
+  dataInicio    DateTime? @map("data_inicio")
+  dataFim       DateTime? @map("data_fim")
+  status        JapMilestoneStatus @default(BLOQUEADO)
+  criadoEm      DateTime @default(now()) @map("criado_em")
+  atualizadoEm  DateTime @updatedAt @map("atualizado_em")
+  projeto       JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  tarefas       JapTask[]
 
   @@map("jap_milestones")
 }
 ```
 
-### 3.5 Task
+### 3.5 Tarefa (`JapTask`), dependências e colaboradores
+
+`status` → **`JapTaskStatus`**; `prioridade` → **`JapPrioridade`**. Subtarefas: relação **`Subtarefas`** em `taskPai` / `subtarefas`.
+
+**Dependências:** modelo composto **`JapTaskDependency`**: chave primária `@@id([taskId, dependeDeId])`. A tarefa que **depende** usa relação **`TaskDependente`**; a tarefa **bloqueante** usa **`TaskBloqueante`**.
 
 ```prisma
-model JapStationTask {
-  id                String   @id @default(uuid())
-  projetoId         String   @map("projeto_id")
-  milestoneId       String?  @map("milestone_id")
-  taskPaiId         String?  @map("task_pai_id")  // para subtarefas
-  titulo            String
-  descricao         String?  // rich text
-  checklist         Json?    // array de { id?: string, label: string, done: boolean }
-  status            String   @default("NAO_INICIADA")  // NAO_INICIADA | EM_ANDAMENTO | EM_REVISAO | BLOQUEADA | CONCLUIDA | CANCELADA
-  prioridade        String   @default("MEDIA")  // BAIXA | MEDIA | ALTA | CRITICA
-  responsavelId     String?  @map("responsavel_id")
-  revisadoPorId     String?  @map("revisado_por_id")
-  especialidadeRequerida String? @map("especialidade_requerida")
-  dataInicio        DateTime? @map("data_inicio")
-  prazo             DateTime? @map("prazo")
-  estimativaHoras   Decimal?  @map("estimativa_horas")   @db.Decimal(10, 2)
-  horasRealizadas   Decimal?  @map("horas_realizadas")     @db.Decimal(10, 2)
-  camposCustomizados Json?    @map("campos_customizados")
-  tags              String[]  // array ou JSON
-  criadoEm          DateTime @default(now()) @map("criado_em")
-  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+model JapTaskDependency {
+  taskId      String  @map("task_id")
+  dependeDeId String @map("depende_de_id")
+  task       JapTask @relation("TaskDependente", fields: [taskId], references: [id], onDelete: Cascade)
+  dependeDe  JapTask @relation("TaskBloqueante", fields: [dependeDeId], references: [id], onDelete: Cascade)
 
-  projeto           JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  milestone         JapStationMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
-  taskPai           JapStationTask?  @relation("Subtasks", fields: [taskPaiId], references: [id], onDelete: SetNull)
-  subtasks          JapStationTask[] @relation("Subtasks")
-  responsavel       User?    @relation("JapStationTaskResponsavel", fields: [responsavelId], references: [id])
-  revisadoPor       User?    @relation("JapStationTaskRevisadoPor", fields: [revisadoPorId], references: [id])
-  dependsOn         JapStationTaskDependency[] @relation("TaskDependsOn")
-  blockedBy         JapStationTaskDependency[] @relation("TaskBlockedBy")
-  timeEntries       JapStationTimeEntry[]
-  notes             JapStationTaskNote[]
-  activityLogs      JapStationActivityLog[]
-
-  @@map("jap_tasks")
+  @@id([taskId, dependeDeId])
+  @@map("jap_task_dependencies")
 }
 
-model JapStationTaskDependency {
-  id           String @id @default(uuid())
-  taskId       String @map("task_id")       // tarefa que depende
-  dependeDeId  String @map("depende_de_id") // tarefa da qual depende
-  tipo         String @default("blocks")  // blocks | related
-  criadoEm     DateTime @default(now()) @map("criado_em")
+model JapTaskCollaborator {
+  taskId String @map("task_id")
+  userId String @map("user_id")
+  task   JapTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  task         JapStationTask @relation("TaskDependsOn", fields: [taskId], references: [id], onDelete: Cascade)
-  dependeDe    JapStationTask @relation("TaskBlockedBy", fields: [dependeDeId], references: [id], onDelete: Cascade)
-
-  @@unique([taskId, dependeDeId])
-  @@map("jap_task_dependencies")
+  @@id([taskId, userId])
+  @@map("jap_task_collaborators")
 }
 ```
 
-### 3.6 Note (Notas do projeto)
+### 3.6 Comentários (`JapComment`)
+
+**Não existe** modelo `JapTaskNote` / `jap_task_notes`. Comentários em **projeto** e/ou **tarefa** (e respostas via `parentId`) ficam em **`jap_comments`**.
 
 ```prisma
-model JapStationNote {
+model JapComment {
+  id         String   @id @default(uuid())
+  conteudo   String
+  autorId    String   @map("autor_id")
+  projetoId  String?  @map("projeto_id")
+  taskId     String?  @map("task_id")
+  parentId   String?  @map("parent_id")
+  criadoEm   DateTime @default(now()) @map("criado_em")
+  projeto    JapProject? @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  task       JapTask?    @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  autor      User        @relation("JapCommentAuthor", fields: [autorId], references: [id], onDelete: Cascade)
+  parent     JapComment? @relation("Replies", fields: [parentId], references: [id])
+  replies    JapComment[] @relation("Replies")
+
+  @@map("jap_comments")
+}
+```
+
+### 3.7 Notas do projeto (`JapNote`)
+
+Tabela **`jap_notes`**. `visibilidade` → enum **`JapNoteVisibilidade`**. Campos como **título, relevância, pinned** do documento de produto **não estão** no Prisma atual — podem ser extensão futura ou derivados da UI/`conteudo`.
+
+```prisma
+model JapNote {
   id           String   @id @default(uuid())
-  projetoId    String   @map("projeto_id")
+  conteudo     String
   autorId      String   @map("autor_id")
-  titulo       String?
-  conteudo     String   // rich text
-  visibilidade String   @default("TODOS")  // TODOS | TIME_INTERNO | PRIVADO
-  relevancia   String   @default("MEDIA")  // ALTA | MEDIA | BAIXA (OBRIGATÓRIO na criação)
-  pinned       Boolean  @default(false)
-  categoria    String?
+  projetoId    String   @map("projeto_id")
+  visibilidade JapNoteVisibilidade @default(TODOS)
   criadoEm     DateTime @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
-
-  projeto      JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  autor        User     @relation(fields: [autorId], references: [id], onDelete: Cascade)
+  projeto      JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
+  autor        User       @relation("JapNoteAuthor", fields: [autorId], references: [id], onDelete: Cascade)
 
   @@map("jap_notes")
 }
 ```
 
-**Regras de negócio:**
-- **Relevância é obrigatória** na criação da nota (ALTA, MEDIA ou BAIXA).
-- Cards de notas devem exibir cores baseadas na relevância:
-  - **ALTA:** Vermelho (bg-red-50, border-red-200)
-  - **MEDIA:** Amarelo (bg-amber-50, border-amber-200)
-  - **BAIXA:** Verde (bg-emerald-50, border-emerald-200)
-- Notas podem ser fixadas (`pinned: true`).
-- Notas podem ser associadas a tarefas (ver `JapStationTaskNote` abaixo).
+### 3.8 Arquivos e pastas
 
-### 3.7 TaskNote (Notas dentro de tarefas)
+A UI tem aba **Arquivos**; **não há** modelo `JapFile` / tabela `jap_files` no `schema.prisma` atual. Implementação = **pendente** (migration + API).
 
-```prisma
-model JapStationTaskNote {
-  id           String   @id @default(uuid())
-  taskId       String   @map("task_id")
-  autorId      String   @map("autor_id")
-  conteudo     String
-  relevancia   String   @default("MEDIA")  // ALTA | MEDIA | BAIXA (OBRIGATÓRIO na criação)
-  criadoEm     DateTime @default(now()) @map("criado_em")
+**Regras de produto (quando existir tabela):** upload, pastas, drag-and-drop, validação de ciclo em hierarquia de pastas.
 
-  task         JapStationTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  autor        User     @relation(fields: [autorId], references: [id], onDelete: Cascade)
+### 3.9 Papéis do projeto (templates na UI)
 
-  @@map("jap_task_notes")
-}
-```
+A aba **Papéis** no front descreve templates de responsabilidade no projeto. **Não há** modelo `JapRole` / `jap_roles` no Prisma atual. Atribuição real de pessoas no projeto continua em **`JapProjectMember.atribuicao`** (§3.3.1).
 
-**Regras de negócio:**
-- **Relevância é obrigatória** na criação da nota de tarefa.
-- Mesmas cores de exibição que as notas do projeto.
-
-### 3.8 File (Arquivos e pastas)
+### 3.10 TimeEntry (`JapTimeEntry`)
 
 ```prisma
-model JapStationFile {
-  id           String   @id @default(uuid())
-  projetoId    String   @map("projeto_id")
-  nome         String
-  tipo         String   // documento | imagem | codigo | arquivo | pasta
-  tamanho      String?  // ex: "2.4 MB"
-  pastaId      String?  @map("pasta_id")  // ID da pasta pai (null = raiz)
-  fileUrl      String?  @map("file_url")  // URL do arquivo (null para pastas)
-  autorId      String   @map("autor_id")
-  criadoEm     DateTime @default(now()) @map("criado_em")
-  atualizadoEm DateTime @updatedAt @map("atualizado_em")
-
-  projeto      JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-  autor        User     @relation(fields: [autorId], references: [id], onDelete: Cascade)
-  pasta        JapStationFile? @relation("FileFolders", fields: [pastaId], references: [id], onDelete: SetNull)
-  arquivos     JapStationFile[] @relation("FileFolders")
-
-  @@map("jap_files")
-}
-```
-
-**Regras de negócio:**
-- **Todos os usuários** podem fazer upload, criar pastas, editar e excluir arquivos/pastas.
-- **Drag-and-drop:** Arquivos e pastas podem ser arrastados para dentro de outras pastas.
-- **Validação:** Uma pasta não pode ser movida para dentro de si mesma ou de qualquer subpasta.
-- **Tipos de arquivo:** documento, imagem, codigo, arquivo, pasta.
-
-### 3.9 Role (Papéis do projeto)
-
-```prisma
-model JapStationRole {
-  id                String   @id @default(uuid())
-  projetoId         String   @map("projeto_id")
-  titulo            String
-  objetivo          String?
-  responsabilidades String[]  // array de strings
-  entregaveis       String[]  // array de strings
-  categoria         String?  // estrategia | design | tecnico | desenvolvimento | operacao | gestao
-  criadoEm          DateTime @default(now()) @map("criado_em")
-  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
-
-  projeto           JapStationProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
-
-  @@map("jap_roles")
-}
-```
-
-**Nota:** Os papéis são templates/configurações do projeto, não atribuições de membros. As atribuições de membros são feitas via `JapStationProjectMember.atribuicao`.
-
-### 3.10 TimeEntry (tempo realizado)
-
-```prisma
-model JapStationTimeEntry {
-  id           String   @id @default(uuid())
-  taskId       String   @map("task_id")
-  userId       String   @map("user_id")
-  inicio       DateTime @map("inicio")
-  fim          DateTime? @map("fim")
-  duracaoMinutos Int?     @map("duracao_minutos")
+model JapTimeEntry {
+  id                 String   @id @default(uuid())
+  taskId             String   @map("task_id")
+  userId             String   @map("user_id")
+  inicio             DateTime
+  fim                DateTime?
+  duracaoMinutos     Int?     @map("duracao_minutos")
   lancadoManualmente Boolean  @default(false) @map("lancado_manualmente")
-  criadoEm     DateTime @default(now()) @map("criado_em")
-
-  task         JapStationTask @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  task               JapTask  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  user               User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("jap_time_entries")
 }
 ```
 
-### 3.11 ActivityLog (auditoria imutável)
+### 3.11 ActivityLog (`JapActivityLog`)
+
+Colunas reais: `autorId`, `tipoAcao`, **`refTipo`** (`@map("ref_tipo")`), **`refId`**, `valorAnterior`, `valorNovo`, `projetoId` opcional, `criadoEm`. **Não há** campo `metadata` no schema atual.
+
+**Filtro por aba (convenção em `refTipo`):** alinhar com o front — ex.: `project`, `milestone`, `task`, `note`, `file`, `member`, `role`, **`custom_field`** (aba Campos customizados). Aba **Log** = sem filtro.
+
+### 3.12 Notificação e link público
 
 ```prisma
-model JapStationActivityLog {
-  id           String   @id @default(uuid())
-  projetoId    String?  @map("projeto_id")
-  refType      String   @map("ref_type")   // project | milestone | task | note | file | member | role
-  refId        String   @map("ref_id")
-  tipoAcao     String   @map("tipo_acao")  // criacao | edicao | exclusao | conclusao | atribuicao | alteracao
-  autorId      String   @map("autor_id")
-  valorAnterior Json?    @map("valor_anterior")
-  valorNovo    Json?    @map("valor_novo")
-  metadata     Json?    // ex: motivo da alteração de prazo hard
-  criadoEm     DateTime @default(now()) @map("criado_em")
+model JapNotification {
+  id             String   @id @default(uuid())
+  userId         String   @map("user_id")
+  tipo           String
+  conteudo       String
+  referenciaId   String?  @map("referencia_id")
+  referenciaTipo String?  @map("referencia_tipo")
+  lida           Boolean  @default(false)
+  projetoId      String?  @map("projeto_id")
+  criadoEm       DateTime @default(now()) @map("criado_em")
+  projeto        JapProject? @relation(fields: [projetoId], references: [id])
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  projeto      JapStationProject? @relation(fields: [projetoId], references: [id], onDelete: SetNull)
-  autor        User     @relation(fields: [autorId], references: [id], onDelete: Cascade)
+  @@map("jap_notifications")
+}
 
-  @@index([projetoId, criadoEm])
-  @@index([refType, refId])
-  @@map("jap_activity_logs")
+model JapShareLink {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  tipo      String
+  refId     String   @map("ref_id")
+  expiresAt DateTime @map("expires_at")
+  criadoEm  DateTime @default(now()) @map("criado_em")
+
+  @@map("jap_share_links")
 }
 ```
 
-**Regras de negócio:**
-- **Filtro por aba:** Os logs devem ser filtrados por `refType` para exibir apenas os logs relevantes a cada aba:
-  - `project`, `milestone` → Visão Geral
-  - `task` → Tarefas
-  - `note` → Notas
-  - `file` → Arquivos
-  - `member` → Time
-  - `role` → Papéis
-- **Aba Log:** Mostra todos os logs do projeto, sem filtro.
+Usado entre outros por **`POST /api/jap/reports/share-link`** (relatório somente leitura).
 
-### 3.12 Relação com User
+### 3.13 Preferências por projeto (`JapProjectUserPref`)
 
-No modelo `User` existente, adicionar as relações inversas:
+Favorito / pinned por usuário e projeto (ver **`PATCH /api/jap/projects/:id/prefs`** no backend).
 
 ```prisma
-// Dentro do model User:
-japStationProjectsAsPm    JapStationProject[]     @relation("JapStationProjectPM")
-japStationProjectMembers  JapStationProjectMember[]
-japStationTasksAsResponsavel  JapStationTask[]        @relation("JapStationTaskResponsavel")
-japStationTasksAsRevisadoPor JapStationTask[]        @relation("JapStationTaskRevisadoPor")
-japStationNotes           JapStationNote[]
-japStationTaskNotes       JapStationTaskNote[]
-japStationFiles           JapStationFile[]
-japStationTimeEntries     JapStationTimeEntry[]
-japStationActivityLogs    JapStationActivityLog[]
-```
+model JapProjectUserPref {
+  userId    String   @map("user_id")
+  projetoId String   @map("projeto_id")
+  favorito  Boolean  @default(false)
+  pinned    Boolean  @default(false)
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projeto   JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)
 
-E, se usar perfil específico:
-
-```prisma
-model JapStationMember {
-  id                    String   @id @default(uuid())
-  userId                String   @unique @map("user_id")
-  specialtyMain         String?   @map("specialty_main")
-  specialtiesSecondary  Json?     @map("specialties_secondary")  // string[]
-  apelido               String?   // Apelido do usuário
-  dataAniversario       DateTime? @map("data_aniversario")
-  dataInicioEmpresa     DateTime? @map("data_inicio_empresa")
-  status                String?   // Status pessoal do usuário
-  role                  String   @default("MEMBER")  // ADMIN | GERENTE | MEMBRO | VISUALIZADOR
-  active                Boolean  @default(true)  // true = ativo, false = desativado
-  criadoEm              DateTime @default(now()) @map("criado_em")
-  atualizadoEm          DateTime @updatedAt @map("atualizado_em")
-
-  user                  User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@map("jap_station_members")
+  @@id([userId, projetoId])
+  @@map("jap_project_user_prefs")
 }
 ```
 
-**Regras de negócio:**
-- **Campo `active`:** Permite desativar membros sem excluí-los. Membros desativados não podem acessar o módulo.
-- **Perfil pessoal:** Todos os usuários podem editar seus próprios dados (`apelido`, `dataAniversario`, `dataInicioEmpresa`, `status`).
-- **Gestão de membros:** Apenas Admin e Gerente podem adicionar, editar cargo, desativar/ativar ou excluir membros.
+### 3.14 Relações `User` (como está no schema)
+
+Trecho real em `User` (nomes dos campos no Prisma):
+
+```prisma
+  japProjectsAsPm       JapProject[]         @relation("JapProjectPM")
+  japProjectMembers     JapProjectMember[]
+  japProjectUserPrefs   JapProjectUserPref[]
+  japTaskCollaborators  JapTaskCollaborator[]
+  japComments           JapComment[]         @relation("JapCommentAuthor")
+  japNotes              JapNote[]            @relation("JapNoteAuthor")
+  japTimeEntries        JapTimeEntry[]
+  japActivityLogs       JapActivityLog[]
+  japNotifications      JapNotification[]
+  japTasksResponsavel   JapTask[]            @relation("JapTaskResponsavel")
+  japTasksRevisadoPor   JapTask[]            @relation("JapTaskRevisadoPor")
+```
+
+### 3.15 Perfil opcional do módulo (`JapStationMember`) — futuro
+
+Modelo **ainda não** existe. Mantém-se a recomendação da §3.1 (Opção B) para `apelido`, aniversário, `active`, etc., em **`jap_station_members`** quando for migrado.
+
+**Regras de negócio (alvo):**
+- **`active`:** desativar sem apagar usuário.
+- **Perfil pessoal:** o próprio usuário edita dados permitidos.
+- **Membros do projeto** (API `/api/jap/projects/:id/members`): regras por **`JapMemberRole`** e política de admin/gerente (§6); **membros “globais”** do módulo seguem matriz Head/admin quando houver rotas `/api/jap/config/*`.
 
 ---
 
@@ -612,12 +551,12 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
 
 | Método | Rota | Descrição |
 |--------|------|-----------|
-| GET | `/projects/:projectId/logs` | Listar logs do projeto (query param `refType` para filtrar por aba: project, task, note, file, member, role) |
-| GET | `/projects/:projectId/logs/:refType` | Listar logs filtrados por tipo (ex: `/projects/:id/logs/task` retorna apenas logs de tarefas) |
+| GET | `/projects/:projectId/logs` | Listar logs do projeto (query param `refType` / coluna `ref_tipo`: project, task, note, file, member, role, **custom_field**, …) |
+| GET | `/projects/:projectId/logs/:refType` | Listar logs filtrados por tipo (ex: `/projects/:id/logs/task`) |
 
 **Filtros:**
-- `refType`: project | milestone | task | note | file | member | role
-- Se não fornecido, retorna todos os logs (para a aba Log).
+- `refType` ↔ **`ref_tipo`** no banco: `project` \| `milestone` \| `task` \| `note` \| `file` \| `member` \| `role` \| `custom_field`
+- Se não fornecido, retorna todos os logs (aba **Log**).
 
 ### 4.13 Notificações (Removido da interface)
 
@@ -634,7 +573,7 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
 
 ### 4.14 Link somente leitura (dashboard executivo)
 
-- Gerar um **token** por projeto ou global (ex.: UUID) armazenado em tabela `JapStationShareToken` com `projectId` (ou null = todos), `expiresAt`, `createdById`.
+- Implementado no Prisma como **`JapShareLink`** (`jap_share_links`: `token`, `tipo`, `refId`, `expiresAt`). Ver `POST /api/jap/reports/share-link` e `GET /api/jap/reports/share/:token`.
 - Rota **pública** (sem JWT): `GET /api/japstation/public/dashboard/:token` que retorna os dados do dashboard executivo se o token for válido e não expirado.
 
 ---
@@ -693,7 +632,7 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
 
 ### 5.8 Gestão de Membros do Módulo
 
-- **Apenas Admin e Gerente** podem gerenciar membros do módulo.
+- **Rotas `/api/jap/config/members` (pendentes):** alinhar à política global — tipicamente **admin da plataforma ou Head** (§2.4), não confundir com **membros por projeto** (`/api/jap/projects/:id/members`), onde **GERENTE/ADMIN** do projeto aplicam.
 - **Funcionalidades disponíveis:**
   - Adicionar novos membros
   - Editar cargo dos membros
@@ -723,57 +662,47 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
 ### 5.11 Log de atividade
 
 - Todas as ações críticas devem gerar registro imutável (quem, o quê, quando, valor anterior, valor novo).
-- **Filtro por aba:** Logs devem ser filtrados por `refType` para exibir apenas os relevantes a cada aba.
+- **Filtro por aba:** Filtrar pelo campo persistido **`ref_tipo`** (no Prisma: `refTipo`). Valores típicos: `project`, `milestone`, `task`, `note`, `file`, `member`, `role`, `custom_field`.
 - **Aba Log:** Mostra todos os logs do projeto, sem filtro.
 
 ---
 
-## 6. Permissões granulares
+## 6. Permissões granulares (consolidado)
 
-O documento de produto define perfis **Admin**, **Gerente**, **Membro** e **Visualizador**. 
+Há **três camadas** (ver também §2.4–2.7):
 
-### 6.1 Perfis de sistema
+| Camada | Onde vive | Quem decide |
+|--------|-----------|-------------|
+| **Plataforma JAPHub** | `User.role`, `app_access` (app `japstation`) | `requireJapStationAccess`, `requireJapStationAdmin` em `japstationAuth.ts` |
+| **Permissões “do módulo” (matriz por perfil)** | Mock → futuro Supabase (`japstation_roles`, `user_japstation_profile`, …) | **Somente** admin da plataforma **ou** Head **`maira.dpi@japura.com.br`** (e demo `admin@japura.com.br`) — tela `ConfigPermissoesPage` |
+| **Papel no projeto** | `jap_project_members.role` = `JapMemberRole` | Por projeto; regras de edição pai vs módulo no front (`ProjetoDetalhe`, `Projetos`) |
 
-- **Admin:** Acesso total, pode criar projetos raiz, excluir projetos, gerenciar membros e permissões do módulo.
-- **Gerente:** Pode criar projetos raiz, editar projetos pai, gerenciar membros e permissões do módulo.
-- **Membro:** Pode criar módulos (se membro do projeto pai), editar módulos, criar/editar tarefas, notas, arquivos. Pode gerenciar integrações e editar perfil pessoal.
-- **Visualizador:** Apenas leitura. Pode gerenciar integrações e editar perfil pessoal.
+### 6.1 Papéis no projeto (`JapMemberRole`)
 
-### 6.2 Permissões por projeto
+- **ADMIN / GERENTE:** Edição forte em **projeto pai**; gerir membros conforme API.
+- **MEMBRO:** Edição de **módulos** e artefatos (tarefas, notas, arquivos) nos projetos em que está.
+- **VISUALIZADOR:** Leitura.
 
-- **Projetos pai:**
-  - Edição de status/saúde: apenas admin/gerente.
-  - Edição de outras informações: apenas admin/gerente.
-- **Módulos (subprojetos):**
-  - Todos os membros podem editar status, saúde e outras informações.
-  - Todos os membros podem criar/editar tarefas, notas, arquivos.
+### 6.2 Perfis organizacionais (HEAD, DIRETORA, …)
 
-### 6.3 Permissões de Configurações do Módulo
+Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`mockConfiguracoes.ts`) com `PermissionKey` (`criar_projetos`, `gerencia_plataforma`, …). **Head + admin** editam essa matriz.
 
-**Acesso restrito a Admin e Gerente:**
-- **Membros:** Gestão completa de membros (adicionar, editar cargo, desativar/ativar, excluir)
-- **Permissões:** Gerenciar perfis e permissões do módulo
+### 6.3 Configurações do módulo (UI)
 
-**Acesso para todos os usuários:**
-- **Integrações:** Gerenciar integrações (Slack, Google Calendar, Google Drive)
-- **Meu Perfil:** Editar informações pessoais (apelido, aniversário, data de início na empresa, status)
+- **Membros / Permissões (matriz):** reservado a **admin plataforma + Head Maira** (definição atual).
+- **Integrações / Meu perfil:** todos com acesso ao app (quando rotas existirem).
 
-**Nota:** A seção "Campos customizados globais" foi removida da interface, mas o campo `camposCustomizados` (JSON) permanece no modelo de projeto para uso futuro.
+### 6.4 Implementação backend
 
-### 6.4 Implementação
-
-Na **primeira fase**, apenas o acesso ao app (japstation em `app_access`) pode ser suficiente; os perfis podem ser apenas "quem é PM do projeto" vs "membro" vs "visualizador" armazenados na relação projeto–usuário (`JapStationProjectMember.role`).
-
-Se quiser controle fino por permissão (como no vehicle.*), pode:
-- Adicionar em `seedDefinitions` (ou equivalente) as keys `japstation.projects.create`, `japstation.projects.edit`, `japstation.tasks.create`, `japstation.reports.view`, etc.
-- Usar uma tabela de perfil por usuário (ex.: `JapStationMember.role`) e, nas rotas, chamar um middleware `requireJapStationRole(['admin', 'manager'])` que lê esse perfil.
+- Hoje: **`requireJapStationAdmin`** em deletes globais = só `role === 'admin'`. **Evoluir** para incluir claim de Head quando o auth expuser isso.
+- Controle fino: seeds `japstation.*` em `permissions` + middleware por rota, ou RLS no Supabase lendo `user_japstation_profile`.
 
 ---
 
 ## 7. Ordem sugerida de implementação
 
 1. **Permissão de app:** Incluir `japstation` em GET/POST permissions e no front (auth-app + sistema_admin). Nenhuma tabela nova.
-2. **Tabelas Prisma:** JapStationMember (perfil), JapStationProject, JapStationProjectMember, JapStationMilestone, JapStationTask, JapStationTaskDependency, JapStationNote, JapStationTaskNote, JapStationFile, JapStationRole, JapStationTimeEntry, JapStationActivityLog. Aplicar migration.
+2. **Tabelas Prisma (nomes reais — `schema.prisma`):** `JapProject`, `JapProjectMember`, `JapMilestone`, `JapTask`, `JapTaskDependency`, `JapTaskCollaborator`, `JapComment`, `JapNote`, `JapTimeEntry`, `JapActivityLog`, `JapNotification`, `JapShareLink`, `JapProjectUserPref`. Papéis no projeto = enum `JapMemberRole` em `jap_project_members`. Perfil módulo opcional `JapStationMember` quando criado. **Macros:** colunas `ehProjetoMacro`, `projetoMacroId` quando aprovado. Aplicar migrations.
 3. **Rotas básicas:** Projetos (CRUD), milestones (CRUD), tarefas (CRUD) e validações mínimas de regra de negócio.
 4. **Notas e arquivos:** CRUD de notas (com relevância obrigatória), arquivos e pastas (com drag-and-drop).
 5. **Papéis:** CRUD de papéis do projeto.
@@ -793,6 +722,7 @@ Se quiser controle fino por permissão (como no vehicle.*), pode:
 - Auth e redirect: `auth-app/src/pages/AppSelector.tsx`.
 - Proxy: `proxy-server.js`, `start-unified.ps1`.
 - Tipos TypeScript: `japstation-app/src/types/japstation.ts`.
+- Manual do app (visão geral UI): `japstation-app/docs/JAPSTATION.md`.
 - Implementações frontend: `japstation-app/src/pages/projeto/tabs/`.
 
 ---
@@ -841,9 +771,10 @@ Se quiser controle fino por permissão (como no vehicle.*), pode:
 
 ### 10.2 Configurações do Módulo
 
-**Estrutura de permissões:**
-- **Admin e Gerente:** Acesso completo a Membros e Permissões
-- **Todos os usuários:** Acesso a Integrações e Meu Perfil
+**Estrutura de permissões (atualizada v3):**
+- **Matriz Permissões (módulo):** apenas **admin plataforma** + **Head** `maira.dpi@japura.com.br` (e demo `admin@japura.com.br`) — ver §2.4.
+- **Membros globais (config):** conforme rota quando existir; hoje protótipo pode restringir igual à matriz.
+- **Todos com acesso ao app:** Integrações e Meu Perfil (quando implementado).
 
 **Novas rotas necessárias:**
 - `GET /api/jap/config/members` - Listar membros (Admin/Gerente)
@@ -872,6 +803,21 @@ Se quiser controle fino por permissão (como no vehicle.*), pode:
 - ✅ Rota `/api/jap/team/workload` retorna `totalTarefas`, `totalProjetos`, `complexidadeMedia`, `percentual`
 - ⚠️ Rotas de configurações (`/api/jap/config/*`) ainda não implementadas - necessário criar
 - ⚠️ Modelo `JapStationMember` com campos de perfil pessoal ainda não existe no schema - necessário adicionar
+
+### 10.4 Projetos macro e listagem (Março 2026)
+
+- **Front:** aba **Macros** (`Projetos.tsx`), query `?macro=<id>` para drill-down; **Todos** exclui `ehProjetoMacro` e mostra apenas pais de primeiro nível não-macro.
+- **Back/DB:** persistir `eh_projeto_macro`, `projeto_macro_id` (FK) em `jap_projects` + filtros nas rotas `GET /api/jap/projects` conforme aba do cliente.
+- **Quem cria macro:** apenas perfis com poder de gerência (Head, admin plataforma, gerente na heurística atual do front).
+
+### 10.5 Remoção de OKR
+
+- Campo e textos de OKR removidos do app e do modelo; migração Prisma `20250320140000_remove_okr_vinculado`.
+
+### 10.6 Permissões globais (Admin + Head Maira)
+
+- Documentado em **§2.4** e **§6**. Tela **Configurações → Permissões:** edição apenas para **`maira.dpi@japura.com.br`**, **`admin@japura.com.br`**, `role` HEAD ou ADMIN (front: `ConfigPermissoesPage`).
+- Backend: alinhar `requireJapStationAdmin` / rotas sensíveis a claims Supabase quando migrar.
 
 ---
 
@@ -908,11 +854,11 @@ Para completar a implementação, é necessário:
 - [ ] Criar modelo `JapStationMember` no schema Prisma com campos:
   - `apelido`, `dataAniversario`, `dataInicioEmpresa`, `status`, `active`
 - [ ] Criar rotas de configurações (`/api/jap/config/*`):
-  - [ ] `GET /api/jap/config/members` - Listar membros (Admin/Gerente)
-  - [ ] `POST /api/jap/config/members` - Adicionar membro (Admin/Gerente)
-  - [ ] `PATCH /api/jap/config/members/:userId` - Atualizar membro (Admin/Gerente)
-  - [ ] `PATCH /api/jap/config/members/:userId/toggle-active` - Ativar/desativar (Admin/Gerente)
-  - [ ] `DELETE /api/jap/config/members/:userId` - Excluir membro (Admin/Gerente)
+  - [ ] `GET /api/jap/config/members` - Listar membros (**admin plataforma ou Head** — §2.4)
+  - [ ] `POST /api/jap/config/members` - Adicionar membro (idem)
+  - [ ] `PATCH /api/jap/config/members/:userId` - Atualizar membro (idem)
+  - [ ] `PATCH /api/jap/config/members/:userId/toggle-active` - Ativar/desativar (idem)
+  - [ ] `DELETE /api/jap/config/members/:userId` - Excluir membro (idem)
   - [ ] `GET /api/jap/config/profile` - Obter perfil pessoal (próprio usuário)
   - [ ] `PUT /api/jap/config/profile` - Atualizar perfil pessoal (próprio usuário)
   - [ ] `GET /api/jap/config/integrations` - Listar integrações (todos)
@@ -924,5 +870,31 @@ Para completar a implementação, é necessário:
 
 ---
 
+## 12. JapStation × Supabase (checklist de alinhamento)
+
+Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no **protótipo** (perfis, macros).
+
+### 12.1 Já mapeado no Prisma → tabelas `jap_*`
+
+- `jap_projects`, `jap_project_members`, `jap_milestones`, `jap_tasks`, `jap_task_dependencies`, `jap_task_collaborators`, `jap_comments`, `jap_notes`, `jap_time_entries`, `jap_activity_logs`, `jap_notifications`, `jap_share_links`, `jap_project_user_prefs`.
+- **RLS (recomendado):** políticas por `user_id` membro do projeto ou `User.role = admin`; logs e deletes críticos só service role ou admin.
+
+### 12.2 A criar / migrar para banco
+
+| Item | Origem hoje | Ação Supabase |
+|------|-------------|----------------|
+| Matriz perfil × permissão | `mockConfiguracoes.ts` | Tabelas `japstation_roles`, `japstation_permissions`, `japstation_role_permissions`, `user_japstation_profile` |
+| Head canônica | Regra de produto | Seed ou `profiles.is_japstation_head` / claim JWT para `maira.dpi@japura.com.br` |
+| Macros | Front + mock | Colunas `eh_projeto_macro`, `projeto_macro_id` em `jap_projects` + índices |
+| Config membros globais | `ConfigMembrosPage` | Rotas `/api/jap/config/members` ou tabela + RLS |
+| Arquivos (aba UI) | Sem modelo no Prisma | Tabela `jap_files` (ou storage Supabase + metadados) quando especificado |
+| Papéis-template (aba UI) | Sem `jap_roles` | Tabela de templates por `projeto_id` quando especificado |
+
+### 12.3 Auth
+
+- Manter **`app_access`** / `japstation` no JAPHub; no Supabase Auth, replicar claim ou join em `user_japstation_profile` para o client ler permissões sem mock.
+
+---
+
 **Última atualização:** Março 2026  
-**Versão do documento:** 2.1
+**Versão do documento:** 3.1

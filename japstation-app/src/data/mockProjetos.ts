@@ -1,5 +1,6 @@
 /**
  * Dados fictícios de projetos para protótipo — sem chamadas à API.
+ * Hierarquia exemplo: Macro JapHub → projeto JapLog → módulos JapFleet, JapDock.
  */
 import type { JapProject, JapProjectStatus, JapProjectSaude, JapTask, JapProjectMember } from '@/types/japstation';
 
@@ -17,7 +18,7 @@ export type ProjectWithCount = JapProject & {
   atrasado?: boolean;
 };
 
-const MOCK_DEFS: Array<{
+type MockDef = {
   id: string;
   nome: string;
   codigo: string;
@@ -30,7 +31,66 @@ const MOCK_DEFS: Array<{
   favorito?: boolean;
   arquivado?: boolean;
   corCard?: string | null;
-}> = [
+  projetoPaiId?: string | null;
+  projetoMacroId?: string | null;
+  ehProjetoMacro?: boolean;
+};
+
+const MOCK_DEFS: MockDef[] = [
+  {
+    id: 'mock-macro-japhub',
+    nome: 'JapHub',
+    codigo: 'MACRO-JAPHUB',
+    status: 'DESENVOLVIMENTO',
+    saude: 'NO_TRILHO',
+    progressPct: 55,
+    totalTasks: 8,
+    pmName: 'Helena Head',
+    prazoDays: 400,
+    corCard: 'violet',
+    ehProjetoMacro: true,
+  },
+  {
+    id: 'mock-pl-japlog',
+    nome: 'JapLog',
+    codigo: 'PRJ-JLOG',
+    status: 'DESENVOLVIMENTO',
+    saude: 'NO_TRILHO',
+    progressPct: 48,
+    totalTasks: 10,
+    pmName: 'Maria Silva',
+    prazoDays: 120,
+    corCard: 'blue',
+    projetoMacroId: 'mock-macro-japhub',
+  },
+  {
+    id: 'mock-mod-fleet',
+    nome: 'JapFleet',
+    codigo: 'MOD-FLEET',
+    status: 'DESENVOLVIMENTO',
+    saude: 'NO_TRILHO',
+    progressPct: 40,
+    totalTasks: 6,
+    pmName: 'Marcos Backend',
+    prazoDays: 90,
+    corCard: 'emerald',
+    projetoPaiId: 'mock-pl-japlog',
+    projetoMacroId: 'mock-macro-japhub',
+  },
+  {
+    id: 'mock-mod-dock',
+    nome: 'JapDock',
+    codigo: 'MOD-DOCK',
+    status: 'PLANEJAMENTO_TECNICO',
+    saude: 'ATENCAO',
+    progressPct: 15,
+    totalTasks: 5,
+    pmName: 'Paulo Fullstack',
+    prazoDays: 100,
+    corCard: 'amber',
+    projetoPaiId: 'mock-pl-japlog',
+    projetoMacroId: 'mock-macro-japhub',
+  },
   { id: 'mock-p1', nome: 'Portal do Cliente', codigo: 'PRJ-001', status: 'DESENVOLVIMENTO', saude: 'NO_TRILHO', progressPct: 60, totalTasks: 20, pmName: 'Maria Silva', prazoDays: 45, favorito: true, corCard: 'blue' },
   { id: 'mock-p2', nome: 'App Mobile V2', codigo: 'PRJ-002', status: 'DESENVOLVIMENTO', saude: 'ATENCAO', progressPct: 36, totalTasks: 14, pmName: 'João Santos', prazoDays: 30, favorito: true, corCard: 'violet' },
   { id: 'mock-p3', nome: 'API de Pagamentos', codigo: 'PRJ-003', status: 'DESENVOLVIMENTO', saude: 'EM_RISCO', progressPct: 35, totalTasks: 12, pmName: 'Administrador JAPHub', prazoDays: -2, corCard: 'red' },
@@ -39,7 +99,21 @@ const MOCK_DEFS: Array<{
   { id: 'mock-p6', nome: 'API de Relatórios', codigo: 'PRJ-006', status: 'BACKLOG_IDEIAS', saude: 'NO_TRILHO', progressPct: 0, totalTasks: 6, pmName: 'Carla Mendes', prazoDays: 90, corCard: 'amber' },
 ];
 
-function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
+function resolveProjetoMacro(macroId: string | null | undefined): JapProject['projetoMacro'] {
+  if (!macroId) return null;
+  const m = MOCK_DEFS.find((d) => d.id === macroId);
+  if (!m) return null;
+  return { id: m.id, nome: m.nome, codigoInterno: m.codigo };
+}
+
+function resolveProjetoPai(paiId: string | null | undefined): JapProject['projetoPai'] {
+  if (!paiId) return null;
+  const p = MOCK_DEFS.find((d) => d.id === paiId);
+  if (!p) return null;
+  return { id: p.id, nome: p.nome, codigoInterno: p.codigo };
+}
+
+function baseProject(def: MockDef): JapProject {
   const doneCount = Math.round((def.progressPct / 100) * def.totalTasks);
   const tarefas: JapTask[] = Array.from({ length: def.totalTasks }, (_, i) => ({
     id: `t-${def.id}-${i}`,
@@ -68,6 +142,8 @@ function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
     { projetoId: def.id, userId: 'u2', role: 'MEMBRO', user: { id: 'u2', name: 'Carlos Front', email: null } },
     { projetoId: def.id, userId: 'u3', role: 'MEMBRO', user: { id: 'u3', name: 'Bruno Back', email: null } },
   ];
+  const projetoMacroId = def.projetoMacroId ?? null;
+  const projetoPaiId = def.projetoPaiId ?? null;
   return {
     id: def.id,
     codigoInterno: def.codigo,
@@ -90,7 +166,6 @@ function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
     orcamentoLancamento: null,
     custoManutencao: null,
     objetivo: null,
-    okrVinculado: null,
     criteriosSucesso: [],
     riscos: null,
     orcamentoEstimado: null,
@@ -100,12 +175,22 @@ function baseProject(def: typeof MOCK_DEFS[0]): JapProject {
     templateOrigemId: null,
     corCard: def.corCard ?? null,
     pmId: 'pm-1',
+    ehProjetoMacro: def.ehProjetoMacro ?? false,
+    projetoMacroId,
+    projetoMacro: resolveProjetoMacro(projetoMacroId),
+    projetoPaiId,
+    projetoPai: resolveProjetoPai(projetoPaiId),
     criadoEm: iso(addDays(now, -30)),
     atualizadoEm: iso(now),
     pm: { id: 'pm-1', name: def.pmName, email: `${def.pmName.toLowerCase().replace(/\s/g, '.')}@empresa.com` },
     tarefas,
     membros,
   };
+}
+
+/** Lista de macros para selects (criar/editar projeto). */
+export function getMockMacroOptions(): { id: string; nome: string; codigoInterno: string }[] {
+  return MOCK_DEFS.filter((d) => d.ehProjetoMacro).map((d) => ({ id: d.id, nome: d.nome, codigoInterno: d.codigo }));
 }
 
 export function getMockProjectById(id: string): JapProject | null {

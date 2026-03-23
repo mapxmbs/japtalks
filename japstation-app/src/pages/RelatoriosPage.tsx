@@ -426,9 +426,15 @@ export const RelatoriosPage = () => {
                   type="button"
                   onClick={(e) => { e.preventDefault(); setTeamPeriod(p); }}
                   className={clsx(
-                    'inline-flex items-center justify-center min-w-[4rem] px-4 py-2', DesignTokens.border.radius, DesignTokens.typography.label, DesignTokens.animation.transition, 'border shadow-sm',
+                    'inline-flex items-center justify-center min-w-[4rem] px-4 py-2 text-sm font-medium',
+                    DesignTokens.border.radius,
+                    DesignTokens.animation.transition,
+                    'border shadow-sm',
                     teamPeriod === p
-                      ? clsx(DesignTokens.button.active, 'border-zinc-700 shadow-md')
+                      ? clsx(
+                          DesignTokens.button.active,
+                          'border-zinc-900 shadow-md !text-white'
+                        )
                       : clsx(DesignTokens.bg.tertiary, DesignTokens.text.primary, 'border-zinc-300 hover:bg-zinc-300')
                   )}
                 >

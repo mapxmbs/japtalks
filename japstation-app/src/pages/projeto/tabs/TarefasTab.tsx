@@ -11,6 +11,12 @@ import clsx from 'clsx';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
+import type { JapTask } from '@/types/japstation';
+import {
+  loadPersistedTasksRaw,
+  savePersistedTasksRaw,
+  japTasksToPersistedShape,
+} from '@/utils/japstationProjectTasksStorage';
 
 const STYLES = {
   section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
@@ -234,22 +240,47 @@ const INITIAL_TASKS: Task[] = [
   },
 ];
 
+function nextNumeroFromTasks(ts: Task[]): number {
+  if (!ts.length) return 1;
+  return Math.max(...ts.map((t) => t.numero)) + 1;
+}
+
+function buildInitialTasksForProject(
+  projectId: string,
+  seedJapTasks?: JapTask[] | null
+): Task[] {
+  const raw = loadPersistedTasksRaw(projectId);
+  if (raw !== undefined) {
+    return raw as Task[];
+  }
+  if (seedJapTasks && seedJapTasks.length > 0) {
+    return japTasksToPersistedShape(seedJapTasks) as Task[];
+  }
+  return INITIAL_TASKS;
+}
+
 interface TarefasTabProps {
   projectId: string;
+  /** Tarefas vindas da API/mock quando ainda não há cópia local */
+  seedJapTasks?: JapTask[] | null;
   onShowHistory?: () => void;
 }
 
 type FilterTabId = 'todas' | 'minhas' | 'criadas' | 'vencidas' | 'delegadas-para' | 'delegadas-por';
 
-export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
+export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTabProps) {
   const [searchParams] = useSearchParams();
   const responsavelFilter = searchParams.get('responsavel');
   const statusFilter = searchParams.get('status');
   
   const [view, setView] = useState<ViewMode>('lista');
   const [search, setSearch] = useState('');
-  const [tasks, setTasks] = useState<Task[]>(INITIAL_TASKS);
-  const [nextNumero, setNextNumero] = useState(7);
+  const [tasks, setTasks] = useState<Task[]>(() =>
+    buildInitialTasksForProject(projectId, seedJapTasks)
+  );
+  const [nextNumero, setNextNumero] = useState(() =>
+    nextNumeroFromTasks(buildInitialTasksForProject(projectId, seedJapTasks))
+  );
   /** Padrão: todas as demandas do projeto (visão completa). Outras pills refinam. */
   const [activeFilterTab, setActiveFilterTab] = useState<FilterTabId>('todas');
   /** Uma coluna ativa; só dois estados: asc ↔ desc (alterna a cada clique na mesma coluna) */
@@ -266,6 +297,18 @@ export function TarefasTab({ projectId, onShowHistory }: TarefasTabProps) {
   const [filterData, setFilterData] = useState<string>('TODAS'); // 'TODAS', 'HOJE', 'ESTA_SEMANA', 'ESTE_MES', 'VENCIDAS', 'FUTURAS', 'RANGE'
   const [filterDataInicio, setFilterDataInicio] = useState<string>('');
   const [filterDataFim, setFilterDataFim] = useState<string>('');
+
+  // Ao trocar de projeto, recarrega tarefas (localStorage ou seed)
+  useEffect(() => {
+    const initial = buildInitialTasksForProject(projectId, seedJapTasks);
+    setTasks(initial);
+    setNextNumero(nextNumeroFromTasks(initial));
+  }, [projectId]);
+
+  // Persistir alterações para a Visão Geral e outras abas reagirem
+  useEffect(() => {
+    savePersistedTasksRaw(projectId, tasks);
+  }, [projectId, tasks]);
 
   // Aplicar filtros da URL quando vierem
   useEffect(() => {

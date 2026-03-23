@@ -118,7 +118,6 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         orcamentoLancamento: (body['orcamentoLancamento'] as number) ?? null,
         custoManutencao: (body['custoManutencao'] as number) ?? null,
         objetivo: (body['objetivo'] as string) ?? null,
-        okrVinculado: (body['okrVinculado'] as string) ?? null,
         criteriosSucesso: Array.isArray(body['criteriosSucesso']) ? (body['criteriosSucesso'] as string[]) : [],
         riscos: (body['riscos'] as object) ?? null,
         orcamentoEstimado: (body['orcamentoEstimado'] as number) ?? null,
@@ -239,7 +238,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       'nome', 'codigoInterno', 'descricaoCurta', 'descricaoCompleta', 'status', 'saude', 'prioridade', 'visibilidade',
       'dataInicio', 'dataTerminoPlanejada', 'prazoHard', 'categoria', 'tags', 'setores', 'complexidade',
       'ferramentas', 'stakeholders', 'orcamentoLancamento', 'custoManutencao',
-      'objetivo', 'okrVinculado', 'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado',
+      'objetivo', 'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado',
       'clienteInterno', 'camposCustomizados', 'pmId', 'corCard', 'repositoriosGithub',
     ];
     const data: any = {};
