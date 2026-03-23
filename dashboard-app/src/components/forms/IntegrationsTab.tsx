@@ -648,13 +648,16 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
     
     try {
       setSaving(true);
+      const cleanConfig = { ...config };
+      if (cleanConfig.channels) {
+        cleanConfig.channels = cleanConfig.channels.filter((line: string) => line.trim());
+        if (cleanConfig.channels.length === 0) delete cleanConfig.channels;
+      }
       if (existingIntegration) {
-        // Atualizar integração existente
-        await integrationService.updateIntegration(existingIntegration.id, { config });
+        await integrationService.updateIntegration(existingIntegration.id, { config: cleanConfig });
         toast.success('Integração atualizada com sucesso');
       } else {
-        // Criar nova integração
-        await integrationService.createIntegration(formId, type, config);
+        await integrationService.createIntegration(formId, type, cleanConfig);
         toast.success('Integração criada com sucesso');
       }
       onSuccess();
@@ -777,20 +780,12 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                 <textarea
                   value={config.channels?.join('\n') || config.channel || ''}
                   onChange={(e) => {
-                    const lines = e.target.value.split('\n').filter(line => line.trim());
-                    if (lines.length > 0) {
-                      setConfig({ 
-                        ...config, 
-                        channels: lines,
-                        channel: undefined // Remover campo antigo
-                      });
-                    } else {
-                      setConfig({ 
-                        ...config, 
-                        channels: undefined,
-                        channel: undefined
-                      });
-                    }
+                    const lines = e.target.value.split('\n');
+                    setConfig({ 
+                      ...config, 
+                      channels: lines,
+                      channel: undefined
+                    });
                   }}
                   placeholder="#geral
 @usuario

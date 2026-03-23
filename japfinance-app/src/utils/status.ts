@@ -163,26 +163,28 @@ export const getScheduleStatusStyle = (status: PaymentScheduleStatus): StatusSty
  */
 export const getDisplayStatus = (request: PaymentRequest): DisplayPaymentStatus => {
   if (request.status === 'SCHEDULED') {
-    // Marcado manualmente como já pago
     if (request.isAlreadyPaid) {
       return 'PAID';
     }
 
-    // Com parcelas: verificar quantas foram pagas
+    // Com parcelas: verificar quantas foram pagas (defensivo: paidAt pode ser null, undefined ou "")
     if (request.installments && request.installments.length > 0) {
-      const paidInstallments = request.installments.filter(i => i.paidAt !== null);
+      const paidInstallments = request.installments.filter(i => !!i.paidAt);
       
       if (paidInstallments.length === request.installments.length) {
-        // Todas as parcelas pagas
         return 'PAID';
       }
       
       if (paidInstallments.length > 0) {
-        // Algumas parcelas pagas, mas não todas
         return 'PARTIALLY_PAID';
       }
       
-      // Nenhuma parcela paga ainda - manter SCHEDULED
+      // Mesmo sem parcelas pagas, verificar schedules (edge case: parcelas existem mas pagamento foi via schedule sem vínculo)
+      const hasPaidSchedule = request.schedules?.some(s => s.status === 'PAID');
+      if (hasPaidSchedule) {
+        return 'PARTIALLY_PAID';
+      }
+
       return 'SCHEDULED';
     }
 
@@ -204,9 +206,7 @@ export const isRequestCompleted = (request: PaymentRequest): boolean => {
   const isPaidStatus = request.status === 'PAID' || request.status === 'CLOSED';
   
   if (request.installments && request.installments.length > 0) {
-    const allInstallmentsPaid = request.installments.every(i => i.paidAt !== null);
-    // Se todas as parcelas estão pagas, consideramos concluída mesmo que o status ainda não tenha sido atualizado para PAID
-    // Mas geralmente o backend já faz essa atualização.
+    const allInstallmentsPaid = request.installments.every(i => !!i.paidAt);
     return allInstallmentsPaid && (isPaidStatus || request.status === 'SCHEDULED');
   }
   

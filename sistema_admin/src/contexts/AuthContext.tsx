@@ -3,7 +3,7 @@ import { User } from '../types/user';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { redirectTo, apiUrl } from '@japhub/shared';
-import { isTokenExpired, clearAuth } from '@japhub/shared';
+import { isTokenExpired, clearAuth, ensureValidToken, setupVisibilityRefresh, getTokenTimeRemaining } from '@japhub/shared';
 
 interface AuthContextType {
   user: User | null;
@@ -93,13 +93,22 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return;
         }
 
-        // Verificar se o token está expirado
         const userData = JSON.parse(userStr);
         if (isTokenExpired(token)) {
-          clearAuth();
-          toast.error('Sua sessão expirou');
-          redirectTo.login();
-          return;
+          try {
+            const newToken = await ensureValidToken();
+            if (!newToken) {
+              clearAuth();
+              toast.error('Sua sessão expirou');
+              redirectTo.login();
+              return;
+            }
+          } catch {
+            clearAuth();
+            toast.error('Sua sessão expirou');
+            redirectTo.login();
+            return;
+          }
         }
         
         // Verificar acesso ao frontend administrativo
@@ -149,12 +158,34 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     };
 
     initAuth();
-    
-    // Cleanup function
+
+    // Renovação proativa do token a cada 60s
+    const refreshInterval = setInterval(async () => {
+      const t = localStorage.getItem('japhub_token');
+      if (!t) return;
+      const remaining = getTokenTimeRemaining(t);
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken();
+          if (!newToken) {
+            logout();
+          }
+        } catch {
+          logout();
+        }
+      }
+    }, 60 * 1000);
+
+    const cleanupVisibility = setupVisibilityRefresh(() => {
+      logout();
+    });
+
     return () => {
       if (sessionTimeout) {
         clearTimeout(sessionTimeout);
       }
+      clearInterval(refreshInterval);
+      cleanupVisibility();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

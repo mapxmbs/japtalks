@@ -7,6 +7,7 @@ import {
   getToken,
   getUser,
   isTokenExpired,
+  getTokenTimeRemaining,
   redirectTo,
   ensureValidToken,
   setupVisibilityRefresh,
@@ -180,7 +181,13 @@ export const useAuthGuard = (): AuthGuardState => {
         if (process.env.NODE_ENV === 'development') {
           console.error('Erro ao validar acesso:', error?.message);
         }
-        clearAuth();
+
+        if (error?.response?.status === 401) {
+          clearAuth();
+          redirectTo.login();
+          return;
+        }
+
         setState({
           isReady: true,
           user: getUser(),
@@ -195,6 +202,24 @@ export const useAuthGuard = (): AuthGuardState => {
 
     initialize();
 
+    const refreshInterval = setInterval(async () => {
+      const token = getToken();
+      if (!token) return;
+      const remaining = getTokenTimeRemaining(token);
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken();
+          if (!newToken) {
+            clearAuth();
+            redirectTo.login();
+          }
+        } catch {
+          clearAuth();
+          redirectTo.login();
+        }
+      }
+    }, 60 * 1000);
+
     const cleanupVisibility = setupVisibilityRefresh(() => {
       clearAuth();
       redirectTo.login();
@@ -205,6 +230,7 @@ export const useAuthGuard = (): AuthGuardState => {
       if (authTimeout) {
         clearTimeout(authTimeout);
       }
+      clearInterval(refreshInterval);
       cleanupVisibility();
     };
   }, []);
