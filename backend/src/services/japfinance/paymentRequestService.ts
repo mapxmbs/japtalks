@@ -1042,7 +1042,7 @@ export class JAPFinanceService {
           orderBy = { grossAmount: direction };
           break;
         case 'dueDate':
-          orderBy = { dueDate: direction };
+          orderBy = { dueDate: { sort: direction, nulls: 'last' as const } } as unknown as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         case 'supplierName':
           orderBy = { supplierName: direction };
@@ -1051,7 +1051,7 @@ export class JAPFinanceService {
           orderBy = { costCenter: direction };
           break;
         case 'lastPaidAt':
-          orderBy = { lastPaidAt: direction } as Prisma.PaymentRequestOrderByWithRelationInput;
+          orderBy = { lastPaidAt: { sort: direction, nulls: 'last' as const } } as unknown as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         default:
           // Manter default

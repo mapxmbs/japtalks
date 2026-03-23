@@ -25,8 +25,7 @@ import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import { isRequestCompleted } from '../../../utils/status';
 
-const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHEDULED'];
-const ACCOUNTS_PAID_SUMMARY_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED'];
+const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED'];
 
 type AccountsPaidFilterKey = 'to_launch' | 'launched_nf';
 
@@ -147,77 +146,49 @@ export const AccountsPaidPage = () => {
         invoiceLaunchedFilter = true;
       }
       
-      // Buscar lista principal primeiro (crítico), summaries em paralelo (não-crítico)
-      const listParams: ListPaymentRequestsQuery = {
-        status: ACCOUNTS_PAID_STATUSES,
-        page,
-        limit: 20,
-        search: searchTerm || undefined,
-        excludePaymentMethod: 'CARD' as const,
-        sortBy: sortBy || 'lastPaidAt',
-        sortOrder: sortBy ? sortOrder : 'desc',
-        invoiceLaunched: invoiceLaunchedFilter,
-        ...advancedFilters,
-      };
-      console.log('🔍 [AccountsPaidPage] listParams:', JSON.stringify(listParams));
+      // Buscar lista e summaries em paralelo
+      const [response, summaryToLaunch, summaryLaunched] = await Promise.all([
+        japFinanceApi.listRequests({
+          status: ACCOUNTS_PAID_STATUSES,
+          page,
+          limit: 20,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          sortBy: sortBy || 'lastPaidAt',
+          sortOrder: sortBy ? sortOrder : 'desc',
+          invoiceLaunched: invoiceLaunchedFilter,
+          ...advancedFilters,
+        }),
+        japFinanceApi.getRequestsSummary({
+          status: ACCOUNTS_PAID_STATUSES,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          invoiceLaunched: false,
+          ...advancedFilters,
+        }),
+        japFinanceApi.getRequestsSummary({
+          status: ACCOUNTS_PAID_STATUSES,
+          search: searchTerm || undefined,
+          excludePaymentMethod: 'CARD',
+          invoiceLaunched: true,
+          ...advancedFilters,
+        })
+      ]);
 
-      const response = await japFinanceApi.listRequests(listParams);
-      
-      console.log('📦 [AccountsPaidPage] response keys:', Object.keys(response));
-      console.log('📦 [AccountsPaidPage] response.data length:', Array.isArray(response.data) ? response.data.length : 'NOT ARRAY', typeof response.data);
-      console.log('📦 [AccountsPaidPage] response.pagination:', JSON.stringify(response.pagination));
-      if (response.data && response.data.length > 0) {
-        console.log('📦 [AccountsPaidPage] first item status:', response.data[0]?.status, 'id:', response.data[0]?.id);
-      }
-
-      // Filtrar SCHEDULED: manter apenas os que têm parcelas pagas ou schedules pagos
-      const filteredData = (response.data || []).filter(req => {
-        if (req.status === 'SCHEDULED') {
-          const hasPaidInstallments = req.installments?.some(i => i.paidAt !== null);
-          const hasPaidSchedule = req.schedules?.some(s => s.status === 'PAID');
-          return hasPaidInstallments || hasPaidSchedule;
-        }
-        return true;
-      });
-      
-      console.log('✅ [AccountsPaidPage] filteredData length:', filteredData.length);
-
-      setRequests(filteredData);
+      setRequests(response.data || []);
       setTotal(response.pagination?.total || 0);
 
-      // Buscar summaries em paralelo (falha não impede exibição da lista)
-      try {
-        const [summaryToLaunch, summaryLaunched] = await Promise.all([
-          japFinanceApi.getRequestsSummary({
-            status: ACCOUNTS_PAID_SUMMARY_STATUSES,
-            search: searchTerm || undefined,
-            excludePaymentMethod: 'CARD',
-            invoiceLaunched: false,
-            ...advancedFilters,
-          }),
-          japFinanceApi.getRequestsSummary({
-            status: ACCOUNTS_PAID_SUMMARY_STATUSES,
-            search: searchTerm || undefined,
-            excludePaymentMethod: 'CARD',
-            invoiceLaunched: true,
-            ...advancedFilters,
-          })
-        ]);
-
-        setSummaryData({
-          toLaunch: summaryToLaunch,
-          launched: summaryLaunched,
-          total: {
-            total: (summaryToLaunch.total || 0) + (summaryLaunched.total || 0),
-            totalAmount: (summaryToLaunch.totalAmount || 0) + (summaryLaunched.totalAmount || 0),
-            countsByStatus: []
-          }
-        });
-      } catch (summaryError) {
-        console.error('Erro ao carregar summaries:', summaryError);
-      }
-    } catch (error: any) {
-      console.error('❌ [AccountsPaidPage] fetchRequests error:', error?.message, error?.response?.status, error?.response?.data);
+      setSummaryData({
+        toLaunch: summaryToLaunch,
+        launched: summaryLaunched,
+        total: {
+          total: (summaryToLaunch.total || 0) + (summaryLaunched.total || 0),
+          totalAmount: (summaryToLaunch.totalAmount || 0) + (summaryLaunched.totalAmount || 0),
+          countsByStatus: []
+        }
+      });
+    } catch (error) {
+      console.error('Erro ao carregar contas pagas:', error);
       toast.error('Erro ao carregar contas pagas.');
     } finally {
       setIsLoading(false);
@@ -253,17 +224,7 @@ export const AccountsPaidPage = () => {
           ...advancedFilters,
         });
 
-        // Filtrar SCHEDULED: manter apenas os que têm parcelas pagas ou schedules pagos
-        const filteredData = response.data.filter(req => {
-          if (req.status === 'SCHEDULED') {
-            const hasPaidInstallments = req.installments?.some(i => i.paidAt !== null);
-            const hasPaidSchedule = req.schedules?.some(s => s.status === 'PAID');
-            return hasPaidInstallments || hasPaidSchedule;
-          }
-          return true;
-        });
-
-        allRequests.push(...filteredData);
+        allRequests.push(...(response.data || []));
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;
