@@ -91,8 +91,8 @@ export const FormTableV2Page: React.FC = () => {
   // Detail modal
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
 
-  // Tela cheia (mesmo princípio do Inbox)
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  // Tela cheia por padrão ao entrar na tabela
+  const [isFullscreen, setIsFullscreen] = useState(true)
 
   // Context menu
   const [contextMenu, setContextMenu] = useState<{

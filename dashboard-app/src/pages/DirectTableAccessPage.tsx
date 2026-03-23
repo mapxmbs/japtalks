@@ -82,7 +82,8 @@ export const DirectTableAccessPage: React.FC = () => {
   const [showShare, setShowShare] = useState(false)
   const [showAddColumn, setShowAddColumn] = useState(false)
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  // Tela cheia por padrão ao entrar na tabela
+  const [isFullscreen, setIsFullscreen] = useState(true)
 
   const [contextMenu, setContextMenu] = useState<{
     x: number
