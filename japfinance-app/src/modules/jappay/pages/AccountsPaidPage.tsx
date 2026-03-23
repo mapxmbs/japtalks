@@ -148,7 +148,7 @@ export const AccountsPaidPage = () => {
       }
       
       // Buscar lista principal primeiro (crítico), summaries em paralelo (não-crítico)
-      const response = await japFinanceApi.listRequests({
+      const listParams = {
         status: ACCOUNTS_PAID_STATUSES,
         page,
         limit: 20,
@@ -158,10 +158,20 @@ export const AccountsPaidPage = () => {
         sortOrder: sortBy ? sortOrder : 'desc',
         invoiceLaunched: invoiceLaunchedFilter,
         ...advancedFilters,
-      });
+      };
+      console.log('🔍 [AccountsPaidPage] listParams:', JSON.stringify(listParams));
+
+      const response = await japFinanceApi.listRequests(listParams);
       
+      console.log('📦 [AccountsPaidPage] response keys:', Object.keys(response));
+      console.log('📦 [AccountsPaidPage] response.data length:', Array.isArray(response.data) ? response.data.length : 'NOT ARRAY', typeof response.data);
+      console.log('📦 [AccountsPaidPage] response.pagination:', response.pagination);
+      if (response.data && response.data.length > 0) {
+        console.log('📦 [AccountsPaidPage] first item status:', response.data[0]?.status, 'id:', response.data[0]?.id);
+      }
+
       // Filtrar SCHEDULED: manter apenas os que têm parcelas pagas ou schedules pagos
-      const filteredData = response.data.filter(req => {
+      const filteredData = (response.data || []).filter(req => {
         if (req.status === 'SCHEDULED') {
           const hasPaidInstallments = req.installments?.some(i => i.paidAt !== null);
           const hasPaidSchedule = req.schedules?.some(s => s.status === 'PAID');
@@ -169,6 +179,8 @@ export const AccountsPaidPage = () => {
         }
         return true;
       });
+      
+      console.log('✅ [AccountsPaidPage] filteredData length:', filteredData.length);
 
       setRequests(filteredData);
       setTotal(response.pagination?.total || 0);
@@ -204,8 +216,8 @@ export const AccountsPaidPage = () => {
       } catch (summaryError) {
         console.error('Erro ao carregar summaries:', summaryError);
       }
-    } catch (error) {
-      console.error(error);
+    } catch (error: any) {
+      console.error('❌ [AccountsPaidPage] fetchRequests error:', error?.message, error?.response?.status, error?.response?.data);
       toast.error('Erro ao carregar contas pagas.');
     } finally {
       setIsLoading(false);
