@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import { useParams, useNavigate, useLocation, Link } from 'react-router-dom'
+import { useParams, useNavigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { FormField } from '../components/forms/FormField'
 import { Form } from '../types/form'
@@ -302,19 +302,21 @@ export const FormFill: React.FC = () => {
         </header>
         <div className="flex items-center justify-center px-4 py-20">
           <div className="text-center max-w-md">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-emerald-50 flex items-center justify-center mb-5 border border-emerald-200">
-              <Info className="w-8 h-8 text-emerald-500" />
+            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
+              <AlertCircle className="w-8 h-8 text-amber-500" />
             </div>
             <h2 className="text-xl font-bold text-japhub-black mb-3">Espaço Bem Estar</h2>
             <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
-              Agende sua sessão de relaxamento ou fisioterapia diretamente pela nova página do Espaço Bem Estar.
+              Este formulário está em manutenção. Em breve estará disponível novamente.
             </p>
-            <Link
-              to="/wellness"
-              className="inline-flex items-center gap-2 bg-emerald-600 text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-emerald-700 transition-colors"
+            <button
+              type="button"
+              onClick={handleBack}
+              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
             >
-              Agendar sessão
-            </Link>
+              <Home className="w-4 h-4" />
+              Voltar
+            </button>
           </div>
         </div>
       </div>

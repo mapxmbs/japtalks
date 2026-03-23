@@ -12,7 +12,6 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  Heart,
 } from 'lucide-react'
 import { useGetWithConfig, useApiWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
@@ -322,22 +321,15 @@ export const Home: React.FC = () => {
                         {isExpanded && (
                           BLOCKED_SECTOR_PATTERN.test(sector.name) ? (
                             <div className="border-t border-gray-100 px-5 py-8 text-center">
-                              <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-50 flex items-center justify-center mb-4 border border-emerald-200">
-                                <Heart className="w-7 h-7 text-emerald-500" />
+                              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
+                                <Lock className="w-7 h-7 text-amber-500" />
                               </div>
                               <h3 className="text-base font-bold text-japhub-black mb-2">
                                 Espaço Bem Estar
                               </h3>
-                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto mb-4">
-                                Agende sua sessão de relaxamento ou fisioterapia diretamente pelo JAPHub.
+                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
+                                Este setor está em manutenção. Em breve estará disponível novamente.
                               </p>
-                              <Link
-                                to="/wellness"
-                                className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700 transition-colors"
-                              >
-                                <Heart className="w-4 h-4" />
-                                Agendar sessão
-                              </Link>
                             </div>
                           ) : (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">
