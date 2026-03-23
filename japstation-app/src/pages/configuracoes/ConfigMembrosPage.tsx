@@ -23,7 +23,7 @@ const ROLE_LABELS: Record<MemberRoleKey, string> = {
 const ROLE_OPTIONS: MemberRoleKey[] = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
 
 export function ConfigMembrosPage() {
-  const { user, isReady } = useAuthGuard();
+  const { user } = useAuthGuard();
   
   // TODOS OS HOOKS DEVEM SER CHAMADOS ANTES DE QUALQUER RETURN CONDICIONAL
   const [members, setMembers] = useState<MockMember[]>(() => 
@@ -51,16 +51,7 @@ export function ConfigMembrosPage() {
     return role === 'ADMIN' || role === 'GERENTE' || role === 'HEAD' || 
            role === 'ADMINISTRADOR' || name.includes('admin') || name.includes('gerente');
   }, [user]);
-  
-  // Aguardar carregamento do usuário
-  if (!isReady) {
-    return (
-      <div className="flex items-center justify-center p-8">
-        <div className={`${DesignTokens.typography.body} ${DesignTokens.text.secondary}`}>Carregando...</div>
-      </div>
-    );
-  }
-  
+
   if (!isAdminOrGerente) {
     return <Navigate to="/configuracoes" replace />;
   }
