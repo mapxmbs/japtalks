@@ -534,16 +534,48 @@ export class N8NService {
   }
 
   /**
+   * Detecta se um valor é um array de UUIDs (file IDs de formulários nativos)
+   */
+  private static looksLikeUuidArray(value: any): boolean {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return value.every((item: any) => typeof item === 'string' && uuidRegex.test(item));
+  }
+
+  /**
+   * Retorna um Set com os nomes/IDs dos campos de upload no schema do formulário
+   */
+  private static getUploadFieldNames(formFields: any[]): Set<string> {
+    const uploadTypes = new Set(['file', 'signature', 'image', 'control_fileupload', 'control_signature', 'control_image']);
+    const names = new Set<string>();
+    if (!Array.isArray(formFields)) return names;
+    for (const field of formFields) {
+      if (uploadTypes.has(field.type)) {
+        if (field.name) names.add(field.name);
+        if (field.id) names.add(field.id);
+      }
+    }
+    return names;
+  }
+
+  /**
    * Processa submissionData para converter file IDs em signed URLs
    * e formatar campos de geolocalização.
    * Retorna uma cópia processada dos dados.
    */
   private static async processSubmissionData(
-    submissionData: Record<string, any>
+    submissionData: Record<string, any>,
+    formFields?: any[]
   ): Promise<Record<string, any>> {
     const processed: Record<string, any> = {};
+    const uploadFieldNames = this.getUploadFieldNames(formFields || []);
 
     for (const [key, value] of Object.entries(submissionData)) {
+      // Pular campos internos duplicados (_field_...)
+      if (key.startsWith('_field_')) continue;
+
+      const isKnownUpload = uploadFieldNames.has(key);
+
       if (this.looksLikeFileArray(value)) {
         const fileIds = (value as any[])
           .map((item: any) => (typeof item === 'object' && item?.id) ? item.id : null)
@@ -554,9 +586,21 @@ export class N8NService {
         processed[key] = urls;
         processed[`${key}_metadata`] = value;
 
-        logger.debug(`Campo de upload processado (default body): ${key}`, {
+        logger.debug(`Campo de upload processado (metadata objects): ${key}`, {
           fileIds,
           urlsCount: urls.length
+        });
+      } else if (isKnownUpload || this.looksLikeUuidArray(value)) {
+        const fileIds = Array.isArray(value) ? value as string[] : (value ? [value as string] : []);
+        const urls = await this.convertFileIdsToUrls(fileIds);
+
+        processed[key] = urls;
+        processed[`${key}_raw`] = value;
+
+        logger.debug(`Campo de upload processado (UUID array): ${key}`, {
+          fileIds,
+          urlsCount: urls.length,
+          detectedBy: isKnownUpload ? 'schema' : 'uuid-pattern'
         });
       } else if (
         value && typeof value === 'object' && !Array.isArray(value)
@@ -574,6 +618,7 @@ export class N8NService {
 
   /**
    * Body padrão para webhook N8N (formulários nativos JAPForm)
+   * Inclui rawRequest para compatibilidade com N8N Code nodes existentes
    */
   private static async getDefaultBody(
     event: 'submission' | 'approval' | 'rejection',
@@ -582,11 +627,30 @@ export class N8NService {
     const { submission, form, submitter, approver, approved } = data;
 
     const rawData = submission.submissionData as Record<string, any> || {};
-    const processedData = await this.processSubmissionData(rawData);
+    const formFields = form?.formSchema?.fields || [];
+    const processedData = await this.processSubmissionData(rawData, formFields);
 
-    return {
+    // rawRequest com todos os campos processados (URLs de arquivo já resolvidas)
+    const rawRequestData: Record<string, any> = {
+      formID: submission.formId,
+      submissionID: submission.id,
+      formTitle: form?.title || 'Formulário',
+      submitter: {
+        name: submitter?.name || 'Usuário',
+        email: submitter?.email || ''
+      },
+      createdAt: submission.createdAt,
+      updatedAt: submission.updatedAt,
+      ...processedData
+    };
+
+    const body: Record<string, any> = {
       event,
       timestamp: new Date().toISOString(),
+      formID: submission.formId,
+      submissionID: submission.id,
+      formTitle: form?.title || 'Formulário',
+      username: submitter?.name || 'Usuário',
       form: {
         id: form?.id || submission.formId,
         title: form?.title || 'Formulário'
@@ -603,6 +667,9 @@ export class N8NService {
         name: submitter?.name || 'Usuário',
         email: submitter?.email || ''
       },
+      // Campos do submission achatados no root para fácil acesso no N8N
+      ...processedData,
+      rawRequest: JSON.stringify(rawRequestData),
       ...(event !== 'submission' && {
         approver: {
           id: approver?.id || submission.approvedBy,
@@ -613,6 +680,14 @@ export class N8NService {
         comments: submission.comments || null
       })
     };
+
+    logger.info('📝 Body padrão gerado com rawRequest', {
+      fieldCount: Object.keys(processedData).length,
+      hasRawRequest: true,
+      rootKeys: Object.keys(body).filter(k => !['event', 'timestamp', 'form', 'submission', 'submitter', 'rawRequest', 'formID', 'submissionID', 'formTitle', 'username'].includes(k))
+    });
+
+    return body;
   }
 
   /**
