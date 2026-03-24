@@ -88,6 +88,23 @@ const COLUMN_TYPE_ICON: Record<string, React.FC<{ className?: string }>> = {
 }
 
 // ============================================================================
+// Helpers
+// ============================================================================
+
+function toSearchableText(val: unknown): string {
+  if (val == null) return ''
+  if (typeof val === 'string') return val.toLowerCase()
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val).toLowerCase()
+  if (Array.isArray(val)) {
+    return val.map((item) => toSearchableText(item)).join(' ')
+  }
+  if (typeof val === 'object') {
+    return Object.values(val as Record<string, unknown>).map((v) => toSearchableText(v)).join(' ')
+  }
+  return String(val).toLowerCase()
+}
+
+// ============================================================================
 // Constants
 // ============================================================================
 
@@ -1465,9 +1482,11 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     if (needsSearch) {
       const q = searchText.toLowerCase()
       result = rows.filter((row) =>
-        visibleColumns.some((col) => {
+        columns.some((col) => {
           const val = row[col.key]
-          return val != null && String(val).toLowerCase().includes(q)
+          if (val == null) return false
+          const text = toSearchableText(val)
+          return text.includes(q)
         })
       )
     } else if (needsFilter) {
@@ -1531,7 +1550,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     }
 
     return result
-  }, [rows, columns, visibleColumns, searchText, filters, sorts])
+  }, [rows, columns, searchText, filters, sorts])
 
   // ============================================================================
   // Selection
