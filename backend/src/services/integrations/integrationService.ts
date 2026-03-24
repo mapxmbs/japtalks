@@ -424,7 +424,8 @@ export class IntegrationService {
             submitter.name || 'Usuário',
             submitter.email || '',
             submission.id,
-            submission.submissionData as Record<string, any>
+            submission.submissionData as Record<string, any>,
+            form.id || submission.formId
           );
         }
         break;
@@ -438,14 +439,14 @@ export class IntegrationService {
             submission.id,
             approved || false,
             approver?.name,
-            submission.comments || undefined
+            submission.comments || undefined,
+            form.id || submission.formId
           );
         }
         break;
 
       case 'reminder':
         if (form) {
-          // Calcular horas pendentes
           const hoursPending = Math.floor(
             (Date.now() - new Date(submission.createdAt).getTime()) / (1000 * 60 * 60)
           );
@@ -454,7 +455,8 @@ export class IntegrationService {
             config.recipients,
             form.title || 'Formulário',
             submission.id,
-            hoursPending
+            hoursPending,
+            form.id || submission.formId
           );
         }
         break;
@@ -500,14 +502,40 @@ export class IntegrationService {
 
   /**
    * Executar integração Slack
+   * Se o config não tiver botToken, tenta buscar do SystemSetting global
    */
   private static async executeSlackIntegration(
     config: SlackIntegrationConfig,
     event: 'submission' | 'approval' | 'rejection' | 'reminder',
     data: any
   ): Promise<void> {
+    let effectiveConfig = { ...config };
+
+    if (!effectiveConfig.botToken) {
+      logger.warn('Slack: botToken ausente na config da integração, buscando token global...');
+      try {
+        const slackOAuth = await prisma.systemSetting.findUnique({
+          where: { key: 'slack_oauth' }
+        });
+        if (slackOAuth) {
+          const oauthData = slackOAuth.value as any;
+          if (oauthData.botToken) {
+            effectiveConfig = {
+              ...effectiveConfig,
+              botToken: oauthData.botToken,
+              teamId: oauthData.teamId,
+              teamName: oauthData.teamName,
+            };
+            logger.info('Slack: token global encontrado e aplicado');
+          }
+        }
+      } catch (err: any) {
+        logger.error('Slack: erro ao buscar token global:', { error: err.message });
+      }
+    }
+
     const { SlackService } = await import('./slackService');
-    await SlackService.sendMessage(config, event, data);
+    await SlackService.sendMessage(effectiveConfig, event, data);
   }
 
   /**

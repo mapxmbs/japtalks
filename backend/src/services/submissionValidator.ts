@@ -14,6 +14,135 @@ export interface ValidationResult {
 
 export class SubmissionValidator {
   /**
+   * Avalia se uma regra condicional é verdadeira dado os dados submetidos
+   */
+  private static evaluateRule(
+    rule: { field: string; operator: string; value: string },
+    submissionData: Record<string, any>,
+    fields: Field[]
+  ): boolean {
+    if (!rule || !rule.field) return true;
+
+    const fieldRef = rule.field;
+    let fieldValue = submissionData[fieldRef];
+
+    // Tentar resolver pelo name do campo → valor pelo id
+    if (fieldValue === undefined) {
+      const referencedField = fields.find(f => (f as any).name === fieldRef);
+      if (referencedField) {
+        fieldValue = submissionData[referencedField.id];
+      }
+    }
+
+    // Tentar case-insensitive
+    if (fieldValue === undefined) {
+      const lowerRef = fieldRef.toLowerCase();
+      const referencedField = fields.find(f => (f as any).name?.toLowerCase() === lowerRef);
+      if (referencedField) {
+        fieldValue = submissionData[referencedField.id];
+      }
+    }
+
+    const { operator, value: conditionValue } = rule;
+
+    if (operator === 'is_empty') {
+      return fieldValue === undefined || fieldValue === null || fieldValue === '';
+    }
+
+    if (operator === 'is_not_empty') {
+      return fieldValue !== undefined && fieldValue !== null && fieldValue !== '';
+    }
+
+    if (fieldValue === undefined || fieldValue === null || fieldValue === '') {
+      return false;
+    }
+
+    const fieldValueStr = String(fieldValue).toLowerCase();
+    const conditionValueStr = String(conditionValue).toLowerCase();
+
+    switch (operator) {
+      case 'equals':
+        return fieldValue === conditionValue || fieldValueStr === conditionValueStr;
+      case 'not_equals':
+        return fieldValue !== conditionValue && fieldValueStr !== conditionValueStr;
+      case 'contains':
+        return fieldValueStr.includes(conditionValueStr);
+      case 'not_contains':
+        return !fieldValueStr.includes(conditionValueStr);
+      case 'starts_with':
+        return fieldValueStr.startsWith(conditionValueStr);
+      case 'ends_with':
+        return fieldValueStr.endsWith(conditionValueStr);
+      case 'greater_than': {
+        const a = parseFloat(fieldValue);
+        const b = parseFloat(conditionValue);
+        return !isNaN(a) && !isNaN(b) ? a > b : fieldValueStr > conditionValueStr;
+      }
+      case 'less_than': {
+        const a = parseFloat(fieldValue);
+        const b = parseFloat(conditionValue);
+        return !isNaN(a) && !isNaN(b) ? a < b : fieldValueStr < conditionValueStr;
+      }
+      default:
+        return true;
+    }
+  }
+
+  /**
+   * Determina se um campo está visível baseado na lógica condicional e nos dados submetidos
+   */
+  private static isFieldVisible(
+    field: Field,
+    submissionData: Record<string, any>,
+    allFields: Field[]
+  ): boolean {
+    const conditional = (field as any).conditional || (field as any).conditionalLogic;
+    if (!conditional) return true;
+
+    let conditionMet = true;
+
+    // Format: conditionalLogic { fieldId, operator, value }
+    if (conditional.fieldId && conditional.operator) {
+      conditionMet = this.evaluateRule(
+        { field: conditional.fieldId, operator: conditional.operator, value: conditional.value },
+        submissionData,
+        allFields
+      );
+    }
+    // Format: conditional { rules[], logic, actions[] }
+    else if (conditional.rules && Array.isArray(conditional.rules) && conditional.rules.length > 0) {
+      const logic = conditional.logic || 'AND';
+      if (logic === 'AND') {
+        conditionMet = conditional.rules.every((rule: any) =>
+          this.evaluateRule(rule, submissionData, allFields)
+        );
+      } else {
+        conditionMet = conditional.rules.some((rule: any) =>
+          this.evaluateRule(rule, submissionData, allFields)
+        );
+      }
+    }
+    // Format: single rule { field, operator, value }
+    else if (conditional.field && conditional.operator) {
+      conditionMet = this.evaluateRule(conditional, submissionData, allFields);
+    }
+    else {
+      return true;
+    }
+
+    // Interpretar ações
+    if (conditional.actions && Array.isArray(conditional.actions) && conditional.actions.length > 0) {
+      const hasHideAction = conditional.actions.some((a: any) => a.type === 'hide');
+      if (hasHideAction) {
+        return !conditionMet;
+      }
+      return conditionMet;
+    }
+
+    return conditionMet;
+  }
+
+  /**
    * Valida uma submissão contra o schema original do formulário
    */
   static validateSubmission(
@@ -23,15 +152,21 @@ export class SubmissionValidator {
     const errors: ValidationError[] = [];
     
     try {
-      // Validar cada campo do formulário
-      for (const field of formSchema.fields) {
+      const allFields = formSchema.fields;
+
+      for (const field of allFields) {
+        // Pular validação de campos ocultos por lógica condicional
+        if (!this.isFieldVisible(field, submissionData, allFields)) {
+          continue;
+        }
+
         const fieldValue = submissionData[field.id];
         const fieldErrors = this.validateField(field, fieldValue);
         errors.push(...fieldErrors);
       }
       
       // Verificar se há campos extras não definidos no schema
-      const definedFieldIds = formSchema.fields.map(f => f.id);
+      const definedFieldIds = allFields.map(f => f.id);
       const submittedFieldIds = Object.keys(submissionData);
       
       for (const submittedFieldId of submittedFieldIds) {
@@ -45,7 +180,8 @@ export class SubmissionValidator {
       }
       
       logger.info('Validação de submissão concluída', {
-        totalFields: formSchema.fields.length,
+        totalFields: allFields.length,
+        visibleFields: allFields.filter(f => this.isFieldVisible(f, submissionData, allFields)).length,
         errorsCount: errors.length,
         isValid: errors.length === 0
       });
@@ -73,18 +209,19 @@ export class SubmissionValidator {
   private static validateField(field: Field, value: any): ValidationError[] {
     const errors: ValidationError[] = [];
     
-    // Verificar se campo obrigatório está presente
-    if (field.required && (value === undefined || value === null || value === '')) {
+    const isEmpty = value === undefined || value === null || value === '' 
+      || (Array.isArray(value) && value.length === 0);
+
+    if (field.required && isEmpty) {
       errors.push({
         field: field.id,
         message: `Campo '${field.label}' é obrigatório`,
         code: 'REQUIRED_FIELD_MISSING'
       });
-      return errors; // Se campo obrigatório está ausente, não validar mais nada
+      return errors;
     }
     
-    // Se campo não é obrigatório e está vazio, não validar
-    if (!field.required && (value === undefined || value === null || value === '')) {
+    if (!field.required && isEmpty) {
       return errors;
     }
     
@@ -130,40 +267,37 @@ export class SubmissionValidator {
         
       case 'radio':
       case 'select':
-        if (!field.options || !field.options.includes(value)) {
-          errors.push({
-            field: field.id,
-            message: `Campo '${field.label}' deve ter uma das opções: ${field.options?.join(', ') || 'não definidas'}`,
-            code: 'INVALID_OPTION'
-          });
+        if (field.options && field.options.length > 0) {
+          const normalizedValue = String(value).trim().toLowerCase();
+          const hasMatch = field.options.some(
+            opt => String(opt).trim().toLowerCase() === normalizedValue
+          );
+          if (!hasMatch) {
+            errors.push({
+              field: field.id,
+              message: `Campo '${field.label}' deve ter uma das opções: ${field.options.join(', ')}`,
+              code: 'INVALID_OPTION'
+            });
+          }
         }
         break;
         
       case 'checkbox':
-        // Se o campo tem opções, é um checkbox multi-select (array de strings)
-        // Senão, é um checkbox simples (boolean)
         if (field.options && field.options.length > 0) {
-          // Checkbox multi-select: aceitar array de strings
-          if (!Array.isArray(value)) {
+          const valArray = Array.isArray(value) ? value : [value];
+          const normalizedOpts = field.options.map(o => String(o).trim().toLowerCase());
+          const invalidValues = valArray.filter(
+            (v: any) => !normalizedOpts.includes(String(v).trim().toLowerCase())
+          );
+          if (invalidValues.length > 0) {
             errors.push({
               field: field.id,
-              message: `Campo '${field.label}' deve ser uma lista de opções selecionadas`,
-              code: 'INVALID_CHECKBOX_MULTI'
+              message: `Campo '${field.label}' contém opções inválidas: ${invalidValues.join(', ')}. Opções válidas: ${field.options.join(', ')}`,
+              code: 'INVALID_CHECKBOX_OPTIONS'
             });
-          } else {
-            // Validar que todos os valores estão nas opções disponíveis
-            const invalidValues = value.filter((v: any) => !field.options?.includes(v));
-            if (invalidValues.length > 0) {
-              errors.push({
-                field: field.id,
-                message: `Campo '${field.label}' contém opções inválidas: ${invalidValues.join(', ')}. Opções válidas: ${field.options.join(', ')}`,
-                code: 'INVALID_CHECKBOX_OPTIONS'
-              });
-            }
           }
         } else {
-          // Checkbox simples: aceitar boolean
-          if (typeof value !== 'boolean') {
+          if (typeof value !== 'boolean' && value !== 'true' && value !== 'false') {
             errors.push({
               field: field.id,
               message: `Campo '${field.label}' deve ser verdadeiro ou falso`,
@@ -215,8 +349,7 @@ export class SubmissionValidator {
         break;
         
       case 'file':
-        // Validação básica de arquivo (pode ser expandida)
-        if (typeof value !== 'string' && !(value instanceof File)) {
+        if (typeof value !== 'string' && typeof value !== 'object') {
           errors.push({
             field: field.id,
             message: `Campo '${field.label}' deve ser um arquivo`,
@@ -226,7 +359,6 @@ export class SubmissionValidator {
         break;
         
       case 'signature':
-        // Validação básica de assinatura (pode ser expandida)
         if (typeof value !== 'string') {
           errors.push({
             field: field.id,
@@ -237,7 +369,6 @@ export class SubmissionValidator {
         break;
         
       case 'table':
-        // Validação básica de tabela (pode ser expandida)
         if (!Array.isArray(value)) {
           errors.push({
             field: field.id,
@@ -318,7 +449,6 @@ export class SubmissionValidator {
         break;
       
       case 'address':
-        // Address pode ser string ou objeto estruturado
         if (typeof value !== 'string' && !this.isValidAddressObject(value)) {
           errors.push({
             field: field.id,
@@ -342,7 +472,6 @@ export class SubmissionValidator {
     
     const { min, max, pattern, message } = field.validation;
     
-    // Validar comprimento mínimo
     if (min !== undefined) {
       if (typeof value === 'string' && value.length < min) {
         errors.push({
@@ -359,7 +488,6 @@ export class SubmissionValidator {
       }
     }
     
-    // Validar comprimento máximo
     if (max !== undefined) {
       if (typeof value === 'string' && value.length > max) {
         errors.push({
@@ -376,7 +504,6 @@ export class SubmissionValidator {
       }
     }
     
-    // Validar padrão regex
     if (pattern && typeof value === 'string') {
       const regex = new RegExp(pattern);
       if (!regex.test(value)) {
@@ -391,9 +518,6 @@ export class SubmissionValidator {
     return errors;
   }
   
-  /**
-   * Utilitários de validação
-   */
   private static isValidEmail(email: string): boolean {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
@@ -408,47 +532,32 @@ export class SubmissionValidator {
     return date instanceof Date && !isNaN(date.getTime());
   }
   
-  /**
-   * Valida URL
-   */
   private static isValidUrl(url: string): boolean {
     try {
       const urlObj = new URL(url);
-      // Verifica se tem protocolo válido
       return ['http:', 'https:'].includes(urlObj.protocol);
     } catch {
       return false;
     }
   }
 
-  /**
-   * Valida telefone brasileiro
-   * Aceita: (11) 99999-9999, 11999999999, +55 11 99999-9999
-   */
   private static isValidBrazilianPhone(phone: string): boolean {
-    // Remove espaços, parênteses, traços e +
     const cleanPhone = phone.replace(/[\s\-()]/g, '');
-    
-    // Remove código do país +55 se existir
     const phoneWithoutCountryCode = cleanPhone.replace(/^\+?55/, '');
     
-    // Verifica se tem 10 ou 11 dígitos (fixo ou celular)
     if (phoneWithoutCountryCode.length !== 10 && phoneWithoutCountryCode.length !== 11) {
       return false;
     }
     
-    // Verifica se todos são números
     if (!/^\d+$/.test(phoneWithoutCountryCode)) {
       return false;
     }
     
-    // Verifica DDD válido (11 a 99)
     const ddd = parseInt(phoneWithoutCountryCode.substring(0, 2));
     if (ddd < 11 || ddd > 99) {
       return false;
     }
     
-    // Se for celular (11 dígitos), verifica se começa com 9
     if (phoneWithoutCountryCode.length === 11) {
       const firstDigit = phoneWithoutCountryCode.charAt(2);
       if (firstDigit !== '9') {
@@ -459,44 +568,25 @@ export class SubmissionValidator {
     return true;
   }
 
-  /**
-   * Valida CEP brasileiro
-   * Formato: 00000-000 ou 00000000
-   */
   private static isValidCEP(cep: string): boolean {
     const cleanCEP = cep.replace(/\D/g, '');
-    
-    // Verifica se tem exatamente 8 dígitos
     if (cleanCEP.length !== 8) {
       return false;
     }
-    
-    // Verifica se não são todos números iguais
     if (/^(\d)\1{7}$/.test(cleanCEP)) {
       return false;
     }
-    
     return true;
   }
 
-  /**
-   * Valida CPF brasileiro (com dígitos verificadores)
-   */
   private static isValidCPF(cpf: string): boolean {
-    // Remove caracteres não numéricos
     const cleanCPF = cpf.replace(/\D/g, '');
-    
-    // Verifica se tem 11 dígitos
     if (cleanCPF.length !== 11) {
       return false;
     }
-    
-    // Verifica se todos os dígitos são iguais (CPFs inválidos conhecidos)
     if (/^(\d)\1{10}$/.test(cleanCPF)) {
       return false;
     }
-    
-    // Validação do primeiro dígito verificador
     let sum = 0;
     for (let i = 0; i < 9; i++) {
       sum += parseInt(cleanCPF.charAt(i)) * (10 - i);
@@ -506,8 +596,6 @@ export class SubmissionValidator {
     if (remainder !== parseInt(cleanCPF.charAt(9))) {
       return false;
     }
-    
-    // Validação do segundo dígito verificador
     sum = 0;
     for (let i = 0; i < 10; i++) {
       sum += parseInt(cleanCPF.charAt(i)) * (11 - i);
@@ -517,35 +605,22 @@ export class SubmissionValidator {
     if (remainder !== parseInt(cleanCPF.charAt(10))) {
       return false;
     }
-    
     return true;
   }
 
-  /**
-   * Valida CNPJ brasileiro (com dígitos verificadores)
-   */
   private static isValidCNPJ(cnpj: string): boolean {
-    // Remove caracteres não numéricos
     const cleanCNPJ = cnpj.replace(/\D/g, '');
-    
-    // Verifica se tem 14 dígitos
     if (cleanCNPJ.length !== 14) {
       return false;
     }
-    
-    // Verifica se todos os dígitos são iguais (CNPJs inválidos conhecidos)
     if (/^(\d)\1{13}$/.test(cleanCNPJ)) {
       return false;
     }
-    
-    // Validação dos dígitos verificadores
     let length = 12;
     let numbers = cleanCNPJ.substring(0, length);
     const digits = cleanCNPJ.substring(length);
     let sum = 0;
     let pos = length - 7;
-    
-    // Primeiro dígito verificador
     for (let i = length; i >= 1; i--) {
       sum += parseInt(numbers.charAt(length - i)) * pos--;
       if (pos < 2) pos = 9;
@@ -554,8 +629,6 @@ export class SubmissionValidator {
     if (result !== parseInt(digits.charAt(0))) {
       return false;
     }
-    
-    // Segundo dígito verificador
     length = 13;
     numbers = cleanCNPJ.substring(0, length);
     sum = 0;
@@ -568,77 +641,47 @@ export class SubmissionValidator {
     if (result !== parseInt(digits.charAt(1))) {
       return false;
     }
-    
     return true;
   }
 
-  /**
-   * Valida horário (formato HH:MM ou HH:MM:SS)
-   */
   private static isValidTime(value: any): boolean {
     if (typeof value !== 'string') return false;
-    
-    // Formato HH:MM ou HH:MM:SS
     const timeRegex = /^([0-1][0-9]|2[0-3]):([0-5][0-9])(:([0-5][0-9]))?$/;
     return timeRegex.test(value);
   }
 
-  /**
-   * Valida data e hora (formato ISO ou datetime local)
-   */
   private static isValidDateTime(value: any): boolean {
     if (typeof value !== 'string') return false;
-    
-    // Tentar parsear como ISO date ou datetime-local
     const date = new Date(value);
     if (date instanceof Date && !isNaN(date.getTime())) {
       return true;
     }
-    
-    // Formato datetime-local: YYYY-MM-DDTHH:MM
     const datetimeLocalRegex = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/;
     return datetimeLocalRegex.test(value);
   }
 
-  /**
-   * Valida objeto de geolocalização
-   * Formato esperado: { lat: number, lng: number, accuracy?: number }
-   */
   private static isValidGeolocation(value: any): boolean {
     if (typeof value !== 'object' || value === null) {
       return false;
     }
-    
     const { lat, lng } = value;
-    
-    // Verificar se lat e lng existem e são números válidos
     if (typeof lat !== 'number' || typeof lng !== 'number') {
       return false;
     }
-    
-    // Verificar ranges válidos
     if (lat < -90 || lat > 90 || lng < -180 || lng > 180) {
       return false;
     }
-    
     return true;
   }
 
-  /**
-   * Valida objeto de endereço estruturado
-   * Formato esperado: { street?: string, city?: string, state?: string, zip?: string, country?: string }
-   */
   private static isValidAddressObject(value: any): boolean {
     if (typeof value !== 'object' || value === null) {
       return false;
     }
-    
-    // Verificar se tem pelo menos um campo de endereço
     const addressFields = ['street', 'city', 'state', 'zip', 'country'];
     const hasAddressField = addressFields.some(field => 
       field in value && typeof value[field] === 'string'
     );
-    
     return hasAddressField;
   }
 }

@@ -8,7 +8,8 @@
  * - Animações suaves
  */
 
-import React from 'react'
+import React, { useRef } from 'react'
+import { useVirtualizer } from '@tanstack/react-virtual'
 import { Calendar, User, FileText, Eye, RotateCcw, Download, Clock, CheckCircle, XCircle, ChevronRight } from 'lucide-react'
 import { FormSubmission } from '../../types/form'
 import { SubmissionStatusWithInfo } from './SubmissionStatus'
@@ -374,6 +375,16 @@ export const SubmissionCardList: React.FC<SubmissionCardListProps> = ({
   variant = 'default',
   className = ''
 }) => {
+  const parentRef = useRef<HTMLDivElement>(null)
+  const CARD_GAP = 8
+
+  const rowVirtualizer = useVirtualizer({
+    count: submissions.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => (variant === 'compact' ? 72 : 88) + CARD_GAP,
+    overscan: 8,
+  })
+
   if (submissions.length === 0) {
     return (
       <div className="text-center py-12">
@@ -389,17 +400,46 @@ export const SubmissionCardList: React.FC<SubmissionCardListProps> = ({
   }
 
   return (
-    <div className={`space-y-2 ${className}`}>
-      {submissions.map((submission) => (
-        <SubmissionCard
-          key={submission.id}
-          submission={submission}
-          onViewDetails={onViewDetails}
-          onResubmit={onResubmit}
-          onDownload={onDownload}
-          variant={variant}
-        />
-      ))}
+    <div
+      ref={parentRef}
+      className={`overflow-auto ${className}`}
+      style={{ maxHeight: '80vh' }}
+    >
+      <div
+        style={{
+          height: rowVirtualizer.getTotalSize(),
+          width: '100%',
+          position: 'relative',
+        }}
+      >
+        {rowVirtualizer.getVirtualItems().map((virtualItem) => {
+          const submission = submissions[virtualItem.index]
+          if (!submission) return null
+          return (
+            <div
+              key={submission.id}
+              style={{
+                position: 'absolute',
+                top: 0,
+                left: 0,
+                width: '100%',
+                transform: `translateY(${virtualItem.start}px)`,
+                paddingBottom: CARD_GAP,
+              }}
+              ref={rowVirtualizer.measureElement}
+              data-index={virtualItem.index}
+            >
+              <SubmissionCard
+                submission={submission}
+                onViewDetails={onViewDetails}
+                onResubmit={onResubmit}
+                onDownload={onDownload}
+                variant={variant}
+              />
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

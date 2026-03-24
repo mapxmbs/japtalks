@@ -486,17 +486,24 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
     const allPaid = hasInstallments 
       ? paidInstallments.length === request.installments!.length
       : request.status === 'PAID' || request.status === 'CLOSED';
-    
+
+    const hasAnyPayment = paidInstallments.length > 0 || !!paidSchedule || request.status === 'PAID' || request.status === 'CLOSED';
+
     const totalPaidAmount = useMemo(() => {
-      if (hasInstallments) {
-        return paidInstallments.reduce((sum, inst) => sum + inst.amount, 0);
+      if (hasInstallments && paidInstallments.length > 0) {
+        return paidInstallments.reduce((sum, inst) => sum + (inst.paidAmount ?? inst.amount), 0);
       }
-      return request.amount || request.grossAmount;
-    }, [hasInstallments, paidInstallments, request.amount, request.grossAmount]);
+      if (paidSchedule?.paidAmount != null) {
+        return paidSchedule.paidAmount;
+      }
+      if (request.status === 'PAID' || request.status === 'CLOSED') {
+        return request.amount || request.grossAmount;
+      }
+      return 0;
+    }, [hasInstallments, paidInstallments, paidSchedule, request.amount, request.grossAmount, request.status]);
     
     const receiptsCount = useMemo(() => {
       if (hasInstallments && paidInstallments.length > 0) {
-        // Contar comprovantes de todas as parcelas pagas
         return paidInstallments.reduce((count, installment) => {
           const schedule = request.schedules?.find(s => (s as any).installmentId === installment.id);
           if (schedule?.attachments) {
@@ -507,6 +514,10 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       }
       return paidSchedule?.attachments?.length || request.attachments?.length || 0;
     }, [hasInstallments, paidInstallments, request.schedules, paidSchedule, request.attachments]);
+
+    if (!hasAnyPayment) {
+      return null;
+    }
     
     return (
       <div className="mt-3 pt-3 border-t border-neutral-200 bg-success-50 rounded-lg p-3 space-y-2">
@@ -527,12 +538,14 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
             </div>
           )}
           
-          <div>
-            <span className="text-neutral-500">Valor pago: </span>
-            <span className="font-medium text-success-700">
-              {formatCurrencyBRL(totalPaidAmount)}
-            </span>
-          </div>
+          {totalPaidAmount > 0 && (
+            <div>
+              <span className="text-neutral-500">Valor pago: </span>
+              <span className="font-medium text-success-700">
+                {formatCurrencyBRL(totalPaidAmount)}
+              </span>
+            </div>
+          )}
           
           {hasInstallments && (
             <div>

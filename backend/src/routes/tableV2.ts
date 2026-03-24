@@ -52,6 +52,7 @@ function mapFieldType(fieldType: string): string {
     geolocation: 'geolocation',
     address: 'address',
     hidden: 'hidden',
+    repeater: 'repeater',
   };
   return MAP[fieldType] || 'text';
 }
@@ -134,7 +135,7 @@ router.get(
         columns.push({
           id: '_status',
           label: 'Status de Aprovação',
-          key: 'status',
+          key: 'approvalStatus',
           type: 'status',
           width: 160,
           pinned: false,
@@ -150,7 +151,7 @@ router.get(
       // Colunas do schema do formulário
       if (schema?.fields && Array.isArray(schema.fields)) {
         for (const field of schema.fields) {
-          columns.push({
+          const colDef: any = {
             id: field.id,
             label: field.label,
             key: field.id,
@@ -159,11 +160,15 @@ router.get(
             pinned: false,
             visible: true,
             sortable: true,
-            editable: true,
+            editable: field.type === 'repeater' ? false : true,
             isSystem: false,
             isCustom: false,
             options: field.options || undefined,
-          });
+          };
+          if (field.type === 'repeater' && field.properties?.subFields) {
+            colDef.subFields = field.properties.subFields;
+          }
+          columns.push(colDef);
         }
       }
 
@@ -178,6 +183,35 @@ router.get(
         }
       }
 
+      // Aplicar configurações salvas (pinned, visible, width, label override)
+      const savedConfig: Record<string, any> | undefined = schema?.columnConfig;
+      if (savedConfig && typeof savedConfig === 'object') {
+        for (const col of columns) {
+          const cfg = savedConfig[col.id];
+          if (!cfg) continue;
+          if (cfg.pinned !== undefined) col.pinned = cfg.pinned;
+          if (cfg.visible !== undefined) col.visible = cfg.visible;
+          if (cfg.width !== undefined) col.width = cfg.width;
+          if (cfg.labelOverride) col.label = cfg.labelOverride;
+          if (cfg.colorConfig) col.colorConfig = cfg.colorConfig;
+          if (cfg.defaultValue !== undefined) col.defaultValue = cfg.defaultValue;
+        }
+      }
+
+      // Aplicar ordem salva se existir
+      const savedOrder: string[] | undefined = schema?.columnOrder;
+      if (savedOrder && Array.isArray(savedOrder) && savedOrder.length > 0) {
+        const orderMap = new Map(savedOrder.map((id: string, idx: number) => [id, idx]));
+        columns.sort((a: any, b: any) => {
+          const ia = orderMap.get(a.id);
+          const ib = orderMap.get(b.id);
+          if (ia !== undefined && ib !== undefined) return ia - ib;
+          if (ia !== undefined) return -1;
+          if (ib !== undefined) return 1;
+          return 0;
+        });
+      }
+
       return res.json({ success: true, data: columns });
     } catch (error: any) {
       logger.error('Erro ao buscar colunas V2:', { error: error?.message });
@@ -187,18 +221,24 @@ router.get(
 );
 
 /**
- * GET /api/v2/forms/:formId/table/rows
- * Retorna submissões (linhas) formatadas para o grid V2.
- * Requer: viewer
+ * PATCH /api/v2/forms/:formId/table/columns/order
+ * Salva a ordem das colunas no formSchema.columnOrder.
+ * Body: { columnOrder: string[] }
+ * Requer: editor
  */
-router.get(
-  '/forms/:formId/table/rows',
+router.patch(
+  '/forms/:formId/table/columns/order',
   authenticateToken,
   resolveTableRole,
-  requireTableRole('viewer'),
+  requireTableRole('editor'),
   async (req: Request, res: Response) => {
     try {
       const formId = req.params['formId']!;
+      const { columnOrder } = req.body;
+
+      if (!Array.isArray(columnOrder)) {
+        return res.status(400).json({ success: false, message: 'columnOrder deve ser um array de IDs' });
+      }
 
       const form = await prisma.form.findUnique({
         where: { id: formId },
@@ -209,15 +249,197 @@ router.get(
         return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
       }
 
-      const submissions = await prisma.formSubmission.findMany({
-        where: { formId },
+      const schema = form.formSchema as any;
+      schema.columnOrder = columnOrder;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnOrder } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar ordem das colunas:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * PATCH /api/v2/forms/:formId/table/columns/config
+ * Salva configuração de colunas (pinned, visible, width, labelOverride) no formSchema.columnConfig.
+ * Body: { [columnId]: { pinned?, visible?, width?, labelOverride? } }
+ * Merge: valores enviados são mesclados com config existente.
+ * Requer: editor
+ */
+router.patch(
+  '/forms/:formId/table/columns/config',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('editor'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const updates = req.body;
+
+      if (!updates || typeof updates !== 'object' || Array.isArray(updates)) {
+        return res.status(400).json({ success: false, message: 'Body deve ser um objeto { columnId: { pinned?, visible?, width?, labelOverride? } }' });
+      }
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      const schema = form.formSchema as any;
+      const existing: Record<string, any> = schema?.columnConfig || {};
+
+      const ALLOWED_KEYS = ['pinned', 'visible', 'width', 'labelOverride', 'colorConfig', 'defaultValue'];
+      for (const [colId, rawCfg] of Object.entries(updates)) {
+        if (!rawCfg || typeof rawCfg !== 'object') continue;
+        const cfg = rawCfg as Record<string, any>;
+        if (!existing[colId]) existing[colId] = {};
+        for (const key of ALLOWED_KEYS) {
+          if (key in cfg) existing[colId][key] = cfg[key];
+        }
+      }
+
+      schema.columnConfig = existing;
+
+      await prisma.form.update({
+        where: { id: formId },
+        data: { formSchema: schema },
+      });
+
+      return res.json({ success: true, data: { columnConfig: existing } });
+    } catch (error: any) {
+      logger.error('Erro ao salvar config de colunas:', { error: error?.message });
+      return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+/**
+ * GET /api/v2/forms/:formId/table/rows
+ * Retorna submissões (linhas) formatadas para o grid V2.
+ * Suporta cursor-based pagination via query params opcionais:
+ *   ?limit=200&cursor=<uuid>&sort=colKey:asc&filter=<json>&search=<text>
+ * Sem limit → retorna tudo (retrocompatível).
+ * Requer: viewer
+ */
+router.get(
+  '/forms/:formId/table/rows',
+  authenticateToken,
+  resolveTableRole,
+  requireTableRole('viewer'),
+  async (req: Request, res: Response) => {
+    try {
+      const formId = req.params['formId']!;
+      const limitParam = req.query['limit'] ? parseInt(req.query['limit'] as string, 10) : 0;
+      const limit = limitParam > 0 ? Math.min(limitParam, 500) : 0;
+      const cursor = req.query['cursor'] as string | undefined;
+      const sortParam = req.query['sort'] as string | undefined;
+      const searchParam = req.query['search'] as string | undefined;
+      const filterParam = req.query['filter'] as string | undefined;
+
+      const form = await prisma.form.findUnique({
+        where: { id: formId },
+        select: { formSchema: true },
+      });
+
+      if (!form) {
+        return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
+      }
+
+      // Build Prisma where clause
+      const where: any = { formId };
+
+      // Server-side search in submission_data JSONB
+      if (searchParam && searchParam.trim()) {
+        where.OR = [
+          { submissionData: { path: [], string_contains: searchParam.trim() } },
+          { submitter: { name: { contains: searchParam.trim(), mode: 'insensitive' } } },
+          { submitter: { email: { contains: searchParam.trim(), mode: 'insensitive' } } },
+        ];
+      }
+
+      // Server-side filter
+      if (filterParam) {
+        try {
+          const filters = JSON.parse(filterParam) as Array<{
+            columnKey: string;
+            operator: string;
+            value: string;
+            valueTo?: string;
+          }>;
+          const filterConditions: any[] = [];
+          for (const f of filters) {
+            if (f.columnKey === 'approvalStatus' || f.columnKey === 'status') {
+              if (f.operator === 'equals') filterConditions.push({ status: f.value });
+              else if (f.operator === 'contains') filterConditions.push({ status: { contains: f.value, mode: 'insensitive' } });
+            } else if (f.columnKey.startsWith('submitter.')) {
+              const field = f.columnKey.replace('submitter.', '');
+              if (f.operator === 'contains') filterConditions.push({ submitter: { [field]: { contains: f.value, mode: 'insensitive' } } });
+              else if (f.operator === 'equals') filterConditions.push({ submitter: { [field]: { equals: f.value, mode: 'insensitive' } } });
+            }
+          }
+          if (filterConditions.length > 0) {
+            where.AND = [...(where.AND || []), ...filterConditions];
+          }
+        } catch {
+          // Invalid filter JSON — ignore silently
+        }
+      }
+
+      // Build orderBy
+      let orderBy: any = { createdAt: 'desc' };
+      if (sortParam) {
+        const sortParts = sortParam.split(',').map(s => s.trim()).filter(Boolean);
+        if (sortParts.length > 0) {
+          const sorts: any[] = [];
+          for (const part of sortParts) {
+            const [key, dir] = part.split(':');
+            if (key === 'submittedAt' || key === 'createdAt') {
+              sorts.push({ createdAt: dir === 'asc' ? 'asc' : 'desc' });
+            } else if (key === 'approvalStatus' || key === 'status') {
+              sorts.push({ status: dir === 'asc' ? 'asc' : 'desc' });
+            } else if (key === 'submitter.name') {
+              sorts.push({ submitter: { name: dir === 'asc' ? 'asc' : 'desc' } });
+            }
+          }
+          if (sorts.length > 0) orderBy = sorts.length === 1 ? sorts[0] : sorts;
+        }
+      }
+
+      // Cursor-based pagination
+      const findArgs: any = {
+        where,
         include: {
           submitter: { select: { id: true, name: true, email: true } },
         },
-        orderBy: { createdAt: 'desc' },
-      });
+        orderBy,
+      };
 
-      // Buscar colunas customizadas para incluir chaves vazias
+      if (limit > 0) {
+        findArgs.take = limit + 1; // +1 to check hasMore
+        if (cursor) {
+          findArgs.cursor = { id: cursor };
+          findArgs.skip = 1; // skip the cursor item itself
+        }
+      }
+
+      const [submissions, totalCount] = await Promise.all([
+        prisma.formSubmission.findMany(findArgs),
+        limit > 0 ? prisma.formSubmission.count({ where: { formId } }) : Promise.resolve(0),
+      ]);
+
+      const hasMore = limit > 0 && submissions.length > limit;
+      if (hasMore) submissions.pop();
+
       const schema = form.formSchema as any;
       const customColumnIds: string[] = (schema?.customColumns || []).map((c: any) => c.id);
 
@@ -227,10 +449,9 @@ router.get(
           'submitter.name': sub.submitter?.name || 'N/A',
           'submitter.email': sub.submitter?.email || 'N/A',
           submittedAt: sub.createdAt.toISOString(),
-          status: sub.status,
+          approvalStatus: sub.status,
         };
 
-        // Dados do formulário
         const data = sub.submissionData as Record<string, any> | null;
         if (data) {
           for (const [k, v] of Object.entries(data)) {
@@ -238,7 +459,6 @@ router.get(
           }
         }
 
-        // Garantir chaves de colunas customizadas
         for (const cid of customColumnIds) {
           if (!(cid in row)) row[cid] = '';
         }
@@ -246,7 +466,17 @@ router.get(
         return row;
       });
 
-      return res.json({ success: true, data: rows });
+      const response: any = { success: true, data: rows };
+
+      if (limit > 0) {
+        response.meta = {
+          hasMore,
+          nextCursor: hasMore && rows.length > 0 ? (rows[rows.length - 1] as Record<string, any>)['id'] ?? null : null,
+          totalCount,
+        };
+      }
+
+      return res.json(response);
     } catch (error: any) {
       logger.error('Erro ao buscar linhas V2:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
@@ -283,13 +513,13 @@ router.patch(
         return res.status(404).json({ success: false, message: 'Linha não encontrada' });
       }
 
-      // Separar campos de sistema (status) de submissionData
+      // Separar campos de sistema (approvalStatus) de submissionData
       const systemFields: Record<string, any> = {};
       const dataFields: Record<string, any> = {};
 
       for (const [key, value] of Object.entries(fields as Record<string, any>)) {
-        if (key === 'status') {
-          systemFields['status'] = value;
+        if (key === 'approvalStatus') {
+          systemFields['approvalStatus'] = value;
         } else {
           dataFields[key] = value;
         }
@@ -300,23 +530,23 @@ router.patch(
       const VALID_STATUSES = ['pending', 'approved', 'rejected', 'draft'];
 
       if (Object.keys(systemFields).length > 0) {
-        if (systemFields['status']) {
-          if (!VALID_STATUSES.includes(systemFields['status'])) {
+        if (systemFields['approvalStatus']) {
+          if (!VALID_STATUSES.includes(systemFields['approvalStatus'])) {
             return res.status(400).json({
               success: false,
               message: `Status inválido. Valores permitidos: ${VALID_STATUSES.join(', ')}`,
             });
           }
-          updateData.status = systemFields['status'];
-          if (systemFields['status'] === 'approved') {
+          updateData.status = systemFields['approvalStatus'];
+          if (systemFields['approvalStatus'] === 'approved') {
             updateData.isApproved = true;
             updateData.approvedAt = new Date();
             updateData.approvedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'rejected') {
+          } else if (systemFields['approvalStatus'] === 'rejected') {
             updateData.isApproved = false;
             updateData.rejectedAt = new Date();
             updateData.rejectedBy = (req as TableAuthRequest).user?.id;
-          } else if (systemFields['status'] === 'pending') {
+          } else if (systemFields['approvalStatus'] === 'pending') {
             updateData.isApproved = false;
             updateData.approvedAt = null;
             updateData.approvedBy = null;
@@ -354,8 +584,8 @@ router.patch(
             details: {
               formId,
               field: key,
-              oldValue: key === 'status' ? submission.status : (currentData[key] ?? null),
-              newValue: key === 'status' ? systemFields[key] : dataFields[key],
+              oldValue: key === 'approvalStatus' ? submission.status : (currentData[key] ?? null),
+              newValue: key === 'approvalStatus' ? systemFields[key] : dataFields[key],
               editorName,
             },
             ipAddress: req.ip || null,
@@ -366,7 +596,7 @@ router.patch(
       }
 
       // Notificar submitter sobre mudança de status via tabela (aprovação/rejeição manual)
-      const newStatus = systemFields['status'];
+      const newStatus = systemFields['approvalStatus'];
       if ((newStatus === 'approved' || newStatus === 'rejected') && submission.submittedBy) {
         const editorNameForNotif = (req as TableAuthRequest).user?.name || (req as TableAuthRequest).user?.email || 'Usuário';
         (async () => {
@@ -386,6 +616,14 @@ router.patch(
           }
         })();
       }
+
+      submissionStreamService.notify(formId, 'submission:updated', {
+        id: updated.id,
+        status: updated.status,
+        submissionData: updated.submissionData,
+        isApproved: updated.isApproved,
+        updatedAt: updated.updatedAt?.toISOString?.() || new Date().toISOString(),
+      });
 
       return res.json({ success: true, data: { id: updated.id } });
     } catch (error: any) {
@@ -450,7 +688,9 @@ router.post(
           formId,
           submittedBy: authReq.user!.id,
           submissionData: emptyData,
+          originalSubmissionData: emptyData,
           status: 'pending',
+          source: 'table',
         },
         include: {
           submitter: { select: { id: true, name: true, email: true } },
@@ -462,9 +702,18 @@ router.post(
         'submitter.name': submission.submitter?.name || 'N/A',
         'submitter.email': submission.submitter?.email || 'N/A',
         submittedAt: submission.createdAt.toISOString(),
-        status: submission.status,
+        approvalStatus: submission.status,
         ...emptyData,
       };
+
+      submissionStreamService.notify(formId, 'submission:new', {
+        id: submission.id,
+        status: submission.status,
+        source: 'table',
+        submittedBy: submission.submittedBy,
+        submissionData: emptyData,
+        createdAt: submission.createdAt.toISOString(),
+      });
 
       return res.status(201).json({ success: true, data: row });
     } catch (error: any) {
@@ -1066,6 +1315,7 @@ router.get(
       const where: any = {
         formId,
         status: { not: 'draft' },
+        source: { not: 'table' },
       };
       if (status && status !== 'all') where.status = status as string;
 
@@ -1089,7 +1339,7 @@ router.get(
       const data = submissions.slice(0, limit).map((s: any) => ({
         id: s.id,
         formId: s.formId,
-        submissionData: s.submissionData,
+        submissionData: s.originalSubmissionData ?? s.submissionData,
         status: s.status,
         submittedAt: s.createdAt,
         submitter: s.submitter || { name: s.submittedBy, email: s.submittedBy },
@@ -1100,10 +1350,15 @@ router.get(
         isNew: false,
       }));
 
+      const formFields = Array.isArray(schema?.fields)
+        ? schema.fields.map((f: any) => ({ id: f.id, label: f.label, type: f.type }))
+        : [];
+
       return res.json({
         success: true,
         data: {
           formTitle: form.title,
+          formFields,
           requiresApproval: reqApproval,
           isApprover,
           userRole: authReq.tableRole,
@@ -1116,6 +1371,99 @@ router.get(
     } catch (error: any) {
       logger.error('Erro ao buscar inbox do form:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });
+    }
+  }
+);
+
+// ============================================================================
+// SSE — stream de submissões em tempo real via Supabase Realtime
+// ============================================================================
+
+import { submissionStreamService } from '../services/submissionStreamService';
+import jwt from 'jsonwebtoken';
+
+/**
+ * GET /api/v2/forms/:formId/stream
+ * Abre conexão SSE para receber mudanças em tempo real (INSERT/UPDATE/DELETE).
+ * Aceita token via query param ?token= (EventSource não suporta headers).
+ * Verifica acesso ao formulário (viewer+).
+ */
+router.get(
+  '/forms/:formId/stream',
+  async (req: Request, res: Response): Promise<void> => {
+    try {
+      const formId = req.params['formId']!;
+      const tokenFromQuery = req.query['token'] as string | undefined;
+      const tokenFromHeader = req.headers.authorization?.replace('Bearer ', '');
+      const token = tokenFromHeader || tokenFromQuery;
+
+      logger.info('SSE /stream requisição:', {
+        formId,
+        hasQueryToken: !!tokenFromQuery,
+        queryTokenLen: tokenFromQuery?.length,
+        hasHeaderToken: !!tokenFromHeader,
+        queryKeys: Object.keys(req.query),
+        fullUrl: req.originalUrl?.substring(0, 120),
+      });
+
+      if (!token) {
+        logger.warn('SSE /stream: token não fornecido');
+        res.status(401).json({ success: false, message: 'Token não fornecido' });
+        return;
+      }
+
+      const JWT_SECRET = process.env['JWT_SECRET'];
+      if (!JWT_SECRET) {
+        res.status(500).json({ success: false, message: 'Erro de configuração' });
+        return;
+      }
+
+      let decoded: any;
+      try {
+        decoded = jwt.verify(token, JWT_SECRET);
+      } catch (jwtErr: any) {
+        const isExpired = jwtErr?.name === 'TokenExpiredError';
+        logger.warn(`SSE /stream: jwt.verify falhou${isExpired ? ' (expirado)' : ''}`, { error: jwtErr?.message, tokenLen: token?.length });
+        res.status(401).json({ success: false, message: isExpired ? 'Token expirado' : 'Token inválido', code: isExpired ? 'TOKEN_EXPIRED' : 'INVALID_TOKEN' });
+        return;
+      }
+
+      const userId = decoded.id || decoded.userId;
+      const userRole = decoded.role;
+      if (!userId) {
+        res.status(401).json({ success: false, message: 'Token inválido' });
+        return;
+      }
+
+      let hasAccess = false;
+
+      if (userRole === 'admin') {
+        hasAccess = true;
+      } else {
+        const [acl, form] = await Promise.all([
+          db.formTableAccess.findUnique({
+            where: { formId_userId: { formId, userId } },
+          }),
+          prisma.form.findUnique({
+            where: { id: formId },
+            select: { createdBy: true },
+          }),
+        ]);
+
+        hasAccess = !!acl || form?.createdBy === userId;
+      }
+
+      if (!hasAccess) {
+        res.status(403).json({ success: false, message: 'Sem acesso' });
+        return;
+      }
+
+      submissionStreamService.addClient(userId, formId, res);
+    } catch (error: any) {
+      logger.error('Erro na rota SSE /stream:', { error: error?.message, formId: req.params['formId'] });
+      if (!res.headersSent) {
+        res.status(500).json({ success: false, message: 'Erro interno no stream' });
+      }
     }
   }
 );

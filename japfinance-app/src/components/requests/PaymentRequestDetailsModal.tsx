@@ -874,14 +874,20 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           <div class="section">
             <div class="section-title">${(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-              return itemNormalized.includes('RPA') ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação';
+              const isRPA = itemNormalized.includes('RPA');
+              const isPensao = itemNormalized.includes('PENSAO');
+              if (isRPA) return 'Dados do Autônomo (RPA)';
+              if (isPensao) return 'Dados do Beneficiário (Pessoa Física)';
+              return 'Fornecedor e Documentação';
             })()}</div>
             <div class="info-grid">
               ${(() => {
                 const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
                 const isRPA = itemNormalized.includes('RPA');
+                const isPensao = itemNormalized.includes('PENSAO');
+                const isPhysicalPersonItem = isRPA || isPensao;
                 
-                if (isRPA) {
+                if (isPhysicalPersonItem) {
                   return `
                     ${currentRequest.physicalPersonName ? `
                     <div class="info-item">
@@ -1396,15 +1402,23 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             {(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
+              const isPensao = itemNormalized.includes('PENSAO');
+              const isPhysicalPersonItem = isRPA || isPensao;
+              
+              const sectionTitle = isRPA
+                ? 'Dados do Autônomo (RPA)'
+                : isPensao
+                  ? 'Dados do Beneficiário (Pessoa Física)'
+                  : 'Fornecedor e Documentação';
               
               return (
                 <>
                   <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
                     <Building2 className="h-5 w-5 text-info-600" />
-                    {isRPA ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação'}
+                    {sectionTitle}
                   </h3>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {isRPA ? (
+                    {isPhysicalPersonItem ? (
                       <>
                         {currentRequest.physicalPersonName && (
                           <div>
@@ -1776,6 +1790,25 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 </div>
               </div>
             )}
+
+        {/* Alerta de Despesa Não Prevista */}
+        {currentRequest.isUnplannedExpense && (
+          <div className="rounded-xl border border-orange-300 bg-orange-50 p-4">
+            <div className="flex items-center gap-3">
+              <AlertTriangle className="h-5 w-5 text-orange-600 shrink-0" />
+              <div>
+                <p className="text-sm font-semibold text-orange-900">Despesa não prevista</p>
+                <p className="text-xs text-orange-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
+                {currentRequest.unplannedJustification && (
+                  <div className="mt-2 p-2 bg-orange-100 rounded-lg">
+                    <p className="text-xs font-medium text-orange-800">Justificativa:</p>
+                    <p className="text-sm text-orange-900 mt-1">{currentRequest.unplannedJustification}</p>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Parcelas - Só mostrar se realmente houver parcelas (não apenas installment artificial para pagamento único) */}
         {(() => {

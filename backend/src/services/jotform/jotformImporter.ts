@@ -284,10 +284,7 @@ export class JotFormImporter {
         webhooksCount: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
         hasEmailSettings: !!jotformEmailSettings,
         hasGoogleSheets: !!jotformGoogleSheets,
-        allIntegrationsCount: jotformAllIntegrations.length,
-        slackCount: jotformAllIntegrations.filter((i: any) =>
-          i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
-        ).length
+        allIntegrationsCount: jotformAllIntegrations.length
       });
 
       // 2. Converter campos e preservar nomes únicos
@@ -620,38 +617,6 @@ export class JotFormImporter {
         }
       }
 
-      // 5.4. Slack integrations
-      const jotformSlackIntegrations = (jotformAllIntegrations || []).filter((i: any) =>
-        i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
-      );
-
-      for (const slackIntegration of jotformSlackIntegrations) {
-        try {
-          const slackConfig = IntegrationImporter.convertJotFormSlack(slackIntegration);
-          if (slackConfig) {
-            const integration = await tx.formIntegration.create({
-              data: {
-                formId: createdForm.id,
-                type: 'slack',
-                config: slackConfig as any,
-                isActive: false
-              }
-            });
-
-            createdIntegrations.push(integration);
-            warnings.push(`Integração Slack importada (canal: ${slackConfig.channel || slackConfig.channels?.[0] || 'não especificado'}), mas precisa ser autorizada via OAuth`);
-            logger.info('Integração Slack criada (pendente OAuth)', {
-              integrationId: integration.id,
-              channels: slackConfig.channels
-            });
-          }
-        } catch (error: any) {
-          const errorMsg = `Erro ao importar integração Slack: ${error.message}`;
-          errors.push(errorMsg);
-          logger.error(errorMsg, { error: error.message });
-        }
-      }
-
       } // fim do bloco de integrações habilitadas
 
         return { form: createdForm, integrations: createdIntegrations };
@@ -743,21 +708,16 @@ export class JotFormImporter {
         })
       ]);
 
-      // Extrair Google Sheets e Slack das integrações gerais
+      // Extrair Google Sheets das integrações gerais
       const jotformGoogleSheets = jotformAllIntegrations.find((i: any) =>
         i.type === 'googlesheets' || i.type === 'google_sheets' || i.type === 'Google Sheets' ||
         i.name?.toLowerCase().includes('google sheets')
       );
 
-      const jotformSlackIntegrations = jotformAllIntegrations.filter((i: any) =>
-        i.type === 'slack' || i.type === 'Slack' || i.name?.toLowerCase().includes('slack')
-      );
-
       logger.info('Integrações encontradas no JotForm', {
         webhooks: Array.isArray(jotformWebhooks) ? jotformWebhooks.length : 0,
         hasEmail: !!jotformEmailSettings,
-        hasGoogleSheets: !!jotformGoogleSheets,
-        slackCount: jotformSlackIntegrations.length
+        hasGoogleSheets: !!jotformGoogleSheets
       });
 
       // 4. Processar Webhooks → N8N
@@ -869,41 +829,6 @@ export class JotFormImporter {
           } catch (e: any) {
             errors.push(`Erro ao criar integração Google Sheets: ${e.message}`);
           }
-        }
-      }
-
-      // 7. Processar Slack
-      for (const slackIntegration of jotformSlackIntegrations) {
-        try {
-          const slackConfig = IntegrationImporter.convertJotFormSlack(slackIntegration);
-          if (!slackConfig) continue;
-
-          // Verificar duplicata: mesmo tipo + mesmo canal
-          const isDuplicate = existingConfigs.some(e => {
-            if (e.type !== 'slack') return false;
-            const existingChannel = e.config?.channel || e.config?.channels?.[0];
-            const newChannel = slackConfig.channel || slackConfig.channels?.[0];
-            return existingChannel && newChannel && existingChannel === newChannel;
-          });
-
-          if (isDuplicate) {
-            skipped.push(`Slack (${slackConfig.channel || slackConfig.channels?.[0] || 'sem canal'}) - já existe`);
-            continue;
-          }
-
-          const integration = await prisma.formIntegration.create({
-            data: {
-              formId: japformFormId,
-              type: 'slack',
-              config: slackConfig as any,
-              isActive: false
-            }
-          });
-          created.push(integration);
-          existingConfigs.push({ type: 'slack', config: slackConfig });
-          warnings.push(`Integração Slack importada (canal: ${slackConfig.channel || slackConfig.channels?.[0] || 'não especificado'}), mas precisa ser autorizada via OAuth`);
-        } catch (e: any) {
-          errors.push(`Erro ao criar integração Slack: ${e.message}`);
         }
       }
 

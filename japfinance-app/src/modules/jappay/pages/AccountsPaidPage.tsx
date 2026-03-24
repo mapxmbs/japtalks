@@ -25,7 +25,7 @@ import { useAuthGuard } from '../../../hooks/useAuthGuard';
 
 import { isRequestCompleted } from '../../../utils/status';
 
-const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED', 'SCHEDULED'];
+const ACCOUNTS_PAID_STATUSES: PaymentRequestStatus[] = ['PAID', 'CLOSED'];
 
 type AccountsPaidFilterKey = 'to_launch' | 'launched_nf';
 
@@ -146,14 +146,7 @@ export const AccountsPaidPage = () => {
         invoiceLaunchedFilter = true;
       }
       
-      console.log('📊 [AccountsPaidPage] Buscando requests:', {
-        statusFilter,
-        invoiceLaunchedFilter,
-        page
-      });
-      
-      // Buscar todos os pagamentos realizados (PAID, CLOSED, SCHEDULED com pagamentos)
-      // Buscar lista paginada e summaries para ambos os filtros em paralelo
+      // Buscar lista e summaries em paralelo
       const [response, summaryToLaunch, summaryLaunched] = await Promise.all([
         japFinanceApi.listRequests({
           status: ACCOUNTS_PAID_STATUSES,
@@ -166,7 +159,6 @@ export const AccountsPaidPage = () => {
           invoiceLaunched: invoiceLaunchedFilter,
           ...advancedFilters,
         }),
-        // Buscar total de "A Lançar"
         japFinanceApi.getRequestsSummary({
           status: ACCOUNTS_PAID_STATUSES,
           search: searchTerm || undefined,
@@ -174,7 +166,6 @@ export const AccountsPaidPage = () => {
           invoiceLaunched: false,
           ...advancedFilters,
         }),
-        // Buscar total de "Lançados"
         japFinanceApi.getRequestsSummary({
           status: ACCOUNTS_PAID_STATUSES,
           search: searchTerm || undefined,
@@ -183,25 +174,10 @@ export const AccountsPaidPage = () => {
           ...advancedFilters,
         })
       ]);
-      
-      console.log('📥 [AccountsPaidPage] Resposta recebida:', {
-        totalRecebido: response.data.length,
-        totalPagination: response.pagination?.total,
-        invoiceLaunchedValues: response.data.map(req => ({ 
-          id: req.id, 
-          invoiceLaunched: req.invoiceLaunched,
-          supplierName: req.supplierName
-        })).slice(0, 5), // Mostrar apenas os 5 primeiros
-        summaryToLaunchTotal: summaryToLaunch.total || 0,
-        summaryToLaunchAmount: summaryToLaunch.totalAmount || 0,
-        summaryLaunchedTotal: summaryLaunched.total || 0,
-        summaryLaunchedAmount: summaryLaunched.totalAmount || 0
-      });
 
-      setRequests(response.data);
+      setRequests(response.data || []);
       setTotal(response.pagination?.total || 0);
-      
-      // Armazenar summaries separados
+
       setSummaryData({
         toLaunch: summaryToLaunch,
         launched: summaryLaunched,
@@ -212,7 +188,7 @@ export const AccountsPaidPage = () => {
         }
       });
     } catch (error) {
-      console.error(error);
+      console.error('Erro ao carregar contas pagas:', error);
       toast.error('Erro ao carregar contas pagas.');
     } finally {
       setIsLoading(false);
@@ -248,19 +224,7 @@ export const AccountsPaidPage = () => {
           ...advancedFilters,
         });
 
-        // Aplicar os mesmos filtros de lógica de negócio
-        const filteredData = response.data.filter(req => {
-          const hasInstallments = req.installments && req.installments.length > 0;
-          const hasPaidInstallments = hasInstallments && req.installments!.some(i => i.paidAt !== null);
-          
-          if (req.status === 'SCHEDULED') {
-            return hasPaidInstallments;
-          }
-          
-          return true;
-        });
-
-        allRequests.push(...filteredData);
+        allRequests.push(...(response.data || []));
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;

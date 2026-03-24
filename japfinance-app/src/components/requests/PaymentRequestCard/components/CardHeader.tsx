@@ -1,7 +1,7 @@
 import { memo, useMemo } from 'react';
 import { PaymentRequest } from '../../../../services/types';
 import { StatusBadge } from '../../../ui/StatusBadge';
-import { Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
+import { AlertCircle, Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { usePaymentRequestUrgency } from '../../hooks/usePaymentRequestUrgency';
 import { formatDateLocal } from '../../../../utils/transformers';
@@ -91,6 +91,13 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
           Programado para {formattedScheduledDate}
         </span>
       )}
+      {/* Badge Não previsto */}
+      {request.isUnplannedExpense && (
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-700 border border-orange-200">
+          <AlertCircle className="h-3 w-3" aria-hidden="true" />
+          Não previsto
+        </span>
+      )}
       {/* Badge NF Lançada */}
       {request.invoiceLaunched && (
         <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
@@ -125,6 +132,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     prevProps.request.status === nextProps.request.status &&
     prevProps.request.isAlreadyPaid === nextProps.request.isAlreadyPaid &&
     prevProps.request.invoiceLaunched === nextProps.request.invoiceLaunched &&
+    prevProps.request.isUnplannedExpense === nextProps.request.isUnplannedExpense &&
     prevProps.request.dueDate === nextProps.request.dueDate &&
     !scheduleChanged &&
     !paidStatusChanged &&

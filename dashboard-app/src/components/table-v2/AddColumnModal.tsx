@@ -236,9 +236,15 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
             )
           : undefined
 
+      const baseKey = labelToKey(trimmedLabel) || `col_${Date.now()}`
+      const RESERVED_KEYS = new Set([
+        'id', 'approvalStatus', 'submittedAt', 'submitter.name', 'submitter.email',
+      ])
+      const key = RESERVED_KEYS.has(baseKey) ? `custom_${baseKey}` : baseKey
+
       await onAdd({
         label: trimmedLabel,
-        key: labelToKey(trimmedLabel) || `col_${Date.now()}`,
+        key,
         type,
         options: optionLabels,
         colorConfig,

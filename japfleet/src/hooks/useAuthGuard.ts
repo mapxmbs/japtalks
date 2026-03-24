@@ -7,7 +7,10 @@ import {
   getToken,
   getUser,
   isTokenExpired,
+  getTokenTimeRemaining,
   redirectTo,
+  ensureValidToken,
+  setupVisibilityRefresh,
 } from '@japhub/shared';
 import { isImpersonating, clearImpersonationData, validateImpersonationState } from '../components/layout/ImpersonationBanner';
 
@@ -113,9 +116,19 @@ export const useAuthGuard = (): AuthGuardState => {
         }
 
         if (isTokenExpired(token)) {
-          clearAuth();
-          redirectTo.login();
-          return;
+          console.log('🔄 [useAuthGuard] Token expirado, tentando renovar...');
+          try {
+            const newToken = await ensureValidToken();
+            if (!newToken) {
+              clearAuth();
+              redirectTo.login();
+              return;
+            }
+          } catch {
+            clearAuth();
+            redirectTo.login();
+            return;
+          }
         }
 
         // Timeout de 8 segundos para a requisição
@@ -127,9 +140,10 @@ export const useAuthGuard = (): AuthGuardState => {
           }, 8000);
         });
 
+        const currentToken = getToken() || token;
         const { data } = await Promise.race([
           axios.get(apiUrl.permissions.userApps(user.id), {
-            headers: { Authorization: `Bearer ${token}` },
+            headers: { Authorization: `Bearer ${currentToken}` },
           }),
           timeoutPromise,
         ]) as any;
@@ -167,7 +181,13 @@ export const useAuthGuard = (): AuthGuardState => {
         if (process.env.NODE_ENV === 'development') {
           console.error('Erro ao validar acesso:', error?.message);
         }
-        clearAuth();
+
+        if (error?.response?.status === 401) {
+          clearAuth();
+          redirectTo.login();
+          return;
+        }
+
         setState({
           isReady: true,
           user: getUser(),
@@ -182,11 +202,36 @@ export const useAuthGuard = (): AuthGuardState => {
 
     initialize();
 
+    const refreshInterval = setInterval(async () => {
+      const token = getToken();
+      if (!token) return;
+      const remaining = getTokenTimeRemaining(token);
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken();
+          if (!newToken) {
+            clearAuth();
+            redirectTo.login();
+          }
+        } catch {
+          clearAuth();
+          redirectTo.login();
+        }
+      }
+    }, 60 * 1000);
+
+    const cleanupVisibility = setupVisibilityRefresh(() => {
+      clearAuth();
+      redirectTo.login();
+    });
+
     return () => {
       mounted = false;
       if (authTimeout) {
         clearTimeout(authTimeout);
       }
+      clearInterval(refreshInterval);
+      cleanupVisibility();
     };
   }, []);
 

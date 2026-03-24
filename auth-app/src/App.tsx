@@ -9,6 +9,11 @@ import { TransitionOverlay } from './components/layout/TransitionOverlay'
 
 const TRANSITION_MIN_MS = 500
 
+function SmartRedirect() {
+  const hasSession = !!localStorage.getItem('japhub_token') && !!localStorage.getItem('japhub_user')
+  return <Navigate to={hasSession ? '/apps' : '/login'} replace />
+}
+
 function AppRoutes() {
   const location = useLocation()
   const [showTransition, setShowTransition] = useState(false)
@@ -28,8 +33,8 @@ function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/apps" element={<AppSelector />} />
-        <Route path="/" element={<Navigate to="/login" replace />} />
-        <Route path="*" element={<Navigate to="/apps" replace />} />
+        <Route path="/" element={<SmartRedirect />} />
+        <Route path="*" element={<SmartRedirect />} />
       </Routes>
       {showTransition && <TransitionOverlay />}
     </>

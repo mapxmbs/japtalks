@@ -2,7 +2,7 @@
  * Sistema centralizado de tratamento de erros
  */
 
-import { ApiError, ErrorType, ErrorLog } from '../types/ApiError';
+import { ApiError, ErrorType, ErrorLog, ValidationFieldError } from '../types/ApiError';
 
 export class ErrorHandler {
   private static instance: ErrorHandler;
@@ -39,14 +39,15 @@ export class ErrorHandler {
       const status = error.status || error.statusCode;
       
       switch (status) {
+        case 400:
+        case 422:
+          return ErrorType.VALIDATION_ERROR;
         case 401:
           return ErrorType.UNAUTHORIZED;
         case 403:
           return ErrorType.FORBIDDEN;
         case 404:
           return ErrorType.NOT_FOUND;
-        case 422:
-          return ErrorType.VALIDATION_ERROR;
         case 500:
         case 502:
         case 503:
@@ -173,9 +174,21 @@ export class ErrorHandler {
   /**
    * Trata erro e retorna ApiError padronizado
    */
+  private extractValidationErrors(error: any): ValidationFieldError[] | undefined {
+    const errors = error?.response?.data?.errors;
+    if (Array.isArray(errors) && errors.length > 0) {
+      return errors.filter(
+        (e: any) => e && typeof e.field === 'string' && typeof e.message === 'string'
+      );
+    }
+    return undefined;
+  }
+
   public handle(error: any, endpoint?: string): ApiError {
     const errorLog = this.formatLogData(error, endpoint);
     this.logError(errorLog);
+
+    const validationErrors = this.extractValidationErrors(error);
 
     const apiError = new ApiError({
       type: errorLog.type,
@@ -184,7 +197,8 @@ export class ErrorHandler {
       statusCode: errorLog.statusCode,
       timestamp: errorLog.timestamp,
       endpoint: errorLog.endpoint,
-      originalError: errorLog.originalError
+      originalError: errorLog.originalError,
+      validationErrors
     });
 
     return apiError;

@@ -9,7 +9,7 @@ const router = express.Router()
 router.use(authenticateToken)
 
 // GET /api/dashboard/stats - Estatísticas gerais do dashboard
-router.get('/stats', requireRole(['admin']), async (_req, res) => {
+router.get('/stats', async (_req, res) => {
   try {
     const startOfToday = new Date()
     startOfToday.setHours(0, 0, 0, 0)
@@ -27,13 +27,13 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
     ] = await Promise.all([
       prisma.form.count(),
       prisma.form.count({ where: { isPublished: true } }),
-      prisma.formSubmission.count(),
-      prisma.formSubmission.count({ where: { status: 'pending' } }),
-      prisma.formSubmission.count({ where: { isApproved: true } }),
+      prisma.formSubmission.count({ where: { source: { not: 'table' } } }),
+      prisma.formSubmission.count({ where: { status: 'pending', source: { not: 'table' } } }),
+      prisma.formSubmission.count({ where: { isApproved: true, source: { not: 'table' } } }),
       prisma.user.count(),
       prisma.user.count({ where: { isActive: true } }),
       prisma.sector.count({ where: { isActive: true } }),
-      prisma.formSubmission.count({ where: { createdAt: { gte: startOfToday } } })
+      prisma.formSubmission.count({ where: { createdAt: { gte: startOfToday }, source: { not: 'table' } } })
     ])
 
     // Estatísticas de submissões por mês (últimos 6 meses)
@@ -109,11 +109,12 @@ router.get('/stats', requireRole(['admin']), async (_req, res) => {
 })
 
 // GET /api/dashboard/recent-submissions - Submissões recentes
-router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
+router.get('/recent-submissions', async (req, res) => {
   try {
     const { limit = 10 } = req.query
 
     const submissions = await prisma.formSubmission.findMany({
+      where: { source: { not: 'table' } },
       take: Number(limit),
       include: {
         form: {
@@ -156,7 +157,7 @@ router.get('/recent-submissions', requireRole(['admin']), async (req, res) => {
 })
 
 // GET /api/dashboard/forms - Listar formulários para o dashboard
-router.get('/forms', requireRole(['admin']), async (req, res) => {
+router.get('/forms', async (req, res) => {
   try {
     const { page = 1, limit, isPublished, isActive, sector } = req.query
     
@@ -231,18 +232,27 @@ router.get('/forms', requireRole(['admin']), async (req, res) => {
 })
 
 // GET /api/dashboard/submissions - Listar submissões para o dashboard
-router.get('/submissions', requireRole(['admin']), async (req, res) => {
+router.get('/submissions', async (req, res) => {
   try {
-    const { page = 1, limit = 10, status, formId, userId } = req.query
+    const { page = 1, limit = 10, status, formId, userId, search } = req.query
     
     const skip = (Number(page) - 1) * Number(limit)
     const take = Number(limit)
     
-    // Construir filtros
-    const where: any = {}
+    // Construir filtros — excluir entradas criadas diretamente na tabela
+    const where: any = { source: { not: 'table' } }
     if (status) where.status = status
     if (formId) where.formId = formId
     if (userId) where.submittedBy = userId
+
+    if (search && typeof search === 'string' && search.trim()) {
+      where.submitter = {
+        OR: [
+          { name: { contains: search.trim(), mode: 'insensitive' } },
+          { email: { contains: search.trim(), mode: 'insensitive' } },
+        ],
+      }
+    }
     
     // Buscar submissões com paginação
     const [submissions, total] = await Promise.all([
@@ -280,9 +290,10 @@ router.get('/submissions', requireRole(['admin']), async (req, res) => {
       prisma.formSubmission.count({ where })
     ])
 
-    // Mapear createdAt para submittedAt para compatibilidade com o frontend
+    // Mapear createdAt para submittedAt e usar dados originais para inbox
     const submissionsWithMapping = submissions.map((sub: any) => ({
       ...sub,
+      submissionData: sub.originalSubmissionData ?? sub.submissionData,
       submittedAt: sub.createdAt,
       reviewedAt: sub.approvedAt
     }))
@@ -415,7 +426,7 @@ router.put('/submissions/:id/reject', requireRole(['admin']), async (req, res) =
 })
 
 // GET /api/dashboard/activity - Atividades recentes
-router.get('/activity', requireRole(['admin']), async (req, res) => {
+router.get('/activity', async (req, res) => {
   try {
     const { limit = 20 } = req.query
 
@@ -439,6 +450,7 @@ router.get('/activity', requireRole(['admin']), async (req, res) => {
       }),
       // Submissões recentes
       prisma.formSubmission.findMany({
+        where: { source: { not: 'table' } },
         take: Number(limit),
         include: {
           form: {
@@ -465,7 +477,8 @@ router.get('/activity', requireRole(['admin']), async (req, res) => {
           isApproved: true,
           approvedAt: {
             not: null
-          }
+          },
+          source: { not: 'table' },
         },
         take: Number(limit),
         include: {

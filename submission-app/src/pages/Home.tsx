@@ -22,6 +22,8 @@ import { getSectorIcon } from '../utils/sectorIcons'
 
 const LOADING_MAX_MS = 3500
 
+const BLOCKED_SECTOR_PATTERN = /bem[\s\-]*estar/i
+
 const STATE_PARAM = 'state'
 
 export const Home: React.FC = () => {
@@ -106,7 +108,7 @@ export const Home: React.FC = () => {
         forms: filteredForms.filter((form: Form) => form.sector?.id === sector.id),
       }))
     if (selectedSectorId) return base.filter((s: { id: string }) => s.id === selectedSectorId)
-    return base.filter((sector: { forms: Form[] }) => sector.forms.length > 0)
+    return base.filter((sector: { name: string; forms: Form[] }) => sector.forms.length > 0 || BLOCKED_SECTOR_PATTERN.test(sector.name))
   }, [sectors, filteredForms, selectedSectorId])
 
   const toggleSector = useCallback((sectorId: string) => {
@@ -147,7 +149,7 @@ export const Home: React.FC = () => {
     <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
       <div className="flex-1 overflow-auto">
         <div className="min-h-full bg-japhub-gray-light">
-          <div className="pt-0 px-6 pb-6 lg:px-8 lg:pb-8 xl:px-10">
+          <div className="pt-0 px-3 pb-6 sm:px-6 lg:px-8 lg:pb-8 xl:px-10">
             {/* Seletor de Estado (só em modo mock, antes de escolher) — "Olá" fica só no header */}
             {showStateSelector && (
               <section className="mb-10 animate-fade-in">
@@ -317,6 +319,19 @@ export const Home: React.FC = () => {
                         )}
 
                         {isExpanded && (
+                          BLOCKED_SECTOR_PATTERN.test(sector.name) ? (
+                            <div className="border-t border-gray-100 px-5 py-8 text-center">
+                              <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
+                                <Lock className="w-7 h-7 text-amber-500" />
+                              </div>
+                              <h3 className="text-base font-bold text-japhub-black mb-2">
+                                Espaço Bem Estar
+                              </h3>
+                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
+                                Este setor está em manutenção. Em breve estará disponível novamente.
+                              </p>
+                            </div>
+                          ) : (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">
                             {sector.forms.map((form: Form) => (
                               <Link
@@ -352,6 +367,7 @@ export const Home: React.FC = () => {
                               </Link>
                             ))}
                           </div>
+                          )
                         )}
                       </section>
                     )

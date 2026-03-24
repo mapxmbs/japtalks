@@ -5,7 +5,7 @@ import { googleAuthService } from '../services/googleAuth'
 import axios from 'axios'
 import toast from 'react-hot-toast'
 import { redirectTo, apiUrl } from '@japhub/shared'
-import { isTokenExpired, getToken, getUser, clearAuth } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, getTokenTimeRemaining, ensureValidToken, setupVisibilityRefresh } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -20,50 +20,12 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const pathnameRef = useRef(location.pathname)
   pathnameRef.current = location.pathname
 
-  // Refs para gerenciamento de sessão
-  const lastActivityRef = useRef<number>(Date.now())
-  const checkIntervalRef = useRef<NodeJS.Timeout | null>(null)
-  const inactivityTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-
-  // Atualiza o timestamp da última atividade
-  const updateLastActivity = useCallback(() => {
-    lastActivityRef.current = Date.now()
-  }, [])
-
   const logout = useCallback(() => {
     clearAuth()
     setUser(null)
     googleAuthService.signOut()
     redirectTo.login()
   }, [])
-
-  // Verifica se a sessão ainda é válida (não faz logout em /form/... para não interromper preenchimento)
-  const checkSessionValidity = useCallback(() => {
-    if (!user) return
-    if (pathnameRef.current.startsWith('/form')) return
-
-    const token = localStorage.getItem('japhub_token')
-    const userData = localStorage.getItem('japhub_user')
-
-    if (!token || !userData) {
-      console.warn('Sessão inválida: dados ausentes no localStorage')
-      logout()
-      return
-    }
-  }, [user, logout])
-
-  // Verifica inatividade do usuário (não faz logout em /form/... para não interromper preenchimento)
-  const checkInactivity = useCallback(() => {
-    if (pathnameRef.current.startsWith('/form')) return
-    const now = Date.now()
-    const timeSinceLastActivity = now - lastActivityRef.current
-    const inactivityTimeout = 30 * 60 * 1000 // 30 minutos
-
-    if (timeSinceLastActivity > inactivityTimeout) {
-      console.warn('Sessão expirada por inatividade')
-      logout()
-    }
-  }, [logout])
 
   useEffect(() => {
     const initAuth = async () => {
@@ -126,16 +88,28 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
         
         if (isTokenExpired(token)) {
-          clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.loginWithRedirect(window.location.href)
-          return
+          console.log('⏰ [AuthContext] Token expirado, tentando renovar...')
+          try {
+            const newToken = await ensureValidToken()
+            if (!newToken) {
+              clearAuth()
+              toast.error('Sua sessão expirou')
+              redirectTo.loginWithRedirect(window.location.href)
+              return
+            }
+          } catch {
+            clearAuth()
+            toast.error('Sua sessão expirou')
+            redirectTo.loginWithRedirect(window.location.href)
+            return
+          }
         }
         
-        // Verificar acesso ao submission-app
+        // Verificar acesso ao submission-app (usar token atualizado caso tenha sido renovado)
+        const currentToken = getToken()!
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${currentToken}` } }
         )
         
         if (!response.data.success || !response.data.data.submission) {
@@ -161,66 +135,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     initAuth()
   }, [])
 
-  // Configurar listeners de atividade do usuário
+  // Verificação proativa: renova token antes de expirar
   useEffect(() => {
     if (!user) return
 
-    const events = ['mousedown', 'mousemove', 'keypress', 'scroll', 'touchstart', 'click']
-    
-    const handleActivity = () => {
-      updateLastActivity()
-    }
+    const interval = setInterval(async () => {
+      const token = getToken()
+      if (!token) return
 
-    // Adicionar listeners
-    events.forEach(event => {
-      document.addEventListener(event, handleActivity, true)
+      const remaining = getTokenTimeRemaining(token)
+
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken()
+          if (!newToken) {
+            logout()
+          }
+        } catch {
+          logout()
+        }
+      }
+    }, 60 * 1000)
+
+    return () => clearInterval(interval)
+  }, [user, logout])
+
+  // Renova token ao voltar para a aba (setInterval é suspenso em background)
+  useEffect(() => {
+    if (!user) return
+
+    const cleanup = setupVisibilityRefresh(() => {
+      logout()
     })
 
-    return () => {
-      // Remover listeners
-      events.forEach(event => {
-        document.removeEventListener(event, handleActivity, true)
-      })
-    }
-  }, [user, updateLastActivity])
-
-  // Configurar verificação periódica da sessão
-  useEffect(() => {
-    if (!user) {
-      // Limpar intervalos se não estiver autenticado
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current)
-        checkIntervalRef.current = null
-      }
-      if (inactivityTimeoutRef.current) {
-        clearTimeout(inactivityTimeoutRef.current)
-        inactivityTimeoutRef.current = null
-      }
-      return
-    }
-
-    const checkInterval = 5 * 60 * 1000 // 5 minutos
-
-    // Verificar validade da sessão periodicamente
-    checkIntervalRef.current = setInterval(() => {
-      checkSessionValidity()
-      checkInactivity()
-    }, checkInterval)
-
-    // Verificar inatividade
-    inactivityTimeoutRef.current = setTimeout(() => {
-      checkInactivity()
-    }, 30 * 60 * 1000) // 30 minutos
-
-    return () => {
-      if (checkIntervalRef.current) {
-        clearInterval(checkIntervalRef.current)
-      }
-      if (inactivityTimeoutRef.current) {
-        clearTimeout(inactivityTimeoutRef.current)
-      }
-    }
-  }, [user, checkSessionValidity, checkInactivity])
+    return cleanup
+  }, [user, logout])
 
   const loginWithGoogle = async () => {
     try {
@@ -260,10 +209,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         throw new Error(result.message || 'Erro ao fazer login')
       }
 
-      const { user, token } = result.data
+      const { user, token, refreshToken } = result.data
 
       localStorage.setItem('japhub_token', token)
       localStorage.setItem('japhub_user', JSON.stringify(user))
+      if (refreshToken) {
+        localStorage.setItem('japhub_refresh_token', refreshToken)
+      }
       setUser(user)
     } catch (error) {
       console.error('Erro no login:', error)

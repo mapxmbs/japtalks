@@ -328,7 +328,7 @@ router.post('/verify', async (req, res) => {
         role: user.role 
       },
       jwtSecret,
-      { expiresIn: '8h' }
+      { expiresIn: '30m' }
     )
 
     // Gerar refresh token (usar JWT_REFRESH_SECRET para compatibilidade com /api/auth/refresh)
@@ -452,16 +452,14 @@ router.post('/refresh', async (req, res) => {
           role: user.role 
         },
         jwtSecret,
-        { expiresIn: '8h' }
+        { expiresIn: '30m' }
       )
 
       logger.info('✅ Token renovado com sucesso', { email: user.email })
 
       return res.json({
         success: true,
-        data: {
-          token: newToken
-        }
+        accessToken: newToken
       })
     } catch (jwtError) {
       logger.warn('❌ Refresh token inválido', { error: jwtError })

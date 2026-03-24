@@ -60,6 +60,13 @@ export const SharedFormTableV2Page: React.FC = () => {
 
   const userRole = (resolveResult?.role || 'viewer') as TableRole
 
+  useEffect(() => {
+    if (resolveResult?.formTitle) {
+      document.title = `${resolveResult.formTitle} - JAPForm`
+    }
+    return () => { document.title = 'JAPForm Interno - JAPHub' }
+  }, [resolveResult?.formTitle])
+
   // ============================================================================
   // Resolve token
   // ============================================================================

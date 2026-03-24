@@ -1,5 +1,5 @@
 import { isTokenExpired } from './auth';
-import { apiUrl, STORAGE_KEYS } from './config';
+import { apiUrl, STORAGE_KEYS, redirectTo } from './config';
 
 let refreshing = false;
 let refreshPromise: Promise<string> | null = null;
@@ -116,10 +116,9 @@ const refreshAccessToken = async (refreshToken: string): Promise<string> => {
     
     console.log('🧹 [refreshAccessToken] Tokens limpos do localStorage');
     
-    // Redirecionar para login apenas se não estivermos em uma requisição de API
-    if (typeof window !== 'undefined' && window.location.pathname !== '/login') {
+    if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
       console.log('🔄 [refreshAccessToken] Redirecionando para login...');
-      window.location.href = '/login';
+      redirectTo.login();
     }
     
     throw error;
@@ -147,10 +146,45 @@ export const checkTokenExpiration = async (): Promise<void> => {
  * Verifica a cada 5 minutos
  */
 export const startTokenExpirationCheck = (): void => {
-  // Verificar a cada 5 minutos
   setInterval(() => {
     checkTokenExpiration().catch(console.error);
   }, 5 * 60 * 1000);
+};
+
+/**
+ * Configura listener de visibilitychange para renovar token quando a aba volta ao foco.
+ * Navegadores throttleiam/suspendem setInterval em abas background, então o token pode
+ * expirar enquanto o usuário está em outra aba. Ao voltar, este handler garante que o
+ * refresh token é usado antes de qualquer logout.
+ *
+ * @param onSessionLost - Callback executado quando a sessão não pode ser recuperada
+ * @returns Função de cleanup para remover o listener
+ */
+export const setupVisibilityRefresh = (
+  onSessionLost?: () => void
+): (() => void) => {
+  const handleVisibilityChange = async () => {
+    if (document.visibilityState !== 'visible') return;
+
+    const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+    if (!token) return;
+
+    if (isTokenExpired(token)) {
+      try {
+        const newToken = await ensureValidToken();
+        if (!newToken && onSessionLost) {
+          onSessionLost();
+        }
+      } catch {
+        if (onSessionLost) {
+          onSessionLost();
+        }
+      }
+    }
+  };
+
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
 };
 
 

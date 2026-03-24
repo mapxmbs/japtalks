@@ -16,6 +16,7 @@ export interface CreateNotificationInput {
   };
   slackBlocks?: object[];
   slackAttachments?: object[];
+  skipSlack?: boolean;
 }
 
 export interface NotificationFilters {
@@ -138,7 +139,9 @@ export class NotificationService {
       }
 
       // Slack DM (fire-and-forget, não bloqueia)
-      this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks, input.slackAttachments).catch(() => undefined);
+      if (!input.skipSlack) {
+        this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks, input.slackAttachments).catch(() => undefined);
+      }
 
       return notification;
     } catch (error: any) {
@@ -816,7 +819,8 @@ export class NotificationService {
     reviewerName: string,
     formTitle: string,
     submissionId: string,
-    approved: boolean
+    approved: boolean,
+    skipSlack = false
   ) {
     try {
       const action = approved ? 'aprovada' : 'rejeitada';
@@ -826,6 +830,7 @@ export class NotificationService {
         message: `Sua resposta no formulario "${formTitle}" foi ${action} por ${reviewerName}.`,
         type: approved ? 'success' : 'warning',
         data: { resourceType: 'submission', resourceId: submissionId },
+        skipSlack,
       });
     } catch (error: any) {
       logger.error('Erro ao notificar submitter sobre decisao:', { error: error?.message });
@@ -853,6 +858,100 @@ export class NotificationService {
     } catch (error: any) {
       logger.error('Erro ao notificar proximo aprovador sequencial:', { error: error?.message });
     }
+  }
+
+  /**
+   * Envia Slack DM com resultado da análise de crédito ao solicitante.
+   * Formato compatível com o template N8N existente.
+   */
+  static async sendCreditAnalysisSlackDm(
+    submitterId: string,
+    formSchema: any,
+    submissionData: Record<string, any>,
+    approved: boolean,
+    approvalComments?: string
+  ): Promise<void> {
+    try {
+      const [user, setting] = await Promise.all([
+        prisma.user.findUnique({
+          where: { id: submitterId },
+          select: { email: true, slackUserId: true, slackNotify: true },
+        }),
+        prisma.systemSetting.findUnique({ where: { key: 'slack_org_bot_token' } }),
+      ]);
+
+      if (!user?.slackNotify) return;
+      const botToken = (setting?.value as { token?: string })?.token;
+      if (!botToken) return;
+
+      let slackUserId = user.slackUserId;
+      if (!slackUserId && user.email) {
+        slackUserId = await SlackService.lookupUserByEmail(botToken, user.email);
+        if (slackUserId) {
+          await prisma.user.update({ where: { id: submitterId }, data: { slackUserId } });
+          logger.info('Slack: slackUserId vinculado automaticamente (crédito)', { submitterId, slackUserId });
+        }
+      }
+      if (!slackUserId) return;
+
+      const fields = this.extractFieldValuesByName(formSchema, submissionData);
+
+      const vendedor = fields['consultorjapura'] || 'N/A';
+      const filial = fields['unidadejapura'] || 'N/A';
+      const cliente = fields['cliente'] || 'N/A';
+      const razao = fields['razaosocial'] || 'N/A';
+      const cnpj = fields['cnpj'] || 'N/A';
+      const status = fields['status'] || 'N/A';
+      const valor = fields['valorda'] || '0';
+
+      const valorNum = typeof valor === 'string' ? parseFloat(valor) : Number(valor);
+      const valorFormatado = isNaN(valorNum)
+        ? 'R$ 0,00'
+        : valorNum.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+      const resultado = approved ? 'APROVADO' : 'REPROVADO';
+      const linhaObservacao = approvalComments
+        ? `*Observação:* ${approvalComments}\n`
+        : '';
+
+      const message =
+        `*Atenção! Nova atualização de análise de crédito!*\n\n` +
+        `<@${slackUserId}> você tem uma nova análise:\n\n` +
+        `*Vendedor:* ${vendedor}\n` +
+        `*Filial:* ${filial}\n` +
+        `*Cliente:* ${cliente}\n` +
+        `*Razão Social:* ${razao}\n` +
+        `*CNPJ:* ${cnpj}\n` +
+        `*Status:* ${status}\n` +
+        linhaObservacao +
+        `*Valor da Análise:* ${valorFormatado}\n` +
+        `*Resultado:* *${resultado}*`;
+
+      await SlackService.sendDirectMessage(botToken, slackUserId, message);
+      logger.info('Slack DM de análise de crédito enviado', { submitterId, resultado, slackUserId });
+    } catch (err: any) {
+      logger.warn('Erro ao enviar Slack DM de análise de crédito (não crítico):', {
+        submitterId,
+        error: err.message,
+      });
+    }
+  }
+
+  /**
+   * Mapeia field IDs → field names usando o formSchema.
+   */
+  private static extractFieldValuesByName(
+    formSchema: any,
+    submissionData: Record<string, any>
+  ): Record<string, any> {
+    const result: Record<string, any> = {};
+    if (!formSchema?.fields || !Array.isArray(formSchema.fields)) return result;
+    for (const field of formSchema.fields) {
+      if (field.id && field.name && submissionData[field.id] !== undefined) {
+        result[field.name] = submissionData[field.id];
+      }
+    }
+    return result;
   }
 
   /**

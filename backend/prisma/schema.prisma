@@ -59,6 +59,15 @@ model User {
   tableAccess                FormTableAccess[]         @relation("UserTableAccess")
   tableAccessCreated         FormTableAccess[]         @relation("TableAccessCreator")
   tableShareLinksCreated     FormTableShareLink[]      @relation("TableShareLinkCreator")
+  vehiclePermission          VehicleModulePermission?
+  fuelEntriesCreated         FuelEntry[]               @relation("FuelEntryCreatedBy")
+  routesCreated              Route[]                   @relation("RouteCreator")
+  permissionGroupMemberships PermissionGroupMembership[] @relation("UserPermissionGroupMemberships")
+  permissionGrantsAsPrincipal PermissionGrant[]        @relation("UserPermissionGrants")
+  tyresCreated               Tyre[]                    @relation("TyreCreator")
+  tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
+  submissionComments         SubmissionComment[]        @relation("SubmissionCommentAuthor")
+  wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
 
   @@map("users")
 }
@@ -106,29 +115,46 @@ model Form {
 }
 
 model FormSubmission {
-  id              String    @id @default(uuid())
-  formId          String    @map("form_id")
-  submittedBy     String    @map("submitted_by")
-  submissionData  Json      @map("submission_data")
-  status          String    @default("pending")
-  isApproved      Boolean   @default(false) @map("is_approved")
-  approvedBy      String?   @map("approved_by")
-  approvedAt      DateTime? @map("approved_at")
-  rejectedBy      String?   @map("rejected_by")
-  rejectedAt      DateTime? @map("rejected_at")
-  comments        String?
-  approvalHistory Json?     @map("approval_history")
-  createdAt       DateTime  @default(now()) @map("created_at")
-  updatedAt       DateTime  @updatedAt @map("updated_at")
+  id                     String    @id @default(uuid())
+  formId                 String    @map("form_id")
+  submittedBy            String?   @map("submitted_by")
+  submissionData         Json      @map("submission_data")
+  originalSubmissionData Json?     @map("original_submission_data")
+  status                 String    @default("pending")
+  isApproved             Boolean   @default(false) @map("is_approved")
+  approvedBy             String?   @map("approved_by")
+  approvedAt             DateTime? @map("approved_at")
+  rejectedBy             String?   @map("rejected_by")
+  rejectedAt             DateTime? @map("rejected_at")
+  comments               String?
+  approvalHistory        Json?     @map("approval_history")
+  source                 String    @default("form")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
-  form      Form   @relation(fields: [formId], references: [id], onDelete: Cascade)
-  submitter User   @relation("FormSubmitter", fields: [submittedBy], references: [id])
-  approver  User?  @relation("FormApprover", fields: [approvedBy], references: [id])
-  rejector  User?  @relation("FormRejector", fields: [rejectedBy], references: [id])
-  files     File[]
+  form               Form                @relation(fields: [formId], references: [id], onDelete: Cascade)
+  submitter          User?               @relation("FormSubmitter", fields: [submittedBy], references: [id])
+  approver           User?               @relation("FormApprover", fields: [approvedBy], references: [id])
+  rejector           User?               @relation("FormRejector", fields: [rejectedBy], references: [id])
+  files              File[]
+  submissionComments SubmissionComment[]
 
   @@map("form_submissions")
+}
+
+model SubmissionComment {
+  id           String   @id @default(uuid())
+  submissionId String   @map("submission_id")
+  userId       String   @map("user_id")
+  text         String
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  submission FormSubmission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  user       User           @relation("SubmissionCommentAuthor", fields: [userId], references: [id])
+
+  @@index([submissionId, createdAt])
+  @@map("submission_comments")
 }
 
 model Permission {
@@ -437,6 +463,8 @@ model PaymentRequest {
   expenseUnitId          String?              @map("expense_unit_id")
   paymentMethod          PaymentMethod?       @map("payment_method")
   isUnaccountedExpense   Boolean              @default(false) @map("is_unaccounted_expense")
+  isUnplannedExpense     Boolean              @default(false) @map("is_unplanned_expense")
+  unplannedJustification String?              @map("unplanned_justification")
   // Campos bancários para preencher automaticamente na programação
   bankName               String?              @map("bank_name")
   agency                 String?
@@ -1173,6 +1201,40 @@ model FormTableShareLink {
   @@map("form_table_share_links")
 }
 
+// ─── Feedback da Home ────────────────────────────────────────────────────────
+
+model Feedback {
+  id        String   @id @default(uuid())
+  rating    Int      // 1-5
+  message   String?  @db.Text
+  anonymous Boolean  @default(false)
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("feedbacks")
+}
+
+model SupportRequest {
+  id        String   @id @default(uuid())
+  where     String
+  type      String
+  urgency   String
+  message   String?  @db.Text
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([urgency])
+  @@map("support_requests")
+}
+
+// ─── JapFleet: Controle de Pneus ─────────────────────────────────────────────
+
 // ========== JAPReceive — Régua de Cobrança (SISPRO, Marketing Cloud, GoTo) ==========
 
 model JapReceiveCliente {
@@ -1513,4 +1575,30 @@ model JapReceiveCarteiraCliente {
   @@index([doc])
   @@index([carteira])
   @@map("jap_receive_carteira_cliente")
+}
+
+model WellnessBooking {
+  id                          String    @id @default(uuid())
+  date                        DateTime  @db.Date
+  startTime                   String    @map("start_time")
+  endTime                     String    @map("end_time")
+  serviceType                 String    @map("service_type")
+  location                    String
+  durationMinutes             Int       @map("duration_minutes")
+  status                      String    @default("confirmed")
+  calendarEventId             String?   @map("calendar_event_id")
+  professionalCalendarEventId String?   @map("professional_calendar_event_id")
+
+  userId String @map("user_id")
+  user   User   @relation("WellnessBookingUser", fields: [userId], references: [id])
+
+  cancelledAt DateTime? @map("cancelled_at")
+  cancelledBy String?   @map("cancelled_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([date, startTime, location, status], name: "unique_active_booking")
+  @@index([userId])
+  @@index([date])
+  @@map("wellness_bookings")
 }

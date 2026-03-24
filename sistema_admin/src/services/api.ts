@@ -1,6 +1,6 @@
 import axios, { AxiosInstance, AxiosRequestConfig, AxiosResponse } from 'axios';
 import toast from 'react-hot-toast';
-import { ApiClient, ErrorHandler } from '@japhub/shared';
+import { ApiClient, ErrorHandler, redirectTo } from '@japhub/shared';
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {
@@ -103,7 +103,7 @@ class ApiService {
               }
               localStorage.removeItem('japhub_token');
               localStorage.removeItem('japhub_refresh_token');
-              window.location.href = '/login';
+              redirectTo.login();
               toast.error(apiError.userMessage);
               break;
             case 403:
@@ -154,9 +154,8 @@ class ApiService {
     this.isRefreshing = true;
     try {
       const response = await this.api.post<any>('/auth/google/refresh', { refreshToken: existingRefreshToken });
-      const data = response.data?.data;
-      const newToken = data?.token;
-      const newRefresh = data?.refreshToken;
+      const newToken = response.data?.accessToken || response.data?.data?.token;
+      const newRefresh = response.data?.data?.refreshToken;
       if (newToken) localStorage.setItem('japhub_token', newToken);
       if (newRefresh) localStorage.setItem('japhub_refresh_token', newRefresh);
 

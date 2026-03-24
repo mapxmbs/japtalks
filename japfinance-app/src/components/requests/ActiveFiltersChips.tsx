@@ -46,6 +46,23 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
     });
   }
 
+  if (filters.paidStart && filters.paidEnd) {
+    activeFilters.push({
+      key: 'paidStart',
+      label: `Pagamento: ${format(new Date(filters.paidStart), 'dd/MM/yyyy', { locale: ptBR })} - ${format(new Date(filters.paidEnd), 'dd/MM/yyyy', { locale: ptBR })}`,
+    });
+  } else if (filters.paidStart) {
+    activeFilters.push({
+      key: 'paidStart',
+      label: `Pago a partir de: ${format(new Date(filters.paidStart), 'dd/MM/yyyy', { locale: ptBR })}`,
+    });
+  } else if (filters.paidEnd) {
+    activeFilters.push({
+      key: 'paidEnd',
+      label: `Pago até: ${format(new Date(filters.paidEnd), 'dd/MM/yyyy', { locale: ptBR })}`,
+    });
+  }
+
   if (filters.amountMin !== undefined) {
     activeFilters.push({
       key: 'amountMin',

@@ -53,8 +53,15 @@ export interface InboxSubmission {
   isNew?: boolean
 }
 
+export interface InboxFormField {
+  id: string
+  label: string
+  type: string
+}
+
 export interface InboxResponse {
   formTitle: string
+  formFields: InboxFormField[]
   requiresApproval: boolean
   isApprover: boolean
   userRole: string
@@ -134,11 +141,42 @@ export const tableV2Api = {
       headers: getAuthHeaders(shareToken),
     }).then((r) => handleResponse<TableColumnDTO[]>(r)),
 
-  /** Linhas V2 */
+  /** Linhas V2 (retrocompatível: sem params retorna tudo) */
   getRows: (formId: string, shareToken?: string): Promise<TableRowDTO[]> =>
     fetch(`${API_BASE}/forms/${formId}/table/rows`, {
       headers: getAuthHeaders(shareToken),
     }).then((r) => handleResponse<TableRowDTO[]>(r)),
+
+  /** Linhas V2 com paginação cursor-based e sort/filter/search server-side */
+  getRowsPaginated: (
+    formId: string,
+    params: {
+      limit?: number
+      cursor?: string
+      sort?: string
+      filter?: string
+      search?: string
+    },
+    shareToken?: string
+  ): Promise<{ rows: TableRowDTO[]; meta: { hasMore: boolean; nextCursor: string | null; totalCount: number } }> => {
+    const qs = new URLSearchParams()
+    if (params.limit) qs.set('limit', String(params.limit))
+    if (params.cursor) qs.set('cursor', params.cursor)
+    if (params.sort) qs.set('sort', params.sort)
+    if (params.filter) qs.set('filter', params.filter)
+    if (params.search) qs.set('search', params.search)
+    const query = qs.toString() ? `?${qs.toString()}` : ''
+    return fetch(`${API_BASE}/forms/${formId}/table/rows${query}`, {
+      headers: getAuthHeaders(shareToken),
+    }).then(async (r) => {
+      const json = await r.json()
+      if (!r.ok) throw new Error(json?.message || `Erro ${r.status}`)
+      return {
+        rows: json.data as TableRowDTO[],
+        meta: json.meta || { hasMore: false, nextCursor: null, totalCount: (json.data as any[]).length },
+      }
+    })
+  },
 
   /** Atualiza célula(s) de uma linha */
   updateRow: (
@@ -160,6 +198,65 @@ export const tableV2Api = {
       headers: getAuthHeaders(shareToken),
       body: JSON.stringify({}),
     }).then((r) => handleResponse<TableRowDTO>(r)),
+
+  /** Exclui uma submissão/linha */
+  deleteRow: (submissionId: string): Promise<void> =>
+    fetch(`${API_BASE_V1}/submissions/${submissionId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    }).then((r) => handleResponse<void>(r)),
+
+  /**
+   * Exclui múltiplas submissões/linhas em lote.
+   * Usa Promise.allSettled para continuar mesmo se algumas falharem.
+   */
+  bulkDelete: async (
+    submissionIds: string[]
+  ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const results = await Promise.allSettled(
+      submissionIds.map((id) =>
+        fetch(`${API_BASE_V1}/submissions/${id}`, {
+          method: 'DELETE',
+          headers: getAuthHeaders(),
+        }).then((r) => handleResponse<void>(r))
+      )
+    )
+
+    const succeeded: string[] = []
+    const failed: { id: string; error: string }[] = []
+
+    results.forEach((result, index) => {
+      if (result.status === 'fulfilled') {
+        succeeded.push(submissionIds[index])
+      } else {
+        failed.push({
+          id: submissionIds[index],
+          error: result.reason?.message || 'Erro desconhecido',
+        })
+      }
+    })
+
+    return { succeeded, failed }
+  },
+
+  /** Salva a ordem das colunas */
+  updateColumnOrder: (formId: string, columnOrder: string[]): Promise<{ columnOrder: string[] }> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/order`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ columnOrder }),
+    }).then((r) => handleResponse<{ columnOrder: string[] }>(r)),
+
+  /** Salva configuração global de colunas (pinned, visible, width, labelOverride) */
+  updateColumnConfig: (
+    formId: string,
+    config: Record<string, { pinned?: boolean; visible?: boolean; width?: number; labelOverride?: string }>
+  ): Promise<void> =>
+    fetch(`${API_BASE}/forms/${formId}/table/columns/config`, {
+      method: 'PATCH',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(config),
+    }).then((r) => handleResponse<void>(r)),
 
   /** Adiciona coluna customizada (requer admin) */
   createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>

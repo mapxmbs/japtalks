@@ -99,7 +99,7 @@ export const ModuleSelectorPage: React.FC = () => {
             return (
               <div
                 key={module.id}
-                className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-md opacity-50 cursor-not-allowed"
+                className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-md opacity-60 cursor-not-allowed"
               >
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 bg-japhub-gray-light border border-gray-200">
                   <Icon className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />

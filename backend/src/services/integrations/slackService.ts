@@ -1,5 +1,7 @@
 import { logger } from '../../utils/logger';
 import { SlackIntegrationConfig } from './integrationService';
+import { prisma } from '../../lib/prisma';
+import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class SlackService {
   /**
@@ -41,11 +43,10 @@ export class SlackService {
         } catch (error) {
           logger.error('Erro ao processar template Slack:', error);
           // Fallback para mensagem padrão
-          messageBase = this.getDefaultMessage(event, data, selectedFields);
+          messageBase = await this.getDefaultMessage(event, data, selectedFields);
         }
       } else {
-        // Mensagem padrão formatada com campos selecionados
-        messageBase = this.getDefaultMessage(event, data, selectedFields);
+        messageBase = await this.getDefaultMessage(event, data, selectedFields);
       }
 
       // Determinar destinatários (suporta múltiplos canais/usuários)
@@ -64,64 +65,12 @@ export class SlackService {
         recipients.push('#general');
       }
 
-      // Enviar para múltiplos destinatários usando OAuth
       if (botToken && recipients.length > 0) {
         const sendPromises = recipients.map(async (recipient) => {
-          const apiMessage: any = {
-            channel: recipient.trim(),
-            text: messageBase.text || undefined,
-            ...(messageBase.attachments && { attachments: messageBase.attachments })
-          };
-
-          // Remover campos undefined
-          Object.keys(apiMessage).forEach(key => {
-            if (apiMessage[key] === undefined) {
-              delete apiMessage[key];
-            }
-          });
-
-          try {
-            const response = await fetch('https://slack.com/api/chat.postMessage', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${botToken}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(apiMessage)
-            });
-
-            const result = await response.json() as { ok: boolean; error?: string; warning?: string; response_metadata?: any };
-            
-            if (!result.ok) {
-              logger.error('Erro ao enviar mensagem Slack para destinatário:', {
-                recipient,
-                error: result.error,
-                warning: result.warning,
-                response_metadata: result.response_metadata
-              });
-              return false;
-            }
-
-            logger.info('Mensagem Slack enviada com sucesso', {
-              event,
-              submissionId: submission.id,
-              recipient
-            });
-
-            return true;
-          } catch (error: any) {
-            logger.error('Erro ao enviar mensagem Slack:', {
-              recipient,
-              error: error.message
-            });
-            return false;
-          }
+          return this.postToRecipient(botToken, recipient.trim(), messageBase, event, submission.id);
         });
 
-        // Aguardar todas as mensagens serem enviadas
         const results = await Promise.all(sendPromises);
-        
-        // Retornar true se pelo menos uma mensagem foi enviada com sucesso
         return results.some(result => result === true);
       }
 
@@ -135,20 +84,162 @@ export class SlackService {
   }
 
   /**
+   * Envia mensagem para um destinatário específico.
+   * Se falhar com not_in_channel/channel_not_found, tenta conversations.join e reenvia.
+   */
+  private static async postToRecipient(
+    botToken: string,
+    recipient: string,
+    messageBase: any,
+    event: string,
+    submissionId: string,
+    retried = false
+  ): Promise<boolean> {
+    const apiMessage: any = {
+      channel: recipient,
+      text: messageBase.text || undefined,
+      ...(messageBase.attachments && { attachments: messageBase.attachments })
+    };
+
+    Object.keys(apiMessage).forEach(key => {
+      if (apiMessage[key] === undefined) delete apiMessage[key];
+    });
+
+    try {
+      const response = await fetch('https://slack.com/api/chat.postMessage', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${botToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(apiMessage)
+      });
+
+      const result = await response.json() as { ok: boolean; error?: string; warning?: string; response_metadata?: any };
+
+      if (result.ok) {
+        logger.info('Mensagem Slack enviada com sucesso', { event, submissionId, recipient });
+        return true;
+      }
+
+      const slackError = result.error || 'unknown';
+
+      if (!retried && (slackError === 'not_in_channel' || slackError === 'channel_not_found')) {
+        logger.warn(`Slack: bot não está no canal "${recipient}" (${slackError}), tentando conversations.join...`);
+        const joined = await this.tryJoinChannel(botToken, recipient);
+        if (joined) {
+          return this.postToRecipient(botToken, recipient, messageBase, event, submissionId, true);
+        }
+        logger.error(`Slack: não foi possível entrar no canal "${recipient}". Se for um canal privado, o bot precisa ser convidado manualmente com /invite @JAPFORM`);
+      } else {
+        logger.error('Erro ao enviar mensagem Slack:', {
+          recipient,
+          error: slackError,
+          warning: result.warning,
+          hint: slackError === 'channel_not_found'
+            ? 'O canal não existe ou é privado e o bot não foi convidado. Use /invite @JAPFORM no canal.'
+            : slackError === 'not_in_channel'
+            ? 'O bot não é membro deste canal. Use /invite @JAPFORM no canal.'
+            : slackError === 'invalid_auth'
+            ? 'O token do bot é inválido. Tente re-autorizar o Slack na página de integrações.'
+            : slackError === 'token_revoked'
+            ? 'O token do bot foi revogado. Re-autorize o Slack na página de integrações.'
+            : undefined
+        });
+      }
+
+      return false;
+    } catch (error: any) {
+      logger.error('Erro de rede ao enviar mensagem Slack:', { recipient, error: error.message });
+      return false;
+    }
+  }
+
+  /**
+   * Tenta fazer o bot entrar em um canal (funciona apenas para canais públicos)
+   */
+  private static async tryJoinChannel(botToken: string, channel: string): Promise<boolean> {
+    try {
+      const response = await fetch('https://slack.com/api/conversations.join', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${botToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ channel })
+      });
+
+      const result = await response.json() as { ok: boolean; error?: string };
+      if (result.ok) {
+        logger.info(`Slack: bot entrou no canal "${channel}" com sucesso`);
+        return true;
+      }
+
+      logger.warn(`Slack: conversations.join falhou para "${channel}":`, { error: result.error });
+      return false;
+    } catch (error: any) {
+      logger.warn(`Slack: erro ao tentar conversations.join para "${channel}":`, { error: error.message });
+      return false;
+    }
+  }
+
+  private static readonly FILE_FIELD_TYPES = new Set(['file', 'signature', 'image', 'camera', 'control_fileupload', 'control_signature', 'control_image']);
+
+  /**
+   * Converter IDs de arquivos em signed URLs para exibição
+   */
+  private static async convertFileIdsToUrls(fileIds: string | string[]): Promise<string[]> {
+    try {
+      const ids = Array.isArray(fileIds) ? fileIds : [fileIds];
+      const urls: string[] = [];
+
+      for (const fileId of ids) {
+        if (!fileId || typeof fileId !== 'string') continue;
+
+        try {
+          const file = await prisma.file.findUnique({
+            where: { id: fileId },
+            select: { path: true, filename: true }
+          });
+
+          if (!file) continue;
+
+          const { data: signedUrlData, error } = await getSupabase().storage
+            .from(FILES_BUCKET)
+            .createSignedUrl(file.path, 604800);
+
+          if (!error && signedUrlData?.signedUrl) {
+            urls.push(signedUrlData.signedUrl);
+          }
+        } catch (fileError: any) {
+          logger.warn('Slack: erro ao gerar signed URL para arquivo', { fileId, error: fileError.message });
+        }
+      }
+
+      return urls;
+    } catch (error: any) {
+      logger.warn('Slack: erro ao converter IDs de arquivo em URLs', { error: error.message });
+      return [];
+    }
+  }
+
+  /**
    * Mensagem padrão formatada para Slack (formato similar ao JotForm)
    */
-  private static getDefaultMessage(
+  private static async getDefaultMessage(
     event: 'submission' | 'approval' | 'rejection' | 'reminder',
     data: any,
     selectedFields?: string[]
-  ): any {
+  ): Promise<any> {
     const { submission, form, approver } = data;
 
     const formTitle = form?.title || 'Formulário';
     const submissionId = submission.id;
-    const submissionUrl = `${process.env['FRONTEND_URL'] || 'http://localhost:3000'}/dashboard/submissions/${submissionId}`;
+    const dashboardUrl = process.env['DASHBOARD_APP_URL'] || process.env['FRONTEND_URL'] || 'https://dashboard-app-kappa-six.vercel.app';
+    const formId = form?.id || submission.formId;
+    const submissionUrl = `${dashboardUrl}/table/${formId}`;
 
-    let color = '#36a64f'; // Verde padrão
+    let color = '#36a64f';
     let emoji = '📝';
     let title = 'Nova Submissão';
 
@@ -178,43 +269,80 @@ export class SlackService {
         break;
     }
 
-    // Preparar campos para incluir na mensagem
     const fields: Array<{ title: string; value: string; short?: boolean }> = [];
+    const imageUrls: string[] = [];
     const submissionData = submission.submissionData || {};
     const formSchema = form?.formSchema;
 
-    // Se houver campos selecionados, usar apenas esses campos
-    // Se não houver campos selecionados, incluir todos os campos
     let fieldsToInclude: string[] = [];
     
     if (selectedFields && selectedFields.length > 0) {
       fieldsToInclude = selectedFields;
     } else if (formSchema?.fields && Array.isArray(formSchema.fields)) {
-      // Se nenhum campo foi selecionado, incluir todos os campos
       fieldsToInclude = formSchema.fields.map((field: any) => field.id).filter((id: string) => id);
     }
 
-    // Adicionar campos do formulário na mensagem
     if (formSchema?.fields && Array.isArray(formSchema.fields)) {
-      formSchema.fields.forEach((field: any) => {
-        if (fieldsToInclude.includes(field.id)) {
-          const fieldValue = submissionData[field.id];
-          if (fieldValue !== undefined && fieldValue !== null && fieldValue !== '') {
-            // Formatar valor baseado no tipo do campo
-            let formattedValue = this.formatFieldValue(fieldValue, field.type);
-            
+      for (const field of formSchema.fields) {
+        if (!fieldsToInclude.includes(field.id)) continue;
+
+        const fieldValue = submissionData[field.id]
+          ?? submissionData[field.name]
+          ?? submissionData[`_${field.id}`];
+        if (fieldValue === undefined || fieldValue === null || fieldValue === '') continue;
+
+        const isFileField = this.FILE_FIELD_TYPES.has(field.type);
+
+        if (isFileField) {
+          try {
+            const fileIds = Array.isArray(fieldValue) ? fieldValue : [fieldValue];
+            const stringIds = fileIds.map((v: any) => {
+              if (typeof v === 'string') return v;
+              if (v && typeof v === 'object' && v.id) return v.id;
+              if (v && typeof v === 'object' && v.url) return null;
+              return null;
+            }).filter(Boolean) as string[];
+
+            const directUrls = fileIds
+              .filter((v: any) => v && typeof v === 'object' && v.url && typeof v.url === 'string')
+              .map((v: any) => v.url);
+
+            const signedUrls = stringIds.length > 0 ? await this.convertFileIdsToUrls(stringIds) : [];
+            const allUrls = [...signedUrls, ...directUrls];
+
+            if (allUrls.length > 0) {
+              imageUrls.push(...allUrls);
+              const linkTexts = allUrls.map((url, i) => `<${url}|📎 Anexo ${i + 1}>`);
+              fields.push({
+                title: field.label || field.name || `Campo ${field.type}`,
+                value: linkTexts.join('\n'),
+                short: false
+              });
+            } else {
+              fields.push({
+                title: field.label || field.name || `Campo ${field.type}`,
+                value: '(arquivo não disponível)',
+                short: false
+              });
+            }
+          } catch (err: any) {
+            logger.warn('Slack: erro ao processar campo de arquivo', { fieldId: field.id, error: err.message });
             fields.push({
               title: field.label || field.name || `Campo ${field.type}`,
-              value: formattedValue,
+              value: '(erro ao carregar arquivo)',
               short: false
             });
           }
+        } else {
+          fields.push({
+            title: field.label || field.name || `Campo ${field.type}`,
+            value: this.formatFieldValue(fieldValue, field.type, field),
+            short: false
+          });
         }
-      });
+      }
     }
 
-    // Adicionar campos padrão (ID, Status, Data) apenas se não for evento de submissão
-    // Para evento de submissão, mostrar apenas os campos do formulário (formato JotForm)
     if (event !== 'submission') {
       fields.unshift(
         {
@@ -235,17 +363,21 @@ export class SlackService {
       );
     }
 
-    // Construir texto da mensagem (formato similar ao JotForm)
     let text = '';
-    if (event === 'submission' && fields.length > 0) {
-      // Formato similar ao JotForm: lista de campos com valores
-      text = fields.map(field => `*${field.title}:*\n${field.value}`).join('\n\n');
-    } else if (event !== 'submission') {
+    if (event !== 'submission') {
       text = `*${formTitle}*`;
       if (event === 'approval') {
         text += `\nAprovado por: ${approver?.name || 'Sistema'}`;
+        const comments = submission.comments || submission.reviewNotes;
+        if (comments) {
+          text += `\n*Observação:* ${comments}`;
+        }
       } else if (event === 'rejection') {
         text += `\nRejeitado por: ${approver?.name || 'Sistema'}`;
+        const comments = submission.comments || submission.reviewNotes;
+        if (comments) {
+          text += `\n*Observação:* ${comments}`;
+        }
       } else if (event === 'reminder') {
         const hoursPending = Math.floor(
           (Date.now() - new Date(submission.createdAt).getTime()) / (1000 * 60 * 60)
@@ -254,64 +386,84 @@ export class SlackService {
       }
     }
 
+    const mainAttachment: any = {
+      color,
+      text: text || undefined,
+      ...(fields.length > 0 ? { fields } : {}),
+      actions: [
+        {
+          type: 'button',
+          text: 'Ver Submissão',
+          url: submissionUrl,
+          style: 'primary'
+        }
+      ],
+      footer: 'JAPForm',
+      ts: Math.floor(new Date().getTime() / 1000)
+    };
+
+    if (imageUrls.length > 0) {
+      mainAttachment.image_url = imageUrls[0];
+    }
+
+    const attachments = [mainAttachment];
+
+    for (let i = 1; i < imageUrls.length; i++) {
+      attachments.push({
+        color,
+        image_url: imageUrls[i],
+        text: undefined,
+        footer: undefined,
+        ts: undefined
+      } as any);
+    }
+
     return {
       text: `${emoji} ${title}`,
-      attachments: [
-        {
-          color,
-          text: text || undefined,
-          fields: fields.length > 0 ? fields : undefined,
-          actions: [
-            {
-              type: 'button',
-              text: 'Ver Submissão',
-              url: submissionUrl,
-              style: 'primary'
-            }
-          ],
-          footer: 'JAPForm',
-          ts: Math.floor(new Date().getTime() / 1000)
-        }
-      ]
+      attachments
     };
   }
 
   /**
-   * Formatar valor do campo baseado no tipo
+   * Formatar valor do campo baseado no tipo (campos não-arquivo)
    */
-  private static formatFieldValue(value: any, fieldType?: string): string {
+  private static formatFieldValue(value: any, fieldType?: string, field?: any): string {
     if (value === null || value === undefined) {
       return '';
     }
 
-    // Se for array (checkbox múltipla seleção, etc)
+    if (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0])) {
+      const subFields: Array<{ id: string; label: string }> = field?.properties?.subFields || [];
+      const sfLabelMap: Record<string, string> = {};
+      subFields.forEach(sf => { sfLabelMap[sf.id] = sf.label; });
+
+      return value
+        .filter(row => Object.values(row).some(v => v != null && v !== ''))
+        .map((row, idx) => {
+          if (subFields.length > 0) {
+            const parts = subFields.map(sf => `${sf.label}: ${row[sf.id] ?? '—'}`);
+            return `${idx + 1}. ${parts.join(' | ')}`;
+          }
+          const parts = Object.entries(row).map(([k, v]) => `${sfLabelMap[k] || k}: ${v ?? '—'}`);
+          return `${idx + 1}. ${parts.join(' | ')}`;
+        })
+        .join('\n');
+    }
+
     if (Array.isArray(value)) {
-      return value.join(', ');
+      return value.map(v => typeof v === 'object' && v !== null ? (v.label || v.name || v.value || JSON.stringify(v)) : String(v)).join(', ');
     }
 
-    // Se for objeto (pode ser data complexa)
     if (typeof value === 'object') {
-      return JSON.stringify(value);
+      return value.label || value.name || value.value || JSON.stringify(value);
     }
 
-    // Formatação específica por tipo
     if (fieldType === 'date' && typeof value === 'string') {
       try {
         const date = new Date(value);
         return date.toLocaleDateString('pt-BR');
       } catch {
         return String(value);
-      }
-    }
-
-    if (fieldType === 'file' && typeof value === 'string') {
-      // Se for URL de arquivo, retornar apenas o nome do arquivo se possível
-      try {
-        const url = new URL(value);
-        const pathParts = url.pathname.split('/');
-        return pathParts[pathParts.length - 1] || value;
-      } catch {
-        return value;
       }
     }
 
@@ -440,6 +592,15 @@ export class SlackService {
               case 'checkbox':
                 testSubmissionData[field.id] = field.options?.slice(0, 2) || ['Opção 1', 'Opção 2'];
                 break;
+              case 'repeater': {
+                const subFields = field.properties?.subFields || [];
+                const row: Record<string, any> = {};
+                subFields.forEach((sf: any) => {
+                  row[sf.id] = sf.type === 'number' ? '10' : `[TESTE] ${sf.label}`;
+                });
+                testSubmissionData[field.id] = [row];
+                break;
+              }
               default:
                 testSubmissionData[field.id] = `[TESTE] Valor de exemplo`;
             }
@@ -466,57 +627,14 @@ export class SlackService {
         }
       };
 
-      // Gerar mensagem formatada como em produção
-      const messageBase = this.getDefaultMessage('submission', testData, selectedFields);
+      const messageBase = await this.getDefaultMessage('submission', testData, selectedFields);
 
-      // Se há canais configurados, enviar mensagem de teste formatada
       if (channels && channels.length > 0) {
         const sendPromises = channels.map(async (channel) => {
-          try {
-            const apiMessage: any = {
-              channel: channel.trim(),
-              text: messageBase.text || undefined,
-              ...(messageBase.attachments && { attachments: messageBase.attachments })
-            };
-
-            // Remover campos undefined
-            Object.keys(apiMessage).forEach(key => {
-              if (apiMessage[key] === undefined) {
-                delete apiMessage[key];
-              }
-            });
-
-            const response = await fetch('https://slack.com/api/chat.postMessage', {
-              method: 'POST',
-              headers: {
-                'Authorization': `Bearer ${botToken}`,
-                'Content-Type': 'application/json'
-              },
-              body: JSON.stringify(apiMessage)
-            });
-
-            const result = await response.json() as { ok: boolean; error?: string; warning?: string };
-            if (!result.ok) {
-              logger.warn('Erro ao enviar mensagem de teste para canal:', {
-                channel,
-                error: result.error,
-                warning: result.warning
-              });
-              return false;
-            }
-            logger.info('Mensagem de teste (formato produção) enviada com sucesso para canal', { channel });
-            return true;
-          } catch (error: any) {
-            logger.error('Erro ao enviar mensagem de teste:', {
-              channel,
-              error: error.message
-            });
-            return false;
-          }
+          return this.postToRecipient(botToken, channel.trim(), messageBase, 'test', 'test-' + Date.now());
         });
 
         const results = await Promise.all(sendPromises);
-        // Retornar true se pelo menos uma mensagem foi enviada com sucesso
         const success = results.some(result => result === true);
         logger.info('Resultado do envio de mensagens de teste', {
           total: results.length,

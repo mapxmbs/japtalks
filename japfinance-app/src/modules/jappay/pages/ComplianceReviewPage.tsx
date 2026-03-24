@@ -97,8 +97,8 @@ export const ComplianceReviewPage = () => {
       if (tabFilter === 'pending') {
         statusFilter = ['COMPLIANCE_PENDING'];
       } else {
-        // Para "completed", buscar todos os status que podem ter compliance reviews
-        statusFilter = TARGET_STATUSES;
+        // Para "completed", buscar status pós-compliance (aprovados ou rejeitados)
+        statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
       }
       
       // Buscar lista paginada e resumo em paralelo (otimização)
@@ -120,41 +120,8 @@ export const ComplianceReviewPage = () => {
         })
       ]);
       
-      const data = response.data;
-      
-      // Log temporário para depuração
-      console.log('🔍 Compliance - Solicitações buscadas:', {
-        total: data.length,
-        statuses: data.map(r => ({ id: r.id, status: r.status })),
-        targetStatuses: TARGET_STATUSES
-      });
-      
-      // Para "completed", filtrar apenas solicitações que têm compliance reviews
-      if (tabFilter === 'completed') {
-        const completed = data.filter((item) => {
-          const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
-          const isCompletedStatus = 
-            item.status === 'COMPLIANCE_REJECTED' || 
-            item.status === 'AWAITING_SCHEDULING' ||
-            item.status === 'SCHEDULED' ||
-            item.status === 'PAID' ||
-            item.status === 'CLOSED';
-          
-          return hasComplianceReview && isCompletedStatus;
-        });
-        console.log('✅ Compliance - Concluídas:', completed.length, completed.map(r => ({ 
-          id: r.id, 
-          status: r.status, 
-          hasReview: !!(r.complianceReviews && r.complianceReviews.length > 0)
-        })));
-        setRequests(completed);
-        // Para completed, o total pode ser menor que o total do backend
-        // Vamos usar o total filtrado como aproximação
-        setTotal(completed.length);
-      } else {
-        setRequests(data);
-        setTotal(response.pagination?.total || data.length);
-      }
+      setRequests(response.data || []);
+      setTotal(response.pagination?.total || 0);
       
       // Usar os dados do summary para as métricas (já foi buscado em paralelo)
       setSummaryData(summary);
@@ -209,7 +176,7 @@ export const ComplianceReviewPage = () => {
     if (tabFilter === 'pending') {
       statusFilter = ['COMPLIANCE_PENDING'];
     } else {
-      statusFilter = TARGET_STATUSES;
+      statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
     }
 
     const allRequests: PaymentRequest[] = [];
@@ -229,24 +196,7 @@ export const ComplianceReviewPage = () => {
           ...advancedFilters,
         });
 
-        let data = response.data;
-
-        // Para "completed", filtrar apenas solicitações que têm compliance reviews
-        if (tabFilter === 'completed') {
-          data = data.filter((item) => {
-            const hasComplianceReview = item.complianceReviews && item.complianceReviews.length > 0;
-            const isCompletedStatus = 
-              item.status === 'COMPLIANCE_REJECTED' || 
-              item.status === 'AWAITING_SCHEDULING' ||
-              item.status === 'SCHEDULED' ||
-              item.status === 'PAID' ||
-              item.status === 'CLOSED';
-            
-            return hasComplianceReview && isCompletedStatus;
-          });
-        }
-
-        allRequests.push(...data);
+        allRequests.push(...(response.data || []));
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;

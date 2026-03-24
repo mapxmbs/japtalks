@@ -5,6 +5,37 @@ import { getSupabase, FILES_BUCKET } from '../../lib/supabase';
 
 export class N8NService {
   /**
+   * Formatar valor de campo repeater (array de objetos) em texto legível.
+   * Usa os labels dos subFields definidos no schema do formulário.
+   */
+  private static formatRepeaterValue(
+    value: any[],
+    formFields: any[],
+    uniqueName: string
+  ): string {
+    if (!Array.isArray(value) || value.length === 0) return '';
+
+    const field = formFields.find((f: any) => f.name === uniqueName || f.id === uniqueName);
+    const subFields: Array<{ id: string; label: string }> = field?.properties?.subFields || [];
+
+    return value.map((row: Record<string, any>, idx: number) => {
+      if (subFields.length > 0) {
+        const parts = subFields.map(sf => `${sf.label}: ${row[sf.id] ?? ''}`);
+        return `${idx + 1}. ${parts.join(' | ')}`;
+      }
+      const parts = Object.entries(row).map(([k, v]) => `${k}: ${v ?? ''}`);
+      return `${idx + 1}. ${parts.join(' | ')}`;
+    }).join('\n');
+  }
+
+  /**
+   * Verifica se um valor é um array de objetos (dado de repeater)
+   */
+  private static isRepeaterValue(value: any): boolean {
+    return Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null && !Array.isArray(value[0]);
+  }
+
+  /**
    * Converter IDs de arquivos em signed URLs
    * @param fileIds - String com ID único ou array de IDs
    * @returns Array de signed URLs (expiração: 7 dias)
@@ -179,6 +210,8 @@ export class N8NService {
             ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string }])
             : Object.entries(jotformQidMapping).map(([qid, uniqueName]: [string, any]) => [qid, { uniqueName: String(uniqueName), jotformOriginalName: String(uniqueName), type: 'text' }]);
         
+        const formFields = form?.formSchema?.fields || [];
+        
         // Adicionar campos no formato JotForm EXATO: q30_motorista (camelCase preservado!)
         for (const [qid, mapping] of mappingEntries) {
           const uniqueName = mapping.uniqueName;
@@ -189,27 +222,50 @@ export class N8NService {
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           let value = submissionData[uniqueName] ?? '';
-          
-          // Se for campo de upload, converter IDs para signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            // Normalizar para array
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
+
+          // Upload ANTES de repeater: arrays de file metadata ({id, path, mimeType, ...})
+          // também passam em isRepeaterValue, então precisam ser tratados primeiro
+          const isUploadField = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArray = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadField || looksLikeFileArray) {
+            // Guardar raw para referência
+            body[`${jotformFieldName}_raw`] = value;
+
+            // Extrair IDs dos arquivos a partir dos objetos de metadata
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
             }
-            
-            // Converter IDs de arquivo em signed URLs
-            const urls = await this.convertFileIdsToUrls(value);
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
             value = urls;
-            
-            // Adicionar campo SEM prefixo também (JotForm envia assim para uploads)
-            // Ex: fotoDa: ["https://..."], registroDe: ["https://..."]
+
             body[jotformOriginalName] = value;
-            
+
             logger.debug(`Campo de upload processado: ${jotformOriginalName}`, {
               qid,
               jotformFieldName,
+              fileIdsExtracted: fileIds,
               urlsCount: value.length,
               urls: value
+            });
+          } else if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            body[`${jotformFieldName}_raw`] = value;
+            body[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
+            logger.debug(`Campo repeater formatado: ${jotformOriginalName}`, {
+              qid,
+              rowCount: (value as any).length || 0
             });
           }
           
@@ -300,13 +356,33 @@ export class N8NService {
           
           let value = submissionData[uniqueName] ?? '';
           
-          // Converter IDs de upload em signed URLs
-          if (uploadFieldTypes.includes(fieldType)) {
-            if (!Array.isArray(value)) {
-              value = value ? [value] : [];
+          // Upload ANTES de repeater (mesma lógica do body principal)
+          const isUploadFieldRaw = uploadFieldTypes.includes(fieldType);
+          const looksLikeFileArrayRaw = Array.isArray(value) && value.length > 0 
+            && typeof value[0] === 'object' && value[0] !== null 
+            && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+
+            let fileIds: string[] = [];
+            if (Array.isArray(value)) {
+              fileIds = value.map((item: any) => {
+                if (typeof item === 'object' && item !== null && item.id) return item.id;
+                if (typeof item === 'string') return item;
+                return null;
+              }).filter(Boolean) as string[];
+            } else if (typeof value === 'string' && value) {
+              fileIds = [value];
             }
-            const urls = await this.convertFileIdsToUrls(value);
+
+            const urls = await this.convertFileIdsToUrls(fileIds);
             value = urls;
+          } else if (this.isRepeaterValue(value)) {
+            const formatted = this.formatRepeaterValue(value, formFields, uniqueName);
+            rawRequestData[`${jotformFieldName}_raw`] = value;
+            rawRequestData[`${jotformOriginalName}_formatted`] = formatted;
+            value = formatted;
           }
           
           // Se for campo de data, formatar para formato legível
@@ -351,7 +427,7 @@ export class N8NService {
           rawRequestData[jotformFieldName] = value;
           
           // Para uploads, adicionar também sem prefixo
-          if (uploadFieldTypes.includes(fieldType)) {
+          if (isUploadFieldRaw || looksLikeFileArrayRaw) {
             rawRequestData[jotformOriginalName] = value;
           }
         }
@@ -395,7 +471,7 @@ export class N8NService {
             error: error.message,
             bodyTemplate: bodyTemplate?.substring(0, 500)
           });
-          body = this.getDefaultBody(event, data);
+          body = await this.getDefaultBody(event, data);
         }
       } else {
         // Body padrão (quando não há template ou template está vazio)
@@ -405,7 +481,7 @@ export class N8NService {
           formId: submission.formId,
           hasJotFormMapping: !!form?.formSchema?.metadata?.jotformQidMapping
         });
-        body = this.getDefaultBody(event, data);
+        body = await this.getDefaultBody(event, data);
       }
 
       // Fazer requisição HTTP
@@ -449,17 +525,132 @@ export class N8NService {
   }
 
   /**
-   * Body padrão para webhook N8N
+   * Detecta se um valor parece ser um array de metadados de arquivo (upload)
    */
-  private static getDefaultBody(
+  private static looksLikeFileArray(value: any): boolean {
+    return Array.isArray(value) && value.length > 0
+      && typeof value[0] === 'object' && value[0] !== null
+      && ('mimeType' in value[0] || 'originalName' in value[0] || 'filename' in value[0]);
+  }
+
+  /**
+   * Detecta se um valor é um array de UUIDs (file IDs de formulários nativos)
+   */
+  private static looksLikeUuidArray(value: any): boolean {
+    if (!Array.isArray(value) || value.length === 0) return false;
+    const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    return value.every((item: any) => typeof item === 'string' && uuidRegex.test(item));
+  }
+
+  /**
+   * Retorna um Set com os nomes/IDs dos campos de upload no schema do formulário
+   */
+  private static getUploadFieldNames(formFields: any[]): Set<string> {
+    const uploadTypes = new Set(['file', 'signature', 'image', 'control_fileupload', 'control_signature', 'control_image']);
+    const names = new Set<string>();
+    if (!Array.isArray(formFields)) return names;
+    for (const field of formFields) {
+      if (uploadTypes.has(field.type)) {
+        if (field.name) names.add(field.name);
+        if (field.id) names.add(field.id);
+      }
+    }
+    return names;
+  }
+
+  /**
+   * Processa submissionData para converter file IDs em signed URLs
+   * e formatar campos de geolocalização.
+   * Retorna uma cópia processada dos dados.
+   */
+  private static async processSubmissionData(
+    submissionData: Record<string, any>,
+    formFields?: any[]
+  ): Promise<Record<string, any>> {
+    const processed: Record<string, any> = {};
+    const uploadFieldNames = this.getUploadFieldNames(formFields || []);
+
+    for (const [key, value] of Object.entries(submissionData)) {
+      // Pular campos internos duplicados (_field_...)
+      if (key.startsWith('_field_')) continue;
+
+      const isKnownUpload = uploadFieldNames.has(key);
+
+      if (this.looksLikeFileArray(value)) {
+        const fileIds = (value as any[])
+          .map((item: any) => (typeof item === 'object' && item?.id) ? item.id : null)
+          .filter(Boolean) as string[];
+
+        const urls = await this.convertFileIdsToUrls(fileIds);
+
+        processed[key] = urls;
+        processed[`${key}_metadata`] = value;
+
+        logger.debug(`Campo de upload processado (metadata objects): ${key}`, {
+          fileIds,
+          urlsCount: urls.length
+        });
+      } else if (isKnownUpload || this.looksLikeUuidArray(value)) {
+        const fileIds = Array.isArray(value) ? value as string[] : (value ? [value as string] : []);
+        const urls = await this.convertFileIdsToUrls(fileIds);
+
+        processed[key] = urls;
+        processed[`${key}_raw`] = value;
+
+        logger.debug(`Campo de upload processado (UUID array): ${key}`, {
+          fileIds,
+          urlsCount: urls.length,
+          detectedBy: isKnownUpload ? 'schema' : 'uuid-pattern'
+        });
+      } else if (
+        value && typeof value === 'object' && !Array.isArray(value)
+        && 'lat' in value && 'lng' in value
+      ) {
+        processed[key] = value;
+        processed[`${key}_url`] = `https://www.google.com/maps?q=${value.lat},${value.lng}`;
+      } else {
+        processed[key] = value;
+      }
+    }
+
+    return processed;
+  }
+
+  /**
+   * Body padrão para webhook N8N (formulários nativos JAPForm)
+   * Inclui rawRequest para compatibilidade com N8N Code nodes existentes
+   */
+  private static async getDefaultBody(
     event: 'submission' | 'approval' | 'rejection',
     data: any
-  ): any {
+  ): Promise<any> {
     const { submission, form, submitter, approver, approved } = data;
 
-    return {
+    const rawData = submission.submissionData as Record<string, any> || {};
+    const formFields = form?.formSchema?.fields || [];
+    const processedData = await this.processSubmissionData(rawData, formFields);
+
+    // rawRequest com todos os campos processados (URLs de arquivo já resolvidas)
+    const rawRequestData: Record<string, any> = {
+      formID: submission.formId,
+      submissionID: submission.id,
+      formTitle: form?.title || 'Formulário',
+      submitter: {
+        name: submitter?.name || 'Usuário',
+        email: submitter?.email || ''
+      },
+      createdAt: submission.createdAt,
+      updatedAt: submission.updatedAt,
+      ...processedData
+    };
+
+    const body: Record<string, any> = {
       event,
       timestamp: new Date().toISOString(),
+      formID: submission.formId,
+      submissionID: submission.id,
+      formTitle: form?.title || 'Formulário',
+      username: submitter?.name || 'Usuário',
       form: {
         id: form?.id || submission.formId,
         title: form?.title || 'Formulário'
@@ -467,7 +658,7 @@ export class N8NService {
       submission: {
         id: submission.id,
         status: submission.status,
-        data: submission.submissionData,
+        data: processedData,
         createdAt: submission.createdAt,
         updatedAt: submission.updatedAt
       },
@@ -476,6 +667,9 @@ export class N8NService {
         name: submitter?.name || 'Usuário',
         email: submitter?.email || ''
       },
+      // Campos do submission achatados no root para fácil acesso no N8N
+      ...processedData,
+      rawRequest: JSON.stringify(rawRequestData),
       ...(event !== 'submission' && {
         approver: {
           id: approver?.id || submission.approvedBy,
@@ -486,6 +680,14 @@ export class N8NService {
         comments: submission.comments || null
       })
     };
+
+    logger.info('📝 Body padrão gerado com rawRequest', {
+      fieldCount: Object.keys(processedData).length,
+      hasRawRequest: true,
+      rootKeys: Object.keys(body).filter(k => !['event', 'timestamp', 'form', 'submission', 'submitter', 'rawRequest', 'formID', 'submissionID', 'formTitle', 'username'].includes(k))
+    });
+
+    return body;
   }
 
   /**

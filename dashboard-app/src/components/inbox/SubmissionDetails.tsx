@@ -3,7 +3,7 @@ import { FormSubmission, ApprovalHistoryEntry } from '../../types/form'
 import { mapSubmissionDataToLabels, MappedField } from '../../utils/fieldMapping'
 import { requiresApproval } from '../../utils/approvalHelpers'
 import { SubmissionAttachments } from './SubmissionAttachments'
-import { dashboardApi, FieldChange } from '../../services/dashboardApi'
+import { dashboardApi, FieldChange, SubmissionCommentResponse } from '../../services/dashboardApi'
 import {
   Clock,
   CheckCircle,
@@ -18,7 +18,10 @@ import {
   Loader2,
   X,
   PenLine,
+  Download,
+  Send,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 interface SubmissionDetailsProps {
   submission: FormSubmission
@@ -186,7 +189,34 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   showBackButton = false,
 }) => {
   const [showChanges, setShowChanges] = useState(false)
+  const [pdfLoading, setPdfLoading] = useState(false)
+  const [comments, setComments] = useState<SubmissionCommentResponse[]>([])
+  const [commentText, setCommentText] = useState('')
+  const [isCommentOpen, setIsCommentOpen] = useState(false)
+  const [isSendingComment, setIsSendingComment] = useState(false)
   const needsApproval = requiresApproval(submission.form)
+
+  useEffect(() => {
+    setComments([])
+    setIsCommentOpen(false)
+    setCommentText('')
+    dashboardApi.getSubmissionComments(submission.id).then(setComments).catch(() => {})
+  }, [submission.id])
+
+  const handleSendComment = useCallback(async () => {
+    if (!commentText.trim() || isSendingComment) return
+    setIsSendingComment(true)
+    try {
+      const newComment = await dashboardApi.addSubmissionComment(submission.id, commentText.trim())
+      setComments((prev) => [...prev, newComment])
+      setCommentText('')
+      toast.success('Comentário adicionado', { duration: 2000 })
+    } catch {
+      toast.error('Erro ao adicionar comentário')
+    } finally {
+      setIsSendingComment(false)
+    }
+  }, [commentText, submission.id, isSendingComment])
 
   const { dataFields, fileFields } = useMemo(() => {
     if (!submission.submissionData) return { dataFields: [] as MappedField[], fileFields: [] as MappedField[] }
@@ -203,6 +233,46 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   const userName = submission.submitter?.name || 'Sem nome'
   const userEmail = submission.submitter?.email || ''
   const formTitle = submission.form?.title || 'Formulário'
+
+  const handleDownloadPdf = useCallback(async () => {
+    setPdfLoading(true)
+    try {
+      const { generateSubmissionPdfFromRow } = await import('../../utils/submissionPdf')
+      const columns = dataFields.map((f) => ({
+        id: f.fieldId,
+        label: f.label,
+        key: f.fieldId,
+        type: (f.fieldType || 'text') as any,
+        width: 150,
+        pinned: false,
+        visible: true,
+        sortable: false,
+        editable: false,
+      }))
+      const row: Record<string, any> = { id: submission.id }
+      for (const f of dataFields) row[f.fieldId] = f.value
+      for (const f of fileFields) row[f.fieldId] = f.value
+
+      await generateSubmissionPdfFromRow({
+        row: row as any,
+        columns,
+        formTitle,
+        submitter: userName,
+        submitterEmail: userEmail,
+        submittedAt: submission.submittedAt || submission.createdAt,
+        status: needsApproval ? submission.status : undefined,
+      })
+    } catch (err: any) {
+      if (err?.message?.includes('dynamically imported module') || err?.message?.includes('Failed to fetch')) {
+        window.location.reload()
+        return
+      }
+      toast.error('Erro ao gerar PDF')
+      console.error('Erro ao gerar PDF:', err)
+    } finally {
+      setPdfLoading(false)
+    }
+  }, [submission, dataFields, fileFields, formTitle, userName, userEmail, needsApproval])
 
   return (
     <div className="flex flex-col h-full">
@@ -226,6 +296,32 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
           <div className="flex items-center gap-2">
             <button
+              onClick={handleDownloadPdf}
+              disabled={pdfLoading}
+              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-md transition-colors disabled:opacity-50"
+              title="Baixar PDF"
+            >
+              <Download className="w-3 h-3" />
+              {pdfLoading ? 'Gerando...' : 'PDF'}
+            </button>
+            <button
+              onClick={() => setIsCommentOpen((v) => !v)}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors border ${
+                isCommentOpen
+                  ? 'text-blue-800 bg-blue-100 border-blue-200'
+                  : 'text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border-gray-200'
+              }`}
+              title="Comentar"
+            >
+              <MessageSquare className="w-3 h-3" />
+              Comentar
+              {comments.length > 0 && (
+                <span className="ml-0.5 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                  {comments.length}
+                </span>
+              )}
+            </button>
+            <button
               onClick={() => setShowChanges(true)}
               className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-violet-800 bg-violet-100 hover:bg-violet-200 border border-violet-200 rounded-md transition-colors"
               title="Ver alterações feitas na tabela"
@@ -237,7 +333,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               <>
                 <button
                   onClick={() => onReject(submission.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-red-200 bg-red-500/20 hover:bg-red-500/30 border border-red-400/30 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg shadow-sm transition-colors"
                 >
                   <XCircle className="w-3.5 h-3.5" />
                   Rejeitar
@@ -295,7 +391,41 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
-                      {isTagField(label) ? (
+                      {(fieldType === 'repeater' || (Array.isArray(value) && value.length > 0 && typeof value[0] === 'object' && value[0] !== null)) && Array.isArray(value) && value.length > 0 ? (() => {
+                        const nonEmpty = value.filter((r: any) => Object.values(r).some((v: any) => v != null && v !== ''))
+                        if (nonEmpty.length === 0) return <span className="text-gray-300 italic">Não preenchido</span>
+                        const keys = Object.keys(nonEmpty[0])
+                        const sfLabelMap: Record<string, string> = {}
+                        const formField = submission.form?.formSchema?.fields?.find((f: any) => f.id === fieldId || f.name === fieldId)
+                        const subFields: Array<{ id: string; label: string }> = (formField as any)?.properties?.subFields || []
+                        subFields.forEach((sf: any) => { sfLabelMap[sf.id] = sf.label })
+                        return (
+                          <div className="overflow-x-auto rounded-lg border border-gray-200">
+                            <table className="min-w-full text-sm">
+                              <thead>
+                                <tr className="bg-japhub-gray-light">
+                                  {keys.map((key) => (
+                                    <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                                      {sfLabelMap[key] || key}
+                                    </th>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {nonEmpty.map((row: Record<string, any>, i: number) => (
+                                  <tr key={i} className="border-b border-gray-100 last:border-0">
+                                    {keys.map((k, ci) => (
+                                      <td key={ci} className="px-3 py-2 text-japhub-text">
+                                        {row[k] != null && row[k] !== '' ? String(row[k]) : <span className="text-gray-300">—</span>}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )
+                      })() : isTagField(label) ? (
                         <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-text border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
@@ -305,7 +435,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                         </p>
                       ) : (
                         <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed break-words">
-                          {String(value)}
+                          {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </p>
                       )}
                     </div>
@@ -320,6 +450,18 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             <section>
               <SubmissionAttachments fileFields={fileFields} />
             </section>
+          )}
+
+          {/* Comments Section */}
+          {(isCommentOpen || comments.length > 0) && (
+            <CommentsSection
+              comments={comments}
+              commentText={commentText}
+              onCommentTextChange={setCommentText}
+              onSend={handleSendComment}
+              isSending={isSendingComment}
+              isOpen={isCommentOpen}
+            />
           )}
 
           {/* Review Section */}
@@ -405,6 +547,103 @@ function ApprovalProgressBanner({
         </div>
       </div>
     </div>
+  )
+}
+
+function CommentsSection({
+  comments,
+  commentText,
+  onCommentTextChange,
+  onSend,
+  isSending,
+  isOpen,
+}: {
+  comments: SubmissionCommentResponse[]
+  commentText: string
+  onCommentTextChange: (v: string) => void
+  onSend: () => void
+  isSending: boolean
+  isOpen: boolean
+}) {
+  return (
+    <section>
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-japhub-gray-medium"><MessageSquare className="w-3.5 h-3.5" /></span>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
+        {comments.length > 0 && (
+          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
+            {comments.length}
+          </span>
+        )}
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {comments.length > 0 && (
+          <div className="divide-y divide-gray-100">
+            {comments.map((c) => {
+              const avatarColor = getAvatarColor(c.user.name || 'U')
+              return (
+                <div key={c.id} className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50/50 transition-colors">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 mt-0.5 ${avatarColor}`}>
+                    {getInitials(c.user.name || 'U')}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-japhub-text">{c.user.name}</span>
+                      <span className="text-[10px] text-gray-400">
+                        {formatDate(c.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <p className="text-sm text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {comments.length === 0 && !isOpen && (
+          <div className="px-4 py-8 text-center">
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2.5">
+              <MessageSquare className="w-5 h-5 text-gray-300" />
+            </div>
+            <p className="text-xs text-gray-400">Nenhum comentário ainda</p>
+            <p className="text-[10px] text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
+          </div>
+        )}
+
+        {isOpen && (
+          <div className={`px-3 py-3 bg-gray-50 ${comments.length > 0 ? 'border-t border-gray-200' : ''}`}>
+            <div className="flex items-end gap-2">
+              <textarea
+                value={commentText}
+                onChange={(e) => onCommentTextChange(e.target.value)}
+                placeholder="Escreva um comentário..."
+                rows={2}
+                className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+                disabled={isSending}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend()
+                }}
+              />
+              <button
+                onClick={onSend}
+                disabled={isSending || !commentText.trim()}
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
+                title="Enviar (Ctrl+Enter)"
+              >
+                {isSending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+            <p className="text-[10px] text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
+          </div>
+        )}
+      </div>
+    </section>
   )
 }
 

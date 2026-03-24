@@ -49,17 +49,15 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
       const data = await integrationService.getFormIntegrations(formId);
       setIntegrations(data);
       
-      // Verificar se há integração Slack OAuth sem token
-      const hasSlackOAuthWithoutToken = data.some(integration => {
+      const hasSlackWithoutToken = data.some(integration => {
         if (integration.type === 'slack') {
           const config = integration.config as any;
-          return config.authMethod === 'oauth' && !config.botToken;
+          return !config.botToken;
         }
         return false;
       });
       
-      // Se há integração Slack OAuth sem token, forçar verificação de status
-      if (hasSlackOAuthWithoutToken) {
+      if (hasSlackWithoutToken) {
         checkSlackStatus();
       }
     } catch (error: any) {
@@ -355,23 +353,30 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
               </div>
             )}
             
-            {integration.type === 'slack' && (
-              <div className="text-sm text-japhub-gray-medium space-y-1">
-                <p><strong>Método:</strong> {(config as any).authMethod === 'oauth' ? 'OAuth Bot Token' : 'Webhook'}</p>
-                {(config as any).authMethod === 'oauth' ? (
-                  <>
-                    <p><strong>Workspace:</strong> {(config as any).teamName || 'Não configurado'}</p>
-                    <p><strong>Bot Token:</strong> {(config as any).botToken ? 'Configurado' : 'Não configurado'}</p>
-                  </>
-                ) : (
-                  <p><strong>Webhook URL:</strong> {(config as any).webhookUrl ? 'Configurado' : 'Não configurado'}</p>
-                )}
-                {(config as any).channel && (
-                  <p><strong>Canal:</strong> {(config as any).channel}</p>
-                )}
-                <p><strong>Eventos:</strong> {(config as any).events?.join(', ') || 'Nenhum'}</p>
-              </div>
-            )}
+            {integration.type === 'slack' && (() => {
+              const slackConfig = config as SlackIntegrationConfig;
+              const recipients = slackConfig.channels && slackConfig.channels.length > 0
+                ? slackConfig.channels
+                : slackConfig.channel ? [slackConfig.channel] : [];
+              return (
+                <div className="text-sm text-japhub-gray-medium space-y-1">
+                  <p><strong>Método:</strong> OAuth Bot Token</p>
+                  {slackConfig.teamName && (
+                    <p><strong>Workspace:</strong> {slackConfig.teamName}</p>
+                  )}
+                  <p><strong>Bot Token:</strong> {slackConfig.botToken ? '✓ Configurado' : '✗ Não configurado'}</p>
+                  {recipients.length > 0 ? (
+                    <p><strong>Destinatários:</strong> {recipients.join(', ')}</p>
+                  ) : (
+                    <p><strong>Destinatários:</strong> <span className="text-yellow-600">Nenhum configurado (usará #general)</span></p>
+                  )}
+                  {slackConfig.selectedFields && slackConfig.selectedFields.length > 0 && (
+                    <p><strong>Campos:</strong> {slackConfig.selectedFields.length} campo(s) selecionado(s)</p>
+                  )}
+                  <p><strong>Eventos:</strong> {slackConfig.events?.join(', ') || 'Nenhum'}</p>
+                </div>
+              );
+            })()}
             
             {integration.type === 'google_calendar' && (
               <div className="text-sm text-japhub-gray-medium space-y-1">
@@ -422,6 +427,13 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             </button>
           )}
           
+          <button
+            onClick={() => onEdit(integration)}
+            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+            title="Editar integração"
+          >
+            <Edit className="h-5 w-5" />
+          </button>
           <button
             onClick={() => onTest(integration.id)}
             disabled={isTesting}
@@ -490,7 +502,7 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
       type: 'slack',
       name: 'Slack',
       icon: <MessageSquare className="h-6 w-6" />,
-      description: 'Enviar notificações para canais do Slack (Webhook ou OAuth)'
+      description: 'Enviar notificações para canais e usuários do Slack via OAuth'
     },
     {
       type: 'google_drive',
@@ -636,13 +648,16 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
     
     try {
       setSaving(true);
+      const cleanConfig = { ...config };
+      if (cleanConfig.channels) {
+        cleanConfig.channels = cleanConfig.channels.filter((line: string) => line.trim());
+        if (cleanConfig.channels.length === 0) delete cleanConfig.channels;
+      }
       if (existingIntegration) {
-        // Atualizar integração existente
-        await integrationService.updateIntegration(existingIntegration.id, { config });
+        await integrationService.updateIntegration(existingIntegration.id, { config: cleanConfig });
         toast.success('Integração atualizada com sucesso');
       } else {
-        // Criar nova integração
-        await integrationService.createIntegration(formId, type, config);
+        await integrationService.createIntegration(formId, type, cleanConfig);
         toast.success('Integração criada com sucesso');
       }
       onSuccess();
@@ -765,20 +780,12 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                 <textarea
                   value={config.channels?.join('\n') || config.channel || ''}
                   onChange={(e) => {
-                    const lines = e.target.value.split('\n').filter(line => line.trim());
-                    if (lines.length > 0) {
-                      setConfig({ 
-                        ...config, 
-                        channels: lines,
-                        channel: undefined // Remover campo antigo
-                      });
-                    } else {
-                      setConfig({ 
-                        ...config, 
-                        channels: undefined,
-                        channel: undefined
-                      });
-                    }
+                    const lines = e.target.value.split('\n');
+                    setConfig({ 
+                      ...config, 
+                      channels: lines,
+                      channel: undefined
+                    });
                   }}
                   placeholder="#geral
 @usuario
@@ -796,6 +803,11 @@ U9876543210"
                     <p>• <strong>Usuários (DMs):</strong> <code className="bg-japhub-gray-light px-1 rounded">@usuario</code> ou <code className="bg-japhub-gray-light px-1 rounded">U9876543210</code></p>
                     <p className="mt-1 text-japhub-gray-medium">
                       <strong>Dica:</strong> Para obter o ID de um usuário, abra o perfil no Slack → Três pontos → "Copiar ID do membro"
+                    </p>
+                  </div>
+                  <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2">
+                    <p className="text-xs text-yellow-800">
+                      <strong>⚠ Canais privados:</strong> Para enviar mensagens em canais privados, o bot do JAPFORM precisa ser convidado para o canal. No Slack, abra o canal privado e digite <code className="bg-yellow-100 px-1 rounded">/invite @JAPFORM</code>. Recomendamos usar o ID do canal (ex: <code className="bg-yellow-100 px-1 rounded">C1234567890</code>) ao invés do nome.
                     </p>
                   </div>
                 </div>

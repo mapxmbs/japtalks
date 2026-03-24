@@ -55,7 +55,7 @@ class GoogleAuthService {
       }
 
       const data = await response.json()
-      const newToken = data.data.token
+      const newToken = data.accessToken || data.data?.token
       localStorage.setItem('japhub_token', newToken)
       return newToken
     } catch (error) {

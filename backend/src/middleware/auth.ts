@@ -99,7 +99,7 @@ export const authenticateToken = async (req: AuthRequest, res: Response, next: N
       return;
     }
     
-    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-secret-key';
+    const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
     let decoded: any;
     
     try {

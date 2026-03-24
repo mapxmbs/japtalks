@@ -1,10 +1,11 @@
-import React from 'react'
+import React, { useRef, useCallback } from 'react'
 import { Search, Filter, Calendar, User, X } from 'lucide-react'
 
 interface SubmissionFiltersProps {
   filters: {
     status: string
     sector: string
+    search?: string
     dateRange: {
       start: string
       end: string
@@ -18,6 +19,8 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
   onFiltersChange
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(false)
+  const [searchInput, setSearchInput] = React.useState(filters.search || '')
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const handleFilterChange = (key: string, value: any) => {
     onFiltersChange({
@@ -25,6 +28,14 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
       [key]: value
     })
   }
+
+  const handleSearchChange = useCallback((value: string) => {
+    setSearchInput(value)
+    if (debounceRef.current) clearTimeout(debounceRef.current)
+    debounceRef.current = setTimeout(() => {
+      onFiltersChange((prev: any) => ({ ...prev, search: value }))
+    }, 400)
+  }, [onFiltersChange])
 
   const handleDateRangeChange = (key: string, value: string) => {
     onFiltersChange({
@@ -37,9 +48,11 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
   }
 
   const clearFilters = () => {
+    setSearchInput('')
     onFiltersChange({
       status: '',
       sector: '',
+      search: '',
       dateRange: {
         start: '',
         end: ''
@@ -47,10 +60,33 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
     })
   }
 
-  const hasActiveFilters = filters.status || filters.sector || filters.dateRange.start || filters.dateRange.end
+  const hasActiveFilters = filters.status || filters.sector || filters.search || filters.dateRange.start || filters.dateRange.end
 
   return (
     <div className="card p-4">
+      {/* Buscar pessoa */}
+      <div className="mb-4">
+        <label className="form-label text-sm font-medium text-japhub-gray-dark mb-1.5 block">Buscar pessoa</label>
+        <div className="relative">
+          <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400 pointer-events-none" />
+          <input
+            type="text"
+            value={searchInput}
+            onChange={(e) => handleSearchChange(e.target.value)}
+            placeholder="Nome ou e-mail..."
+            className="input pl-10 w-full"
+          />
+          {searchInput && (
+            <button
+              onClick={() => handleSearchChange('')}
+              className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+      </div>
+
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
           <Filter className="w-5 h-5 text-japhub-gray-medium" />
@@ -59,7 +95,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           </h3>
           {hasActiveFilters && (
             <span className="badge badge-primary">
-              {[filters.status, filters.sector, filters.dateRange.start, filters.dateRange.end]
+              {[filters.status, filters.sector, filters.search, filters.dateRange.start, filters.dateRange.end]
                 .filter(Boolean).length} ativo(s)
             </span>
           )}

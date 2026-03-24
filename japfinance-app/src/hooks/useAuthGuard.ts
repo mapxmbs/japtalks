@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
 import {
   APP_CONFIG,
@@ -7,7 +7,10 @@ import {
   getToken,
   getUser,
   isTokenExpired,
+  getTokenTimeRemaining,
   redirectTo,
+  ensureValidToken,
+  setupVisibilityRefresh,
 } from '@japhub/shared';
 
 interface AuthGuardState {
@@ -103,9 +106,19 @@ export const useAuthGuard = (): AuthGuardState => {
         }
 
         if (isTokenExpired(token)) {
-          clearAuth();
-          redirectTo.login();
-          return;
+          console.log('🔄 [useAuthGuard] Token expirado, tentando renovar...');
+          try {
+            const newToken = await ensureValidToken();
+            if (!newToken) {
+              clearAuth();
+              redirectTo.login();
+              return;
+            }
+          } catch {
+            clearAuth();
+            redirectTo.login();
+            return;
+          }
         }
 
         // Timeout de 8 segundos para a requisição
@@ -117,9 +130,10 @@ export const useAuthGuard = (): AuthGuardState => {
           }, 8000);
         });
 
+        const currentToken = getToken() || token;
         const { data } = await Promise.race([
           axios.get(apiUrl.permissions.userApps(user.id), {
-          headers: { Authorization: `Bearer ${token}` },
+          headers: { Authorization: `Bearer ${currentToken}` },
           }),
           timeoutPromise,
         ]) as any;
@@ -154,38 +168,61 @@ export const useAuthGuard = (): AuthGuardState => {
           }
         }
       } catch (error: any) {
-        // Cancelar timeout em caso de erro também
-        // (o timeout já foi cancelado se a requisição completou, mas garantimos aqui)
-        
         if (process.env.NODE_ENV === 'development') {
           console.error('Erro ao validar acesso:', error?.message);
         }
-        clearAuth();
+
+        if (error?.response?.status === 401) {
+          clearAuth();
+          redirectTo.login();
+          return;
+        }
+
         setState({
-          isReady: true, // Definir como true para não travar a aplicação
-          user: getUser(), // Tentar pegar usuário do localStorage mesmo com erro
+          isReady: true,
+          user: getUser(),
           error: error?.response?.data?.message || 'Erro ao validar acesso. Continuando...',
         });
         if (authTimeout) {
           clearTimeout(authTimeout);
           authTimeout = null;
         }
-        // Não redirecionar automaticamente, deixar o usuário continuar
-        // setTimeout(() => redirectTo.login(), 2000);
       }
     };
 
     initialize();
+
+    // Renovação proativa: verifica token a cada 60s e renova se perto de expirar
+    const refreshInterval = setInterval(async () => {
+      const token = getToken();
+      if (!token) return;
+      const remaining = getTokenTimeRemaining(token);
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken();
+          if (!newToken) {
+            clearAuth();
+            redirectTo.login();
+          }
+        } catch {
+          clearAuth();
+          redirectTo.login();
+        }
+      }
+    }, 60 * 1000);
+
+    const cleanupVisibility = setupVisibilityRefresh(() => {
+      clearAuth();
+      redirectTo.login();
+    });
 
     return () => {
       mounted = false;
       if (authTimeout) {
         clearTimeout(authTimeout);
       }
-    };
-
-    return () => {
-      mounted = false;
+      clearInterval(refreshInterval);
+      cleanupVisibility();
     };
   }, []);
 

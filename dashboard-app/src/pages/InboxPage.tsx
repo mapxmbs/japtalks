@@ -11,6 +11,7 @@ import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
+import { useSubmissionStream } from '../hooks/useSubmissionStream'
 import { toast } from 'react-hot-toast'
 import {
   Inbox,
@@ -183,6 +184,36 @@ export const InboxPage: React.FC = () => {
       setIsLoadingMore(false)
     }
   }, [isLoadingMore, hasNextPage, currentPage, formId, user?.id])
+
+  // Real-time: quando um formId específico está selecionado, receber eventos em tempo real
+  const activeFormId = formId || (filterFormId !== 'all' ? filterFormId : undefined)
+
+  const silentReloadInbox = useCallback(async () => {
+    try {
+      const pageResult = await dashboardApi.getSubmissionsPage({
+        formId: activeFormId,
+        userId: user?.id,
+        page: 1,
+        pageSize: PAGE_SIZE,
+      })
+      const filtered = filterSubmissions(pageResult.submissions)
+      setSubmissions(filtered)
+      setHasNextPage(pageResult.hasNextPage)
+      setCurrentPage(1)
+    } catch { /* silencioso */ }
+  }, [activeFormId, user?.id])
+
+  useSubmissionStream({
+    formId: activeFormId,
+    enabled: !isLoading && !!activeFormId,
+    onNew: useCallback((evt: { source?: string }) => {
+      if (evt.source === 'table') return
+      toast.success('Nova submissão recebida', { duration: 3000 })
+      silentReloadInbox()
+    }, [silentReloadInbox]),
+    onUpdated: useCallback(() => { silentReloadInbox() }, [silentReloadInbox]),
+    onDeleted: useCallback(() => { silentReloadInbox() }, [silentReloadInbox]),
+  })
 
   // Scroll infinito: colocado após loadNextPage para evitar referência antes de declaração
   useEffect(() => {

@@ -5,7 +5,8 @@ import axios from 'axios'
 import toast from 'react-hot-toast'
 import { APP_CONFIG, redirectTo, apiUrl } from '@japhub/shared'
 import { useDiagnostics } from '../hooks/useDiagnostics'
-import { isTokenExpired, getToken, getUser, clearAuth, saveUser } from '@japhub/shared'
+import { isTokenExpired, getToken, getUser, clearAuth, saveUser, getTokenTimeRemaining } from '@japhub/shared'
+import { ensureValidToken, setupVisibilityRefresh } from '@japhub/shared'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
@@ -159,58 +160,72 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return
         }
         
-        // Verificar se o token está expirado
+        // Se token expirado, tentar renovar com refresh token antes de desistir
         if (isTokenExpired(token)) {
-          console.log('⏰ [AuthContext] Token expirado, limpando e redirecionando para login...');
-          clearAuth()
-          toast.error('Sua sessão expirou')
-          redirectTo.login()
-          return
-        }
-        
-        console.log(`📡 [AuthContext] Verificando permissões para user ${userData.id}...`);
-        
-        let response;
-        
-        // Verificar cache primeiro
-        const cached = permissionsCacheRef.current
-        if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
-          console.log('✅ [AuthContext] Usando permissões do cache', {
-            cacheAge: Date.now() - cached.timestamp,
-            cacheData: cached.data
-          });
-          response = { data: cached.data }
-        } else {
-          // Verificar acesso ao dashboard
-          logApiCall(`/permissions/user/${userData.id}/apps`);
-          response = await axios.get(
-            apiUrl.permissions.userApps(userData.id),
-            { headers: { Authorization: `Bearer ${token}` } }
-          )
-          console.log('✅ [AuthContext] Permissões verificadas com sucesso');
-          
-          // Salvar no cache
-          permissionsCacheRef.current = {
-            data: response.data,
-            timestamp: Date.now()
+          console.log('⏰ [AuthContext] Token expirado, tentando renovar...');
+          try {
+            const newToken = await ensureValidToken()
+            if (newToken) {
+              console.log('✅ [AuthContext] Token renovado com sucesso no init');
+            } else {
+              console.log('❌ [AuthContext] Refresh falhou, redirecionando para login...');
+              clearAuth()
+              toast.error('Sua sessão expirou')
+              redirectTo.login()
+              return
+            }
+          } catch {
+            console.log('❌ [AuthContext] Erro ao renovar token, redirecionando para login...');
+            clearAuth()
+            toast.error('Sua sessão expirou')
+            redirectTo.login()
+            return
           }
         }
         
-              console.log('🔐 [AuthContext] Resposta de permissões:', {
-                success: response.data.success,
-                hasData: !!response.data.data,
-                hasDashboard: !!response.data.data?.dashboard,
-                fullResponse: response.data
-              });
-              
-              if (!response.data.success || !response.data?.data?.dashboard) {
-                console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
-                toast.error('Você não tem permissão para acessar o Dashboard')
-                setTimeout(() => redirectTo.apps(), 2000)
-                return
-              }
-              
-              console.log('✅ [AuthContext] Permissão para Dashboard confirmada');
+        const currentToken = getToken()!
+        console.log(`📡 [AuthContext] Verificando permissões para user ${userData.id}...`);
+        
+        // Rotas de acesso direto por ACL — não exigem permissão "dashboard"
+        const pathname = window.location.pathname;
+        const isDirectAccessRoute =
+          /^\/(table|inbox)\/[a-f0-9-]+/i.test(pathname) ||
+          /^\/forms\/[a-f0-9-]+\/(table|inbox)/i.test(pathname) ||
+          /^\/t\/[a-zA-Z0-9]+/i.test(pathname);
+        
+        if (isDirectAccessRoute) {
+          console.log('🔓 [AuthContext] Rota de acesso direto detectada, pulando verificação de permissão dashboard');
+        } else {
+          let response;
+          
+          // Verificar cache primeiro
+          const cached = permissionsCacheRef.current
+          if (cached && Date.now() - cached.timestamp < CACHE_DURATION) {
+            console.log('✅ [AuthContext] Usando permissões do cache');
+            response = { data: cached.data }
+          } else {
+            logApiCall(`/permissions/user/${userData.id}/apps`);
+            response = await axios.get(
+              apiUrl.permissions.userApps(userData.id),
+              { headers: { Authorization: `Bearer ${currentToken}` } }
+            )
+            console.log('✅ [AuthContext] Permissões verificadas com sucesso');
+            
+            permissionsCacheRef.current = {
+              data: response.data,
+              timestamp: Date.now()
+            }
+          }
+          
+          if (!response.data.success || !response.data?.data?.dashboard) {
+            console.log('❌ [AuthContext] Sem permissão para acessar o Dashboard');
+            toast.error('Você não tem permissão para acessar o Dashboard')
+            setTimeout(() => redirectTo.apps(), 2000)
+            return
+          }
+          
+          console.log('✅ [AuthContext] Permissão para Dashboard confirmada');
+        }
         
         // Converter dados do backend para formato do dashboard
         const dashboardUser: User = {
@@ -262,6 +277,49 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       }
     };
   }, [])
+
+  // Verificação proativa: renova token antes de expirar e detecta expiração
+  useEffect(() => {
+    if (!user) return;
+
+    const interval = setInterval(async () => {
+      const token = getToken();
+      if (!token) return;
+
+      const remaining = getTokenTimeRemaining(token);
+
+      // Token expirado ou prestes a expirar: tentar renovar via refresh token
+      if (remaining < 5 * 60) {
+        try {
+          const newToken = await ensureValidToken();
+          if (!newToken) {
+            clearAuth();
+            toast.error('Sua sessão expirou');
+            redirectTo.login();
+          }
+        } catch {
+          clearAuth();
+          toast.error('Sua sessão expirou');
+          redirectTo.login();
+        }
+      }
+    }, 60 * 1000);
+
+    return () => clearInterval(interval);
+  }, [user]);
+
+  // Renova token ao voltar para a aba (setInterval é suspenso em background)
+  useEffect(() => {
+    if (!user) return;
+
+    const cleanup = setupVisibilityRefresh(() => {
+      clearAuth();
+      toast.error('Sua sessão expirou');
+      redirectTo.login();
+    });
+
+    return cleanup;
+  }, [user]);
 
   const refreshUser = async () => {
     try {

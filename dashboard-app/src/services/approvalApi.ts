@@ -59,6 +59,7 @@ class ApprovalApiService {
   async getPendingSubmissionsPaged(params: {
     status?: string
     sector?: string
+    search?: string
     dateRange?: { start: string; end: string }
     page: number
     pageSize: number
@@ -66,6 +67,7 @@ class ApprovalApiService {
     const qp = new URLSearchParams({ page: String(params.page), limit: String(params.pageSize) })
     if (params.status) qp.append('status', params.status)
     if (params.sector) qp.append('sector', params.sector)
+    if (params.search?.trim()) qp.append('search', params.search.trim())
     if (params.dateRange?.start) qp.append('startDate', params.dateRange.start)
     if (params.dateRange?.end) qp.append('endDate', params.dateRange.end)
 

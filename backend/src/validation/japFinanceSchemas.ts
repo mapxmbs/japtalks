@@ -154,6 +154,8 @@ export const CreatePaymentRequestSchema = z.object({
   expenseUnitId: z.string().uuid({ message: 'Unidade da despesa deve ser um UUID válido.' }).optional(),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional().default(false),
+  isUnplannedExpense: z.boolean().optional().default(false),
+  unplannedJustification: z.string().min(20, 'Justificativa deve ter no mínimo 20 caracteres.').max(2000).optional(),
   isBatchRequest: z.boolean().optional().default(false),
   isAlreadyPaid: z.boolean().optional().default(false),
   executedDate: z.coerce.date().optional(), // Data de pagamento quando isAlreadyPaid = true
@@ -175,6 +177,15 @@ export const CreatePaymentRequestSchema = z.object({
 }).superRefine((data, ctx) => {
   // Rascunhos não precisam de validações obrigatórias
   if (data.isDraft) return;
+
+  // Validação: justificativa obrigatória para despesa não prevista
+  if (data.isUnplannedExpense && (!data.unplannedJustification || data.unplannedJustification.trim().length < 20)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Justificativa é obrigatória para despesa não prevista (mínimo 20 caracteres).',
+      path: ['unplannedJustification'],
+    });
+  }
 
   // Validação: amount deve ser positivo (não-rascunho)
   if (!data.amount || data.amount <= 0) {
@@ -230,9 +241,11 @@ export const CreatePaymentRequestSchema = z.object({
     const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
     const isFGTS = itemNormalized.includes('FGTS');
     const isRPA = itemNormalized.includes('RPA');
+    const isPensao = itemNormalized.includes('PENSAO');
+    const isPhysicalPersonItem = isRPA || isPensao;
     const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
     const isCardPayment = data.paymentMethod === 'CARD';
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isRPA || isISSItem || isCardPayment;
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isPhysicalPersonItem || isISSItem || isCardPayment;
     
     // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
     // Aqui apenas validamos o formato quando os campos são fornecidos
@@ -248,26 +261,23 @@ export const CreatePaymentRequestSchema = z.object({
       }
     }
     
-    // Validação específica para RPA: campos de pessoa física são obrigatórios
-    if (isRPA) {
-      // Nome da pessoa física é obrigatório para RPA
+    // Validação específica para itens de pessoa física (RPA e PENSÃO ALIMENTÍCIA)
+    if (isPhysicalPersonItem) {
       if (!data.physicalPersonName || (typeof data.physicalPersonName === 'string' && !data.physicalPersonName.trim())) {
         ctx.addIssue({
           path: ['physicalPersonName'],
           code: z.ZodIssueCode.custom,
-          message: 'Nome da pessoa física é obrigatório para RPA.'
+          message: 'Nome da pessoa física é obrigatório.'
         });
       }
       
-      // CPF é obrigatório para RPA
       if (!data.cpf || (typeof data.cpf === 'string' && !data.cpf.trim())) {
         ctx.addIssue({
           path: ['cpf'],
           code: z.ZodIssueCode.custom,
-          message: 'CPF é obrigatório para RPA.'
+          message: 'CPF é obrigatório.'
         });
       } else if (data.cpf && data.cpf.trim()) {
-        // Validar formato do CPF quando fornecido
         const digitsOnly = data.cpf.replace(/[^\d]/g, '');
         if (digitsOnly.length !== 11) {
           ctx.addIssue({
@@ -630,6 +640,8 @@ export const UpdatePaymentRequestSchema = z.object({
   ),
   paymentMethod: paymentMethodEnum.optional(),
   isUnaccountedExpense: z.boolean().optional(),
+  isUnplannedExpense: z.boolean().optional(),
+  unplannedJustification: z.string().min(20).max(2000).optional(),
   invoiceLaunched: z.boolean().optional(),
   // Campos bancários
   bankName: z.preprocess(
@@ -783,7 +795,8 @@ export const ExecutePaymentSchema = z.object({
   executedDate: z.coerce.date().optional(),
   status: scheduleStatusEnum.default('PAID'),
   notes: z.string().max(500).optional(),
-  attachmentIds: z.array(z.string().uuid()).optional()
+  attachmentIds: z.array(z.string().uuid()).optional(),
+  paidAmount: z.coerce.number().positive().optional(),
 });
 
 export const UpdatePaymentSchema = z.object({
@@ -818,19 +831,28 @@ export const ListPaymentRequestsSchema = z.object({
   dueEnd: z.coerce.date().optional(),
   createdStart: z.coerce.date().optional(),
   createdEnd: z.coerce.date().optional(),
+  paidStart: z.coerce.date().optional(),
+  paidEnd: z.coerce.date().optional(),
   amountMin: z.coerce.number().nonnegative().optional(),
   amountMax: z.coerce.number().nonnegative().optional(),
   sortBy: z.string().max(50).optional(),
   sortOrder: z.enum(['asc', 'desc']).optional(),
   invoiceLaunched: z.preprocess(
     (val) => {
-      // Converter string para boolean corretamente
       if (val === 'true' || val === true) return true;
       if (val === 'false' || val === false) return false;
       return undefined;
     },
     z.boolean().optional()
-  ) // Filtrar por NF lançada
+  ),
+  isUnplannedExpense: z.preprocess(
+    (val) => {
+      if (val === 'true' || val === true) return true;
+      if (val === 'false' || val === false) return false;
+      return undefined;
+    },
+    z.boolean().optional()
+  ),
 }).superRefine((data, ctx) => {
   if (data.dueStart && data.dueEnd && data.dueStart > data.dueEnd) {
     ctx.addIssue({
@@ -844,6 +866,13 @@ export const ListPaymentRequestsSchema = z.object({
       code: z.ZodIssueCode.custom,
       message: 'Data de criação inicial não pode ser depois da data final.',
       path: ['createdStart']
+    });
+  }
+  if (data.paidStart && data.paidEnd && data.paidStart > data.paidEnd) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Data de pagamento inicial não pode ser depois da data final.',
+      path: ['paidStart']
     });
   }
   if (data.amountMin !== undefined && data.amountMax !== undefined && data.amountMin > data.amountMax) {

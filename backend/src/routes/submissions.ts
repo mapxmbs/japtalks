@@ -7,6 +7,7 @@ import { CreateSubmissionSchema, UpdateSubmissionSchema, ApproveSubmissionSchema
 import { SubmissionValidator } from '../services/submissionValidator';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
+import { submissionStreamService } from '../services/submissionStreamService';
 
 const router = Router();
 
@@ -66,8 +67,8 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     const skip = (Number(page) - 1) * Number(limit);
     const take = Number(limit);
     
-    // Construir filtros
-    const where: any = {};
+    // Construir filtros — excluir entradas criadas diretamente na tabela
+    const where: any = { source: { not: 'table' } };
     
     if (formId) where.formId = formId;
     if (status) where.status = status;
@@ -79,22 +80,28 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
     const canViewAll = userPermissions.includes(Permission.VIEW_SUBMISSIONS);
     
     if (!canViewAll) {
-      // Usuários normais só veem suas próprias submissões
-      // Managers podem ver submissões dos formulários que criaram
-      const userForms = await prisma.form.findMany({
-        where: { createdBy: userId },
-        select: { id: true }
-      });
+      const [createdForms, sharedForms] = await Promise.all([
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true }
+        }),
+        prisma.formTableAccess.findMany({
+          where: { userId },
+          select: { formId: true }
+        })
+      ]);
       
-      const userFormIds = userForms.map((form: any) => form.id);
+      const userFormIds = [
+        ...createdForms.map((f: any) => f.id),
+        ...sharedForms.map((f: any) => f.formId)
+      ];
       
       if (userFormIds.length > 0) {
         where.OR = [
-          { submittedBy: userId }, // Suas próprias submissões
-          { formId: { in: userFormIds } } // Submissões de formulários que criou
+          { submittedBy: userId },
+          { formId: { in: userFormIds } }
         ];
       } else {
-        // Usuários normais só veem suas próprias submissões
         where.submittedBy = userId;
       }
     }
@@ -173,8 +180,9 @@ router.get('/', validateQuery(QuerySchema), authenticateToken, async (req: Reque
 
       return {
         ...sub,
-        submittedAt: sub.createdAt, // Mapear createdAt para submittedAt
-        reviewedAt: sub.approvedAt, // Mapear approvedAt para reviewedAt
+        submissionData: (sub as any).originalSubmissionData ?? sub.submissionData,
+        submittedAt: sub.createdAt,
+        reviewedAt: sub.approvedAt,
         isNew: !viewedIds.has(sub.id),
         form: sub.form
           ? {
@@ -219,14 +227,29 @@ router.get('/unread-count', authenticateToken, async (req: Request, res: Respons
     
     const userRole = (req as any).user?.role;
 
-    // Filtrar apenas submissões acessíveis ao usuário
-    const submissionWhere: any = { status: { not: 'draft' } };
+    const submissionWhere: any = { status: { not: 'draft' }, source: { not: 'table' } };
     if (userRole !== 'admin') {
-      const userPermissions = await prisma.permission.findMany({
-        where: { userId },
-        select: { formId: true },
-      });
-      const allowedFormIds = userPermissions.map(p => p.formId);
+      const [userPermissions, createdForms, sharedForms] = await Promise.all([
+        prisma.permission.findMany({
+          where: { userId },
+          select: { formId: true },
+        }),
+        prisma.form.findMany({
+          where: { createdBy: userId },
+          select: { id: true },
+        }),
+        prisma.formTableAccess.findMany({
+          where: { userId },
+          select: { formId: true },
+        })
+      ]);
+      const allowedFormIds = [
+        ...new Set([
+          ...userPermissions.map(p => p.formId),
+          ...createdForms.map(f => f.id),
+          ...sharedForms.map(f => f.formId)
+        ])
+      ];
       submissionWhere.formId = { in: allowedFormIds };
     }
 
@@ -414,6 +437,7 @@ router.get('/:id', validateParams(ParamsSchema), authenticateToken, async (req: 
 
     const submissionWithMapping = {
       ...submission,
+      submissionData: (submission as any).originalSubmissionData ?? submission.submissionData,
       submittedAt: submission.createdAt,
       reviewedAt: submission.approvedAt,
       form: submissionWithForm.form
@@ -517,6 +541,7 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
         formId,
         submittedBy: userId,
         submissionData,
+        originalSubmissionData: submissionData,
         status: 'pending',
         isApproved: false
       },
@@ -544,6 +569,16 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       userId,
       fieldsCount: Object.keys(submissionData).length
     });
+
+    submissionStreamService.notify(formId, 'submission:new', {
+      id: newSubmission.id,
+      status: newSubmission.status,
+      source: 'form',
+      submittedBy: newSubmission.submittedBy,
+      submissionData: newSubmission.submissionData,
+      createdAt: newSubmission.createdAt?.toISOString?.() || new Date().toISOString(),
+    });
+
     // Executar integrações e notificações de forma assíncrona
     (async () => {
       try {
@@ -766,6 +801,14 @@ router.put('/:id', validateParams(ParamsSchema), authenticateToken, validateBody
       userRole,
       updates: Object.keys(updates)
     });
+
+    submissionStreamService.notify(updatedSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      submissionData: updatedSubmission.submissionData,
+      isApproved: updatedSubmission.isApproved,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
+    });
     
     res.json({
       success: true,
@@ -875,6 +918,16 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
       finalStatus: result.finalStatus,
     });
 
+    submissionStreamService.notify(existingSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      isApproved: updatedSubmission.isApproved,
+      approvedBy: (updatedSubmission as any).approvedBy,
+      approvedAt: (updatedSubmission as any).approvedAt?.toISOString?.(),
+      submissionData: updatedSubmission.submissionData,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
+    });
+
     // Notificações e integrações assíncronas
     (async () => {
       try {
@@ -890,9 +943,19 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
           });
 
           if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const isCreditForm = titleLower === 'credito';
+
             await NotificationService.notifySubmitterOfDecision(
-              existingSubmission.submittedBy, userName, formTitle, id, true
+              existingSubmission.submittedBy, userName, formTitle, id, true, isCreditForm
             );
+
+            if (isCreditForm) {
+              const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
+              NotificationService.sendCreditAnalysisSlackDm(
+                existingSubmission.submittedBy, formSchema, rawData, true, comments
+              ).catch(e => logger.error('Erro Slack DM crédito (não crítico):', e));
+            }
           }
         } else if (result.finalStatus === 'pending' && workflow?.approvalType === 'sequential') {
           const nextStepIdx = result.updatedHistory.length;
@@ -1009,6 +1072,16 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
       finalStatus: result.finalStatus,
     });
 
+    submissionStreamService.notify(existingSubmission.formId, 'submission:updated', {
+      id: updatedSubmission.id,
+      status: updatedSubmission.status,
+      isApproved: updatedSubmission.isApproved,
+      rejectedBy: (updatedSubmission as any).rejectedBy,
+      rejectedAt: (updatedSubmission as any).rejectedAt?.toISOString?.(),
+      submissionData: updatedSubmission.submissionData,
+      updatedAt: updatedSubmission.updatedAt?.toISOString?.() || new Date().toISOString(),
+    });
+
     // Notificações e integrações assíncronas
     (async () => {
       try {
@@ -1024,9 +1097,19 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
           });
 
           if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const isCreditForm = titleLower === 'credito';
+
             await NotificationService.notifySubmitterOfDecision(
-              existingSubmission.submittedBy, userName, formTitle, id, false
+              existingSubmission.submittedBy, userName, formTitle, id, false, isCreditForm
             );
+
+            if (isCreditForm) {
+              const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
+              NotificationService.sendCreditAnalysisSlackDm(
+                existingSubmission.submittedBy, formSchema, rawData, false, comments
+              ).catch(e => logger.error('Erro Slack DM crédito (não crítico):', e));
+            }
           }
         }
       } catch (e: any) {
@@ -1077,14 +1160,22 @@ router.delete('/:id', validateParams(ParamsSchema), authenticateToken, async (re
       return;
     }
     
-    // Verificar se usuário pode deletar baseado em permissões configuradas e propriedade
+    // Verificar se usuário pode deletar baseado em permissões, propriedade ou ACL da tabela
     const userPermissions = (req as any).user?.permissions || [];
     const canDeleteAll = userPermissions.includes(Permission.DELETE_SUBMISSIONS);
     
+    // Verificar acesso via FormTableAccess (ACL) — editor/admin podem deletar
+    const tableAccess = await prisma.formTableAccess.findFirst({
+      where: { formId: existingSubmission.formId, userId },
+      select: { role: true },
+    });
+    const hasTableDeleteAccess = tableAccess?.role === 'admin' || tableAccess?.role === 'editor';
+    
     const canDelete = 
-      canDeleteAll || // Admin com permissão pode deletar tudo
-      existingSubmission?.submittedBy === userId || // Usuário pode deletar suas próprias submissões
-      (existingSubmission as any).form?.createdBy === userId; // Criador do formulário pode deletar submissões
+      canDeleteAll ||
+      existingSubmission?.submittedBy === userId ||
+      (existingSubmission as any).form?.createdBy === userId ||
+      hasTableDeleteAccess;
     
     if (!canDelete) {
       res.status(403).json({
@@ -1106,6 +1197,8 @@ router.delete('/:id', validateParams(ParamsSchema), authenticateToken, async (re
       userRole,
       submittedBy: existingSubmission?.submittedBy
     });
+
+    submissionStreamService.notify(existingSubmission.formId, 'submission:deleted', { id });
     
     res.json({
       success: true,
@@ -1212,8 +1305,8 @@ router.post('/mark-all-read', authenticateToken, async (req: Request, res: Respo
     
     const userRole = (req as any).user?.role;
 
-    // Filtrar apenas submissões acessíveis ao usuário
-    const submissionWhere: any = { status: { not: 'draft' } };
+    // Filtrar apenas submissões acessíveis ao usuário (excluir entradas da tabela)
+    const submissionWhere: any = { status: { not: 'draft' }, source: { not: 'table' } };
     if (userRole !== 'admin') {
       const userPermissions = await prisma.permission.findMany({
         where: { userId },
@@ -1659,6 +1752,69 @@ router.post('/selection', authenticateToken, async (req: Request, res: Response)
       success: false,
       message: 'Erro interno do servidor'
     });
+  }
+});
+
+// GET /api/submissions/:id/comments - Listar comentários de uma submissão
+router.get('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id'] as string;
+
+    const comments = await prisma.submissionComment.findMany({
+      where: { submissionId: id },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    res.json({ success: true, data: comments });
+  } catch (error) {
+    logger.error('Erro ao listar comentários:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
+  }
+});
+
+// POST /api/submissions/:id/comments - Adicionar comentário a uma submissão
+router.post('/:id/comments', authenticateToken, async (req: Request, res: Response): Promise<void> => {
+  try {
+    const id = req.params['id'] as string;
+    const userId = (req as any).user?.id as string;
+    const { text } = req.body;
+
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Usuário não autenticado' });
+      return;
+    }
+
+    if (!text || typeof text !== 'string' || !text.trim()) {
+      res.status(400).json({ success: false, message: 'Texto do comentário é obrigatório' });
+      return;
+    }
+
+    const submission = await prisma.formSubmission.findUnique({ where: { id } });
+    if (!submission) {
+      res.status(404).json({ success: false, message: 'Submissão não encontrada' });
+      return;
+    }
+
+    const comment = await prisma.submissionComment.create({
+      data: {
+        submissionId: id,
+        userId,
+        text: text.trim(),
+      },
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+
+    logger.info('Comentário adicionado', { submissionId: id, userId, commentId: comment.id });
+
+    res.status(201).json({ success: true, data: comment });
+  } catch (error) {
+    logger.error('Erro ao adicionar comentário:', error);
+    res.status(500).json({ success: false, message: 'Erro interno do servidor' });
   }
 });
 

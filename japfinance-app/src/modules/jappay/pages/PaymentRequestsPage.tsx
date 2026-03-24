@@ -88,9 +88,9 @@ interface CostCenter {
   }>;
 }
 
-type StatusFilterKey = 'all' | 'drafts' | 'pending' | 'completed' | 'rejected';
+type StatusFilterKey = 'all' | 'drafts' | 'pending' | 'completed' | 'rejected' | 'unplanned';
 
-const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[] }> = {
+const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: PaymentRequestStatus[]; isUnplannedExpense?: boolean }> = {
   all: { label: 'Todas' },
   drafts: {
     label: 'Rascunhos',
@@ -108,6 +108,10 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
     label: 'Reprovadas ou canceladas',
     statuses: ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED', 'CANCELED'],
   },
+  unplanned: {
+    label: 'Não previstas',
+    isUnplannedExpense: true,
+  },
 };
 
 const STATUS_TABS: FilterTab[] = [
@@ -116,6 +120,7 @@ const STATUS_TABS: FilterTab[] = [
   { id: 'pending', label: 'Pendentes' },
   { id: 'completed', label: 'Concluídas' },
   { id: 'rejected', label: 'Reprovadas' },
+  { id: 'unplanned', label: 'Não previstas' },
 ];
 
 // Padrões de parcelamento pré-definidos para PIX e Boleto
@@ -223,6 +228,8 @@ export const PaymentRequestsPage = () => {
       budgetRequired: true,
       paymentMethod: undefined,
       isUnaccountedExpense: false,
+      isUnplannedExpense: false,
+      unplannedJustification: '',
       isAlreadyPaid: false,
       executedDate: undefined,
       invoiceLaunched: false,
@@ -243,6 +250,7 @@ export const PaymentRequestsPage = () => {
   const selectedCostCenter = watch('costCenter');
   const totalAmount = watch('amount');
   const isUnaccountedExpense = watch('isUnaccountedExpense');
+  const isUnplannedExpense = watch('isUnplannedExpense');
   const isAlreadyPaid = watch('isAlreadyPaid' as any) as boolean | undefined;
   const selectedPaymentMethod = watch('paymentMethod');
   const [cnpjError, setCnpjError] = useState<string>('');
@@ -572,16 +580,16 @@ export const PaymentRequestsPage = () => {
     try {
       setIsLoading(true);
 
-      const filters = STATUS_FILTERS[statusFilter].statuses;
+      const currentFilter = STATUS_FILTERS[statusFilter];
+      const filters = currentFilter.statuses;
 
-      // Para "Todas", usar ordenação statusPriority do backend (otimizado)
-      // Para outros filtros, usar paginação normal
       const response = await japFinanceApi.listRequests({
         page,
         limit: 20,
         status: filters,
         search: searchTerm || undefined,
         sortBy: statusFilter === 'all' ? 'statusPriority' : undefined,
+        isUnplannedExpense: currentFilter.isUnplannedExpense,
         ...advancedFilters,
       }, abortControllerRef.current.signal);
 
@@ -613,11 +621,12 @@ export const PaymentRequestsPage = () => {
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
-    const filters = STATUS_FILTERS[statusFilter].statuses;
+    const currentFilter = STATUS_FILTERS[statusFilter];
+    const filters = currentFilter.statuses;
     const allRequests: PaymentRequest[] = [];
     let currentPageNum = 1;
     let hasMore = true;
-    const maxLimit = 100; // Limite máximo do backend
+    const maxLimit = 100;
 
     try {
       while (hasMore) {
@@ -626,6 +635,7 @@ export const PaymentRequestsPage = () => {
           limit: maxLimit,
           status: filters,
           search: searchTerm || undefined,
+          isUnplannedExpense: currentFilter.isUnplannedExpense,
           ...advancedFilters,
         });
 
@@ -857,16 +867,28 @@ export const PaymentRequestsPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, totalAmount, installmentsCount, firstInstallmentDate, downPaymentAmount, installmentPattern, installmentDueDateOverrides, installmentAmountOverrides]);
 
-  // Gerar parcelas quando parâmetros mudarem
+  // Gerar parcelas quando parâmetros mudarem (ou limpar se condições não forem atendidas)
   useEffect(() => {
     if (installmentType === 'single') {
       generateInstallments();
-    } else if (installmentType === 'installments' && installmentsCount > 0 && firstInstallmentDate) {
-      generateInstallments();
-    } else if (installmentType === 'down_payment_installments' && installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
-      generateInstallments();
-    } else if (installmentType === 'installments_no_down_payment' && installmentPattern && firstInstallmentDate) {
-      generateInstallments();
+    } else if (installmentType === 'installments') {
+      if (installmentsCount > 0 && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
+    } else if (installmentType === 'down_payment_installments') {
+      if (installmentPattern && downPaymentAmount > 0 && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
+    } else if (installmentType === 'installments_no_down_payment') {
+      if (installmentPattern && firstInstallmentDate) {
+        generateInstallments();
+      } else {
+        setInstallments([]);
+      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [installmentType, installmentsCount, firstInstallmentDate, totalAmount, downPaymentAmount, installmentPattern]); // generateInstallments removido das dependências para evitar loop
@@ -1193,6 +1215,8 @@ export const PaymentRequestsPage = () => {
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
       const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
       const isRPA = itemNormalized.includes('RPA');
+      const isPensao = itemNormalized.includes('PENSAO');
+      const isPhysicalPersonItem = isRPA || isPensao;
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
       const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
       const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -1203,7 +1227,7 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isRPA || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isPhysicalPersonItem || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
 
       // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
@@ -1228,14 +1252,14 @@ export const PaymentRequestsPage = () => {
         }
       }
 
-      // Validar campos RPA (pessoa física e CPF são obrigatórios quando é RPA)
-      if (isRPA) {
+      // Validar campos de pessoa física (obrigatórios para RPA e PENSÃO ALIMENTÍCIA)
+      if (isPhysicalPersonItem) {
         if (!payload.physicalPersonName || !payload.physicalPersonName.trim()) {
-          toast.error('Nome da pessoa física é obrigatório para RPA');
+          toast.error('Nome da pessoa física é obrigatório');
           return;
         }
         if (!payload.cpf || !payload.cpf.trim()) {
-          toast.error('CPF é obrigatório para RPA');
+          toast.error('CPF é obrigatório');
           return;
         }
         // Validar CPF
@@ -1247,29 +1271,40 @@ export const PaymentRequestsPage = () => {
         setCpfError('');
       }
 
-      // Validar parcelas
-      if (installmentType !== 'single' && installments.length === 0) {
-        setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
-        toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
-        return;
-      }
-
-      // Validar entrada vs valor total (para entrada + parcelas)
+      // Validar campos específicos ANTES de checar parcelas vazias (para dar mensagens úteis)
       if (installmentType === 'down_payment_installments') {
+        if (downPaymentAmount <= 0) {
+          toast.error('Informe o valor da entrada para gerar as parcelas');
+          return;
+        }
+        if (!firstInstallmentDate) {
+          toast.error('Informe a data da entrada para gerar as parcelas');
+          return;
+        }
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento para gerar as parcelas');
+          return;
+        }
         if (downPaymentAmount >= Number(totalAmount)) {
           toast.error('O valor da entrada deve ser menor que o valor total');
           return;
         }
-        if (downPaymentAmount <= 0) {
-          toast.error('O valor da entrada deve ser maior que zero');
+      }
+
+      if (installmentType === 'installments_no_down_payment') {
+        if (!firstInstallmentDate) {
+          toast.error('Informe a data da primeira parcela');
+          return;
+        }
+        if (!installmentPattern) {
+          toast.error('Selecione um padrão de parcelamento');
           return;
         }
       }
-      
-      // Validar padrão de parcelamento (para parcelas sem entrada)
-      if (installmentType === 'installments_no_down_payment') {
-        if (!installmentPattern) {
-          toast.error('Selecione um padrão de parcelamento');
+
+      if (installmentType === 'installments') {
+        if (installmentsCount <= 0) {
+          toast.error('Informe o número de parcelas');
           return;
         }
         if (!firstInstallmentDate) {
@@ -1277,12 +1312,12 @@ export const PaymentRequestsPage = () => {
           return;
         }
       }
-      
-      if (installmentType === 'down_payment_installments' || installmentType === 'installments_no_down_payment') {
-        if (!installmentPattern) {
-          toast.error('Selecione um padrão de parcelamento');
-          return;
-        }
+
+      // Validar parcelas (genérico — só chega aqui se campos específicos estão OK)
+      if (installmentType !== 'single' && installments.length === 0) {
+        setInstallmentsError('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
+        toast.error('Preencha as parcelas antes de enviar ou selecione pagamento à vista.');
+        return;
       }
 
       // Validar soma das parcelas
@@ -1392,13 +1427,13 @@ export const PaymentRequestsPage = () => {
         amount: isISSItem ? valorFinal : Number(payload.amount),
         dueDate: isISSItem ? dueDateFinalISS : finalDueDateValue,
         description: descricaoFinal,
-        // Para EMPRÉSTIMO COLABORADORES, RPA ou ISS, não enviar fornecedor, CNPJ e documento
-        supplierName: (isEmprestimoColaboradores || isRPA || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
-        supplierCnpj: (isEmprestimoColaboradores || isRPA || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
-        documentNumber: (isRPA || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
-        // Campos RPA
-        physicalPersonName: isRPA ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
-        cpf: isRPA ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
+        // Para EMPRÉSTIMO COLABORADORES, pessoa física (RPA/PENSÃO) ou ISS, não enviar fornecedor, CNPJ e documento
+        supplierName: (isEmprestimoColaboradores || isPhysicalPersonItem || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: (isEmprestimoColaboradores || isPhysicalPersonItem || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
+        documentNumber: (isPhysicalPersonItem || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
+        // Campos de pessoa física (RPA e PENSÃO ALIMENTÍCIA)
+        physicalPersonName: isPhysicalPersonItem ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
+        cpf: isPhysicalPersonItem ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
         attachmentIds: anexosIds,
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
@@ -1414,6 +1449,8 @@ export const PaymentRequestsPage = () => {
         expenseUnitId: (shouldHideExpenseUnit || isISSItem) ? undefined : payload.expenseUnitId,
         paymentMethod: payload.paymentMethod,
         isUnaccountedExpense: payload.isUnaccountedExpense || false,
+        isUnplannedExpense: payload.isUnplannedExpense || false,
+        unplannedJustification: payload.isUnplannedExpense ? (payload.unplannedJustification || undefined) : undefined,
         isAlreadyPaid: isAlreadyPaidValue,
         executedDate: executedDateValue,
         invoiceLaunched: isAlreadyPaidValue ? (payloadAny.invoiceLaunched || false) : undefined,
@@ -1863,6 +1900,60 @@ export const PaymentRequestsPage = () => {
             </div>
           </div>
 
+          {/* Seção: Despesa não prevista */}
+          <div className="space-y-3 pb-4 border-b border-neutral-200">
+            <div className={`flex items-center gap-2 p-3 rounded-lg border ${isUnplannedExpense ? 'bg-orange-50 border-orange-300' : 'bg-neutral-50 border-neutral-200'}`}>
+              <input
+                type="checkbox"
+                id="isUnplannedExpense"
+                className="h-4 w-4 rounded border-neutral-300 text-orange-600 focus:ring-orange-500"
+                {...register('isUnplannedExpense')}
+                onChange={(e) => {
+                  setValue('isUnplannedExpense', e.target.checked);
+                  if (e.target.checked) {
+                    setValue('itemId', undefined);
+                    setValue('itemCode', undefined);
+                    setValue('itemCategory', undefined);
+                    setSelectedExpenseItem(null);
+                  }
+                }}
+              />
+              <label htmlFor="isUnplannedExpense" className="flex items-center gap-2 text-sm font-medium text-japhub-text cursor-pointer">
+                Despesa não prevista
+                <Tooltip content="Marque se esta despesa não estava prevista no orçamento. Você poderá digitar o nome do item manualmente." />
+              </label>
+            </div>
+            {isUnplannedExpense && (
+              <label className="flex flex-col gap-1 text-sm">
+                <span className="flex items-center gap-2 font-medium text-orange-700">
+                  Por que esta despesa não foi prevista? *
+                </span>
+                <textarea
+                  className={`rounded-xl border ${(errors as any).unplannedJustification ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20 min-h-[80px]`}
+                  placeholder="Explique detalhadamente por que esta despesa não foi prevista no orçamento (mínimo 20 caracteres)..."
+                  {...register('unplannedJustification', {
+                    required: isUnplannedExpense ? 'Justificativa é obrigatória para despesa não prevista' : false,
+                    minLength: isUnplannedExpense ? { value: 20, message: 'Justificativa deve ter no mínimo 20 caracteres' } : undefined,
+                  })}
+                  rows={3}
+                />
+                <div className="flex justify-between">
+                  {(errors as any).unplannedJustification ? (
+                    <span className="text-xs text-error-500 flex items-center gap-1">
+                      <AlertCircle className="h-3 w-3" />
+                      {(errors as any).unplannedJustification.message as string}
+                    </span>
+                  ) : (
+                    <span className="text-xs text-orange-500">Mínimo 20 caracteres</span>
+                  )}
+                  <span className="text-xs text-neutral-400">
+                    {(watch('unplannedJustification') || '').length} caracteres
+                  </span>
+                </div>
+              </label>
+            )}
+          </div>
+
           {/* Seção 2: Item e Categoria */}
           <div className="space-y-4 pb-4 border-b border-neutral-200">
             <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
@@ -1959,8 +2050,23 @@ export const PaymentRequestsPage = () => {
                     <label className="flex flex-col gap-1 text-sm">
                       <span className="flex items-center gap-2">
                         Item *
-                        <Tooltip content="Digite para buscar um item cadastrado ou escreva livremente" />
+                        <Tooltip content={isUnplannedExpense ? "Digite o nome do item manualmente (despesa não prevista)" : "Digite para buscar um item cadastrado ou escreva livremente"} />
                       </span>
+                      {isUnplannedExpense ? (
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-orange-200 bg-orange-50'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20`}
+                          placeholder="Digite o nome do item (despesa não prevista)"
+                          {...register('item', { required: 'Item é obrigatório' })}
+                          onChange={(e) => {
+                            setValue('item', e.target.value, { shouldValidate: true });
+                            setValue('itemId', undefined);
+                            setValue('itemCode', undefined);
+                            setValue('itemCategory', undefined);
+                            setSelectedExpenseItem(null);
+                          }}
+                        />
+                      ) : (
                       <Autocomplete
                         options={expenseItems.map((item) => ({
                           ...item,
@@ -1972,7 +2078,6 @@ export const PaymentRequestsPage = () => {
                         onChange={(value) => {
                           console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                           setValue('item', value, { shouldValidate: true });
-                          // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
                           if (selectedCostCenter) {
                             debouncedFetchExpenseItems(value);
                           }
@@ -1980,7 +2085,7 @@ export const PaymentRequestsPage = () => {
                         onFocus={() => {
                           console.log('👁️ Campo Item focado, buscando itens...');
                           if (selectedCostCenter && expenseItems.length === 0) {
-                            fetchExpenseItems(''); // Buscar todos os itens ao focar
+                            fetchExpenseItems('');
                           }
                         }}
                         onSelect={(option) => {
@@ -1992,27 +2097,13 @@ export const PaymentRequestsPage = () => {
                             setValue('itemCode', option.code);
                             setValue('itemCategory', option.category);
                             
-                            // Verificar metadata do centro de custo
                             if (selectedCostCenter) {
                               const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                              console.log('🔍 Verificando metadata do centro de custo:', {
-                                costCenterCode: selectedCostCenter,
-                                costCenter: costCenter,
-                                metadata: costCenter?.metadata,
-                                itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
-                                requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
-                              });
-                              
-                              // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
-                              setValue('itemCompany', ''); // Limpar para permitir seleção manual
-                              
-                              // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                              setValue('itemCompany', '');
                               if (costCenter?.metadata?.itemsAreSuppliers) {
-                                console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
                                 setValue('supplierName', option.item, { shouldValidate: true });
                               }
                             } else {
-                              // Se não tem centro de custo selecionado, não preencher empresa automaticamente
                               setValue('itemCompany', '');
                             }
                           } else {
@@ -2023,7 +2114,6 @@ export const PaymentRequestsPage = () => {
                             setValue('itemCategory', undefined);
                             setValue('itemCompany', undefined);
                             
-                            // Limpar fornecedor se estava preenchido automaticamente
                             if (selectedCostCenter) {
                               const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
                               if (costCenter?.metadata?.itemsAreSuppliers) {
@@ -2037,6 +2127,7 @@ export const PaymentRequestsPage = () => {
                         displayValue={(option) => option.item}
                         required
                       />
+                      )}
                       {errors.item && (
                         <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
@@ -2077,18 +2168,16 @@ export const PaymentRequestsPage = () => {
                 <label className="flex flex-col gap-1 text-sm">
                   <span className="flex items-center gap-2">
                     Item *
-                    <Tooltip content={selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
+                    <Tooltip content={isUnplannedExpense ? "Digite o nome do item manualmente (despesa não prevista)" : selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? "Digite o nome do item livremente" : "Digite para buscar um item cadastrado ou escreva livremente"} />
                   </span>
-                  {selectedDepartmentId === 'COMPRAS_GASTOS_2025' ? (
-                  // Input simples para "Compras e gastos 2025"
+                  {(selectedDepartmentId === 'COMPRAS_GASTOS_2025' || isUnplannedExpense) ? (
                   <input
                     type="text"
-                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
-                    placeholder="Digite o nome do item"
+                    className={`rounded-xl border ${errors.item ? 'border-error-500 bg-error-50' : isUnplannedExpense ? 'border-orange-200 bg-orange-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm ${isUnplannedExpense ? 'focus:border-orange-400 focus:outline-none focus:ring-2 focus:ring-orange-400/20' : 'focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20'}`}
+                    placeholder={isUnplannedExpense ? "Digite o nome do item (despesa não prevista)" : "Digite o nome do item"}
                     {...register('item', { required: 'Item é obrigatório' })}
                     onChange={(e) => {
                       setValue('item', e.target.value, { shouldValidate: true });
-                      // Limpar campos relacionados quando for "Compras e gastos 2025"
                       setValue('itemId', undefined);
                       setValue('itemCode', undefined);
                       setValue('itemCategory', undefined);
@@ -2096,7 +2185,6 @@ export const PaymentRequestsPage = () => {
                     }}
                   />
                 ) : (
-                  // Autocomplete para outros departamentos
                   <Autocomplete
                   options={expenseItems.map((item) => ({
                     ...item,
@@ -2108,7 +2196,6 @@ export const PaymentRequestsPage = () => {
                   onChange={(value) => {
                     console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
                     setValue('item', value, { shouldValidate: true });
-                    // Buscar item com debounce (sempre, mesmo vazio para mostrar todos)
                     if (selectedCostCenter) {
                       debouncedFetchExpenseItems(value);
                     }
@@ -2116,7 +2203,7 @@ export const PaymentRequestsPage = () => {
                   onFocus={() => {
                     console.log('👁️ Campo Item focado, buscando itens...');
                     if (selectedCostCenter && expenseItems.length === 0) {
-                      fetchExpenseItems(''); // Buscar todos os itens ao focar
+                      fetchExpenseItems('');
                     }
                   }}
                   onSelect={(option) => {
@@ -2128,27 +2215,13 @@ export const PaymentRequestsPage = () => {
                       setValue('itemCode', option.code);
                       setValue('itemCategory', option.category);
                       
-                      // Verificar metadata do centro de custo
                       if (selectedCostCenter) {
                         const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
-                        console.log('🔍 Verificando metadata do centro de custo:', {
-                          costCenterCode: selectedCostCenter,
-                          costCenter: costCenter,
-                          metadata: costCenter?.metadata,
-                          itemsAreSuppliers: costCenter?.metadata?.itemsAreSuppliers,
-                          requiresCompanyOnly: costCenter?.metadata?.requiresCompanyOnly,
-                        });
-                        
-                        // Não preencher empresa automaticamente - usuário deve selecionar entre JAPURA e MSM
-                        setValue('itemCompany', ''); // Limpar para permitir seleção manual
-                        
-                        // Se itemsAreSuppliers estiver marcado, preencher fornecedor automaticamente
+                        setValue('itemCompany', '');
                         if (costCenter?.metadata?.itemsAreSuppliers) {
-                          console.log('✅ Centro de custo tem itemsAreSuppliers, preenchendo fornecedor automaticamente com:', option.item);
                           setValue('supplierName', option.item, { shouldValidate: true });
                         }
                       } else {
-                        // Se não tem centro de custo selecionado, não preencher empresa automaticamente
                         setValue('itemCompany', '');
                       }
                     } else {
@@ -2159,7 +2232,6 @@ export const PaymentRequestsPage = () => {
                       setValue('itemCategory', undefined);
                       setValue('itemCompany', undefined);
                       
-                      // Limpar fornecedor se estava preenchido automaticamente
                       if (selectedCostCenter) {
                         const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
                         if (costCenter?.metadata?.itemsAreSuppliers) {
@@ -2273,6 +2345,8 @@ export const PaymentRequestsPage = () => {
             const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
             const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
             const isRPA = itemNormalized.includes('RPA');
+            const isPensao = itemNormalized.includes('PENSAO');
+            const isPhysicalPersonItem = isRPA || isPensao;
             const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
             const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
             const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -2294,34 +2368,36 @@ export const PaymentRequestsPage = () => {
               return null;
             }
 
-            // Para RPA: mostrar campos de pessoa física e CPF
-            if (isRPA) {
+            // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
+            if (isPhysicalPersonItem) {
+              const sectionTitle = isPensao ? '👤 Dados do Beneficiário (Pessoa Física)' : '👤 Dados do Autônomo (RPA)';
+              const sectionDescription = isPensao
+                ? 'Para <strong>Pensão</strong>, preencha os dados da pessoa física beneficiária.'
+                : 'Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.';
               return (
                 <div className="space-y-4 pb-4 border-b border-neutral-200">
                   <div className="flex items-center justify-between">
                     <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wider flex items-center gap-2">
-                      👤 Dados do Autônomo (RPA)
+                      {sectionTitle}
                     </h3>
                   </div>
                   
                   <div className="p-3 bg-info-50 rounded-lg border border-info-200 flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
-                    <p className="text-xs text-japhub-text">
-                      Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.
-                    </p>
+                    <p className="text-xs text-japhub-text" dangerouslySetInnerHTML={{ __html: sectionDescription }} />
                   </div>
 
                   <label className="flex flex-col gap-1 text-sm">
                     <span className="flex items-center gap-2">
                       Nome da pessoa física *
-                      <Tooltip content="Nome completo da pessoa física (autônomo)" />
+                      <Tooltip content="Nome completo da pessoa física" />
                     </span>
                     <input
                       type="text"
                       className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
                       placeholder="Nome completo"
                       {...register('physicalPersonName' as any, { 
-                        required: 'Nome da pessoa física é obrigatório para RPA'
+                        required: 'Nome da pessoa física é obrigatório'
                       })}
                     />
                     {(errors as any).physicalPersonName && (
@@ -2343,12 +2419,11 @@ export const PaymentRequestsPage = () => {
                       placeholder="000.000.000-00"
                       maxLength={14}
                       {...register('cpf' as any, { 
-                        required: 'CPF é obrigatório para RPA',
+                        required: 'CPF é obrigatório',
                         onChange: (e) => {
                           const maskedValue = applyCpfMask(e.target.value);
                           e.target.value = maskedValue;
                           setValue('cpf' as any, maskedValue);
-                          // Validar CPF ao digitar apenas se estiver completo
                           if (maskedValue.length === 0) {
                             setCpfError('');
                           } else if (maskedValue.length === 14) {
@@ -2358,7 +2433,6 @@ export const PaymentRequestsPage = () => {
                               setCpfError('');
                             }
                           } else if (maskedValue.length > 0) {
-                            // Limpar erro se ainda está digitando
                             setCpfError('');
                           }
                         }
@@ -2686,7 +2760,7 @@ export const PaymentRequestsPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 <span className="flex items-center gap-2">
                   Forma de pagamento {isAlreadyPaid ? '*' : '*'}
-                  <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX e BOLETO" />
+                  <Tooltip content="Selecione a forma de pagamento. Parcelamento está disponível para CARTÃO, PIX, BOLETO e TRANSFERÊNCIA" />
                 </span>
                 <select
                   className={`rounded-xl border ${errors.paymentMethod ? 'border-error-500 bg-error-50' : 'border-neutral-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20`}
@@ -3245,6 +3319,24 @@ export const PaymentRequestsPage = () => {
                         </select>
                       </label>
                     </div>
+                  </div>
+                )}
+
+                {/* Dica quando parcelas ainda não foram geradas */}
+                {installmentType !== 'single' && installments.length === 0 && (
+                  <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 mt-0.5 flex-shrink-0" />
+                    <span>
+                      {installmentType === 'down_payment_installments' && (
+                        <>Preencha <strong>valor da entrada</strong>, <strong>data da entrada</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>
+                      )}
+                      {installmentType === 'installments_no_down_payment' && (
+                        <>Preencha <strong>data da primeira parcela</strong> e <strong>padrão de parcelamento</strong> para gerar o resumo das parcelas.</>
+                      )}
+                      {installmentType === 'installments' && (
+                        <>Preencha <strong>número de parcelas</strong> e <strong>data da primeira parcela</strong> para gerar o resumo das parcelas.</>
+                      )}
+                    </span>
                   </div>
                 )}
 

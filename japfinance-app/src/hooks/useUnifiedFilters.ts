@@ -103,6 +103,8 @@ export const useUnifiedFilters = (options: UseUnifiedFiltersOptions = {}) => {
     if (filters.dueEnd) api.dueEnd = filters.dueEnd;
     if (filters.createdStart) api.createdStart = filters.createdStart;
     if (filters.createdEnd) api.createdEnd = filters.createdEnd;
+    if (filters.paidStart) api.paidStart = filters.paidStart;
+    if (filters.paidEnd) api.paidEnd = filters.paidEnd;
     if (filters.amountMin !== undefined) api.amountMin = filters.amountMin;
     if (filters.amountMax !== undefined) api.amountMax = filters.amountMax;
     if (filters.sortBy) api.sortBy = filters.sortBy;
@@ -232,6 +234,12 @@ function parseFiltersFromUrl(searchParams: URLSearchParams): Partial<UnifiedFilt
   const createdEnd = searchParams.get('createdEnd');
   if (createdEnd) filters.createdEnd = createdEnd;
   
+  const paidStart = searchParams.get('paidStart');
+  if (paidStart) filters.paidStart = paidStart;
+  
+  const paidEnd = searchParams.get('paidEnd');
+  if (paidEnd) filters.paidEnd = paidEnd;
+  
   // Valores
   const amountMin = searchParams.get('amountMin');
   if (amountMin) filters.amountMin = parseFloat(amountMin);
@@ -246,7 +254,7 @@ function updateUrlFromFilters(filters: UnifiedFilters, urlParams: URLSearchParam
   // Limpar parâmetros relacionados a filtros
   const filterKeys = [
     'status', 'requestType', 'paymentMethod', 'search', 'costCenter', 'supplierName',
-    'dueStart', 'dueEnd', 'createdStart', 'createdEnd', 'amountMin', 'amountMax'
+    'dueStart', 'dueEnd', 'createdStart', 'createdEnd', 'paidStart', 'paidEnd', 'amountMin', 'amountMax'
   ];
   filterKeys.forEach(key => urlParams.delete(key));
   
@@ -270,6 +278,8 @@ function updateUrlFromFilters(filters: UnifiedFilters, urlParams: URLSearchParam
   if (filters.dueEnd) urlParams.set('dueEnd', filters.dueEnd);
   if (filters.createdStart) urlParams.set('createdStart', filters.createdStart);
   if (filters.createdEnd) urlParams.set('createdEnd', filters.createdEnd);
+  if (filters.paidStart) urlParams.set('paidStart', filters.paidStart);
+  if (filters.paidEnd) urlParams.set('paidEnd', filters.paidEnd);
   if (filters.amountMin !== undefined) urlParams.set('amountMin', filters.amountMin.toString());
   if (filters.amountMax !== undefined) urlParams.set('amountMax', filters.amountMax.toString());
 }

@@ -32,6 +32,14 @@ import { integrationRoutes } from './routes/integrations';
 import { integrationOAuthRoutes } from './routes/integrations-oauth';
 import jotformRoutes from './routes/jotform';
 import { tableV2Routes } from './routes/tableV2';
+import { impersonationReadOnly } from './middleware/impersonationGuard';
+import { vehicleImportRoutes } from './routes/vehicleImport';
+import { vehiclePermissionsRoutes } from './routes/vehiclePermissions';
+import { finesRoutes } from './routes/fines';
+import { routeRoutes } from './routes/routes';
+import { tyreRoutes } from './routes/tyres';
+import homeContactRoutes from './routes/homeContact';
+import wellnessRoutes from './routes/wellness';
 import { prisma } from './lib/prisma';
 import { runReguaJobDiario, runReguaJobContinuo, runReguaCarteiraSemanal } from './services/japreceive/reguaJobs';
 
@@ -204,6 +212,13 @@ app.use('/api/integrations', integrationRoutes); // Form Integrations
 app.use('/api/integrations/oauth', integrationOAuthRoutes); // Integration OAuth
 app.use('/api/jotform', jotformRoutes); // JotForm Migration
 app.use('/api/v2', tableV2Routes); // Tabela V2
+app.use('/api/vehicle-import', impersonationReadOnly, vehicleImportRoutes); // Import de planilhas Excel
+app.use('/api/vehicle-permissions', vehiclePermissionsRoutes); // Permissões - mantém sem guard (admin precisa gerenciar)
+app.use('/api/fines', impersonationReadOnly, finesRoutes); // JapFleet - Multas e infrações
+app.use('/api/routes', impersonationReadOnly, routeRoutes); // JapFleet - Gestão de rotas e entregas
+app.use('/api/tyres', impersonationReadOnly, tyreRoutes);   // JapFleet - Controle de pneus
+app.use('/api/home', homeContactRoutes); // Feedback e Suporte da home
+app.use('/api/wellness', wellnessRoutes); // Agendamento Espaço Bem Estar
 
 // Rota de health check
 app.get('/api/health', (_req, res) => {

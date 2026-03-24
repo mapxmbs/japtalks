@@ -397,6 +397,8 @@ const mapPaymentRequest = (request: any) => {
       expenseUnitId: request.expenseUnitId || null,
       paymentMethod: request.paymentMethod || null,
       isUnaccountedExpense: request.isUnaccountedExpense ?? false,
+      isUnplannedExpense: request.isUnplannedExpense ?? false,
+      unplannedJustification: request.unplannedJustification || null,
       isBatchRequest: request.isBatchRequest ?? false,
       // Campos bancários
       bankName: request.bankName || null,
@@ -713,6 +715,37 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     }
   }
 
+  // Filtro por data de pagamento (lastPaidAt)
+  if ('paidStart' in filters || 'paidEnd' in filters) {
+    const paidDateFilter: Prisma.DateTimeNullableFilter = {};
+    
+    if ('paidStart' in filters && filters.paidStart) {
+      const adjustedStart = adjustToStartOfDay(filters.paidStart);
+      if (adjustedStart) {
+        paidDateFilter.gte = adjustedStart;
+      }
+    }
+    
+    if ('paidEnd' in filters && filters.paidEnd) {
+      const adjustedEnd = adjustToEndOfDay(filters.paidEnd);
+      if (adjustedEnd) {
+        paidDateFilter.lte = adjustedEnd;
+      }
+    }
+
+    if (Object.keys(paidDateFilter).length > 0) {
+      const paidCondition: Prisma.PaymentRequestWhereInput = {
+        lastPaidAt: paidDateFilter
+      };
+
+      if (where.AND) {
+        (where.AND as Prisma.PaymentRequestWhereInput[]).push(paidCondition);
+      } else {
+        where.AND = [paidCondition];
+      }
+    }
+  }
+
   const createdAtFilter: Prisma.DateTimeFilter = {};
   
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
@@ -824,6 +857,11 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
   if ('invoiceLaunched' in filters && filters.invoiceLaunched !== undefined) {
     console.log('🔍 [buildBaseWhere] Aplicando filtro invoiceLaunched:', filters.invoiceLaunched);
     (where as any).invoiceLaunched = filters.invoiceLaunched;
+  }
+
+  // Filtro por isUnplannedExpense
+  if ('isUnplannedExpense' in filters && (filters as any).isUnplannedExpense !== undefined) {
+    (where as any).isUnplannedExpense = (filters as any).isUnplannedExpense;
   }
 
   return where;
@@ -1134,7 +1172,7 @@ export class JAPFinanceService {
           orderBy = { costCenter: direction };
           break;
         case 'lastPaidAt':
-          orderBy = { lastPaidAt: direction } as Prisma.PaymentRequestOrderByWithRelationInput;
+          orderBy = { lastPaidAt: { sort: direction, nulls: 'last' as const } } as unknown as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         default:
           // Manter default
@@ -1533,6 +1571,8 @@ export class JAPFinanceService {
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
         const isRPA = itemNormalized.includes('RPA');
+        const isPensao = itemNormalized.includes('PENSAO');
+        const isPhysicalPersonItem = isRPA || isPensao;
         const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
@@ -1544,7 +1584,7 @@ export class JAPFinanceService {
         const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1586,10 +1626,12 @@ export class JAPFinanceService {
       if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
+        const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO');
+        const isPhysicalPersonForDoc = isRPAForDoc || isPensaoForDoc;
         const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
         const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
         
-        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDoc && !isISSForDoc) {
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isPhysicalPersonForDoc && !isISSForDoc) {
           throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }
@@ -1611,7 +1653,9 @@ export class JAPFinanceService {
         }
       }
       
-      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025) {
+      const isUnplannedExpense = (data as any).isUnplannedExpense === true;
+
+      if (!isDraft && budgetRequired && data.costCenter && !isComprasGastos2025 && !isUnplannedExpense) {
         try {
           // Buscar centro de custo por código (incluindo metadata)
           const costCenter = await (tx as any).costCenter.findFirst({
@@ -1781,6 +1825,33 @@ export class JAPFinanceService {
         }
       }
       
+      // Para despesas não previstas, pular validação orçamentária e definir como aprovado
+      if (isUnplannedExpense && !isDraft && budgetRequired && data.costCenter) {
+        // Buscar costCenterId sem validar orçamento
+        if (!costCenterId) {
+          const costCenter = await (tx as any).costCenter.findFirst({
+            where: {
+              code: data.costCenter,
+              department: { isActive: true }
+            }
+          });
+          if (costCenter) {
+            costCenterId = costCenter.id;
+            costCenterMetadata = costCenter.metadata;
+          }
+        }
+        initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
+        budgetCheckResult = {
+          status: PaymentBudgetStatus.APPROVED,
+          thresholdExceeded: false,
+          availableBudget: 0,
+          committedBudget: 0,
+          pendingBudget: 0,
+          requestedAmount: (data as any).amount,
+          notes: 'Despesa não prevista - orçamento não validado',
+        };
+      }
+
       // Para "Compras e gastos 2025", pular validação orçamentária e definir como aprovado para seguir fluxo normal
       if (isComprasGastos2025 && budgetRequired) {
         initialStatus = PaymentRequestStatus.BUDGET_APPROVED;
@@ -1865,6 +1936,8 @@ export class JAPFinanceService {
         } : {}),
         paymentMethod: data.paymentMethod ?? null,
         isUnaccountedExpense: data.isUnaccountedExpense ?? false,
+        isUnplannedExpense: isUnplannedExpense,
+        unplannedJustification: isUnplannedExpense ? ((data as any).unplannedJustification || null) : null,
         isBatchRequest: isInsumosDepartment || (data.isBatchRequest ?? false),
         isAlreadyPaid: isAlreadyPaid,
         invoiceLaunched: (data as any).invoiceLaunched ?? false,
@@ -2601,6 +2674,8 @@ export class JAPFinanceService {
     }
     if ((data as any).paymentMethod !== undefined) updateData.paymentMethod = (data as any).paymentMethod ?? null;
     if ((data as any).isUnaccountedExpense !== undefined) updateData.isUnaccountedExpense = (data as any).isUnaccountedExpense ?? false;
+    if ((data as any).isUnplannedExpense !== undefined) (updateData as any).isUnplannedExpense = (data as any).isUnplannedExpense ?? false;
+    if ((data as any).unplannedJustification !== undefined) (updateData as any).unplannedJustification = (data as any).unplannedJustification || null;
     if (data.invoiceLaunched !== undefined) (updateData as any).invoiceLaunched = data.invoiceLaunched ?? false;
     
     // Campos bancários
@@ -3224,6 +3299,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         } else if (input.status === PaymentComplianceStatus.REJECTED) {
           await NotificationService.createNotification({
@@ -3236,6 +3312,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         }
       } catch (error: any) {
@@ -3606,6 +3683,7 @@ export class JAPFinanceService {
             message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
             type: 'success',
             data: { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/requests` },
+            skipSlack: true,
           });
         } catch (error: any) {
           logger.error('Erro ao criar notificações de scheduling (pós-transação):', {
@@ -3668,13 +3746,15 @@ export class JAPFinanceService {
         let paidAmountValue: Prisma.Decimal | null = null;
         const targetStatus = input.status ?? PaymentScheduleStatus.PAID;
         if (targetStatus === PaymentScheduleStatus.PAID) {
-          const scheduleInstallment = (schedule as any).installment;
-          if (scheduleInstallment) {
-            // Pagamento parcelado: usar valor da parcela
-            paidAmountValue = scheduleInstallment.amount;
+          if (input.paidAmount !== undefined && input.paidAmount !== null) {
+            paidAmountValue = new Prisma.Decimal(input.paidAmount.toFixed(2));
           } else {
-            // Pagamento único: usar valor do request
-            paidAmountValue = request.grossAmount;
+            const scheduleInstallment = (schedule as any).installment;
+            if (scheduleInstallment) {
+              paidAmountValue = scheduleInstallment.amount;
+            } else {
+              paidAmountValue = request.grossAmount;
+            }
           }
         }
 
@@ -3710,12 +3790,13 @@ export class JAPFinanceService {
           if (scheduleInstallmentId && scheduleInstallment) {
             const installment = scheduleInstallment;
             
-            // Marcar parcela como paga
+            // Marcar parcela como paga (usar valor informado pelo usuário se disponível)
+            const finalPaidAmount = paidAmountValue ?? installment.amount;
             await tx.paymentInstallment.update({
               where: { id: installment.id },
               data: {
                 paidAt: input.executedDate ?? new Date(),
-                paidAmount: installment.amount
+                paidAmount: finalPaidAmount
               } as any
             });
 
@@ -3907,6 +3988,7 @@ export class JAPFinanceService {
             resourceId: request.id,
             actionUrl: `/jappay/requests`,
           },
+          skipSlack: true,
         });
 
         // Notificar usuários de accounts paid
@@ -4414,6 +4496,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
 
           // Notificar usuários de compliance se estava em compliance
@@ -5137,7 +5220,9 @@ export class JAPFinanceService {
       // IDs das requests para buscar distribuição por método de pagamento
       requestIdsForPaymentMethod,
       // Dados de orçamento (apenas se canViewAllRequests)
-      budgetWarningsCount
+      budgetWarningsCount,
+      // Despesas não previstas
+      unplannedExpensesData
     ] = await prisma.$transaction([
       prisma.paymentRequest.count({ where }),
       prisma.paymentRequest.groupBy({
@@ -5407,7 +5492,16 @@ export class JAPFinanceService {
           ...where,
           status: PaymentRequestStatus.BUDGET_WARNING
         }
-      })
+      }),
+      // Despesas não previstas - contagem e valor total
+      prisma.paymentRequest.aggregate({
+        where: {
+          ...where,
+          isUnplannedExpense: true,
+        } as any,
+        _sum: { grossAmount: true },
+        _count: { _all: true },
+      }),
     ]);
 
     // Buscar distribuição por método de pagamento após obter os IDs das requests
@@ -5583,7 +5677,11 @@ export class JAPFinanceService {
       topSuppliers,
       budgetMetrics,
       cashFlowProjection,
-      paymentMethodDistribution
+      paymentMethodDistribution,
+      unplannedExpenses: {
+        count: (unplannedExpensesData._count as any)?._all ?? 0,
+        totalAmount: Number((unplannedExpensesData._sum as any)?.grossAmount ?? 0),
+      },
     };
   }
 
