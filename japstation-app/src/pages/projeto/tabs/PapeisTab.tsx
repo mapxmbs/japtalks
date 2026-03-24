@@ -797,7 +797,7 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
       {viewingPapel && !editingPapel && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-4xl my-8 max-h-[90vh] flex flex-col overflow-hidden')}>
+            <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-4xl my-8 max-h-[90vh] flex flex-col overflow-y-auto overflow-x-hidden')}>
             {/* Header do Modal */}
             <div className={clsx(
               'flex items-center justify-between px-6 py-5 border-b-2', viewingPapel.borderColor,
@@ -941,7 +941,7 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
       {editingPapel && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 max-h-[90vh] flex flex-col overflow-y-auto overflow-x-hidden">
             {/* Header do Modal */}
             <div className={`
               flex items-center justify-between px-6 py-5 border-b-2 ${editingPapel.borderColor}
@@ -1116,7 +1116,7 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
       {showCreateModal && createPortal(
         <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
           <div className="min-h-full flex items-center justify-center p-4">
-            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="bg-white rounded-3xl shadow-2xl w-full max-w-3xl my-8 max-h-[90vh] flex flex-col overflow-y-auto overflow-x-hidden">
             {/* Header do Modal */}
             <div className="flex items-center justify-between px-6 py-5 border-b-2 border-zinc-200 bg-zinc-50">
               <div className="flex items-center gap-3">

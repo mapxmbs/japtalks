@@ -5,9 +5,9 @@
 export const DesignTokens = {
   // Tipografia - Padronização JAPStation (4 níveis)
   typography: {
-    // Nível 1: Título da sidebar e do header (maior) — font-bold: JIT + Inter 700 fiáveis
-    sidebarHeaderTitle: 'text-2xl font-bold tracking-tight leading-none',
-    mainHeaderTitle: 'text-2xl font-bold tracking-tight leading-none',
+    // Nível 1: Título da sidebar e do header principal — padrão JapStation (HubTopbar / Sidebar)
+    sidebarHeaderTitle: 'font-sans text-2xl font-bold tracking-tight leading-none',
+    mainHeaderTitle: 'font-sans text-2xl font-bold tracking-tight leading-none',
 
     // Nível 2: Títulos gerais das páginas (segundo maior)
     pageTitle: 'text-xl font-bold text-zinc-900',
@@ -52,18 +52,18 @@ export const DesignTokens = {
     ghost: 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     danger: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-base font-medium hover:bg-red-700 hover:text-white transition-colors shadow-sm',
     icon: 'p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
-    // Botão ativo/selecionado com fundo escuro - sempre com texto branco
-    active: 'bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white',
-    activeSecondary: 'bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white',
+    // Botão ativo/selecionado com fundo escuro — texto branco com ! para vencer utilities de tipografia (ex.: bodySmall)
+    active: 'bg-zinc-900 !text-white hover:bg-zinc-800 hover:!text-white',
+    activeSecondary: 'bg-zinc-800 !text-white hover:bg-zinc-700 hover:!text-white',
   },
 
   // Modals (sem moldura fina no container / header / footer)
   modal: {
     overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4',
     container:
-      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90vh] overflow-hidden flex flex-col relative z-10',
+      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden flex flex-col relative z-10',
     header: 'px-6 py-4 bg-zinc-50/80',
-    body: 'px-6 py-6 overflow-y-auto flex-1 min-h-0',
+    body: 'px-6 py-6 overflow-y-auto flex-1 min-h-0 min-w-0 w-full',
     footer: 'px-6 py-4 bg-zinc-50/60 flex items-center justify-end gap-3 border-0',
   },
 
@@ -191,6 +191,9 @@ export const DesignTokens = {
     statGrid: 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full',
     statCard:
       'flex items-center gap-2.5 rounded-xl border-0 bg-zinc-50 p-2.5 min-h-[3rem] shadow-sm hover:shadow-md transition-all duration-200',
+    /** Como statCard, com alinhamento ao topo — métricas com título + valor + descrição (ex.: Treinamentos) */
+    statCardStart:
+      'flex items-start gap-2.5 rounded-xl border-0 bg-zinc-50 px-3 py-3 shadow-sm hover:shadow-md transition-all duration-200',
     statIconWrap: 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
     statValue: 'text-base font-semibold tabular-nums text-zinc-900 leading-tight',
     statLabel: 'text-xs text-zinc-500 mt-0.5',

@@ -1360,7 +1360,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
         style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: isExpanded ? 999999 : 9999, margin: 0 }}
       >
         <div className="min-h-full flex items-center justify-center p-4">
-        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col">
+        <div className="bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] overflow-y-auto overflow-x-hidden animate-in fade-in zoom-in-95 duration-200 flex flex-col">
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-zinc-200 bg-gradient-to-r from-zinc-50 to-white">
             <div className="flex items-center gap-3">

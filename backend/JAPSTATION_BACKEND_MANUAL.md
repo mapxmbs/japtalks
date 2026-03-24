@@ -1,7 +1,7 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 3.1  
+**Versão:** 3.3  
 **Data:** Março 2026  
 **Status:** Modelos `Jap*` alinhados ao `schema.prisma` atual; permissões globais (Admin **ou** Head); macros e pendências explícitas.
 
@@ -16,7 +16,7 @@ O **JapStation** é o módulo do JAPHub dedicado à gestão de projetos de inova
 - **Para o time:** Centralizar projetos, delegação por especialidade, visibilidade de carga de trabalho.
 - **Para a diretoria:** Dashboard executivo, alertas de risco, relatórios exportáveis (inclusive link somente leitura sem login).
 
-O backend precisará expor APIs para: **Projetos**, **Milestones**, **Tarefas**, **Time (membros e capacidade)**, **Notas**, **Arquivos**, **Papéis**, **Templates**, **Notificações**, **Relatórios** e **Log de atividade**.
+O backend precisará expor APIs para: **Projetos**, **Milestones**, **Tarefas**, **Time (membros e capacidade)**, **Notas**, **Arquivos**, **Papéis**, **Templates**, **Notificações**, **Relatórios**, **Log de atividade**, **Treinamentos** (blocos, participantes, relatório de engajamento, integração Slack ao convidar) e **Base de Conhecimento** (materiais categorizados: guias, gravações, PDFs, links).
 
 ---
 
@@ -393,6 +393,100 @@ Modelo **ainda não** existe. Mantém-se a recomendação da §3.1 (Opção B) p
 - **Perfil pessoal:** o próprio usuário edita dados permitidos.
 - **Membros do projeto** (API `/api/jap/projects/:id/members`): regras por **`JapMemberRole`** e política de admin/gerente (§6); **membros “globais”** do módulo seguem matriz Head/admin quando houver rotas `/api/jap/config/*`.
 
+### 3.16 Treinamentos (blocos e participantes) — a criar no Prisma
+
+A UI **Treinamentos** (JapStation) permite criar **blocos de treinamento**, indicar **quem ministra ou ministrou** (`ministranteNome`), convidar **usuários** (qualquer pessoa cadastrada no JAPHub — ver §4.15 e §5.12), registrar **presença**, **lojas**, **grupos** e **link de gravação**, e separar visualmente **próximos** vs **realizados/passados**. **Ainda não há** tabela no `schema.prisma`; sugestão de modelo:
+
+```prisma
+enum JapTrainingBlockStatus {
+  AGENDADO
+  REALIZADO
+  CANCELADO
+}
+
+model JapTrainingBlock {
+  id                String   @id @default(uuid())
+  titulo            String
+  descricao         String   @default("")
+  ministranteNome   String   @default("") @map("ministrante_nome") // facilitador: agendado = quem ministra; realizado = quem ministrou
+  dataInicio        DateTime @map("data_inicio") // dia do treinamento (hora fixa ou só data conforme produto)
+  dataFim           DateTime? @map("data_fim")
+  linkGravacao      String   @default("") @map("link_gravacao")
+  gruposConvidados  Json     @default("[]") @map("grupos_convidados") // array de strings
+  lojas             Json     @default("[]") // array de strings (ou FKs futuras)
+  status            JapTrainingBlockStatus @default(AGENDADO)
+  criadoPorId       String   @map("criado_por_id")
+  criadoEm          DateTime @default(now()) @map("criado_em")
+  atualizadoEm      DateTime @updatedAt @map("atualizado_em")
+
+  criadoPor         User     @relation(fields: [criadoPorId], references: [id], onDelete: Restrict)
+  participantes     JapTrainingParticipant[]
+
+  @@map("jap_training_blocks")
+}
+
+model JapTrainingParticipant {
+  blocoId   String  @map("bloco_id")
+  userId    String  @map("user_id")
+  presente  Boolean? // null = não marcado; true/false = presença lançada
+  convidadoEm DateTime @default(now()) @map("convidado_em")
+
+  bloco     JapTrainingBlock @relation(fields: [blocoId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([blocoId, userId])
+  @@map("jap_training_participants")
+}
+```
+
+**No modelo `User`:** adicionar relação `japTrainingParticipants JapTrainingParticipant[]` (e opcionalmente `japTrainingBlocksCreated` se usar `criadoPor`).
+
+**Front hoje:** lista de participantes mock + `localStorage`; substituir por estas rotas quando existirem.
+
+### 3.17 Base de Conhecimento / Materiais (`JapKnowledgeMaterial`) — a criar no Prisma
+
+A seção **Materiais** (integrada ao módulo Treinamentos no front, rota `/treinamentos/conhecimento`) permite cadastrar e categorizar materiais de referência: guias, gravações de sessões, PDFs e links úteis. Cada material tem tags para organização e busca.
+
+```prisma
+enum JapKnowledgeCategory {
+  GUIA
+  GRAVACAO
+  PDF
+  LINK
+}
+
+model JapKnowledgeMaterial {
+  id           String   @id @default(uuid())
+  categoria    JapKnowledgeCategory
+  titulo       String
+  resumo       String   @default("")
+  url          String
+  tags         Json     @default("[]") // array de strings
+  criadoPorId  String   @map("criado_por_id")
+  criadoEm     DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime @updatedAt @map("atualizado_em")
+
+  criadoPor    User     @relation(fields: [criadoPorId], references: [id], onDelete: Restrict)
+
+  @@map("jap_knowledge_materials")
+}
+```
+
+**Categorias e uso no front:**
+
+| Categoria | Uso | Ícone |
+|-----------|-----|-------|
+| `GUIA` | Manuais, passo-a-passo, Notion/Confluence/Google Docs | BookMarked |
+| `GRAVACAO` | Vídeos de treinamentos, webinars, sessões gravadas (YouTube, Drive) | Video |
+| `PDF` | Documentos para download ou visualização | FileText |
+| `LINK` | Sites externos, wikis, ferramentas complementares | Link2 |
+
+**Regras:**
+- **Visualizador** não cria nem exclui materiais (somente leitura).
+- Qualquer outro perfil do JapStation pode criar e excluir materiais.
+- No front, a listagem na aba "Todos" agrupa por categoria com seções colapsáveis; nas abas específicas (Guias, Gravações, etc.) exibe todos os itens expandidos.
+- Cada material é clicável e abre um modal de visualização com detalhes (título, descrição, data, tags, link de acesso).
+
 ---
 
 ## 4. Rotas da API sugeridas
@@ -570,11 +664,111 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
   - status do projeto alterado;
   - saúde do projeto → em risco;
   - milestone concluído.
+  - convite a **treinamento** (JapStation): opcionalmente duplicar aviso in-app com `referenciaTipo` = `japstation_training` (o canal principal de produto para o convidado é o **Slack**, §4.15.3).
 
 ### 4.14 Link somente leitura (dashboard executivo)
 
 - Implementado no Prisma como **`JapShareLink`** (`jap_share_links`: `token`, `tipo`, `refId`, `expiresAt`). Ver `POST /api/jap/reports/share-link` e `GET /api/jap/reports/share/:token`.
 - Rota **pública** (sem JWT): `GET /api/japstation/public/dashboard/:token` que retorna os dados do dashboard executivo se o token for válido e não expirado.
+
+### 4.15 Treinamentos e convidados (usuários JAPHub + Slack)
+
+Prefixo sugerido: **`/api/jap/trainings`** (ou `/api/japstation/trainings`, alinhado ao restante do módulo). Autenticação: `authenticateToken` + `requireJapStationAccess`. **Visualizador** (`JapMemberRole` / perfil equivalente): somente leitura — não cria nem edita blocos nem presença.
+
+#### 4.15.1 Listagem de usuários para o seletor (“Usuários”)
+
+- O front **não** deve limitar o convite aos membros mock do JapStation.
+- Expor uma rota de **diretório JAPHub** com busca e paginação, por exemplo:
+  - **`GET /api/jap/users`** ou **`GET /api/users?for=japstation-picker`** (definir contrato único no backend).
+- **Resposta mínima por usuário:** `id`, `name`, `email`, `picture?`, `active?` (filtrar usuários inativos/banidos conforme política da empresa).
+- **Query params sugeridos:** `q` (busca em nome/e-mail), `page`, `pageSize`, opcional `onlyActive=true`.
+- **Permissão:** quem pode **criar/editar** treinamento (todos exceto visualizador) pode chamar esta listagem para montar checkboxes/autocomplete.
+
+#### 4.15.2 CRUD de blocos e participantes
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/trainings` | Listar blocos (filtros: status, período, busca por título). |
+| GET | `/trainings/:id` | Detalhe (participantes com `user`, presença, metadados). |
+| POST | `/trainings` | Criar bloco + opcionalmente `participantUserIds[]`. |
+| PATCH | `/trainings/:id` | Atualizar bloco; body pode incluir `addParticipantUserIds` / `removeParticipantUserIds`. |
+| DELETE | `/trainings/:id` | Excluir bloco (cascade em participantes). |
+| PATCH | `/trainings/:id/participants/:userId/presence` | Marcar `presente` true/false/null. |
+
+**Regra de convite e Slack (ver §5.12):** ao **adicionar** um `userId` novo ao bloco (primeira inclusão na tabela `jap_training_participants` para aquele par bloco+usuário), disparar notificação **Slack** para o convidado, se aplicável.
+
+#### 4.15.3 Relatório de engajamento
+
+O front calcula métricas de engajamento a partir dos blocos realizados. Quando o backend assumir a persistência, expor rota de resumo:
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/trainings/engagement` | Retorna rankings e KPIs de engajamento. |
+
+**Resposta sugerida:**
+
+```json
+{
+  "kpis": {
+    "usuariosTreinados": 12,
+    "taxaMediaPresenca": 78,
+    "totalBlocosAtivos": 3,
+    "totalRealizados": 8
+  },
+  "topParticipantes": [
+    { "userId": "...", "name": "Maria Silva", "presencas": 7, "convites": 8 }
+  ],
+  "topFaltosos": [
+    { "userId": "...", "name": "João Santos", "faltas": 4, "convites": 6 }
+  ],
+  "topLojas": [
+    { "name": "Loja Centro", "presencas": 22, "convites": 30 }
+  ],
+  "topGrupos": [
+    { "name": "Time de Inovação", "presencas": 18, "convites": 20 }
+  ]
+}
+```
+
+**Lógica de cálculo (espelho do front):**
+- **Usuários treinados:** contagem distinta de `userId` com pelo menos um `presente = true` em blocos realizados.
+- **Taxa média de presença:** para cada bloco realizado com presença marcada, calcula `presentes / total_marcados`; média das taxas de todos os blocos.
+- **Top participantes:** agrupado por `userId` nos blocos realizados, ordenado por total de presenças (desc), limitado a 10.
+- **Top faltosos:** agrupado por `userId`, ordenado por total de faltas (desc), limitado a 10.
+- **Top lojas:** para cada loja vinculada a um bloco realizado, soma o total de presenças e convites dos participantes daquele bloco, ordenado por presenças (desc).
+- **Top grupos (setores):** mesma lógica das lojas, agrupado por `gruposConvidados`.
+
+#### 4.15.4 Notificação Slack ao registrar participante
+
+- **Gatilho:** inclusão de um participante **novo** no bloco (não reenviar se o mesmo usuário for removido e readicionado na mesma sessão sem regra clara — recomenda-se: notificar só na **primeira** linha `JapTrainingParticipant` criada para aquele `blocoId` + `userId`).
+- **Canal:** usar integração Slack já prevista no JAPHub (§5.10): **DM ao usuário** ou webhook configurado por usuário/empresa — o backend deve resolver `slackUserId` / canal a partir do vínculo existente (tabela de integrações ou OAuth Slack).
+- **Conteúdo mínimo da mensagem (PT-BR):** identificar que o treinamento foi **marcado/agendado**, **título do bloco**, **data(s)** de início (e fim se houver), **descrição resumida ou link** para o JapStation, quem convidou (`criadoPor` / último editor).
+- **Resiliência:** falha ao enviar Slack **não** deve impedir `201/200` da API; registrar erro em log, opcional fila de retry e/ou registro em `JapNotification` com `referenciaTipo` = `japstation_training_invite_failed`.
+- **Opt-out:** respeitar se o usuário desativou Slack em integrações (§5.10).
+
+### 4.16 Base de Conhecimento (Materiais)
+
+Prefixo sugerido: **`/api/jap/knowledge`** (ou `/api/japstation/knowledge`). Autenticação: `authenticateToken` + `requireJapStationAccess`. **Visualizador** somente leitura.
+
+| Método | Rota | Descrição |
+|--------|------|-----------|
+| GET | `/knowledge` | Listar materiais (filtros: `categoria`, `q` busca em título/resumo/tags, paginação). |
+| GET | `/knowledge/:id` | Detalhe de um material. |
+| POST | `/knowledge` | Criar material (campos obrigatórios: `categoria`, `titulo`, `url`; opcionais: `resumo`, `tags`). |
+| PATCH | `/knowledge/:id` | Atualizar material (título, resumo, url, tags, categoria). |
+| DELETE | `/knowledge/:id` | Excluir material. |
+
+**Filtros sugeridos (query params):**
+- `categoria`: `GUIA` | `GRAVACAO` | `PDF` | `LINK` (se omitido, retorna todos).
+- `q`: busca textual em `titulo`, `resumo` e elementos do array `tags`.
+- `page`, `pageSize`: paginação.
+- `orderBy`: `atualizadoEm` (default desc) | `titulo`.
+
+**Regras:**
+- Qualquer perfil exceto **Visualizador** pode criar, editar e excluir materiais.
+- `tags` é um array JSON de strings; validar que cada tag é string não-vazia, limitar a 10 tags por material.
+- `url` obrigatória; validar formato URL.
+- Na resposta de listagem, incluir contagem por categoria para exibir badges no front.
 
 ---
 
@@ -665,8 +859,50 @@ Todas sob o prefixo **`/api/jap/projects`** ou **`/api/japstation`**, com `authe
 - **Filtro por aba:** Filtrar pelo campo persistido **`ref_tipo`** (no Prisma: `refTipo`). Valores típicos: `project`, `milestone`, `task`, `note`, `file`, `member`, `role`, `custom_field`.
 - **Aba Log:** Mostra todos os logs do projeto, sem filtro.
 
----
+### 5.12 Treinamentos — participantes, Slack e engajamento
 
+- **Fonte de convidados:** qualquer usuário **cadastrado no JAPHub** (`User`) elegível pela política da rota de diretório (§4.15.1), não apenas quem aparece na tela mock de “membros do módulo”.
+- **Permissão:** perfil **Visualizador** do JapStation não cria blocos, não edita participantes nem presença (alinhar ao front).
+- **Slack ao convidar:** na **primeira inclusão** de um usuário como participante do bloco, enviar mensagem informando que o treinamento foi marcado, com **data** (e demais dados em §4.15.4). Não duplicar notificação se o par bloco+usuário já existir (exceto se produto definir ação explícita “reenviar convite”).
+- **Consistência:** alteração de data/título do bloco pode, em evolução futura, disparar **atualização** ou segundo aviso — documentar decisão de produto; v1 pode ser só “no primeiro convite”.
+
+#### 5.12.1 Relatório de engajamento (regras de cálculo)
+
+O front exibe 4 KPIs no topo da tela de Treinamentos e um painel “Relatório de engajamento” com 4 rankings colapsáveis. As métricas são calculadas sobre blocos com `status = REALIZADO`:
+
+| KPI | Descrição | Cálculo |
+|-----|-----------|---------|
+| **Usuários treinados** | Pessoas distintas com ao menos uma presença | `COUNT(DISTINCT userId) WHERE presente = true` nos blocos realizados |
+| **Taxa média de presença** | Percentual médio de presença por sessão | Para cada bloco: `presentes / marcados`; média simples dos blocos |
+| **Blocos agendados** | Blocos com `status = AGENDADO` | Contagem direta |
+| **Mais engajado** | Usuário com mais presenças confirmadas | Primeiro do ranking `topParticipantes` |
+
+**Rankings (todos limitados a 10 registros, ordenados desc):**
+
+| Ranking | Agrupamento | Ordenação | Coluna exibida |
+|---------|-------------|-----------|----------------|
+| Quem mais participa | `userId` | Total de `presente = true` | Presenças / Sessões |
+| Ranking de faltas | `userId` | Total de `presente = false` | Faltas / Convites |
+| Lojas que mais participam | Cada loja em `lojas[]` do bloco | Soma de presenças do bloco | Presenças / Convites |
+| Setores que mais participam | Cada grupo em `gruposConvidados[]` | Soma de presenças do bloco | Presenças / Convites |
+
+- **Lojas/Setores:** como um bloco pode ter múltiplas lojas e grupos, cada loja/grupo recebe a soma total de presenças e convites do bloco inteiro.
+- **Percentual:** exibido como barra de progresso + número, calculado como `valor / total * 100`.
+- **Medalhas:** top 3 de cada ranking recebem indicadores visuais (1º ouro, 2º prata, 3º bronze) no front.
+
+### 5.13 Base de Conhecimento (Materiais)
+
+- **Permissão:** perfil **Visualizador** do JapStation não cria, edita nem exclui materiais — somente leitura.
+- **Categorias:** `GUIA`, `GRAVACAO`, `PDF`, `LINK` — devem ser validadas na API (enum `JapKnowledgeCategory`).
+- **Tags:** array de strings; front aceita vírgula ou ponto-e-vírgula como separador; backend recebe array limpo. Máximo 10 tags por material.
+- **URL obrigatória:** validar que `url` é uma string não-vazia.
+- **Título obrigatório:** mínimo 2 caracteres.
+- **Agrupamento no front:** na aba “Todos”, materiais agrupados por categoria em seções colapsáveis (contagem de itens por seção); nas abas de categoria específica, tudo expandido sem collapse.
+- **Visualização:** ao clicar em um material, modal com detalhes completos (título, categoria, descrição, data, tags, botão de acesso ao link).
+- **Busca full-text:** a API deve suportar busca em `titulo`, `resumo` e `tags` (case-insensitive).
+- **Integração com Treinamentos:** no front, a Base de Conhecimento é acessível como sub-rota de Treinamentos (`/treinamentos/conhecimento`), com navegação por tabs (Blocos | Materiais). Não há dependência de dados entre as entidades.
+
+---
 ## 6. Permissões granulares (consolidado)
 
 Há **três camadas** (ver também §2.4–2.7):
@@ -819,8 +1055,22 @@ Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`m
 - Documentado em **§2.4** e **§6**. Tela **Configurações → Permissões:** edição apenas para **`maira.dpi@japura.com.br`**, **`admin@japura.com.br`**, `role` HEAD ou ADMIN (front: `ConfigPermissoesPage`).
 - Backend: alinhar `requireJapStationAdmin` / rotas sensíveis a claims Supabase quando migrar.
 
----
+### 10.7 Treinamentos (resumo de implementação)
 
+- **Schema:** criar `JapTrainingBlock`, `JapTrainingParticipant` e enum de status conforme **§3.16**; relacionar com `User`.
+- **API:** implementar rotas **§4.15** (`GET` diretório de usuários JAPHub + CRUD de blocos/participantes/presença + relatório de engajamento §4.15.3).
+- **Engajamento:** rota `GET /trainings/engagement` retorna KPIs (usuários treinados, taxa presença, blocos agendados, mais engajado) e rankings (top participantes, faltosos, lojas, setores) — ver §5.12.1 para regras de cálculo.
+- **Slack:** no fluxo que persiste **novo** participante, chamar serviço de mensagens Slack (DM) com template **§4.15.4**; falhas assíncronas sem rollback da transação principal.
+- **Front:** substituir mock/`localStorage` em `TreinamentosBlocosPage` pelos endpoints acima; manter regra “visualizador só leitura”.
+
+### 10.8 Base de Conhecimento / Materiais (resumo de implementação)
+
+- **Schema:** criar `JapKnowledgeMaterial` e enum `JapKnowledgeCategory` conforme **§3.17**; relacionar com `User` via `criadoPorId`.
+- **API:** implementar rotas **§4.16** (CRUD de materiais com filtros por categoria, busca full-text em título/resumo/tags).
+- **Front:** substituir mock/`localStorage` em `BaseConhecimentoPage`; materiais organizados em seções colapsáveis por categoria na aba “Todos”; modal de visualização ao clicar; navegação integrada ao módulo Treinamentos via tabs (Blocos | Materiais) na rota `/treinamentos/conhecimento`.
+- **Regras:** visualizador somente leitura; qualquer outro perfil cria/edita/exclui; tags limitadas a 10 por material.
+
+---
 ## 11. Verificação de Compatibilidade e Quebras
 
 ### 11.1 Estrutura do Backend
@@ -834,6 +1084,8 @@ Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`m
 - Rotas de configurações do módulo (`/api/jap/config/*`)
 - Modelo `JapStationMember` com campos de perfil pessoal
 - Rotas de integrações (`/api/jap/config/integrations/*`)
+- **Treinamentos:** tabelas `jap_training_blocks` / `jap_training_participants`, rotas **§4.15**, listagem de usuários JAPHub para picker, envio Slack ao convidar (**§5.12**)
+- [ ] **Base de Conhecimento (§3.17, §4.16, §10.8):** migration Prisma para `JapKnowledgeMaterial` + enum `JapKnowledgeCategory`; CRUD `/api/jap/knowledge` com filtros por categoria e busca full-text; permissão visualizador somente leitura
 
 ### 11.2 Frontend
 
@@ -865,6 +1117,7 @@ Para completar a implementação, é necessário:
   - [ ] `POST /api/jap/config/integrations/:id/toggle` - Ativar/desativar integração (todos)
 - [ ] Aplicar migration do Prisma para adicionar modelo `JapStationMember`
 - [ ] Implementar middleware de verificação de permissões para rotas de configurações
+- [ ] **Treinamentos (§3.16, §4.15, §10.7):** migration Prisma; `GET` usuários JAPHub para seletor; CRUD `/api/jap/trainings`; ao incluir participante novo, disparar **Slack** (conteúdo mínimo em §4.15.3); falha Slack não bloqueia persistência
 
 **Nota:** O frontend já está preparado para consumir essas rotas quando forem implementadas.
 
@@ -889,6 +1142,8 @@ Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no 
 | Config membros globais | `ConfigMembrosPage` | Rotas `/api/jap/config/members` ou tabela + RLS |
 | Arquivos (aba UI) | Sem modelo no Prisma | Tabela `jap_files` (ou storage Supabase + metadados) quando especificado |
 | Papéis-template (aba UI) | Sem `jap_roles` | Tabela de templates por `projeto_id` quando especificado |
+| Treinamentos | Front + `localStorage` | Tabelas **§3.16** + rotas **§4.15**; Slack conforme **§5.12** |
+| Base de Conhecimento (Materiais) | Front + `localStorage` | Tabela **§3.17** + rotas **§4.16**; permissões conforme **§5.13** |
 
 ### 12.3 Auth
 
@@ -897,4 +1152,4 @@ Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no 
 ---
 
 **Última atualização:** Março 2026  
-**Versão do documento:** 3.1
+**Versão do documento:** 3.3

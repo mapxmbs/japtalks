@@ -45,15 +45,15 @@ export function Modal({ open, onClose, title, children, className }: ModalProps)
       <div
         className={clsx(
           DesignTokens.modal.container,
-          'bg-white relative',
+          'relative min-w-0 bg-white',
           className
         )}
         onClick={(e) => e.stopPropagation()}
         style={{ zIndex: 2 }}
       >
         {title && (
-          <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between')}>
-            <h2 id="modal-title" className={DesignTokens.typography.modalTitle}>
+          <div className={clsx(DesignTokens.modal.header, 'flex min-w-0 items-center justify-between gap-3')}>
+            <h2 id="modal-title" className={clsx(DesignTokens.typography.modalTitle, 'min-w-0 truncate pr-2')}>
               {title}
             </h2>
             <button

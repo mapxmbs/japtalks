@@ -13,6 +13,9 @@ import ProjetosPage from './pages/ProjetosPage';
 import { TarefasPage } from './pages/TarefasPage';
 import { TimePage } from './pages/TimePage';
 import { RelatoriosPage } from './pages/RelatoriosPage';
+import { TreinamentosLayout } from './pages/TreinamentosLayout';
+import { TreinamentosBlocosPage } from './pages/TreinamentosBlocosPage';
+import { BaseConhecimentoPage } from './pages/BaseConhecimentoPage';
 import { ConfiguracoesPage } from './pages/ConfiguracoesPage';
 import { LogsPage } from './pages/LogsPage';
 import ProjetoDetalhe from './pages/projeto/ProjetoDetalhe';
@@ -43,6 +46,11 @@ function App() {
             <Route path="/projetos/:id/*" element={<ProjetoDetalhe />} />
             <Route path="/tarefas" element={<TarefasPage />} />
             <Route path="/time" element={<TimePage />} />
+            <Route path="/treinamentos" element={<TreinamentosLayout />}>
+              <Route index element={<TreinamentosBlocosPage />} />
+              <Route path="conhecimento" element={<BaseConhecimentoPage />} />
+            </Route>
+            <Route path="/base-conhecimento" element={<Navigate to="/treinamentos/conhecimento" replace />} />
             <Route path="/relatorios" element={<RelatoriosPage />} />
             <Route path="/configuracoes/*" element={<ConfiguracoesPage />} />
             <Route path="/inicio/logs" element={<LogsPage />} />

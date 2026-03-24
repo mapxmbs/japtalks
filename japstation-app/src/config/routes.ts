@@ -10,6 +10,8 @@ export const ROUTE_META: Record<string, { title: string; subtitle?: string }> = 
   '/projetos/novo': { title: 'Novo projeto', subtitle: 'Criar novo projeto' },
   '/tarefas': { title: 'Tarefas', subtitle: 'Minhas · Delegadas · Board geral' },
   '/time': { title: 'Time', subtitle: 'Visão geral · Carga de trabalho' },
+  '/treinamentos': { title: 'Treinamentos', subtitle: 'Blocos ao vivo · Base de conhecimento' },
+  '/treinamentos/conhecimento': { title: 'Treinamentos', subtitle: 'Base de conhecimento — materiais e gravações' },
   '/relatorios': { title: 'Relatórios', subtitle: 'Executivo · Por projeto · Desempenho' },
   '/configuracoes': { title: 'Configurações', subtitle: 'Membros, permissões e campos customizados' },
   '/configuracoes/permissoes': { title: 'Permissões', subtitle: 'Perfis Admin, Gerente, Membro, Visualizador' },
