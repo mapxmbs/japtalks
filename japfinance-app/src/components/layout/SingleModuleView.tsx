@@ -78,11 +78,11 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               key={route.to}
               to={route.to}
               onClick={onNavigate}
-              className={({ isActive: navIsActive }) => {
-                const active = navIsActive || isActive;
+              className={() => {
+                // Usa apenas isActive calculado (suporta query params do JAPReceive)
                 return clsx(
                   'flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-colors',
-                  active ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
+                  isActive ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
                 );
               }}
               aria-current={location.pathname === route.to ? 'page' : undefined}
