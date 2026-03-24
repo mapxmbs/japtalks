@@ -770,7 +770,8 @@ export class NotificationService {
     reviewerName: string,
     formTitle: string,
     submissionId: string,
-    approved: boolean
+    approved: boolean,
+    skipSlack = false
   ) {
     try {
       const action = approved ? 'aprovada' : 'rejeitada';
@@ -780,6 +781,7 @@ export class NotificationService {
         message: `Sua resposta no formulario "${formTitle}" foi ${action} por ${reviewerName}.`,
         type: approved ? 'success' : 'warning',
         data: { resourceType: 'submission', resourceId: submissionId },
+        skipSlack,
       });
     } catch (error: any) {
       logger.error('Erro ao notificar submitter sobre decisao:', { error: error?.message });
