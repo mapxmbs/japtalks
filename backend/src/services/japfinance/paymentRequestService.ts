@@ -1479,6 +1479,8 @@ export class JAPFinanceService {
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
         const isRPA = itemNormalized.includes('RPA');
+        const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
+        const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
         const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
@@ -1490,7 +1492,7 @@ export class JAPFinanceService {
         const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1532,10 +1534,12 @@ export class JAPFinanceService {
       if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
+        const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO') && itemNormalizedForDoc.includes('ALIMENTICIA');
+        const isPhysicalPersonForDoc = isRPAForDoc || isPensaoForDoc;
         const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
         const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
         
-        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDoc && !isISSForDoc) {
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isPhysicalPersonForDoc && !isISSForDoc) {
           throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }

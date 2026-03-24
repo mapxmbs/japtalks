@@ -241,9 +241,11 @@ export const CreatePaymentRequestSchema = z.object({
     const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
     const isFGTS = itemNormalized.includes('FGTS');
     const isRPA = itemNormalized.includes('RPA');
+    const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
+    const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
     const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
     const isCardPayment = data.paymentMethod === 'CARD';
-    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isRPA || isISSItem || isCardPayment;
+    const shouldSkipSupplierValidation = isEmprestimoColaboradores || isLiquidoRescisoes || isImpostosFederais || isFGTS || isPhysicalPersonItem || isISSItem || isCardPayment;
     
     // A validação de obrigatoriedade é feita no service (que tem acesso ao nome do departamento)
     // Aqui apenas validamos o formato quando os campos são fornecidos
@@ -259,26 +261,23 @@ export const CreatePaymentRequestSchema = z.object({
       }
     }
     
-    // Validação específica para RPA: campos de pessoa física são obrigatórios
-    if (isRPA) {
-      // Nome da pessoa física é obrigatório para RPA
+    // Validação específica para itens de pessoa física (RPA e PENSÃO ALIMENTÍCIA)
+    if (isPhysicalPersonItem) {
       if (!data.physicalPersonName || (typeof data.physicalPersonName === 'string' && !data.physicalPersonName.trim())) {
         ctx.addIssue({
           path: ['physicalPersonName'],
           code: z.ZodIssueCode.custom,
-          message: 'Nome da pessoa física é obrigatório para RPA.'
+          message: 'Nome da pessoa física é obrigatório.'
         });
       }
       
-      // CPF é obrigatório para RPA
       if (!data.cpf || (typeof data.cpf === 'string' && !data.cpf.trim())) {
         ctx.addIssue({
           path: ['cpf'],
           code: z.ZodIssueCode.custom,
-          message: 'CPF é obrigatório para RPA.'
+          message: 'CPF é obrigatório.'
         });
       } else if (data.cpf && data.cpf.trim()) {
-        // Validar formato do CPF quando fornecido
         const digitsOnly = data.cpf.replace(/[^\d]/g, '');
         if (digitsOnly.length !== 11) {
           ctx.addIssue({

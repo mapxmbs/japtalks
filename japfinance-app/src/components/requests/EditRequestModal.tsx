@@ -118,6 +118,13 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
     return !normalized.includes('PROPRIO') && !normalized.includes('RETIDO');
   }, [isISSItem, watchedItem]);
 
+  const isPhysicalPersonItem = useMemo(() => {
+    const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    const isRPA = normalized.includes('RPA');
+    const isPensao = normalized.includes('PENSAO') && normalized.includes('ALIMENTICIA');
+    return isRPA || isPensao;
+  }, [watchedItem]);
+
   const issType: ISSType | null = useMemo(() => {
     if (!isISSItem) return null;
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
@@ -575,11 +582,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
       const prepared: UpdatePaymentRequestPayload = {
         amount: isISSWithGuias ? issAmount : (payload.amount ? Number(payload.amount) : undefined),
         dueDate: isISSWithGuias ? issDueDate : (payload.dueDate ? new Date(payload.dueDate).toISOString() : undefined),
-        supplierCnpj: isISSItem ? undefined : (payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined),
-        supplierName: isISSItem ? undefined : cleanValue(payload.supplierName),
-        documentNumber: isISSItem ? undefined : cleanValue(payload.documentNumber?.trim()),
-        physicalPersonName: cleanValue((payload as any).physicalPersonName),
-        cpf: (payload as any).cpf ? (payload as any).cpf.replace(/[^\d]/g, '') : undefined,
+        supplierCnpj: (isISSItem || isPhysicalPersonItem) ? undefined : (payload.supplierCnpj ? payload.supplierCnpj.replace(/[^\d]/g, '') : undefined),
+        supplierName: (isISSItem || isPhysicalPersonItem) ? undefined : cleanValue(payload.supplierName),
+        documentNumber: (isISSItem || isPhysicalPersonItem) ? undefined : cleanValue(payload.documentNumber?.trim()),
+        physicalPersonName: isPhysicalPersonItem ? cleanValue((payload as any).physicalPersonName) : undefined,
+        cpf: isPhysicalPersonItem ? ((payload as any).cpf ? (payload as any).cpf.replace(/[^\d]/g, '') : undefined) : undefined,
         description: isISSWithGuias ? issDescription : cleanValue(payload.description),
         attachmentIds: isISSWithGuias ? issAnexosIds : uploadedFiles.map((f) => f.id),
         budgetRequired: true, // Sempre requer validação orçamentária
@@ -851,6 +858,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
               const isRPA = itemNormalized.includes('RPA');
+              const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
+              const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
               
               // Para ISS: não mostrar campos de fornecedor/CNPJ
               if (isISSItem) {
@@ -862,8 +871,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 return null;
               }
               
-              // Para RPA: mostrar campos de pessoa física e CPF
-              if (isRPA) {
+              // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
+              if (isPhysicalPersonItem) {
                 return (
                   <div className="grid gap-3 md:grid-cols-2">
                     <label className="flex flex-col gap-1 text-sm">
