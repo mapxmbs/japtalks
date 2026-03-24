@@ -133,6 +133,25 @@ export function useTableViews({ formId, userId }: UseTableViewsOptions) {
     [views]
   )
 
+  /** Atualizar coluna(s) na view ativa para manter sincronia com o estado real */
+  const updateActiveViewColumns = useCallback(
+    (columnId: string, updates: Partial<Pick<TableColumn, 'pinned' | 'visible' | 'width'>>) => {
+      if (!activeViewId) return
+      const updated = views.map((v) => {
+        if (v.id !== activeViewId) return v
+        return {
+          ...v,
+          columns: v.columns.map((vc) =>
+            vc.id === columnId ? { ...vc, ...updates } : vc
+          ),
+        }
+      })
+      setViews(updated)
+      persist(updated)
+    },
+    [views, activeViewId, persist]
+  )
+
   const activeView = useMemo(
     () => (activeViewId ? views.find((v) => v.id === activeViewId) || null : null),
     [views, activeViewId]
@@ -147,5 +166,6 @@ export function useTableViews({ formId, userId }: UseTableViewsOptions) {
     renameView,
     applyView,
     setActiveViewId,
+    updateActiveViewColumns,
   }
 }
