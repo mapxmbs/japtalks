@@ -10,6 +10,7 @@ import {
   FileText,
   CheckCircle2,
   XCircle,
+  BarChart3,
   Activity,
   Calendar,
   Percent,
@@ -33,7 +34,6 @@ import {
   Cell,
   ResponsiveContainer,
   Tooltip as RechartsTooltip,
-  Legend,
 } from 'recharts';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -246,12 +246,12 @@ export const HomeDashboardPage: React.FC = () => {
                 key={module.id}
                 type="button"
                 onClick={() => handleModuleClick(module.id)}
-                className="flex flex-col items-center text-center rounded-2xl border border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
+                className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
               >
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center mb-4 shadow-sm">
-                  <Icon className="w-6 h-6 text-black" strokeWidth={2} />
+                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mb-4 shadow-sm">
+                  <Icon className="w-6 h-6 text-white" strokeWidth={2} />
                 </div>
-                <h3 className="text-2xl font-bold text-japhub-text mb-1">{module.label}</h3>
+                <h3 className="text-lg font-semibold text-japhub-text mb-1">{module.label}</h3>
                 <p className="text-sm text-japhub-gray-medium leading-relaxed">{description}</p>
               </button>
             );
@@ -358,12 +358,20 @@ export const HomeDashboardPage: React.FC = () => {
             {hasJappayAccess && (
               <>
                 {loadingTimeline ? (
-                  <div className={statusChartData.length === 0 ? 'lg:col-span-2' : ''}>
+                  <div className="lg:col-span-2">
                     <ChartSkeleton height={320} />
                   </div>
                 ) : (
-                  <div className={statusChartData.length === 0 ? 'lg:col-span-2' : ''}>
-                    <TimelineChart data={timelineData} isLoading={loadingTimeline} />
+                  <div
+                    className={`rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
+                      statusChartData.length === 0 ? 'lg:col-span-2' : ''
+                    }`}
+                  >
+                    <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
+                      <BarChart3 className="h-5 w-5 text-japhub-gray-medium" />
+                      Pagamentos no mês
+                    </h3>
+                    <TimelineChart data={timelineData} isLoading={loadingTimeline} className="min-w-0" />
                   </div>
                 )}
                 {statusChartData.length > 0 && (
@@ -372,32 +380,22 @@ export const HomeDashboardPage: React.FC = () => {
                       <PieChart className="h-5 w-5 text-japhub-gray-medium" />
                       Status das solicitações
                     </h3>
-                    <ResponsiveContainer width="100%" height={300}>
+                    <ResponsiveContainer width="100%" height={280}>
                       <RechartsPieChart>
                         <Pie
                           data={statusChartData}
                           dataKey="value"
                           nameKey="name"
                           cx="50%"
-                          cy="45%"
-                          outerRadius={100}
-                          labelLine={false}
+                          cy="50%"
+                          outerRadius={90}
+                          label={({ name, value }) => `${name}: ${value}`}
                         >
                           {statusChartData.map((_, i) => (
                             <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
                           ))}
                         </Pie>
-                        <RechartsTooltip
-                          formatter={(value: number, name: string) => [value, name]}
-                        />
-                        <Legend
-                          layout="vertical"
-                          align="right"
-                          verticalAlign="middle"
-                          formatter={(value) => (
-                            <span className="text-xs text-japhub-text">{value}</span>
-                          )}
-                        />
+                        <RechartsTooltip />
                       </RechartsPieChart>
                     </ResponsiveContainer>
                   </div>
