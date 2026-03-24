@@ -23,7 +23,7 @@
     "db:generate-sql:full": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1 -FromEmpty"
   },
   "dependencies": {
-    "@google/generative-ai": "^0.21.0",
+    "@google/generative-ai": "^0.24.1",
     "@prisma/client": "^5.7.0",
     "@supabase/supabase-js": "^2.89.0",
     "@types/bcrypt": "^6.0.0",

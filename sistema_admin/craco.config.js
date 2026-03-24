@@ -3,6 +3,12 @@ const path = require('path');
 const sharedPath = path.resolve(__dirname, '../shared');
 
 module.exports = {
+  devServer: {
+    client: {
+      webSocketTransport: 'ws',
+    },
+    webSocketServer: 'ws',
+  },
   webpack: {
     configure: (webpackConfig) => {
       webpackConfig.resolve = webpackConfig.resolve || {};
