@@ -265,19 +265,19 @@ export function JuridicoPanel() {
               placeholder="Nome do cliente"
               value={filterCliente}
               onChange={(e) => setFilterCliente(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             />
             <input
               type="text"
               placeholder="CPF/CNPJ"
               value={filterDoc}
               onChange={(e) => setFilterDoc(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             />
             <select
               value={filterTipoAcao}
               onChange={(e) => setFilterTipoAcao(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             >
               <option>Todos</option>
               <option>Execução</option>
@@ -288,7 +288,7 @@ export function JuridicoPanel() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             >
               <option>Todos</option>
               <option>Em análise</option>
@@ -303,7 +303,7 @@ export function JuridicoPanel() {
             <select
               value={filterAcordo}
               onChange={(e) => setFilterAcordo(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
             >
               <option>Todos</option>
               <option>Com acordo</option>
@@ -394,7 +394,7 @@ export function JuridicoPanel() {
                             setSelectedTitulo(titulo);
                             setShowDetailModal(true);
                           }}
-                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-lg transition-all duration-200 shadow-sm"
+                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-all duration-200 shadow-sm"
                           title="Visualizar"
                         >
                           <Eye className="w-4 h-4 text-white" />
@@ -411,8 +411,8 @@ export function JuridicoPanel() {
 
       {/* Modal Detalhes */}
       {showDetailModal && selectedTitulo && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
-          <div className="bg-white rounded-[24px] max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
+          <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Processo Jurídico</h2>
@@ -500,7 +500,7 @@ export function JuridicoPanel() {
                   </h3>
                   <button
                     onClick={() => setShowDocumentModal(true)}
-                    className="px-3 py-1.5 h-11 bg-black text-white rounded-lg text-xs font-semibold hover:bg-[#3E3F40] transition-colors flex items-center gap-2"
+                    className="px-3 py-1.5 h-11 bg-black text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
                   >
                     <Upload className="w-3 h-3" />
                     Anexar

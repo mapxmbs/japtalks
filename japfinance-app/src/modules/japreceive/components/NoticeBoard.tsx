@@ -100,7 +100,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   if (mode === 'user') {
     return (
       <div className="p-0">
-        <div className="rounded-t-[20px] px-6 py-5 text-white bg-[#3E3F40]">
+        <div className="rounded-t-[20px] px-6 py-5 text-white bg-japhub-gray-dark">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
               <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
@@ -237,7 +237,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="button"
                 onClick={handleAddNotice}
                 disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
-                className="px-4 py-2 h-11 bg-[#3E3F40] text-white rounded-lg hover:bg-[#2d2e2f] disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-[#2d2e2f] disabled:opacity-50"
               >
                 {saving ? 'Publicando...' : 'Publicar'}
               </button>
@@ -268,7 +268,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    {notice.pinned && <Pin className="w-5 h-5 text-[#3E3F40] fill-[#3E3F40]" />}
+                    {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-dark fill-japhub-gray-dark" />}
                     <h3 className="font-semibold text-lg text-japhub-black">{notice.title}</h3>
                   </div>
                   <p className="text-japhub-gray-medium mb-3 whitespace-pre-wrap">{notice.content}</p>
@@ -283,7 +283,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => togglePin(notice.id)}
                     disabled={saving}
-                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-[#3E3F40]' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-[#e5e4e3]'}`}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-[#e5e4e3]'}`}
                     title={notice.pinned ? 'Desafixar' : 'Fixar'}
                   >
                     <Pin className="w-5 h-5" />

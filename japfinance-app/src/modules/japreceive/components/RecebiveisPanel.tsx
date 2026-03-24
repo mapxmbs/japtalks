@@ -373,7 +373,7 @@ export function RecebiveisPanel() {
           </div>
 
           {/* Total Geral */}
-          <div className="bg-[#3E3F40] rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-japhub-gray-dark rounded-xl border border-japhub-gray-light p-5 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-center justify-between mb-3">
               <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-white" />
@@ -435,7 +435,7 @@ export function RecebiveisPanel() {
 
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="h-11 px-4 py-2.5 bg-black hover:bg-[#3E3F40] text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="h-11 px-4 py-2.5 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Exportar
@@ -564,7 +564,7 @@ export function RecebiveisPanel() {
                   <tr key={item.id} className="hover:bg-japhub-gray-light transition-colors">
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        <div className="w-10 h-10 rounded-lg bg-[#3E3F40] flex items-center justify-center text-white">
+                        <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center text-white">
                           {getTipoIcon(item.tipo)}
                         </div>
                         <span className="text-sm font-medium text-japhub-black">{item.tipo}</span>
@@ -600,7 +600,7 @@ export function RecebiveisPanel() {
                       <div className="flex items-center justify-center gap-2">
                         <button 
                           onClick={() => openDetailsModal(item)}
-                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-lg transition-colors shadow-sm"
+                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-colors shadow-sm"
                           title="Visualizar detalhes"
                         >
                           <Eye className="w-4 h-4 text-white" />
@@ -637,10 +637,10 @@ export function RecebiveisPanel() {
 
       {/* Modal de Detalhes do Título */}
       {showDetailsModal && selectedReceivable && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowDetailsModal(false)}>
-          <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowDetailsModal(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             {/* Header */}
-            <div className="bg-[#3E3F40] text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Detalhes do Título</h2>
@@ -766,7 +766,7 @@ export function RecebiveisPanel() {
                           setEditedPhone(selectedReceivable.telefone || '');
                           setEditedEmail(selectedReceivable.email || '');
                         }}
-                        className="px-4 py-2 h-11 bg-[#3E3F40] hover:bg-[#3E3F40] text-white rounded-lg transition-colors text-sm font-medium"
+                        className="px-4 py-2 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors text-sm font-medium"
                       >
                         Cancelar
                       </button>
@@ -810,7 +810,7 @@ export function RecebiveisPanel() {
             <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
               <button
                 onClick={() => setShowDetailsModal(false)}
-                className="px-6 py-3 h-11 bg-[#3E3F40] hover:bg-[#3E3F40] text-white rounded-lg transition-colors font-medium"
+                className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors font-medium"
               >
                 Fechar
               </button>

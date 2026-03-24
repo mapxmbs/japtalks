@@ -74,8 +74,8 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
       </div>
 
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
-          <div className="bg-white rounded-[24px] shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
+          <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
             <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-t-[24px]">
               <h2 className="text-3xl font-semibold">Desempenho Detalhado</h2>
               <p className="text-blue-100 mt-2">Análise completa do seu desempenho individual</p>

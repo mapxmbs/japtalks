@@ -64,10 +64,10 @@ const palette = {
   card: 'bg-white border border-japhub-gray-light',
   text: 'text-japhub-black',
   muted: 'text-japhub-gray-medium',
-  primary: 'bg-[#3E3F40] hover:bg-black text-white',
-  primaryOutline: 'border border-black text-japhub-black hover:bg-black hover:text-white',
+  primary: 'bg-japhub-gray-dark hover:bg-japhub-black text-white',
+  primaryOutline: 'border border-black text-japhub-black hover:bg-japhub-black hover:text-white',
   inputBg: 'bg-japhub-gray-light',
-  tabActive: 'bg-[#3E3F40] text-white',
+  tabActive: 'bg-japhub-gray-dark text-white',
   tabList: 'bg-white border border-japhub-gray-light',
 };
 
@@ -912,7 +912,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                       {loadingCall ? 'Conectando...' : 'Ligar'}
                     </Button>
                     <Button
-                      className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                      className="flex-1 bg-japhub-gray-dark hover:bg-japhub-black text-white"
                       size="lg"
                       onClick={handleWhatsApp}
                       disabled={!gotoEnabled || loadingMessage}
@@ -921,7 +921,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                       {loadingMessage ? 'Enviando...' : 'WhatsApp'}
                     </Button>
                     <Button
-                      className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                      className="flex-1 bg-japhub-gray-dark hover:bg-japhub-black text-white"
                       type="button"
                       onClick={() => {
                         setMostrarAlertaTelefone(false);
@@ -1054,7 +1054,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                     </div>
                     <Button
                       type="button"
-                      className="w-full bg-[#3E3F40] hover:bg-black text-white"
+                      className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white"
                       onClick={() => {
                         setMostrarAlertaTelefone(false);
                         // aqui você pluga a integração real de chamada usando telefoneManual
@@ -1211,8 +1211,8 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                   {historicoDetalheData.interacoes.map((i) => (
                     <div key={i.id} className="rounded-lg border border-japhub-gray-light p-3">
                       <div className="flex flex-wrap gap-2 text-xs mb-1">
-                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
-                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.canal}</span>
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.origem}</span>
                       </div>
                       <p className="text-sm text-japhub-black">{i.status}</p>
                       <p className="text-xs text-japhub-gray-medium mt-1">

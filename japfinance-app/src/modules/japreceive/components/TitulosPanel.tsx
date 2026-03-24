@@ -213,17 +213,17 @@ export function TitulosPanel() {
               </span>
               <div>
                 <h2 className="text-xl font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
-                <p className="text-sm text-[#6B7280]">Refine seus resultados em tempo real</p>
+                <p className="text-sm text-gray-500">Refine seus resultados em tempo real</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <div className="inline-flex items-center gap-3 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm text-[#4B5563]">
+              <div className="inline-flex items-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600">
                 <span>
                   <span className="font-semibold text-[#202121]">{activeFiltersCount}</span> ativos
                 </span>
                 {total > 0 && (
-                  <span className="border-l border-[#E5E7EB] pl-3">
+                  <span className="border-l border-gray-200 pl-3">
                     <span className="font-semibold text-[#202121]">{total.toLocaleString('pt-BR')}</span> registros
                   </span>
                 )}
@@ -232,7 +232,7 @@ export function TitulosPanel() {
               <button
                 type="button"
                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
               >
                 {filtersCollapsed ? 'Expandir' : 'Recolher'}
                 {filtersCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -244,11 +244,11 @@ export function TitulosPanel() {
         {!filtersCollapsed && (
           <div className="p-5 bg-white border-b border-[#E8E8E8] space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-[#6B7280]">Filtros aplicados automaticamente</span>
+              <span className="text-xs font-medium text-gray-500">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-[#202121] text-xs font-medium text-white hover:bg-[#111111]"
+                className="h-9 px-3 rounded-lg border border-gray-200 bg-[#202121] text-xs font-medium text-white hover:bg-[#111111]"
               >
                 Limpar filtros
               </button>
@@ -265,7 +265,7 @@ export function TitulosPanel() {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -283,7 +283,7 @@ export function TitulosPanel() {
                   setSituacaoCobranca(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 {SITUACAO_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -301,7 +301,7 @@ export function TitulosPanel() {
                   setEmpresa(e.target.value as 'MSM' | 'JAPURA' | '');
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               >
                 <option value="">Todas</option>
                 <option value="MSM">MSM</option>
@@ -318,7 +318,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 disabled={loadingTipoDocumentoCodigoOptions}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6] disabled:opacity-60 disabled:cursor-not-allowed"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="">Todos</option>
                 {tipoDocumentoCodigoOptions.map((code) => (
@@ -347,7 +347,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite CPF ou CNPJ"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
 
@@ -361,7 +361,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite o nome"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
 
@@ -375,7 +375,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Ex.: 16"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
               </div>
@@ -393,7 +393,7 @@ export function TitulosPanel() {
                   setVencimentoDe(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
 
@@ -406,7 +406,7 @@ export function TitulosPanel() {
                   setVencimentoAte(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
               />
             </div>
               </div>
@@ -493,7 +493,7 @@ export function TitulosPanel() {
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-[#202121] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-[#202121] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   aria-label="Linhas por página"
                   title="Linhas por página"
                 >

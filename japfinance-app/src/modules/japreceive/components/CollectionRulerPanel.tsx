@@ -66,7 +66,7 @@ const palette = {
   card: 'bg-white border border-japhub-gray-light',
   text: 'text-japhub-black',
   muted: 'text-japhub-gray-medium',
-  tabActive: 'bg-[#3E3F40] text-white',
+  tabActive: 'bg-japhub-gray-dark text-white',
 };
 
 const regrasInfo: Record<RegraAtual, { nome: string; descricao: string }> = {
@@ -1010,7 +1010,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Ligações Reativas</h2>
               <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Clientes que entraram em contato solicitando atendimento</p>
             </div>
-            <Button className="bg-[#3E3F40] hover:bg-black text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
+            <Button className="bg-japhub-gray-dark hover:bg-japhub-black text-white flex-shrink-0" onClick={handleAbrirNovaLigacao}>
               <Bell className="size-4 mr-2" />
               Registrar Reativa
             </Button>
@@ -1271,7 +1271,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         <span className="font-semibold text-japhub-black">{formatCurrency(cob.valorRecuperado)}</span>
                       </div>
                     </div>
-                    <Button className="w-full mt-3 bg-[#3E3F40] hover:bg-black text-white" size="sm" onClick={(e) => { e.stopPropagation(); setCobradorSelecionado(cob); }}>
+                    <Button className="w-full mt-3 bg-japhub-gray-dark hover:bg-japhub-black text-white" size="sm" onClick={(e) => { e.stopPropagation(); setCobradorSelecionado(cob); }}>
                       Atribuir Títulos
                     </Button>
                   </div>
@@ -1361,7 +1361,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <Button
                   onClick={handleAtribuirTitulos}
                   disabled={titulosSelecionados.length === 0}
-                  className="bg-[#3E3F40] hover:bg-black text-white"
+                  className="bg-japhub-gray-dark hover:bg-japhub-black text-white"
                   size="sm"
                 >
                   <Check className="size-4 mr-2" />
@@ -1484,7 +1484,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <button
                   type="button"
                   onClick={() => setFiltrosHistOpen((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-[#3E3F40] hover:bg-[#F8F8F8]"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-[#F8F8F8]"
                 >
                   {filtrosHistOpen ? 'Recolher' : 'Expandir'}
                   {filtrosHistOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
@@ -1809,11 +1809,11 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="border-t border-japhub-gray-light pt-4 space-y-3">
               {ligacaoSelecionada.status === 'fila-espera' ? (
-                <Button className="w-full bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                <Button className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
                   <Phone className="size-4 mr-2" /> Retornar Ligação
                 </Button>
               ) : ligacaoSelecionada.status === 'pendente' ? (
-                <Button className="w-full bg-[#3E3F40] hover:bg-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
+                <Button className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white" onClick={() => handleRetornarOuAtenderLigacao(ligacaoSelecionada.id)}>
                   <CheckCircle className="size-4 mr-2" /> Registrar
                 </Button>
               ) : (
@@ -1841,7 +1841,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         footer={
           <>
             <Button variant="outline" onClick={() => setModalNovaLigacaoOpen(false)} className="border-japhub-gray-light">Cancelar</Button>
-            <Button onClick={handleSalvarNovaLigacao} className="bg-[#3E3F40] hover:bg-black text-white" disabled={!formNovaLigacao.nomeCliente.trim() || !formNovaLigacao.tipoSolicitacao}>Salvar Registro</Button>
+            <Button onClick={handleSalvarNovaLigacao} className="bg-japhub-gray-dark hover:bg-japhub-black text-white" disabled={!formNovaLigacao.nomeCliente.trim() || !formNovaLigacao.tipoSolicitacao}>Salvar Registro</Button>
           </>
         }
       >
@@ -2157,7 +2157,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   )}
                   <div className="flex flex-col sm:flex-row gap-3">
                   <Button
-                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                    className="flex-1 bg-japhub-gray-dark hover:bg-japhub-black text-white"
                     disabled={!gotoEnabled || loadingCall}
                     onClick={async () => {
                       if (!gotoEnabled) {
@@ -2186,7 +2186,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     <Phone className="size-4 mr-2" /> {loadingCall ? 'Conectando...' : 'Ligar'}
                   </Button>
                   <Button
-                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                    className="flex-1 bg-japhub-gray-dark hover:bg-japhub-black text-white"
                     disabled={!gotoEnabled || loadingMessage}
                     onClick={async () => {
                       if (!gotoEnabled) {
@@ -2212,7 +2212,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     <MessageSquare className="size-4 mr-2" /> {loadingMessage ? 'Enviando...' : 'WhatsApp'}
                   </Button>
                   <Button
-                    className="flex-1 bg-[#3E3F40] hover:bg-black text-white"
+                    className="flex-1 bg-japhub-gray-dark hover:bg-japhub-black text-white"
                     type="button"
                     onClick={() => {
                       setMostrarAlertaTelefone(false);
@@ -2302,7 +2302,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     </div>
                     <Button
                       type="button"
-                      className="w-full bg-[#3E3F40] hover:bg-black text-white"
+                      className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white"
                       disabled={!gotoEnabled || loadingCall}
                       onClick={async () => {
                         if (!gotoEnabled) {
@@ -2382,7 +2382,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   <label className="text-xs sm:text-sm text-japhub-gray-medium block mb-1">Histórico</label>
                   <textarea placeholder="Registre as informações da conversa com o cliente..." rows={4} value={formCobranca.historico} onChange={(e) => setFormCobranca((f) => ({ ...f, historico: e.target.value }))} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light text-sm resize-y" />
                 </div>
-                <Button onClick={handleSalvarInformacoesCobranca} className="w-full bg-[#3E3F40] hover:bg-black text-white">Salvar Informações</Button>
+                <Button onClick={handleSalvarInformacoesCobranca} className="w-full bg-japhub-gray-dark hover:bg-japhub-black text-white">Salvar Informações</Button>
               </div>
             )}
           </div>
@@ -2450,8 +2450,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   {historicoDetalheData.interacoes.map((i) => (
                     <div key={i.id} className="rounded-lg border border-japhub-gray-light p-3">
                       <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
-                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
-                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.canal}</span>
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.origem}</span>
                         {i.providerId && <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-indigo-700">providerId: {i.providerId}</span>}
                       </div>
                       <p className="text-sm text-japhub-black">{i.status}</p>

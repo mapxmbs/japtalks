@@ -128,7 +128,7 @@ export function AdminCollectionDashboard() {
                 className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
               >
                 <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center mb-3">
-                  <Icon className="w-5 h-5 text-[#3E3F40]" />
+                  <Icon className="w-5 h-5 text-japhub-gray-dark" />
                 </div>
                 <p className="text-sm text-japhub-gray-medium">{c.label}</p>
                 <p className="text-2xl font-bold text-japhub-black mt-1">{c.value}</p>
@@ -146,7 +146,7 @@ export function AdminCollectionDashboard() {
               ) : (
                 recentActivities.map((a) => (
                   <div key={a.id} className="flex items-start gap-3 pb-4 border-b border-japhub-gray-light last:border-0 last:pb-0 transition-colors duration-150 hover:bg-japhub-gray-light rounded-lg px-2">
-                    <div className="w-10 h-10 rounded-full bg-[#3E3F40] flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
+                    <div className="w-10 h-10 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white text-sm font-semibold flex-shrink-0">
                       {(a.cobrador || 'A').charAt(0).toUpperCase()}
                     </div>
                     <div className="min-w-0">

@@ -61,12 +61,12 @@ export function JapReceiveSidebar({
     <aside
       className={`${
         isExpanded ? 'w-72' : 'w-[72px]'
-      } bg-[#3E3F40] flex flex-col transition-all duration-300 relative flex-shrink-0`}
+      } bg-japhub-gray-dark flex flex-col transition-all duration-300 relative flex-shrink-0`}
     >
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="absolute -right-3 top-6 w-6 h-6 bg-white hover:bg-gray-200 rounded-full flex items-center justify-center shadow-lg z-10 transition-colors text-[#3E3F40]"
+        className="absolute -right-3 top-6 w-6 h-6 bg-white hover:bg-gray-200 rounded-full flex items-center justify-center shadow-lg z-10 transition-colors text-japhub-gray-dark"
         title={isExpanded ? 'Recolher menu' : 'Expandir menu'}
       >
         {isExpanded ? (

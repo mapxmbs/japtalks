@@ -491,8 +491,8 @@ export function UnidentifiedCard() {
 
           {/* Modal de Títulos Semelhantes */}
           {showSimilarTitlesModal && selectedTransaction && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
-              <div className="bg-white rounded-[24px] shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="bg-gradient-to-r from-red-600 to-orange-600 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
@@ -588,8 +588,8 @@ export function UnidentifiedCard() {
 
           {/* Modal de Detalhes do Título */}
           {showTitleDetailsModal && selectedTitle && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[60] p-4" onClick={() => setShowTitleDetailsModal(false)}>
-              <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowTitleDetailsModal(false)}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="bg-black text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
@@ -689,7 +689,7 @@ export function UnidentifiedCard() {
                               setEditedPhone(selectedTitle.telefone || '');
                               setEditedEmail(selectedTitle.email || '');
                             }}
-                            className="px-4 py-2 h-11 bg-[#827F7F] hover:bg-black text-white rounded-lg transition-colors text-sm font-medium"
+                            className="px-4 py-2 h-11 bg-[#827F7F] hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
                           >
                             Cancelar
                           </button>
@@ -863,8 +863,8 @@ export function UnidentifiedCard() {
 
           {/* Modal de Detalhes com Logs */}
           {selectedResolvedTransaction && (
-            <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
-              <div className="bg-white rounded-[24px] shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
                 <div className="bg-gradient-to-r from-green-600 to-emerald-600 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
@@ -1014,7 +1014,7 @@ export function UnidentifiedCard() {
           {/* Modal Não Identificados */}
           {showUnidentifiedModal && (
             <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
-              <div className="bg-white rounded-[24px] shadow-2xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
                 <div className="bg-red-600 text-white p-6 rounded-t-[24px]">
                   <h2 className="text-2xl font-semibold">Não Identificados</h2>
                   <p className="text-red-100 mt-1">Escolha uma opção para visualizar</p>

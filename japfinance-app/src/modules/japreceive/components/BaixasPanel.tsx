@@ -290,7 +290,7 @@ export function BaixasPanel() {
                             setSelectedTitulo(titulo);
                             setShowDetailModal(true);
                           }}
-                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-lg transition-all duration-200 shadow-sm"
+                          className="p-2 bg-japhub-gray-dark hover:bg-japhub-gray-dark rounded-lg transition-all duration-200 shadow-sm"
                           title="Visualizar"
                         >
                           <Eye className="w-4 h-4 text-white" />
@@ -319,8 +319,8 @@ export function BaixasPanel() {
 
       {/* Modal Detalhes */}
       {showDetailModal && selectedTitulo && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
-          <div className="bg-white rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
               <div>
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Título</h2>
@@ -401,8 +401,8 @@ export function BaixasPanel() {
 
       {/* Modal Dar Baixa */}
       {showBaixaModal && selectedTitulo && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowBaixaModal(false)}>
-          <div className="bg-white rounded-[24px] max-w-lg w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowBaixaModal(false)}>
+          <div className="bg-white rounded-2xl max-w-lg w-full shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-japhub-gray-light">
               <h2 className="text-xl font-bold text-japhub-black">Confirmar Baixa do Título</h2>
               <p className="text-sm text-japhub-gray-medium mt-1">{selectedTitulo.cliente}</p>

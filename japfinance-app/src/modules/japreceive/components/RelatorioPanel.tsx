@@ -424,8 +424,8 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         </div>
 
         {showPreviewUser && relatorioPreviewUser && (
-          <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
-            <div className="bg-white rounded-[24px] shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
+          <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
+            <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
               <div className="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                 <h2 className="text-2xl font-semibold mb-2">Visualização do Relatório</h2>
                 <p className="text-blue-100">{relatorioPreviewUser.titulo}</p>
