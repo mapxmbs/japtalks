@@ -444,6 +444,12 @@ Resumo:
 - Frontend chama:
   - `POST /api/japreceive/actions/call` (botão **Ligar**).
   - `POST /api/japreceive/actions/send-message` (botão **WhatsApp**).
+- **Diagnóstico 403 no Call Events Report:** `GET /api/japreceive/admin/goto/diagnostico` (Bearer, admin JAP) — testa `users/v1/users`, `admin/rest/v1/me` (contas do token) e `report-summaries`. Ajuda a ver **accountKey errado** vs **falta de super admin** na conta GoTo.
+- **Histórico bruto de ligações (estilo “Histórico e integridade” — De/Para, Entrada/Saída, duração, MOS quando houver):**
+  - Admin (toda a conta, agregado do relatório): `GET /api/japreceive/admin/goto/call-events?limit=200`
+  - Só um cobrador (precisa `lineId` no mapa): `GET /api/japreceive/admin/goto/call-events?cobradorId=<uuid-user-jap>&limit=100`
+  - **Usuário logado (só a própria linha):** `GET /api/japreceive/me/goto-historico?limit=100`
+  - Todas exigem Bearer + acesso JAPReceive; admin nas rotas `/admin/...`. Para qualidade/detalhes completos: `GOTO_REPORT_FETCH_FULL=true` e opcional `GOTO_REPORT_ENRICH_MAX` (ver `.env.example`).
 
 Variáveis relevantes para o modo direto:
 
@@ -456,7 +462,7 @@ Variáveis relevantes para o modo direto:
 - `GOTO_LINE_ID` – UUID da linha (`GET /users/v1/users` → `lines[].id`); obrigatório para discar pela API.
 - `GOTO_CALLER_NUMBER` – legado / referência; discagem usa `GOTO_LINE_ID`.
 - `GOTO_MESSAGING_FROM` – número de envio (WhatsApp/SMS) no GoTo.
-- `GOTO_SCOPE` – escopos OAuth (separados por espaço).
+- `GOTO_SCOPE` – escopos OAuth (separados por espaço). Para **Call Events Report** (`report-summaries`), a doc GoTo pede **`cr.v1.read`** e **`call-events.v1.notifications.manage`**; sem o segundo costuma retornar **403 UNAUTHORIZED**. Atualize o client em [developer.goto.com](https://developer.goto.com), ajuste `GOTO_SCOPE` e **refaça** `/api/japreceive/goto/authorize` com usuário **Admin** da conta GoTo.
 
 ---
 

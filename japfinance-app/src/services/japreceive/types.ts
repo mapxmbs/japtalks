@@ -35,15 +35,6 @@ export interface JapReceiveTituloListItem {
   } | null;
 }
 
-/** Resposta do health check do módulo */
-export interface JapReceiveHealthResponse {
-  ok: boolean;
-  module: string;
-  timestamp: string;
-  version: string;
-  integrations: Record<string, unknown>;
-}
-
 /** Configuração do módulo (feature flags, integrações ativas) */
 export interface JapReceiveConfigData {
   features: {
@@ -164,6 +155,8 @@ export interface CobrancaSemanalItem {
   statusCobranca?: string;
   estabelecimento?: string;
   doc?: string;
+  /** Telefone do contato ou denormalizado no título (SISPRO) — usado em Ligar/WhatsApp */
+  telefone?: string;
 }
 
 /** Item de revisita (título movido para fora da fila semanal — statusFila = MOVIDO_REVISITA) */
@@ -201,6 +194,9 @@ export interface JapReceiveLigacaoReativaItem {
 /** Item do histórico de cobrança (admin) */
 export interface JapReceiveHistoricoItem {
   id: string;
+  tituloId?: string;
+  /** true quando é evento bruto vindo da API GoTo (sem vínculo de título). */
+  rawGoTo?: boolean;
   cliente: string;
   doc?: string;
   valor: number;
@@ -217,6 +213,57 @@ export interface JapReceiveHistoricoItem {
   reguaAtual: string;
   tentativasContato: number;
   canalUltimoContato: string;
+  fonteHistorico?: 'GOTO' | 'INTERNO';
+  /** Campos opcionais para layout tipo "Histórico e integridade" da GoTo. */
+  directionLabel?: string;
+  durationHms?: string;
+  qualityLabel?: string;
+  qualityScore?: number;
+  peerLabel?: string;
+  extensionNumber?: string;
+}
+
+/** Ligações na linha GoTo do cobrador (GET /me/goto-historico) — espelha o painel GoTo por ramal. */
+export interface JapReceiveGoToCallEvent {
+  callId: string;
+  startedAt?: string;
+  endedAt?: string;
+  durationSeconds?: number;
+  durationHms?: string;
+  direction?: string;
+  directionLabel?: string;
+  tipo?: string;
+  peerLabel?: string;
+  remoteDigits?: string;
+  extensionNumber?: string;
+  qualityScore?: number;
+  qualityLabel?: string;
+  lineId?: string;
+}
+
+export interface JapReceiveHistoricoDetalheInteracao {
+  id: string;
+  canal: string;
+  origem: string;
+  status: string;
+  providerId?: string;
+  createdAt: string;
+}
+
+export interface JapReceiveHistoricoDetalhe {
+  tituloId: string;
+  cliente: string;
+  doc?: string;
+  empresa: string;
+  estabelecimento?: string;
+  valor: number;
+  saldo: number;
+  vencimento: string;
+  diasAtraso: number;
+  statusCobranca: string;
+  cobrador: string;
+  cobradorId: string;
+  interacoes: JapReceiveHistoricoDetalheInteracao[];
 }
 
 export interface JapReceiveSalvarHistoricoPayload {
@@ -227,26 +274,10 @@ export interface JapReceiveSalvarHistoricoPayload {
   valorRecuperado?: number;
 }
 
-/** Etapa da régua de cobrança (17 etapas) */
-export interface JapReceiveReguaEtapa {
-  code: string;
-  diaOffset: number;
-  tipo: string;
-  nome: string;
-  objetivo: string;
-}
-
 /** Resposta do click-to-call */
 export interface JapReceiveCallResponse {
   success: boolean;
   data?: { callId: string; dialNumber?: string };
-  message?: string;
-}
-
-/** Resposta do click-to-call WebRTC (falar no navegador). */
-export interface JapReceiveWebRtcCallResponse {
-  success: boolean;
-  data?: { callId: string; answerSdp?: string };
   message?: string;
 }
 

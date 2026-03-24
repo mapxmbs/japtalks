@@ -3,12 +3,18 @@ import { prisma } from '../lib/prisma';
 import { authenticateToken } from '../middleware/auth';
 import { requireJapReceiveAccess } from '../middleware/modulePermission';
 import { ModulePermissionService } from '../services/modulePermissionService';
-import { getGoToService } from '../services/japreceive/gotoService';
-import { GoToWebCallsAdapter } from '../services/japreceive/gotoWebCallsService';
+import {
+  digitsOnly,
+  filterGoToHistoryByLineId,
+  getGoToLineIdForJapUser,
+  getGoToService,
+  tituloDigitsMatchRemote,
+} from '../services/japreceive/gotoService';
+import { runGoToDiagnostics } from '../services/japreceive/gotoDiagnosticsService';
 import { INTERACAO_CANAL, INTERACAO_ORIGEM, REGUA_ETAPAS } from '../services/japreceive/reguaConstants';
 import { calcularDiasRelativos } from '../services/japreceive/reguaEngineService';
 import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
-import { exchangeCodeForTokens } from '../services/japreceive/gotoAuthService';
+import { consumeOAuthState, createOAuthState, exchangeCodeForTokens } from '../services/japreceive/gotoAuthService';
 import { calcularStatusTitulo } from '../services/japreceive/tituloStatusUtils';
 import { SisproIngestionService } from '../services/japreceive/sisproIngestionService';
 import {
@@ -53,7 +59,8 @@ async function isPerfilSchemaReady(): Promise<boolean> {
 // GoTo Connect - OAuth helper (rotas públicas — antes do auth middleware)
 // ========================
 
-router.get('/goto/authorize', (_req: Request, res: Response) => {
+router.get('/goto/authorize', async (_req: Request, res: Response) => {
+  try {
   const clientId = process.env['GOTO_CLIENT_ID'];
   const redirectUri = process.env['GOTO_REDIRECT_URI'];
   if (!clientId) {
@@ -63,33 +70,69 @@ router.get('/goto/authorize', (_req: Request, res: Response) => {
   const callback = encodeURIComponent(
     redirectUri || `${process.env['BACKEND_URL'] ?? 'http://localhost:3001'}/api/japreceive/goto/callback`,
   );
-  // Se não houver GOTO_SCOPE definido, usa o mínimo necessário para nossa integração:
-  // - calls.v2.initiate: iniciar chamadas
-  // - messaging.v1.send: enviar mensagens (WhatsApp/SMS)
-  // - identity:scim.me: escopo de perfil básico
+  // Ligação + Call Events Report. Guias GoTo: cr.v1.read + call-events.v1.notifications.manage;
+  // a API Call Events (guia 15) também cita call-events.v1.events.read — incluído por padrão para reduzir 403 em report-summaries.
   const rawScope =
-    process.env['GOTO_SCOPE'] || 'calls.v2.initiate messaging.v1.send identity:scim.me';
+              process.env['GOTO_SCOPE'] ||
+              'calls.v2.initiate calls.v2.read cr.v1.read call-events.v1.notifications.manage call-events.v1.events.read identity:scim.me';
   const scope = encodeURIComponent(rawScope);
-  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}`;
+  const state = await createOAuthState();
+  const authorizeUrl = `https://authentication.logmeininc.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${callback}&scope=${scope}&state=${encodeURIComponent(state)}`;
   res.redirect(authorizeUrl);
+  } catch {
+    res.status(500).json({ success: false, message: 'Erro ao iniciar autorização GoTo' });
+  }
 });
 
 router.get('/goto/callback', async (req: Request, res: Response) => {
   try {
     const code = typeof req.query['code'] === 'string' ? req.query['code'] : undefined;
+    const state = typeof req.query['state'] === 'string' ? req.query['state'] : undefined;
     if (!code) {
       res.status(400).send('Missing code in callback URL');
+      return;
+    }
+    if (!state || !(await consumeOAuthState(state))) {
+      res.status(400).send('Invalid OAuth state');
       return;
     }
     await exchangeCodeForTokens(code);
     res.send('GoTo autorizado com sucesso. Você pode fechar esta aba.');
   } catch (e: any) {
-    res.status(500).send(e?.message || 'Erro ao processar callback do GoTo');
+    res.status(500).send('Erro ao processar callback do GoTo');
   }
 });
 
 router.use(authenticateToken);
 router.use(requireJapReceiveAccess);
+
+/**
+ * Telefone para ligação: contatos do cliente (mais recentes primeiro) ou telefone denormalizado no título (ex.: SISPRO).
+ */
+function looksLikeDialablePhone(raw: string): boolean {
+  const digits = raw.replace(/\D/g, '');
+  return digits.length >= 10;
+}
+
+function resolveTelefoneParaTitulo(titulo: {
+  telefone?: string | null;
+  cliente?: {
+    contatos?: Array<{ telefone?: string | null; whatsapp?: string | null }> | null;
+  } | null;
+}): string | undefined {
+  const norm = (s: string | null | undefined): string => {
+    const t = (s ?? '').trim();
+    return t.length > 0 ? t : '';
+  };
+  const contatos = titulo.cliente?.contatos ?? [];
+  for (const c of contatos) {
+    const tel = norm(c.telefone) || norm(c.whatsapp);
+    if (tel && looksLikeDialablePhone(tel)) return tel;
+  }
+  const titleTel = norm(titulo.telefone);
+  if (titleTel && looksLikeDialablePhone(titleTel)) return titleTel;
+  return undefined;
+}
 
 // GET /api/japreceive/health — health check do módulo (útil para integrações e monitoramento)
 router.get('/health', (_req: Request, res: Response) => {
@@ -116,12 +159,139 @@ router.get('/config', (_req: Request, res: Response) => {
         regua: true,
       },
       integrations: {
+        solute: { enabled: !!process.env['SOLUTE_BASE_URL'] || !!process.env['JAPRECEIVE_SOLUTE_BASE_URL'] },
         sispro: { enabled: !!process.env['SISPRO_BASE_URL'] || !!process.env['JAPRECEIVE_SISPRO_BASE_URL'] },
-        marketingCloud: { enabled: !!process.env['MARKETING_CLOUD_CLIENT_ID'] },
+        resend: { enabled: !!process.env['RESEND_API_KEY'] },
         goto: { enabled: !!process.env['GOTO_CLIENT_ID'] },
       },
     },
   });
+});
+
+// ========================
+// GoTo — histórico bruto (telefonia; a GoTo não conhece titulo do JAP)
+// ========================
+
+/** Diagnóstico: token × Users API × Call Events Report (403 costuma ser super admin / accountKey / escopo). */
+router.get('/admin/goto/diagnostico', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const userId = authReq.user?.id ?? '';
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
+      res.status(403).json({ success: false, message: 'Acesso negado' });
+      return;
+    }
+    const data = await runGoToDiagnostics();
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      message: e?.message || 'Erro no diagnóstico GoTo',
+    });
+  }
+});
+
+/**
+ * Lista ligações direto da integração GoTo (calls/v2 ou Call Events Report).
+ * A plataforma GoTo só expõe metadados de **telefonia** (número, linha, horário, direção) —
+ * o campo `titulo` do JAP só aparece se a ligação foi iniciada pela API do JAP com `custom.japReceive`
+ * ou se o backend cruza **número do relatório** com `titulo.telefone` em `/historicos`.
+ */
+router.get('/admin/goto/call-events', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const userId = authReq.user?.id ?? '';
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
+      res.status(403).json({ success: false, message: 'Acesso negado' });
+      return;
+    }
+    const limitRaw = req.query['limit'];
+    const parsed =
+      typeof limitRaw === 'string' ? Number.parseInt(limitRaw, 10) : Number.NaN;
+    const limit = Number.isFinite(parsed) ? Math.min(500, Math.max(1, parsed)) : 200;
+    const qCobrador = typeof req.query['cobradorId'] === 'string' ? req.query['cobradorId'].trim() : '';
+    const isUuid = (v: string) =>
+      /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(v);
+    if (qCobrador && !isUuid(qCobrador)) {
+      res.status(400).json({ success: false, message: 'cobradorId inválido (UUID do User JAP)' });
+      return;
+    }
+    const goto = getGoToService();
+    const fetchCap = qCobrador ? Math.min(1000, limit * 5) : limit;
+    const all = await goto.listCallHistory(fetchCap);
+    let data = all;
+    let filterLineId: string | undefined;
+    if (qCobrador) {
+      filterLineId = getGoToLineIdForJapUser(qCobrador);
+      if (!filterLineId) {
+        res.status(400).json({
+          success: false,
+          message:
+            'Este cobrador não tem lineId GoTo no mapa (goto-line-map.json ou GOTO_LINE_BY_USER_JSON). Sem isso não dá filtrar por usuário.',
+        });
+        return;
+      }
+      data = filterGoToHistoryByLineId(all, filterLineId, limit);
+    }
+    res.json({
+      success: true,
+      data,
+      meta: {
+        source: 'goto_api',
+        ...(qCobrador ? { cobradorId: qCobrador, lineId: filterLineId } : {}),
+        fieldsHint:
+          'peerLabel (De:/Para:), directionLabel (Entrada/Saída), startedAt, endedAt, durationSeconds, durationHms, extensionNumber, qualityScore/qualityLabel (relatório detalhado), lineId, remoteDigits',
+      },
+    });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      message: e?.message || 'Erro ao listar eventos de chamada GoTo',
+    });
+  }
+});
+
+/**
+ * Histórico de ligações GoTo só da linha do usuário logado (espelho do "Histórico e integridade" por ramal).
+ * Requer mapa JAP userId → lineId GoTo.
+ */
+router.get('/me/goto-historico', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string } };
+    const uid = authReq.user?.id;
+    if (!uid) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+    const lineId = getGoToLineIdForJapUser(uid);
+    if (!lineId) {
+      res.status(400).json({
+        success: false,
+        message:
+          'Sem linha GoTo para seu usuário. Configure goto-line-map.json ou GOTO_LINE_BY_USER_JSON (User.id → lines[].id).',
+      });
+      return;
+    }
+    const limitRaw = req.query['limit'];
+    const parsed =
+      typeof limitRaw === 'string' ? Number.parseInt(limitRaw, 10) : Number.NaN;
+    const limit = Number.isFinite(parsed) ? Math.min(200, Math.max(1, parsed)) : 100;
+    const goto = getGoToService();
+    const all = await goto.listCallHistory(Math.min(1000, limit * 5));
+    const data = filterGoToHistoryByLineId(all, lineId, limit);
+    res.json({
+      success: true,
+      data,
+      meta: { lineId, userId: uid },
+    });
+  } catch (e: any) {
+    res.status(500).json({
+      success: false,
+      message: e?.message || 'Erro ao listar histórico GoTo do usuário',
+    });
+  }
 });
 
 // ========================
@@ -214,9 +384,32 @@ router.post('/admin/jobs/carteira-semanal', async (req: Request, res: Response) 
       res.status(403).json({ success: false, message: 'Acesso negado' });
       return;
     }
-    // Roda em background para não segurar o response
-    runReguaCarteiraSemanal().catch(() => {});
-    res.json({ success: true, message: 'Job carteira semanal disparado. Atribuições serão criadas em instantes.' });
+    const waitQuery = typeof req.query['wait'] === 'string' ? req.query['wait'] : undefined;
+    const waitBody = req.body?.wait;
+    const shouldWait = waitQuery === '1' || waitQuery === 'true' || waitBody === true;
+
+    if (!shouldWait) {
+      // Produção: responde rápido para evitar timeout de cliente/proxy.
+      runReguaCarteiraSemanal()
+        .then((summary) => {
+          void summary;
+        })
+        .catch(() => {});
+      res.json({
+        success: true,
+        message: 'Job carteira semanal disparado em background.',
+        hint: 'Use ?wait=true para aguardar conclusão e receber resumo.',
+      });
+      return;
+    }
+
+    // Teste: execução síncrona retornando resumo completo.
+    const summary = await runReguaCarteiraSemanal();
+    res.json({
+      success: true,
+      message: 'Job carteira semanal executado com sucesso.',
+      data: summary,
+    });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao disparar job' });
   }
@@ -483,6 +676,22 @@ async function getPerfilScopeUserIds(userId: string): Promise<string[]> {
   return [...new Set([userId, ...colegas.map((c) => c.userId)])];
 }
 
+async function canUserActOnTitulo(userId: string, role: string | undefined, tituloId: string): Promise<boolean> {
+  if (role === 'admin') return true;
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  if (permission?.canAccessJapReceiveAdmin) return true;
+  const scopeUserIds = await getPerfilScopeUserIds(userId);
+  const atribuicao = await prisma.japReceiveTituloAtribuicao.findFirst({
+    where: {
+      tituloId,
+      cobradorId: { in: scopeUserIds },
+      statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO', 'MOVIDO_REVISITA'] },
+    },
+    select: { id: true },
+  });
+  return Boolean(atribuicao);
+}
+
 // POST /api/japreceive/cobrancas/historico — registra avanço/manual de cobrança (cobrador)
 router.post('/cobrancas/historico', async (req: Request, res: Response) => {
   try {
@@ -600,19 +809,92 @@ router.get('/historicos', async (req: Request, res: Response) => {
     const isAdmin = authReq.user?.role === 'admin' || permission?.canAccessJapReceiveAdmin === true;
 
     const qCobradorId = typeof req.query['cobradorId'] === 'string' ? req.query['cobradorId'] : undefined;
+    const qFonte = typeof req.query['fonte'] === 'string' ? req.query['fonte'].toLowerCase() : 'todos';
     const isUuid = (v: string) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(v);
     if (qCobradorId && qCobradorId !== 'todos' && !isUuid(qCobradorId)) {
       res.status(400).json({ success: false, message: 'cobradorId inválido' });
       return;
     }
+    if (!['todos', 'goto', 'interno'].includes(qFonte)) {
+      res.status(400).json({ success: false, message: 'fonte inválida (use: todos | goto | interno)' });
+      return;
+    }
 
-    const scopeUserIds = isAdmin ? [] : await getPerfilScopeUserIds(userId);
+    // Caminho rápido: "Somente GoTo" não precisa consultar títulos/interações.
+    if (qFonte === 'goto') {
+      const goto = getGoToService();
+      const raw = await goto.listCallHistory(500);
+      let calls = raw;
+      // Usuário comum: devolve só a própria linha GoTo.
+      if (!isAdmin) {
+        const ownLineId = getGoToLineIdForJapUser(userId);
+        calls = filterGoToHistoryByLineId(raw, ownLineId, 500);
+      } else if (qCobradorId && qCobradorId !== 'todos') {
+        const lineId = getGoToLineIdForJapUser(qCobradorId);
+        calls = filterGoToHistoryByLineId(raw, lineId, 500);
+      }
+      const data = calls
+        .map((call, idx) => {
+          const when = call.startedAt ?? call.endedAt;
+          if (!when) return null;
+          const duracao =
+            call.durationHms && call.durationHms.trim() !== ''
+              ? ` • ${call.durationHms}`
+              : typeof call.durationSeconds === 'number'
+                ? ` • ${call.durationSeconds}s`
+                : '';
+          const qual =
+            call.qualityLabel && call.qualityLabel.trim() !== ''
+              ? ` • ${call.qualityLabel}${typeof call.qualityScore === 'number' ? ` (${call.qualityScore})` : ''}`
+              : '';
+          const status = call.directionLabel ?? call.direction ?? 'Ligação';
+          const baseLabel = call.peerLabel
+            ?? (call.remoteDigits ? `Telefone ${call.remoteDigits}` : 'Ligação GoTo');
+          return {
+            id: `goto-raw-${call.callId}-${idx}`,
+            rawGoTo: true,
+            cliente: baseLabel,
+            valor: 0,
+            vencimento: when,
+            diasAtraso: 0,
+            empresa: 'GoTo Connect',
+            estabelecimento: call.extensionNumber ? `Ramal ${call.extensionNumber}` : '—',
+            situacaoTitulo: 'normal' as const,
+            statusCobranca: status,
+            cobrador: '—',
+            cobradorId: qCobradorId && qCobradorId !== 'todos' ? qCobradorId : userId,
+            ultimaAcao: `GoTo Ligação${duracao}${qual}`,
+            dataUltimaAcao: when,
+            reguaAtual: '—',
+            tentativasContato: 1,
+            canalUltimoContato: 'LIGACAO_GOTO',
+            fonteHistorico: 'GOTO' as const,
+            directionLabel: call.directionLabel,
+            durationHms: call.durationHms,
+            qualityLabel: call.qualityLabel,
+            qualityScore: call.qualityScore,
+            peerLabel: call.peerLabel,
+            extensionNumber: call.extensionNumber,
+          };
+        })
+        .filter((item): item is NonNullable<typeof item> => item !== null);
+      res.json({
+        success: true,
+        data,
+        meta: {
+          note: 'Somente GoTo retorna histórico bruto da API (sem necessidade de vínculo com título).',
+          rawGoToItems: data.length,
+        },
+      });
+      return;
+    }
+
     const atribuicoes = await prisma.japReceiveTituloAtribuicao.findMany({
       where: {
         titulo: { vencimento: { gt: SOLUTI_CUTOFF } },
         ...(isAdmin
           ? (qCobradorId && qCobradorId !== 'todos' ? { cobradorId: qCobradorId } : {})
-          : { cobradorId: { in: scopeUserIds } }),
+          : { cobradorId: userId }),
       },
       orderBy: { dataAtribuicao: 'desc' },
       take: 1000,
@@ -625,15 +907,11 @@ router.get('/historicos', async (req: Request, res: Response) => {
       },
     });
 
-    if (atribuicoes.length === 0) {
-      res.json({ success: true, data: [] });
-      return;
-    }
-
     const tituloIds = [...new Set(atribuicoes.map((a) => a.tituloId))];
     const cobradorIds = [...new Set(atribuicoes.map((a) => a.cobradorId))];
 
-    const [interacoes, users] = await Promise.all([
+    const goto = getGoToService();
+    const [interacoes, users, gotoCalls] = await Promise.all([
       prisma.japReceiveInteracao.findMany({
         where: { tituloId: { in: tituloIds } },
         orderBy: { createdAt: 'desc' },
@@ -643,11 +921,29 @@ router.get('/historicos', async (req: Request, res: Response) => {
         where: { id: { in: cobradorIds } },
         select: { id: true, name: true },
       }),
+      goto.listCallHistory(1000),
     ]);
     const userNameById = new Map(users.map((u) => [u.id, u.name]));
 
     const interacoesPorTitulo = new Map<string, { latest?: (typeof interacoes)[number]; count: number }>();
+    const gotoInteracaoLatestByTitulo = new Map<string, { createdAt: string; status?: string }>();
+    const gotoInteracaoCountByTitulo = new Map<string, number>();
+    const tituloByProviderId = new Map<string, string>();
     for (const i of interacoes) {
+      if (typeof i.providerId === 'string' && i.providerId.trim() !== '') {
+        tituloByProviderId.set(i.providerId, i.tituloId);
+        if (i.canal === INTERACAO_CANAL.LIGACAO) {
+          gotoInteracaoCountByTitulo.set(i.tituloId, (gotoInteracaoCountByTitulo.get(i.tituloId) ?? 0) + 1);
+          const currGoTo = gotoInteracaoLatestByTitulo.get(i.tituloId);
+          const createdAt = new Date(i.createdAt).toISOString();
+          if (!currGoTo || new Date(createdAt).getTime() > new Date(currGoTo.createdAt).getTime()) {
+            gotoInteracaoLatestByTitulo.set(i.tituloId, {
+              createdAt,
+              ...(i.status ? { status: i.status } : {}),
+            });
+          }
+        }
+      }
       const curr = interacoesPorTitulo.get(i.tituloId) ?? { count: 0 };
       const nextCount = curr.count + 1;
       if (!curr.latest) {
@@ -657,13 +953,68 @@ router.get('/historicos', async (req: Request, res: Response) => {
       }
     }
 
-    const data = atribuicoes.map((a) => {
+    const tituloIdSet = new Set(tituloIds);
+    const tituloPhoneDigitsById = new Map<string, string>();
+    for (const a of atribuicoes) {
+      const tel = a.titulo?.telefone;
+      const d = digitsOnly(tel ?? undefined);
+      if (d.length >= 8) tituloPhoneDigitsById.set(a.tituloId, d);
+    }
+    const gotoLatestByTitulo = new Map<string, { startedAt: string; status?: string; direction?: string }>();
+    const gotoCountByTitulo = new Map<string, number>();
+    for (const call of gotoCalls) {
+      let mappedTituloId =
+        call.tituloId || (call.callId ? tituloByProviderId.get(call.callId) : undefined);
+      if (!mappedTituloId && call.remoteDigits) {
+        for (const tid of tituloIdSet) {
+          const td = tituloPhoneDigitsById.get(tid);
+          if (td && tituloDigitsMatchRemote(td, call.remoteDigits)) {
+            mappedTituloId = tid;
+            break;
+          }
+        }
+      }
+      if (!mappedTituloId || !tituloIdSet.has(mappedTituloId)) continue;
+      const startedAt = call.startedAt ?? '';
+      if (!startedAt) continue;
+      gotoCountByTitulo.set(mappedTituloId, (gotoCountByTitulo.get(mappedTituloId) ?? 0) + 1);
+      const curr = gotoLatestByTitulo.get(mappedTituloId);
+      if (!curr || new Date(startedAt).getTime() > new Date(curr.startedAt).getTime()) {
+        gotoLatestByTitulo.set(mappedTituloId, {
+          startedAt,
+          ...(call.status ? { status: call.status } : {}),
+          ...(call.direction ? { direction: call.direction } : {}),
+        });
+      }
+    }
+
+    const dataVinculadoTitulo = atribuicoes.map((a) => {
       const t = a.titulo;
       const iMeta = interacoesPorTitulo.get(a.tituloId);
       const latest = iMeta?.latest;
+      const latestGoTo = gotoLatestByTitulo.get(a.tituloId);
+      const latestGoToInteracao = gotoInteracaoLatestByTitulo.get(a.tituloId);
       const statusFromInteracao = latest?.status?.startsWith('COBRANCA:')
         ? latest.status.split(':')[1]?.split('|')[0]?.trim()
         : undefined;
+      const latestInternaAt = latest?.createdAt ? new Date(latest.createdAt).getTime() : 0;
+      const latestGoToAt = latestGoTo?.startedAt ? new Date(latestGoTo.startedAt).getTime() : 0;
+      const latestGoToInteracaoAt = latestGoToInteracao?.createdAt ? new Date(latestGoToInteracao.createdAt).getTime() : 0;
+      const latestInternaIsGoTo = Boolean(latest?.providerId && latest?.canal === INTERACAO_CANAL.LIGACAO);
+      const useGoToAsLatest = latestInternaIsGoTo || latestGoToAt > latestInternaAt || latestGoToInteracaoAt > latestInternaAt;
+      const ultimaAcao = useGoToAsLatest
+        ? `GoTo Ligação${latestGoTo?.status ? ` (${latestGoTo.status})` : latestGoToInteracao?.status ? ` (${latestGoToInteracao.status})` : ''}`
+        : (latest ? `${latest.canal} (${latest.origem})` : 'Título atribuído');
+      const dataUltimaAcao = useGoToAsLatest
+        ? latestGoTo?.startedAt ?? latestGoToInteracao?.createdAt ?? (latest?.createdAt ?? a.dataAtribuicao)
+        : (latest?.createdAt ?? a.dataAtribuicao);
+      const tentativasContato = Math.max(
+        iMeta?.count ?? 0,
+        gotoCountByTitulo.get(a.tituloId) ?? 0,
+        gotoInteracaoCountByTitulo.get(a.tituloId) ?? 0
+      );
+      const canalUltimoContato = useGoToAsLatest ? 'LIGACAO_GOTO' : (latest?.canal ?? '—');
+      const fonteHistorico = useGoToAsLatest ? 'GOTO' : 'INTERNO';
       const statusCobranca = normalizeStatusCobranca(
         statusFromInteracao ??
           (t && Number(t.saldo ?? 0) === 0
@@ -674,6 +1025,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
       const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
       return {
         id: a.id,
+        tituloId: a.tituloId,
         cliente: t?.cliente?.nome ?? '—',
         doc: t?.doc ?? t?.cliente?.doc ?? undefined,
         valor: t ? Number(t.valor) : 0,
@@ -685,16 +1037,192 @@ router.get('/historicos', async (req: Request, res: Response) => {
         statusCobranca,
         cobrador: userNameById.get(a.cobradorId) ?? '—',
         cobradorId: a.cobradorId,
-        ultimaAcao: latest ? `${latest.canal} (${latest.origem})` : 'Título atribuído',
-        dataUltimaAcao: latest?.createdAt ?? a.dataAtribuicao,
+        ultimaAcao,
+        dataUltimaAcao,
         reguaAtual: '—',
-        tentativasContato: iMeta?.count ?? 0,
-        canalUltimoContato: latest?.canal ?? '—',
+        tentativasContato,
+        canalUltimoContato,
+        fonteHistorico,
       };
     });
-    res.json({ success: true, data });
+
+    // Histórico bruto da GoTo (sem vínculo com título): retorna tudo que vier da API.
+    // Útil para o filtro "Somente GoTo" quando o usuário quer espelhar o painel da GoTo.
+    const dataGoToBruto = gotoCalls
+      .map((call, idx) => {
+        const when = call.startedAt ?? call.endedAt;
+        if (!when) return null;
+        const baseLabel = call.peerLabel
+          ?? (call.remoteDigits ? `Telefone ${call.remoteDigits}` : 'Ligação GoTo');
+        const status = call.directionLabel ?? call.direction ?? 'Ligação';
+        const duracao =
+          call.durationHms && call.durationHms.trim() !== ''
+            ? ` • ${call.durationHms}`
+            : typeof call.durationSeconds === 'number'
+              ? ` • ${call.durationSeconds}s`
+              : '';
+        const qual =
+          call.qualityLabel && call.qualityLabel.trim() !== ''
+            ? ` • ${call.qualityLabel}${typeof call.qualityScore === 'number' ? ` (${call.qualityScore})` : ''}`
+            : '';
+        return {
+          id: `goto-raw-${call.callId}-${idx}`,
+          rawGoTo: true,
+          cliente: baseLabel,
+          valor: 0,
+          vencimento: when,
+          diasAtraso: 0,
+          empresa: 'GoTo Connect',
+          estabelecimento: call.extensionNumber ? `Ramal ${call.extensionNumber}` : '—',
+          situacaoTitulo: 'normal' as const,
+          statusCobranca: status,
+          cobrador: '—',
+          cobradorId: qCobradorId && qCobradorId !== 'todos' ? qCobradorId : '—',
+          ultimaAcao: `GoTo Ligação${duracao}${qual}`,
+          dataUltimaAcao: when,
+          reguaAtual: '—',
+          tentativasContato: 1,
+          canalUltimoContato: 'LIGACAO_GOTO',
+          fonteHistorico: 'GOTO' as const,
+          directionLabel: call.directionLabel,
+          durationHms: call.durationHms,
+          qualityLabel: call.qualityLabel,
+          qualityScore: call.qualityScore,
+          peerLabel: call.peerLabel,
+          extensionNumber: call.extensionNumber,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    const dataInterno = dataVinculadoTitulo.filter((item) => item.fonteHistorico === 'INTERNO');
+    const dataGoToVinculado = dataVinculadoTitulo.filter((item) => item.fonteHistorico === 'GOTO');
+
+    const data =
+      qFonte === 'interno'
+        ? dataInterno
+        : qFonte === 'goto'
+          ? dataGoToBruto
+          : [...dataVinculadoTitulo, ...dataGoToBruto];
+
+    data.sort((a, b) => {
+      const ta = new Date(a.dataUltimaAcao).getTime();
+      const tb = new Date(b.dataUltimaAcao).getTime();
+      const aOk = Number.isFinite(ta);
+      const bOk = Number.isFinite(tb);
+      if (!aOk && !bOk) return 0;
+      if (!aOk) return 1;
+      if (!bOk) return -1;
+      return tb - ta;
+    });
+
+    res.json({
+      success: true,
+      data,
+      meta: {
+        ...(qFonte === 'goto'
+          ? {
+              note: 'Somente GoTo retorna histórico bruto da API (sem necessidade de vínculo com título).',
+              linkedGoToItems: dataGoToVinculado.length,
+              rawGoToItems: dataGoToBruto.length,
+            }
+          : {}),
+      },
+    });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar históricos' });
+  }
+});
+
+// GET /api/japreceive/historicos/:tituloId/detalhes — detalhes completos do título + timeline de interações
+router.get('/historicos/:tituloId/detalhes', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const userId = authReq.user?.id;
+    if (!userId) {
+      res.status(401).json({ success: false, message: 'Não autenticado' });
+      return;
+    }
+
+    const tituloId = String(req.params['tituloId'] ?? '').trim();
+    if (!tituloId) {
+      res.status(400).json({ success: false, message: 'tituloId obrigatório' });
+      return;
+    }
+    const isUuid = (v: string) => /^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/.test(v);
+    if (!isUuid(tituloId)) {
+      res.status(400).json({
+        success: false,
+        message: 'Este registro veio da GoTo sem vínculo com título do JAP; não há detalhes de cobrança para abrir.',
+      });
+      return;
+    }
+
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const isAdmin = authReq.user?.role === 'admin' || permission?.canAccessJapReceiveAdmin === true;
+
+    const atribuicao = await prisma.japReceiveTituloAtribuicao.findFirst({
+      where: {
+        tituloId,
+        ...(isAdmin ? {} : { cobradorId: userId }),
+      },
+      orderBy: { dataAtribuicao: 'desc' },
+      include: {
+        titulo: {
+          include: { cliente: { select: { nome: true, doc: true } } },
+        },
+      },
+    });
+    if (!atribuicao?.titulo) {
+      res.status(404).json({ success: false, message: 'Título não encontrado' });
+      return;
+    }
+    const interacoes = await prisma.japReceiveInteracao.findMany({
+      where: { tituloId },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+    });
+
+    const users = await prisma.user.findMany({
+      where: { id: { in: [atribuicao.cobradorId] } },
+      select: { id: true, name: true },
+    });
+    const userNameById = new Map(users.map((u) => [u.id, u.name]));
+
+    const t = atribuicao.titulo;
+    const statusInteracao = interacoes.find((i) => i.status?.startsWith('COBRANCA:'))?.status;
+    const statusCobranca = normalizeStatusCobranca(
+      statusInteracao?.split(':')[1]?.split('|')[0]?.trim() ??
+        (Number(t.saldo ?? 0) === 0 ? 'Pago' : undefined)
+    );
+    const nomeEmpresa = (t as { nomeEmpresa?: string | null })?.nomeEmpresa;
+
+    res.json({
+      success: true,
+      data: {
+        tituloId: t.id,
+        cliente: t.cliente?.nome ?? '—',
+        doc: t.doc ?? t.cliente?.doc ?? undefined,
+        empresa: (nomeEmpresa && nomeEmpresa.trim() !== '') ? nomeEmpresa : (t.estabelecimento ?? '—'),
+        estabelecimento: t.estabelecimento ?? undefined,
+        valor: Number(t.valor ?? 0),
+        saldo: Number(t.saldo ?? 0),
+        vencimento: t.vencimento ? new Date(t.vencimento).toISOString().slice(0, 10) : '—',
+        diasAtraso: t.vencimento ? calcularDiasRelativos(t.vencimento) : 0,
+        statusCobranca,
+        cobrador: userNameById.get(atribuicao.cobradorId) ?? '—',
+        cobradorId: atribuicao.cobradorId,
+        interacoes: interacoes.map((i) => ({
+          id: i.id,
+          canal: i.canal,
+          origem: i.origem,
+          status: i.status ?? '—',
+          ...(i.providerId ? { providerId: i.providerId } : {}),
+          createdAt: i.createdAt.toISOString(),
+        })),
+      },
+    });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao carregar detalhes do histórico' });
   }
 });
 
@@ -770,7 +1298,17 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
       include: {
         titulo: {
           include: {
-            cliente: { select: { nome: true, doc: true } },
+            cliente: {
+              select: {
+                nome: true,
+                doc: true,
+                contatos: {
+                  orderBy: { createdAt: 'desc' },
+                  take: 5,
+                  select: { telefone: true, whatsapp: true },
+                },
+              },
+            },
           },
         },
       },
@@ -783,6 +1321,7 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
       const statusCobranca =
         (a as { statusCobranca?: string | null }).statusCobranca ??
         (t && Number(t.saldo ?? 0) === 0 ? 'Pago' : 'EM_ANDAMENTO');
+      const telefone = t ? resolveTelefoneParaTitulo(t) : undefined;
       return {
         id: t?.id ?? a.id,
         cliente: t?.cliente?.nome ?? '—',
@@ -793,6 +1332,7 @@ router.get('/cobrancas-semanais', async (req: Request, res: Response) => {
         estabelecimento: t?.estabelecimento ?? undefined,
         doc: t?.doc ?? t?.cliente?.doc ?? undefined,
         statusCobranca,
+        ...(telefone ? { telefone } : {}),
       };
     });
     // Log para depuração: confirma userId e se nome_empresa está vindo do banco (se null, empresa cai em estabelecimento "01")
@@ -1509,7 +2049,7 @@ router.patch('/cobradores/:id/meta', async (req: Request, res: Response) => {
 // POST /api/japreceive/actions/call — click-to-call (GoTo)
 router.post('/actions/call', async (req: Request, res: Response) => {
   try {
-    const authReq = req as { user?: { id: string } };
+    const authReq = req as { user?: { id: string; role?: string } };
     const userId = authReq.user?.id;
     if (!userId) {
       res.status(401).json({ success: false, message: 'Não autenticado' });
@@ -1520,15 +2060,25 @@ router.post('/actions/call', async (req: Request, res: Response) => {
       res.status(400).json({ success: false, message: 'tituloId obrigatório' });
       return;
     }
+    if (!(await canUserActOnTitulo(userId, authReq.user?.role, tituloId))) {
+      res.status(403).json({ success: false, message: 'Título não está no seu escopo de atuação' });
+      return;
+    }
     const titulo = await prisma.japReceiveTitulo.findUnique({
       where: { id: tituloId },
-      include: { cliente: { include: { contatos: true } } },
+      include: {
+        cliente: {
+          include: {
+            contatos: { orderBy: { createdAt: 'desc' }, take: 10 },
+          },
+        },
+      },
     });
     if (!titulo) {
       res.status(404).json({ success: false, message: 'Título não encontrado' });
       return;
     }
-    const telefone = titulo.cliente?.contatos?.[0]?.telefone ?? titulo.cliente?.contatos?.[0]?.whatsapp;
+    const telefone = resolveTelefoneParaTitulo(titulo);
     if (!telefone) {
       res.status(400).json({ success: false, message: 'Cliente sem telefone cadastrado' });
       return;
@@ -1565,69 +2115,10 @@ router.post('/actions/call', async (req: Request, res: Response) => {
 // POST /api/japreceive/actions/call-webrtc — fala dentro do navegador (WebRTC/web-calls)
 router.post('/actions/call-webrtc', async (req: Request, res: Response) => {
   try {
-    const authReq = req as { user?: { id: string } };
-    const userId = authReq.user?.id;
-    if (!userId) {
-      res.status(401).json({ success: false, message: 'Não autenticado' });
-      return;
-    }
-
-    const { tituloId, offerSdp } = req.body as { tituloId?: string; offerSdp?: string };
-    if (!tituloId) {
-      res.status(400).json({ success: false, message: 'tituloId obrigatório' });
-      return;
-    }
-    if (!offerSdp || typeof offerSdp !== 'string' || offerSdp.trim().length < 20) {
-      res.status(400).json({ success: false, message: 'offerSdp obrigatório (SDP)' });
-      return;
-    }
-
-    const titulo = await prisma.japReceiveTitulo.findUnique({
-      where: { id: tituloId },
-      include: { cliente: { include: { contatos: true } } },
-    });
-    if (!titulo) {
-      res.status(404).json({ success: false, message: 'Título não encontrado' });
-      return;
-    }
-
-    const telefone = titulo.cliente?.contatos?.[0]?.telefone ?? titulo.cliente?.contatos?.[0]?.whatsapp;
-    if (!telefone) {
-      res.status(400).json({ success: false, message: 'Cliente sem telefone cadastrado' });
-      return;
-    }
-
-    const gotoWeb = new GoToWebCallsAdapter();
-    const result = await gotoWeb.initiateWebCall({
-      userId,
-      tituloId,
-      telefoneDestino: telefone,
-      offerSdp,
-    });
-
-    if (result.success && result.callId) {
-      await prisma.japReceiveInteracao.create({
-        data: {
-          tituloId,
-          canal: INTERACAO_CANAL.LIGACAO,
-          origem: INTERACAO_ORIGEM.MANUAL,
-          providerId: result.callId,
-          status: 'INICIADA',
-        },
-      });
-    }
-
-    if (!result.success) {
-      res.status(502).json({ success: false, message: result.error ?? 'Falha ao iniciar web call' });
-      return;
-    }
-
-    res.json({
-      success: true,
-      data: {
-        callId: result.callId ?? '',
-        answerSdp: result.answerSdp ?? '',
-      },
+    void req;
+    res.status(410).json({
+      success: false,
+      message: 'Fase atual: WebRTC desabilitado. Utilize /actions/call para ligações GoTo.',
     });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao iniciar web call' });
@@ -1637,55 +2128,11 @@ router.post('/actions/call-webrtc', async (req: Request, res: Response) => {
 // POST /api/japreceive/actions/send-message — envio manual (GoTo)
 router.post('/actions/send-message', async (req: Request, res: Response) => {
   try {
-    const authReq = req as { user?: { id: string } };
-    const userId = authReq.user?.id;
-    if (!userId) {
-      res.status(401).json({ success: false, message: 'Não autenticado' });
-      return;
-    }
-    const { tituloId, canal, texto } = req.body as { tituloId?: string; canal?: 'WHATSAPP' | 'SMS'; texto?: string };
-    if (!tituloId) {
-      res.status(400).json({ success: false, message: 'tituloId obrigatório' });
-      return;
-    }
-    const titulo = await prisma.japReceiveTitulo.findUnique({
-      where: { id: tituloId },
-      include: { cliente: { include: { contatos: true } } },
+    void req;
+    res.status(410).json({
+      success: false,
+      message: 'Fase 1: envio de mensagens (WhatsApp/SMS) desabilitado. Operação atual usa apenas ligações GoTo.',
     });
-    if (!titulo) {
-      res.status(404).json({ success: false, message: 'Título não encontrado' });
-      return;
-    }
-    const contato = titulo.cliente?.contatos?.[0];
-    const destinatario = canal === 'WHATSAPP' ? (contato?.whatsapp ?? contato?.telefone) : (contato?.telefone ?? contato?.whatsapp);
-    if (!destinatario) {
-      res.status(400).json({ success: false, message: 'Cliente sem contato para envio' });
-      return;
-    }
-    const goto = getGoToService();
-    const result = await goto.sendMessage({
-      userId,
-      tituloId,
-      canal: canal ?? 'WHATSAPP',
-      destinatario,
-      ...(typeof texto === 'string' ? { texto } : {}),
-    });
-    if (result.success && result.messageId) {
-      await prisma.japReceiveInteracao.create({
-        data: {
-          tituloId,
-          canal: canal === 'SMS' ? INTERACAO_CANAL.SMS : INTERACAO_CANAL.WHATSAPP,
-          origem: INTERACAO_ORIGEM.MANUAL,
-          providerId: result.messageId,
-          status: 'ENVIADA',
-        },
-      });
-    }
-    if (!result.success) {
-      res.status(502).json({ success: false, message: result.error ?? 'Falha ao enviar mensagem' });
-      return;
-    }
-    res.json({ success: true, data: { messageId: result.messageId } });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao enviar mensagem' });
   }

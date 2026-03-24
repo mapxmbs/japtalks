@@ -191,13 +191,17 @@ export function TitulosPanel() {
   ].filter(Boolean).length;
 
   return (
-    <div className="px-10 py-6 max-w-[1440px] mx-auto">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
-        <h1 className="text-[24px] font-semibold text-black flex items-center gap-2">
-          <FileText className="w-6 h-6 text-[#827F7F]" />
-          Títulos
-        </h1>
-      </div>
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+      <div className="max-w-[1440px] mx-auto">
+      <header className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+        <div>
+          <h1 className="text-[30px] font-bold text-black flex items-center gap-2">
+            <FileText className="w-7 h-7 text-[#827F7F] shrink-0" />
+            Títulos
+          </h1>
+          <p className="text-[14px] text-[#827F7F] mt-1 sm:ml-9">Listagem e consulta de títulos</p>
+        </div>
+      </header>
 
       <div className="bg-white rounded-[20px] border border-[#E8E8E8] shadow-sm overflow-hidden">
         <div className="border-b border-[#E8E8E8] bg-[#F7F8FA] p-5">
@@ -625,6 +629,7 @@ export function TitulosPanel() {
             </div>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

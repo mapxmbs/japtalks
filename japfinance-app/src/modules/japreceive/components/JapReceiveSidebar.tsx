@@ -38,21 +38,20 @@ export const JAPRECEIVE_MENU_ITEMS: JapReceiveSidebarItem[] = [
 interface JapReceiveSidebarProps {
   activeSection: string;
   setActiveSection: (section: string) => void;
-  variant: 'admin' | 'user';
+  /** Só existe fluxo “usuário/cobrador” (`/japreceive/user/:id`); painel admin usa a landing. */
   allowedSectionIds?: string[];
 }
 
 export function JapReceiveSidebar({
   activeSection,
   setActiveSection,
-  variant,
   allowedSectionIds,
 }: JapReceiveSidebarProps) {
   const [isExpanded, setIsExpanded] = useState(true);
   const user = getUser();
-  const displayName = variant === 'admin' ? 'Admin' : (user?.name ?? user?.email ?? 'Usuário').split(' ')[0] || 'Usuário';
-  const displayRole = variant === 'admin' ? 'Administrador' : 'Usuário';
-  const initial = (variant === 'admin' ? 'A' : displayName.charAt(0)).toUpperCase();
+  const displayName = (user?.name ?? user?.email ?? 'Usuário').split(' ')[0] || 'Usuário';
+  const displayRole = 'Usuário';
+  const initial = displayName.charAt(0).toUpperCase();
 
   const menuItems = allowedSectionIds
     ? JAPRECEIVE_MENU_ITEMS.filter((item) => allowedSectionIds.includes(item.id))

@@ -1,10 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Scale, FileText, Download, Eye, X, Paperclip, CheckCircle, AlertTriangle, Ban, Clock, DollarSign, HandshakeIcon, Upload, Briefcase } from 'lucide-react';
-
-export interface JuridicoPanelProps {
-  /** Opcional: navegar para outra seção (ex.: 'dashboard') */
-  onNavigate?: (section: string) => void;
-}
+import { Scale, FileText, Download, Eye, X, Paperclip, CheckCircle, AlertTriangle, Ban, Clock, DollarSign, HandshakeIcon, Upload, Briefcase } from 'lucide-react';
 
 interface TituloJuridico {
   id: number;
@@ -114,7 +109,7 @@ const mockTitulos: TituloJuridico[] = [
   },
 ];
 
-export function JuridicoPanel({ onNavigate }: JuridicoPanelProps) {
+export function JuridicoPanel() {
   const [selectedTitulo, setSelectedTitulo] = useState<TituloJuridico | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showDocumentModal, setShowDocumentModal] = useState(false);
@@ -181,23 +176,12 @@ export function JuridicoPanel({ onNavigate }: JuridicoPanelProps) {
   });
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-10 py-8">
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          {onNavigate && (
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              <span className="text-[14px] font-medium">Voltar ao Dashboard</span>
-            </button>
-          )}
-          <div>
-            <h1 className="text-[30px] font-bold text-black">JURÍDICO — Fluxo Administrativo</h1>
-          </div>
-        </div>
+        <header className="mb-5">
+          <h1 className="text-[30px] font-bold text-black">Jurídico — Fluxo administrativo</h1>
+          <p className="text-[14px] text-[#827F7F] mt-1">Processos, acordos e valores em disputa</p>
+        </header>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">

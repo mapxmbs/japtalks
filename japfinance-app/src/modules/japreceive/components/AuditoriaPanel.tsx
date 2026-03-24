@@ -1,11 +1,6 @@
 import { useState } from 'react';
-import { ArrowLeft, FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake, Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare, Download, Search, Filter, ChevronRight } from 'lucide-react';
-import { PieChart, Pie, Cell, BarChart, Bar, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-
-export interface AuditoriaPanelProps {
-  /** Opcional: navegar para outra seção (ex.: 'dashboard') */
-  onNavigate?: (section: string) => void;
-}
+import { FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake, Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare, Download, Search, Filter, ChevronRight } from 'lucide-react';
+import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 
 interface AuditLog {
   id: number;
@@ -33,29 +28,17 @@ const auditChartData = [
   { name: 'Quando', value: 25, color: '#8B5CF6' },
 ];
 
-export function AuditoriaPanel({ onNavigate }: AuditoriaPanelProps) {
+export function AuditoriaPanel() {
   const [activeSection, setActiveSection] = useState<'relatorios' | 'cadastros' | 'auditoria'>('relatorios');
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-10 py-8">
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        {/* Header */}
-        <div className="mb-6">
-          {onNavigate && (
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
-            >
-              <ArrowLeft className="w-5 h-5" />
-              <span className="text-[14px] font-medium">Voltar ao Dashboard</span>
-            </button>
-          )}
-          <div>
-            <h1 className="text-[30px] font-bold text-black">Auditoria, Relatórios e Cadastros</h1>
-            <p className="text-[14px] text-[#827F7F] mt-1">Central de controle, relatórios e configurações do sistema</p>
-          </div>
-        </div>
+        <header className="mb-5">
+          <h1 className="text-[30px] font-bold text-black">Auditoria, relatórios e cadastros</h1>
+          <p className="text-[14px] text-[#827F7F] mt-1">Central de controle, relatórios e configurações do sistema</p>
+        </header>
 
         {/* Navigation Tabs */}
         <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm mb-6">

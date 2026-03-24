@@ -24,6 +24,8 @@ export default defineConfig(({ command }) => ({
       '/api': {
         target: 'http://127.0.0.1:3001',
         changeOrigin: true,
+        /** Evita cortar /japreceive/historicos (~15s+ com GoTo report-summaries). Padrão do proxy pode ser curto. */
+        proxyTimeout: 120_000,
       },
     },
   },

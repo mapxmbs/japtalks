@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import {
-  ArrowLeft,
   FileText,
   Upload,
   Download,
@@ -37,12 +36,7 @@ interface RelatorioSemanal {
   pdfUrl?: string;
 }
 
-export interface ConciliacaoBancariaPanelProps {
-  /** Opcional: navegar para outra seção (ex.: 'dashboard') */
-  onNavigate?: (section: string) => void;
-}
-
-export function ConciliacaoBancariaPanel({ onNavigate }: ConciliacaoBancariaPanelProps = {}) {
+export function ConciliacaoBancariaPanel() {
   const [processando, setProcessando] = useState(false);
   const [arquivoBancarioSelecionado, setArquivoBancarioSelecionado] = useState('');
   const [arquivoSistemaSelecionado, setArquivoSistemaSelecionado] = useState('');
@@ -127,17 +121,13 @@ export function ConciliacaoBancariaPanel({ onNavigate }: ConciliacaoBancariaPane
   const ultimoRelatorio = relatoriosSemanais[0];
 
   return (
-    <div className="px-10 py-8 max-w-[1440px] mx-auto">
-      <div className="space-y-5">
-        {onNavigate && (
-          <button
-            onClick={() => onNavigate('dashboard')}
-            className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-2 transition-colors"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            <span className="text-[14px] font-medium">Voltar ao Dashboard</span>
-          </button>
-        )}
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+      <div className="max-w-[1440px] mx-auto space-y-5">
+        <header className="mb-1">
+          <h1 className="text-[30px] font-bold text-black">Conciliação</h1>
+          <p className="text-[14px] text-[#827F7F] mt-1">Confronto entre extrato bancário e boletos do ERP</p>
+        </header>
+
       {/* Cards de Resumo do Último Relatório */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-4 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">

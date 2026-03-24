@@ -1,12 +1,7 @@
 import { useState } from 'react';
-import { ArrowLeft, TrendingUp, DollarSign, Calendar, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, Filter, CheckCircle, HelpCircle, X, AlertTriangle, CheckSquare, Search, RefreshCw, ChevronDown, Info, Edit2, Save } from 'lucide-react';
+import { TrendingUp, DollarSign, Calendar, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, Filter, CheckCircle, HelpCircle, X, AlertTriangle, CheckSquare, Search, RefreshCw, ChevronDown, Info, Edit2, Save } from 'lucide-react';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard } from './UnidentifiedCard';
-
-export interface RecebiveisPanelProps {
-  /** Opcional: navegar para outra seção (ex.: 'dashboard') */
-  onNavigate?: (section: string) => void;
-}
 
 interface Receivable {
   id: number;
@@ -174,7 +169,7 @@ const mockReceivablesDetailed = [
 
 const mockReceivables = mockReceivablesDetailed as Receivable[];
 
-export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
+export function RecebiveisPanel() {
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
   const [showAuditModal, setShowAuditModal] = useState(false);
   const [showTypesInfo, setShowTypesInfo] = useState(false);
@@ -261,33 +256,22 @@ export function RecebiveisPanel({ onNavigate }: RecebiveisPanelProps) {
   };
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-10 py-8">
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        {/* Header Compacto */}
-        <div className="mb-6">
-          {onNavigate && (
-            <button
-              onClick={() => onNavigate('dashboard')}
-              className="flex items-center gap-2 text-[#827F7F] hover:text-black mb-4 transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="text-[14px] font-medium">Voltar ao Dashboard</span>
-            </button>
-          )}
-          <div className="flex items-center justify-between">
+        <header className="mb-5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
             <div>
               <h1 className="text-[30px] font-bold text-black">Recebíveis</h1>
               <p className="text-[14px] text-[#827F7F] mt-1">Consulta e gestão de recebimentos</p>
             </div>
             <button
+              type="button"
               onClick={() => setShowTypesInfo(!showTypesInfo)}
-              className="px-4 py-2 h-11 bg-[#F0EFEE] hover:bg-[#F0EFEE] text-[#827F7F] rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium"
+              className="px-4 py-2 h-11 shrink-0 bg-white border border-[#F0EFEE] hover:bg-[#F0EFEE] text-[#827F7F] rounded-[12px] transition-colors flex items-center gap-2 text-[14px] font-medium shadow-sm"
             >
               <Info className="w-4 h-4" />
               Sobre Tipos de Recebíveis
             </button>
-          </div>
-        </div>
+        </header>
 
         {/* Info Tipos de Recebíveis (Colapsável) */}
         {showTypesInfo && (

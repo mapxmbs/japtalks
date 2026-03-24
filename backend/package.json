@@ -15,6 +15,8 @@
     "db:seed": "ts-node prisma/seed.ts",
     "db:seed-cobrador-perfis": "ts-node prisma/seed-cobrador-perfis.ts",
     "db:create-users": "ts-node scripts/create-default-users.ts",
+    "db:assign-client-titulos-test": "ts-node scripts/assign-client-titulos-to-user.ts",
+    "db:assign-client-titulos-test:watch": "ts-node scripts/assign-client-titulos-to-user.ts --watch --interval=15000",
     "db:reset": "npx prisma migrate reset",
     "db:studio": "npx prisma studio",
     "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",

@@ -79,12 +79,12 @@ export class GoToWebCallsAdapter {
 
       if (!callId || !answerSdp) {
         logger.warn('[GoTo WebCalls] resposta inesperada', { callId, hasAnswerSdp: Boolean(answerSdp) });
+        return {
+          success: false,
+          error: 'Resposta inválida da GoTo Web Calls (callId/answerSdp ausente)',
+        };
       }
-
-      const result: InitiateWebCallResult = { success: true };
-      if (callId) result.callId = String(callId);
-      if (answerSdp) result.answerSdp = answerSdp;
-      return result;
+      return { success: true, callId: String(callId), answerSdp };
     } catch (err: any) {
       logger.error('[GoTo WebCalls] Falha ao iniciar web call via API', { message: err?.message });
       return { success: false, error: err?.message ?? 'Falha ao iniciar web call na GoTo' };

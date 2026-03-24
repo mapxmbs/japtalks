@@ -1,0 +1,341 @@
+// ========== JAPReceive — Régua de Cobrança (SISPRO, Marketing Cloud, GoTo) ==========
+
+model JapReceiveCliente {
+  id         String   @id @default(uuid())
+  nome       String
+  doc        String?  // CPF/CNPJ
+  externalId String?  @unique @map("external_id") // ID no SISPRO
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  contatos         JapReceiveContatoCliente[]
+  titulos          JapReceiveTitulo[]
+  ligacoesReativas JapReceiveLigacaoReativa[]
+
+  @@map("jap_receive_clientes")
+}
+
+model JapReceiveContatoCliente {
+  id                String   @id @default(uuid())
+  clienteId         String   @map("cliente_id")
+  email             String?
+  whatsapp          String?
+  telefone          String?
+  consentWhatsapp   Boolean  @default(false) @map("consent_whatsapp")
+  consentEmail      Boolean  @default(false) @map("consent_email")
+  preferenciaCanal   String?  @map("preferencia_canal") // 'email' | 'whatsapp'
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  cliente JapReceiveCliente @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+
+  @@index([clienteId])
+  @@map("jap_receive_contato_cliente")
+}
+
+model JapReceiveTitulo {
+  id                    String    @id @default(uuid())
+  clienteId             String    @map("cliente_id")
+  // --- Campos origem (mapeamento Supabase/SISPRO) ---
+  nomeEmpresa           String?   @map("nome_empresa")       // CD_EMPRESA -> Nome_Empresa
+  estabelecimento       String?   @map("estabelecimento")    // CD_ESTAB -> Estabelecimento
+  tipoDocumento        String?   @map("tipo_documento")     // CD_DOCUM_TIT -> Tipo_documento
+  numeroParcela        String?   @map("numero_parcela")     // CD_DOCUM_NR_TIT -> Numero_parcela
+  externalId            String?   @unique @map("external_id") // externalID -> ID
+  dataEmissao           DateTime? @map("data_emissao")      // DT_EMISSAO_DOC -> Data_Emissao
+  vencimentoOriginal    DateTime? @map("vencimento_original") // DT_VCTO_ORIG -> Vencimento_Original
+  vencimento            DateTime  @map("vencimento")        // DT_VCTO_ATUAL -> Vencimento_Atual
+  situacaoCobranca      String?   @map("situacao_cobranca") // CD_TIT_SIT_COBR -> Situacao_Cobranca
+  valorNominal          Decimal?  @map("valor_nominal")    @db.Decimal(14, 2) // VL_NOMINAL -> Valor_Nominal
+  valor                 Decimal   @db.Decimal(14, 2)        // VL_TITULO -> Valor_Titulo
+  saldo                 Decimal   @db.Decimal(14, 2)        // VS_TITULO -> Saldo_Titulo
+  dataLiquidacao        DateTime? @map("data_liquidacao")  // DT_LIQUIDACAO -> Data_Liquidacao
+  dataVctoConsiderado   DateTime? @map("data_vcto_considerado") // DT_VCTO_CONSIDERADO
+  // --- Cliente/Pessoa (denormalizado na tabela para uso geral) ---
+  doc                   String?   @map("doc")              // ex-pessoa_2 / AN_CGC_CPF -> doc (CPF/CNPJ ou id)
+  fisicoJuridico        String?   @map("fisico_juridico")  // IN_F_J -> Fisico_Juridico
+  tipoPessoa            String?   @map("tipo_pessoa")      // TIPO_PESSOA -> Tipo_Pessoa
+  razaoSocial           String?   @map("razao_social")     // NM_DENOMINACAO -> Razão_Social
+  localEstab            String?   @map("local_estab")      // SC_ESTAB -> Local_Estab
+  endereco              String?   @map("endereco")         // AN_ENDERECO -> Endereço
+  numeroEndereco        String?   @map("numero_endereco")   // AN_NR_END -> Numero_Endereço
+  bairro                String?   @map("bairro")           // AN_BAIRRO -> Bairro
+  cep                   String?   @map("cep")              // AN_CEP -> Cep
+  localidade            String?   @map("localidade")       // OP_LOCALIDADE -> Localidade
+  telefone              String?   @map("telefone")         // TELEFONE -> Telefone
+  email                 String?   @map("email")             // EMAIL -> email
+  // --- Legado / compatibilidade ---
+  numeroDocumento       String?   @map("numero_documento") // número do documento para exibição
+  createdAt             DateTime  @default(now()) @map("created_at")
+  updatedAt             DateTime  @updatedAt @map("updated_at")
+
+  cliente          JapReceiveCliente          @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+  ciclos           JapReceiveCicloCobranca[]
+  execucoesEtapa   JapReceiveExecucaoEtapa[]
+  interacoes       JapReceiveInteracao[]
+  tarefasCobrador  JapReceiveTarefaCobrador[]
+  reguaEstado      JapReceiveTituloReguaEstado?
+  atribuicoes      JapReceiveTituloAtribuicao[]
+  ligacoesReativas JapReceiveLigacaoReativa[]
+
+  @@index([clienteId])
+  @@index([vencimento])
+  @@map("jap_receive_titulos")
+}
+
+model JapReceiveCicloCobranca {
+  id           String   @id @default(uuid())
+  tituloId     String   @map("titulo_id")
+  versaoRegua  String   @map("versao_regua") // ex: "2025-01"
+  status       String   // ATIVO | PAUSADO | ENCERRADO
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@unique([tituloId, versaoRegua])
+  @@index([tituloId])
+  @@index([status])
+  @@map("jap_receive_ciclos_cobranca")
+}
+
+model JapReceiveExecucaoEtapa {
+  id                String    @id @default(uuid())
+  tituloId          String    @map("titulo_id")
+  etapaCode         String    @map("etapa_code") // D-7, D-3, D0, D+1, ...
+  versaoRegua       String    @map("versao_regua")
+  dataPrevista      DateTime  @map("data_prevista")
+  status            String    // PENDENTE | DISPARADO | ENTREGUE | FALHOU | CANCELADO
+  idempotencyKey    String?   @unique @map("idempotency_key")
+  providerMessageId String?   @map("provider_message_id")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@unique([tituloId, etapaCode, versaoRegua])
+  @@index([tituloId])
+  @@index([status])
+  @@index([dataPrevista])
+  @@map("jap_receive_execucoes_etapa")
+}
+
+model JapReceiveInteracao {
+  id         String   @id @default(uuid())
+  tituloId   String   @map("titulo_id")
+  canal      String   // EMAIL | WHATSAPP | LIGACAO
+  origem     String   // AUTO | MANUAL
+  providerId String?  @map("provider_id")
+  status     String?
+  createdAt  DateTime @default(now()) @map("created_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([createdAt])
+  @@map("jap_receive_interacoes")
+}
+
+model JapReceiveTarefaCobrador {
+  id           String   @id @default(uuid())
+  tituloId     String   @map("titulo_id")
+  etapaCode    String   @map("etapa_code")
+  responsavelId String  @map("responsavel_id") // userId
+  status       String   // PENDENTE | FEITO | NAO_FEITO
+  observacao   String?
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([responsavelId])
+  @@index([status])
+  @@map("jap_receive_tarefas_cobrador")
+}
+
+/// Configuração das etapas da régua de cobrança (17 etapas + administrativas)
+model JapReceiveReguaConfig {
+  id            String   @id @default(uuid())
+  codigo        String   @unique
+  dayOffset     Int      @map("day_offset")
+  tipo          String   // AUTOMATICA | MANUAL | ADMINISTRATIVA
+  canal         String?  // EMAIL | WHATSAPP | TELEFONE | SERASA | JURIDICO
+  valorMin      Decimal? @db.Decimal(14, 2) @map("valor_min")
+  valorMax      Decimal? @db.Decimal(14, 2) @map("valor_max")
+  templateIdMc  String?  @map("template_id_mc")
+  ativo         Boolean  @default(true) @map("ativo")
+  ordemExecucao Int      @default(0) @map("ordem_execucao")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("jap_receive_regua_config")
+}
+
+/// Estado atual da régua para um título específico
+model JapReceiveTituloReguaEstado {
+  tituloId           String   @id @map("titulo_id")
+  etapaAtualCodigo   String?  @map("etapa_atual_codigo")
+  dataUltimaExecucao DateTime? @map("data_ultima_execucao")
+  proximaExecucaoEm  DateTime? @map("proxima_execucao_em")
+  statusRegua        String   @default("EM_ANDAMENTO") @map("status_regua")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([statusRegua])
+  @@map("jap_receive_titulo_regua_estado")
+}
+
+/// Atribuições de títulos para fila do cobrador
+model JapReceiveTituloAtribuicao {
+  id             String   @id @default(uuid())
+  tituloId       String   @map("titulo_id")
+  cobradorId     String   @map("cobrador_id")
+  origem         String   // REGUA | ADMIN_MANUAL | REVISITA
+  prioridade     Int      @default(0)
+  statusFila     String   @map("status_fila") // PENDENTE | EM_ATENDIMENTO | CONCLUIDA | MOVIDO_REVISITA
+  /// Status da cobrança para este título na visão da atribuição
+  /// EM_ANDAMENTO | PAGO | NEGATIVADO | JURIDICO | AGUARDANDO
+  statusCobranca String?  @map("status_cobranca")
+  /// Usuário (admin) que fez a atribuição
+  atribuidoPorId String?  @map("atribuido_por_id")
+  dataAtribuicao DateTime @default(now()) @map("data_atribuicao")
+  dataConclusao  DateTime? @map("data_conclusao")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  titulo JapReceiveTitulo @relation(fields: [tituloId], references: [id], onDelete: Cascade)
+
+  @@index([tituloId])
+  @@index([cobradorId])
+  @@index([statusFila])
+  @@map("jap_receive_titulo_atribuicoes")
+}
+
+/// Ligações reativas (cliente liga para a cobrança)
+model JapReceiveLigacaoReativa {
+  id              String   @id @default(uuid())
+  clienteId       String?  @map("cliente_id")
+  tituloId        String?  @map("titulo_id")
+  telefoneOrigem  String   @map("telefone_origem")
+  status          String   // PENDENTE | EM_ATENDIMENTO | CONCLUIDA | PERDIDA
+  atribuidoParaId String?  @map("atribuido_para_id")
+  dataInicio      DateTime @map("data_inicio")
+  dataFim         DateTime? @map("data_fim")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  cliente JapReceiveCliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  titulo  JapReceiveTitulo?  @relation(fields: [tituloId], references: [id], onDelete: SetNull)
+
+  @@index([clienteId])
+  @@index([tituloId])
+  @@index([status])
+  @@map("jap_receive_ligacoes_reativas")
+}
+
+/// Meta, notas, foco do dia, agenda e ações do cobrador por período (admin define; usuário vê)
+model JapReceiveCobradorMeta {
+  id           String   @id @default(uuid())
+  userId       String   @map("user_id")
+  periodo      String   @map("periodo") // YYYY-MM
+  metaValor    Decimal  @db.Decimal(14, 2) @map("meta_valor")
+  notas        String?  @map("notas")
+  focoDia      Json?    @map("foco_dia")   // { tipoCobranca, metaLigacoes, revisitasPendentes, acordosConfirmar }
+  agendaDia    Json?    @map("agenda_dia") // [{ horario, atividade }]
+  acoesAmanha  String?  @map("acoes_amanha") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  @@unique([userId, periodo])
+  @@index([userId])
+  @@map("jap_receive_cobrador_meta")
+}
+
+/// Mural de avisos do JAPReceive (admin cria; cobradores veem)
+model JapReceiveAviso {
+  id         String   @id @default(uuid())
+  title      String   @map("title")
+  content    String   @db.Text @map("content")
+  authorId   String   @map("author_id")
+  authorName String   @map("author_name") // Nome do admin que criou (exibição)
+  pinned     Boolean  @default(false) @map("pinned")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  @@index([createdAt])
+  @@map("jap_receive_aviso")
+}
+
+/// Notas do cobrador (criadas no NotasPanel); "Enviar ao supervisor" persiste e admin vê no detalhe do cobrador
+model JapReceiveNotaCobrador {
+  id         String    @id @default(uuid())
+  cobradorId String    @map("cobrador_id")
+  descricao  String    @db.Text @map("descricao")
+  data       String    @map("data")   // ex: "27/02/2026"
+  horario    String    @map("horario") // ex: "14:30"
+  status     String    @map("status")  // pendente | em_andamento | concluido | enviado
+  dataEnvio  DateTime? @map("data_envio") // preenchido quando status = enviado
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  @@index([cobradorId])
+  @@index([status])
+  @@map("jap_receive_nota_cobrador")
+}
+
+/// Perfil de cobrança (permite carteira por responsável e perfis compartilhados como APRENDIZ)
+model JapReceiveCobradorPerfil {
+  id                String   @id @default(uuid())
+  codigo            String   @unique @map("codigo") // APRENDIZ (compartilhado, N usuários) | REBECCA | ANDRE | KAMILLA | JOANNE
+  nome              String   @map("nome")
+  carteira          String   @map("carteira") // PADRAO | CONVENIO | 50_MAIORES
+  tipoResponsavel   String   @default("USER") @map("tipo_responsavel") // USER | PROFILE
+  userResponsavelId String?  @map("user_responsavel_id") // quando tipo = USER
+  ativo             Boolean  @default(true) @map("ativo")
+  createdAt         DateTime @default(now()) @map("created_at")
+  updatedAt         DateTime @updatedAt @map("updated_at")
+
+  usuarios JapReceiveCobradorPerfilUsuario[]
+
+  @@index([codigo])
+  @@index([carteira])
+  @@index([ativo])
+  @@map("jap_receive_cobrador_perfil")
+}
+
+/// Vínculo usuário <-> perfil de cobrança (N:N)
+model JapReceiveCobradorPerfilUsuario {
+  id        String   @id @default(uuid())
+  perfilId  String   @map("perfil_id")
+  userId    String   @map("user_id")
+  turno     String?  @map("turno") // MANHA | TARDE (opcional para APRENDIZ)
+  ativo     Boolean  @default(true) @map("ativo")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  perfil JapReceiveCobradorPerfil @relation(fields: [perfilId], references: [id], onDelete: Cascade)
+
+  @@unique([perfilId, userId])
+  @@index([perfilId])
+  @@index([userId])
+  @@index([ativo])
+  @@map("jap_receive_cobrador_perfil_usuario")
+}
+
+/// Mapeamento de carteira por cliente (ex.: 50_MAIORES, CONVENIO, PADRAO)
+model JapReceiveCarteiraCliente {
+  id        String   @id @default(uuid())
+  doc       String   @map("doc") // CPF/CNPJ ou identificador único do cliente
+  carteira  String   @map("carteira") // 50_MAIORES | CONVENIO | PADRAO | ...
+  nome      String?  @map("nome") // opcional, ajuda na administração
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@unique([doc, carteira])
+  @@index([doc])
+  @@index([carteira])
+  @@map("jap_receive_carteira_cliente")
+}

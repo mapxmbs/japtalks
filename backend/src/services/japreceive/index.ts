@@ -1,6 +1,6 @@
 /**
  * Serviços do módulo JAPReceive (Cobrança).
- * Régua de cobrança, SISPRO, Marketing Cloud, GoTo.
+ * Régua de cobrança, SISPRO/Solute, Resend, GoTo.
  * Ref.: docs/REGUA_COBRANCA.md
  */
 

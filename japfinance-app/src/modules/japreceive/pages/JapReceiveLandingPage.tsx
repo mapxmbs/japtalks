@@ -11,7 +11,6 @@ import { BaixasPanel } from '../components/BaixasPanel';
 import { SerasaPanel } from '../components/SerasaPanel';
 import { JuridicoPanel } from '../components/JuridicoPanel';
 import { AuditoriaPanel } from '../components/AuditoriaPanel';
-import { EmDesenvolvimentoView } from '../components/EmDesenvolvimentoView';
 import { AccessDenied } from '../../../components/ui/AccessDenied';
 import { useModulePermissionsForSidebar } from '../../../hooks/useModulePermissionsForSidebar';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -113,33 +112,38 @@ export function JapReceiveLandingPage() {
     }
     switch (activeSection) {
       case 'dashboard':
-        return <AdminDashboard onNavigate={setActiveSection} />;
+        return <AdminDashboard />;
       case 'titulos':
         return <TitulosPanel />;
       case 'recebiveis':
-        return <RecebiveisPanel onNavigate={setActiveSection} />;
+        return <RecebiveisPanel />;
       case 'conciliacao':
-        return <ConciliacaoBancariaPanel onNavigate={setActiveSection} />;
+        return <ConciliacaoBancariaPanel />;
       case 'baixas':
-        return <BaixasPanel onNavigate={setActiveSection} />;
+        return <BaixasPanel />;
       case 'serasa':
-        return <SerasaPanel onNavigate={setActiveSection} />;
+        return <SerasaPanel />;
       case 'juridico':
-        return <JuridicoPanel onNavigate={setActiveSection} />;
+        return <JuridicoPanel />;
       case 'auditoria':
-        return <AuditoriaPanel onNavigate={setActiveSection} />;
+        return <AuditoriaPanel />;
       case 'collection':
         return canAccessJapReceiveAdmin ? <AdminCollectionPanel /> : <UserCollectionPanel />;
       default:
-        return <EmDesenvolvimentoView />;
+        return (
+          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-6 py-8 text-center text-amber-900">
+            <p className="text-lg font-semibold">Seção não disponível</p>
+            <p className="mt-2 text-sm text-amber-800">
+              Use o link acima para voltar à seleção de seções ou o menu lateral do JAPFinance.
+            </p>
+          </div>
+        );
     }
   };
 
   if (!isLoading && orderedSections.length === 0) {
     return <AccessDenied message="Sem permissão para acessar o JAPReceive." />;
   }
-
-  const selectedMeta = activeSection ? SECTION_META[activeSection] : null;
 
   const handleSelectSection = (sectionId: string, allowed: boolean) => {
     if (!allowed) return;
@@ -226,11 +230,11 @@ export function JapReceiveLandingPage() {
           </div>
         </>
       ) : (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <button
             type="button"
             onClick={handleTopBack}
-            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0"
+            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0 mb-1"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" />
             {activeSection === 'collection' && isUserPanelCollectionView(collectionView)
@@ -239,9 +243,7 @@ export function JapReceiveLandingPage() {
                 ? 'Voltar para o painel do admin'
                 : 'Voltar para seleção de seção'}
           </button>
-          {selectedMeta && activeSection !== 'collection' && activeSection !== 'titulos' && (
-            <h3 className="text-2xl font-bold text-japhub-black">{selectedMeta.label}</h3>
-          )}
+          {/* Título fica só dentro de cada painel (evita duplicar "Dashboard", "Recebíveis", etc.) */}
           <div>{renderContent()}</div>
         </div>
       )}

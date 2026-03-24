@@ -48,27 +48,26 @@ japfinance-app/src/
 │   └── layout/                               # Ícones e títulos para /japreceive/* (FinanceLayout, etc.)
 ├── services/
 │   └── japreceive/
-│       ├── japreceiveApi.ts                   # Client HTTP: getHealth(), getConfig(); adicionar novos métodos aqui
-│       ├── types.ts                           # Tipos das respostas da API (health, config, futuros DTOs)
-│       ├── integrations.config.ts            # IDs e feature flags de integrações (sem segredos)
-│       └── index.ts                           # Re-export do client e tipos
+│       ├── japreceiveApi.ts                   # Client HTTP (`getConfig`, títulos, cobrança, etc.)
+│       ├── types.ts                           # Tipos das respostas da API
+│       └── index.ts                           # Re-export do client e tipos principais
 └── modules/
     └── japreceive/
         ├── ESTRUTURA_INTEGRACOES.md           # ESTE ARQUIVO – documentação fixa do módulo
-        ├── index.ts                           # Export das páginas e do hook useJapReceiveConfig
+        ├── index.ts                           # Re-export: landing, user page, useJapReceiveConfig
         ├── hooks/
         │   └── useJapReceiveConfig.ts         # Carrega config do backend (features, integrações)
         ├── pages/
-        │   ├── JapReceiveAdminPage.tsx        # Página admin (sidebar + conteúdo)
-        │   ├── JapReceiveUserPage.tsx         # Página usuário (sidebar + conteúdo)
-        │   └── JapReceiveRedirect.tsx         # Redireciona /japreceive para admin ou user conforme role
+        │   ├── JapReceiveLandingPage.tsx      # `/japreceive` — seleção de seção + conteúdo (inclui Cobrança)
+        │   ├── JapReceiveUserPage.tsx         # `/japreceive/user/:id` — ver como cobrador (sidebar + conteúdo)
+        │   └── JapReceiveRedirect.tsx         # Guard “ver como” + redirects legados
         └── components/
-            ├── JapReceiveSidebar.tsx          # Sidebar do módulo (admin vs user)
+            ├── JapReceiveSidebar.tsx          # Sidebar no fluxo user/:id
             ├── AdminDashboard.tsx             # Dashboard administração (usa useJapReceiveConfig)
             ├── AdminCollectionPanel.tsx       # Painel de cobrança admin
             ├── UserDashboard.tsx              # Dashboard usuário
             ├── UserCollectionPanel.tsx        # Painel cobrança usuário
-            ├── MetasPanel.tsx, NotasPanel.tsx, RevisitaPanel.tsx, CollectorQueue.tsx, etc.
+            ├── MetasPanel.tsx, NotasPanel.tsx, CollectorQueue.tsx, CollectionRulerPanel.tsx, etc.
             └── ...                            # Demais componentes do JAPReceive
 ```
 
@@ -115,7 +114,7 @@ Novos endpoints: criar em `backend/src/routes/japreceive.ts`, depois adicionar m
 1. **Nova tela ou seção no frontend:** criar componente em `modules/japreceive/components/`, registrar na sidebar e na página admin/user conforme o caso. Se depender de config do backend, usar `useJapReceiveConfig()` e `config.features.*`.
 2. **Novo endpoint:** em `backend/src/routes/japreceive.ts` criar a rota; se houver lógica de negócio ou chamada a API externa, criar serviço em `backend/src/services/japreceive/` e usar variáveis de ambiente para credenciais.
 3. **Novo método no frontend:** em `japreceiveApi.ts` adicionar a chamada; em `types.ts` adicionar os tipos da resposta.
-4. **Integração com API externa:** implementar no backend em `services/japreceive/` (ver `INTEGRACOES.md` na pasta do backend); expor via rota em `japreceive.ts`; no frontend consumir via `japreceiveApi` e, se necessário, `integrations.config.ts` ou `GET /config`.
+4. **Integração com API externa:** implementar no backend em `services/japreceive/` (ver `INTEGRACOES.md` na pasta do backend); expor via rota em `japreceive.ts`; no frontend consumir via `japreceiveApi` e/ou `GET /config`.
 
 ---
 

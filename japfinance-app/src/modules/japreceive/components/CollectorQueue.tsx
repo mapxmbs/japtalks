@@ -14,6 +14,7 @@ import {
   Building2,
   History,
   RotateCcw,
+  Eye,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
@@ -21,7 +22,14 @@ import { Button } from '../../../components/ui/Button';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
-import type { CobrancaSemanalItem, JapReceiveHistoricoItem, JapReceiveLigacaoReativaItem, RevisitaItem } from '../../../services/japreceive/types';
+import type {
+  CobrancaSemanalItem,
+  JapReceiveGoToCallEvent,
+  JapReceiveHistoricoDetalhe,
+  JapReceiveHistoricoItem,
+  JapReceiveLigacaoReativaItem,
+  RevisitaItem
+} from '../../../services/japreceive/types';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -73,6 +81,7 @@ function cobrancaSemanalToFila(c: CobrancaSemanalItem): CobrancaFila {
     situacaoTitulo: 'normal',
     estabelecimento: c.estabelecimento,
     doc: c.doc,
+    telefone: c.telefone?.trim() || undefined,
   };
 }
 
@@ -139,6 +148,47 @@ function formatDateTime(date: string) {
   });
 }
 
+/** Linhas sintéticas vindas de /me/goto-historico usam id com este prefixo (sem título JAP). */
+function isHistoricoGoToLinhaOnly(h: JapReceiveHistoricoItem): boolean {
+  return h.id.startsWith('goto-linha-');
+}
+
+/** Converte evento GoTo da linha do cobrador em item exibível na mesma lista do histórico. */
+function goToLinhaEventToHistoricoItem(g: JapReceiveGoToCallEvent): JapReceiveHistoricoItem {
+  const when = g.startedAt || g.endedAt || new Date().toISOString();
+  const label = g.peerLabel || (g.remoteDigits ? `Tel. ${g.remoteDigits}` : 'Ligação GoTo');
+  const dur =
+    g.durationHms != null && g.durationHms !== ''
+      ? ` • ${g.durationHms}`
+      : g.durationSeconds != null
+        ? ` • ${g.durationSeconds}s`
+        : '';
+  const qual =
+    g.qualityLabel != null && g.qualityLabel !== ''
+      ? ` • ${g.qualityLabel}${g.qualityScore != null ? ` (${g.qualityScore})` : ''}`
+      : '';
+  return {
+    id: `goto-linha-${g.callId}`,
+    tituloId: undefined,
+    cliente: label,
+    valor: 0,
+    vencimento: '—',
+    diasAtraso: 0,
+    empresa: 'GoTo — sua linha',
+    estabelecimento: g.extensionNumber ? `Ramal ${g.extensionNumber}` : (g.directionLabel || g.direction || '—'),
+    situacaoTitulo: 'normal',
+    statusCobranca: g.directionLabel || g.direction || 'Ligação',
+    cobrador: 'Você',
+    cobradorId: 'goto-linha',
+    ultimaAcao: `GoTo${dur}${qual}`,
+    dataUltimaAcao: when,
+    reguaAtual: '—',
+    tentativasContato: 1,
+    canalUltimoContato: 'LIGACAO_GOTO',
+    fonteHistorico: 'GOTO',
+  };
+}
+
 export function CollectorQueue({ onBack, compactTop = false }: CollectorQueueProps) {
   const { config } = useJapReceiveConfig();
   const gotoEnabled = config?.integrations?.goto?.enabled === true;
@@ -149,6 +199,11 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   const [historicos, setHistoricos] = useState<JapReceiveHistoricoItem[]>([]);
   const [loadingHistoricos, setLoadingHistoricos] = useState(true);
   const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
+  const [filtroFonteHistorico, setFiltroFonteHistorico] = useState<'todos' | 'goto' | 'interno'>('todos');
+  const [historicoDetalheOpen, setHistoricoDetalheOpen] = useState(false);
+  const [historicoDetalheLoading, setHistoricoDetalheLoading] = useState(false);
+  const [historicoDetalheError, setHistoricoDetalheError] = useState<string | null>(null);
+  const [historicoDetalheData, setHistoricoDetalheData] = useState<JapReceiveHistoricoDetalhe | null>(null);
   const [revisitas, setRevisitas] = useState<RevisitaItem[]>([]);
   const [loadingRevisitas, setLoadingRevisitas] = useState(false);
   const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
@@ -170,17 +225,53 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   }, []);
 
   useEffect(() => {
-    if (activeTab === 'historico' && historicos.length === 0) {
+    if (activeTab === 'historico') {
       setErroHistoricos(null);
       setLoadingHistoricos(true);
-      japreceiveApi
-        .getHistoricos()
-        .then((list) => setHistoricos(Array.isArray(list) ? list : []))
-        .catch((err) => {
+      const fonte = filtroFonteHistorico;
+      (async () => {
+        try {
+          const porTitulo = await japreceiveApi.getHistoricos({
+            fonte: fonte === 'interno' ? 'interno' : fonte,
+          });
+          let merged: JapReceiveHistoricoItem[] = Array.isArray(porTitulo) ? [...porTitulo] : [];
+
+          if (gotoEnabled && (fonte === 'goto' || fonte === 'todos')) {
+            try {
+              const linha = await japreceiveApi.getMeGoToHistorico(150);
+              const extras = (Array.isArray(linha) ? linha : []).map(goToLinhaEventToHistoricoItem);
+              if (fonte === 'goto') {
+                merged = [
+                  ...merged.filter((h) => h.fonteHistorico === 'GOTO'),
+                  ...extras,
+                ];
+              } else {
+                merged = [...merged, ...extras];
+              }
+            } catch {
+              /* sem mapa lineId ou GoTo off — mantém só histórico por título */
+            }
+          }
+
+          merged.sort((a, b) => {
+            const ta = new Date(a.dataUltimaAcao).getTime();
+            const tb = new Date(b.dataUltimaAcao).getTime();
+            const na = Number.isFinite(ta);
+            const nb = Number.isFinite(tb);
+            if (!na && !nb) return 0;
+            if (!na) return 1;
+            if (!nb) return -1;
+            return tb - ta;
+          });
+
+          setHistoricos(merged);
+        } catch (err: any) {
           setHistoricos([]);
           setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
-        })
-        .finally(() => setLoadingHistoricos(false));
+        } finally {
+          setLoadingHistoricos(false);
+        }
+      })();
     }
     if (activeTab === 'revisitas' && revisitas.length === 0) {
       setErroRevisitas(null);
@@ -194,7 +285,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         })
         .finally(() => setLoadingRevisitas(false));
     }
-  }, [activeTab]);
+  }, [activeTab, filtroFonteHistorico, gotoEnabled]);
 
   const [selectedCobranca, setSelectedCobranca] = useState<CobrancaFila | null>(null);
   const [selectedLigacao, setSelectedLigacao] = useState<LigacaoReativaFila | null>(null);
@@ -373,6 +464,25 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
       prev.map((l) => (l.id === ligacao.id ? { ...l, status: 'atendido' as const } : l))
     );
     setSelectedLigacao(null);
+  };
+
+  const handleOpenHistoricoDetalhe = async (h: JapReceiveHistoricoItem) => {
+    if (isHistoricoGoToLinhaOnly(h)) {
+      toast.error('Esta ligação veio só da sua linha GoTo, sem título vinculado no JAP. Detalhes ficam no painel GoTo.');
+      return;
+    }
+    setHistoricoDetalheOpen(true);
+    setHistoricoDetalheLoading(true);
+    setHistoricoDetalheError(null);
+    setHistoricoDetalheData(null);
+    try {
+      const detalhe = await japreceiveApi.getHistoricoDetalhe(h.tituloId ?? h.id);
+      setHistoricoDetalheData(detalhe);
+    } catch (err: any) {
+      setHistoricoDetalheError(err?.response?.data?.message || err?.message || 'Erro ao carregar detalhes.');
+    } finally {
+      setHistoricoDetalheLoading(false);
+    }
   };
 
   return (
@@ -645,7 +755,20 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
           <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Histórico de Cobranças</h2>
-            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Ações e interações dos títulos atribuídos a você</p>
+            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
+              Títulos atribuídos a você + ligações na sua linha GoTo (quando o ramal está no mapa). Entradas que não batem com telefone de título aparecem como &quot;GoTo — sua linha&quot;.
+            </p>
+            <div className="mt-3 w-full sm:w-64">
+              <select
+                value={filtroFonteHistorico}
+                onChange={(e) => setFiltroFonteHistorico(e.target.value as 'todos' | 'goto' | 'interno')}
+                className="w-full rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[12px] sm:text-[14px] text-black"
+              >
+                <option value="todos">Todas as fontes</option>
+                <option value="goto">Somente GoTo</option>
+                <option value="interno">Somente interno</option>
+              </select>
+            </div>
           </div>
           <div className="space-y-3">
             {erroHistoricos && (
@@ -682,6 +805,17 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                       {h.diasAtraso > 0 && (
                         <span className="text-[12px] text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
                       )}
+                      {!isHistoricoGoToLinhaOnly(h) ? (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-[#F0EFEE] text-[#827F7F]"
+                          onClick={() => handleOpenHistoricoDetalhe(h)}
+                        >
+                          <Eye className="size-4 mr-1" />
+                          Detalhes
+                        </Button>
+                      ) : null}
                     </div>
                   </div>
                 </div>
@@ -1044,6 +1178,60 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
               </div>
             )}
           </>
+        )}
+      </OverlayModal>
+
+      <OverlayModal
+        isOpen={historicoDetalheOpen}
+        onClose={() => {
+          setHistoricoDetalheOpen(false);
+          setHistoricoDetalheData(null);
+          setHistoricoDetalheError(null);
+        }}
+        title={historicoDetalheData ? `Detalhes - ${historicoDetalheData.cliente}` : 'Detalhes da Cobrança'}
+        description="Detalhes completos e histórico de interações da cobrança"
+        size="xl"
+      >
+        {historicoDetalheLoading ? (
+          <p className="text-[#827F7F] py-8 text-center">Carregando detalhes...</p>
+        ) : historicoDetalheError ? (
+          <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+            {historicoDetalheError}
+          </div>
+        ) : !historicoDetalheData ? (
+          <p className="text-[#827F7F] py-8 text-center">Nenhum detalhe disponível.</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[14px]">
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cliente</span><p className="font-semibold text-black">{historicoDetalheData.cliente}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">CPF/CNPJ</span><p className="font-semibold text-black">{historicoDetalheData.doc ?? '—'}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cobrador</span><p className="font-semibold text-black">{historicoDetalheData.cobrador}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Valor</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.valor)}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Saldo</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.saldo)}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Status</span><p className="font-semibold text-black">{historicoDetalheData.statusCobranca}</p></div>
+            </div>
+            <div>
+              <h4 className="font-semibold text-black mb-2">Histórico de Cobrança</h4>
+              {historicoDetalheData.interacoes.length === 0 ? (
+                <p className="text-[#827F7F]">Sem interações registradas.</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {historicoDetalheData.interacoes.map((i) => (
+                    <div key={i.id} className="rounded-[12px] border border-[#F0EFEE] p-3">
+                      <div className="flex flex-wrap gap-2 text-[12px] mb-1">
+                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
+                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
+                      </div>
+                      <p className="text-[14px] text-black">{i.status}</p>
+                      <p className="text-[12px] text-[#827F7F] mt-1">
+                        {new Date(i.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         )}
       </OverlayModal>
 

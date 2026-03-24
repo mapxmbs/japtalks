@@ -11,19 +11,29 @@ Todas as rotas exigem: `authenticateToken` + `requireJapReceiveAccess` (exceto w
 
 | Método | Rota (backend) | Método na API (frontend) | Onde é usado |
 |--------|----------------|---------------------------|--------------|
-| GET | `/health` | `getHealth()` | — (monitoramento) |
+| GET | `/health` | — | só backend / monitoramento (não há wrapper no `japreceiveApi`) |
 | GET | `/config` | `getConfig()` | `useJapReceiveConfig` |
-| GET | `/dashboard/stats` | `getDashboardStats()` | `AdminDashboard` |
-| GET | `/cobradores` | `getCobradores()` | `JapReceiveUserSelectorPage` |
-| GET | `/cobradores/resumo` | `getCobradoresResumo()` | `AdminCollectionPanel`, `CollaboratorsPanel` |
+| GET | `/dashboard/stats` | `getDashboardStats()` | `AdminDashboard`, `AdminCollectionDashboard` |
+| GET | `/cobradores` | — | só backend (lista simples; UI usa `getCobradoresResumo`) |
+| GET | `/cobradores/resumo` | `getCobradoresResumo()` | `AdminCollectionPanel`, `CollaboratorsPanel`, dashboards |
 | GET | `/cobradores/me/detalhe` | `getCobradorMeDetalhe()` | `UserCollectionPanel`, `MetasPanel`, `UserDashboard` |
 | GET | `/cobradores/:id/detalhe` | `getCobradorDetalhe(id)` | `UserCollectionPanel` (view as), `CollaboratorDetail` |
-| PATCH | `/cobradores/:id/meta` | `patchCobradorMeta(id, payload)` | `CollaboratorDetail` (editar meta/notas) |
-| GET | `/regua/tarefas` | `getTarefas()` | `CollectorQueue`, `UserDashboard` |
-| GET | `/regua/etapas` | `getReguaEtapas()` | — (disponível para `CollectionRulerPanel` quando precisar) |
+| GET | `/cobradores/:id/notas` | `getCobradorNotas(id)` | `CollaboratorDetail` |
+| PATCH | `/cobradores/:id/meta` | `patchCobradorMeta(id, payload)` | `AdminCollectionPanel`, `CollaboratorDetail` |
+| GET | `/regua/tarefas` | `getTarefas()` | `UserDashboard` |
+| GET | `/regua/etapas` | — | só backend (etapas da régua; UI ainda não consome) |
 | GET | `/ligacoes-reativas` | `getLigacoesReativas()` | `CollectorQueue` |
-| POST | `/actions/call` | `postCall(tituloId)` | — (click-to-call; usar na fila quando implementar botão ligar) |
-| POST | `/actions/send-message` | `postSendMessage(tituloId, options?)` | — (envio manual; usar quando implementar botão enviar) |
+| GET | `/cobrancas-semanais` | `getCobrancasSemanais()` | `CollectorQueue`, `CollectionRulerPanel` |
+| GET | `/revisitas` | `getRevisitas()` | `CollectorQueue`, `CollectionRulerPanel` |
+| GET | `/historicos` | `getHistoricos()` | `AdminDashboard`, `AdminCollectionDashboard` |
+| POST | `/cobrancas/historico` | `postHistoricoCobranca()` | `CollectorQueue`, `CollectionRulerPanel` |
+| POST | `/titulos/atribuir` | `postAtribuirTitulos()` | `CollectionRulerPanel` |
+| POST | `/actions/call` | `postCall(tituloId)` | `CollectorQueue`, `CollectionRulerPanel` |
+| POST | `/actions/call-webrtc` | — | só backend (WebRTC; sem cliente no app) |
+| POST | `/actions/send-message` | `postSendMessage(tituloId, options?)` | `CollectorQueue`, `CollectionRulerPanel` |
+| GET/POST/PATCH/DELETE | `/avisos` | `getAvisos`, `postAviso`, `patchAviso`, `deleteAviso` | `NoticeBoard` |
+| GET/POST/PATCH | `/notas` | `getNotas`, `postNota`, `patchNota` | `NotasPanel` |
+| GET | `/titulos` … | `getTitulos`, `getTipoDocumentoOptions` | `TitulosPanel` |
 | POST | `/integrations/sispro/titulos/batch` | — | n8n / integração externa |
 | POST | `/integrations/sispro/titulos/baixas` | — | n8n / integração externa |
 | GET | `/teste/titulos` | — | Teste/N8N (query params: limit, status, diasMin, diasMax) |
@@ -51,10 +61,8 @@ As demais rotas listadas acima exigem apenas acesso ao módulo (`requireJapRecei
 
 ## Rotas do app (React Router)
 
-- `/japreceive` – landing (escolha Admin / Usuário)
-- `/japreceive/admin` – painel admin (Cobrança → `AdminCollectionPanel`, etc.)
-- `/japreceive/user` – entrada área usuário (redireciona ou selector)
-- `/japreceive/user/me` – “Minhas Regras”, dashboard, metas, fila
-- `/japreceive/user/:userId` – admin vendo cobrador (view as)
+- `/japreceive` – landing + seções (`?section=…`)
+- `/japreceive/admin`, `/japreceive/user`, `/japreceive/user/me` → redirecionam para `/japreceive`
+- `/japreceive/user/:userId` – admin “ver como” cobrador (`JapReceiveViewAsGuard`)
 
-Guards: `JapReceiveAdminGuard`, `JapReceiveUserGuard`, `JapReceiveViewAsGuard` (`JapReceiveRedirect.tsx`).
+Guard ativo no código: `JapReceiveViewAsGuard` (`pages/JapReceiveRedirect.tsx`).

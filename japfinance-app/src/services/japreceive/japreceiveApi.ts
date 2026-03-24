@@ -5,10 +5,7 @@ import {
   redirectTo,
   clearAuth,
 } from '@japhub/shared';
-import type {
-  JapReceiveHealthResponse,
-  JapReceiveConfigResponse,
-} from './types';
+import type { JapReceiveConfigResponse } from './types';
 
 /**
  * Base URL do backend JAPReceive.
@@ -24,9 +21,19 @@ const getBaseURL = (): string | undefined => {
   return base;
 };
 
+/**
+ * Histórico mescla DB + GoTo (report-summaries costuma levar 15–30s).
+ * APP_CONFIG.API_TIMEOUT é 10s no shared — a instância inteira do JAPReceive precisa de teto maior.
+ */
+const HISTORICO_TIMEOUT_MS = 90_000;
+const JAPRECEIVE_AXIOS_TIMEOUT_MS = Math.max(
+  typeof APP_CONFIG.API_TIMEOUT === 'number' ? APP_CONFIG.API_TIMEOUT : 15_000,
+  60_000
+);
+
 const api: AxiosInstance = axios.create({
   ...(getBaseURL() && { baseURL: getBaseURL() }),
-  timeout: APP_CONFIG.API_TIMEOUT ?? 15000,
+  timeout: JAPRECEIVE_AXIOS_TIMEOUT_MS,
 });
 
 api.interceptors.request.use((config) => {
@@ -55,22 +62,10 @@ api.interceptors.response.use(
 const PREFIX = '/api/japreceive';
 
 export const japreceiveApi = {
-  /** Health check do módulo (útil para monitoramento e futuras integrações) */
-  async getHealth(signal?: AbortSignal): Promise<JapReceiveHealthResponse> {
-    const { data } = await api.get<JapReceiveHealthResponse>(`${PREFIX}/health`, { signal });
-    return data;
-  },
-
   /** Configuração do módulo (features, integrações ativas) */
   async getConfig(signal?: AbortSignal): Promise<JapReceiveConfigResponse> {
     const { data } = await api.get<JapReceiveConfigResponse>(`${PREFIX}/config`, { signal });
     return data;
-  },
-
-  /** Lista de cobradores (para admin escolher qual usuário ver). Requer canAccessJapReceiveAdmin. */
-  async getCobradores(signal?: AbortSignal): Promise<{ id: string; name: string; email: string }[]> {
-    const { data } = await api.get<{ success: boolean; data: { id: string; name: string; email: string }[] }>(`${PREFIX}/cobradores`, { signal });
-    return data.success ? data.data : [];
   },
 
   /** Resumo de todos os cobradores (meta, arrecadado, pendentes, notas) para o painel admin. */
@@ -196,18 +191,46 @@ export const japreceiveApi = {
 
   /** Histórico de cobrança (interações) para o admin. */
   async getHistoricos(
-    params?: { cobradorId?: string },
+    params?: { cobradorId?: string; fonte?: 'todos' | 'goto' | 'interno' },
     signal?: AbortSignal
   ): Promise<import('./types').JapReceiveHistoricoItem[]> {
     const searchParams = new URLSearchParams();
     if (params?.cobradorId) searchParams.set('cobradorId', params.cobradorId);
+    if (params?.fonte) searchParams.set('fonte', params.fonte);
     const qs = searchParams.toString();
     const res = await api.get<{ success?: boolean; data?: import('./types').JapReceiveHistoricoItem[] }>(
       `${PREFIX}/historicos${qs ? `?${qs}` : ''}`,
-      { signal }
+      { signal, timeout: HISTORICO_TIMEOUT_MS }
     );
     const data = res.data;
     return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  /** Detalhes do histórico por título (dados + timeline de interações). */
+  async getHistoricoDetalhe(
+    tituloId: string,
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveHistoricoDetalhe | null> {
+    const res = await api.get<{ success?: boolean; data?: import('./types').JapReceiveHistoricoDetalhe }>(
+      `${PREFIX}/historicos/${encodeURIComponent(tituloId)}/detalhes`,
+      { signal, timeout: HISTORICO_TIMEOUT_MS }
+    );
+    const data = res.data;
+    return data?.success && data.data ? data.data : null;
+  },
+
+  /** Histórico de ligações só da linha GoTo do usuário logado (filtro por lineId no mapa). */
+  async getMeGoToHistorico(
+    limit = 150,
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveGoToCallEvent[]> {
+    const cap = Math.min(200, Math.max(1, limit));
+    const res = await api.get<{
+      success?: boolean;
+      data?: import('./types').JapReceiveGoToCallEvent[];
+    }>(`${PREFIX}/me/goto-historico?limit=${cap}`, { signal, timeout: HISTORICO_TIMEOUT_MS });
+    const body = res.data;
+    return body?.success && Array.isArray(body.data) ? body.data : [];
   },
 
   /** Salva evolução da cobrança do título (cobrador). */
@@ -218,29 +241,9 @@ export const japreceiveApi = {
     await api.post(`${PREFIX}/cobrancas/historico`, payload, { signal });
   },
 
-  /** Configuração das 17 etapas da régua (para frontend). */
-  async getReguaEtapas(signal?: AbortSignal): Promise<import('./types').JapReceiveReguaEtapa[]> {
-    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveReguaEtapa[] }>(`${PREFIX}/regua/etapas`, { signal });
-    return data.success ? data.data : [];
-  },
-
   /** Click-to-call (GoTo): inicia ligação para o título. Body: { tituloId }. */
   async postCall(tituloId: string, signal?: AbortSignal): Promise<import('./types').JapReceiveCallResponse> {
     const { data } = await api.post<import('./types').JapReceiveCallResponse>(`${PREFIX}/actions/call`, { tituloId }, { signal });
-    return data;
-  },
-
-  /** WebRTC click-to-call (GoTo): fala no navegador. Body: { tituloId, offerSdp }. */
-  async postCallWebRtc(
-    tituloId: string,
-    offerSdp: string,
-    signal?: AbortSignal
-  ): Promise<import('./types').JapReceiveWebRtcCallResponse> {
-    const { data } = await api.post<import('./types').JapReceiveWebRtcCallResponse>(
-      `${PREFIX}/actions/call-webrtc`,
-      { tituloId, offerSdp },
-      { signal }
-    );
     return data;
   },
 

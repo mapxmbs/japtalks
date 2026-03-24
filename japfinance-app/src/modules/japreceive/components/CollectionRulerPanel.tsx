@@ -32,7 +32,7 @@ import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
 import toast from 'react-hot-toast';
-import type { JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
+import type { JapReceiveHistoricoDetalhe, JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
@@ -185,6 +185,7 @@ function ligacaoReativaApiToLocal(l: import('../../../services/japreceive/types'
 type StatusCobrancaHist = 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 'Aguardando';
 interface HistoricoTitulo {
   id: string;
+  tituloId?: string;
   cliente: string;
   doc?: string;
   valor: number;
@@ -201,6 +202,7 @@ interface HistoricoTitulo {
   reguaAtual: string;
   tentativasContato: number;
   canalUltimoContato: string;
+  fonteHistorico?: 'GOTO' | 'INTERNO';
 }
 const EMPTY_LIGACOES_REATIVAS: LigacaoReativa[] = [];
 
@@ -492,6 +494,10 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   // Históricos – filtros e regras de negócio (HistoricosInterface)
   const [historicos, setHistoricos] = useState<HistoricoTitulo[]>([]);
   const [loadingHistoricos, setLoadingHistoricos] = useState(false);
+  const [historicoDetalheOpen, setHistoricoDetalheOpen] = useState(false);
+  const [loadingHistoricoDetalhe, setLoadingHistoricoDetalhe] = useState(false);
+  const [historicoDetalheErro, setHistoricoDetalheErro] = useState<string | null>(null);
+  const [historicoDetalheData, setHistoricoDetalheData] = useState<JapReceiveHistoricoDetalhe | null>(null);
 
   const fetchHistoricos = useCallback((cobradorId?: string) => {
     setErroHistoricos(null);
@@ -512,14 +518,27 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [filtroSituacaoHist, setFiltroSituacaoHist] = useState<string>('todos');
   const [filtroReguaHist, setFiltroReguaHist] = useState<string>('todos');
   const [filtroValorHist, setFiltroValorHist] = useState<string>('todos');
+  const [filtroFonteHist, setFiltroFonteHist] = useState<'todos' | 'goto' | 'interno'>('todos');
   const [dataInicioHist, setDataInicioHist] = useState('');
   const [dataFimHist, setDataFimHist] = useState('');
+  const [filtrosHistOpen, setFiltrosHistOpen] = useState(true);
 
   useEffect(() => {
     if (activeTab === 'historicos') {
-      fetchHistoricos(filtroCobradorHist);
+      const params: { cobradorId?: string; fonte?: 'todos' | 'goto' | 'interno' } = { fonte: filtroFonteHist };
+      if (filtroCobradorHist !== 'todos') params.cobradorId = filtroCobradorHist;
+      setErroHistoricos(null);
+      setLoadingHistoricos(true);
+      japreceiveApi
+        .getHistoricos(params)
+        .then((list) => setHistoricos(Array.isArray(list) ? (list as HistoricoTitulo[]) : []))
+        .catch((err) => {
+          setHistoricos([]);
+          setErroHistoricos(err?.response?.data?.message || err?.message || 'Erro ao carregar histórico.');
+        })
+        .finally(() => setLoadingHistoricos(false));
     }
-  }, [activeTab, filtroCobradorHist, fetchHistoricos]);
+  }, [activeTab, filtroCobradorHist, filtroFonteHist]);
 
   // Mapeamento: opções do filtro (UI) → valores que vêm da API (status do título)
   const statusHistFilterToApi: Record<string, string[]> = {
@@ -541,6 +560,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     const matchCobrador = filtroCobradorHist === 'todos' || historico.cobradorId === filtroCobradorHist;
     const matchSituacao = filtroSituacaoHist === 'todos' || historico.situacaoTitulo === filtroSituacaoHist;
     const matchRegua = filtroReguaHist === 'todos' || historico.reguaAtual === filtroReguaHist;
+    const matchFonte = filtroFonteHist === 'todos' ||
+      (filtroFonteHist === 'goto' ? historico.fonteHistorico === 'GOTO' : historico.fonteHistorico === 'INTERNO');
     let matchValor = true;
     if (filtroValorHist === 'acima20k') matchValor = historico.valor >= 20000;
     else if (filtroValorHist === 'abaixo20k') matchValor = historico.valor < 20000;
@@ -556,7 +577,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       fim.setHours(23, 59, 59, 999);
       matchData = matchData && dataAcao <= fim;
     }
-    return matchBusca && statusMatch && matchCobrador && matchSituacao && matchRegua && matchValor && matchData;
+    return matchBusca && statusMatch && matchCobrador && matchSituacao && matchRegua && matchFonte && matchValor && matchData;
   });
 
   const cobradoresHist = Array.from(
@@ -580,6 +601,22 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     RENEGOCIADO: 'Jurídico',
   };
   const statusHistLabel = (status: string) => statusApiToLabel[status] || status;
+  const isGoToRawHistorico = (h: HistoricoTitulo) => h.rawGoTo === true || h.id.startsWith('goto-raw-');
+  const safeFormatDateBR = (value: string) => {
+    const d = new Date(value);
+    return Number.isNaN(d.getTime()) ? '—' : formatDateBR(value);
+  };
+  const safeFormatDateTimeBR = (value: string) => {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return d.toLocaleString('pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+  };
   const cobrancasRealizadas = historicos.filter((h) => ['Pago', 'Negativado', 'Juridico', 'PAGO', 'CANCELADO', 'RENEGOCIADO'].includes(h.statusCobranca)).length;
   const historicosRecentes = [...historicos]
     .sort((a, b) => new Date(b.dataUltimaAcao).getTime() - new Date(a.dataUltimaAcao).getTime())
@@ -617,9 +654,42 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     setFiltroSituacaoHist('todos');
     setFiltroReguaHist('todos');
     setFiltroValorHist('todos');
+    setFiltroFonteHist('todos');
     setDataInicioHist('');
     setDataFimHist('');
   };
+  const handleOpenHistoricoDetalhe = async (historico: HistoricoTitulo) => {
+    if (isGoToRawHistorico(historico)) {
+      setHistoricoDetalheOpen(true);
+      setLoadingHistoricoDetalhe(false);
+      setHistoricoDetalheData(null);
+      setHistoricoDetalheErro('Este registro veio da GoTo sem vínculo com título do JAP.');
+      return;
+    }
+    setHistoricoDetalheOpen(true);
+    setLoadingHistoricoDetalhe(true);
+    setHistoricoDetalheErro(null);
+    setHistoricoDetalheData(null);
+    try {
+      const detalhe = await japreceiveApi.getHistoricoDetalhe(historico.tituloId ?? historico.id);
+      setHistoricoDetalheData(detalhe);
+    } catch (err: any) {
+      setHistoricoDetalheErro(err?.response?.data?.message || err?.message || 'Erro ao carregar detalhes.');
+    } finally {
+      setLoadingHistoricoDetalhe(false);
+    }
+  };
+  const filtrosAtivosHist = [
+    buscaHist.trim() !== '',
+    filtroStatusHist !== 'todos',
+    filtroCobradorHist !== 'todos',
+    filtroFonteHist !== 'todos',
+    filtroSituacaoHist !== 'todos',
+    filtroReguaHist !== 'todos',
+    filtroValorHist !== 'todos',
+    dataInicioHist !== '',
+    dataFimHist !== '',
+  ].filter(Boolean).length;
 
   // Atribuir Títulos – segunda tela (cobrador selecionado + títulos em lote)
   const [cobradorSelecionado, setCobradorSelecionado] = useState<CobradorCard | null>(null);
@@ -1383,73 +1453,112 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Visualize todos os títulos e histórico de ações de cada cobrador</p>
           </div>
 
-          {/* Filtros */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 mb-4">
-            <div className="relative lg:col-span-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#827F7F]" />
-              <input
-                type="text"
-                placeholder="Buscar cliente ou CPF/CNPJ..."
-                value={buscaHist}
-                onChange={(e) => setBuscaHist(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-[12px] border border-[#F0EFEE] focus:ring-2 focus:ring-black focus:border-transparent text-[14px] bg-white"
-              />
+          <div className="rounded-[16px] border border-[#F0EFEE] bg-white mb-4">
+            <div className="px-4 sm:px-5 py-4 border-b border-[#F0EFEE] flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <div className="rounded-[10px] bg-[#1D1D1D] p-2">
+                  <Filter className="size-4 text-white" />
+                </div>
+                <div>
+                  <h3 className="text-[20px] font-semibold text-black leading-none">Central de Filtros</h3>
+                  <p className="text-[13px] text-[#827F7F] mt-1">Refine seus resultados em tempo real</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1 rounded-full border border-[#F0EFEE] text-[12px] text-[#827F7F]">
+                  {filtrosAtivosHist} ativos
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setFiltrosHistOpen((v) => !v)}
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-[12px] border border-[#F0EFEE] text-[13px] text-[#3E3F40] hover:bg-[#F8F8F8]"
+                >
+                  {filtrosHistOpen ? 'Recolher' : 'Expandir'}
+                  {filtrosHistOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
+                </button>
+              </div>
             </div>
-            <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
-              <option value="todos">Todos os Status</option>
-              <option value="Em Andamento">Em Andamento</option>
-              <option value="Pago">Pago</option>
-              <option value="Negativado">Negativado</option>
-              <option value="Juridico">Jurídico</option>
-              <option value="Aguardando">Aguardando</option>
-            </select>
-            <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
-              <option value="todos">Todos os Cobradores</option>
-              {cobradoresHist.map((c) => (
-                <option key={c.id} value={c.id}>{c.nome}</option>
-              ))}
-            </select>
-            <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
-              <option value="todos">Todas as Situações</option>
-              <option value="normal">Normal</option>
-              <option value="spc">SPC</option>
-            </select>
-            <Button variant="outline" className="border-[#F0EFEE] text-[#827F7F]" onClick={handleLimparFiltrosHist}>
-              <Filter className="size-4 mr-2" />
-              Limpar
-            </Button>
-          </div>
 
-          {/* Filtros adicionais: Régua e Valor */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
-              <option value="todos">Todas as Réguas</option>
-              <option value="D+15">D+15</option>
-              <option value="D+20">D+20</option>
-              <option value="D+27">D+27</option>
-              <option value="D+33">D+33</option>
-              <option value="D+48">D+48</option>
-              <option value="D+60">D+60</option>
-              <option value="D+90">D+90</option>
-              <option value="Finalizado">Finalizado</option>
-            </select>
-            <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black">
-              <option value="todos">Todos os Valores</option>
-              <option value="acima20k">Acima de R$ 20.000</option>
-              <option value="abaixo20k">Abaixo de R$ 20.000</option>
-            </select>
-          </div>
+            {filtrosHistOpen && (
+              <div className="p-4 sm:p-5 space-y-4">
+                <div className="flex justify-end">
+                  <Button variant="outline" className="border-[#F0EFEE] text-[#827F7F]" onClick={handleLimparFiltrosHist}>
+                    <Filter className="size-4 mr-2" />
+                    Limpar filtros
+                  </Button>
+                </div>
 
-          {/* Filtros de data */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-            <div>
-              <label className="text-[12px] font-medium text-[#827F7F] mb-1 block">Data Início</label>
-              <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
-            </div>
-            <div>
-              <label className="text-[12px] font-medium text-[#827F7F] mb-1 block">Data Fim</label>
-              <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
-            </div>
+                <div>
+                  <p className="text-[12px] font-semibold text-[#827F7F] mb-2">Status e Situação</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todos os Status</option>
+                      <option value="Em Andamento">Em Andamento</option>
+                      <option value="Pago">Pago</option>
+                      <option value="Negativado">Negativado</option>
+                      <option value="Juridico">Jurídico</option>
+                      <option value="Aguardando">Aguardando</option>
+                    </select>
+                    <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todas as Situações</option>
+                      <option value="normal">Normal</option>
+                      <option value="spc">SPC</option>
+                    </select>
+                    <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todas as Fontes</option>
+                      <option value="goto">Somente GoTo</option>
+                      <option value="interno">Somente Interno</option>
+                    </select>
+                    <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todos os Cobradores</option>
+                      {cobradoresHist.map((c) => (
+                        <option key={c.id} value={c.id}>{c.nome}</option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[12px] font-semibold text-[#827F7F] mb-2">Identificação do Cliente</p>
+                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-[#827F7F]" />
+                      <input
+                        type="text"
+                        placeholder="Buscar cliente ou CPF/CNPJ..."
+                        value={buscaHist}
+                        onChange={(e) => setBuscaHist(e.target.value)}
+                        className="w-full pl-9 pr-4 py-2 rounded-[12px] border border-[#F0EFEE] focus:ring-2 focus:ring-black focus:border-transparent text-[14px] bg-white"
+                      />
+                    </div>
+                    <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todas as Réguas</option>
+                      <option value="D+15">D+15</option>
+                      <option value="D+20">D+20</option>
+                      <option value="D+27">D+27</option>
+                      <option value="D+33">D+33</option>
+                      <option value="D+48">D+48</option>
+                      <option value="D+60">D+60</option>
+                      <option value="D+90">D+90</option>
+                      <option value="Finalizado">Finalizado</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <p className="text-[12px] font-semibold text-[#827F7F] mb-2">Período e Faixa de Valor</p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black focus:border-transparent text-black">
+                      <option value="todos">Todos os Valores</option>
+                      <option value="acima20k">Acima de R$ 20.000</option>
+                      <option value="abaixo20k">Abaixo de R$ 20.000</option>
+                    </select>
+                    <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
+                    <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-[12px] border border-[#F0EFEE] bg-white text-[14px] focus:ring-2 focus:ring-black text-black" />
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Lista de históricos em cards */}
@@ -1468,7 +1577,9 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <p className="text-[#827F7F]">Nenhum histórico encontrado com os filtros aplicados</p>
               </div>
             ) : (
-              historicosFiltrados.map((historico) => (
+              historicosFiltrados.map((historico) => {
+                const isRawGoTo = isGoToRawHistorico(historico);
+                return (
                 <div key={historico.id} className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow">
                   <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
                     <div className="flex-1 space-y-2">
@@ -1477,24 +1588,49 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getStatusColorHist(historico.statusCobranca)}`}>
                           {statusHistLabel(historico.statusCobranca)}
                         </span>
-                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
-                          {historico.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
+                        {!isRawGoTo ? (
+                          <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
+                            {historico.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
+                          </span>
+                        ) : null}
+                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.fonteHistorico === 'GOTO' ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}>
+                          {historico.fonteHistorico === 'GOTO' ? 'GoTo' : 'Interno'}
                         </span>
-                        <span className="inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium bg-purple-100 text-purple-800 border-purple-200">
-                          {historico.reguaAtual}
-                        </span>
+                        {!isRawGoTo ? (
+                          <span className="inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium bg-purple-100 text-purple-800 border-purple-200">
+                            {historico.reguaAtual}
+                          </span>
+                        ) : null}
                       </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
-                        <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{historico.doc ?? '—'}</span></div>
-                        <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(historico.valor)}</span></div>
-                        <div><span className="text-[#827F7F]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
-                        <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{formatDateBR(historico.vencimento)}</span></div>
-                      </div>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
-                        <div><span className="text-[#827F7F]">Cobrador: </span><span className="text-black font-medium">{historico.cobrador}</span></div>
-                        <div><span className="text-[#827F7F]">Tentativas: </span><span className="text-black font-medium">{historico.tentativasContato}x</span></div>
-                        <div><span className="text-[#827F7F]">Último Canal: </span><span className="text-black font-medium">{historico.canalUltimoContato}</span></div>
-                      </div>
+                      {!isRawGoTo ? (
+                        <>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
+                            <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{historico.doc ?? '—'}</span></div>
+                            <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(historico.valor)}</span></div>
+                            <div><span className="text-[#827F7F]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
+                            <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{safeFormatDateBR(historico.vencimento)}</span></div>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
+                            <div><span className="text-[#827F7F]">Cobrador: </span><span className="text-black font-medium">{historico.cobrador}</span></div>
+                            <div><span className="text-[#827F7F]">Tentativas: </span><span className="text-black font-medium">{historico.tentativasContato}x</span></div>
+                            <div><span className="text-[#827F7F]">Último Canal: </span><span className="text-black font-medium">{historico.canalUltimoContato}</span></div>
+                          </div>
+                        </>
+                      ) : (
+                        <>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
+                            <div><span className="text-[#827F7F]">ID: </span><span className="text-black font-medium">{historico.id.replace(/^goto-raw-/, '')}</span></div>
+                            <div><span className="text-[#827F7F]">Direção: </span><span className="text-black font-medium">{historico.directionLabel ?? historico.statusCobranca}</span></div>
+                            <div><span className="text-[#827F7F]">Início: </span><span className="text-black font-medium">{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span></div>
+                            <div><span className="text-[#827F7F]">Duração: </span><span className="text-black font-medium">{historico.durationHms ?? '—'}</span></div>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
+                            <div><span className="text-[#827F7F]">Qualidade: </span><span className="text-black font-medium">{historico.qualityLabel ?? '—'}{typeof historico.qualityScore === 'number' ? ` (${historico.qualityScore})` : ''}</span></div>
+                            <div><span className="text-[#827F7F]">Ramal: </span><span className="text-black font-medium">{historico.extensionNumber ?? '—'}</span></div>
+                            <div><span className="text-[#827F7F]">Canal: </span><span className="text-black font-medium">GoTo Connect</span></div>
+                          </div>
+                        </>
+                      )}
                       <div className="text-[12px] text-[#827F7F]">
                         <span className="font-medium">{historico.estabelecimento}</span> • {historico.empresa}
                       </div>
@@ -1504,18 +1640,26 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                           <p className="font-medium text-black">Última Ação:</p>
                           <p className="text-[#827F7F]">{historico.ultimaAcao}</p>
                           <p className="text-[#827F7F] mt-1">
-                            {new Date(historico.dataUltimaAcao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                            {safeFormatDateTimeBR(historico.dataUltimaAcao)}
                           </p>
                         </div>
-                        <Button variant="outline" size="sm" className="border-[#F0EFEE] text-[#827F7F]">
-                          <Eye className="size-4 mr-1" />
-                          Detalhes
-                        </Button>
+                        {!isGoToRawHistorico(historico) ? (
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="border-[#F0EFEE] text-[#827F7F]"
+                            onClick={() => handleOpenHistoricoDetalhe(historico)}
+                          >
+                            <Eye className="size-4 mr-1" />
+                            Detalhes
+                          </Button>
+                        ) : null}
                       </div>
                     </div>
                   </div>
                 </div>
-              ))
+              );
+              })
             )}
           </div>
 
@@ -2267,6 +2411,65 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <Button onClick={handleSalvarInformacoesCobranca} className="w-full bg-[#3E3F40] hover:bg-black text-white">Salvar Informações</Button>
               </div>
             )}
+          </div>
+        )}
+      </OverlayModal>
+
+      <OverlayModal
+        isOpen={historicoDetalheOpen}
+        onClose={() => {
+          setHistoricoDetalheOpen(false);
+          setHistoricoDetalheData(null);
+          setHistoricoDetalheErro(null);
+        }}
+        title={historicoDetalheData ? `Detalhes da Cobrança - ${historicoDetalheData.cliente}` : 'Detalhes da Cobrança'}
+        description="Informações completas do título e histórico de interações"
+        size="xl"
+      >
+        {loadingHistoricoDetalhe ? (
+          <p className="text-[#827F7F] py-8 text-center">Carregando detalhes...</p>
+        ) : historicoDetalheErro ? (
+          <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+            {historicoDetalheErro}
+          </div>
+        ) : !historicoDetalheData ? (
+          <p className="text-[#827F7F] py-8 text-center">Nenhum detalhe encontrado.</p>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[14px]">
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cliente</span><p className="font-semibold text-black">{historicoDetalheData.cliente}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">CPF/CNPJ</span><p className="font-semibold text-black">{historicoDetalheData.doc ?? '—'}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cobrador</span><p className="font-semibold text-black">{historicoDetalheData.cobrador}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Valor</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.valor)}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Saldo</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.saldo)}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Status</span><p className="font-semibold text-black">{historicoDetalheData.statusCobranca}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Vencimento</span><p className="font-semibold text-black">{formatDateBR(historicoDetalheData.vencimento)}</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Dias em Atraso</span><p className="font-semibold text-red-600">{historicoDetalheData.diasAtraso} dias</p></div>
+              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Empresa</span><p className="font-semibold text-black">{historicoDetalheData.empresa}</p></div>
+            </div>
+
+            <div>
+              <h4 className="font-semibold text-black mb-2">Histórico de Cobrança (Interações)</h4>
+              {historicoDetalheData.interacoes.length === 0 ? (
+                <p className="text-[#827F7F]">Sem interações registradas.</p>
+              ) : (
+                <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
+                  {historicoDetalheData.interacoes.map((i) => (
+                    <div key={i.id} className="rounded-[12px] border border-[#F0EFEE] p-3">
+                      <div className="flex flex-wrap items-center gap-2 text-[12px] mb-1">
+                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
+                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
+                        {i.providerId && <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-indigo-700">providerId: {i.providerId}</span>}
+                      </div>
+                      <p className="text-[14px] text-black">{i.status}</p>
+                      <p className="text-[12px] text-[#827F7F] mt-1">
+                        {new Date(i.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
         )}
       </OverlayModal>

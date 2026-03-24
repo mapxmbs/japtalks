@@ -1,6 +1,7 @@
 import axios from 'axios';
 import fs from 'fs';
 import path from 'path';
+import { randomBytes } from 'crypto';
 import { logger } from '../../utils/logger';
 import { prisma } from '../../lib/prisma';
 
@@ -11,11 +12,74 @@ interface GoToTokenBundle {
 }
 
 let tokenBundle: GoToTokenBundle | null = null;
+let refreshPromise: Promise<void> | null = null;
+let oauthStateCleanupPromise: Promise<void> | null = null;
 const TOKEN_FILE =
   process.env['GOTO_TOKEN_FILE'] ??
   path.join(__dirname, '../../../data/goto-tokens.json');
 
 const SYSTEM_SETTING_KEY = 'goto_tokens';
+const OAUTH_STATE_KEY_PREFIX = 'goto_oauth_state:';
+const OAUTH_STATE_TTL_MS = 10 * 60 * 1000;
+
+function shouldPersistTokenInDisk(): boolean {
+  const flag = process.env['GOTO_PERSIST_TOKEN_IN_FILE']?.trim().toLowerCase();
+  if (flag === '1' || flag === 'true' || flag === 'yes') return true;
+  if (flag === '0' || flag === 'false' || flag === 'no') return false;
+  return process.env['NODE_ENV'] !== 'production';
+}
+
+async function cleanupExpiredOAuthStatesInDb(): Promise<void> {
+  if (oauthStateCleanupPromise) {
+    await oauthStateCleanupPromise;
+    return;
+  }
+  oauthStateCleanupPromise = prisma.systemSetting.deleteMany({
+    where: {
+      key: { startsWith: OAUTH_STATE_KEY_PREFIX },
+      value: {
+        path: ['expiresAt'],
+        lt: Date.now(),
+      },
+    },
+  }).then(() => undefined).catch(() => undefined);
+  try {
+    await oauthStateCleanupPromise;
+  } finally {
+    oauthStateCleanupPromise = null;
+  }
+}
+
+export async function createOAuthState(): Promise<string> {
+  const state = randomBytes(24).toString('hex');
+  const expiresAt = Date.now() + OAUTH_STATE_TTL_MS;
+  await prisma.systemSetting.upsert({
+    where: { key: `${OAUTH_STATE_KEY_PREFIX}${state}` },
+    create: {
+      key: `${OAUTH_STATE_KEY_PREFIX}${state}`,
+      value: { expiresAt },
+      description: 'OAuth state temporário GoTo',
+    },
+    update: { value: { expiresAt } },
+  });
+  void cleanupExpiredOAuthStatesInDb();
+  return state;
+}
+
+export async function consumeOAuthState(state: string): Promise<boolean> {
+  if (!state || state.trim() === '') return false;
+  const key = `${OAUTH_STATE_KEY_PREFIX}${state}`;
+  const current = await prisma.systemSetting.findUnique({
+    where: { key },
+    select: { value: true },
+  });
+  if (!current) return false;
+
+  const value = current.value as Record<string, unknown>;
+  const expiresAt = typeof value?.['expiresAt'] === 'number' ? value['expiresAt'] : 0;
+  await prisma.systemSetting.deleteMany({ where: { key } });
+  return expiresAt > Date.now();
+}
 
 function getClientConfig() {
   const clientId = process.env['GOTO_CLIENT_ID'];
@@ -71,6 +135,7 @@ async function persistTokenBundleToSystemSetting(bundle: GoToTokenBundle): Promi
 
 function persistTokenBundleToDisk(bundle: GoToTokenBundle) {
   tokenBundle = bundle;
+  if (!shouldPersistTokenInDisk()) return;
   try {
     const dir = path.dirname(TOKEN_FILE);
     if (!fs.existsSync(dir)) {
@@ -98,6 +163,7 @@ function persistTokenBundleToDisk(bundle: GoToTokenBundle) {
 }
 
 function loadTokenBundleFromDisk() {
+  if (!shouldPersistTokenInDisk()) return;
   try {
     if (!fs.existsSync(TOKEN_FILE)) return;
     const raw = fs.readFileSync(TOKEN_FILE, { encoding: 'utf-8' });
@@ -134,7 +200,7 @@ async function loadTokenBundleFromSystemSetting(): Promise<void> {
   }
 }
 
-// Carrega tokens do disco (para dev). Em produção o fluxo principal será SystemSetting.
+// Carrega tokens do disco somente quando permitido por ambiente.
 loadTokenBundleFromDisk();
 
 export function getCurrentTokenBundle(): GoToTokenBundle | null {
@@ -152,12 +218,15 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
 
   const res = await axios.post('https://authentication.logmeininc.com/oauth/token', params, {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    timeout: 15_000,
   });
 
   const data = res.data as {
     access_token: string;
     refresh_token?: string;
     expires_in?: number;
+    /** Escopos efetivamente concedidos (GoTo costuma devolver no token response). */
+    scope?: string;
   };
 
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
@@ -172,10 +241,35 @@ export async function exchangeCodeForTokens(code: string): Promise<void> {
   // Mantém compatibilidade local: também tenta escrever no arquivo caso exista/esteja configurado.
   persistTokenBundleToDisk(nextBundle);
 
-  logger.info('[GoTo OAuth] Tokens obtidos com sucesso');
+  const grantedScope = typeof data.scope === 'string' && data.scope.trim() !== '' ? data.scope.trim() : null;
+  logger.info('[GoTo OAuth] Tokens obtidos com sucesso', {
+    scope: grantedScope ?? '(campo scope ausente na resposta — confira app em developer.goto.com e GOTO_SCOPE)',
+  });
+  if (grantedScope) {
+    if (!grantedScope.includes('call-events')) {
+      logger.warn(
+        '[GoTo OAuth] Token sem escopo call-events.* — GET report-summaries costuma retornar 403. No client + GOTO_SCOPE: call-events.v1.notifications.manage e call-events.v1.events.read; reautorize.',
+      );
+    } else if (!grantedScope.includes('events.read')) {
+      logger.warn(
+        '[GoTo OAuth] Token sem call-events.v1.events.read — algumas contas exigem para Call Events / relatório; inclua no OAuth client e reautorize.',
+      );
+    }
+    if (!grantedScope.includes('cr.v1.read')) {
+      logger.warn(
+        '[GoTo OAuth] Token sem cr.v1.read — necessário para Call Events Report na documentação GoTo.',
+      );
+    }
+  }
 }
 
 export async function refreshAccessToken(): Promise<void> {
+  if (refreshPromise) {
+    await refreshPromise;
+    return;
+  }
+
+  refreshPromise = (async () => {
   if (!tokenBundle?.refreshToken) {
     throw new Error('Refresh token GoTo ausente; refaça o fluxo de autorização');
   }
@@ -189,12 +283,14 @@ export async function refreshAccessToken(): Promise<void> {
 
   const res = await axios.post('https://authentication.logmeininc.com/oauth/token', params, {
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    timeout: 15_000,
   });
 
   const data = res.data as {
     access_token: string;
     refresh_token?: string;
     expires_in?: number;
+    scope?: string;
   };
   const expiresAt = data.expires_in ? Date.now() + data.expires_in * 1000 - 30_000 : undefined;
 
@@ -206,7 +302,17 @@ export async function refreshAccessToken(): Promise<void> {
   tokenBundle = nextBundle;
   await persistTokenBundleToSystemSetting(nextBundle);
   persistTokenBundleToDisk(nextBundle);
-  logger.info('[GoTo OAuth] Access token renovado');
+  const grantedScope = typeof data.scope === 'string' && data.scope.trim() !== '' ? data.scope.trim() : null;
+  logger.info('[GoTo OAuth] Access token renovado', {
+    ...(grantedScope ? { scope: grantedScope } : {}),
+  });
+  })();
+
+  try {
+    await refreshPromise;
+  } finally {
+    refreshPromise = null;
+  }
 }
 
 export async function getAccessToken(): Promise<string> {

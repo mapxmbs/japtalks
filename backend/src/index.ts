@@ -49,6 +49,71 @@ dotenv.config();
 const app = express();
 const PORT = Number(process.env['PORT']) || 3001;
 
+function getNextWeeklyRun(targetWeekday: number, hour: number, minute: number, now = new Date()): Date {
+  const next = new Date(now);
+  next.setSeconds(0, 0);
+  const daysAhead = (targetWeekday - now.getDay() + 7) % 7;
+  next.setDate(now.getDate() + daysAhead);
+  next.setHours(hour, minute, 0, 0);
+  if (next <= now) {
+    next.setDate(next.getDate() + 7);
+  }
+  return next;
+}
+
+function startCarteiraSemanalScheduler(): void {
+  // 0=Domingo (default) ... 6=Sábado
+  const weekdayRaw = Number(process.env['JAPRECEIVE_CARTEIRA_WEEKDAY'] ?? 0);
+  const hourRaw = Number(process.env['JAPRECEIVE_CARTEIRA_HOUR'] ?? 6);
+  const minuteRaw = Number(process.env['JAPRECEIVE_CARTEIRA_MINUTE'] ?? 0);
+  const weekday = Number.isInteger(weekdayRaw) && weekdayRaw >= 0 && weekdayRaw <= 6 ? weekdayRaw : 0;
+  const hour = Number.isInteger(hourRaw) && hourRaw >= 0 && hourRaw <= 23 ? hourRaw : 6;
+  const minute = Number.isInteger(minuteRaw) && minuteRaw >= 0 && minuteRaw <= 59 ? minuteRaw : 0;
+
+  const runAndScheduleNext = async () => {
+    try {
+      await runReguaCarteiraSemanal();
+    } catch (error) {
+      logger.error('[Regua] Falha no scheduler semanal da carteira', { error });
+    } finally {
+      scheduleNext();
+    }
+  };
+
+  const scheduleNext = () => {
+    const now = new Date();
+    const nextRun = getNextWeeklyRun(weekday, hour, minute, now);
+    const delayMs = Math.max(1_000, nextRun.getTime() - now.getTime());
+    logger.info('[Regua] Próxima execução da carteira semanal agendada', {
+      weekday,
+      hour,
+      minute,
+      nextRun: nextRun.toISOString(),
+      delayMs,
+    });
+    setTimeout(() => {
+      runAndScheduleNext().catch(() => {});
+    }, delayMs);
+  };
+
+  // Fallback: se o serviço subir no domingo após o horário configurado, executa uma vez.
+  const now = new Date();
+  const afterScheduledTime =
+    now.getHours() > hour || (now.getHours() === hour && now.getMinutes() >= minute);
+  if (now.getDay() === weekday && afterScheduledTime) {
+    logger.info('[Regua] Execução imediata da carteira semanal (fallback de startup)', {
+      now: now.toISOString(),
+      weekday,
+      hour,
+      minute,
+    });
+    runAndScheduleNext().catch(() => {});
+    return;
+  }
+
+  scheduleNext();
+}
+
 // Configurar trust proxy para Railway/Heroku/outros proxies reversos
 // Isso permite que express-rate-limit funcione corretamente com X-Forwarded-For
 app.set('trust proxy', 1);
@@ -340,13 +405,13 @@ async function startServer() {
       logger.info(`🗄️ Banco: Supabase PostgreSQL conectado`);
       logger.info(`🌍 Ambiente: ${process.env['NODE_ENV'] || 'development'}`);
 
-      // Régua de cobrança: jobs em horários diferentes para não esgotar o pool de conexões ao mesmo tempo
+      // Régua de cobrança: jobs em horários diferentes para não esgotar o pool de conexões ao mesmo tempo.
+      // Carteira semanal roda automaticamente no domingo (configurável por env), já movendo pendências para revisita.
       setTimeout(() => runReguaJobDiario().catch(() => {}), 60_000);
       setInterval(() => runReguaJobDiario().catch(() => {}), 24 * 60 * 60 * 1000);
       setTimeout(() => runReguaJobContinuo().catch(() => {}), 2 * 60_000);
       setInterval(() => runReguaJobContinuo().catch(() => {}), 10 * 60 * 1000);
-      setTimeout(() => runReguaCarteiraSemanal().catch(() => {}), 3 * 60_000);
-      setInterval(() => runReguaCarteiraSemanal().catch(() => {}), 60 * 60 * 1000);
+      startCarteiraSemanalScheduler();
     });
   } catch (error) {
     logger.error('❌ Erro ao iniciar servidor:', error);

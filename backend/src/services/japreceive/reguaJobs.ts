@@ -113,6 +113,7 @@ function normalizarNomeParaMatch(nome: string): string {
 }
 
 type PerfilCobrador = 'APRENDIZ' | 'APRENDIZ2' | 'REBECCA' | 'ANDRE' | 'KAMILLA' | 'JOANNE';
+const PERFIS_CARTEIRA: ReadonlyArray<PerfilCobrador> = ['APRENDIZ', 'APRENDIZ2', 'REBECCA', 'ANDRE', 'KAMILLA', 'JOANNE'];
 
 /**
  * Quando existir 2º aprendiz (APRENDIZ2), volte a dividir com hash do clienteId.
@@ -413,84 +414,170 @@ function getSemanaAnteriorSegundaDomingo(referencia: Date): { segunda: Date; dom
   return { segunda, domingo };
 }
 
+/** Retorna segunda 00:00 da semana atual (seg–dom). */
+function getSegundaAtual(referencia: Date): Date {
+  const d = new Date(referencia);
+  d.setHours(0, 0, 0, 0);
+  const dia = d.getDay(); // 0 dom .. 6 sáb
+  const diasAteSegundaAtual = dia === 0 ? 6 : dia - 1;
+  const segundaAtual = new Date(d);
+  segundaAtual.setDate(d.getDate() - diasAteSegundaAtual);
+  segundaAtual.setHours(0, 0, 0, 0);
+  return segundaAtual;
+}
+
 /** Primeira etapa manual da régua (D+10) para entrada na carteira semanal. */
 const ETAPA_CARTEIRA_SEMANAL = { code: 'D+10', diaOffset: 10 };
 
 /**
- * Job carteira semanal: todo sábado junta os títulos que venceram na semana passada (seg–sex)
+ * Job carteira semanal: todo domingo prepara a semana seguinte.
+ * - Move pendências da carteira semanal anterior para revisita.
+ * - Junta os títulos que venceram na semana passada (seg–dom)
  * e cria atribuições para a semana seguinte, conforme a regra do PDF (50 Maiores → Joanne,
  * Convênio → Kamilla, padrão por etapa → Aprendiz/Rebecca/André).
- * Deve rodar todo sábado (ex.: 06:00).
+ * Deve rodar todo domingo (ex.: 06:00) para a segunda já abrir com carteira/revisitas atualizadas.
  */
-export async function runReguaCarteiraSemanal(): Promise<void> {
+export interface RunReguaCarteiraSemanalResult {
+  semanaAtualInicio: string;
+  semanaVencimentoDe: string;
+  semanaVencimentoAte: string;
+  movidosRevisita: number;
+  titulosEncontrados: number;
+  atribuidos: number;
+  ignorados: number;
+  durationMs: number;
+}
+
+export async function runReguaCarteiraSemanal(): Promise<RunReguaCarteiraSemanalResult> {
   const start = Date.now();
   const hoje = new Date();
   try {
+    const segundaAtual = getSegundaAtual(hoje);
     const { segunda, domingo } = getSemanaAnteriorSegundaDomingo(hoje);
 
-    // Garante que apenas títulos com pelo menos D+10 de atraso entram na carteira.
-    const dezDiasAtras = new Date(hoje);
-    dezDiasAtras.setDate(hoje.getDate() - 10);
-    dezDiasAtras.setHours(23, 59, 59, 999);
-    const lteVencimento = domingo < dezDiasAtras ? domingo : dezDiasAtras;
-
-    const titulos = await prisma.japReceiveTitulo.findMany({
+    // 1) Virada da carteira: tudo que ficou pendente/em atendimento até a semana passada
+    // vai para revisita, preservando o mesmo cobrador.
+    const moveToRevisita = await prisma.japReceiveTituloAtribuicao.updateMany({
       where: {
-        vencimento: { gte: segunda, lte: lteVencimento, gt: CORTE_SOLUTI },
-        dataLiquidacao: null,
-        saldo: { gt: 0 },
+        origem: 'CARTEIRA_SEMANAL',
+        statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] },
+        dataAtribuicao: { lt: segundaAtual },
+        titulo: {
+          vencimento: { gt: CORTE_SOLUTI },
+          dataLiquidacao: null,
+          saldo: { gt: 0 },
+        },
       },
-      include: {
-        cliente: { select: { doc: true, nome: true } },
+      data: {
+        statusFila: 'MOVIDO_REVISITA',
       },
     });
 
+    const responsavelByPerfil = new Map<PerfilCobrador, string | null>();
+    await Promise.all(
+      PERFIS_CARTEIRA.map(async (perfil) => {
+        const userId = await resolveResponsavelUserIdByPerfil(perfil);
+        responsavelByPerfil.set(perfil, userId);
+      })
+    );
+
+    let titulosEncontrados = 0;
     let atribuidos = 0;
     let ignorados = 0;
 
-    for (const titulo of titulos) {
-      const jaAtivo = await prisma.japReceiveTituloAtribuicao.findFirst({
-        where: { tituloId: titulo.id, statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
-        select: { id: true },
+    const batchSizeRaw = Number(process.env['JAPRECEIVE_CARTEIRA_BATCH_SIZE'] ?? 4000);
+    const batchSize = Number.isInteger(batchSizeRaw) && batchSizeRaw >= 500 && batchSizeRaw <= 20000
+      ? batchSizeRaw
+      : 4000;
+
+    let cursorId: string | undefined;
+    while (true) {
+      const titulos = await prisma.japReceiveTitulo.findMany({
+        where: {
+          // Carteira semanal: tudo que venceu na semana anterior (seg–dom) e ainda está em aberto.
+          vencimento: { gte: segunda, lte: domingo, gt: CORTE_SOLUTI },
+          dataLiquidacao: null,
+          saldo: { gt: 0 },
+        },
+        orderBy: { id: 'asc' },
+        take: batchSize,
+        ...(cursorId ? { cursor: { id: cursorId }, skip: 1 } : {}),
+        include: {
+          cliente: { select: { doc: true, nome: true } },
+        },
       });
-      if (jaAtivo) {
-        ignorados++;
-        continue;
-      }
 
-      const perfil = await getPerfilByTituloEtapa(titulo, ETAPA_CARTEIRA_SEMANAL);
-      if (!perfil) {
-        ignorados++;
-        continue;
-      }
+      if (titulos.length === 0) break;
+      titulosEncontrados += titulos.length;
+      cursorId = titulos[titulos.length - 1]?.id;
 
-      const responsavelId = await resolveResponsavelUserIdByPerfil(perfil);
-      if (!responsavelId) {
-        ignorados++;
-        continue;
-      }
+      const tituloIds = titulos.map((t) => t.id);
+      const existing = await prisma.japReceiveTituloAtribuicao.findMany({
+        where: {
+          tituloId: { in: tituloIds },
+          statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO', 'MOVIDO_REVISITA'] },
+        },
+        select: { tituloId: true },
+      });
+      const existingSet = new Set(existing.map((e) => e.tituloId));
 
-      await prisma.japReceiveTituloAtribuicao.create({
-        data: {
+      const toCreate: Array<{
+        tituloId: string;
+        cobradorId: string;
+        origem: string;
+        prioridade: number;
+        statusFila: string;
+        statusCobranca: string;
+      }> = [];
+
+      for (const titulo of titulos) {
+        if (existingSet.has(titulo.id)) {
+          ignorados++;
+          continue;
+        }
+
+        const perfil = await getPerfilByTituloEtapa(titulo, ETAPA_CARTEIRA_SEMANAL);
+        if (!perfil) {
+          ignorados++;
+          continue;
+        }
+
+        const responsavelId = responsavelByPerfil.get(perfil) ?? null;
+        if (!responsavelId) {
+          ignorados++;
+          continue;
+        }
+
+        toCreate.push({
           tituloId: titulo.id,
           cobradorId: responsavelId,
           origem: 'CARTEIRA_SEMANAL',
           prioridade: getPrioridadeByEtapa(ETAPA_CARTEIRA_SEMANAL.code),
           statusFila: 'PENDENTE',
           statusCobranca: 'EM_ANDAMENTO',
-        },
-      });
-      atribuidos++;
+        });
+      }
+
+      if (toCreate.length > 0) {
+        await prisma.japReceiveTituloAtribuicao.createMany({ data: toCreate });
+        atribuidos += toCreate.length;
+      }
     }
 
-    logger.info('[Regua] Carteira semanal concluída', {
-      semanaVencimento: `${segunda.toISOString().slice(0, 10)} a ${domingo.toISOString().slice(0, 10)}`,
-      titulosEncontrados: titulos.length,
+    const summary: RunReguaCarteiraSemanalResult = {
+      semanaAtualInicio: segundaAtual.toISOString().slice(0, 10),
+      semanaVencimentoDe: segunda.toISOString().slice(0, 10),
+      semanaVencimentoAte: domingo.toISOString().slice(0, 10),
+      movidosRevisita: moveToRevisita.count,
+      titulosEncontrados,
       atribuidos,
       ignorados,
       durationMs: Date.now() - start,
-    });
+    };
+    logger.info('[Regua] Carteira semanal concluída', summary);
+    return summary;
   } catch (e) {
     logger.error('[Regua] Carteira semanal falhou', { error: (e as Error)?.message, durationMs: Date.now() - start });
+    throw e;
   }
 }

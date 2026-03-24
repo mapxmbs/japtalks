@@ -5,13 +5,7 @@ import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorResumoItem, JapReceiveDashboardStats, JapReceiveHistoricoItem } from '../../../services/japreceive/types';
 
-export interface AdminDashboardProps {
-  /** Callback para navegar para outra seção (ex.: cobranca -> collection, serasa, juridico) */
-  onNavigate?: (view: string) => void;
-}
-
-export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps) {
-  void _onNavigate;
+export function AdminDashboard() {
   useJapReceiveConfig();
   const [stats, setStats] = useState<JapReceiveDashboardStats | null>(null);
   const [historicos, setHistoricos] = useState<JapReceiveHistoricoItem[]>([]);
@@ -98,19 +92,18 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
   ];
 
   return (
-    <div className="min-h-screen p-6 lg:px-10 lg:py-8" style={{ maxWidth: 1440, margin: '0 auto' }}>
-      <div>
-        <div className="mb-8">
+    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+      <div className="max-w-[1440px] mx-auto">
+        <header className="mb-5">
           <h1 className="text-[30px] font-bold text-black tracking-tight">Dashboard</h1>
           <p className="text-[14px] text-[#827F7F] mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
-        </div>
+        </header>
 
         {loadingStats && (
           <p className="text-[14px] text-[#827F7F] mb-4">Carregando estatísticas...</p>
         )}
 
         <div className="mb-6">
-          <h2 className="text-[18px] font-semibold text-black mb-4">Cards superiores</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {[
               { label: 'Total a receber', value: formatMoney(totalAReceber), color: 'text-blue-600', iconBg: 'bg-blue-600', icon: DollarSign },
@@ -138,7 +131,7 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
         </div>
 
         <div className="mb-6">
-          <h2 className="text-[18px] font-semibold text-black mb-4">Gráficos</h2>
+          <h2 className="text-[18px] font-semibold text-black mb-3">Gráficos</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
               <h3 className="text-[14px] font-bold text-black mb-4">• Aging</h3>
@@ -238,7 +231,7 @@ export function AdminDashboard({ onNavigate: _onNavigate }: AdminDashboardProps)
         </div>
 
         <div className="mb-6">
-          <h2 className="text-[18px] font-semibold text-black mb-4">Botões</h2>
+          <h2 className="text-[18px] font-semibold text-black mb-3">Atalhos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { id: 'b1', label: 'Ver Cobrança', icon: FileText, iconBg: 'bg-blue-600' },
