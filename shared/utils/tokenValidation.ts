@@ -108,19 +108,6 @@ const refreshAccessToken = async (refreshToken: string): Promise<string> => {
     return data.accessToken;
   } catch (error) {
     console.error('❌ [refreshAccessToken] Erro ao renovar token:', error);
-    
-    // Token inválido, limpar autenticação
-    localStorage.removeItem(STORAGE_KEYS.TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
-    localStorage.removeItem(STORAGE_KEYS.USER);
-    
-    console.log('🧹 [refreshAccessToken] Tokens limpos do localStorage');
-    
-    if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-      console.log('🔄 [refreshAccessToken] Redirecionando para login...');
-      redirectTo.login();
-    }
-    
     throw error;
   }
 };

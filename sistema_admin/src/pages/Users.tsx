@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import {
   Plus,
-  Search,
   Download,
   Edit,
   Trash2,
@@ -19,8 +18,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
-import { DesignTokens } from '@japhub/shared';
-import { icons } from '../config/icons';
+import { DesignTokens, LoadingSpinner, PageToolbar, type PageToolbarProps } from '@japhub/shared';
 
 export const Users: React.FC = () => {
   const [users, setUsers] = useState<User[]>([]);
@@ -29,10 +27,7 @@ export const Users: React.FC = () => {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [roleFilter, setRoleFilter] = useState<string>('all');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
-  /** Filtro rápido pelos cards: total | active | inactive | admins */
-  const [cardFilter, setCardFilter] = useState<'total' | 'active' | 'inactive' | 'admins'>('total');
+  const [cardFilter, setCardFilter] = useState<'total' | 'users' | 'admins' | 'active' | 'inactive'>('total');
 
   useEffect(() => {
     loadUsers();
@@ -60,19 +55,15 @@ export const Users: React.FC = () => {
   const filteredUsers = users.filter((user) => {
     const matchesCard =
       cardFilter === 'total' ||
+      (cardFilter === 'users' && user.role === 'user') ||
+      (cardFilter === 'admins' && user.role === 'admin') ||
       (cardFilter === 'active' && user.isActive) ||
-      (cardFilter === 'inactive' && !user.isActive) ||
-      (cardFilter === 'admins' && user.role === 'admin');
+      (cardFilter === 'inactive' && !user.isActive);
     const matchesSearch =
       user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.department && user.department.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesRole = roleFilter === 'all' || user.role === roleFilter;
-    const matchesStatus =
-      statusFilter === 'all' ||
-      (statusFilter === 'active' && user.isActive) ||
-      (statusFilter === 'inactive' && !user.isActive);
-    return matchesCard && matchesSearch && matchesRole && matchesStatus;
+    return matchesCard && matchesSearch;
   });
 
   const handleCreateUser = async (data: UserCreateRequest) => {
@@ -176,312 +167,180 @@ export const Users: React.FC = () => {
   };
 
   const total = users.length;
-  const active = users.filter((u) => u.isActive).length;
+  const regularUsers = users.filter((u) => u.role === 'user').length;
   const admins = users.filter((u) => u.role === 'admin').length;
+  const active = users.filter((u) => u.isActive).length;
   const inactive = users.filter((u) => !u.isActive).length;
+
+  const pillBase = clsx(
+    'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 text-sm font-medium',
+    DesignTokens.border.radiusSmall,
+    DesignTokens.animation.transition,
+    DesignTokens.bg.secondary, 'border-0 shadow-sm',
+    DesignTokens.text.primary,
+    'hover:bg-zinc-200/70'
+  );
+
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-japhub-gray-light min-h-[60vh]">
-        <div className="text-center">
-          <img
-            src={icons.logoJaphub}
-            alt=""
-            className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin object-contain"
-            aria-hidden
-          />
-          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
-        </div>
+      <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+        <LoadingSpinner />
       </div>
     );
   }
 
+  const filterOptions: PageToolbarProps['filters'] = [
+    { id: 'total', label: 'Total', icon: UsersIcon as any, badge: total },
+    { id: 'users', label: 'Usuários', icon: UsersIcon as any, badge: regularUsers },
+    { id: 'admins', label: 'Admins', icon: Shield as any, badge: admins },
+    { id: 'active', label: 'Ativos', icon: UserCheck as any, badge: active },
+    { id: 'inactive', label: 'Inativos', icon: UserX as any, badge: inactive },
+  ];
+
+  const handleExport = () => {
+    const headers = ['Nome', 'Email', 'Perfil', 'Departamento', 'Status', 'Último Login', 'Criado em'];
+    const rows = filteredUsers.map((u) => [
+      u.name,
+      u.email,
+      getRoleLabel(u.role),
+      u.department || '',
+      u.isActive ? 'Ativo' : 'Inativo',
+      u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString('pt-BR') : 'Nunca',
+      new Date(u.createdAt).toLocaleDateString('pt-BR'),
+    ]);
+    const csv = [headers, ...rows].map((r) => r.map((c) => `"${c}"`).join(',')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `usuarios-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success(`${filteredUsers.length} usuários exportados`);
+  };
+
   return (
-    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
-      <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className={clsx('mb-3 flex justify-end', DesignTokens.spacing.gapSmall)}>
-          <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
-              <button
-                type="button"
-                className={clsx(DesignTokens.japhub.button.secondary)}
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={cardFilter}
+        onFilterChange={(id) => setCardFilter(id as typeof cardFilter)}
+        searchPlaceholder="Buscar por nome, e-mail ou departamento..."
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        primaryActionIcon={Plus as PageToolbarProps['primaryActionIcon']}
+        primaryActionLabel="Novo Usuário"
+        onPrimaryAction={() => setIsCreateModalOpen(true)}
+        showPrimaryAction
+        customActions={
+          <button type="button" onClick={handleExport} className={pillBase}>
+            <Download className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+            <span>Exportar</span>
+          </button>
+        }
+      />
+
+      <section className="overflow-hidden rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70">
+        {filteredUsers.length > 0 ? (
+          <ul className="divide-y divide-zinc-200/60">
+            {filteredUsers.map((user) => (
+              <li
+                key={user.id}
+                className={clsx(
+                  'flex items-center gap-4 px-4 py-3 group',
+                  DesignTokens.animation.transition,
+                  'hover:bg-zinc-100/60',
+                )}
               >
-                <Download className="h-4 w-4" strokeWidth={2} />
-                <span>Exportar</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setIsCreateModalOpen(true)}
-                className={clsx(DesignTokens.japhub.button.primary)}
-              >
+                <div className={clsx(
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                  user.role === 'admin' ? 'bg-zinc-800 text-white' : 'bg-zinc-200 text-zinc-600',
+                )}>
+                  {user?.name?.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
+                </div>
+
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold text-zinc-900 truncate">{user?.name || 'N/A'}</p>
+                    <span className={clsx(
+                      'inline-flex shrink-0 items-center px-2 py-0.5 text-[11px] font-semibold rounded-md ring-1 ring-inset',
+                      user.role === 'admin'
+                        ? 'bg-zinc-800 text-white ring-zinc-700'
+                        : (user.role as string) === 'manager'
+                          ? 'bg-amber-50 text-amber-700 ring-amber-200'
+                          : 'bg-zinc-100 text-zinc-600 ring-zinc-200',
+                    )}>
+                      {getRoleLabel(user.role)}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-400 truncate mt-0.5">{user?.email || 'N/A'}</p>
+                </div>
+
+                <div className="hidden sm:flex items-center gap-3 shrink-0 text-sm text-zinc-500">
+                  {user.department && (
+                    <span className="inline-flex items-center gap-1.5 font-medium text-zinc-600">
+                      {user.department}
+                    </span>
+                  )}
+                  <span className={clsx(
+                    'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md ring-1 ring-inset',
+                    user.isActive
+                      ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                      : 'bg-red-50 text-red-600 ring-red-200',
+                  )}>
+                    {user.isActive
+                      ? <><CheckCircle className="h-3 w-3" strokeWidth={2.5} /> Ativo</>
+                      : <><XCircle className="h-3 w-3" strokeWidth={2.5} /> Inativo</>
+                    }
+                  </span>
+                </div>
+
+                <div className="hidden lg:flex flex-col items-end shrink-0 text-right min-w-[100px]">
+                  <span className="text-xs font-medium text-zinc-500">
+                    {user.lastLoginAt
+                      ? new Date(user.lastLoginAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
+                      : 'Nunca'}
+                  </span>
+                  <span className="text-[11px] text-zinc-400 mt-0.5">
+                    Criado {new Date(user.createdAt).toLocaleDateString('pt-BR')}
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200">
+                  <button type="button" onClick={() => { setSelectedUser(user); setIsEditModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-zinc-200/70 text-zinc-400 hover:text-zinc-600 transition-colors" title="Editar">
+                    <Edit className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                  <button type="button" onClick={() => handleToggleStatus(user.id)} className={clsx('p-1.5 rounded-lg transition-colors', user.isActive ? 'text-zinc-400 hover:text-red-500 hover:bg-red-50' : 'text-zinc-400 hover:text-emerald-500 hover:bg-emerald-50')} title={user.isActive ? 'Desativar' : 'Ativar'}>
+                    {user.isActive ? <XCircle className="h-4 w-4" strokeWidth={2} /> : <CheckCircle className="h-4 w-4" strokeWidth={2} />}
+                  </button>
+                  <button type="button" onClick={() => handleDeleteUser(user.id)} className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Excluir">
+                    <Trash2 className="h-4 w-4" strokeWidth={2} />
+                  </button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="px-4 py-12 text-center">
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800 mb-3">
+              <UsersIcon className="h-5 w-5 text-white" strokeWidth={2} />
+            </div>
+            <h3 className="text-sm font-semibold text-zinc-900 mb-1">Nenhum usuário encontrado</h3>
+            <p className="text-sm text-zinc-400 mb-4 max-w-xs mx-auto">
+              {searchTerm || cardFilter !== 'total'
+                ? 'Tente ajustar os filtros ou clique em "Total" para ver todos.'
+                : 'Comece criando um novo usuário.'}
+            </p>
+            {!searchTerm && cardFilter === 'total' && (
+              <button type="button" onClick={() => setIsCreateModalOpen(true)} className={clsx(DesignTokens.japhub.button.primary)}>
                 <Plus className="h-4 w-4" strokeWidth={2} />
-                <span>Novo Usuário</span>
+                Novo Usuário
               </button>
+            )}
           </div>
-        </section>
-
-        {/* Cards de resumo — clicáveis como filtros */}
-        <section className={clsx('mb-3', DesignTokens.spacing.section)}>
-          <h2 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Resumo</h2>
-          <div className={clsx('grid grid-cols-2 lg:grid-cols-4', DesignTokens.spacing.gapSmall)}>
-            <button
-              type="button"
-              onClick={() => setCardFilter('total')}
-              className={clsx(
-                DesignTokens.border.radius, DesignTokens.card.padding, 'border shadow-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2',
-                DesignTokens.animation.transition,
-                cardFilter === 'total'
-                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/40 text-white'
-                  : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
-              )}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'total' ? 'bg-white/20' : 'bg-japhub-gray-light'}`}>
-                  <UsersIcon className={`h-4 w-4 ${cardFilter === 'total' ? 'text-white' : 'text-japhub-gray-dark'}`} strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className={`text-xs font-semibold uppercase tracking-wide truncate ${cardFilter === 'total' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Total</p>
-                  <p className={`text-xl font-bold tabular-nums ${cardFilter === 'total' ? 'text-white' : 'text-japhub-black'}`}>{total}</p>
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardFilter('active')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                cardFilter === 'active'
-                  ? 'border-success-500 bg-success-50 ring-1 ring-success-500/40'
-                  : 'border-gray-200 bg-white hover:shadow-md hover:border-success-300'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
-                  <UserCheck className="h-4 w-4 text-success-600" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Ativos</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{active}</p>
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardFilter('admins')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                cardFilter === 'admins'
-                  ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/40 text-white'
-                  : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'admins' ? 'bg-white/20' : 'bg-japhub-gray-dark'}`}>
-                  <Shield className="h-4 w-4 text-white" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className={`text-xs font-semibold uppercase tracking-wide truncate ${cardFilter === 'admins' ? 'text-white/90' : 'text-japhub-gray-medium'}`}>Admins</p>
-                  <p className={`text-xl font-bold tabular-nums ${cardFilter === 'admins' ? 'text-white' : 'text-japhub-black'}`}>{admins}</p>
-                </div>
-              </div>
-            </button>
-            <button
-              type="button"
-              onClick={() => setCardFilter('inactive')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                cardFilter === 'inactive'
-                  ? 'border-error-500 bg-error-50 ring-1 ring-error-500/40'
-                  : 'border-gray-200 bg-white hover:shadow-md hover:border-error-300'
-              }`}
-            >
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-error-100 flex items-center justify-center flex-shrink-0">
-                  <UserX className="h-4 w-4 text-error-600" strokeWidth={2} />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium truncate">Inativos</p>
-                  <p className="text-xl font-bold text-japhub-black tabular-nums">{inactive}</p>
-                </div>
-              </div>
-            </button>
-          </div>
-        </section>
-
-        {/* Filtros — padrão JAPForm: rounded-xl, text-sm, focus:ring-2 */}
-        <section className="mb-3">
-          <div className="rounded-xl border border-gray-200 bg-white p-3 shadow-sm">
-            <div className="flex flex-col lg:flex-row gap-2 lg:items-center">
-              <div className="relative flex-1 min-w-0">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-medium">
-                  <Search className="h-4 w-4" strokeWidth={2} />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Buscar por nome, e-mail ou departamento..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="input-with-icon-left w-full rounded-lg border border-gray-200 bg-white py-2 pr-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
-                />
-              </div>
-              <div className="flex flex-wrap gap-2 lg:flex-shrink-0">
-                <select
-                  value={roleFilter}
-                  onChange={(e) => setRoleFilter(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
-                >
-                  <option value="all">Todos os perfis</option>
-                  <option value="admin">Administrador</option>
-                  <option value="user">Usuário</option>
-                </select>
-                <select
-                  value={statusFilter}
-                  onChange={(e) => setStatusFilter(e.target.value)}
-                  className="rounded-lg border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-black focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
-                >
-                  <option value="all">Todos os status</option>
-                  <option value="active">Ativos</option>
-                  <option value="inactive">Inativos</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Tabela — sem scroll horizontal: table-fixed + truncate */}
-        <section className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
-          <div className="overflow-hidden min-w-0 w-full">
-            <table className="w-full table-fixed divide-y divide-gray-200">
-              <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
-                <tr>
-                  <th scope="col" className="w-[22%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
-                    Usuário
-                  </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
-                    Perfil
-                  </th>
-                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
-                    Depto
-                  </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">
-                    Status
-                  </th>
-                  <th scope="col" className="w-[14%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white hidden xl:table-cell">
-                    Último login
-                  </th>
-                  <th scope="col" className="w-[10%] px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white hidden lg:table-cell">
-                    Criado
-                  </th>
-                  <th scope="col" className="w-[20%] px-3 py-2.5 text-right text-xs font-semibold uppercase tracking-widest text-white">
-                    Ações
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-200 bg-white">
-                {filteredUsers.map((user) => (
-                  <tr key={user.id} className="hover:bg-japhub-gray-light/50 transition-colors">
-                    <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <div className="h-8 w-8 flex-shrink-0 rounded-full bg-japhub-gray-dark flex items-center justify-center text-xs font-semibold text-white">
-                          {user?.name?.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
-                        </div>
-                        <div className="min-w-0 flex-1 overflow-hidden">
-                          <p className="text-sm font-medium text-japhub-black truncate" title={user?.name || ''}>
-                            {user?.name || 'N/A'}
-                          </p>
-                          <p className="text-xs text-japhub-gray-medium truncate" title={user?.email || ''}>
-                            {user?.email || 'N/A'}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex px-2.5 py-0.5 text-xs font-medium rounded ${
-                          user.role === 'admin' ? 'bg-japhub-gray-dark text-white' : 'bg-success-100 text-success-800'
-                        }`}
-                      >
-                        {getRoleLabel(user.role)}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 overflow-hidden">
-                      <span className="block text-sm text-japhub-black truncate" title={user.department || ''}>
-                        {user.department || '–'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className={`inline-flex items-center gap-0.5 px-2.5 py-0.5 text-xs font-medium rounded ${
-                          user.isActive ? 'bg-success-100 text-success-800' : 'bg-error-100 text-error-800'
-                        }`}
-                      >
-                        {user.isActive ? <CheckCircle className="h-3.5 w-3.5" strokeWidth={2} /> : <XCircle className="h-3.5 w-3.5" strokeWidth={2} />}
-                        {user.isActive ? 'Ativo' : 'Inativo'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium hidden xl:table-cell truncate" title={user.lastLoginAt ? new Date(user.lastLoginAt).toLocaleString('pt-BR') : 'Nunca'}>
-                      {user.lastLoginAt
-                        ? new Date(user.lastLoginAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-                        : 'Nunca'}
-                    </td>
-                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium hidden lg:table-cell">
-                      {new Date(user.createdAt).toLocaleDateString('pt-BR')}
-                    </td>
-                    <td className="px-3 py-2.5 text-right">
-                      <div className="flex items-center justify-end gap-0.5">
-                        <button
-                          type="button"
-                          onClick={() => { setSelectedUser(user); setIsEditModalOpen(true); }}
-                          className="p-1.5 rounded text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors"
-                          title="Editar"
-                        >
-                          <Edit className="h-3.5 w-3.5" strokeWidth={2} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleToggleStatus(user.id)}
-                          className={`p-1.5 rounded transition-colors ${user.isActive ? 'text-error-600 hover:bg-error-50' : 'text-success-600 hover:bg-success-50'}`}
-                          title={user.isActive ? 'Desativar' : 'Ativar'}
-                        >
-                          {user.isActive ? <XCircle className="h-3.5 w-3.5" strokeWidth={2} /> : <CheckCircle className="h-3.5 w-3.5" strokeWidth={2} />}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteUser(user.id)}
-                          className="p-1.5 rounded text-error-600 hover:bg-error-50 transition-colors"
-                          title="Excluir"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" strokeWidth={2} />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-
-          {filteredUsers.length === 0 && (
-            <div className="py-8 px-4 text-center">
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-japhub-gray-dark mb-3">
-                <UsersIcon className="h-5 w-5 text-white" strokeWidth={2} />
-              </div>
-              <h3 className="text-base font-semibold text-japhub-black mb-1">Nenhum usuário encontrado</h3>
-              <p className="text-sm text-japhub-gray-medium mb-4 max-w-xs mx-auto">
-                {searchTerm || roleFilter !== 'all' || statusFilter !== 'all' || cardFilter !== 'total'
-                  ? 'Tente ajustar os filtros ou clique em "Total" para ver todos.'
-                  : 'Comece criando um novo usuário.'}
-              </p>
-              {!searchTerm && roleFilter === 'all' && statusFilter === 'all' && cardFilter === 'total' && (
-                <button
-                  type="button"
-                  onClick={() => setIsCreateModalOpen(true)}
-                  className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-                >
-                  <Plus className="h-4 w-4" strokeWidth={2} />
-                  Novo Usuário
-                </button>
-              )}
-            </div>
-          )}
-        </section>
-      </div>
+        )}
+      </section>
 
       <UserCreateModal
         isOpen={isCreateModalOpen}

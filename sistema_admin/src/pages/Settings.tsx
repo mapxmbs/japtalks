@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import clsx from 'clsx';
-import { DesignTokens } from '@japhub/shared';
+import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { Settings as SettingsIcon, User, Shield, Bell, Save } from 'lucide-react';
 
 export const Settings: React.FC = () => {
@@ -62,22 +62,17 @@ export const Settings: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
-      <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className="mb-4 flex justify-end">
-          <button
-            type="button"
-            onClick={handleSave}
-            className={clsx(DesignTokens.japhub.button.primary)}
-          >
-              <Save className="h-4 w-4" strokeWidth={2} />
-              <span>Salvar Alterações</span>
-            </button>
-        </section>
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
+        <PageToolbar
+          primaryActionIcon={Save as any}
+          primaryActionLabel="Salvar Alterações"
+          onPrimaryAction={handleSave}
+          showPrimaryAction
+        />
 
         <div className="flex flex-col lg:flex-row gap-4">
           <nav className="lg:w-56 flex-shrink-0">
-            <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-2')}>
               {tabs.map((tab) => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -86,9 +81,11 @@ export const Settings: React.FC = () => {
                     key={tab.id}
                     type="button"
                     onClick={() => setActiveTab(tab.id as any)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset ${
+                    className={clsx(
+                      DesignTokens.animation.transition,
+                      'w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset',
                       isActive ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black'
-                    }`}
+                    )}
                   >
                     <Icon className="h-4 w-4" strokeWidth={2} />
                     <span>{tab.label}</span>
@@ -98,45 +95,45 @@ export const Settings: React.FC = () => {
             </div>
           </nav>
 
-          <div className="flex-1 min-w-0 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.padding, 'flex-1 min-w-0')}>
           {activeTab === 'profile' && (
             <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-base !text-japhub-black flex items-center gap-2')}>
                 <User className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações do Perfil
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome Completo</label>
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Nome Completo</label>
                   <input
                     type="text"
                     value={settings.profile.name}
                     onChange={(e) => handleSettingChange('profile', 'name', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                     Email
                   </label>
                   <input
                     type="email"
                     value={settings.profile.email}
                     onChange={(e) => handleSettingChange('profile', 'email', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                     Função
                   </label>
                   <select
                     value={settings.profile.role}
                     onChange={(e) => handleSettingChange('profile', 'role', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   >
                     <option value="admin">Administrador</option>
                     <option value="user">Usuário</option>
@@ -148,30 +145,30 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'system' && (
             <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-base !text-japhub-black flex items-center gap-2')}>
                 <SettingsIcon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações do Sistema
               </h2>
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome do Site</label>
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Nome do Site</label>
                   <input
                     type="text"
                     value={settings.system.siteName}
                     onChange={(e) => handleSettingChange('system', 'siteName', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                     Fuso Horário
                   </label>
                   <select
                     value={settings.system.timezone}
                     onChange={(e) => handleSettingChange('system', 'timezone', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   >
                     <option value="America/Sao_Paulo">São Paulo (GMT-3)</option>
                     <option value="America/New_York">Nova York (GMT-5)</option>
@@ -181,13 +178,13 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                     Idioma
                   </label>
                   <select
                     value={settings.system.language}
                     onChange={(e) => handleSettingChange('system', 'language', e.target.value)}
-                    className="input"
+                    className={DesignTokens.japhub.form.control}
                   >
                     <option value="pt-BR">Português (Brasil)</option>
                     <option value="en-US">English (US)</option>
@@ -196,7 +193,7 @@ export const Settings: React.FC = () => {
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
+                  <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                     Cor Primária
                   </label>
                   <div className="flex items-center space-x-2">
@@ -204,26 +201,26 @@ export const Settings: React.FC = () => {
                       type="color"
                       value={settings.system.primaryColor}
                       onChange={(e) => handleSettingChange('system', 'primaryColor', e.target.value)}
-                      className="w-12 h-10 border border-gray-300 rounded-md"
+                      className={clsx('w-12 h-10 border border-gray-300', DesignTokens.border.radiusSmall)}
                     />
                     <input
                       type="text"
                       value={settings.system.primaryColor}
                       onChange={(e) => handleSettingChange('system', 'primaryColor', e.target.value)}
-                      className="input flex-1"
+                      className={clsx(DesignTokens.japhub.form.control, 'flex-1')}
                     />
                   </div>
                 </div>
               </div>
               
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                   Descrição do Site
                 </label>
                 <textarea
                   value={settings.system.siteDescription}
                   onChange={(e) => handleSettingChange('system', 'siteDescription', e.target.value)}
-                  className="input"
+                  className={DesignTokens.japhub.form.control}
                   rows={3}
                 />
               </div>
@@ -232,48 +229,48 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'security' && (
             <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-base !text-japhub-black flex items-center gap-2')}>
                 <Shield className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações de Segurança
               </h2>
               <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
+                <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall, 'flex items-center justify-between')}>
                   <div>
-                    <h3 className="font-medium text-japhub-black">Autenticação de Dois Fatores</h3>
-                    <p className="text-sm text-japhub-gray-medium">Adicionar uma camada extra de segurança</p>
+                    <h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Autenticação de Dois Fatores</h3>
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Adicionar uma camada extra de segurança</p>
                   </div>
                   <input
                     type="checkbox"
                     checked={settings.security.requireTwoFactor}
                     onChange={(e) => handleSettingChange('security', 'requireTwoFactor', e.target.checked)}
-                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                   />
                 </div>
                 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-medium text-japhub-black mb-2">
+                    <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                       Timeout da Sessão (minutos)
                     </label>
                     <input
                       type="number"
                       value={settings.security.sessionTimeout}
                       onChange={(e) => handleSettingChange('security', 'sessionTimeout', parseInt(e.target.value))}
-                      className="input"
+                      className={DesignTokens.japhub.form.control}
                       min="5"
                       max="480"
                     />
                   </div>
                   
                   <div>
-                    <label className="block text-sm font-medium text-japhub-black mb-2">
+                    <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>
                       Tamanho Mínimo da Senha
                     </label>
                     <input
                       type="number"
                       value={settings.security.passwordMinLength}
                       onChange={(e) => handleSettingChange('security', 'passwordMinLength', parseInt(e.target.value))}
-                      className="input"
+                      className={DesignTokens.japhub.form.control}
                       min="6"
                       max="32"
                     />
@@ -285,16 +282,16 @@ export const Settings: React.FC = () => {
 
           {activeTab === 'notifications' && (
             <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-base !text-japhub-black flex items-center gap-2')}>
                 <Bell className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
                 Configurações de Notificações
               </h2>
               <div className="space-y-4">
                 {Object.entries(settings.notifications).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
+                  <div key={key} className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall, 'flex items-center justify-between')}>
                     <div>
-                      <h3 className="font-medium text-japhub-black capitalize">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</h3>
-                      <p className="text-sm text-japhub-gray-medium">
+                      <h3 className={clsx(DesignTokens.typography.label, '!text-japhub-black capitalize')}>{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</h3>
+                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                         {key === 'emailNotifications' && 'Receber notificações por email'}
                         {key === 'pushNotifications' && 'Receber notificações push no navegador'}
                         {key === 'weeklyReports' && 'Relatórios semanais por email'}
@@ -306,7 +303,7 @@ export const Settings: React.FC = () => {
                       type="checkbox"
                       checked={value as boolean}
                       onChange={(e) => handleSettingChange('notifications', key, e.target.checked)}
-                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
+                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
                     />
                   </div>
                 ))}
@@ -315,7 +312,6 @@ export const Settings: React.FC = () => {
           )}
           </div>
         </div>
-      </div>
     </div>
   );
 };

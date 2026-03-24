@@ -8,7 +8,7 @@ interface TokenPayload {
 
 export const generateAccessToken = (payload: TokenPayload): string => {
   const secret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024';
-  return jwt.sign(payload, secret, { expiresIn: '15m' });
+  return jwt.sign(payload, secret, { expiresIn: '30m' });
 };
 
 export const generateRefreshToken = (payload: { userId: string }): string => {

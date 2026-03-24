@@ -49,6 +49,8 @@ export { HubSloganFooter } from './components/layout/HubSloganFooter';
 export type { HubSloganFooterProps } from './components/layout/HubSloganFooter';
 export { HubArosFooter } from './components/layout/HubArosFooter';
 export type { HubArosFooterProps } from './components/layout/HubArosFooter';
+export { PageToolbar } from './components/layout/PageToolbar';
+export type { PageToolbarProps, PageToolbarFilterOption, PageToolbarViewOption } from './components/layout/PageToolbar';
 
 // ===== UTILITÁRIOS ESSENCIAIS =====
 export * from './utils/config';

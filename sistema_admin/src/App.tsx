@@ -20,6 +20,9 @@ import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { ErrorBoundary } from '@japhub/shared';
 import { Toaster } from 'react-hot-toast';
 import { TransitionOverlay } from './components/layout/TransitionOverlay';
+import { installGlobalAxiosInterceptors } from './utils/apiConfig';
+
+installGlobalAxiosInterceptors();
 
 const TRANSITION_MIN_MS = 500;
 

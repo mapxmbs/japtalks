@@ -7,7 +7,7 @@ export const AppsJapfinance: React.FC = () => {
   const japfinanceUrl = APP_CONFIG.JAPFINANCE_URL || 'http://localhost:5176';
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-8">
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0 max-w-2xl mx-auto')}>
       <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingLarge)}>
         <a
           href={japfinanceUrl}

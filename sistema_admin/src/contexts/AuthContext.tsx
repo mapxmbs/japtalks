@@ -94,6 +94,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
 
         const userData = JSON.parse(userStr);
+        let activeToken = token;
         if (isTokenExpired(token)) {
           try {
             const newToken = await ensureValidToken();
@@ -103,6 +104,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
               redirectTo.loginWithRedirect(window.location.href);
               return;
             }
+            activeToken = newToken;
           } catch {
             clearAuth();
             toast.error('Sua sessão expirou');
@@ -114,7 +116,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         // Verificar acesso ao frontend administrativo
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
-          { headers: { Authorization: `Bearer ${token}` } }
+          { headers: { Authorization: `Bearer ${activeToken}` } }
         );
         
         if (!response.data.success || !response.data.data.frontend) {
@@ -159,25 +161,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
     initAuth();
 
-    // Renovação proativa do token a cada 60s
+    let refreshFailCount = 0;
+    const MAX_REFRESH_FAILURES = 3;
+
+    const tryRefresh = async (): Promise<boolean> => {
+      try {
+        const newToken = await ensureValidToken();
+        if (newToken) {
+          refreshFailCount = 0;
+          return true;
+        }
+        refreshFailCount++;
+      } catch {
+        refreshFailCount++;
+      }
+      return false;
+    };
+
     const refreshInterval = setInterval(async () => {
       const t = localStorage.getItem('japhub_token');
       if (!t) return;
       const remaining = getTokenTimeRemaining(t);
-      if (remaining < 5 * 60) {
-        try {
-          const newToken = await ensureValidToken();
-          if (!newToken) {
-            logout();
-          }
-        } catch {
+      if (remaining > 0 && remaining < 10 * 60) {
+        const ok = await tryRefresh();
+        if (!ok && refreshFailCount >= MAX_REFRESH_FAILURES) {
           logout();
         }
       }
-    }, 60 * 1000);
+    }, 30 * 1000);
 
     const cleanupVisibility = setupVisibilityRefresh(() => {
-      logout();
+      tryRefresh().then((ok) => {
+        if (!ok && refreshFailCount >= MAX_REFRESH_FAILURES) {
+          logout();
+        }
+      });
     });
 
     return () => {
