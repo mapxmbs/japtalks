@@ -176,61 +176,61 @@ export function JuridicoPanel() {
   });
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
         <header className="mb-5">
-          <h1 className="text-[30px] font-bold text-black">Jurídico — Fluxo administrativo</h1>
-          <p className="text-[14px] text-[#827F7F] mt-1">Processos, acordos e valores em disputa</p>
+          <h1 className="text-3xl font-bold text-japhub-black">Jurídico — Fluxo administrativo</h1>
+          <p className="text-sm text-japhub-gray-medium mt-1">Processos, acordos e valores em disputa</p>
         </header>
 
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[12px] text-[#827F7F] mb-2">Total de Casos</p>
-                <p className="text-[24px] font-bold text-black">{totalCasos}</p>
-                <p className="text-[12px] text-[#827F7F] mt-1">Processos ativos</p>
+                <p className="text-xs text-japhub-gray-medium mb-2">Total de Casos</p>
+                <p className="text-2xl font-bold text-japhub-black">{totalCasos}</p>
+                <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
-              <div className="w-10 h-10 rounded-[12px] bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
                 <Scale className="w-5 h-5 text-white" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[12px] text-[#827F7F] mb-2">Em Andamento</p>
-                <p className="text-[24px] font-bold text-yellow-600">{emAndamento}</p>
-                <p className="text-[12px] text-[#827F7F] mt-1">Processos ativos</p>
+                <p className="text-xs text-japhub-gray-medium mb-2">Em Andamento</p>
+                <p className="text-2xl font-bold text-yellow-600">{emAndamento}</p>
+                <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
-              <div className="w-10 h-10 rounded-[12px] bg-yellow-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-yellow-600 flex items-center justify-center">
                 <Briefcase className="w-5 h-5 text-white" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[12px] text-[#827F7F] mb-2">Com Acordo</p>
-                <p className="text-[24px] font-bold text-purple-600">{comAcordo}</p>
-                <p className="text-[12px] text-[#827F7F] mt-1">Acordos judiciais</p>
+                <p className="text-xs text-japhub-gray-medium mb-2">Com Acordo</p>
+                <p className="text-2xl font-bold text-purple-600">{comAcordo}</p>
+                <p className="text-xs text-japhub-gray-medium mt-1">Acordos judiciais</p>
               </div>
-              <div className="w-10 h-10 rounded-[12px] bg-purple-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center">
                 <HandshakeIcon className="w-5 h-5 text-white" />
               </div>
             </div>
           </div>
 
-          <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[12px] text-[#827F7F] mb-2">Valor em Disputa</p>
-                <p className="text-[20px] font-bold text-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                <p className="text-xs text-japhub-gray-medium mb-2">Valor em Disputa</p>
+                <p className="text-xl font-bold text-japhub-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
-              <div className="w-10 h-10 rounded-[12px] bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -239,16 +239,16 @@ export function JuridicoPanel() {
 
         {/* Alertas */}
         {incobravelQuantidade > 0 && (
-          <div className="bg-red-50 border-2 border-red-200 rounded-[20px] p-5 mb-6">
+          <div className="bg-red-50 border-2 border-red-200 rounded-xl p-5 mb-6">
             <div className="flex items-start gap-3">
               <Ban className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <h3 className="text-[14px] font-bold text-red-900 mb-1">Títulos Incobráveis Detectados</h3>
-                <p className="text-[14px] text-red-800 mb-3">
+                <h3 className="text-sm font-bold text-red-900 mb-1">Títulos Incobráveis Detectados</h3>
+                <p className="text-sm text-red-800 mb-3">
                   {incobravelQuantidade} {incobravelQuantidade === 1 ? 'título marcado' : 'títulos marcados'} como incobrável. 
                   Esta marcação requer alçada gerencial e fica registrada na auditoria.
                 </p>
-                <button className="px-4 py-2 h-11 bg-red-600 text-white rounded-[12px] text-[12px] font-semibold hover:bg-red-700 transition-colors">
+                <button className="px-4 py-2 h-11 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700 transition-colors">
                   Revisar Títulos Incobráveis
                 </button>
               </div>
@@ -257,27 +257,27 @@ export function JuridicoPanel() {
         )}
 
         {/* Filtros */}
-        <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 shadow-sm mb-6">
-          <h3 className="text-[14px] font-bold text-black mb-4">FILTROS — JURÍDICO</h3>
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm mb-6">
+          <h3 className="text-sm font-bold text-japhub-black mb-4">FILTROS — JURÍDICO</h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             <input
               type="text"
               placeholder="Nome do cliente"
               value={filterCliente}
               onChange={(e) => setFilterCliente(e.target.value)}
-              className="h-11 px-4 bg-white border border-[#F0EFEE] rounded-[12px] text-[14px] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
             />
             <input
               type="text"
               placeholder="CPF/CNPJ"
               value={filterDoc}
               onChange={(e) => setFilterDoc(e.target.value)}
-              className="h-11 px-4 bg-white border border-[#F0EFEE] rounded-[12px] text-[14px] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
             />
             <select
               value={filterTipoAcao}
               onChange={(e) => setFilterTipoAcao(e.target.value)}
-              className="h-11 px-4 bg-white border border-[#F0EFEE] rounded-[12px] text-[14px] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
             >
               <option>Todos</option>
               <option>Execução</option>
@@ -288,7 +288,7 @@ export function JuridicoPanel() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-11 px-4 bg-white border border-[#F0EFEE] rounded-[12px] text-[14px] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
             >
               <option>Todos</option>
               <option>Em análise</option>
@@ -303,7 +303,7 @@ export function JuridicoPanel() {
             <select
               value={filterAcordo}
               onChange={(e) => setFilterAcordo(e.target.value)}
-              className="h-11 px-4 bg-white border border-[#F0EFEE] rounded-[12px] text-[14px] focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-[#3B82F6] focus:ring-1 focus:ring-[#3B82F6] transition-colors"
             >
               <option>Todos</option>
               <option>Com acordo</option>
@@ -313,15 +313,15 @@ export function JuridicoPanel() {
         </div>
 
         {/* Tabela de Casos Jurídicos */}
-        <div className="bg-white rounded-[20px] border border-[#F0EFEE] shadow-sm overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#F0EFEE] flex items-center justify-between">
-            <h2 className="text-[18px] font-bold text-black">
+        <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
+          <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
+            <h2 className="text-lg font-bold text-japhub-black">
               Casos Jurídicos
-              <span className="ml-3 text-[14px] font-medium text-[#827F7F]">
+              <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
                 ({filteredTitulos.length} {filteredTitulos.length === 1 ? 'caso' : 'casos'})
               </span>
             </h2>
-            <button className="px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] text-[14px] font-medium flex items-center gap-2">
+            <button className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
               <Download className="w-4 h-4" />
               Exportar
             </button>
@@ -329,61 +329,61 @@ export function JuridicoPanel() {
 
           <div className="overflow-x-auto">
             <table className="w-full">
-              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
+              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Cliente</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">CPF/CNPJ</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Valor</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Data de Envio</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Tipo de Ação</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Status Jurídico</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Processo</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Advogado</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Docs</th>
-                  <th className="px-6 py-3 text-left text-[12px] font-medium text-[#827F7F] uppercase tracking-wide">Ações</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">CPF/CNPJ</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Valor</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Data de Envio</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo de Ação</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Status Jurídico</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Processo</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Advogado</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Docs</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE] bg-white">
                 {filteredTitulos.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="px-6 py-12 text-center">
-                      <Scale className="w-12 h-12 text-[#827F7F] mx-auto mb-3" />
-                      <p className="text-[14px] text-[#827F7F]">Nenhum caso encontrado</p>
+                      <Scale className="w-12 h-12 text-japhub-gray-medium mx-auto mb-3" />
+                      <p className="text-sm text-japhub-gray-medium">Nenhum caso encontrado</p>
                     </td>
                   </tr>
                 ) : (
                   filteredTitulos.map((titulo) => (
-                    <tr key={titulo.id} className="hover:bg-[#F0EFEE] transition-colors">
+                    <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
                       <td className="px-6 py-4">
-                        <p className="text-[14px] font-semibold text-black">{titulo.cliente}</p>
+                        <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
                       </td>
-                      <td className="px-6 py-4 text-[14px] text-[#827F7F]">{titulo.doc ?? '—'}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">{titulo.doc ?? '—'}</td>
                       <td className="px-6 py-4">
-                        <p className="text-[14px] font-bold text-black">
+                        <p className="text-sm font-bold text-japhub-black">
                           R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
                       </td>
-                      <td className="px-6 py-4 text-[14px] text-black">{titulo.dataEnvio}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEnvio}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-white text-[12px] font-semibold rounded-md`}>
+                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-white text-xs font-semibold rounded-md`}>
                           {titulo.tipoAcao}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 text-[12px] font-semibold rounded-md border ${getStatusColor(titulo.statusJuridico)}`}>
+                        <span className={`px-3 py-1 text-xs font-semibold rounded-md border ${getStatusColor(titulo.statusJuridico)}`}>
                           {titulo.statusJuridico}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         {titulo.numeroProcesso ? (
-                          <span className="text-[12px] font-mono text-[#827F7F]">{titulo.numeroProcesso}</span>
+                          <span className="text-xs font-mono text-japhub-gray-medium">{titulo.numeroProcesso}</span>
                         ) : (
-                          <span className="text-[12px] text-[#827F7F]">-</span>
+                          <span className="text-xs text-japhub-gray-medium">-</span>
                         )}
                       </td>
-                      <td className="px-6 py-4 text-[14px] text-[#827F7F]">{titulo.advogado || '-'}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">{titulo.advogado || '-'}</td>
                       <td className="px-6 py-4">
-                        <div className="flex items-center gap-1 text-[14px] text-[#827F7F]">
+                        <div className="flex items-center gap-1 text-sm text-japhub-gray-medium">
                           <Paperclip className="w-4 h-4" />
                           <span>{titulo.documentos}</span>
                         </div>
@@ -394,7 +394,7 @@ export function JuridicoPanel() {
                             setSelectedTitulo(titulo);
                             setShowDetailModal(true);
                           }}
-                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-[12px] transition-all duration-200 shadow-sm"
+                          className="p-2 bg-[#3E3F40] hover:bg-[#3E3F40] rounded-lg transition-all duration-200 shadow-sm"
                           title="Visualizar"
                         >
                           <Eye className="w-4 h-4 text-white" />
@@ -413,12 +413,12 @@ export function JuridicoPanel() {
       {showDetailModal && selectedTitulo && (
         <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
           <div className="bg-white rounded-[24px] max-w-4xl w-full max-h-[90vh] overflow-y-auto shadow-2xl" onClick={(e) => e.stopPropagation()}>
-            <div className="px-6 py-4 border-b border-[#F0EFEE] flex items-center justify-between">
+            <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
               <div>
-                <h2 className="text-[20px] font-bold text-black">Detalhes do Processo Jurídico</h2>
-                <p className="text-[14px] text-[#827F7F]">{selectedTitulo.cliente}</p>
+                <h2 className="text-xl font-bold text-japhub-black">Detalhes do Processo Jurídico</h2>
+                <p className="text-sm text-japhub-gray-medium">{selectedTitulo.cliente}</p>
               </div>
-              <button onClick={() => setShowDetailModal(false)} className="text-[#827F7F] hover:text-black">
+              <button onClick={() => setShowDetailModal(false)} className="text-japhub-gray-medium hover:text-japhub-black">
                 <X className="w-6 h-6" />
               </button>
             </div>
@@ -426,108 +426,108 @@ export function JuridicoPanel() {
             <div className="p-6 space-y-6">
               {/* Status Badge */}
               <div className="flex items-center justify-between">
-                <span className={`px-4 py-2 text-[14px] font-semibold rounded-[12px] border ${getStatusColor(selectedTitulo.statusJuridico)}`}>
+                <span className={`px-4 py-2 text-sm font-semibold rounded-lg border ${getStatusColor(selectedTitulo.statusJuridico)}`}>
                   {selectedTitulo.statusJuridico}
                 </span>
                 <div className="text-right">
-                  <p className="text-[12px] text-[#827F7F]">Dias no Jurídico</p>
-                  <p className="text-[14px] font-bold text-black">{selectedTitulo.diasJuridico} dias</p>
+                  <p className="text-xs text-japhub-gray-medium">Dias no Jurídico</p>
+                  <p className="text-sm font-bold text-japhub-black">{selectedTitulo.diasJuridico} dias</p>
                 </div>
               </div>
 
               {/* Informações do Processo */}
-              <div className="bg-purple-50 rounded-[20px] p-5 border border-purple-200">
-                <h3 className="text-[14px] font-bold text-black mb-4 flex items-center gap-2">
+              <div className="bg-purple-50 rounded-xl p-5 border border-purple-200">
+                <h3 className="text-sm font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Scale className="w-4 h-4" />
                   Informações do Processo
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Número do Processo</p>
-                    <p className="text-[14px] font-mono font-bold text-black">{selectedTitulo.numeroProcesso || 'Aguardando protocolo'}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Número do Processo</p>
+                    <p className="text-sm font-mono font-bold text-japhub-black">{selectedTitulo.numeroProcesso || 'Aguardando protocolo'}</p>
                   </div>
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Tipo de Ação</p>
-                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-white text-[12px] font-semibold rounded-md`}>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Tipo de Ação</p>
+                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-white text-xs font-semibold rounded-md`}>
                       {selectedTitulo.tipoAcao}
                     </span>
                   </div>
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Advogado Responsável</p>
-                    <p className="text-[14px] font-medium text-black">{selectedTitulo.advogado}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Advogado Responsável</p>
+                    <p className="text-sm font-medium text-japhub-black">{selectedTitulo.advogado}</p>
                   </div>
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Comarca</p>
-                    <p className="text-[14px] font-medium text-black">{selectedTitulo.comarca}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Comarca</p>
+                    <p className="text-sm font-medium text-japhub-black">{selectedTitulo.comarca}</p>
                   </div>
                 </div>
               </div>
 
               {/* Valores */}
-              <div className="border border-[#F0EFEE] rounded-[20px] p-5">
-                <h3 className="text-[14px] font-bold text-black mb-4">Valores em Disputa</h3>
+              <div className="border border-japhub-gray-light rounded-xl p-5">
+                <h3 className="text-sm font-bold text-japhub-black mb-4">Valores em Disputa</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Valor Original</p>
-                    <p className="text-[20px] font-bold text-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Valor Original</p>
+                    <p className="text-xl font-bold text-japhub-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Saldo Devedor</p>
-                    <p className="text-[20px] font-bold text-red-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Saldo Devedor</p>
+                    <p className="text-xl font-bold text-red-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                 </div>
               </div>
 
               {/* Acordo */}
               {selectedTitulo.temAcordo && (
-                <div className="bg-purple-50 border border-purple-200 rounded-[20px] p-5">
+                <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
                   <div className="flex items-start gap-3">
                     <HandshakeIcon className="w-5 h-5 text-purple-600 mt-0.5" />
                     <div className="flex-1">
-                      <p className="text-[14px] font-bold text-purple-900 mb-1">Acordo Judicial em Andamento</p>
-                      <p className="text-[12px] text-purple-800">{selectedTitulo.observacoes}</p>
+                      <p className="text-sm font-bold text-purple-900 mb-1">Acordo Judicial em Andamento</p>
+                      <p className="text-xs text-purple-800">{selectedTitulo.observacoes}</p>
                     </div>
                   </div>
                 </div>
               )}
 
               {/* Documentos */}
-              <div className="border border-[#F0EFEE] rounded-[20px] p-5">
+              <div className="border border-japhub-gray-light rounded-xl p-5">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-[14px] font-bold text-black flex items-center gap-2">
+                  <h3 className="text-sm font-bold text-japhub-black flex items-center gap-2">
                     <Paperclip className="w-4 h-4" />
                     Documentos do Processo ({selectedTitulo.documentos})
                   </h3>
                   <button
                     onClick={() => setShowDocumentModal(true)}
-                    className="px-3 py-1.5 h-11 bg-black text-white rounded-[12px] text-[12px] font-semibold hover:bg-[#3E3F40] transition-colors flex items-center gap-2"
+                    className="px-3 py-1.5 h-11 bg-black text-white rounded-lg text-xs font-semibold hover:bg-[#3E3F40] transition-colors flex items-center gap-2"
                   >
                     <Upload className="w-3 h-3" />
                     Anexar
                   </button>
                 </div>
                 <div className="space-y-2">
-                  <div className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] transition-colors">
+                  <div className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg hover:bg-japhub-gray-light transition-colors">
                     <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-[#827F7F]" />
+                      <FileText className="w-5 h-5 text-japhub-gray-medium" />
                       <div>
-                        <p className="text-[14px] font-medium text-black">Petição Inicial.pdf</p>
-                        <p className="text-[12px] text-[#827F7F]">532 KB • {selectedTitulo.dataEnvio}</p>
+                        <p className="text-sm font-medium text-japhub-black">Petição Inicial.pdf</p>
+                        <p className="text-xs text-japhub-gray-medium">532 KB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
-                    <button className="text-black hover:text-[#827F7F]">
+                    <button className="text-japhub-black hover:text-japhub-gray-medium">
                       <Download className="w-4 h-4" />
                     </button>
                   </div>
-                  <div className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px] hover:bg-[#F0EFEE] transition-colors">
+                  <div className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg hover:bg-japhub-gray-light transition-colors">
                     <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-[#827F7F]" />
+                      <FileText className="w-5 h-5 text-japhub-gray-medium" />
                       <div>
-                        <p className="text-[14px] font-medium text-black">Contratos e Notas Fiscais.zip</p>
-                        <p className="text-[12px] text-[#827F7F]">2.3 MB • {selectedTitulo.dataEnvio}</p>
+                        <p className="text-sm font-medium text-japhub-black">Contratos e Notas Fiscais.zip</p>
+                        <p className="text-xs text-japhub-gray-medium">2.3 MB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
-                    <button className="text-black hover:text-[#827F7F]">
+                    <button className="text-japhub-black hover:text-japhub-gray-medium">
                       <Download className="w-4 h-4" />
                     </button>
                   </div>
@@ -535,8 +535,8 @@ export function JuridicoPanel() {
               </div>
 
               {/* Timeline */}
-              <div className="border border-[#F0EFEE] rounded-[20px] p-5">
-                <h3 className="text-[14px] font-bold text-black mb-4 flex items-center gap-2">
+              <div className="border border-japhub-gray-light rounded-xl p-5">
+                <h3 className="text-sm font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Clock className="w-4 h-4" />
                   Histórico do Processo
                 </h3>
@@ -546,8 +546,8 @@ export function JuridicoPanel() {
                       <Briefcase className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-[14px] font-semibold text-black">Processo em andamento</p>
-                      <p className="text-[12px] text-[#827F7F]">Status atual do processo</p>
+                      <p className="text-sm font-semibold text-japhub-black">Processo em andamento</p>
+                      <p className="text-xs text-japhub-gray-medium">Status atual do processo</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
@@ -555,8 +555,8 @@ export function JuridicoPanel() {
                       <FileText className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-[14px] font-semibold text-black">Petição protocolada</p>
-                      <p className="text-[12px] text-[#827F7F]">{selectedTitulo.dataEnvio}</p>
+                      <p className="text-sm font-semibold text-japhub-black">Petição protocolada</p>
+                      <p className="text-xs text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
@@ -564,34 +564,34 @@ export function JuridicoPanel() {
                       <AlertTriangle className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
-                      <p className="text-[14px] font-semibold text-black">Título enviado ao jurídico</p>
-                      <p className="text-[12px] text-[#827F7F]">{selectedTitulo.dataEnvio}</p>
+                      <p className="text-sm font-semibold text-japhub-black">Título enviado ao jurídico</p>
+                      <p className="text-xs text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
 
-            <div className="px-6 py-4 border-t border-[#F0EFEE] flex gap-3 justify-end">
+            <div className="px-6 py-4 border-t border-japhub-gray-light flex gap-3 justify-end">
               <button
                 onClick={() => setShowDetailModal(false)}
-                className="px-6 py-2.5 h-11 bg-transparent border border-[#F0EFEE] hover:bg-[#F0EFEE] text-black text-[14px] font-medium rounded-[12px] transition-all duration-200"
+                className="px-6 py-2.5 h-11 bg-transparent border border-japhub-gray-light hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-all duration-200"
               >
                 Fechar
               </button>
               {selectedTitulo.statusJuridico !== 'Incobrável' && (
                 <>
-                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-[14px] font-semibold rounded-[12px] shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                     <HandshakeIcon className="w-4 h-4" />
                     Propor Acordo
                   </button>
-                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-[14px] font-semibold rounded-[12px] shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                     <CheckCircle className="w-4 h-4" />
                     Dar Baixa
                   </button>
                 </>
               )}
-              <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-[14px] font-semibold rounded-[12px] shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+              <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                 <Ban className="w-4 h-4" />
                 Marcar Incobrável
               </button>

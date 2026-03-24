@@ -92,15 +92,15 @@ export function AdminDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
         <header className="mb-5">
-          <h1 className="text-[30px] font-bold text-black tracking-tight">Dashboard</h1>
-          <p className="text-[14px] text-[#827F7F] mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
+          <h1 className="text-3xl font-bold text-japhub-black tracking-tight">Dashboard</h1>
+          <p className="text-sm text-japhub-gray-medium mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
         </header>
 
         {loadingStats && (
-          <p className="text-[14px] text-[#827F7F] mb-4">Carregando estatísticas...</p>
+          <p className="text-sm text-japhub-gray-medium mb-4">Carregando estatísticas...</p>
         )}
 
         <div className="mb-6">
@@ -114,15 +114,15 @@ export function AdminDashboard() {
             ].map((card) => {
               const Icon = card.icon;
               return (
-                <div key={card.label} className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                <div key={card.label} className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
                   <div className="flex items-start justify-between mb-3">
-                    <div className={`w-10 h-10 rounded-[12px] ${card.iconBg} flex items-center justify-center`}>
+                    <div className={`w-10 h-10 rounded-lg ${card.iconBg} flex items-center justify-center`}>
                       <Icon className="w-5 h-5 text-white" />
                     </div>
                   </div>
                   <div className="text-center">
-                    <p className={`text-[18px] font-bold mb-2 ${card.color}`}>{card.value}</p>
-                    <p className="text-[12px] text-[#827F7F] font-medium">{card.label}</p>
+                    <p className={`text-lg font-bold mb-2 ${card.color}`}>{card.value}</p>
+                    <p className="text-xs text-japhub-gray-medium font-medium">{card.label}</p>
                   </div>
                 </div>
               );
@@ -131,10 +131,10 @@ export function AdminDashboard() {
         </div>
 
         <div className="mb-6">
-          <h2 className="text-[18px] font-semibold text-black mb-3">Gráficos</h2>
+          <h2 className="text-lg font-semibold text-japhub-black mb-3">Gráficos</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-              <h3 className="text-[14px] font-bold text-black mb-4">• Aging</h3>
+            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-sm font-bold text-japhub-black mb-4">• Aging</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="aging-pie-chart">
                   <Pie
@@ -157,19 +157,19 @@ export function AdminDashboard() {
               </ResponsiveContainer>
               <div className="mt-4 space-y-2">
                 {agingData.map((item) => (
-                  <div key={item.id} className="flex items-center justify-between text-[12px]">
+                  <div key={item.id} className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
                       <div className="w-3 h-3 rounded-full" style={{ backgroundColor: item.color }} />
-                      <span className="text-[#827F7F]">{item.name}</span>
+                      <span className="text-japhub-gray-medium">{item.name}</span>
                     </div>
-                    <span className="font-bold text-black">{formatMoney(item.valor)}</span>
+                    <span className="font-bold text-japhub-black">{formatMoney(item.valor)}</span>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-              <h3 className="text-[14px] font-bold text-black mb-4">• Recuperação do mês</h3>
+            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-sm font-bold text-japhub-black mb-4">• Recuperação do mês</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={recuperacaoData} id="recuperacao-chart">
                   <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEE" />
@@ -182,8 +182,8 @@ export function AdminDashboard() {
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-              <h3 className="text-[14px] font-bold text-black mb-4">• Promessas cumpridas x quebradas</h3>
+            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+              <h3 className="text-sm font-bold text-japhub-black mb-4">• Promessas cumpridas x quebradas</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="promessas-pie-chart">
                   <Pie
@@ -206,23 +206,23 @@ export function AdminDashboard() {
                 </PieChart>
               </ResponsiveContainer>
               <div className="mt-4 space-y-2">
-                <div className="flex items-center justify-between text-[12px]">
+                <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <CheckCircle className="w-4 h-4 text-green-600" />
-                    <span className="text-[#827F7F]">Cumpridas</span>
+                    <span className="text-japhub-gray-medium">Cumpridas</span>
                   </div>
                   <span className="font-bold text-green-600">{promessasCumpridas}</span>
                 </div>
-                <div className="flex items-center justify-between text-[12px]">
+                <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <XCircle className="w-4 h-4 text-red-600" />
-                    <span className="text-[#827F7F]">Quebradas</span>
+                    <span className="text-japhub-gray-medium">Quebradas</span>
                   </div>
                   <span className="font-bold text-red-600">{promessasQuebradas}</span>
                 </div>
-                <div className="pt-2 border-t border-[#F0EFEE]">
-                  <p className="text-[12px] text-[#827F7F] text-center">
-                    Taxa de cumprimento: <span className="font-bold text-black">{taxaCumprimento}%</span>
+                <div className="pt-2 border-t border-japhub-gray-light">
+                  <p className="text-xs text-japhub-gray-medium text-center">
+                    Taxa de cumprimento: <span className="font-bold text-japhub-black">{taxaCumprimento}%</span>
                   </p>
                 </div>
               </div>
@@ -231,7 +231,7 @@ export function AdminDashboard() {
         </div>
 
         <div className="mb-6">
-          <h2 className="text-[18px] font-semibold text-black mb-3">Atalhos</h2>
+          <h2 className="text-lg font-semibold text-japhub-black mb-3">Atalhos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
               { id: 'b1', label: 'Ver Cobrança', icon: FileText, iconBg: 'bg-blue-600' },
@@ -241,19 +241,19 @@ export function AdminDashboard() {
             ].map((action) => {
               const Icon = action.icon;
               return (
-                <div key={action.id} className="bg-white rounded-[20px] border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
-                  <div className={`w-10 h-10 rounded-[12px] ${action.iconBg} flex items-center justify-center mb-4`}>
+                <div key={action.id} className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                  <div className={`w-10 h-10 rounded-lg ${action.iconBg} flex items-center justify-center mb-4`}>
                     <Icon className="w-5 h-5 text-white" />
                   </div>
-                  <p className="text-[18px] font-semibold text-black">{action.label}</p>
+                  <p className="text-lg font-semibold text-japhub-black">{action.label}</p>
                 </div>
               );
             })}
           </div>
         </div>
 
-        <div className="mt-6 text-[12px] text-[#827F7F]">
-          Cobradores monitorados: <strong className="text-black">{cobradores.length}</strong>
+        <div className="mt-6 text-xs text-japhub-gray-medium">
+          Cobradores monitorados: <strong className="text-japhub-black">{cobradores.length}</strong>
         </div>
       </div>
     </div>

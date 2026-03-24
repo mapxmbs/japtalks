@@ -61,14 +61,14 @@ export interface LigacaoReativaFila {
 
 const palette = {
   bg: JAPRECEIVE_PAGE_BG,
-  card: 'bg-white border border-[#F0EFEE]',
-  text: 'text-black',
-  muted: 'text-[#827F7F]',
+  card: 'bg-white border border-japhub-gray-light',
+  text: 'text-japhub-black',
+  muted: 'text-japhub-gray-medium',
   primary: 'bg-[#3E3F40] hover:bg-black text-white',
-  primaryOutline: 'border border-black text-black hover:bg-black hover:text-white',
-  inputBg: 'bg-[#F0EFEE]',
+  primaryOutline: 'border border-black text-japhub-black hover:bg-black hover:text-white',
+  inputBg: 'bg-japhub-gray-light',
   tabActive: 'bg-[#3E3F40] text-white',
-  tabList: 'bg-white border border-[#F0EFEE]',
+  tabList: 'bg-white border border-japhub-gray-light',
 };
 
 function cobrancaSemanalToFila(c: CobrancaSemanalItem): CobrancaFila {
@@ -508,8 +508,8 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
       }`}
     >
       <div className={compactTop ? 'mb-4 sm:mb-5' : 'mb-6'}>
-        <h2 className="text-[24px] sm:text-[30px] font-semibold text-black">Fila do Cobrador</h2>
-        <p className="mt-1 text-[14px] text-[#827F7F]">Títulos e ligações reativas para cobrança manual</p>
+        <h2 className="text-2xl sm:text-3xl font-semibold text-japhub-black">Fila do Cobrador</h2>
+        <p className="mt-1 text-sm text-japhub-gray-medium">Títulos e ligações reativas para cobrança manual</p>
       </div>
 
       {/* Summary Cards */}
@@ -517,72 +517,72 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         <button
           type="button"
           onClick={() => handleOpenResumo('semanais')}
-          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-[12px] bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-black p-2 sm:p-3">
               <FileText className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-black mt-1">{cobrancas.length}</p>
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-japhub-black mt-1">{cobrancas.length}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('resgatar')}
-          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-[12px] bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-black p-2 sm:p-3">
               <TrendingUp className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-[20px] sm:text-[24px] font-semibold text-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
+              <p className="text-xl sm:text-2xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('realizadas')}
-          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-[12px] bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-black p-2 sm:p-3">
               <CheckCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>
         <button
           type="button"
           onClick={() => handleOpenResumo('pendentes')}
-          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-[20px] p-4 sm:p-6`}
+          className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-[12px] bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-black p-2 sm:p-3">
               <AlertCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
-              <p className={`text-[12px] sm:text-[14px] ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-[20px] sm:text-[24px] lg:text-[30px] font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
+              <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>
       </div>
 
       {/* Tabs */}
-      <div className={`${palette.card} rounded-[12px] p-1 shadow-sm w-full grid grid-cols-4 mb-4`}>
+      <div className={`${palette.card} rounded-lg p-1 shadow-sm w-full grid grid-cols-4 mb-4`}>
         <button
           type="button"
           onClick={() => setActiveTab('cobrancas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
-            activeTab === 'cobrancas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'cobrancas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
           }`}
         >
           <FileText className="size-3 sm:size-4" />
@@ -592,15 +592,15 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         <button
           type="button"
           onClick={() => setActiveTab('ligacoes')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
-            activeTab === 'ligacoes' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition-colors relative ${
+            activeTab === 'ligacoes' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
           }`}
         >
           <Bell className="size-3 sm:size-4" />
           <span className="hidden sm:inline">Ligações Reativas</span>
           <span className="sm:hidden">Ligações</span>
           {notificacoesReativas > 0 && (
-            <span className="ml-1 bg-red-600 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+            <span className="ml-1 bg-red-600 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
               {notificacoesReativas}
             </span>
           )}
@@ -608,8 +608,8 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         <button
           type="button"
           onClick={() => setActiveTab('historico')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors ${
-            activeTab === 'historico' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition-colors ${
+            activeTab === 'historico' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
           }`}
         >
           <History className="size-3 sm:size-4" />
@@ -619,15 +619,15 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         <button
           type="button"
           onClick={() => setActiveTab('revisitas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-[12px] text-[12px] sm:text-[14px] font-medium transition-colors relative ${
-            activeTab === 'revisitas' ? palette.tabActive : 'text-[#827F7F] hover:bg-[#F0EFEE]'
+          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-medium transition-colors relative ${
+            activeTab === 'revisitas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
           }`}
         >
           <RotateCcw className="size-3 sm:size-4" />
           <span className="hidden sm:inline">Revisitas</span>
           <span className="sm:hidden">Revisitas</span>
           {revisitas.length > 0 && (
-            <span className="ml-1 bg-orange-500 text-white text-[10px] font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+            <span className="ml-1 bg-orange-500 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
               {revisitas.length}
             </span>
           )}
@@ -636,15 +636,15 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
 
       {/* Tab: Cobranças Semanais */}
       {activeTab === 'cobrancas' && (
-        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Títulos para Cobrança</h2>
-            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Títulos para Cobrança</h2>
+            <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Lista de clientes atribuídos para cobrança esta semana</p>
           </div>
           <div className="space-y-3">
-            {loadingCobrancas && <p className="text-[14px] text-[#827F7F] py-4">Carregando títulos...</p>}
+            {loadingCobrancas && <p className="text-sm text-japhub-gray-medium py-4">Carregando títulos...</p>}
             {!loadingCobrancas && cobrancas.length === 0 && (
-              <p className="text-[14px] text-[#827F7F] py-4">Nenhum título na sua fila de cobrança no momento.</p>
+              <p className="text-sm text-japhub-gray-medium py-4">Nenhum título na sua fila de cobrança no momento.</p>
             )}
             {!loadingCobrancas &&
               cobrancas.map((cobranca) => (
@@ -670,21 +670,21 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
 
       {/* Tab: Ligações Reativas */}
       {activeTab === 'ligacoes' && (
-        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <div>
-              <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Ligações Reativas</h2>
-              <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Clientes que entraram em contato solicitando atendimento</p>
+              <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Ligações Reativas</h2>
+              <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Clientes que entraram em contato solicitando atendimento</p>
             </div>
-            <Button variant="outline" size="sm" className="border-[#F0EFEE] text-[#827F7F] w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
+            <Button variant="outline" size="sm" className="border-japhub-gray-light text-japhub-gray-medium w-full sm:w-auto" onClick={() => setRegistrarReativaOpen(true)}>
               <Bell className="size-4 mr-2" />
               Registrar Reativa
             </Button>
           </div>
           <div className="space-y-3">
-            {loadingReativas && <p className="text-[14px] text-[#827F7F] py-4">Carregando ligações reativas...</p>}
+            {loadingReativas && <p className="text-sm text-japhub-gray-medium py-4">Carregando ligações reativas...</p>}
             {!loadingReativas && ligacoesReativas.length === 0 && (
-              <p className="text-[14px] text-[#827F7F] py-4">Nenhuma ligação reativa no momento.</p>
+              <p className="text-sm text-japhub-gray-medium py-4">Nenhuma ligação reativa no momento.</p>
             )}
             {!loadingReativas && ligacoesReativas.map((ligacao) => (
               <div
@@ -693,30 +693,30 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                 tabIndex={0}
                 onClick={() => setSelectedLigacao(ligacao)}
                 onKeyDown={(e) => e.key === 'Enter' && setSelectedLigacao(ligacao)}
-                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-[12px] p-3 sm:p-4`}
+                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-lg p-3 sm:p-4`}
               >
                 <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
                   <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                    <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
-                      <Phone className="size-4 sm:size-5 text-black" />
+                    <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                      <Phone className="size-4 sm:size-5 text-japhub-black" />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex flex-col sm:flex-row sm:items-center gap-1 mb-1">
-                        <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{ligacao.cliente}</h3>
-                        {ligacao.doc && <span className="text-[12px] text-[#827F7F] truncate">• {ligacao.doc}</span>}
+                        <h3 className="font-semibold text-sm sm:text-base text-japhub-black truncate">{ligacao.cliente}</h3>
+                        {ligacao.doc && <span className="text-xs text-japhub-gray-medium truncate">• {ligacao.doc}</span>}
                       </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
+                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-japhub-gray-medium">
                         <span className="flex items-center gap-1">
                           <Clock className="size-3 flex-shrink-0" />
                           {formatDateTime(ligacao.dataLigacao)}
                         </span>
                         <span>• {tipoSolicitacaoMap[ligacao.tipoSolicitacao] || ligacao.tipoSolicitacao}</span>
                       </div>
-                      <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-2 line-clamp-2">{ligacao.descricao}</p>
+                      <p className="text-xs sm:text-sm text-japhub-gray-medium mt-2 line-clamp-2">{ligacao.descricao}</p>
                     </div>
                   </div>
                   <div className="self-start lg:self-center">
-                    <span className={`inline-flex items-center rounded-[12px] border px-2 py-1 text-[12px] font-medium ${statusReativaMap[ligacao.status]?.color || ''}`}>
+                    <span className={`inline-flex items-center rounded-lg border px-2 py-1 text-xs font-medium ${statusReativaMap[ligacao.status]?.color || ''}`}>
                       {statusReativaMap[ligacao.status]?.label || ligacao.status}
                     </span>
                   </div>
@@ -729,17 +729,17 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
 
       {/* Tab: Histórico de Cobranças */}
       {activeTab === 'historico' && (
-        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Histórico de Cobranças</h2>
-            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Histórico de Cobranças</h2>
+            <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">
               Títulos atribuídos a você + ligações na sua linha GoTo (quando o ramal está no mapa). Entradas que não batem com telefone de título aparecem como &quot;GoTo — sua linha&quot;.
             </p>
             <div className="mt-3 w-full sm:w-64">
               <select
                 value={filtroFonteHistorico}
                 onChange={(e) => setFiltroFonteHistorico(e.target.value as 'todos' | 'goto' | 'interno')}
-                className="w-full rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[12px] sm:text-[14px] text-black"
+                className="w-full rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-xs sm:text-sm text-japhub-black"
               >
                 <option value="todos">Todas as fontes</option>
                 <option value="goto">Somente GoTo</option>
@@ -749,14 +749,14 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           </div>
           <div className="space-y-3">
             {erroHistoricos && (
-              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 {erroHistoricos}
               </div>
             )}
             {loadingHistoricos ? (
-              <p className="text-[#827F7F] py-8 text-center">Carregando histórico...</p>
+              <p className="text-japhub-gray-medium py-8 text-center">Carregando histórico...</p>
             ) : historicos.length === 0 ? (
-              <p className="text-[#827F7F] py-8 text-center">Nenhum registro de histórico no momento.</p>
+              <p className="text-japhub-gray-medium py-8 text-center">Nenhum registro de histórico no momento.</p>
             ) : (
               historicos.map((h) =>
                 isHistoricoGoToSemTitulo(h) ? (
@@ -768,7 +768,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                     subtitle={
                       <>
                         <span className="font-medium text-black">{h.cobrador}</span>
-                        <span className="mx-1 text-[#827F7F]">•</span>
+                        <span className="mx-1 text-japhub-gray-medium">•</span>
                         <span>{formatDateTime(h.dataUltimaAcao)}</span>
                       </>
                     }
@@ -801,50 +801,50 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
 
       {/* Tab: Revisitas */}
       {activeTab === 'revisitas' && (
-        <div className={`${palette.card} rounded-[12px] p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-[#F0EFEE] bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-            <h2 className="text-[18px] sm:text-[20px] font-semibold text-black">Revisitas</h2>
-            <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
+        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+            <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Revisitas</h2>
+            <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
           </div>
           <div className="space-y-3">
             {erroRevisitas && (
-              <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
                 {erroRevisitas}
               </div>
             )}
             {loadingRevisitas ? (
-              <p className="text-[#827F7F] py-8 text-center">Carregando revisitas...</p>
+              <p className="text-japhub-gray-medium py-8 text-center">Carregando revisitas...</p>
             ) : revisitas.length === 0 ? (
-              <p className="text-[#827F7F] py-8 text-center">Nenhum título em revisita no momento.</p>
+              <p className="text-japhub-gray-medium py-8 text-center">Nenhum título em revisita no momento.</p>
             ) : (
               revisitas.map((r) => (
                 <div
                   key={r.id}
-                  className="border border-[#F0EFEE] rounded-[12px] p-3 sm:p-4 hover:shadow-md transition-shadow"
+                  className="border border-japhub-gray-light rounded-lg p-3 sm:p-4 hover:shadow-md transition-shadow"
                 >
                   <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
                     <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1 min-w-0">
-                      <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
-                        <RotateCcw className="size-4 sm:size-5 text-black" />
+                      <div className={`rounded-lg ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
+                        <RotateCcw className="size-4 sm:size-5 text-japhub-black" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-                          <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{r.cliente}</h3>
-                          <span className="text-[12px] border border-[#F0EFEE] rounded px-2 py-0.5 w-fit truncate">{r.empresa}</span>
+                          <h3 className="font-semibold text-sm sm:text-base text-japhub-black truncate">{r.cliente}</h3>
+                          <span className="text-xs border border-japhub-gray-light rounded px-2 py-0.5 w-fit truncate">{r.empresa}</span>
                         </div>
-                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
+                        <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-japhub-gray-medium">
                           <span>Vencimento: {formatDate(r.vencimento)}</span>
                           <span className="text-orange-600">• {r.diasAtraso} dias em atraso</span>
                           {r.dataMovido && (
-                            <span className="text-[#827F7F]">• Movido em: {formatDate(r.dataMovido)}</span>
+                            <span className="text-japhub-gray-medium">• Movido em: {formatDate(r.dataMovido)}</span>
                           )}
                         </div>
                       </div>
                     </div>
                     <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-4 flex-shrink-0">
-                      <p className="text-[16px] sm:text-[18px] font-semibold text-black">{formatCurrency(r.valor)}</p>
+                      <p className="text-base sm:text-lg font-semibold text-japhub-black">{formatCurrency(r.valor)}</p>
                       {r.statusCobranca && (
-                        <span className="inline-flex items-center rounded-[12px] border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">
+                        <span className="inline-flex items-center rounded-lg border border-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">
                           {r.statusCobranca}
                         </span>
                       )}
@@ -874,18 +874,18 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
       >
         {selectedCobranca && (
           <>
-            <div className="flex gap-2 mb-4 border-b border-[#F0EFEE] pb-2">
+            <div className="flex gap-2 mb-4 border-b border-japhub-gray-light pb-2">
               <button
                 type="button"
                 onClick={() => setCobrancaModalTab('contato')}
-                className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'contato' ? palette.tabActive : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'}`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? palette.tabActive : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'}`}
               >
                 Contato
               </button>
               <button
                 type="button"
                 onClick={() => setCobrancaModalTab('informacoes')}
-                className={`px-4 py-2 rounded-[12px] text-[14px] font-medium ${cobrancaModalTab === 'informacoes' ? palette.tabActive : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#F0EFEE]'}`}
+                className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? palette.tabActive : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'}`}
               >
                 Informações
               </button>
@@ -894,9 +894,9 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
               <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
                 <div className="flex-1 space-y-4">
                   {mostrarAlertaTelefone && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-[12px]">
+                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
                       <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-[14px] text-red-800">
+                      <p className="text-sm text-red-800">
                         Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.
                       </p>
                     </div>
@@ -933,28 +933,28 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                   </div>
 
                   {selectedCobranca.telefone && (
-                    <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-[12px]`}>
-                      <label className="text-[12px] sm:text-[14px] text-[#827F7F]">Telefone do Cliente</label>
-                      <p className="text-[16px] sm:text-[18px] font-semibold text-black mt-1">{selectedCobranca.telefone}</p>
+                    <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg`}>
+                      <label className="text-xs sm:text-sm text-japhub-gray-medium">Telefone do Cliente</label>
+                      <p className="text-base sm:text-lg font-semibold text-japhub-black mt-1">{selectedCobranca.telefone}</p>
                     </div>
                   )}
-                <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-[12px] space-y-2`}>
-                  <h4 className="font-semibold text-[14px] sm:text-[16px] text-black">Detalhes do Título</h4>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-[12px] sm:text-[14px]">
+                <div className={`p-3 sm:p-4 ${palette.inputBg} rounded-lg space-y-2`}>
+                  <h4 className="font-semibold text-sm sm:text-base text-japhub-black">Detalhes do Título</h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 text-xs sm:text-sm">
                     <div>
-                      <span className="text-[#827F7F]">Cliente</span>
-                      <p className="text-black font-medium">{selectedCobranca.cliente}</p>
+                      <span className="text-japhub-gray-medium">Cliente</span>
+                      <p className="text-japhub-black font-medium">{selectedCobranca.cliente}</p>
                     </div>
                     <div>
-                      <span className="text-[#827F7F]">Empresa</span>
-                      <p className="text-black font-medium">{selectedCobranca.empresa}</p>
+                      <span className="text-japhub-gray-medium">Empresa</span>
+                      <p className="text-japhub-black font-medium">{selectedCobranca.empresa}</p>
                     </div>
                     <div>
-                      <span className="text-[#827F7F]">Valor</span>
-                      <p className="text-black font-medium">{formatCurrency(selectedCobranca.valor)}</p>
+                      <span className="text-japhub-gray-medium">Valor</span>
+                      <p className="text-japhub-black font-medium">{formatCurrency(selectedCobranca.valor)}</p>
                     </div>
                     <div>
-                      <span className="text-[#827F7F]">Dias em Atraso</span>
+                      <span className="text-japhub-gray-medium">Dias em Atraso</span>
                       <p className="text-red-600 font-medium">{selectedCobranca.diasAtraso} dias</p>
                     </div>
                   </div>
@@ -962,27 +962,27 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                     type="button"
                     variant="ghost"
                     size="sm"
-                    className="w-full mt-2 text-black hover:bg-[#F0EFEE]"
+                    className="w-full mt-2 text-japhub-black hover:bg-japhub-gray-light"
                     onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)}
                   >
                     {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
                   </Button>
                   {exibirMaisDetalhes && (
-                    <div className="mt-3 pt-3 border-t border-[#F0EFEE] max-h-48 overflow-y-auto">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[12px] sm:text-[14px]">
+                    <div className="mt-3 pt-3 border-t border-japhub-gray-light max-h-48 overflow-y-auto">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm">
                         {selectedCobranca.emissao && (
                           <div>
-                            <span className="text-[#827F7F]">Emissão</span>
-                            <p className="text-black font-medium">{formatDate(selectedCobranca.emissao)}</p>
+                            <span className="text-japhub-gray-medium">Emissão</span>
+                            <p className="text-japhub-black font-medium">{formatDate(selectedCobranca.emissao)}</p>
                           </div>
                         )}
                         <div>
-                          <span className="text-[#827F7F]">Vencimento</span>
-                          <p className="text-black font-medium">{formatDate(selectedCobranca.vencimento)}</p>
+                          <span className="text-japhub-gray-medium">Vencimento</span>
+                          <p className="text-japhub-black font-medium">{formatDate(selectedCobranca.vencimento)}</p>
                         </div>
                         {selectedCobranca.situacaoTitulo && (
                           <div>
-                            <span className="text-[#827F7F]">Situação</span>
+                            <span className="text-japhub-gray-medium">Situação</span>
                             <p className={selectedCobranca.situacaoTitulo === 'spc' ? 'text-red-600 font-medium' : 'text-green-600 font-medium'}>
                               {selectedCobranca.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
                             </p>
@@ -990,14 +990,14 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                         )}
                         {selectedCobranca.estabelecimento && (
                           <div>
-                            <span className="text-[#827F7F]">Estabelecimento</span>
-                            <p className="text-black font-medium">{selectedCobranca.estabelecimento}</p>
+                            <span className="text-japhub-gray-medium">Estabelecimento</span>
+                            <p className="text-japhub-black font-medium">{selectedCobranca.estabelecimento}</p>
                           </div>
                         )}
                         {selectedCobranca.doc && (
                           <div className="sm:col-span-2">
-                            <span className="text-[#827F7F]">CPF/CNPJ</span>
-                            <p className="text-black font-medium">{selectedCobranca.doc}</p>
+                            <span className="text-japhub-gray-medium">CPF/CNPJ</span>
+                            <p className="text-japhub-black font-medium">{selectedCobranca.doc}</p>
                           </div>
                         )}
                       </div>
@@ -1006,17 +1006,17 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                 </div>
                 </div>
                 {showDialer && (
-                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-[#F0EFEE] rounded-[20px] shadow-md p-3 sm:p-4 space-y-3">
+                  <div className="mt-4 lg:mt-0 w-full max-w-xs lg:w-80 bg-japhub-gray-light rounded-xl shadow-md p-3 sm:p-4 space-y-3">
                     <div className="flex items-center justify-between mb-1">
                       <div>
-                        <p className="text-[12px] sm:text-[14px] text-[#827F7F]">Número para discar</p>
-                        <p className="text-[18px] sm:text-[20px] font-semibold text-black mt-1">
+                        <p className="text-xs sm:text-sm text-japhub-gray-medium">Número para discar</p>
+                        <p className="text-lg sm:text-xl font-semibold text-japhub-black mt-1">
                           {telefoneManual ? (telefoneManual.startsWith('+') ? telefoneManual : `+${telefoneManual}`) : 'Digite o número'}
                         </p>
                       </div>
                       <button
                         type="button"
-                        className="ml-2 text-[#827F7F] hover:text-black"
+                        className="ml-2 text-japhub-gray-medium hover:text-japhub-black"
                         onClick={() => { setShowDialer(false); setTelefoneManual(''); }}
                       >
                         ✕
@@ -1027,7 +1027,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                         <button
                           key={n}
                           type="button"
-                          className="py-2 rounded-full bg-white border border-[#F0EFEE] text-[16px] font-semibold text-black hover:bg-[#F0EFEE] transition-colors"
+                          className="py-2 rounded-full bg-white border border-japhub-gray-light text-base font-semibold text-japhub-black hover:bg-japhub-gray-light transition-colors"
                           onClick={() => handleDialerKey(n)}
                         >
                           {n}
@@ -1038,7 +1038,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
+                        className="flex-1 border-japhub-gray-light text-japhub-gray-medium"
                         onClick={handleDialerBackspace}
                       >
                         Apagar
@@ -1046,7 +1046,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                       <Button
                         type="button"
                         variant="outline"
-                        className="flex-1 border-[#F0EFEE] text-[#827F7F]"
+                        className="flex-1 border-japhub-gray-light text-japhub-gray-medium"
                         onClick={handleDialerClear}
                       >
                         Limpar
@@ -1070,22 +1070,22 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             {cobrancaModalTab === 'informacoes' && (
               <div className="space-y-4">
                 <div>
-                  <label className="block text-[12px] sm:text-[14px] mb-1">Telefone Atualizado</label>
+                  <label className="block text-xs sm:text-sm mb-1">Telefone Atualizado</label>
                   <input
                     type="text"
                     placeholder="(00) 00000-0000"
                     value={formCobranca.telefoneAtualizado}
                     onChange={(e) => setFormCobranca({ ...formCobranca, telefoneAtualizado: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                    className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                   />
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[12px] sm:text-[14px] mb-1">Tipo de Cobrança</label>
+                    <label className="block text-xs sm:text-sm mb-1">Tipo de Cobrança</label>
                     <select
                       value={formCobranca.tipoCobranca}
                       onChange={(e) => setFormCobranca({ ...formCobranca, tipoCobranca: e.target.value })}
-                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                      className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                     >
                       <option value="">Selecione</option>
                       <option value="ligacao">Ligação</option>
@@ -1094,11 +1094,11 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                     </select>
                   </div>
                   <div>
-                    <label className="block text-[12px] sm:text-[14px] mb-1">Situação</label>
+                    <label className="block text-xs sm:text-sm mb-1">Situação</label>
                     <select
                       value={formCobranca.situacao}
                       onChange={(e) => setFormCobranca({ ...formCobranca, situacao: e.target.value })}
-                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                      className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                     >
                       <option value="">Selecione</option>
                       <option value="Em Andamento">Em Andamento</option>
@@ -1111,42 +1111,42 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-[12px] sm:text-[14px] mb-1">Valor Recuperado (R$)</label>
+                    <label className="block text-xs sm:text-sm mb-1">Valor Recuperado (R$)</label>
                     <input
                       type="number"
                       placeholder="0,00"
                       value={formCobranca.valorRecuperado}
                       onChange={(e) => setFormCobranca({ ...formCobranca, valorRecuperado: e.target.value })}
-                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                      className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                     />
                   </div>
                   <div>
-                    <label className="block text-[12px] sm:text-[14px] mb-1">Data da Cobrança</label>
+                    <label className="block text-xs sm:text-sm mb-1">Data da Cobrança</label>
                     <input
                       type="date"
                       value={formCobranca.dataCobranca}
                       onChange={(e) => setFormCobranca({ ...formCobranca, dataCobranca: e.target.value })}
-                      className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                      className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="block text-[12px] sm:text-[14px] mb-1">Data de Previsão do Cliente</label>
+                  <label className="block text-xs sm:text-sm mb-1">Data de Previsão do Cliente</label>
                   <input
                     type="date"
                     value={formCobranca.dataPrevisao}
                     onChange={(e) => setFormCobranca({ ...formCobranca, dataPrevisao: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                    className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-[12px] sm:text-[14px] mb-1">Histórico</label>
+                  <label className="block text-xs sm:text-sm mb-1">Histórico</label>
                   <textarea
                     placeholder="Registre as informações da conversa com o cliente..."
                     rows={5}
                     value={formCobranca.historico}
                     onChange={(e) => setFormCobranca({ ...formCobranca, historico: e.target.value })}
-                    className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                    className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
                   />
                 </div>
               </div>
@@ -1185,37 +1185,37 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             statusLabel={gotoHistoricoModalItem.statusCobranca}
           />
         ) : historicoDetalheLoading ? (
-          <p className="text-[#827F7F] py-8 text-center">Carregando detalhes...</p>
+          <p className="text-japhub-gray-medium py-8 text-center">Carregando detalhes...</p>
         ) : historicoDetalheError ? (
-          <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
+          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
             {historicoDetalheError}
           </div>
         ) : !historicoDetalheData ? (
-          <p className="text-[#827F7F] py-8 text-center">Nenhum detalhe disponível.</p>
+          <p className="text-japhub-gray-medium py-8 text-center">Nenhum detalhe disponível.</p>
         ) : (
           <div className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[14px]">
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cliente</span><p className="font-semibold text-black">{historicoDetalheData.cliente}</p></div>
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">CPF/CNPJ</span><p className="font-semibold text-black">{historicoDetalheData.doc ?? '—'}</p></div>
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Cobrador</span><p className="font-semibold text-black">{historicoDetalheData.cobrador}</p></div>
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Valor</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.valor)}</p></div>
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Saldo</span><p className="font-semibold text-black">{formatCurrency(historicoDetalheData.saldo)}</p></div>
-              <div className="rounded-[12px] bg-[#F0EFEE] p-3"><span className="text-[#827F7F]">Status</span><p className="font-semibold text-black">{historicoDetalheData.statusCobranca}</p></div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Cliente</span><p className="font-semibold text-japhub-black">{historicoDetalheData.cliente}</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">CPF/CNPJ</span><p className="font-semibold text-japhub-black">{historicoDetalheData.doc ?? '—'}</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Cobrador</span><p className="font-semibold text-japhub-black">{historicoDetalheData.cobrador}</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Valor</span><p className="font-semibold text-japhub-black">{formatCurrency(historicoDetalheData.valor)}</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Saldo</span><p className="font-semibold text-japhub-black">{formatCurrency(historicoDetalheData.saldo)}</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Status</span><p className="font-semibold text-japhub-black">{historicoDetalheData.statusCobranca}</p></div>
             </div>
             <div>
-              <h4 className="font-semibold text-black mb-2">Histórico de Cobrança</h4>
+              <h4 className="font-semibold text-japhub-black mb-2">Histórico de Cobrança</h4>
               {historicoDetalheData.interacoes.length === 0 ? (
-                <p className="text-[#827F7F]">Sem interações registradas.</p>
+                <p className="text-japhub-gray-medium">Sem interações registradas.</p>
               ) : (
                 <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
                   {historicoDetalheData.interacoes.map((i) => (
-                    <div key={i.id} className="rounded-[12px] border border-[#F0EFEE] p-3">
-                      <div className="flex flex-wrap gap-2 text-[12px] mb-1">
-                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
-                        <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
+                    <div key={i.id} className="rounded-lg border border-japhub-gray-light p-3">
+                      <div className="flex flex-wrap gap-2 text-xs mb-1">
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
+                        <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
                       </div>
-                      <p className="text-[14px] text-black">{i.status}</p>
-                      <p className="text-[12px] text-[#827F7F] mt-1">
+                      <p className="text-sm text-japhub-black">{i.status}</p>
+                      <p className="text-xs text-japhub-gray-medium mt-1">
                         {new Date(i.createdAt).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </p>
                     </div>
@@ -1238,53 +1238,53 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         {selectedLigacao && (
           <div className="space-y-6">
             <div className="flex items-center justify-between">
-              <span className={`inline-flex items-center rounded-[12px] border px-2 py-1 text-[14px] font-medium ${statusReativaMap[selectedLigacao.status]?.color || ''}`}>
+              <span className={`inline-flex items-center rounded-lg border px-2 py-1 text-sm font-medium ${statusReativaMap[selectedLigacao.status]?.color || ''}`}>
                 {statusReativaMap[selectedLigacao.status]?.label || selectedLigacao.status}
               </span>
-              <p className="text-[12px] sm:text-[14px] text-[#827F7F]">{formatDateTime(selectedLigacao.dataLigacao)}</p>
+              <p className="text-xs sm:text-sm text-japhub-gray-medium">{formatDateTime(selectedLigacao.dataLigacao)}</p>
             </div>
             <div>
-              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2">
                 <User className="size-4" />
                 Informações do Cliente
               </h3>
-              <div className="bg-[#F0EFEE] border border-[#F0EFEE] rounded-[12px] p-4 space-y-3">
+              <div className="bg-japhub-gray-light border border-japhub-gray-light rounded-lg p-4 space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <p className="text-[12px] text-[#827F7F] mb-1">Nome do Cliente</p>
-                    <p className="font-semibold text-black">{selectedLigacao.cliente}</p>
+                    <p className="text-xs text-japhub-gray-medium mb-1">Nome do Cliente</p>
+                    <p className="font-semibold text-japhub-black">{selectedLigacao.cliente}</p>
                   </div>
                   {(selectedLigacao.doc ?? '').trim() !== '' && (
                     <div>
-                      <p className="text-[12px] text-[#827F7F] mb-1">CPF/CNPJ</p>
-                      <p className="font-semibold text-black">{selectedLigacao.doc}</p>
+                      <p className="text-xs text-japhub-gray-medium mb-1">CPF/CNPJ</p>
+                      <p className="font-semibold text-japhub-black">{selectedLigacao.doc}</p>
                     </div>
                   )}
                   {(selectedLigacao.telefoneOrigem ?? '').trim() !== '' && (
                     <div>
-                      <p className="text-[12px] text-[#827F7F] mb-1">Telefone de origem</p>
-                      <p className="font-semibold text-black break-all">{selectedLigacao.telefoneOrigem}</p>
+                      <p className="text-xs text-japhub-gray-medium mb-1">Telefone de origem</p>
+                      <p className="font-semibold text-japhub-black break-all">{selectedLigacao.telefoneOrigem}</p>
                     </div>
                   )}
                   {(selectedLigacao.email ?? '').trim() !== '' && (
                     <div>
-                      <p className="text-[12px] text-[#827F7F] mb-1">E-mail</p>
-                      <p className="font-semibold text-black break-all">{selectedLigacao.email}</p>
+                      <p className="text-xs text-japhub-gray-medium mb-1">E-mail</p>
+                      <p className="font-semibold text-japhub-black break-all">{selectedLigacao.email}</p>
                     </div>
                   )}
                 </div>
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2">
                 <FileText className="size-4" />
                 Motivo do Contato
               </h3>
-              <div className="bg-blue-50 border border-blue-200 rounded-[12px] p-4">
-                <p className="text-[14px] font-semibold text-blue-900 mb-2">
+              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <p className="text-sm font-semibold text-blue-900 mb-2">
                   {tipoSolicitacaoMap[selectedLigacao.tipoSolicitacao] || selectedLigacao.tipoSolicitacao}
                 </p>
-                <p className="text-[14px] text-blue-800">{selectedLigacao.descricao}</p>
+                <p className="text-sm text-blue-800">{selectedLigacao.descricao}</p>
               </div>
             </div>
             <div className="space-y-3">
@@ -1299,8 +1299,8 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
                   Registrar
                 </Button>
               ) : (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-[12px] text-center">
-                  <p className="text-[14px] font-medium text-green-800">
+                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
+                  <p className="text-sm font-medium text-green-800">
                     Esta ligação já foi {selectedLigacao.status === 'atendido' ? 'atendida' : 'resolvida'}
                   </p>
                 </div>
@@ -1319,7 +1319,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         size="lg"
         footer={
           <>
-            <Button variant="outline" className="border-[#F0EFEE]" onClick={() => setRegistrarReativaOpen(false)}>
+            <Button variant="outline" className="border-japhub-gray-light" onClick={() => setRegistrarReativaOpen(false)}>
               Cancelar
             </Button>
             <Button className={palette.primary} onClick={handleRegistrarReativa}>
@@ -1330,62 +1330,62 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
       >
         <div className="space-y-4">
           <div>
-            <label className="block text-[12px] sm:text-[14px] mb-1">Data da Ligação *</label>
+            <label className="block text-xs sm:text-sm mb-1">Data da Ligação *</label>
             <input
               type="datetime-local"
               value={formReativa.dataLigacao}
               onChange={(e) => setFormReativa({ ...formReativa, dataLigacao: e.target.value })}
-              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
             />
           </div>
           <div>
-            <label className="block text-[12px] sm:text-[14px] mb-1">Nome do Cliente *</label>
+            <label className="block text-xs sm:text-sm mb-1">Nome do Cliente *</label>
             <input
               type="text"
               placeholder="Digite o nome completo do cliente"
               value={formReativa.nomeCliente}
               onChange={(e) => setFormReativa({ ...formReativa, nomeCliente: e.target.value })}
-              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
             />
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-[12px] sm:text-[14px] mb-1">CPF ou CNPJ</label>
+              <label className="block text-xs sm:text-sm mb-1">CPF ou CNPJ</label>
               <input
                 type="text"
                 placeholder="000.000.000-00"
                 value={formReativa.doc}
                 onChange={(e) => setFormReativa({ ...formReativa, doc: e.target.value })}
-                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
               />
             </div>
             <div>
-              <label className="block text-[12px] sm:text-[14px] mb-1">E-mail</label>
+              <label className="block text-xs sm:text-sm mb-1">E-mail</label>
               <input
                 type="email"
                 placeholder="cliente@email.com"
                 value={formReativa.email}
                 onChange={(e) => setFormReativa({ ...formReativa, email: e.target.value })}
-                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
               />
             </div>
             <div>
-              <label className="block text-[12px] sm:text-[14px] mb-1">Telefone de origem</label>
+              <label className="block text-xs sm:text-sm mb-1">Telefone de origem</label>
               <input
                 type="tel"
                 placeholder="(00) 00000-0000"
                 value={formReativa.telefoneOrigem}
                 onChange={(e) => setFormReativa({ ...formReativa, telefoneOrigem: e.target.value })}
-                className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
               />
             </div>
           </div>
           <div>
-            <label className="block text-[12px] sm:text-[14px] mb-1">Tipo de Solicitação *</label>
+            <label className="block text-xs sm:text-sm mb-1">Tipo de Solicitação *</label>
             <select
               value={formReativa.tipoSolicitacao}
               onChange={(e) => setFormReativa({ ...formReativa, tipoSolicitacao: e.target.value })}
-              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
             >
               <option value="">Selecione o motivo da ligação</option>
               <option value="informacao-divida">Informação sobre Dívida</option>
@@ -1398,13 +1398,13 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             </select>
           </div>
           <div>
-            <label className="block text-[12px] sm:text-[14px] mb-1">Descrição / Motivo da Ligação *</label>
+            <label className="block text-xs sm:text-sm mb-1">Descrição / Motivo da Ligação *</label>
             <textarea
               placeholder="Descreva detalhadamente o motivo da ligação e as ações tomadas..."
               rows={6}
               value={formReativa.descricao}
               onChange={(e) => setFormReativa({ ...formReativa, descricao: e.target.value })}
-              className="w-full rounded-[12px] border border-[#F0EFEE] px-4 py-2"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2"
             />
           </div>
         </div>
@@ -1444,32 +1444,32 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         {resumoTipo === 'semanais' && (
           <div className="space-y-6">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-[12px] p-4">
-                <p className="text-[12px] text-blue-600 font-medium mb-1">Total de Títulos</p>
-                <p className="text-[24px] font-bold text-blue-900">{cobrancas.length}</p>
+              <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
+                <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
+                <p className="text-2xl font-bold text-blue-900">{cobrancas.length}</p>
               </div>
-              <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-4">
-                <p className="text-[12px] text-green-600 font-medium mb-1">Realizadas</p>
-                <p className="text-[24px] font-bold text-green-900">{cobrancasRealizadas}</p>
+              <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
+                <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
+                <p className="text-2xl font-bold text-green-900">{cobrancasRealizadas}</p>
               </div>
-              <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-[12px] p-4">
-                <p className="text-[12px] text-orange-600 font-medium mb-1">Pendentes</p>
-                <p className="text-[24px] font-bold text-orange-900">{cobrancasPendentes}</p>
+              <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4">
+                <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
+                <p className="text-2xl font-bold text-orange-900">{cobrancasPendentes}</p>
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2">
                 <TrendingUp className="size-4" />
                 Progresso da Semana
               </h3>
               <div className="space-y-2">
-                <div className="flex justify-between text-[14px] mb-1">
-                  <span className="text-[#827F7F]">Taxa de Conclusão</span>
-                  <span className="font-semibold text-black">
+                <div className="flex justify-between text-sm mb-1">
+                  <span className="text-japhub-gray-medium">Taxa de Conclusão</span>
+                  <span className="font-semibold text-japhub-black">
                     {cobrancas.length > 0 ? Math.round((cobrancasRealizadas / cobrancas.length) * 100) : 0}%
                   </span>
                 </div>
-                <div className="h-3 bg-[#F0EFEE] rounded-full overflow-hidden">
+                <div className="h-3 bg-japhub-gray-light rounded-full overflow-hidden">
                   <div
                     className="h-full bg-green-500 rounded-full transition-all"
                     style={{ width: `${cobrancas.length > 0 ? Math.min((cobrancasRealizadas / cobrancas.length) * 100, 100) : 0}%` }}
@@ -1481,17 +1481,17 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         )}
         {resumoTipo === 'resgatar' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-[12px] p-6">
+            <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-6">
               <div className="flex items-center justify-between mb-4">
                 <div>
-                  <p className="text-[14px] text-purple-600 font-medium mb-1">Meta Semanal</p>
-                  <p className="text-[30px] font-bold text-purple-900">{formatCurrency(1500000)}</p>
+                  <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
+                  <p className="text-3xl font-bold text-purple-900">{formatCurrency(1500000)}</p>
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <p className="text-[12px] text-purple-600 font-medium mb-1">Valor a Resgatar</p>
-                  <p className="text-[20px] font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
+                  <p className="text-xs text-purple-600 font-medium mb-1">Valor a Resgatar</p>
+                  <p className="text-xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
                 </div>
               </div>
             </div>
@@ -1499,10 +1499,10 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         )}
         {resumoTipo === 'realizadas' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-[12px] p-6">
+            <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[14px] text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
+                  <p className="text-sm text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
                   <p className="text-[36px] font-bold text-green-900">{cobrancasRealizadas}</p>
                 </div>
                 <CheckCircle className="size-12 text-green-400" />
@@ -1512,33 +1512,33 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
         )}
         {resumoTipo === 'pendentes' && (
           <div className="space-y-6">
-            <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-[12px] p-6">
+            <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-[14px] text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
+                  <p className="text-sm text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
                   <p className="text-[36px] font-bold text-red-900">{cobrancasPendentes}</p>
                 </div>
                 <AlertCircle className="size-12 text-red-400" />
               </div>
             </div>
             <div>
-              <h3 className="font-semibold text-black mb-3 flex items-center gap-2">
+              <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2">
                 <Building2 className="size-4" />
                 Títulos Pendentes
               </h3>
               <div className="space-y-3">
                 {cobrancas.slice(0, 5).map((item) => (
-                  <div key={item.id} className="flex items-center justify-between p-3 bg-[#F0EFEE] rounded-[12px]">
+                  <div key={item.id} className="flex items-center justify-between p-3 bg-japhub-gray-light rounded-lg">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
                       <div className="min-w-0">
-                        <p className="font-medium text-black text-[14px] truncate">{item.cliente}</p>
-                        <p className="text-[12px] text-[#827F7F]">{item.empresa}</p>
+                        <p className="font-medium text-japhub-black text-sm truncate">{item.cliente}</p>
+                        <p className="text-xs text-japhub-gray-medium">{item.empresa}</p>
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
                       <div className="text-right">
-                        <p className="font-semibold text-black text-[14px]">{formatCurrency(item.valor)}</p>
-                        <p className="text-[12px] text-red-600">{item.diasAtraso} dias</p>
+                        <p className="font-semibold text-japhub-black text-sm">{formatCurrency(item.valor)}</p>
+                        <p className="text-xs text-red-600">{item.diasAtraso} dias</p>
                       </div>
                     </div>
                   </div>

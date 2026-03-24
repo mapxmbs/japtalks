@@ -80,11 +80,11 @@ export function JapReceiveSidebar({
       <div className="p-6 border-b border-white/10">
         {isExpanded ? (
           <>
-            <h1 className="font-bold text-[20px] text-white tracking-tight">JAPReceive</h1>
-            <p className="text-[14px] text-[#827F7F] mt-1">Cobrança & Colaboradores</p>
+            <h1 className="font-bold text-xl text-white tracking-tight">JAPReceive</h1>
+            <p className="text-sm text-japhub-gray-medium mt-1">Cobrança & Colaboradores</p>
           </>
         ) : (
-          <div className="w-10 h-10 bg-white/10 rounded-[12px] flex items-center justify-center text-white font-bold text-[18px] mx-auto">
+          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-white font-bold text-lg mx-auto">
             JR
           </div>
         )}
@@ -102,15 +102,15 @@ export function JapReceiveSidebar({
               onClick={() => setActiveSection(item.id)}
               className={`w-full flex items-center ${
                 isExpanded ? 'gap-3 px-4' : 'justify-center px-2'
-              } py-3 rounded-[12px] transition-colors duration-200 ${
+              } py-3 rounded-lg transition-colors duration-200 ${
                 isActive
                   ? 'bg-white/15 text-white'
-                  : 'text-[#827F7F] hover:bg-white/10 hover:text-white'
+                  : 'text-japhub-gray-medium hover:bg-white/10 hover:text-white'
               }`}
               title={!isExpanded ? item.label : ''}
             >
               <Icon className="w-5 h-5 flex-shrink-0" />
-              {isExpanded && <span className="font-medium text-[14px]">{item.label}</span>}
+              {isExpanded && <span className="font-medium text-sm">{item.label}</span>}
             </button>
           );
         })}
@@ -120,7 +120,7 @@ export function JapReceiveSidebar({
       <div className="px-4 pb-2">
         <Link
           to="/modules"
-          className={`flex items-center gap-2 px-3 py-2 rounded-[12px] text-[#827F7F] hover:bg-white/10 hover:text-white transition-colors text-[14px] font-medium ${!isExpanded ? 'justify-center' : ''}`}
+          className={`flex items-center gap-2 px-3 py-2 rounded-lg text-japhub-gray-medium hover:bg-white/10 hover:text-white transition-colors text-sm font-medium ${!isExpanded ? 'justify-center' : ''}`}
           title="Selecionar outro módulo"
         >
           <LayoutGrid className="w-4 h-4 flex-shrink-0" />
@@ -136,8 +136,8 @@ export function JapReceiveSidebar({
           </div>
           {isExpanded && (
             <div className="min-w-0">
-              <p className="font-medium text-white truncate text-[14px]">{displayName}</p>
-              <p className="text-[12px] text-[#827F7F]">{displayRole}</p>
+              <p className="font-medium text-white truncate text-sm">{displayName}</p>
+              <p className="text-xs text-japhub-gray-medium">{displayRole}</p>
             </div>
           )}
         </div>

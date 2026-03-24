@@ -182,7 +182,7 @@ export function JapReceiveLandingPage() {
       {!activeSection ? (
         <>
           <div>
-            <h2 className="text-[30px] leading-tight font-extrabold tracking-tight text-japhub-black">
+            <h2 className="text-3xl leading-tight font-extrabold tracking-tight text-japhub-black">
               Selecione uma seção
             </h2>
             <p className="text-sm text-japhub-gray-medium mt-1">

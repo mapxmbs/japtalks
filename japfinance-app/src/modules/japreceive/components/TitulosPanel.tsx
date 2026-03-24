@@ -192,19 +192,19 @@ export function TitulosPanel() {
   ].filter(Boolean).length;
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
       <header className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
-          <h1 className="text-[30px] font-bold text-black flex items-center gap-2">
-            <FileText className="w-7 h-7 text-[#827F7F] shrink-0" />
+          <h1 className="text-3xl font-bold text-japhub-black flex items-center gap-2">
+            <FileText className="w-7 h-7 text-japhub-gray-medium shrink-0" />
             Títulos
           </h1>
-          <p className="text-[14px] text-[#827F7F] mt-1 sm:ml-9">Listagem e consulta de títulos</p>
+          <p className="text-sm text-japhub-gray-medium mt-1 sm:ml-9">Listagem e consulta de títulos</p>
         </div>
       </header>
 
-      <div className="bg-white rounded-[20px] border border-[#E8E8E8] shadow-sm overflow-hidden">
+      <div className="bg-white rounded-xl border border-[#E8E8E8] shadow-sm overflow-hidden">
         <div className="border-b border-[#E8E8E8] bg-[#F7F8FA] p-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-start gap-3">
@@ -212,13 +212,13 @@ export function TitulosPanel() {
                 <Filter className="w-5 h-5" />
               </span>
               <div>
-                <h2 className="text-[20px] font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
-                <p className="text-[13px] text-[#6B7280]">Refine seus resultados em tempo real</p>
+                <h2 className="text-xl font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
+                <p className="text-sm text-[#6B7280]">Refine seus resultados em tempo real</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <div className="inline-flex items-center gap-3 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] text-[#4B5563]">
+              <div className="inline-flex items-center gap-3 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-sm text-[#4B5563]">
                 <span>
                   <span className="font-semibold text-[#202121]">{activeFiltersCount}</span> ativos
                 </span>
@@ -232,7 +232,7 @@ export function TitulosPanel() {
               <button
                 type="button"
                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-[#E5E7EB] bg-white text-sm font-medium text-[#374151] hover:bg-[#F9FAFB]"
               >
                 {filtersCollapsed ? 'Expandir' : 'Recolher'}
                 {filtersCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -244,28 +244,28 @@ export function TitulosPanel() {
         {!filtersCollapsed && (
           <div className="p-5 bg-white border-b border-[#E8E8E8] space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] font-medium text-[#6B7280]">Filtros aplicados automaticamente</span>
+              <span className="text-xs font-medium text-[#6B7280]">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-9 px-3 rounded-[10px] border border-[#E5E7EB] bg-[#202121] text-[12px] font-medium text-white hover:bg-[#111111]"
+                className="h-9 px-3 rounded-lg border border-[#E5E7EB] bg-[#202121] text-xs font-medium text-white hover:bg-[#111111]"
               >
                 Limpar filtros
               </button>
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Status e Situação</h3>
+              <h3 className="text-sm font-semibold text-[#202121]">Status e Situação</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Status</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Status</label>
               <select
                 value={status}
                 onChange={(e) => {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -276,14 +276,14 @@ export function TitulosPanel() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Sit. de cobrança</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Sit. de cobrança</label>
               <select
                 value={situacaoCobranca}
                 onChange={(e) => {
                   setSituacaoCobranca(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 {SITUACAO_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -294,14 +294,14 @@ export function TitulosPanel() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Empresa</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Empresa</label>
               <select
                 value={empresa}
                 onChange={(e) => {
                   setEmpresa(e.target.value as 'MSM' | 'JAPURA' | '');
                   setPage(1);
                 }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               >
                 <option value="">Todas</option>
                 <option value="MSM">MSM</option>
@@ -310,7 +310,7 @@ export function TitulosPanel() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Tipo de Doc</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Tipo de Doc</label>
               <select
                 value={tipoDocumentoCodigo}
                 onChange={(e) => {
@@ -318,7 +318,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 disabled={loadingTipoDocumentoCodigoOptions}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6] disabled:opacity-60 disabled:cursor-not-allowed"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6] disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="">Todos</option>
                 {tipoDocumentoCodigoOptions.map((code) => (
@@ -332,10 +332,10 @@ export function TitulosPanel() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Identificação do Cliente</h3>
+              <h3 className="text-sm font-semibold text-[#202121]">Identificação do Cliente</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Documento (CPF/CNPJ)</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
               <input
                 type="text"
                 value={tipoDocumento}
@@ -347,12 +347,12 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite CPF ou CNPJ"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
 
               <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Nome do cliente</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Nome do cliente</label>
               <input
                 type="text"
                 value={clienteNome}
@@ -361,12 +361,12 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite o nome"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
 
               <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Estabelecimento</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Estabelecimento</label>
               <input
                 type="text"
                 value={estabelecimento}
@@ -375,17 +375,17 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Ex.: 16"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
               </div>
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Período de Vencimento</h3>
+              <h3 className="text-sm font-semibold text-[#202121]">Período de Vencimento</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (De)</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Vencimento (De)</label>
               <input
                 type="date"
                 value={vencimentoDe}
@@ -393,12 +393,12 @@ export function TitulosPanel() {
                   setVencimentoDe(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
 
               <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (Até)</label>
+              <label className="text-xs font-medium text-japhub-gray-medium">Vencimento (Até)</label>
               <input
                 type="date"
                 value={vencimentoAte}
@@ -406,7 +406,7 @@ export function TitulosPanel() {
                   setVencimentoAte(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
               />
             </div>
               </div>
@@ -416,38 +416,38 @@ export function TitulosPanel() {
 
         <div className="overflow-x-auto bg-white p-2">
           {loading ? (
-            <div className="p-12 text-center text-[#827F7F]">Carregando títulos...</div>
+            <div className="p-12 text-center text-japhub-gray-medium">Carregando títulos...</div>
           ) : items.length === 0 ? (
-            <div className="p-12 text-center text-[#827F7F]">Nenhum título encontrado.</div>
+            <div className="p-12 text-center text-japhub-gray-medium">Nenhum título encontrado.</div>
           ) : (
-            <table className="w-full text-left text-[14px] min-w-[900px]">
-              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
+            <table className="w-full text-left text-sm min-w-[900px]">
+              <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Cliente</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Documento</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Vencimento</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Valor</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Saldo</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Status</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Sit. cobrança</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F] w-[90px]"> </th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Cliente</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Documento</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Vencimento</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Valor</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Saldo</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Status</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium">Sit. cobrança</th>
+                  <th className="px-4 py-3 font-semibold text-japhub-gray-medium w-[90px]"> </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE]">
                 {items.map((t) => (
-                  <tr key={t.id} className="hover:bg-[#F0EFEE]">
-                    <td className="px-4 py-3 text-black font-medium">
+                  <tr key={t.id} className="hover:bg-japhub-gray-light">
+                    <td className="px-4 py-3 text-japhub-black font-medium">
                       {t.cliente?.nome ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">
+                    <td className="px-4 py-3 text-japhub-gray-medium">
                       {t.numeroDocumento ?? t.externalId ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">{formatDate(t.vencimento)}</td>
-                    <td className="px-4 py-3 text-black font-medium">{formatCurrency(t.valor)}</td>
-                    <td className="px-4 py-3 text-black">{formatCurrency(t.saldo)}</td>
+                    <td className="px-4 py-3 text-japhub-gray-medium">{formatDate(t.vencimento)}</td>
+                    <td className="px-4 py-3 text-japhub-black font-medium">{formatCurrency(t.valor)}</td>
+                    <td className="px-4 py-3 text-japhub-black">{formatCurrency(t.saldo)}</td>
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ${
+                        className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                           t.status === 'PAGO'
                             ? 'bg-green-100 text-green-800'
                             : t.status === 'ABERTO'
@@ -458,18 +458,18 @@ export function TitulosPanel() {
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">
+                    <td className="px-4 py-3 text-japhub-gray-medium">
                       {t.situacaoCobranca ?? '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedTitulo(t)}
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] transition-colors"
+                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-japhub-gray-light bg-white hover:bg-japhub-gray-light transition-colors"
                         aria-label={`Ver detalhes do título ${t.externalId ?? t.id}`}
                         title="Ver detalhes"
                       >
-                        <Eye className="w-4 h-4 text-[#827F7F]" strokeWidth={2} />
+                        <Eye className="w-4 h-4 text-japhub-gray-medium" strokeWidth={2} />
                       </button>
                     </td>
                   </tr>
@@ -480,11 +480,11 @@ export function TitulosPanel() {
         </div>
 
         {!loading && total > 0 && (
-          <div className="p-4 border-t border-[#F0EFEE] bg-[#F0EFEE]">
+          <div className="p-4 border-t border-japhub-gray-light bg-japhub-gray-light">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span className="text-[14px] text-[#827F7F]">
-                Mostrando <span className="font-medium text-black">{start}-{end}</span> de{' '}
-                <span className="font-medium text-black">{total}</span> títulos
+              <span className="text-sm text-japhub-gray-medium">
+                Mostrando <span className="font-medium text-japhub-black">{start}-{end}</span> de{' '}
+                <span className="font-medium text-japhub-black">{total}</span> títulos
               </span>
               <div className="flex items-center gap-2">
                 <select
@@ -493,7 +493,7 @@ export function TitulosPanel() {
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#202121] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-[#202121] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
                   aria-label="Linhas por página"
                   title="Linhas por página"
                 >
@@ -505,19 +505,19 @@ export function TitulosPanel() {
                   type="button"
                   onClick={() => handlePageChange(page - 1)}
                   disabled={page <= 1}
-                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center gap-1 h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:pointer-events-none"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Anterior
                 </button>
-                <span className="text-[14px] text-[#827F7F] px-2">
+                <span className="text-sm text-japhub-gray-medium px-2">
                   Página {page} de {totalPages || 1}
                 </span>
                 <button
                   type="button"
                   onClick={() => handlePageChange(page + 1)}
                   disabled={page >= totalPages}
-                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center gap-1 h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:pointer-events-none"
                 >
                   Próxima
                   <ChevronRight className="w-4 h-4" />
@@ -536,93 +536,93 @@ export function TitulosPanel() {
               onClick={() => setSelectedTitulo(null)}
             />
 
-            <div className="relative w-full max-w-4xl bg-white rounded-[20px] shadow-2xl overflow-hidden">
-              <div className="p-5 bg-[#F0EFEE] border-b border-[#F0EFEE] flex items-start justify-between gap-4">
+            <div className="relative w-full max-w-4xl bg-white rounded-xl shadow-2xl overflow-hidden">
+              <div className="p-5 bg-japhub-gray-light border-b border-japhub-gray-light flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h3 className="text-xl font-bold text-black truncate">Detalhes do Título</h3>
-                  <p className="text-sm text-[#827F7F] truncate">
+                  <h3 className="text-xl font-bold text-japhub-black truncate">Detalhes do Título</h3>
+                  <p className="text-sm text-japhub-gray-medium truncate">
                     ID: {selectedTitulo.externalId ?? selectedTitulo.id}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedTitulo(null)}
-                  className="w-10 h-10 rounded-xl border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] flex items-center justify-center transition-colors"
+                  className="w-10 h-10 rounded-xl border border-japhub-gray-light bg-white hover:bg-japhub-gray-light flex items-center justify-center transition-colors"
                   aria-label="Fechar"
                   title="Fechar"
                 >
-                  <X className="w-5 h-5 text-[#827F7F]" strokeWidth={2} />
+                  <X className="w-5 h-5 text-japhub-gray-medium" strokeWidth={2} />
                 </button>
               </div>
 
               <div className="p-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Cliente</p>
-                    <p className="text-[16px] font-semibold text-black">
+                  <div className="rounded-xl border border-japhub-gray-light p-4">
+                    <p className="text-xs font-medium text-japhub-gray-medium">Cliente</p>
+                    <p className="text-base font-semibold text-japhub-black">
                       {selectedTitulo.cliente?.nome ?? '—'}
                     </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Documento: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}
                     </p>
                   </div>
 
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Situação</p>
-                    <p className="text-[16px] font-semibold text-black">
+                  <div className="rounded-xl border border-japhub-gray-light p-4">
+                    <p className="text-xs font-medium text-japhub-gray-medium">Situação</p>
+                    <p className="text-base font-semibold text-japhub-black">
                       {selectedTitulo.status}
                     </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Sit. cobrança: {selectedTitulo.situacaoCobranca ?? '—'}
                     </p>
                   </div>
 
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Vencimento</p>
-                    <p className="text-[16px] font-semibold text-black">
+                  <div className="rounded-xl border border-japhub-gray-light p-4">
+                    <p className="text-xs font-medium text-japhub-gray-medium">Vencimento</p>
+                    <p className="text-base font-semibold text-japhub-black">
                       {formatDate(selectedTitulo.vencimento)}
                     </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}
                     </p>
                   </div>
 
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Valores</p>
-                    <p className="text-[16px] font-semibold text-black">
+                  <div className="rounded-xl border border-japhub-gray-light p-4">
+                    <p className="text-xs font-medium text-japhub-gray-medium">Valores</p>
+                    <p className="text-base font-semibold text-japhub-black">
                       Valor: {formatCurrency(selectedTitulo.valor)}
                     </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Saldo: {formatCurrency(selectedTitulo.saldo)}
                     </p>
                   </div>
                 </div>
 
-                <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                  <p className="text-[12px] font-medium text-[#827F7F]">Contato & Identificadores</p>
+                <div className="rounded-xl border border-japhub-gray-light p-4">
+                  <p className="text-xs font-medium text-japhub-gray-medium">Contato & Identificadores</p>
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
                     <div>
-                      <p className="text-sm font-medium text-black">Tipo Doc.</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.tipoDocumento ?? '—'}</p>
+                      <p className="text-sm font-medium text-japhub-black">Tipo Doc.</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.tipoDocumento ?? '—'}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-black">Empresa</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.nomeEmpresa ?? '—'}</p>
+                      <p className="text-sm font-medium text-japhub-black">Empresa</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.nomeEmpresa ?? '—'}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-black">Estabelecimento</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.estabelecimento ?? '—'}</p>
+                      <p className="text-sm font-medium text-japhub-black">Estabelecimento</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.estabelecimento ?? '—'}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
                     <div>
-                      <p className="text-sm font-medium text-black">E-mail</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.email ?? '—'}</p>
+                      <p className="text-sm font-medium text-japhub-black">E-mail</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.contato?.email ?? '—'}</p>
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-black">Telefone</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.telefone ?? '—'}</p>
+                      <p className="text-sm font-medium text-japhub-black">Telefone</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.contato?.telefone ?? '—'}</p>
                     </div>
                   </div>
                 </div>

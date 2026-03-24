@@ -3,7 +3,6 @@ import {
   Wallet,
   LayoutGrid,
   Building2,
-  Package,
   LogOut,
   ChevronLeft,
   ChevronRight,
@@ -79,7 +78,7 @@ export const ModuleSidebarContent = ({
   }, [onNavigate]);
 
   return (
-    <div className="flex flex-col h-full min-h-0 overflow-hidden overflow-x-hidden">
+    <div className="flex flex-col h-full min-h-0 overflow-y-auto overflow-x-hidden sidebar-nav-scroll">
       {/* Logo + JAPFinance — mesma altura do Topbar (padrão JAPForm/sistema_admin) */}
       <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
         <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
@@ -131,12 +130,8 @@ export const ModuleSidebarContent = ({
         ) : (
           <>
             {filteredModules.map((module) => {
-              const iconByModule: Record<string, any> = {
-                jappay: Wallet,
-                'cost-centers': Building2,
-                japreceive: Package,
-              };
-              const Icon = iconByModule[module.id] || Wallet;
+              const isJappay = module.id === 'jappay';
+              const Icon = isJappay ? Wallet : Building2;
               const isActive = currentModule?.id === module.id;
               const isExpanded = !!expandedModules[module.id];
               return (
@@ -151,8 +146,8 @@ export const ModuleSidebarContent = ({
                       w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200 text-left
                       ${collapsed ? 'justify-center' : ''}
                       ${isActive
-                        ? 'bg-white/5 text-white/80'
-                        : 'text-white/70 hover:bg-white/10 hover:text-white/90'}
+                        ? 'bg-white/5 text-white'
+                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
                     `}
                     title={collapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
                   >
