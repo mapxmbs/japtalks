@@ -1522,7 +1522,10 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
         for (const [columnId, groupFilters] of grouped) {
           const col = columns.find((c) => c.id === columnId)
           if (!col) continue
-          const val = String(row[col.key] ?? '')
+          const rawVal = row[col.key]
+          const val = (rawVal != null && typeof rawVal === 'object')
+            ? toSearchableText(rawVal)
+            : String(rawVal ?? '')
           const passesGroup = groupFilters.some((f) => matchesFilter(val, f))
           if (!passesGroup) return false
         }
