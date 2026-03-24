@@ -8,6 +8,7 @@ import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
 import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType, redirectTo } from '@japhub/shared'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -457,9 +458,23 @@ export const InboxPage: React.FC = () => {
     overscan: 8,
   })
 
+  const inboxHeader = (
+    <PageHeader
+      variant="screen"
+      title={selectedForm && formId ? selectedForm.title : 'Inbox'}
+      description={selectedForm && formId ? `Envios do formulário ${selectedForm.title}` : 'Envios pendentes de aprovação'}
+    />
+  )
+
   if (authLoading) {
     return (
-      <DashboardLayout user={user ?? null} fullWidthContent>
+      <DashboardLayout
+        user={user ?? null}
+        fullWidthContent
+        header={
+          <PageHeader variant="screen" title="Inbox" description="Envios pendentes de aprovação" />
+        }
+      >
         <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
           <LoadingSpinner />
         </div>
@@ -469,7 +484,13 @@ export const InboxPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <DashboardLayout user={user ?? null} fullWidthContent>
+      <DashboardLayout
+        user={user ?? null}
+        fullWidthContent
+        header={
+          <PageHeader variant="screen" title="Inbox" description="Envios pendentes de aprovação" />
+        }
+      >
         <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
           <LoadingSpinner />
         </div>
@@ -478,7 +499,7 @@ export const InboxPage: React.FC = () => {
   }
 
   return (
-    <DashboardLayout user={user} fullWidthContent>
+    <DashboardLayout user={user} fullWidthContent header={inboxHeader}>
       <div className="min-h-screen flex flex-col bg-japhub-gray-light">
       <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2">
         <div

@@ -20,6 +20,7 @@ import { Avatar } from '@/components/ui/Avatar';
 import { ModalTarefa } from '@/components/tarefas/ModalTarefa';
 import { ModalNovoMilestone } from '@/components/projeto/ModalNovoMilestone';
 import toast from 'react-hot-toast';
+import { DesignTokens } from '@/constants/designTokens';
 
 const MILESTONE_STATUS_LABELS: Record<string, string> = {
   BLOQUEADO: 'Bloqueado',

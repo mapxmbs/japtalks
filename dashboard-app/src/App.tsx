@@ -57,12 +57,7 @@ function AnimatedRoutes() {
             ease: [0.4, 0, 0.2, 1],
             duration: 0.2
           }}
-          style={{
-            width: '100%',
-            height: '100%',
-            minHeight: '100vh',
-            backgroundColor: '#F0EFEE'
-          }}
+          className="flex min-h-0 w-full flex-1 flex-col bg-japhub-gray-light"
         >
           <Routes location={location}>
             <Route path="/" element={<MainDashboard />} />
@@ -117,15 +112,7 @@ function App() {
       <AuthProvider>
         <PermissionProvider>
           <DashboardProvider>
-            <div 
-              className="min-h-screen" 
-              style={{ 
-                backgroundColor: '#F0EFEE',
-                position: 'relative',
-                width: '100%',
-                height: '100%'
-              }}
-            >
+            <div className="relative flex min-h-screen min-h-0 w-full flex-1 flex-col bg-japhub-gray-light">
               <AnimatedRoutes />
             </div>
           </DashboardProvider>

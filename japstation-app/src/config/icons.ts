@@ -9,7 +9,6 @@ export const icons = {
   logoJaphub: p('LOGO JAPHUB SVG.svg'),
   circuloJapurabilidade: p('CIRCULO JAPURABILIDADE.svg'),
   arosPlus1975: p('AROS PLUS JAP 1975.svg'),
-  /** Slogan horizontal — footer padronizado (igual dashboard-app) */
   sloganHorizontal: p('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
 } as const;
 

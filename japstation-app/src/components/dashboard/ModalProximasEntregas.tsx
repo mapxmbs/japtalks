@@ -34,7 +34,7 @@ export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasPr
     // TODO: Substituir por chamada real à API
     // Por enquanto, usando dados mockados
     setTimeout(() => {
-      const mockEntregas: EntregaItem[] = [
+      const mockAll: EntregaItem[] = [
         {
           id: 't1',
           tipo: 'tarefa',
@@ -56,11 +56,12 @@ export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasPr
           projeto: 'App Mobile V2',
           prazo: new Date(hoje.getFullYear(), hoje.getMonth(), 25).toISOString().split('T')[0],
         },
-      ].filter((e) => {
+      ];
+      const mockEntregas = mockAll.filter((e) => {
         const prazoDate = new Date(e.prazo);
         return prazoDate >= primeiroDiaMes && prazoDate <= ultimoDiaMes;
       });
-      
+
       setEntregas(mockEntregas);
       setLoading(false);
     }, 300);

@@ -4,11 +4,21 @@
   "description": "Biblioteca compartilhada para o sistema JAPHub",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./hub-layout.css": "./hub-layout.css"
+  },
   "scripts": {
     "build": "tsc",
     "dev": "tsc --watch",
     "lint": "eslint . --ext .ts,.tsx",
     "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "clsx": "^2.1.1"
   },
   "peerDependencies": {
     "@tanstack/react-virtual": "^3.0.0",

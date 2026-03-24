@@ -206,19 +206,20 @@ export const StatsTodayPage: React.FC = () => {
             : view === 'sectors'
               ? `Respostas hoje no estado: ${selectedEstadoName}. Clique em um setor para ver a lista.`
               : `Submissões de hoje em ${selectedEstadoName} › ${selectedSectorName}. Clique para abrir a tabela.`}
-          action={
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
-              title="Voltar"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-            </Link>
-          }
         />
       }
     >
+      <>
+      <div className="mb-4 flex justify-end">
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
+          title="Voltar ao dashboard"
+          aria-label="Voltar ao dashboard"
+        >
+          <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+        </Link>
+      </div>
       {isLoading ? (
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
@@ -476,6 +477,7 @@ export const StatsTodayPage: React.FC = () => {
         </>
       )}
       <ErrorToast error={errorToast} onDismiss={dismissError} />
+      </>
     </DashboardLayout>
   )
 }

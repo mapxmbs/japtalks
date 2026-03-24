@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { NavLink, Link, useLocation, useNavigate } from 'react-router-dom';
+import { useState, useEffect, type ReactNode } from 'react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
 import {
   Home,
   FolderKanban,
@@ -8,12 +8,12 @@ import {
   BarChart2,
   Settings,
   LayoutGrid,
-  LogOut,
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { redirectTo } from '@japhub/shared';
 import { icons } from '@/config/icons';
 import { DesignTokens } from '@/constants/designTokens';
 
@@ -90,7 +90,7 @@ function NavItemTooltip({
   label,
   disabled = false,
 }: {
-  children: React.ReactNode;
+  children: ReactNode;
   label: string;
   disabled?: boolean;
 }) {
@@ -107,7 +107,13 @@ function NavItemTooltip({
       {children}
       {show && (
         <div
-          className={clsx('absolute left-full ml-2 z-[100] whitespace-nowrap rounded-md', DesignTokens.bg.dark, 'px-2.5 py-1.5', DesignTokens.typography.bodySmall, 'font-medium', DesignTokens.text.white, 'shadow-lg')}
+          className={clsx(
+            'absolute left-full z-[100] ml-2 whitespace-nowrap rounded-md px-2.5 py-1.5 shadow-lg',
+            DesignTokens.bg.dark,
+            DesignTokens.typography.bodySmall,
+            'font-medium',
+            DesignTokens.text.white,
+          )}
           role="tooltip"
         >
           {label}
@@ -152,12 +158,12 @@ export function Sidebar(_props: SidebarProps = {}) {
   return (
     <>
       <aside
-        className="flex flex-col flex-shrink-0 h-full"
-        style={{ 
+        className="relative z-10 flex h-full flex-shrink-0 flex-col"
+        style={{
           width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED,
           transition: collapsed ? 'width 200ms ease-out' : 'width 200ms ease-out, opacity 0ms 200ms',
           willChange: 'width',
-          overflow: 'visible'
+          overflow: 'visible',
         }}
         aria-label="Navegação principal"
       >
@@ -182,38 +188,35 @@ export function Sidebar(_props: SidebarProps = {}) {
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-            {/* Logo / Título — mesma estrutura e tamanho do JAPForm (dashboard) */}
+            {/* Topo da sidebar — markup original JapStation (não usar HubSidebarBrandPanel aqui para não divergir). */}
             <div
               className={clsx(
-                'flex-shrink-0 border-b border-white/10 relative',
-                collapsed ? DesignTokens.spacing.px : DesignTokens.spacing.pxLarge
+                'relative flex-shrink-0 border-b border-white/10',
+                collapsed ? DesignTokens.spacing.px : DesignTokens.spacing.pxLarge,
               )}
               style={{ height: 'var(--header-height, 160px)' }}
             >
-              {/* Triângulo que aponta para o header - sempre visível, mesma altura em ambos os estados */}
               <div
-                className="absolute right-0 pointer-events-none"
-                style={{ 
-                  top: 'calc(50% - 32px)', // Mesma posição tanto quando expandida quanto retraída
+                className="pointer-events-none absolute right-0 z-[100]"
+                style={{
+                  top: 'calc(var(--hub-topbar-strip-height, 96px) / 2)',
                   transform: 'translateX(100%) translateY(-50%)',
-                  zIndex: 50,
                 }}
               >
                 <div
-                  className="w-0 h-0"
+                  className="h-0 w-0"
                   style={{
-                    borderTop: '20px solid transparent',
-                    borderBottom: '20px solid transparent',
-                    borderLeft: '20px solid #202121',
-                    filter: 'drop-shadow(2px 0 2px rgba(0,0,0,0.1))',
+                    borderTop: '24px solid transparent',
+                    borderBottom: '24px solid transparent',
+                    borderLeft: '24px solid #202121',
+                    filter: 'drop-shadow(4px 0 6px rgba(0,0,0,0.18))',
                   }}
                   aria-hidden
                 />
               </div>
-              
-              {/* Logo e título - mesma posição vertical em ambos os estados */}
-              <div 
-                className={clsx('flex items-start', DesignTokens.spacing.gapSmall, 'relative')}
+
+              <div
+                className={clsx('relative z-[1] flex items-start', DesignTokens.spacing.gapSmall)}
                 style={{
                   position: 'absolute',
                   top: '1.75rem',
@@ -222,63 +225,75 @@ export function Sidebar(_props: SidebarProps = {}) {
                   width: collapsed ? 'auto' : 'calc(100% - 2.5rem)',
                 }}
               >
-                <div className={clsx('w-12 h-12', DesignTokens.border.radiusSmall, 'bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5')}>
+                <div
+                  className={clsx(
+                    'flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden bg-white/10 p-1.5',
+                    DesignTokens.border.radiusSmall,
+                  )}
+                >
                   <img
                     src={icons.logoJaphub}
                     alt="JAPStation"
-                    className="w-full h-full object-contain object-center"
+                    className="h-full w-full object-contain object-center"
                   />
                 </div>
                 {!collapsed && (
-                  <div 
-                    className="min-w-0 flex-1" 
-                    style={{ 
+                  <div
+                    className="min-w-0 flex-1"
+                    style={{
                       whiteSpace: 'nowrap',
                       opacity: collapsed ? 0 : 1,
                       transition: 'opacity 0ms',
                     }}
                   >
-                    <h1 className={clsx('font-display', DesignTokens.typography.sidebarHeaderTitle, DesignTokens.text.white)}>
+                    <h1
+                      className={clsx(
+                        'font-sans text-2xl font-bold tracking-tight leading-none',
+                        DesignTokens.text.white,
+                      )}
+                    >
                       JAPStation
                     </h1>
-                    <p className={clsx(DesignTokens.typography.sidebarHeaderSubtitle, 'text-white/70 mt-0.5')}>
+                    <p
+                      className={clsx(
+                        DesignTokens.typography.sidebarHeaderSubtitle,
+                        'mt-0.5 text-white/70',
+                      )}
+                    >
                       Gestão de Projetos
                     </p>
                   </div>
                 )}
               </div>
-              
-              {/* Botão Todos os Apps - mesma posição vertical em ambos os estados */}
-              <Link
-                to="/"
+
+              <button
+                type="button"
+                onClick={() => redirectTo.apps('japstation')}
                 className={clsx(
-                  'flex items-center', DesignTokens.border.radius, 'bg-white/10 hover:bg-white/20 text-white/90', 'text-base font-medium', DesignTokens.animation.transition, 'border border-white/10 absolute',
-                  'focus:outline-none focus-visible:outline-none',
+                  'absolute z-[2] flex items-center border border-white/10 bg-white/10 text-base font-medium text-white/90',
+                  DesignTokens.border.radius,
+                  DesignTokens.animation.transition,
+                  'hover:bg-white/20 focus:outline-none focus-visible:outline-none',
                   'top-[calc(1.75rem+4rem)]',
-                  collapsed 
-                    ? clsx('h-10', DesignTokens.spacing.px, 'left-1/2 -translate-x-1/2')
-                    : clsx('h-auto', DesignTokens.spacing.pyMedium, DesignTokens.spacing.px, 'left-5 right-5')
+                  collapsed
+                    ? clsx('h-10 min-h-[40px] justify-center px-0', 'left-1/2 w-[calc(100%-1.5rem)] -translate-x-1/2')
+                    : clsx('h-auto min-h-[40px]', DesignTokens.spacing.pyMedium, DesignTokens.spacing.px, 'left-5 right-5'),
                 )}
                 title="Todos os Apps"
-                style={{ 
-                  minHeight: '40px',
-                  width: collapsed ? 'calc(100% - 1.5rem)' : 'auto'
-                }}
               >
-                <LayoutGrid 
-                  className="w-5 h-5 flex-shrink-0" 
-                  strokeWidth={2}
-                  style={{ 
-                    position: 'absolute',
-                    left: '12px',
-                    top: '50%',
-                    transform: 'translateY(-50%)',
-                    width: '20px',
-                    height: '20px'
-                  }}
-                />
-                {!collapsed && <span className="truncate ml-8">Todos os Apps</span>}
-              </Link>
+                {collapsed ? (
+                  <LayoutGrid className="h-5 w-5 flex-shrink-0" strokeWidth={2} aria-hidden />
+                ) : (
+                  <>
+                    <LayoutGrid
+                      className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 flex-shrink-0"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span className="ml-8 truncate">Todos os Apps</span>
+                  </>
+                )}
+              </button>
             </div>
 
             {/* Rótulo de seção — padrão JAPForm */}
@@ -302,7 +317,7 @@ export function Sidebar(_props: SidebarProps = {}) {
                       to={item.to}
                       end={item.end}
                       className={clsx(
-                        'flex items-center w-full', DesignTokens.border.radius, 'text-base font-medium', DesignTokens.animation.transition,
+                        'relative flex w-full items-center', DesignTokens.border.radius, 'text-base font-medium', DesignTokens.animation.transition,
                         DesignTokens.spacing.pyMedium, 'focus:outline-none focus-visible:outline-none',
                         collapsed ? DesignTokens.spacing.px + ' justify-center' : clsx(DesignTokens.spacing.px, DesignTokens.spacing.gapSmall),
                         active ? clsx('bg-white/20', DesignTokens.text.white) : clsx('text-white/90 hover:bg-white/10', DesignTokens.text.white)

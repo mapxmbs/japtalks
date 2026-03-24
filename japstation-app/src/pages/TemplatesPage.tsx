@@ -17,7 +17,7 @@ export const TemplatesPage = () => {
   return (
     <div className={DesignTokens.spacing.section}>
       <PageToolbar
-        filters={FILTERS}
+        filters={[...FILTERS]}
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
         searchPlaceholder="Buscar por nome ou categoria..."

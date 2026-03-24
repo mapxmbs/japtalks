@@ -139,25 +139,24 @@ export const Sectors: React.FC = () => {
             variant="screen"
             title="Setores"
             description="Gerencie os setores e departamentos da organização"
-            action={
-              <div className="flex items-center gap-3">
-                <Button
-                  onClick={handleRefresh}
-                  disabled={isRefreshing}
-                  variant="outline"
-                  icon={RefreshCw}
-                  loading={isRefreshing}
-                >
-                  Atualizar
-                </Button>
-                <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
-                  Novo Setor
-                </Button>
-              </div>
-            }
           />
         }
       >
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
+          <Button
+            onClick={handleRefresh}
+            disabled={isRefreshing}
+            variant="outline"
+            icon={RefreshCw}
+            loading={isRefreshing}
+          >
+            Atualizar
+          </Button>
+          <Button variant="primary" icon={Plus} onClick={() => setShowCreateModal(true)}>
+            Novo Setor
+          </Button>
+        </div>
+
         {/* Stats Cards — Design System */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
           <StatsCard

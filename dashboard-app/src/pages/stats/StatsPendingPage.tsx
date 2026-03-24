@@ -180,28 +180,27 @@ export const StatsPendingPage: React.FC = () => {
             : view === 'sectors'
               ? `Pendentes no estado: ${selectedEstadoName}. Clique em um setor ou use "Abrir Inbox".`
               : `Pendentes em ${selectedEstadoName} › ${selectedSectorName}. Use "Revisar no Inbox" para aprovar ou rejeitar.`}
-          action={
-            <div className="flex flex-wrap items-center gap-3">
-              <Link
-                to="/"
-                className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-                title="Voltar"
-                aria-label="Voltar"
-              >
-                <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-              </Link>
-              <Link
-                to="/inbox"
-                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-              >
-                <Inbox className="w-4 h-4" strokeWidth={2} />
-                Abrir Inbox
-              </Link>
-            </div>
-          }
         />
       }
     >
+      <>
+      <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
+          title="Voltar ao dashboard"
+          aria-label="Voltar ao dashboard"
+        >
+          <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+        </Link>
+        <Link
+          to="/inbox"
+          className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+        >
+          <Inbox className="w-4 h-4" strokeWidth={2} />
+          Abrir Inbox
+        </Link>
+      </div>
       {isLoading ? (
         <div className="space-y-6">
           <div className="h-24 rounded-xl bg-gray-100 animate-pulse" />
@@ -443,6 +442,7 @@ export const StatsPendingPage: React.FC = () => {
         </>
       )}
       <ErrorToast error={errorToast} onDismiss={dismissError} />
+      </>
     </DashboardLayout>
   )
 }

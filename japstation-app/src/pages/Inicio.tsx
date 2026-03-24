@@ -90,9 +90,10 @@ export default function Inicio() {
           PAUSADO: 0,
           CANCELADO: 0,
         };
-        projetos.forEach((p: any) => {
-          if (p.status && statusCount[p.status] !== undefined) {
-            statusCount[p.status]++;
+        projetos.forEach((p: { status?: JapProjectStatus }) => {
+          const st = p.status;
+          if (st && st in statusCount) {
+            statusCount[st]++;
           }
         });
         setProjetosStatus(statusCount);

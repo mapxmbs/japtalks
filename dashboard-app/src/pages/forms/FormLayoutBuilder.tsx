@@ -997,29 +997,24 @@ export const FormLayoutBuilder: React.FC = () => {
             variant="screen"
             title="Construtor de Layout"
             description="Configure quais formulários aparecem em cada setor e estado no app de submissão"
-            action={
-              <div className="flex items-center gap-3">
-                <Button
-                  onClick={handleRefresh}
-                  variant="outline"
-                  icon={RefreshCw}
-                  loading={isRefreshing}
-                  disabled={isRefreshing}
-                >
-                  Atualizar
-                </Button>
-                <Button
-                  variant="primary"
-                  icon={Plus}
-                  onClick={() => setShowCreateSector(true)}
-                >
-                  Novo Setor
-                </Button>
-              </div>
-            }
           />
         }
       >
+        <div className="mb-6 flex flex-wrap items-center justify-end gap-3">
+          <Button
+            onClick={handleRefresh}
+            variant="outline"
+            icon={RefreshCw}
+            loading={isRefreshing}
+            disabled={isRefreshing}
+          >
+            Atualizar
+          </Button>
+          <Button variant="primary" icon={Plus} onClick={() => setShowCreateSector(true)}>
+            Novo Setor
+          </Button>
+        </div>
+
         {/* State Tabs */}
         <motion.div
           initial={{ opacity: 0, y: 8 }}

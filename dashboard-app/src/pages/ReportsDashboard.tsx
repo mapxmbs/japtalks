@@ -11,7 +11,7 @@ import { FormSubmission } from '../types/form'
 import { reportsApi, ReportFilters } from '../services/reportsApi'
 
 export const ReportsDashboard: React.FC = () => {
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth()
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
   const [filters, setFilters] = useState<ReportFilters>({
@@ -65,7 +65,7 @@ export const ReportsDashboard: React.FC = () => {
     <PageTransition>
       <div className="min-h-screen bg-japhub-gray-light">
         <div className="flex">
-        <Sidebar user={user} />
+        <Sidebar />
         
         <div className="flex-1 flex flex-col">
           <main className="flex-1 p-6">

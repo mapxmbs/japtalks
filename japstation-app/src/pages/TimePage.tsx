@@ -299,7 +299,7 @@ export const TimePage = () => {
         const q = search.trim().toLowerCase();
         if (
           !m.name.toLowerCase().includes(q) &&
-          !m.email.toLowerCase().includes(q) &&
+          !(m.email?.toLowerCase().includes(q) ?? false) &&
           !m.especialidadePrincipal.toLowerCase().includes(q) &&
           !(m.especialidadesSecundarias ?? []).some((e) => e.toLowerCase().includes(q))
         ) {

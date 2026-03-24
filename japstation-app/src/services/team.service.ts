@@ -45,7 +45,7 @@ export interface MemberTaskItem {
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
 
-  workload: (period?: 'week' | '2weeks' | 'month') =>
+  workload: (period?: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
     japApi.get<WorkloadResponse>('/team/workload', { params: period ? { period } : {} }),
 
   getMemberTasks: (userId: string) =>

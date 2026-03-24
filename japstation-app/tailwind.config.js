@@ -10,7 +10,12 @@ const uiPresetPath = resolve(__dirname, '../packages/ui/tailwind.preset.js');
 /** Design system JAPHub (JapForm / dashboard): preset @japhub/ui + extensões JapStation */
 export default {
   presets: [require(uiPresetPath)],
-  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  content: [
+    './index.html',
+    './src/**/*.{js,ts,jsx,tsx}',
+    '../shared/designTokens.ts',
+    '../shared/components/**/*.{js,ts,jsx,tsx}',
+  ],
   theme: {
     extend: {
       colors: {

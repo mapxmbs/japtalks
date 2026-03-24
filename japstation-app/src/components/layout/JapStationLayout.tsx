@@ -1,8 +1,8 @@
 import { ReactNode, useMemo, useRef, useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
-import { Topbar } from './Topbar';
 import { SloganFooter } from './SloganFooter';
+import { Topbar } from './Topbar';
 
 const PAGE_META: Record<string, { title: string; subtitle: string }> = {
   '/': { title: 'Início', subtitle: 'Dashboard consolidado' },
@@ -38,16 +38,20 @@ export const JapStationLayout = ({ children }: JapStationLayoutProps) => {
   return (
     <div
       className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light text-japhub-black overflow-hidden"
-      style={{ ['--header-height' as string]: '128px' }}
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+        ['--sidebar-brand-height' as string]: '160px',
+      }}
     >
-      <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-hidden">
         <Sidebar />
-        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
+        <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
           <main
             ref={mainRef}
             className="flex-1 min-h-0 bg-japhub-gray-light overflow-x-hidden overflow-y-auto main-scroll-clean"
           >
-            <Topbar title={current.title} subtitle={current.subtitle} />
+            <Topbar title={current.title} subtitle={current.subtitle} user={null} />
             <div className="main-container min-w-0 pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
               <div className="mx-auto w-full min-w-0 max-w-7xl space-y-6 md:space-y-8">
                 {children}

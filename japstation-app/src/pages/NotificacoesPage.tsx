@@ -81,6 +81,7 @@ export const NotificacoesPage = () => {
   const [showForm, setShowForm] = useState(false);
   const [novoTipo, setNovoTipo] = useState<string>(TIPOS_SEM_TODAS[0]);
   const [novoConteudo, setNovoConteudo] = useState('');
+  const [search, setSearch] = useState('');
   const tipoFilterRef = useRef(tipoFilter);
   tipoFilterRef.current = tipoFilter;
 
@@ -166,8 +167,6 @@ export const NotificacoesPage = () => {
     label: t.charAt(0).toUpperCase() + t.slice(1),
     icon: t !== 'Todas' ? (ICON_BY_TIPO[t] as any) : undefined
   }));
-
-  const [search, setSearch] = useState('');
 
   return (
     <div className={DesignTokens.spacing.section}>

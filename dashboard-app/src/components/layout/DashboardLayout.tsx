@@ -1,36 +1,15 @@
-import React, { useState } from 'react'
+import React, { useEffect, useRef } from 'react'
+import { useLocation } from 'react-router-dom'
 import { Sidebar } from '../dashboard/Sidebar'
 import { User } from '../../types/auth'
-import { icons } from '../../config/icons'
-
-const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera'
-
-/** Footer padronizado — mesmo padrão de sistema_admin e submission-app (formulários pro usuário). */
-const SloganFooter: React.FC = () => {
-  const [imgError, setImgError] = useState(false)
-  return (
-    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-4 sm:px-6 lg:px-8 xl:px-10 py-2 sm:py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
-      <div className="max-w-screen-2xl mx-auto flex justify-center">
-        {imgError ? (
-          <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
-        ) : (
-          <img
-            src={icons.sloganHorizontal}
-            alt={SLOGAN_TEXT}
-            className="h-8 sm:h-11 w-auto max-w-[240px] sm:max-w-[300px] object-contain object-center opacity-90"
-            loading="lazy"
-            onError={() => setImgError(true)}
-          />
-        )}
-      </div>
-    </footer>
-  )
-}
+import { useAuth } from '../../contexts/AuthContext'
+import { DashboardSloganFooter } from './DashboardSloganFooter'
+import { Topbar } from './Topbar'
 
 export interface DashboardLayoutProps {
   user: User | null
   children: React.ReactNode
-  /** Header opcional: renderizado fora da área rolável, com linha e sombra em largura total (como Admin do Sistema). */
+  /** Header da página (PageHeader, etc.). Se omitido, usa Topbar padrão JAPForm como no JapStation. */
   header?: React.ReactNode
   /** Layout ocupa altura total da viewport (ex.: home do dashboard). */
   fullHeight?: boolean
@@ -39,40 +18,66 @@ export interface DashboardLayoutProps {
 }
 
 /**
- * Estrutura igual ao JAPForm (AppLayout): Sidebar + coluna (main rolável + footer fixo).
- * Header rola com o conteúdo; footer fica sempre no rodapé da viewport.
+ * Espelha `japstation-app` `AppShell` + `LayoutWithHeader`: mesma coluna, `--header-height`, main com scroll e reset ao mudar de rota.
  */
 export const DashboardLayout: React.FC<DashboardLayoutProps> = ({
-  user,
+  user: userProp,
   children,
   header,
-  fullHeight = false,
   fullWidthContent = false,
 }) => {
+  const location = useLocation()
+  const mainRef = useRef<HTMLElement>(null)
+  const { user: authUser } = useAuth()
+  const user = userProp ?? authUser
+
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0, behavior: 'instant' })
+  }, [location.pathname])
+
+  const defaultHeader = <Topbar title="JAPForm" subtitle="Dashboard" user={user} />
+
+  const headerContent = header ?? defaultHeader
+
   return (
     <div
-      className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light [--header-height:72px] sm:[--header-height:128px] lg:[--header-height:140px]"
+      className="flex h-screen min-h-0 w-full overflow-hidden"
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+      }}
     >
-      <Sidebar user={user} />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
-          {header != null && (
+      <Sidebar />
+      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-japhub-gray-light">
+        {/* Mesma casca que `LayoutWithHeader` do JapStation: coluna flex + main rolável + footer fixo */}
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col bg-japhub-gray-light">
+          <main
+            ref={mainRef}
+            className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light"
+          >
+            {/* Markup idêntico ao header do `LayoutWithHeader` do JapStation (não usar HubMainHeaderShell para não divergir). */}
             <div
-              className="flex-shrink-0 w-full min-w-0 flex items-center border-b bg-japhub-gray-light shadow-[0_2px_8px_rgba(0,0,0,0.04)] [&_header]:mb-0"
-              style={{ borderBottomColor: 'rgba(32, 33, 33, 0.2)', height: 'var(--header-height, 120px)' }}
+              className="flex w-full min-w-0 flex-shrink-0 items-start border-b border-black/[0.07] bg-japhub-gray-light shadow-[0_2px_12px_rgba(0,0,0,0.08)]"
+              style={{ height: '96px', paddingTop: '1.75rem' }}
             >
-              <div className={`w-full flex items-center px-4 sm:px-6 lg:px-8 xl:px-10 ${fullWidthContent ? '' : 'max-w-[1440px] mx-auto'}`}>
-                {header}
+              <div className="w-full flex items-start px-6 lg:px-8 xl:px-10 max-w-[1440px] mx-auto">
+                {headerContent}
               </div>
             </div>
-          )}
-          <div className="px-3 sm:px-6 lg:px-8 xl:px-10 pt-3 pb-6 lg:pt-4 lg:pb-8">
-            <div className={fullWidthContent ? 'w-full' : 'max-w-[1440px] mx-auto'}>
-              {children}
+
+            <div className="px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
+              <div
+                className={
+                  fullWidthContent ? 'mx-auto w-full min-w-0' : 'mx-auto w-full min-w-0 max-w-[1440px]'
+                }
+              >
+                {children}
+              </div>
             </div>
-          </div>
-        </main>
-        <SloganFooter />
+          </main>
+
+          <DashboardSloganFooter />
+        </div>
       </div>
     </div>
   )

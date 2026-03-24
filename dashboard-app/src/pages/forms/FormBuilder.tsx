@@ -6,6 +6,7 @@ import { LoadingSpinner } from '@japhub/shared';
 import { formService } from '../../services/formService';
 import { useAuth } from '../../contexts/AuthContext';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { PageHeader } from '../../components/layout/PageHeader';
 import toast from 'react-hot-toast';
 
 export const FormBuilder: React.FC = () => {
@@ -68,9 +69,18 @@ export const FormBuilder: React.FC = () => {
     navigate('/forms/manage');
   };
 
+  const pageTitle = id && form ? (form.title || 'Editar Formulário') : 'Criar Formulário';
+  const pageDescription = id && form ? 'Edite campos, lógica e configurações do formulário' : 'Crie um novo formulário com campos, lógica e integrações';
+
   if (loading) {
     return (
-      <DashboardLayout user={user} fullWidthContent>
+      <DashboardLayout
+        user={user}
+        fullWidthContent
+        header={
+          <PageHeader variant="screen" title={id ? 'Carregando...' : 'Criar Formulário'} description={pageDescription} />
+        }
+      >
         <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
           <LoadingSpinner />
         </div>
@@ -80,7 +90,13 @@ export const FormBuilder: React.FC = () => {
 
   if (error) {
     return (
-      <DashboardLayout user={user} fullWidthContent>
+      <DashboardLayout
+        user={user}
+        fullWidthContent
+        header={
+          <PageHeader variant="screen" title="Erro" description={pageDescription} />
+        }
+      >
         <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
           <div className="text-center">
             <h2 className="text-xl font-semibold text-red-600 mb-2">Erro ao carregar formulário</h2>
@@ -98,7 +114,13 @@ export const FormBuilder: React.FC = () => {
   }
 
   return (
-    <DashboardLayout user={user} fullWidthContent>
+    <DashboardLayout
+      user={user}
+      fullWidthContent
+      header={
+        <PageHeader variant="screen" title={pageTitle} description={pageDescription} />
+      }
+    >
       <div className="min-h-screen flex flex-col bg-japhub-gray-light">
         <main className="flex-1 min-h-0 p-1 sm:p-2">
           <div

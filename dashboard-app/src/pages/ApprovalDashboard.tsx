@@ -15,7 +15,7 @@ const PAGE_SIZE = 15
 
 export const ApprovalDashboard: React.FC = () => {
   const navigate = useNavigate()
-  const { user, isAuthenticated } = useAuth()
+  const { isAuthenticated } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
 
@@ -98,7 +98,7 @@ export const ApprovalDashboard: React.FC = () => {
   return (
     <div className="h-screen flex overflow-hidden bg-japhub-gray-light">
       {/* ── Sidebar ─────────────────────────────────── */}
-      <Sidebar user={user} />
+      <Sidebar />
 
       {/* ── Área principal (dois painéis) ──────────── */}
       <div className="flex flex-1 min-w-0 overflow-hidden">

@@ -1,3 +1,5 @@
+@import '../../shared/hub-layout.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -11,33 +13,4 @@
     min-height: 100%;
   }
   #root { height: 100%; min-height: 100%; display: flex; flex-direction: column; }
-}
-
-.main-scroll-clean {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(130, 127, 127, 0.35) transparent;
-}
-.main-scroll-clean::-webkit-scrollbar { width: 8px; height: 8px; }
-.main-scroll-clean::-webkit-scrollbar-track { background: transparent; }
-.main-scroll-clean::-webkit-scrollbar-thumb {
-  background-color: rgba(130, 127, 127, 0.35);
-  border-radius: 9999px;
-}
-.main-scroll-clean::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(130, 127, 127, 0.5);
-}
-
-/* Sidebar nav — scrollbar fina (fundo escuro), padrão JAPHub */
-.sidebar-nav-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-.sidebar-nav-scroll::-webkit-scrollbar { width: 6px; }
-.sidebar-nav-scroll::-webkit-scrollbar-track { background: transparent; }
-.sidebar-nav-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.25);
-  border-radius: 9999px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.35);
 }

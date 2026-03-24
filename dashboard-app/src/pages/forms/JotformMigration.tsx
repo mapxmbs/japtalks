@@ -27,7 +27,6 @@ import {
 import { jotformService, JotFormForm, JotFormFormDetails, ImportResult, JotFormLabel } from '../../services/jotformService';
 import { Sidebar } from '../../components/dashboard/Sidebar';
 import { PageTransition } from '../../components/ui';
-import { useAuth } from '../../contexts/AuthContext';
 import toast from 'react-hot-toast';
 
 type Step = 1 | 2 | 3 | 4;
@@ -81,7 +80,6 @@ export interface ImportOptions {
 
 export const JotformMigration: React.FC = () => {
   const navigate = useNavigate();
-  const { user } = useAuth();
   const [currentStep, setCurrentStep] = useState<Step>(1);
   const [apiKey, setApiKey] = useState('');
   const [customDomain, setCustomDomain] = useState('');
@@ -682,7 +680,7 @@ export const JotformMigration: React.FC = () => {
     <PageTransition>
       <div className="min-h-screen bg-japhub-gray-light">
         <div className="flex">
-          <Sidebar user={user} />
+          <Sidebar />
           <div className="flex-1 flex flex-col min-w-0">
             <main className="flex-1 overflow-y-auto">
               <div className="p-6 lg:p-8 xl:p-10">

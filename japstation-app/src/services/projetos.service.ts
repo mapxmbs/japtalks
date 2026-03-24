@@ -1,7 +1,7 @@
 import { japApi } from './api';
 import type { JapProject } from '@/types/japstation';
 
-export type ProjectListFilter = 'meus' | 'favoritos' | 'arquivo';
+export type ProjectListFilter = 'todos' | 'macros' | 'meus' | 'favoritos' | 'arquivo';
 
 export interface ListProjectsParams {
   filter?: ProjectListFilter;

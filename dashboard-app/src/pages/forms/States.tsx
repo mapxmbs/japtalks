@@ -116,15 +116,17 @@ export const States: React.FC = () => {
 
   return (
     <PageTransition>
-      <DashboardLayout user={user}>
-        <PageHeader
-          variant="screen"
-          title="Estados"
-          description="Gerencie quais estados aparecem no app de formulários"
-        />
-
-        <div className="p-6 lg:p-8 xl:p-10">
-          <div className="max-w-4xl mx-auto">
+      <DashboardLayout
+        user={user}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Estados"
+            description="Gerencie quais estados aparecem no app de formulários"
+          />
+        }
+      >
+        <div className="max-w-4xl mx-auto">
             {/* Stats */}
             <div className="flex items-center justify-between mb-6">
               <div className="flex items-center gap-4">
@@ -208,7 +210,6 @@ export const States: React.FC = () => {
               </p>
             </div>
           </div>
-        </div>
       </DashboardLayout>
     </PageTransition>
   );

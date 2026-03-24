@@ -27,8 +27,13 @@ export function LogsPage() {
     if (activeFilter !== 'todos') {
       filtered = filtered.filter((entry) => {
         if (activeFilter === 'projeto') return entry.entityType === 'projeto';
-        if (activeFilter === 'usuario') return entry.entityType === 'usuario' || entry.entityType === 'membro';
-        if (activeFilter === 'config') return entry.entityType === 'configuracao';
+        if (activeFilter === 'usuario') return entry.entityType === 'membro';
+        if (activeFilter === 'config')
+          return (
+            entry.entityType === 'permissao' ||
+            entry.entityType === 'integracao' ||
+            entry.entityType === 'campo'
+          );
         return true;
       });
     }
@@ -50,7 +55,7 @@ export function LogsPage() {
   return (
     <div className={DesignTokens.spacing.section}>
       <PageToolbar
-        filters={FILTERS}
+        filters={[...FILTERS]}
         activeFilter={activeFilter}
         onFilterChange={setActiveFilter}
         searchPlaceholder="Buscar por usuário, ação ou entidade..."
