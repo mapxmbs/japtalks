@@ -567,70 +567,79 @@ function CommentsSection({
 }) {
   return (
     <section>
-      <SectionHeader icon={<MessageSquare className="w-3.5 h-3.5" />} title="Comentários" />
-      <div className="space-y-3">
+      <div className="flex items-center gap-2 mb-3">
+        <span className="text-japhub-gray-medium"><MessageSquare className="w-3.5 h-3.5" /></span>
+        <h3 className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
         {comments.length > 0 && (
-          <div className="relative">
-            {comments.length > 1 && (
-              <div className="absolute left-[15px] top-4 bottom-4 w-px bg-gray-200" />
-            )}
-            <div className="space-y-0">
-              {comments.map((c) => (
-                <div key={c.id} className="relative flex items-start gap-3 py-2.5">
-                  <div className="relative z-10 w-[30px] h-[30px] rounded-full flex items-center justify-center flex-shrink-0 border-2 bg-blue-50 border-blue-200">
-                    <MessageSquare className="w-3.5 h-3.5 text-blue-600" />
+          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
+            {comments.length}
+          </span>
+        )}
+      </div>
+
+      <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+        {comments.length > 0 && (
+          <div className="divide-y divide-gray-100">
+            {comments.map((c) => {
+              const avatarColor = getAvatarColor(c.user.name || 'U')
+              return (
+                <div key={c.id} className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50/50 transition-colors">
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 mt-0.5 ${avatarColor}`}>
+                    {getInitials(c.user.name || 'U')}
                   </div>
-                  <div className="flex-1 min-w-0 pt-0.5">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-sm font-medium text-japhub-text">{c.user.name}</span>
-                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-blue-50 text-blue-700">COMENTÁRIO</span>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-semibold text-japhub-text">{c.user.name}</span>
+                      <span className="text-[10px] text-gray-400">
+                        {formatDate(c.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </div>
-                    <p className="text-xs text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
-                    <p className="text-[10px] text-gray-400 mt-0.5">
-                      {formatDate(c.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    </p>
+                    <p className="text-sm text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {isOpen && (
-          <div className="bg-white rounded-xl border border-gray-200 p-3">
-            <textarea
-              value={commentText}
-              onChange={(e) => onCommentTextChange(e.target.value)}
-              placeholder="Adicione um comentário..."
-              rows={3}
-              className="w-full px-3 py-2.5 bg-gray-50 border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
-              disabled={isSending}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend()
-              }}
-            />
-            <div className="flex items-center justify-between mt-2">
-              <span className="text-[10px] text-gray-400">Ctrl+Enter para enviar</span>
-              <button
-                onClick={onSend}
-                disabled={isSending || !commentText.trim()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-sm transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {isSending ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                ) : (
-                  <Send className="w-3.5 h-3.5" />
-                )}
-                {isSending ? 'Enviando...' : 'Enviar'}
-              </button>
-            </div>
+              )
+            })}
           </div>
         )}
 
         {comments.length === 0 && !isOpen && (
-          <div className="bg-white rounded-xl border border-gray-200 px-4 py-6 text-center">
-            <MessageSquare className="w-6 h-6 text-gray-200 mx-auto mb-2" />
+          <div className="px-4 py-8 text-center">
+            <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2.5">
+              <MessageSquare className="w-5 h-5 text-gray-300" />
+            </div>
             <p className="text-xs text-gray-400">Nenhum comentário ainda</p>
+            <p className="text-[10px] text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
+          </div>
+        )}
+
+        {isOpen && (
+          <div className={`px-3 py-3 bg-gray-50 ${comments.length > 0 ? 'border-t border-gray-200' : ''}`}>
+            <div className="flex items-end gap-2">
+              <textarea
+                value={commentText}
+                onChange={(e) => onCommentTextChange(e.target.value)}
+                placeholder="Escreva um comentário..."
+                rows={2}
+                className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+                disabled={isSending}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend()
+                }}
+              />
+              <button
+                onClick={onSend}
+                disabled={isSending || !commentText.trim()}
+                className="flex-shrink-0 w-9 h-9 flex items-center justify-center text-white bg-blue-600 hover:bg-blue-500 rounded-lg shadow-sm transition-all disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none"
+                title="Enviar (Ctrl+Enter)"
+              >
+                {isSending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </button>
+            </div>
+            <p className="text-[10px] text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
           </div>
         )}
       </div>

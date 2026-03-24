@@ -292,6 +292,8 @@ export interface ListPaymentRequestsQuery {
   dueEnd?: string;
   createdStart?: string;
   createdEnd?: string;
+  paidStart?: string;
+  paidEnd?: string;
   amountMin?: number;
   amountMax?: number;
   sortBy?: string;

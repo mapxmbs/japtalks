@@ -30,6 +30,7 @@ import { SubmissionDetailModal } from '../components/table-v2/SubmissionDetailMo
 import { AddColumnModal } from '../components/table-v2/AddColumnModal'
 import { useTableViews } from '../components/table-v2/hooks/useTableViews'
 import { useSubmissionStream, type SubmissionEvent } from '../hooks/useSubmissionStream'
+import { useProgressiveRows } from '../hooks/useProgressiveRows'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 
 const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
@@ -46,9 +47,18 @@ export const FormTableV2Page: React.FC = () => {
   // Data state
   const [meta, setMeta] = useState<TableMeta | null>(null)
   const [columns, setColumns] = useState<TableColumn[]>([])
-  const [rows, setRows] = useState<TableRow[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Progressive row loading
+  const {
+    rows, setRows,
+    isFullyLoaded, totalCount, loadedCount,
+    isLoadingInitial: isLoadingRows,
+    isLoadingMore: isLoadingMoreRows,
+    error: rowsError,
+    reload: reloadRows,
+  } = useProgressiveRows({ formId, enabled: !isLoading && !!formId })
 
   // Grid ref (para acessar copy/paste/clear do context menu)
   const gridRef = useRef<DataGridV2Handle>(null)
@@ -61,13 +71,14 @@ export const FormTableV2Page: React.FC = () => {
   const [filters, setFilters] = useState<ColumnFilter[]>([])
   const [showFilters, setShowFilters] = useState(false)
 
-  // Debounce da busca
+  // Debounce da busca — mais lento quando dados parciais para evitar thrashing
   const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const handleSearchChange = useCallback((text: string) => {
     setSearchInput(text)
     if (searchTimerRef.current) clearTimeout(searchTimerRef.current)
-    searchTimerRef.current = setTimeout(() => setSearchText(text), 250)
-  }, [])
+    const delay = isFullyLoaded ? 250 : 500
+    searchTimerRef.current = setTimeout(() => setSearchText(text), delay)
+  }, [isFullyLoaded])
 
   // Selection
   const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set())
@@ -80,8 +91,8 @@ export const FormTableV2Page: React.FC = () => {
   // Detail modal
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
 
-  // Tela cheia (mesmo princípio do Inbox)
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  // Tela cheia por padrão ao entrar na tabela
+  const [isFullscreen, setIsFullscreen] = useState(true)
 
   // Context menu
   const [contextMenu, setContextMenu] = useState<{
@@ -143,14 +154,12 @@ export const FormTableV2Page: React.FC = () => {
     setIsLoading(true)
     setError(null)
     try {
-      const [metaData, colsData, rowsData] = await Promise.all([
+      const [metaData, colsData] = await Promise.all([
         tableV2Api.getMeta(formId),
         tableV2Api.getColumns(formId),
-        tableV2Api.getRows(formId),
       ])
       setMeta(metaData)
       setColumns(colsData as TableColumn[])
-      setRows(rowsData)
     } catch (err: any) {
       setError(err.message || 'Erro ao carregar dados')
       if (err.message?.includes('não encontrado') || err.message?.includes('404')) {
@@ -160,6 +169,10 @@ export const FormTableV2Page: React.FC = () => {
       setIsLoading(false)
     }
   }, [formId, navigate])
+
+  useEffect(() => {
+    if (rowsError && !error) setError(rowsError)
+  }, [rowsError, error])
 
   useEffect(() => {
     if (meta?.title) {
@@ -1018,6 +1031,9 @@ export const FormTableV2Page: React.FC = () => {
                     sorts={sorts}
                     onSortsChange={setSorts}
                     overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu || !!detailRowId}
+                    isLoadingMore={isLoadingMoreRows}
+                    totalServerCount={totalCount}
+                    isFullyLoaded={isFullyLoaded}
                   />
                 </div>
 

@@ -943,12 +943,14 @@ router.post('/:id/approve', validateParams(ParamsSchema), authenticateToken, val
           });
 
           if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const isCreditForm = titleLower === 'credito';
+
             await NotificationService.notifySubmitterOfDecision(
-              existingSubmission.submittedBy, userName, formTitle, id, true
+              existingSubmission.submittedBy, userName, formTitle, id, true, isCreditForm
             );
 
-            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            if (titleLower === 'credito') {
+            if (isCreditForm) {
               const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
               NotificationService.sendCreditAnalysisSlackDm(
                 existingSubmission.submittedBy, formSchema, rawData, true, comments
@@ -1095,12 +1097,14 @@ router.post('/:id/reject', validateParams(ParamsSchema), authenticateToken, vali
           });
 
           if (workflow?.notifySubmitter !== false && existingSubmission.submittedBy) {
+            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+            const isCreditForm = titleLower === 'credito';
+
             await NotificationService.notifySubmitterOfDecision(
-              existingSubmission.submittedBy, userName, formTitle, id, false
+              existingSubmission.submittedBy, userName, formTitle, id, false, isCreditForm
             );
 
-            const titleLower = formTitle.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-            if (titleLower === 'credito') {
+            if (isCreditForm) {
               const rawData = (existingSubmission as any).submissionData as Record<string, any> || {};
               NotificationService.sendCreditAnalysisSlackDm(
                 existingSubmission.submittedBy, formSchema, rawData, false, comments

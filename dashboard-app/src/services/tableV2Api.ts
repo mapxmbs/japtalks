@@ -141,11 +141,42 @@ export const tableV2Api = {
       headers: getAuthHeaders(shareToken),
     }).then((r) => handleResponse<TableColumnDTO[]>(r)),
 
-  /** Linhas V2 */
+  /** Linhas V2 (retrocompatível: sem params retorna tudo) */
   getRows: (formId: string, shareToken?: string): Promise<TableRowDTO[]> =>
     fetch(`${API_BASE}/forms/${formId}/table/rows`, {
       headers: getAuthHeaders(shareToken),
     }).then((r) => handleResponse<TableRowDTO[]>(r)),
+
+  /** Linhas V2 com paginação cursor-based e sort/filter/search server-side */
+  getRowsPaginated: (
+    formId: string,
+    params: {
+      limit?: number
+      cursor?: string
+      sort?: string
+      filter?: string
+      search?: string
+    },
+    shareToken?: string
+  ): Promise<{ rows: TableRowDTO[]; meta: { hasMore: boolean; nextCursor: string | null; totalCount: number } }> => {
+    const qs = new URLSearchParams()
+    if (params.limit) qs.set('limit', String(params.limit))
+    if (params.cursor) qs.set('cursor', params.cursor)
+    if (params.sort) qs.set('sort', params.sort)
+    if (params.filter) qs.set('filter', params.filter)
+    if (params.search) qs.set('search', params.search)
+    const query = qs.toString() ? `?${qs.toString()}` : ''
+    return fetch(`${API_BASE}/forms/${formId}/table/rows${query}`, {
+      headers: getAuthHeaders(shareToken),
+    }).then(async (r) => {
+      const json = await r.json()
+      if (!r.ok) throw new Error(json?.message || `Erro ${r.status}`)
+      return {
+        rows: json.data as TableRowDTO[],
+        meta: json.meta || { hasMore: false, nextCursor: null, totalCount: (json.data as any[]).length },
+      }
+    })
+  },
 
   /** Atualiza célula(s) de uma linha */
   updateRow: (

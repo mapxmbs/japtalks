@@ -12,7 +12,6 @@ import {
   X,
   ChevronDown,
   ChevronUp,
-  AlertTriangle,
 } from 'lucide-react'
 import { useGetWithConfig, useApiWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
@@ -323,13 +322,13 @@ export const Home: React.FC = () => {
                           BLOCKED_SECTOR_PATTERN.test(sector.name) ? (
                             <div className="border-t border-gray-100 px-5 py-8 text-center">
                               <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
-                                <AlertTriangle className="w-7 h-7 text-amber-500" />
+                                <Lock className="w-7 h-7 text-amber-500" />
                               </div>
                               <h3 className="text-base font-bold text-japhub-black mb-2">
-                                Formulários em migração
+                                Espaço Bem Estar
                               </h3>
                               <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
-                                Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+                                Este setor está em manutenção. Em breve estará disponível novamente.
                               </p>
                             </div>
                           ) : (

@@ -398,6 +398,18 @@ router.put('/:id', authenticateToken, requireRole(['admin']), async (req: Reques
           message: 'Pelo menos um estado é obrigatório. Selecione o(s) estado(s) ao(s) qual(is) o formulário pertence.'
         });
       }
+
+      // Preservar metadata do schema existente (contém jotformQidMapping, jotformFieldMapping, etc.)
+      const existingSchema = existingForm.formSchema as any;
+      if (existingSchema?.metadata && Object.keys(existingSchema.metadata).length > 0) {
+        updates.formSchema = {
+          ...updates.formSchema,
+          metadata: {
+            ...(existingSchema.metadata),
+            ...((updates.formSchema as any).metadata || {})
+          }
+        };
+      }
     }
 
     const form = await prisma.form.update({

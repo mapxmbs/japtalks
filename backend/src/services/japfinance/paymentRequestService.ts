@@ -640,6 +640,37 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     }
   }
 
+  // Filtro por data de pagamento (lastPaidAt)
+  if ('paidStart' in filters || 'paidEnd' in filters) {
+    const paidDateFilter: Prisma.DateTimeNullableFilter = {};
+    
+    if ('paidStart' in filters && filters.paidStart) {
+      const adjustedStart = adjustToStartOfDay(filters.paidStart);
+      if (adjustedStart) {
+        paidDateFilter.gte = adjustedStart;
+      }
+    }
+    
+    if ('paidEnd' in filters && filters.paidEnd) {
+      const adjustedEnd = adjustToEndOfDay(filters.paidEnd);
+      if (adjustedEnd) {
+        paidDateFilter.lte = adjustedEnd;
+      }
+    }
+
+    if (Object.keys(paidDateFilter).length > 0) {
+      const paidCondition: Prisma.PaymentRequestWhereInput = {
+        lastPaidAt: paidDateFilter
+      };
+
+      if (where.AND) {
+        (where.AND as Prisma.PaymentRequestWhereInput[]).push(paidCondition);
+      } else {
+        where.AND = [paidCondition];
+      }
+    }
+  }
+
   const createdAtFilter: Prisma.DateTimeFilter = {};
   
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)
@@ -1051,7 +1082,7 @@ export class JAPFinanceService {
           orderBy = { costCenter: direction };
           break;
         case 'lastPaidAt':
-          orderBy = { lastPaidAt: direction } as Prisma.PaymentRequestOrderByWithRelationInput;
+          orderBy = { lastPaidAt: { sort: direction, nulls: 'last' as const } } as unknown as Prisma.PaymentRequestOrderByWithRelationInput;
           break;
         default:
           // Manter default
@@ -1448,6 +1479,8 @@ export class JAPFinanceService {
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
         const isRPA = itemNormalized.includes('RPA');
+        const isPensao = itemNormalized.includes('PENSAO');
+        const isPhysicalPersonItem = isRPA || isPensao;
         const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
@@ -1459,7 +1492,7 @@ export class JAPFinanceService {
         const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isRPA && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
@@ -1501,10 +1534,12 @@ export class JAPFinanceService {
       if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
+        const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO');
+        const isPhysicalPersonForDoc = isRPAForDoc || isPensaoForDoc;
         const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
         const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;
         
-        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isRPAForDoc && !isISSForDoc) {
+        if (hasSupplierForDoc && (!data.documentNumber || (typeof data.documentNumber === 'string' && !data.documentNumber.trim())) && !data.isUnaccountedExpense && !isPhysicalPersonForDoc && !isISSForDoc) {
           throw new Error('Número do documento é obrigatório quando há fornecedor.');
         }
       }
@@ -3172,6 +3207,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         } else if (input.status === PaymentComplianceStatus.REJECTED) {
           await NotificationService.createNotification({
@@ -3184,6 +3220,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
         }
       } catch (error: any) {
@@ -3554,6 +3591,7 @@ export class JAPFinanceService {
             message: `Sua solicitação #${requestId.substring(0, 8)} foi agendada para pagamento.`,
             type: 'success',
             data: { resourceType: 'payment_request', resourceId: requestId, actionUrl: `/jappay/requests` },
+            skipSlack: true,
           });
         } catch (error: any) {
           logger.error('Erro ao criar notificações de scheduling (pós-transação):', {
@@ -3858,6 +3896,7 @@ export class JAPFinanceService {
             resourceId: request.id,
             actionUrl: `/jappay/requests`,
           },
+          skipSlack: true,
         });
 
         // Notificar usuários de accounts paid
@@ -4365,6 +4404,7 @@ export class JAPFinanceService {
               resourceId: requestId,
               actionUrl: `/jappay/requests`,
             },
+            skipSlack: true,
           });
 
           // Notificar usuários de compliance se estava em compliance

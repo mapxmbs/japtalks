@@ -88,6 +88,23 @@ const COLUMN_TYPE_ICON: Record<string, React.FC<{ className?: string }>> = {
 }
 
 // ============================================================================
+// Helpers
+// ============================================================================
+
+function toSearchableText(val: unknown): string {
+  if (val == null) return ''
+  if (typeof val === 'string') return val.toLowerCase()
+  if (typeof val === 'number' || typeof val === 'boolean') return String(val).toLowerCase()
+  if (Array.isArray(val)) {
+    return val.map((item) => toSearchableText(item)).join(' ')
+  }
+  if (typeof val === 'object') {
+    return Object.values(val as Record<string, unknown>).map((v) => toSearchableText(v)).join(' ')
+  }
+  return String(val).toLowerCase()
+}
+
+// ============================================================================
 // Constants
 // ============================================================================
 
@@ -138,6 +155,12 @@ export interface DataGridV2Props {
   onSortsChange?: (sorts: SortState[]) => void
   /** Suprime o ExpandedTextPortal quando algum overlay/modal está aberto */
   overlayActive?: boolean
+  /** Progressive loading: indica que dados ainda estão sendo carregados em background */
+  isLoadingMore?: boolean
+  /** Progressive loading: total de linhas no servidor */
+  totalServerCount?: number
+  /** Progressive loading: todos os dados já foram carregados */
+  isFullyLoaded?: boolean
 }
 
 // ============================================================================
@@ -1214,7 +1237,8 @@ const VirtualRow = React.memo<VirtualRowProps>(({
                   : isEvenRow
                   ? '#ffffff'
                   : '#f5f5f5',
-                boxShadow: isLastPinned ? '2px 0 6px -1px rgba(0,0,0,0.08)' : undefined,
+                boxShadow: isLastPinned ? '4px 0 12px -2px rgba(0,0,0,0.15)' : undefined,
+                borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
               } : {}),
             }}
             onMouseDown={(e) => {
@@ -1322,6 +1346,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   sorts = [],
   onSortsChange,
   overlayActive = false,
+  isLoadingMore = false,
+  totalServerCount,
+  isFullyLoaded = true,
 }, ref) => {
   const cfg = useMemo<DataGridV2Config>(
     () => ({ ...DEFAULT_GRID_CONFIG, ...configOverride }),
@@ -1350,7 +1377,21 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     [colWidths]
   )
 
+  // Rastreia largura do scroll container para adaptar sticky columns
+  const [scrollContainerWidth, setScrollContainerWidth] = useState(0)
+  useEffect(() => {
+    const el = scrollRef.current
+    if (!el) return
+    const ro = new ResizeObserver((entries) => {
+      for (const entry of entries) setScrollContainerWidth(entry.contentRect.width)
+    })
+    ro.observe(el)
+    setScrollContainerWidth(el.clientWidth)
+    return () => ro.disconnect()
+  }, [])
+
   // Offsets sticky das colunas fixadas: colId → left px
+  // Todas as colunas pinned recebem sticky — o usuario decide quais fixar
   const pinnedLeftOffsets = useMemo(() => {
     const map = new Map<string, number>()
     let left = ROW_NUM_WIDTH
@@ -1361,6 +1402,18 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
     }
     return map
   }, [sortedVisibleColumns, getColWidth])
+
+  // Largura total das colunas fixadas (incluindo ROW_NUM)
+  const totalPinnedWidth = useMemo(() => {
+    let w = ROW_NUM_WIDTH
+    for (const col of sortedVisibleColumns) {
+      if (!col.pinned) break
+      w += getColWidth(col)
+    }
+    return w
+  }, [sortedVisibleColumns, getColWidth])
+
+  const pinnedExceedsViewport = scrollContainerWidth > 0 && totalPinnedWidth > scrollContainerWidth * 0.85
 
   const lastPinnedColId = useMemo(() => {
     const pinned = sortedVisibleColumns.filter((c) => c.pinned)
@@ -1417,20 +1470,32 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
   // ============================================================================
 
   const processedRows = useMemo(() => {
-    let result = [...rows]
+    const needsSearch = searchText.trim().length > 0
+    const needsFilter = filters.length > 0
+    const activeSorts = sorts.filter((s) => s.direction)
+    const needsSort = activeSorts.length > 0
 
-    if (searchText.trim()) {
+    if (!needsSearch && !needsFilter && !needsSort) return rows
+
+    let result: TableRow[]
+
+    if (needsSearch) {
       const q = searchText.toLowerCase()
-      result = result.filter((row) =>
-        visibleColumns.some((col) => {
+      result = rows.filter((row) =>
+        columns.some((col) => {
           const val = row[col.key]
-          return val != null && String(val).toLowerCase().includes(q)
+          if (val == null) return false
+          const text = toSearchableText(val)
+          return text.includes(q)
         })
       )
+    } else if (needsFilter) {
+      result = rows.slice()
+    } else {
+      result = rows.slice()
     }
 
-    // Lógica híbrida: mesma coluna = OR, colunas diferentes = AND
-    if (filters.length > 0) {
+    if (needsFilter) {
       const grouped = new Map<string, ColumnFilter[]>()
       for (const f of filters) {
         const list = grouped.get(f.columnId) ?? []
@@ -1457,7 +1522,10 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
         for (const [columnId, groupFilters] of grouped) {
           const col = columns.find((c) => c.id === columnId)
           if (!col) continue
-          const val = String(row[col.key] ?? '')
+          const rawVal = row[col.key]
+          const val = (rawVal != null && typeof rawVal === 'object')
+            ? toSearchableText(rawVal)
+            : String(rawVal ?? '')
           const passesGroup = groupFilters.some((f) => matchesFilter(val, f))
           if (!passesGroup) return false
         }
@@ -1465,10 +1533,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
       })
     }
 
-    // Ordenação múltipla: índice 0 = maior prioridade (último a executar no comparador)
-    const activeSorts = sorts.filter((s) => s.direction)
-    if (activeSorts.length > 0) {
+    if (needsSort) {
       const colMap = new Map(columns.map((c) => [c.id, c]))
+      if (result === rows) result = rows.slice()
       result.sort((a, b) => {
         for (const s of activeSorts) {
           const col = colMap.get(s.columnId)
@@ -1477,7 +1544,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           const vb = b[col.key] ?? ''
           let cmp = 0
           if (col.type === 'number') cmp = Number(va) - Number(vb)
-          else if (col.type === 'date') cmp = new Date(va).getTime() - new Date(vb).getTime()
+          else if (col.type === 'date' || col.type === 'datetime') cmp = new Date(va as string).getTime() - new Date(vb as string).getTime()
           else cmp = String(va).localeCompare(String(vb), 'pt-BR')
           if (cmp !== 0) return s.direction === 'desc' ? -cmp : cmp
         }
@@ -1927,8 +1994,9 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                       zIndex: 29,
                       backgroundColor: isSorted ? '#eff6ff' : '#ffffff',
                       boxShadow: isLastPinned
-                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 2px 0 6px -1px rgba(0,0,0,0.08)' : '2px 0 6px -1px rgba(0,0,0,0.08)')
+                        ? (isDragTarget ? 'inset 3px 0 0 0 #3b82f6, 4px 0 12px -2px rgba(0,0,0,0.15)' : '4px 0 12px -2px rgba(0,0,0,0.15)')
                         : (isDragTarget ? 'inset 3px 0 0 0 #3b82f6' : undefined),
+                      borderRight: isLastPinned ? '2px solid #d1d5db' : undefined,
                     } : {}),
                   }}
                 >
@@ -2013,6 +2081,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
             {virtualItems.map((vItem) => {
               const row = processedRows[vItem.index]
               if (!row) return null
+              const isEditingThisRow = editingCell?.rowId === row.id
               return (
                 <VirtualRow
                   key={row.id}
@@ -2023,8 +2092,8 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
                   isRowSelected={selection.rows.has(row.id)}
                   isHovered={hoveredRowId === row.id}
                   hasSelectedCells={rowsWithSelectedCells.has(row.id)}
-                  editingCell={editingCell}
-                  editValue={editValue}
+                  editingCell={isEditingThisRow ? editingCell : null}
+                  editValue={isEditingThisRow ? editValue : ''}
                   setEditValue={setEditValue}
                   selectionCells={selection.cells}
                   selectionFocus={selection.focus}
@@ -2083,6 +2152,25 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           {rows.length !== processedRows.length && (
             <span className="tabular-nums text-gray-400">de {rows.length}</span>
           )}
+          {isLoadingMore && totalServerCount != null && totalServerCount > 0 && (
+            <span className="flex items-center gap-2 text-blue-600">
+              <div className="w-3 h-3 rounded-full border-2 border-blue-300 border-t-blue-600 animate-spin" />
+              <span className="tabular-nums text-xs">
+                Carregando... {rows.length}/{totalServerCount}
+              </span>
+              <div className="w-20 h-1.5 bg-gray-200 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-blue-500 rounded-full transition-all duration-300"
+                  style={{ width: `${Math.min(100, Math.round((rows.length / totalServerCount) * 100))}%` }}
+                />
+              </div>
+            </span>
+          )}
+          {!isFullyLoaded && !isLoadingMore && rows.length > 0 && totalServerCount != null && rows.length < totalServerCount && (
+            <span className="text-xs text-amber-600 tabular-nums">
+              Dados parciais ({rows.length}/{totalServerCount})
+            </span>
+          )}
           {selection.cells.size > 0 && (
             <span className="flex items-center gap-1">
               <span className="w-1 h-1 rounded-full bg-japhub-gray-dark" />
@@ -2092,6 +2180,12 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           {searchText && (
             <span className="text-japhub-text">
               Busca: &ldquo;{searchText}&rdquo;
+            </span>
+          )}
+          {pinnedExceedsViewport && (
+            <span className="text-xs text-amber-600 flex items-center gap-1" title="Desafixe algumas colunas ou expanda a janela para melhorar o scroll horizontal">
+              <span className="w-1 h-1 rounded-full bg-amber-500" />
+              Colunas fixadas excedem a tela — desafixe ou expanda a janela
             </span>
           )}
         </div>

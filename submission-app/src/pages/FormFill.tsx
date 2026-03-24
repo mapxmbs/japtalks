@@ -46,6 +46,7 @@ export const FormFill: React.FC = () => {
   const [error, setError] = useState<string | null>(null)
   const [formData, setFormData] = useState<Record<string, any>>({})
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [alreadySubmittedError, setAlreadySubmittedError] = useState(false)
   const [saveStatus, setSaveStatus] = useState<'idle' | 'saving' | 'saved' | 'error'>('idle')
   const [draftId, setDraftId] = useState<string | null>(null)
 
@@ -81,7 +82,11 @@ export const FormFill: React.FC = () => {
       const processedData = { ...data }
       Object.keys(processedData).forEach(key => {
         const value = processedData[key]
-        if (value && typeof value === 'object' && value.id) {
+        if (Array.isArray(value)) {
+          processedData[key] = value.map(v =>
+            v && typeof v === 'object' && v.id ? v.id : v
+          )
+        } else if (value && typeof value === 'object' && value.id) {
           processedData[key] = value.id
         }
       })
@@ -182,7 +187,12 @@ export const FormFill: React.FC = () => {
       }
       Object.keys(processedSubmissionData).forEach(key => {
         const value = processedSubmissionData[key]
-        if (value && typeof value === 'object' && value.id) {
+        if (Array.isArray(value)) {
+          const normalized = value.map(v =>
+            v && typeof v === 'object' && v.id ? v.id : v
+          )
+          processedSubmissionData[key] = normalized
+        } else if (value && typeof value === 'object' && value.id) {
           processedSubmissionData[key] = value.id
         }
       })
@@ -208,7 +218,10 @@ export const FormFill: React.FC = () => {
         },
       })
     } catch (err) {
-      if (err instanceof ApiError && err.validationErrors?.length) {
+      if (err instanceof ApiError && err.statusCode === 409) {
+        setAlreadySubmittedError(true)
+        toast.error('Você já enviou este formulário anteriormente.', { duration: 6000 })
+      } else if (err instanceof ApiError && err.validationErrors?.length) {
         const fieldMessages = err.validationErrors
           .map(e => e.message)
           .slice(0, 3)
@@ -261,9 +274,9 @@ export const FormFill: React.FC = () => {
   }
 
   const BEM_ESTAR_PATTERN = /bem[\s\-]*estar/i
-  const isSectorBlocked = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
+  const isSectorBemEstar = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
 
-  if (isSectorBlocked) {
+  if (isSectorBemEstar) {
     return (
       <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
         <header className="sticky top-0 z-50 bg-japhub-gray-dark text-white shadow-lg">
@@ -290,11 +303,11 @@ export const FormFill: React.FC = () => {
         <div className="flex items-center justify-center px-4 py-20">
           <div className="text-center max-w-md">
             <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
-              <Info className="w-8 h-8 text-amber-500" />
+              <AlertCircle className="w-8 h-8 text-amber-500" />
             </div>
-            <h2 className="text-xl font-bold text-japhub-black mb-3">Formulário em migração</h2>
+            <h2 className="text-xl font-bold text-japhub-black mb-3">Espaço Bem Estar</h2>
             <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
-              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
+              Este formulário está em manutenção. Em breve estará disponível novamente.
             </p>
             <button
               type="button"
@@ -302,7 +315,7 @@ export const FormFill: React.FC = () => {
               className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
             >
               <Home className="w-4 h-4" />
-              Voltar para Formulários
+              Voltar
             </button>
           </div>
         </div>
@@ -374,6 +387,17 @@ export const FormFill: React.FC = () => {
       />
 
       <main className="max-w-3xl mx-auto px-3 sm:px-4 py-4 sm:py-6 pb-20">
+        {alreadySubmittedError && (
+          <div className="mb-4 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 flex items-start gap-3 shadow-sm">
+            <AlertCircle className="w-6 h-6 text-amber-600 shrink-0 mt-0.5" />
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-amber-900">Você já enviou este formulário</p>
+              <p className="text-sm text-amber-700 mt-1">
+                Este formulário não permite múltiplas submissões. Se precisar enviar novamente, entre em contato com o responsável pelo formulário.
+              </p>
+            </div>
+          </div>
+        )}
         {/* Card do formulário — contraste claro: borda visível, sombra e cabeçalho definido */}
         <div className="rounded-xl border-2 border-japhub-gray-medium/40 bg-japhub-white shadow-md overflow-hidden">
           {/* Cabeçalho do formulário — fundo cinza claro para contraste com a área dos campos */}

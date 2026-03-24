@@ -326,6 +326,9 @@ router.patch(
 /**
  * GET /api/v2/forms/:formId/table/rows
  * Retorna submissões (linhas) formatadas para o grid V2.
+ * Suporta cursor-based pagination via query params opcionais:
+ *   ?limit=200&cursor=<uuid>&sort=colKey:asc&filter=<json>&search=<text>
+ * Sem limit → retorna tudo (retrocompatível).
  * Requer: viewer
  */
 router.get(
@@ -336,6 +339,12 @@ router.get(
   async (req: Request, res: Response) => {
     try {
       const formId = req.params['formId']!;
+      const limitParam = req.query['limit'] ? parseInt(req.query['limit'] as string, 10) : 0;
+      const limit = limitParam > 0 ? Math.min(limitParam, 500) : 0;
+      const cursor = req.query['cursor'] as string | undefined;
+      const sortParam = req.query['sort'] as string | undefined;
+      const searchParam = req.query['search'] as string | undefined;
+      const filterParam = req.query['filter'] as string | undefined;
 
       const form = await prisma.form.findUnique({
         where: { id: formId },
@@ -346,15 +355,91 @@ router.get(
         return res.status(404).json({ success: false, message: 'Formulário não encontrado' });
       }
 
-      const submissions = await prisma.formSubmission.findMany({
-        where: { formId },
+      // Build Prisma where clause
+      const where: any = { formId };
+
+      // Server-side search in submission_data JSONB
+      if (searchParam && searchParam.trim()) {
+        where.OR = [
+          { submissionData: { path: [], string_contains: searchParam.trim() } },
+          { submitter: { name: { contains: searchParam.trim(), mode: 'insensitive' } } },
+          { submitter: { email: { contains: searchParam.trim(), mode: 'insensitive' } } },
+        ];
+      }
+
+      // Server-side filter
+      if (filterParam) {
+        try {
+          const filters = JSON.parse(filterParam) as Array<{
+            columnKey: string;
+            operator: string;
+            value: string;
+            valueTo?: string;
+          }>;
+          const filterConditions: any[] = [];
+          for (const f of filters) {
+            if (f.columnKey === 'approvalStatus' || f.columnKey === 'status') {
+              if (f.operator === 'equals') filterConditions.push({ status: f.value });
+              else if (f.operator === 'contains') filterConditions.push({ status: { contains: f.value, mode: 'insensitive' } });
+            } else if (f.columnKey.startsWith('submitter.')) {
+              const field = f.columnKey.replace('submitter.', '');
+              if (f.operator === 'contains') filterConditions.push({ submitter: { [field]: { contains: f.value, mode: 'insensitive' } } });
+              else if (f.operator === 'equals') filterConditions.push({ submitter: { [field]: { equals: f.value, mode: 'insensitive' } } });
+            }
+          }
+          if (filterConditions.length > 0) {
+            where.AND = [...(where.AND || []), ...filterConditions];
+          }
+        } catch {
+          // Invalid filter JSON — ignore silently
+        }
+      }
+
+      // Build orderBy
+      let orderBy: any = { createdAt: 'desc' };
+      if (sortParam) {
+        const sortParts = sortParam.split(',').map(s => s.trim()).filter(Boolean);
+        if (sortParts.length > 0) {
+          const sorts: any[] = [];
+          for (const part of sortParts) {
+            const [key, dir] = part.split(':');
+            if (key === 'submittedAt' || key === 'createdAt') {
+              sorts.push({ createdAt: dir === 'asc' ? 'asc' : 'desc' });
+            } else if (key === 'approvalStatus' || key === 'status') {
+              sorts.push({ status: dir === 'asc' ? 'asc' : 'desc' });
+            } else if (key === 'submitter.name') {
+              sorts.push({ submitter: { name: dir === 'asc' ? 'asc' : 'desc' } });
+            }
+          }
+          if (sorts.length > 0) orderBy = sorts.length === 1 ? sorts[0] : sorts;
+        }
+      }
+
+      // Cursor-based pagination
+      const findArgs: any = {
+        where,
         include: {
           submitter: { select: { id: true, name: true, email: true } },
         },
-        orderBy: { createdAt: 'desc' },
-      });
+        orderBy,
+      };
 
-      // Buscar colunas customizadas para incluir chaves vazias
+      if (limit > 0) {
+        findArgs.take = limit + 1; // +1 to check hasMore
+        if (cursor) {
+          findArgs.cursor = { id: cursor };
+          findArgs.skip = 1; // skip the cursor item itself
+        }
+      }
+
+      const [submissions, totalCount] = await Promise.all([
+        prisma.formSubmission.findMany(findArgs),
+        limit > 0 ? prisma.formSubmission.count({ where: { formId } }) : Promise.resolve(0),
+      ]);
+
+      const hasMore = limit > 0 && submissions.length > limit;
+      if (hasMore) submissions.pop();
+
       const schema = form.formSchema as any;
       const customColumnIds: string[] = (schema?.customColumns || []).map((c: any) => c.id);
 
@@ -367,7 +452,6 @@ router.get(
           approvalStatus: sub.status,
         };
 
-        // Dados do formulário
         const data = sub.submissionData as Record<string, any> | null;
         if (data) {
           for (const [k, v] of Object.entries(data)) {
@@ -375,7 +459,6 @@ router.get(
           }
         }
 
-        // Garantir chaves de colunas customizadas
         for (const cid of customColumnIds) {
           if (!(cid in row)) row[cid] = '';
         }
@@ -383,7 +466,17 @@ router.get(
         return row;
       });
 
-      return res.json({ success: true, data: rows });
+      const response: any = { success: true, data: rows };
+
+      if (limit > 0) {
+        response.meta = {
+          hasMore,
+          nextCursor: hasMore && rows.length > 0 ? (rows[rows.length - 1] as Record<string, any>)['id'] ?? null : null,
+          totalCount,
+        };
+      }
+
+      return res.json(response);
     } catch (error: any) {
       logger.error('Erro ao buscar linhas V2:', { error: error?.message });
       return res.status(500).json({ success: false, message: 'Erro interno' });

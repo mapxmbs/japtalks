@@ -82,6 +82,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
   const [localFilters, setLocalFilters] = useState<Partial<ListPaymentRequestsQuery>>(filters);
   const [selectedDuePeriod, setSelectedDuePeriod] = useState<QuickPeriod | null>(null);
   const [selectedCreatedPeriod, setSelectedCreatedPeriod] = useState<QuickPeriod | null>(null);
+  const [selectedPaidPeriod, setSelectedPaidPeriod] = useState<QuickPeriod | null>(null);
 
   // Sincronizar filtros locais quando props mudarem
   useEffect(() => {
@@ -114,6 +115,20 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
       }
     }
     setSelectedCreatedPeriod(foundCreatedPeriod);
+    
+    // Detectar período de pagamento atual
+    let foundPaidPeriod: QuickPeriod | null = null;
+    if (filters.paidStart && filters.paidEnd) {
+      for (const period of QUICK_PERIODS) {
+        if (period.id === 'none') continue;
+        const dates = getPeriodDates(period.id);
+        if (dates && dates.start === filters.paidStart && dates.end === filters.paidEnd) {
+          foundPaidPeriod = period.id;
+          break;
+        }
+      }
+    }
+    setSelectedPaidPeriod(foundPaidPeriod);
   }, [filters]);
 
   const hasActiveFilters = 
@@ -121,6 +136,8 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
     filters.dueEnd || 
     filters.createdStart || 
     filters.createdEnd || 
+    filters.paidStart || 
+    filters.paidEnd || 
     filters.amountMin !== undefined || 
     filters.amountMax !== undefined ||
     filters.supplierName ||
@@ -138,6 +155,8 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
       dueEnd: undefined,
       createdStart: undefined,
       createdEnd: undefined,
+      paidStart: undefined,
+      paidEnd: undefined,
       amountMin: undefined,
       amountMax: undefined,
       supplierName: undefined,
@@ -317,6 +336,79 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
             </div>
           </div>
 
+          {/* Filtro por Período de Pagamento */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
+              <Calendar className="h-4 w-4" />
+              Período de Pagamento
+            </div>
+            
+            {/* Períodos Rápidos */}
+            <div>
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Períodos Rápidos</div>
+              <div className="grid grid-cols-3 gap-2">
+                {QUICK_PERIODS.map((period) => (
+                  <button
+                    key={period.id}
+                    type="button"
+                    onClick={() => {
+                      if (period.id === 'none') {
+                        setLocalFilters({ ...localFilters, paidStart: undefined, paidEnd: undefined });
+                        setSelectedPaidPeriod(null);
+                      } else {
+                        const dates = getPeriodDates(period.id);
+                        if (dates) {
+                          setLocalFilters({ ...localFilters, paidStart: dates.start, paidEnd: dates.end });
+                          setSelectedPaidPeriod(period.id);
+                        }
+                      }
+                    }}
+                    className={clsx(
+                      'px-2.5 py-1.5 text-xs rounded-lg border transition-all text-center',
+                      selectedPaidPeriod === period.id
+                        ? 'border-info-500 bg-info-50 text-info-700 font-medium'
+                        : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-japhub-text'
+                    )}
+                  >
+                    {period.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            
+            {/* Período Personalizado */}
+            <div className="border-t border-neutral-200 pt-3">
+              <div className="text-xs font-medium text-japhub-gray-medium mb-2">Período Personalizado</div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Data inicial
+                  <input
+                    type="date"
+                    value={localFilters.paidStart || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, paidStart: e.target.value || undefined });
+                      setSelectedPaidPeriod(null);
+                    }}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Data final
+                  <input
+                    type="date"
+                    value={localFilters.paidEnd || ''}
+                    onChange={(e) => {
+                      setLocalFilters({ ...localFilters, paidEnd: e.target.value || undefined });
+                      setSelectedPaidPeriod(null);
+                    }}
+                    min={localFilters.paidStart || undefined}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+              </div>
+            </div>
+          </div>
+
           {/* Filtro por Valor */}
           <div className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
@@ -404,6 +496,12 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                   <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
                     Criação: {new Date(localFilters.createdStart).toLocaleDateString('pt-BR')}
                     {localFilters.createdEnd && ` - ${new Date(localFilters.createdEnd).toLocaleDateString('pt-BR')}`}
+                  </span>
+                )}
+                {localFilters.paidStart && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-info-100 px-2 py-1 text-xs text-info-700">
+                    Pagamento: {new Date(localFilters.paidStart).toLocaleDateString('pt-BR')}
+                    {localFilters.paidEnd && ` - ${new Date(localFilters.paidEnd).toLocaleDateString('pt-BR')}`}
                   </span>
                 )}
                 {(localFilters.amountMin !== undefined || localFilters.amountMax !== undefined) && (

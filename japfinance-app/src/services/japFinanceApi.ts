@@ -80,7 +80,7 @@ const normalizeQuery = (query?: ListPaymentRequestsQuery) => {
     }
 
     // Tratar strings de data no formato YYYY-MM-DD (para startDate/endDate do dashboard)
-    if (typeof value === 'string' && (key === 'startDate' || key === 'endDate' || key === 'createdStart' || key === 'createdEnd' || key === 'dueStart' || key === 'dueEnd')) {
+    if (typeof value === 'string' && (key === 'startDate' || key === 'endDate' || key === 'createdStart' || key === 'createdEnd' || key === 'dueStart' || key === 'dueEnd' || key === 'paidStart' || key === 'paidEnd')) {
       // Se já está no formato ISO, usar como está
       if (value.includes('T')) {
         params[key] = value;

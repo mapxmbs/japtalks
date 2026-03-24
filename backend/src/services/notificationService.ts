@@ -16,6 +16,7 @@ export interface CreateNotificationInput {
   };
   slackBlocks?: object[];
   slackAttachments?: object[];
+  skipSlack?: boolean;
 }
 
 export interface NotificationFilters {
@@ -108,7 +109,9 @@ export class NotificationService {
       }
 
       // Slack DM (fire-and-forget, não bloqueia)
-      this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks, input.slackAttachments).catch(() => undefined);
+      if (!input.skipSlack) {
+        this.trySlackDm(input.userId, `${input.title}\n${input.message}`, input.slackBlocks, input.slackAttachments).catch(() => undefined);
+      }
 
       return notification;
     } catch (error: any) {
@@ -767,7 +770,8 @@ export class NotificationService {
     reviewerName: string,
     formTitle: string,
     submissionId: string,
-    approved: boolean
+    approved: boolean,
+    skipSlack = false
   ) {
     try {
       const action = approved ? 'aprovada' : 'rejeitada';
@@ -777,6 +781,7 @@ export class NotificationService {
         message: `Sua resposta no formulario "${formTitle}" foi ${action} por ${reviewerName}.`,
         type: approved ? 'success' : 'warning',
         data: { resourceType: 'submission', resourceId: submissionId },
+        skipSlack,
       });
     } catch (error: any) {
       logger.error('Erro ao notificar submitter sobre decisao:', { error: error?.message });

@@ -82,7 +82,8 @@ export const DirectTableAccessPage: React.FC = () => {
   const [showShare, setShowShare] = useState(false)
   const [showAddColumn, setShowAddColumn] = useState(false)
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
-  const [isFullscreen, setIsFullscreen] = useState(false)
+  // Tela cheia por padrão ao entrar na tabela
+  const [isFullscreen, setIsFullscreen] = useState(true)
 
   const [contextMenu, setContextMenu] = useState<{
     x: number
@@ -126,7 +127,7 @@ export const DirectTableAccessPage: React.FC = () => {
 
   useEffect(() => {
     if (authLoading) return
-    if (!isAuthenticated) { redirectTo.login(); return }
+    if (!isAuthenticated) { redirectTo.loginWithRedirect(window.location.href); return }
     if (!formId) return
     loadData()
   }, [isAuthenticated, authLoading, formId])
@@ -878,7 +879,7 @@ export const DirectTableAccessPage: React.FC = () => {
             <span className="font-medium text-japhub-gray-dark">@japura.com.br</span>
           </p>
           <button
-            onClick={() => redirectTo.login()}
+            onClick={() => redirectTo.loginWithRedirect(window.location.href)}
             className="inline-flex items-center gap-2.5 px-7 py-3 bg-japhub-gray-dark text-white rounded-xl hover:bg-black transition-all font-semibold text-sm shadow-lg shadow-blue-200 w-full justify-center"
           >
             <LogIn className="w-4.5 h-4.5" />

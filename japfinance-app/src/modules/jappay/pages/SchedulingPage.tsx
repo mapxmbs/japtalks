@@ -138,89 +138,8 @@ export const SchedulingPage = () => {
         })
       ]);
       
-      const allData = response.data;
-      
-      // Filtrar para incluir solicitações com parcelas pendentes que têm schedules ou estão próximas do vencimento
-      const filteredData = allData.filter((request) => {
-        // Primeiro, verificar se o status da solicitação já corresponde ao filtro da aba
-        // Para aba "Pendente", incluir se status é AWAITING_SCHEDULING
-        if (tabFilter === 'pending' && request.status === 'AWAITING_SCHEDULING') {
-          return true;
-        }
-        // Para aba "Concluído", incluir se status é PAID ou CLOSED
-        if (tabFilter === 'completed' && (request.status === 'PAID' || request.status === 'CLOSED')) {
-          return true;
-        }
-        
-        // Se tem parcelas, verificar se há schedules pendentes ou parcelas próximas do vencimento
-        // (apenas para aba "Pendente")
-        if (tabFilter === 'pending' && request.installments && request.installments.length > 0) {
-          const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-          if (unpaidInstallments.length > 0) {
-            // Verificar se há schedules pendentes para essas parcelas
-            const pendingSchedules = request.schedules?.filter(s => 
-              (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-              unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-            ) || [];
-            
-            // Incluir se tem schedule pendente
-            if (pendingSchedules.length > 0) {
-              return true;
-            }
-            
-            // Verificar se próxima parcela está próxima do vencimento (30 dias)
-            const nextInstallment = unpaidInstallments
-              .sort((a, b) => {
-                const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                return dateA - dateB;
-              })[0];
-            
-            if (nextInstallment && nextInstallment.dueDate) {
-              const daysUntilDue = Math.ceil(
-                (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-              );
-              // Incluir se está dentro de 30 dias do vencimento
-              return daysUntilDue <= 30;
-            }
-          }
-        }
-        
-        // Para aba "Concluído", verificar se todas as parcelas foram pagas
-        if (tabFilter === 'completed' && request.installments && request.installments.length > 0) {
-          const allInstallmentsPaid = request.installments.every(i => i.paidAt !== null);
-          return allInstallmentsPaid;
-        }
-        
-        return false;
-      });
-      
-      // Filtrar por aba selecionada (filtro adicional para casos especiais de parcelas)
-      let filteredByTab: PaymentRequest[] = [];
-      if (tabFilter === 'pending') {
-        // Mostrar apenas AWAITING_SCHEDULING (aguardando programação)
-        // SCHEDULED deve aparecer apenas em "Pendentes de Pagamento"
-        filteredByTab = filteredData.filter((item) => 
-          item.status === 'AWAITING_SCHEDULING'
-        );
-      } else {
-        // Aba "Concluído": mostrar PAID, CLOSED e solicitações com todas as parcelas pagas
-        filteredByTab = filteredData.filter((item) => {
-          // Status concluídos
-          if (item.status === 'PAID' || item.status === 'CLOSED') {
-            return true;
-          }
-          // Se tem parcelas, verificar se todas foram pagas
-          if (item.installments && item.installments.length > 0) {
-            const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
-            return allInstallmentsPaid;
-          }
-          return false;
-        });
-      }
-      
-      setRequests(filteredByTab);
-      setTotal(response.pagination?.total || filteredByTab.length);
+      setRequests(response.data || []);
+      setTotal(response.pagination?.total || 0);
       
       // Usar os dados do summary para as métricas (já foi buscado em paralelo)
       setSummaryData(summary);
@@ -263,58 +182,7 @@ export const SchedulingPage = () => {
           ...advancedFilters,
         });
 
-        const allData = response.data;
-        
-        // Aplicar os mesmos filtros de lógica de negócio
-        const filteredData = allData.filter((request) => {
-          if (request.installments && request.installments.length > 0) {
-            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-            if (unpaidInstallments.length > 0) {
-              const pendingSchedules = request.schedules?.filter(s => 
-                (s.status === 'SCHEDULED' || s.status === 'PENDING') &&
-                unpaidInstallments.some(inst => inst.id === (s as any).installmentId)
-              ) || [];
-              
-              if (pendingSchedules.length > 0) {
-                return true;
-              }
-              
-              const nextInstallment = unpaidInstallments
-                .sort((a, b) => {
-                  const dateA = a.dueDate ? new Date(a.dueDate).getTime() : Infinity;
-                  const dateB = b.dueDate ? new Date(b.dueDate).getTime() : Infinity;
-                  return dateA - dateB;
-                })[0];
-              
-              if (nextInstallment && nextInstallment.dueDate) {
-                const daysUntilDue = Math.ceil(
-                  (new Date(nextInstallment.dueDate).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24)
-                );
-                return daysUntilDue <= 30;
-              }
-            }
-          }
-          return SCHEDULING_STATUSES.includes(request.status);
-        });
-
-        // Filtrar por aba selecionada
-        let filteredByTab: PaymentRequest[] = [];
-        if (tabFilter === 'pending') {
-          filteredByTab = filteredData.filter((item) => item.status === 'AWAITING_SCHEDULING');
-        } else {
-          filteredByTab = filteredData.filter((item) => {
-            if (item.status === 'PAID' || item.status === 'CLOSED') {
-              return true;
-            }
-            if (item.installments && item.installments.length > 0) {
-              const allInstallmentsPaid = item.installments.every(i => i.paidAt !== null);
-              return allInstallmentsPaid;
-            }
-            return false;
-          });
-        }
-
-        allRequests.push(...filteredByTab);
+        allRequests.push(...(response.data || []));
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;

@@ -125,27 +125,8 @@ export const AccountsPayablePage = () => {
         })
       ]);
       
-      // Filtrar para incluir solicitações já programadas (SCHEDULED) ou concluídas (PAID/CLOSED)
-      const filteredData = response.data.filter((request) => {
-        if (tabFilter === 'pending' && request.status === 'SCHEDULED') {
-          if (request.installments && request.installments.length > 0) {
-            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-            return unpaidInstallments.length > 0;
-          }
-          return true;
-        }
-        if (tabFilter === 'completed' && (request.status === 'PAID' || request.status === 'CLOSED')) {
-          if (request.installments && request.installments.length > 0) {
-            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-            return unpaidInstallments.length === 0;
-          }
-          return true;
-        }
-        return false;
-      });
-      
-      setRequests(filteredData);
-      setTotal(response.pagination?.total || filteredData.length);
+      setRequests(response.data || []);
+      setTotal(response.pagination?.total || 0);
       
       // Usar os dados do summary para as métricas (já foi buscado em paralelo)
       setSummaryData(summary);
@@ -189,39 +170,7 @@ export const AccountsPayablePage = () => {
           ...advancedFilters,
         });
 
-        // Aplicar os mesmos filtros de lógica de negócio
-        const filteredData = response.data.filter((request) => {
-          if (request.installments && request.installments.length > 0) {
-            const unpaidInstallments = request.installments.filter(i => !i.paidAt);
-            if (unpaidInstallments.length > 0) {
-              return request.status === 'SCHEDULED';
-            }
-            return request.status === 'PAID' || request.status === 'CLOSED';
-          }
-          return ACCOUNTS_PAYABLE_STATUSES.includes(request.status);
-        });
-
-        // Filtrar por aba selecionada
-        let filteredByTab: PaymentRequest[] = [];
-        if (tabFilter === 'pending') {
-          filteredByTab = filteredData.filter((item) => {
-            if (item.installments && item.installments.length > 0) {
-              const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-              return unpaidInstallments.length > 0 && item.status === 'SCHEDULED';
-            }
-            return item.status === 'SCHEDULED';
-          });
-        } else {
-          filteredByTab = filteredData.filter((item) => {
-            if (item.installments && item.installments.length > 0) {
-              const unpaidInstallments = item.installments.filter(i => !i.paidAt);
-              return unpaidInstallments.length === 0 && (item.status === 'PAID' || item.status === 'CLOSED');
-            }
-            return item.status === 'PAID' || item.status === 'CLOSED';
-          });
-        }
-
-        allRequests.push(...filteredByTab);
+        allRequests.push(...(response.data || []));
         const totalPages = Math.ceil((response.pagination?.total || 0) / maxLimit);
         hasMore = currentPageNum < totalPages && response.data.length === maxLimit;
         currentPageNum++;

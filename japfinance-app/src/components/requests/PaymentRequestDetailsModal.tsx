@@ -874,14 +874,20 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           <div class="section">
             <div class="section-title">${(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-              return itemNormalized.includes('RPA') ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação';
+              const isRPA = itemNormalized.includes('RPA');
+              const isPensao = itemNormalized.includes('PENSAO');
+              if (isRPA) return 'Dados do Autônomo (RPA)';
+              if (isPensao) return 'Dados do Beneficiário (Pessoa Física)';
+              return 'Fornecedor e Documentação';
             })()}</div>
             <div class="info-grid">
               ${(() => {
                 const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
                 const isRPA = itemNormalized.includes('RPA');
+                const isPensao = itemNormalized.includes('PENSAO');
+                const isPhysicalPersonItem = isRPA || isPensao;
                 
-                if (isRPA) {
+                if (isPhysicalPersonItem) {
                   return `
                     ${currentRequest.physicalPersonName ? `
                     <div class="info-item">
@@ -1396,15 +1402,23 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             {(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
+              const isPensao = itemNormalized.includes('PENSAO');
+              const isPhysicalPersonItem = isRPA || isPensao;
+              
+              const sectionTitle = isRPA
+                ? 'Dados do Autônomo (RPA)'
+                : isPensao
+                  ? 'Dados do Beneficiário (Pessoa Física)'
+                  : 'Fornecedor e Documentação';
               
               return (
                 <>
                   <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
                     <Building2 className="h-5 w-5 text-info-600" />
-                    {isRPA ? 'Dados do Autônomo (RPA)' : 'Fornecedor e Documentação'}
+                    {sectionTitle}
                   </h3>
                   <div className="grid gap-4 md:grid-cols-3">
-                    {isRPA ? (
+                    {isPhysicalPersonItem ? (
                       <>
                         {currentRequest.physicalPersonName && (
                           <div>

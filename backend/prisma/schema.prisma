@@ -88,6 +88,8 @@ model User {
   japNotifications           JapNotification[]
   japTasksResponsavel        JapTask[]                 @relation("JapTaskResponsavel")
   japTasksRevisadoPor        JapTask[]                 @relation("JapTaskRevisadoPor")
+  // Wellness
+  wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
 
   @@map("users")
 }
@@ -1845,6 +1847,38 @@ model FormTableShareLink {
   @@map("form_table_share_links")
 }
 
+// ─── Feedback da Home ────────────────────────────────────────────────────────
+
+model Feedback {
+  id        String   @id @default(uuid())
+  rating    Int      // 1-5
+  message   String?  @db.Text
+  anonymous Boolean  @default(false)
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@map("feedbacks")
+}
+
+model SupportRequest {
+  id        String   @id @default(uuid())
+  where     String
+  type      String
+  urgency   String
+  message   String?  @db.Text
+  userName  String?  @map("user_name")
+  userEmail String?  @map("user_email")
+  emailSent Boolean  @default(false) @map("email_sent")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([urgency])
+  @@map("support_requests")
+}
+
 // ─── JapFleet: Controle de Pneus ─────────────────────────────────────────────
 
 enum TyrePosition {
@@ -2222,4 +2256,32 @@ model JapShareLink {
   criadoEm  DateTime @default(now()) @map("criado_em")
 
   @@map("jap_share_links")
+}
+
+// ===== WELLNESS - Espaço Bem Estar =====
+
+model WellnessBooking {
+  id                          String    @id @default(uuid())
+  date                        DateTime  @db.Date
+  startTime                   String    @map("start_time")
+  endTime                     String    @map("end_time")
+  serviceType                 String    @map("service_type")
+  location                    String
+  durationMinutes             Int       @map("duration_minutes")
+  status                      String    @default("confirmed")
+  calendarEventId             String?   @map("calendar_event_id")
+  professionalCalendarEventId String?   @map("professional_calendar_event_id")
+
+  userId String @map("user_id")
+  user   User   @relation("WellnessBookingUser", fields: [userId], references: [id])
+
+  cancelledAt DateTime? @map("cancelled_at")
+  cancelledBy String?   @map("cancelled_by")
+  createdAt   DateTime  @default(now()) @map("created_at")
+  updatedAt   DateTime  @updatedAt @map("updated_at")
+
+  @@unique([date, startTime, location, status], name: "unique_active_booking")
+  @@index([userId])
+  @@index([date])
+  @@map("wellness_bookings")
 }
