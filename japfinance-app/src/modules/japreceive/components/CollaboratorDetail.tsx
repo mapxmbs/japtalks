@@ -357,7 +357,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <button
                 type="button"
                 onClick={() => setIsEditingRules(false)}
-                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-[#e5e4e3] transition-colors font-medium"
+                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 transition-colors font-medium"
               >
                 Cancelar
               </button>

@@ -1469,7 +1469,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           <div className="rounded-xl border border-japhub-gray-light bg-white mb-4">
             <div className="px-4 sm:px-5 py-4 border-b border-japhub-gray-light flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
-                <div className="rounded-lg bg-[#1D1D1D] p-2">
+                <div className="rounded-lg bg-japhub-black p-2">
                   <Filter className="size-4 text-white" />
                 </div>
                 <div>
@@ -1484,7 +1484,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <button
                   type="button"
                   onClick={() => setFiltrosHistOpen((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-[#F8F8F8]"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-gray-50"
                 >
                   {filtrosHistOpen ? 'Recolher' : 'Expandir'}
                   {filtrosHistOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}

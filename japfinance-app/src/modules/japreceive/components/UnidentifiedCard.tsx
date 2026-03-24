@@ -689,7 +689,7 @@ export function UnidentifiedCard() {
                               setEditedPhone(selectedTitle.telefone || '');
                               setEditedEmail(selectedTitle.email || '');
                             }}
-                            className="px-4 py-2 h-11 bg-[#827F7F] hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
+                            className="px-4 py-2 h-11 bg-japhub-gray-medium hover:bg-japhub-black text-white rounded-lg transition-colors text-sm font-medium"
                           >
                             Cancelar
                           </button>

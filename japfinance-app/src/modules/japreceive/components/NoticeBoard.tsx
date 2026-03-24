@@ -127,10 +127,10 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
         </div>
 
         {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
-          <div className="border-x border-b border-japhub-gray-light bg-[#F8F8F8] px-6 py-4 flex items-start gap-3">
+          <div className="border-x border-b border-japhub-gray-light bg-gray-50 px-6 py-4 flex items-start gap-3">
             <Bell className="w-5 h-5 text-japhub-gray-medium shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#202121]">Atenção!</p>
+              <p className="font-semibold text-japhub-gray-dark">Atenção!</p>
               <p className="text-sm text-japhub-gray-medium mt-1">
                 Faz {lastUpdateDaysAgo} dias desde a última atualização. Considere revisar as regras com o admin.
               </p>
@@ -150,10 +150,10 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               {sortedNotices.map((notice) => (
                 <div
                   key={notice.id}
-                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-[#C8C8C8]' : 'border-japhub-gray-light'}`}
+                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-gray-300' : 'border-japhub-gray-light'}`}
                 >
                   <div className="flex items-center gap-2 mb-2">
-                    {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-[#827F7F] shrink-0" />}
+                    {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-japhub-gray-medium shrink-0" />}
                     <h4 className="font-semibold text-japhub-black">{notice.title}</h4>
                   </div>
                   <p className="text-japhub-gray-medium whitespace-pre-wrap">{notice.content}</p>
@@ -218,7 +218,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="text"
                 value={newNotice.title}
                 onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8C8C8]"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
                 placeholder="Digite o título do aviso"
               />
             </div>
@@ -228,7 +228,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 value={newNotice.content}
                 onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
                 rows={4}
-                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8C8C8]"
+                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
                 placeholder="Digite o conteúdo do aviso"
               />
             </div>
@@ -237,7 +237,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="button"
                 onClick={handleAddNotice}
                 disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
-                className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-[#2d2e2f] disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black disabled:opacity-50"
               >
                 {saving ? 'Publicando...' : 'Publicar'}
               </button>
@@ -248,7 +248,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   setNewNotice({ title: '', content: '' });
                 }}
                 disabled={saving}
-                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-[#e5e4e3] disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -264,7 +264,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           <p className="text-japhub-gray-medium">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
         ) : (
           sortedNotices.map((notice) => (
-            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-[#C8C8C8] shadow-md' : 'border-japhub-gray-light'}`}>
+            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-gray-300 shadow-md' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
@@ -283,7 +283,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => togglePin(notice.id)}
                     disabled={saving}
-                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-[#e5e4e3]'}`}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200'}`}
                     title={notice.pinned ? 'Desafixar' : 'Fixar'}
                   >
                     <Pin className="w-5 h-5" />

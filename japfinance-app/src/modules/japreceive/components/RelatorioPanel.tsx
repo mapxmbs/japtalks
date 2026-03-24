@@ -242,7 +242,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="button"
                     onClick={() => setModuloSelecionadoUser(modulo.id)}
                     className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
-                      selected ? `${getCorClasseUser(modulo.cor, 'border')} shadow-md scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-japhub-gray-light bg-white hover:border-[#827F7F]'
+                      selected ? `${getCorClasseUser(modulo.cor, 'border')} shadow-md scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
                     }`}
                   >
                     <div className={`w-10 h-10 ${selected ? 'bg-black' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center`}>
@@ -270,7 +270,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="button"
                   onClick={() => setTipoFiltroUser(id)}
                   className={`p-4 rounded-xl border-2 transition-all text-left flex items-center gap-3 ${
-                    tipoFiltroUser === id ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-white shadow-md' : 'border-japhub-gray-light bg-white hover:border-[#827F7F]'
+                    tipoFiltroUser === id ? 'border-blue-300 bg-gradient-to-br from-blue-50 to-white shadow-md' : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
                   }`}
                 >
                   <div className={`w-10 h-10 ${tipoFiltroUser === id ? 'bg-black' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center shrink-0`}>

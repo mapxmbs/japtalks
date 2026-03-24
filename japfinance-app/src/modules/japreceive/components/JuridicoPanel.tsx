@@ -560,7 +560,7 @@ export function JuridicoPanel() {
                     </div>
                   </div>
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-[#827F7F] flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-japhub-gray-medium flex items-center justify-center flex-shrink-0">
                       <AlertTriangle className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">

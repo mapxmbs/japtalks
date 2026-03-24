@@ -204,15 +204,15 @@ export function TitulosPanel() {
         </div>
       </header>
 
-      <div className="bg-white rounded-xl border border-[#E8E8E8] shadow-sm overflow-hidden">
-        <div className="border-b border-[#E8E8E8] bg-[#F7F8FA] p-5">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+        <div className="border-b border-gray-200 bg-gray-50 p-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-start gap-3">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#202121] text-white shadow-sm">
+              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-japhub-gray-dark text-white shadow-sm">
                 <Filter className="w-5 h-5" />
               </span>
               <div>
-                <h2 className="text-xl font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
+                <h2 className="text-xl font-semibold text-japhub-gray-dark leading-tight">Central de Filtros</h2>
                 <p className="text-sm text-gray-500">Refine seus resultados em tempo real</p>
               </div>
             </div>
@@ -220,11 +220,11 @@ export function TitulosPanel() {
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
               <div className="inline-flex items-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600">
                 <span>
-                  <span className="font-semibold text-[#202121]">{activeFiltersCount}</span> ativos
+                  <span className="font-semibold text-japhub-gray-dark">{activeFiltersCount}</span> ativos
                 </span>
                 {total > 0 && (
                   <span className="border-l border-gray-200 pl-3">
-                    <span className="font-semibold text-[#202121]">{total.toLocaleString('pt-BR')}</span> registros
+                    <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> registros
                   </span>
                 )}
               </div>
@@ -242,20 +242,20 @@ export function TitulosPanel() {
         </div>
 
         {!filtersCollapsed && (
-          <div className="p-5 bg-white border-b border-[#E8E8E8] space-y-5">
+          <div className="p-5 bg-white border-b border-gray-200 space-y-5">
             <div className="flex items-center justify-between gap-3">
               <span className="text-xs font-medium text-gray-500">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-9 px-3 rounded-lg border border-gray-200 bg-[#202121] text-xs font-medium text-white hover:bg-[#111111]"
+                className="h-9 px-3 rounded-lg border border-gray-200 bg-japhub-gray-dark text-xs font-medium text-white hover:bg-japhub-black"
               >
                 Limpar filtros
               </button>
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#202121]">Status e Situação</h3>
+              <h3 className="text-sm font-semibold text-japhub-gray-dark">Status e Situação</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-japhub-gray-medium">Status</label>
@@ -332,7 +332,7 @@ export function TitulosPanel() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#202121]">Identificação do Cliente</h3>
+              <h3 className="text-sm font-semibold text-japhub-gray-dark">Identificação do Cliente</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
@@ -382,7 +382,7 @@ export function TitulosPanel() {
             </div>
 
             <div className="space-y-3">
-              <h3 className="text-sm font-semibold text-[#202121]">Período de Vencimento</h3>
+              <h3 className="text-sm font-semibold text-japhub-gray-dark">Período de Vencimento</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div className="flex flex-col gap-1">
               <label className="text-xs font-medium text-japhub-gray-medium">Vencimento (De)</label>
@@ -493,7 +493,7 @@ export function TitulosPanel() {
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-[#202121] focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
                   aria-label="Linhas por página"
                   title="Linhas por página"
                 >

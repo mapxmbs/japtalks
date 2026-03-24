@@ -515,7 +515,7 @@ export function AdminCollectionPanel() {
 
             <div className="p-6 space-y-6">
               {/* Foco do Dia */}
-              <div className="bg-[#F8F8F8] rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Target className="w-6 h-6" />
                   Foco do Dia
@@ -541,7 +541,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Agenda do Dia */}
-              <div className="bg-[#F8F8F8] rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Calendar className="w-6 h-6" />
                   Agenda do Dia
@@ -559,7 +559,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Pontos de Atenção / Gargalos */}
-              <div className="bg-[#F8F8F8] rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-3 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6" />
                   Pontos de Atenção / Gargalos
@@ -570,7 +570,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Ações para Amanhã */}
-              <div className="bg-[#F8F8F8] rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-3 flex items-center gap-2">
                   <Zap className="w-6 h-6" />
                   Ações para Amanhã
@@ -707,7 +707,7 @@ export function AdminCollectionPanel() {
                   <button
                     type="button"
                     onClick={addEptAgendaSlot}
-                    className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-[#D9D9D9] bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-[#C8C8C8] transition-colors"
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-300 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-gray-300 transition-colors"
                   >
                     + Adicionar horário
                   </button>
@@ -758,7 +758,7 @@ export function AdminCollectionPanel() {
                 <button
                   type="button"
                   onClick={() => setShowEPTModal(false)}
-                  className="px-6 py-3 bg-japhub-gray-light text-[#5F5F5F] rounded-lg hover:bg-[#E7E6E5] font-medium"
+                  className="px-6 py-3 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 font-medium"
                 >
                   Fechar
                 </button>
@@ -797,7 +797,7 @@ export function AdminCollectionPanel() {
                       key={collector.id}
                       type="button"
                       onClick={() => openEPUForCollector(collector)}
-                      className="w-full p-4 border-2 border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light hover:border-[#827F7F] flex items-center gap-3 transition-colors"
+                      className="w-full p-4 border-2 border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light hover:border-japhub-gray-medium flex items-center gap-3 transition-colors"
                     >
                       <div className="w-10 h-10 rounded-full bg-black flex items-center justify-center text-white font-semibold">
                         {collector.avatar}
