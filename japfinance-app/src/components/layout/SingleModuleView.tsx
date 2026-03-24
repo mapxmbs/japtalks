@@ -1,6 +1,9 @@
 import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
-import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock } from 'lucide-react';
+import {
+  CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock,
+  Package, Settings, User, LayoutDashboard, DollarSign, Scale, ArrowDownToLine, Gavel, ClipboardCheck,
+} from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
 
@@ -12,13 +15,38 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/accounts-payable': Clock,
   '/jappay/accounts-paid': Receipt,
   '/jappay/card-expenses': CreditCard,
+  '/jappay/subscriptions': FileText,
   '/cost-centers': Building2,
+  '/japreceive': Package,
+  '/japreceive/admin': Settings,
+  '/japreceive/user': User,
+  '/japreceive?section=dashboard': LayoutDashboard,
+  '/japreceive?section=titulos': FileText,
+  '/japreceive?section=collection': DollarSign,
+  '/japreceive?section=recebiveis': Receipt,
+  '/japreceive?section=conciliacao': Scale,
+  '/japreceive?section=baixas': ArrowDownToLine,
+  '/japreceive?section=serasa': ShieldCheck,
+  '/japreceive?section=juridico': Gavel,
+  '/japreceive?section=auditoria': ClipboardCheck,
 };
 
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Package,
 };
+
+/** Verifica se uma rota (pode conter ?query) está ativa comparando pathname e search params */
+function isRouteActive(routeTo: string, locationPathname: string, locationSearch: string, moduleId: string): boolean {
+  const [routePath, routeSearch] = routeTo.split('?');
+  if (routeSearch) {
+    const currentParams = new URLSearchParams(locationSearch);
+    const routeParams = new URLSearchParams(routeSearch);
+    return locationPathname === routePath && [...routeParams.entries()].every(([k, v]) => currentParams.get(k) === v);
+  }
+  return locationPathname === routeTo || (routeTo !== `/${moduleId}` && locationPathname.startsWith(routeTo));
+}
 
 interface SingleModuleViewProps {
   module: Module;
@@ -42,7 +70,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       <nav className="space-y-0.5" aria-label={`Navegação do módulo ${module.label}`}>
         {routes.map((route) => {
           const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-          const isActive = location.pathname === route.to || (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+          const isActive = isRouteActive(route.to, location.pathname, location.search, module.id);
           const hasAccess = route.hasAccess !== false;
           if (!hasAccess) return null;
           return (
@@ -79,7 +107,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
           <div>
             <h2 className="text-lg font-semibold text-japhub-text">{module.label}</h2>
             <p className="text-xs text-japhub-gray-medium">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e colaboradores' : 'Área de centro de custo por gestor'}
             </p>
           </div>
         </div>
@@ -88,8 +116,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       {/* Rotas como cards diretos */}
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-        const isActive = location.pathname === route.to || 
-          (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+        const isActive = isRouteActive(route.to, location.pathname, location.search, module.id);
         const hasAccess = route.hasAccess !== false; // Default true se não especificado
 
         if (!hasAccess) {
@@ -135,13 +162,13 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             key={route.to}
             to={route.to}
             onClick={onNavigate}
-            className={({ isActive: navIsActive }) => {
-              const active = navIsActive || isActive;
+            className={() => {
+              // Usa isActive calculado (suporta query params do JAPReceive)
               return clsx(
                 'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
                 'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
                 'active:scale-[0.98]',
-                active
+                isActive
                   ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
                   : 'border-neutral-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
               );

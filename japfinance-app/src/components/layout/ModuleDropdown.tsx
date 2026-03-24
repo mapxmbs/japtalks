@@ -11,6 +11,9 @@ import {
   Clock,
   Receipt,
   Lock,
+  Package,
+  Settings,
+  User,
 } from 'lucide-react';
 import clsx from 'clsx';
 import { Module } from '../../hooks/useModuleSidebar';
@@ -18,6 +21,7 @@ import { Module } from '../../hooks/useModuleSidebar';
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Package,
 };
 
 const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
@@ -27,6 +31,8 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
   '/jappay/accounts-payable': Clock,
   '/jappay/accounts-paid': Receipt,
   '/cost-centers': Building2,
+  '/japreceive/admin': Settings,
+  '/japreceive/user': User,
 };
 
 interface ModuleDropdownProps {
@@ -116,7 +122,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
               )}
             </div>
             <p className="text-xs text-japhub-gray-medium truncate">
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e colaboradores' : 'Área de centro de custo por gestor'}
             </p>
           </div>
         </div>

@@ -89,6 +89,30 @@ body {
   background-color: transparent;
 }
 
+/* Barra de rolagem discreta para o card de Avisos (JAPReceive) */
+.scrollbar-aviso-card {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
+.scrollbar-aviso-card::-webkit-scrollbar {
+  width: 6px;
+}
+
+.scrollbar-aviso-card::-webkit-scrollbar-track {
+  background: transparent;
+  margin: 4px 0;
+}
+
+.scrollbar-aviso-card::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.35);
+  border-radius: 9999px;
+}
+
+.scrollbar-aviso-card::-webkit-scrollbar-thumb:hover {
+  background: rgba(148, 163, 184, 0.5);
+}
+
 /* Sidebar nav — scrollbar fina e discreta (fundo escuro) */
 .sidebar-nav-scroll {
   scrollbar-width: thin;
