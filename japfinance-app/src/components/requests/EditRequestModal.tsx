@@ -121,7 +121,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
   const isPhysicalPersonItem = useMemo(() => {
     const normalized = watchedItem?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
     const isRPA = normalized.includes('RPA');
-    const isPensao = normalized.includes('PENSAO') && normalized.includes('ALIMENTICIA');
+    const isPensao = normalized.includes('PENSAO');
     return isRPA || isPensao;
   }, [watchedItem]);
 
@@ -858,8 +858,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               const itemNormalized = watch('item')?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
               const isRPA = itemNormalized.includes('RPA');
-              const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-              const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+              const isPensao = itemNormalized.includes('PENSAO');
+              const isPhysicalPersonItem = isRPA || isPensao;
               
               // Para ISS: não mostrar campos de fornecedor/CNPJ
               if (isISSItem) {

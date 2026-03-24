@@ -1479,8 +1479,8 @@ export class JAPFinanceService {
         const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
         const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
         const isRPA = itemNormalized.includes('RPA');
-        const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-        const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+        const isPensao = itemNormalized.includes('PENSAO');
+        const isPhysicalPersonItem = isRPA || isPensao;
         const isISSItem = (itemNormalized.includes('ISS') && itemNormalized.includes('PROPRIO')) || (itemNormalized.includes('ISS') && itemNormalized.includes('RETIDO'));
         const departmentNormalized = departmentName ? normalizeDepartmentName(departmentName) : '';
         const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
@@ -1534,7 +1534,7 @@ export class JAPFinanceService {
       if (!isDraft && !isDPJapuraGlobal && !isDPMSMGlobal && !isFiscalJapura && !isFiscalMSM) {
         const itemNormalizedForDoc = data.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
         const isRPAForDoc = itemNormalizedForDoc.includes('RPA');
-        const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO') && itemNormalizedForDoc.includes('ALIMENTICIA');
+        const isPensaoForDoc = itemNormalizedForDoc.includes('PENSAO');
         const isPhysicalPersonForDoc = isRPAForDoc || isPensaoForDoc;
         const isISSForDoc = (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('PROPRIO')) || (itemNormalizedForDoc.includes('ISS') && itemNormalizedForDoc.includes('RETIDO'));
         const hasSupplierForDoc = data.supplierName && typeof data.supplierName === 'string' && data.supplierName.trim().length > 0;

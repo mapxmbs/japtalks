@@ -875,7 +875,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             <div class="section-title">${(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
-              const isPensao = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
+              const isPensao = itemNormalized.includes('PENSAO');
               if (isRPA) return 'Dados do Autônomo (RPA)';
               if (isPensao) return 'Dados do Beneficiário (Pessoa Física)';
               return 'Fornecedor e Documentação';
@@ -884,8 +884,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               ${(() => {
                 const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
                 const isRPA = itemNormalized.includes('RPA');
-                const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-                const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+                const isPensao = itemNormalized.includes('PENSAO');
+                const isPhysicalPersonItem = isRPA || isPensao;
                 
                 if (isPhysicalPersonItem) {
                   return `
@@ -1402,12 +1402,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             {(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
-              const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-              const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+              const isPensao = itemNormalized.includes('PENSAO');
+              const isPhysicalPersonItem = isRPA || isPensao;
               
               const sectionTitle = isRPA
                 ? 'Dados do Autônomo (RPA)'
-                : isPensaoAlimenticia
+                : isPensao
                   ? 'Dados do Beneficiário (Pessoa Física)'
                   : 'Fornecedor e Documentação';
               

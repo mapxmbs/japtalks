@@ -80,8 +80,8 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
             {(() => {
               const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
-              const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-              const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+              const isPensao = itemNormalized.includes('PENSAO');
+              const isPhysicalPersonItem = isRPA || isPensao;
               
               if (isPhysicalPersonItem && request.physicalPersonName) {
                 return (

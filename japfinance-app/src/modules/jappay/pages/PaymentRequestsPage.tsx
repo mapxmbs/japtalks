@@ -1215,8 +1215,8 @@ export const PaymentRequestsPage = () => {
       const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
       const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
       const isRPA = itemNormalized.includes('RPA');
-      const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-      const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+      const isPensao = itemNormalized.includes('PENSAO');
+      const isPhysicalPersonItem = isRPA || isPensao;
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
       const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
       const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -2345,8 +2345,8 @@ export const PaymentRequestsPage = () => {
             const isEmprestimoColaboradores = itemNormalized.includes('EMPRESTIMO') && itemNormalized.includes('COLABORADORES');
             const isLiquidoRescisoes = itemNormalized.includes('LIQUIDO') && itemNormalized.includes('RESCISOES');
             const isRPA = itemNormalized.includes('RPA');
-            const isPensaoAlimenticia = itemNormalized.includes('PENSAO') && itemNormalized.includes('ALIMENTICIA');
-            const isPhysicalPersonItem = isRPA || isPensaoAlimenticia;
+            const isPensao = itemNormalized.includes('PENSAO');
+            const isPhysicalPersonItem = isRPA || isPensao;
             const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
             const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
             const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -2370,9 +2370,9 @@ export const PaymentRequestsPage = () => {
 
             // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
             if (isPhysicalPersonItem) {
-              const sectionTitle = isPensaoAlimenticia ? '👤 Dados do Beneficiário (Pessoa Física)' : '👤 Dados do Autônomo (RPA)';
-              const sectionDescription = isPensaoAlimenticia
-                ? 'Para <strong>Pensão Alimentícia</strong>, preencha os dados da pessoa física beneficiária.'
+              const sectionTitle = isPensao ? '👤 Dados do Beneficiário (Pessoa Física)' : '👤 Dados do Autônomo (RPA)';
+              const sectionDescription = isPensao
+                ? 'Para <strong>Pensão</strong>, preencha os dados da pessoa física beneficiária.'
                 : 'Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.';
               return (
                 <div className="space-y-4 pb-4 border-b border-neutral-200">
