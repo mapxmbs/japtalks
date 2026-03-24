@@ -832,6 +832,8 @@ export const ListPaymentRequestsSchema = z.object({
   dueEnd: z.coerce.date().optional(),
   createdStart: z.coerce.date().optional(),
   createdEnd: z.coerce.date().optional(),
+  paidStart: z.coerce.date().optional(),
+  paidEnd: z.coerce.date().optional(),
   amountMin: z.coerce.number().nonnegative().optional(),
   amountMax: z.coerce.number().nonnegative().optional(),
   sortBy: z.string().max(50).optional(),
@@ -865,6 +867,13 @@ export const ListPaymentRequestsSchema = z.object({
       code: z.ZodIssueCode.custom,
       message: 'Data de criação inicial não pode ser depois da data final.',
       path: ['createdStart']
+    });
+  }
+  if (data.paidStart && data.paidEnd && data.paidStart > data.paidEnd) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      message: 'Data de pagamento inicial não pode ser depois da data final.',
+      path: ['paidStart']
     });
   }
   if (data.amountMin !== undefined && data.amountMax !== undefined && data.amountMin > data.amountMax) {

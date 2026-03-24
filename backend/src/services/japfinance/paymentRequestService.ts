@@ -640,6 +640,37 @@ const buildBaseWhere = (filters: ListPaymentRequestsInput | DashboardFiltersInpu
     }
   }
 
+  // Filtro por data de pagamento (lastPaidAt)
+  if ('paidStart' in filters || 'paidEnd' in filters) {
+    const paidDateFilter: Prisma.DateTimeNullableFilter = {};
+    
+    if ('paidStart' in filters && filters.paidStart) {
+      const adjustedStart = adjustToStartOfDay(filters.paidStart);
+      if (adjustedStart) {
+        paidDateFilter.gte = adjustedStart;
+      }
+    }
+    
+    if ('paidEnd' in filters && filters.paidEnd) {
+      const adjustedEnd = adjustToEndOfDay(filters.paidEnd);
+      if (adjustedEnd) {
+        paidDateFilter.lte = adjustedEnd;
+      }
+    }
+
+    if (Object.keys(paidDateFilter).length > 0) {
+      const paidCondition: Prisma.PaymentRequestWhereInput = {
+        lastPaidAt: paidDateFilter
+      };
+
+      if (where.AND) {
+        (where.AND as Prisma.PaymentRequestWhereInput[]).push(paidCondition);
+      } else {
+        where.AND = [paidCondition];
+      }
+    }
+  }
+
   const createdAtFilter: Prisma.DateTimeFilter = {};
   
   // Usar utilitário de data que evita problemas de timezone (mesma lógica do frontend)

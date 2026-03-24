@@ -413,6 +413,35 @@ export const UnifiedFilters = ({
               </div>
             </div>
 
+            {/* Período de Pagamento */}
+            <div className="space-y-3">
+              <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
+                <Calendar className="h-4 w-4" />
+                Período de Pagamento
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <label className="flex flex-col gap-1 text-sm">
+                  Data inicial
+                  <input
+                    type="date"
+                    value={localFilters.paidStart || ''}
+                    onChange={(e) => updateFilter('paidStart', e.target.value || undefined)}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+                <label className="flex flex-col gap-1 text-sm">
+                  Data final
+                  <input
+                    type="date"
+                    value={localFilters.paidEnd || ''}
+                    onChange={(e) => updateFilter('paidEnd', e.target.value || undefined)}
+                    min={localFilters.paidStart || undefined}
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  />
+                </label>
+              </div>
+            </div>
+
             {/* Faixa de Valor */}
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">

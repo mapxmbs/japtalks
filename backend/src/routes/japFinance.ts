@@ -69,6 +69,8 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
       createdEnd?: string;
       dueStart?: string;
       dueEnd?: string;
+      paidStart?: string;
+      paidEnd?: string;
     } = {};
     if (req.query['createdStart'] && typeof req.query['createdStart'] === 'string') {
       originalDateStrings['createdStart'] = req.query['createdStart'];
@@ -81,6 +83,12 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     }
     if (req.query['dueEnd'] && typeof req.query['dueEnd'] === 'string') {
       originalDateStrings['dueEnd'] = req.query['dueEnd'];
+    }
+    if (req.query['paidStart'] && typeof req.query['paidStart'] === 'string') {
+      originalDateStrings['paidStart'] = req.query['paidStart'];
+    }
+    if (req.query['paidEnd'] && typeof req.query['paidEnd'] === 'string') {
+      originalDateStrings['paidEnd'] = req.query['paidEnd'];
     }
 
     const parseResult = ListPaymentRequestsSchema.safeParse(req.query);
@@ -105,6 +113,12 @@ router.get('/requests', requireModuleAccess('jappay'), async (req: Request, res:
     }
     if (originalDateStrings['dueEnd']) {
       (filters as any).dueEnd = originalDateStrings['dueEnd'];
+    }
+    if (originalDateStrings['paidStart']) {
+      (filters as any).paidStart = originalDateStrings['paidStart'];
+    }
+    if (originalDateStrings['paidEnd']) {
+      (filters as any).paidEnd = originalDateStrings['paidEnd'];
     }
 
     const userId = authReq.user?.id;
