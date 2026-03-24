@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { Settings as SettingsIcon, User, Shield, Bell, Save } from 'lucide-react';
-import { icons } from '../config/icons';
 
 export const Settings: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'profile' | 'system' | 'security' | 'notifications'>('profile');
@@ -63,26 +64,15 @@ export const Settings: React.FC = () => {
   return (
     <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
       <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className="mb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-                <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-japhub-black">Configurações</h1>
-                <p className="text-sm text-japhub-gray-medium mt-0.5">Personalize o sistema e gerencie preferências</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-            >
+        <section className="mb-4 flex justify-end">
+          <button
+            type="button"
+            onClick={handleSave}
+            className={clsx(DesignTokens.japhub.button.primary)}
+          >
               <Save className="h-4 w-4" strokeWidth={2} />
               <span>Salvar Alterações</span>
             </button>
-          </div>
         </section>
 
         <div className="flex flex-col lg:flex-row gap-4">

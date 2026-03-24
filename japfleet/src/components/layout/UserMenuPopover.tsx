@@ -1,8 +1,8 @@
 import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import ReactDOM from 'react-dom';
+import clsx from 'clsx';
 import { LogOut, Bell } from 'lucide-react';
-import toast from 'react-hot-toast';
-import { apiUrl, getToken } from '@japhub/shared';
+import { DesignTokens } from '@japhub/shared';
 import type { Notification } from '../../types/vehicle';
 
 const TYPE_DOT: Record<string, string> = {
@@ -22,6 +22,8 @@ const getInitials = (name?: string) => {
 
 const POPOVER_WIDTH = 320;
 
+export type UserMenuPopoverVariant = 'full' | 'notifications-only';
+
 interface UserMenuPopoverProps {
   anchorRef: React.RefObject<HTMLElement>;
   user: { id: string; name?: string; email?: string; picture?: string } | null;
@@ -33,6 +35,8 @@ interface UserMenuPopoverProps {
   onClose: () => void;
   onLogout: () => void;
   onNavigate?: (path: string) => void;
+  /** Só notificações (perfil e sair ficam no HubTopbar). */
+  variant?: UserMenuPopoverVariant;
 }
 
 export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
@@ -46,9 +50,11 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   onClose,
   onLogout,
   onNavigate,
+  variant = 'full',
 }) => {
   const ref = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<{ bottom: number; left: number }>({ bottom: 0, left: 0 });
+  const notificationsOnly = variant === 'notifications-only';
 
   useLayoutEffect(() => {
     const el = anchorRef.current;
@@ -87,56 +93,65 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
   const popoverContent = (
     <div
       ref={ref}
-      className="fixed z-[200] rounded-xl border border-neutral-200 bg-white shadow-xl overflow-y-auto max-h-[min(80vh,520px)]"
+      className="fixed z-[200] max-h-[min(80vh,520px)] overflow-y-auto rounded-xl border border-neutral-200 bg-white shadow-xl"
       style={{
         width: POPOVER_WIDTH,
         bottom: position.bottom,
         left: position.left,
       }}
     >
-      {/* User info header */}
-      <div className="flex items-center gap-3 px-4 py-3 border-b border-neutral-100 bg-neutral-50">
-        <div className="h-9 w-9 rounded-full bg-japhub-gray-dark text-white text-sm font-semibold flex items-center justify-center flex-shrink-0 overflow-hidden">
-          {user?.picture ? (
-            <img
-              src={user.picture}
-              alt={user.name ?? 'Usuário'}
-              className="h-full w-full object-cover"
-              referrerPolicy="no-referrer"
-            />
-          ) : (
-            <span>{getInitials(user?.name)}</span>
-          )}
+      {!notificationsOnly ? (
+        <div className="flex items-center gap-3 border-b border-neutral-100 bg-neutral-50 px-4 py-3">
+          <div
+            className={clsx(
+              'flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-japhub-gray-dark text-white',
+              DesignTokens.typography.label,
+            )}
+          >
+            {user?.picture ? (
+              <img
+                src={user.picture}
+                alt={user.name ?? 'Usuário'}
+                className="h-full w-full object-cover"
+                referrerPolicy="no-referrer"
+              />
+            ) : (
+              <span>{getInitials(user?.name)}</span>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className={clsx(DesignTokens.typography.label, 'truncate text-japhub-black')}>
+              {user?.name ?? 'Usuário'}
+            </p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'truncate text-japhub-gray-medium')}>
+              {user?.email ?? ''}
+            </p>
+          </div>
         </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-japhub-black truncate">{user?.name ?? 'Usuário'}</p>
-          <p className="text-xs text-japhub-gray-medium truncate">{user?.email ?? ''}</p>
-        </div>
-      </div>
+      ) : null}
 
-      {/* Notifications */}
-      <div className="border-b border-neutral-100">
+      <div className={notificationsOnly ? '' : 'border-b border-neutral-100'}>
         <div className="flex items-center justify-between px-4 py-2">
-          <span className="text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+          <span className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'text-neutral-400')}>
             Notificações
           </span>
-          {unreadCount > 0 && (
+          {unreadCount > 0 ? (
             <button
               type="button"
               onClick={onMarkAllRead}
-              className="text-xs text-blue-600 hover:underline"
+              className={clsx(DesignTokens.typography.label, 'text-blue-600 hover:underline')}
             >
               Marcar todas como lidas
             </button>
-          )}
+          ) : null}
         </div>
         <div className="max-h-52 overflow-y-auto">
           {loading ? (
-            <p className="px-4 py-3 text-xs text-neutral-400">Carregando...</p>
+            <p className={clsx('px-4 py-3', DesignTokens.typography.bodySmall, 'text-neutral-400')}>Carregando...</p>
           ) : recent.length === 0 ? (
-            <div className="px-4 py-5 flex flex-col items-center gap-1.5">
+            <div className="flex flex-col items-center gap-1.5 px-4 py-5">
               <Bell className="h-6 w-6 text-neutral-300" />
-              <p className="text-xs text-neutral-400">Nenhuma notificação</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-neutral-400')}>Nenhuma notificação</p>
             </div>
           ) : (
             <ul>
@@ -145,20 +160,24 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
                   <button
                     type="button"
                     onClick={() => handleNotificationClick(n)}
-                    className={`w-full text-left px-4 py-2.5 hover:bg-neutral-50 transition-colors ${
-                      !n.isRead ? 'bg-blue-50/60' : ''
-                    }`}
+                    className={clsx(
+                      'w-full px-4 py-2.5 text-left transition-colors hover:bg-neutral-50',
+                      !n.isRead ? 'bg-blue-50/60' : '',
+                    )}
                   >
                     <div className="flex items-start gap-2.5">
                       <span
-                        className={`mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full ${
-                          !n.isRead ? (TYPE_DOT[n.type] ?? TYPE_DOT['info']) : 'bg-neutral-300'
-                        }`}
+                        className={clsx(
+                          'mt-1.5 h-1.5 w-1.5 flex-shrink-0 rounded-full',
+                          !n.isRead ? TYPE_DOT[n.type] ?? TYPE_DOT.info : 'bg-neutral-300',
+                        )}
                       />
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-neutral-900 truncate">{n.title}</p>
-                        <p className="text-xs text-neutral-500 line-clamp-1 mt-0.5">{n.message}</p>
-                        <p className="text-[10px] text-neutral-400 mt-0.5">
+                      <div className="min-w-0 flex-1">
+                        <p className={clsx(DesignTokens.typography.label, 'truncate text-neutral-900')}>{n.title}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 line-clamp-1 text-neutral-500')}>
+                          {n.message}
+                        </p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-neutral-400')}>
                           {new Date(n.createdAt).toLocaleDateString('pt-BR', {
                             day: '2-digit',
                             month: '2-digit',
@@ -176,18 +195,21 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
         </div>
       </div>
 
-      {/* Actions */}
-      <div className="p-2 space-y-0.5">
-
-<button
-          type="button"
-          onClick={onLogout}
-          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm text-red-600 hover:bg-red-50 transition-colors"
-        >
-          <LogOut className="h-4 w-4 flex-shrink-0" />
-          Sair da conta
-        </button>
-      </div>
+      {!notificationsOnly ? (
+        <div className="space-y-0.5 p-2">
+          <button
+            type="button"
+            onClick={onLogout}
+            className={clsx(
+              DesignTokens.typography.label,
+              'flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-red-600 transition-colors hover:bg-red-50',
+            )}
+          >
+            <LogOut className="h-4 w-4 flex-shrink-0" />
+            Sair da conta
+          </button>
+        </div>
+      ) : null}
     </div>
   );
 

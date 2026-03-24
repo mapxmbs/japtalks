@@ -12,8 +12,9 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
 import { User } from '../types/user';
-import { LoadingSpinner } from '@japhub/shared';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 import { API_BASE_URL, buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 import { icons } from '../config/icons';
 
@@ -497,26 +498,12 @@ export const Permissions: React.FC = () => {
   return (
     <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
       <div className="max-w-7xl mx-auto w-full min-w-0">
-        {/* Título e ação — ARO 2, visual clean */}
-        <section className="mb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-                <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-japhub-black">Permissões</h1>
-                <p className="text-sm text-japhub-gray-medium mt-0.5">
-                  Gerencie acessos e permissões do usuário em um único lugar
-                </p>
-              </div>
-            </div>
-            <button
+        <section className="mb-4 flex justify-end">
+          <button
               type="button"
               onClick={handleSave}
               disabled={!selectedUserId || !permissionDetails || isSaving}
-              className="inline-flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-opacity hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[#202121] focus-visible:ring-offset-2"
-              style={{ backgroundColor: '#202121' }}
+              className={clsx(DesignTokens.japhub.button.primary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
             >
               {isSaving ? (
                 <LoadingSpinner size="sm" color="gray" />
@@ -525,16 +512,15 @@ export const Permissions: React.FC = () => {
               )}
               <span>Salvar alterações</span>
             </button>
-          </div>
         </section>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className={clsx('grid grid-cols-1 lg:grid-cols-3', DesignTokens.spacing.gap)}>
           {/* Lista de Usuários */}
-          <div className="rounded-2xl border border-gray-300 bg-white shadow-sm overflow-hidden">
-            <div className="border-b border-gray-200 p-3">
-              <div className="flex items-center gap-2 mb-2">
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
+            <div className={clsx('border-b border-gray-200', DesignTokens.spacing.p)}>
+              <div className={clsx('flex items-center gap-2 mb-2', DesignTokens.spacing.gapSmall)}>
                 <img src={icons.aro1} alt="" className="w-5 h-5 object-contain text-japhub-gray-dark" aria-hidden />
-                <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium">Usuários</h2>
+                <h2 className={DesignTokens.japhub.card.sectionLabel}>Usuários</h2>
               </div>
               <div className="relative">
                 <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-japhub-gray-medium">
@@ -545,7 +531,7 @@ export const Permissions: React.FC = () => {
                   placeholder="Buscar por nome, e-mail ou departamento"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="input-with-icon-left w-full rounded-xl border border-gray-300 bg-white py-2.5 pr-3 text-sm text-japhub-black placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 focus:border-gray-400"
+                  className={clsx('input-with-icon-left pl-9', DesignTokens.japhub.form.controlWithIcon)}
                 />
               </div>
             </div>
@@ -553,11 +539,11 @@ export const Permissions: React.FC = () => {
               {isLoadingUsers ? (
                 <div className="flex flex-col items-center justify-center py-12">
                   <LoadingSpinner size="md" color="gray" />
-                  <p className="text-sm font-medium text-japhub-gray-dark mt-2">Carregando</p>
+                  <p className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.primary, 'mt-2')}>Carregando</p>
                 </div>
               ) : filteredUsers.length === 0 ? (
-                <div className="p-6 text-center">
-                  <p className="text-sm text-japhub-gray-medium">Nenhum usuário encontrado para o filtro informado.</p>
+                <div className={clsx(DesignTokens.card.padding, 'text-center')}>
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>Nenhum usuário encontrado para o filtro informado.</p>
                 </div>
               ) : (
                 <ul className="divide-y divide-gray-200 bg-white">
@@ -568,8 +554,12 @@ export const Permissions: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => setSelectedUserId(user.id)}
-                          className={`w-full px-4 py-2.5 text-left text-sm transition-colors rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#202121] focus-visible:ring-inset ${isActive ? 'text-white' : 'hover:bg-gray-100'}`}
-                          style={isActive ? { backgroundColor: '#202121' } : undefined}
+                          className={clsx(
+                            'w-full px-4 py-2.5 text-left text-sm rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-inset',
+                            DesignTokens.animation.transition,
+                            DesignTokens.border.radius,
+                            isActive ? 'text-white bg-japhub-gray-dark' : 'hover:bg-gray-100 text-japhub-gray-dark'
+                          )}
                         >
                           <div className="flex items-center justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -609,7 +599,7 @@ export const Permissions: React.FC = () => {
           </div>
 
           {/* Área de Configuração */}
-          <div className="lg:col-span-2 rounded-2xl border border-gray-300 bg-white shadow-sm p-5 min-w-0 overflow-hidden">
+          <div className={clsx('lg:col-span-2', DesignTokens.japhub.card.baseBordered, DesignTokens.spacing.pMedium, 'min-w-0 overflow-hidden')}>
             {!selectedUserId ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
                 <div className="rounded-xl bg-gray-50 p-4 mb-3 border border-gray-200">

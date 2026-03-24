@@ -69,12 +69,7 @@ export const HubTopbar = memo<HubTopbarProps>(
             aria-hidden
           />
           <div className="min-w-0">
-            <h1
-              className={clsx(
-                'truncate font-sans text-2xl font-bold tracking-tight leading-none',
-                DesignTokens.text.primary,
-              )}
-            >
+            <h1 className={clsx('truncate', DesignTokens.typography.mainHeaderTitle, DesignTokens.text.primary)}>
               {title}
             </h1>
             {subtitle ? (
@@ -151,6 +146,12 @@ export const HubTopbar = memo<HubTopbarProps>(
               <Search className="h-6 w-6" strokeWidth={2} />
             </button>
           )}
+
+          {actions ? (
+            <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall, 'sm:' + DesignTokens.spacing.gap)}>
+              {actions}
+            </div>
+          ) : null}
 
           {user ? (
             <div className="relative" ref={profileMenuRef}>
@@ -231,12 +232,6 @@ export const HubTopbar = memo<HubTopbarProps>(
                   </button>
                 </div>
               ) : null}
-            </div>
-          ) : null}
-
-          {actions ? (
-            <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall, 'sm:' + DesignTokens.spacing.gap)}>
-              {actions}
             </div>
           ) : null}
         </div>

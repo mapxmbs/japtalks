@@ -32,7 +32,9 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
 
   useEffect(() => {
     document.documentElement.style.setProperty('--sidebar-width', collapsed ? '4.5rem' : '18rem');
-    return () => document.documentElement.style.removeProperty('--sidebar-width');
+    return () => {
+      document.documentElement.style.removeProperty('--sidebar-width');
+    };
   }, [collapsed]);
 
   useEffect(() => {
@@ -83,8 +85,12 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
         aria-label="Navegação principal"
       >
         <div
-          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 shadow-xl overflow-hidden"
-          style={{ borderRight: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#202121' }}
+          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-sidebar shadow-xl"
+          style={{
+            borderRight: '1px solid rgba(255,255,255,0.12)',
+            backgroundColor: '#202121',
+            overflow: 'visible',
+          }}
         >
           {/* Textura de fundo — padrão JAPHub */}
           <div
@@ -108,7 +114,6 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
               onNavigate={handleCloseSidebar}
               isCollapsed={collapsed}
               onToggleCollapse={toggleCollapsed}
-              user={user}
             />
           </div>
         </div>

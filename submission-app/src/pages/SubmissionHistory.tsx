@@ -9,10 +9,11 @@
  */
 
 import React, { useState } from 'react'
+import clsx from 'clsx'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
-import { redirectTo } from '@japhub/shared'
+import { DesignTokens, redirectTo } from '@japhub/shared'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
 import { formApi } from '../services/formApi'
 import { AppLayout } from '../components/layout/AppLayout'
@@ -73,10 +74,15 @@ const StatsCard = ({ stats, activeStatus, onStatusClick }: { stats: any; activeS
                 <Icon className={`w-4 h-4 ${stat.textColor}`} strokeWidth={2} />
               </div>
               <div className="min-w-0">
-                <div className="text-xl sm:text-2xl font-bold text-japhub-text tabular-nums leading-tight">
+                <div className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums leading-tight text-japhub-text')}>
                   {stat.value}
                 </div>
-                <div className="text-[11px] sm:text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mt-0.5">
+                <div
+                  className={clsx(
+                    DesignTokens.typography.mainHeaderSubtitle,
+                    'mt-0.5 text-japhub-gray-medium',
+                  )}
+                >
                   {stat.label}
                 </div>
               </div>
@@ -225,8 +231,8 @@ export const SubmissionHistory: React.FC = () => {
           <div className="w-20 h-20 bg-warning-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="w-10 h-10 text-warning-600" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-japhub-text mb-3">Acesso Restrito</h2>
-          <p className="text-neutral-600 mb-8">
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3 text-japhub-text')}>Acesso Restrito</h2>
+          <p className={clsx(DesignTokens.typography.body, 'mb-8 text-neutral-600')}>
             Você precisa estar logado para acessar o histórico de submissões.
           </p>
           <button
@@ -243,7 +249,6 @@ export const SubmissionHistory: React.FC = () => {
 
   return (
     <AppLayout
-      user={user}
       headerTitle="Histórico de Submissões"
       headerSubtitle="Visualize e acompanhe o status de todas as suas respostas enviadas"
     >
@@ -271,7 +276,10 @@ export const SubmissionHistory: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => handleSearch(e.target.value)}
                   placeholder="Buscar por formulário..."
-                  className="w-full input-with-icon-left input-with-icon-right pr-4 py-3 bg-japhub-gray-light/50 border border-gray-200 rounded-xl focus:bg-white focus:border-japhub-gray-dark/40 focus:ring-2 focus:ring-japhub-gray-dark/10 outline-none transition-all text-japhub-text"
+                  className={clsx(
+                    DesignTokens.typography.body,
+                    'input-with-icon-left input-with-icon-right w-full rounded-xl border border-gray-200 bg-japhub-gray-light/50 py-3 pr-4 text-japhub-text outline-none transition-all focus:border-japhub-gray-dark/40 focus:bg-white focus:ring-2 focus:ring-japhub-gray-dark/10',
+                  )}
                 />
                 {searchQuery && (
                   <button
@@ -337,18 +345,28 @@ export const SubmissionHistory: React.FC = () => {
                   <AlertCircle className="w-5 h-5 text-danger-600" strokeWidth={2} />
                 </div>
                 <div className="flex-1">
-                  <h3 className="font-semibold text-danger-900 mb-1">Erro ao carregar histórico</h3>
-                  <p className="text-sm text-danger-700 mb-4">{error}</p>
+                  <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-danger-900')}>
+                    Erro ao carregar histórico
+                  </h3>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4 text-danger-700')}>{error}</p>
                   <div className="flex gap-3">
                     <button
+                      type="button"
                       onClick={clearError}
-                      className="px-4 py-2 text-sm font-medium text-danger-700 hover:bg-danger-100 rounded-lg transition-colors"
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'rounded-lg px-4 py-2 text-danger-700 transition-colors hover:bg-danger-100',
+                      )}
                     >
                       Fechar
                     </button>
                     <button
+                      type="button"
                       onClick={retry}
-                      className="px-4 py-2 text-sm font-medium bg-danger-600 text-white rounded-lg hover:bg-danger-700 transition-colors"
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'rounded-lg bg-danger-600 px-4 py-2 text-white transition-colors hover:bg-danger-700',
+                      )}
                     >
                       Tentar Novamente
                     </button>
@@ -368,7 +386,7 @@ export const SubmissionHistory: React.FC = () => {
                   className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
                   aria-hidden
                 />
-                <p className="text-japhub-text text-sm font-medium">Carregando</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}>Carregando</p>
               </div>
             </div>
           )}
@@ -379,7 +397,7 @@ export const SubmissionHistory: React.FC = () => {
               <div className="w-16 h-16 bg-japhub-gray-light rounded-xl flex items-center justify-center mx-auto mb-5 border border-gray-200">
                 <FileText className="w-8 h-8 text-japhub-gray-medium" strokeWidth={2} />
               </div>
-              <h3 className="text-lg font-bold tracking-tight text-japhub-text mb-1">
+              <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-japhub-text')}>
                 {searchQuery
                   ? 'Nenhuma submissão encontrada'
                   : filters.status === 'approved'
@@ -390,7 +408,7 @@ export const SubmissionHistory: React.FC = () => {
                         ? 'Nenhuma submissão pendente'
                         : 'Sem submissões ainda'}
               </h3>
-              <p className="text-sm text-japhub-gray-medium mb-6 max-w-md mx-auto">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mx-auto mb-6 max-w-md text-japhub-gray-medium')}>
                 {searchQuery
                   ? `Não encontramos resultados para "${searchQuery}". Tente outro termo ou limpe o filtro.`
                   : filters.status && filters.status !== 'all'
@@ -460,7 +478,7 @@ export const SubmissionHistory: React.FC = () => {
             <div className="flex justify-center py-6">
               <div className="flex items-center gap-3 text-japhub-gray-medium">
                 <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark" />
-                <span className="text-sm font-medium">Carregando mais...</span>
+                <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando mais...</span>
               </div>
             </div>
           )}

@@ -8,10 +8,13 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@japhub/shared': path.resolve(__dirname, '../shared'),
+      // Fonte TypeScript do shared — evita UI “congelada” em dist antigo sem rodar tsc
+      '@japhub/shared': path.resolve(__dirname, '../shared/index.ts'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
     preserveSymlinks: true,
-    // Garantir que dependências do shared sejam resolvidas corretamente
     dedupe: ['react', 'react-dom'],
   },
   server: {
@@ -26,7 +29,23 @@ export default defineConfig(({ command }) => ({
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-dom') || id.includes('scheduler')) return 'vendor-react';
+            if (id.includes('react/') || id.includes('react\\')) return 'vendor-react';
+            if (id.includes('react-router')) return 'vendor-router';
+            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+            if (id.includes('jspdf') || id.includes('xlsx') || id.includes('pdfjs')) return 'vendor-export';
+            if (id.includes('framer-motion')) return 'vendor-animation';
+            if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui';
+            return 'vendor';
+          }
+        },
+      },
+    },
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,

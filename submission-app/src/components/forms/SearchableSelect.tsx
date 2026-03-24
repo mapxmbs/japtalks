@@ -1,8 +1,12 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { ChevronDown, Search } from 'lucide-react'
 
-const inputBaseClass =
-  'w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25'
+const inputBaseClass = clsx(
+  DesignTokens.typography.body,
+  'w-full rounded-lg border-2 border-japhub-gray-medium bg-neutral-50 px-4 py-3 font-sans text-japhub-text outline-none transition-all duration-200 placeholder:text-japhub-gray-medium focus:border-japhub-gray-dark focus:bg-white focus:ring-2 focus:ring-japhub-gray-dark/25',
+)
 
 interface SearchableSelectProps {
   options: string[]
@@ -163,7 +167,7 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
             </div>
             <div className="overflow-y-auto overscroll-contain flex-1 min-h-0">
               {filteredOptions.length === 0 ? (
-                <div className="px-4 py-3 text-sm text-japhub-gray-medium">
+                <div className={clsx('px-4 py-3', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
                   Nenhuma opção encontrada
                 </div>
               ) : (
@@ -178,11 +182,13 @@ export const SearchableSelect: React.FC<SearchableSelectProps> = ({
                       role="option"
                       aria-selected={isSelected}
                       onClick={() => handleSelect(option)}
-                      className={`w-full px-4 py-3.5 sm:py-3 text-left text-sm transition-colors touch-manipulation ${
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'w-full touch-manipulation px-4 py-3.5 text-left transition-colors sm:py-3',
                         isSelected
-                          ? 'bg-japhub-gray-light text-japhub-text font-medium'
-                          : 'hover:bg-neutral-100 active:bg-neutral-200 text-japhub-text'
-                      }`}
+                          ? 'bg-japhub-gray-light font-medium text-japhub-text'
+                          : 'text-japhub-text hover:bg-neutral-100 active:bg-neutral-200',
+                      )}
                     >
                       {option}
                     </button>

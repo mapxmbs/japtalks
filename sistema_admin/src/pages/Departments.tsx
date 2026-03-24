@@ -14,11 +14,12 @@ import {
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 import { LoadingSpinner } from '@japhub/shared';
 import { DepartmentModal } from '../components/departments/DepartmentModal';
 import { DepartmentDetailModal } from '../components/departments/DepartmentDetailModal';
-import { icons } from '../config/icons';
 
 interface Department {
   id: string;
@@ -241,26 +242,13 @@ export const Departments: React.FC = () => {
   return (
     <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
       <div className="max-w-7xl mx-auto w-full min-w-0">
-        {/* Header — padrão Japura: ícone ARO 1, botões rounded-xl, japhub-gray-dark */}
-        <section className="mb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-                <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-japhub-text">Departamentos</h1>
-                <p className="text-sm text-japhub-gray-medium mt-0.5">
-                  Gerencie os departamentos e setores da organização
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+        <section className={clsx('mb-3 flex justify-end', DesignTokens.spacing.gapSmall)}>
+          <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
               <button
                 type="button"
                 onClick={handleRefresh}
                 disabled={isRefreshing}
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={clsx(DesignTokens.japhub.button.secondary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
               >
                 {isRefreshing ? (
                   <LoadingSpinner size="sm" color="gray" />
@@ -272,18 +260,17 @@ export const Departments: React.FC = () => {
               <button
                 type="button"
                 onClick={handleCreate}
-                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={clsx(DesignTokens.japhub.button.primary)}
               >
                 <Plus className="h-4 w-4" strokeWidth={2} />
                 <span>Novo Departamento</span>
               </button>
-            </div>
           </div>
         </section>
 
         {/* Cards de resumo — clicáveis como filtros (Total, Ativos, Inativos) + Centros de Custo */}
-        <section className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-dark mb-2">Resumo</h2>
+        <section className={clsx('mb-3', DesignTokens.spacing.section)}>
+          <h2 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Resumo</h2>
           <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
             <button
               type="button"

@@ -1,9 +1,10 @@
 import React, { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { User, LogOut, Menu, X, Clock, LayoutGrid, ChevronDown } from 'lucide-react'
+import clsx from 'clsx'
+import { DesignTokens, redirectTo } from '@japhub/shared'
 import { User as UserType } from '../../types/auth'
 import { useAuth } from '../../contexts/AuthContext'
-import { redirectTo } from '@japhub/shared'
 import { icons } from '../../config/icons'
 
 interface HeaderProps {
@@ -40,11 +41,16 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                   className="h-5 w-full max-w-[100px] object-contain object-center"
                 />
               </div>
-              <div className="flex flex-col leading-none">
-                <span className="text-lg font-extrabold text-japhub-text tracking-tight">
+              <div className="flex min-w-0 flex-col leading-none">
+                <span className={clsx('truncate', DesignTokens.typography.mainHeaderTitle, DesignTokens.japhub.text.primary)}>
                   JAPForm
                 </span>
-                <span className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-widest hidden sm:block mt-0.5">
+                <span
+                  className={clsx(
+                    DesignTokens.typography.mainHeaderSubtitle,
+                    'mt-0.5 hidden text-japhub-gray-medium sm:block',
+                  )}
+                >
                   Formulários
                 </span>
               </div>
@@ -58,7 +64,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
             {isAuthenticated && (
               <button
                 onClick={handleReturnToApps}
-                className="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-text text-sm font-medium transition-colors hover:bg-japhub-gray-medium hover:text-white"
+                className={clsx(
+                  'hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-japhub-gray-light text-japhub-text font-medium transition-colors hover:bg-japhub-gray-medium hover:text-white',
+                  DesignTokens.typography.body
+                )}
                 title="Voltar aos aplicativos"
               >
                 <LayoutGrid className="w-4 h-4" />
@@ -73,7 +82,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
               <>
                 <Link
                   to="/history"
-                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'flex items-center gap-2 rounded-lg px-3 py-2 text-japhub-text transition-colors duration-150 hover:bg-japhub-gray-light',
+                  )}
                 >
                   <Clock className="w-4 h-4" />
                   <span>Histórico</span>
@@ -88,7 +100,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                     <div className="w-7 h-7 bg-japhub-gray-dark rounded-full flex items-center justify-center flex-shrink-0">
                       <User className="w-3.5 h-3.5 text-white" />
                     </div>
-                    <span className="text-sm font-semibold text-japhub-text max-w-[120px] truncate">
+                    <span className={clsx('font-semibold text-japhub-text max-w-[120px] truncate', DesignTokens.typography.body)}>
                       {user?.name?.split(' ')[0]}
                     </span>
                     <ChevronDown className={`w-3.5 h-3.5 text-japhub-gray-medium transition-transform duration-150 ${isUserMenuOpen ? 'rotate-180' : ''}`} />
@@ -105,13 +117,16 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                       <div className="absolute right-0 mt-2 w-52 bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden z-20 animate-fade-in">
                         {/* User info */}
                         <div className="px-4 py-3 border-b border-gray-100">
-                          <p className="text-sm font-semibold text-japhub-text truncate">{user?.name}</p>
-                          <p className="text-xs text-japhub-gray-medium truncate mt-0.5">{user?.email}</p>
+                          <p className={clsx('font-semibold text-japhub-text truncate', DesignTokens.typography.body)}>{user?.name}</p>
+                          <p className={clsx('text-japhub-gray-medium truncate mt-0.5', DesignTokens.typography.bodySmall)}>{user?.email}</p>
                         </div>
                         <div className="p-1">
                           <button
                             onClick={handleLogout}
-                            className="flex items-center gap-2.5 w-full px-3 py-2 text-sm font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150"
+                            className={clsx(
+                              'flex items-center gap-2.5 w-full px-3 py-2 font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150',
+                              DesignTokens.typography.body
+                            )}
                           >
                             <LogOut className="w-4 h-4" />
                             <span>Sair da conta</span>
@@ -126,7 +141,7 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
               <button
                 type="button"
                 onClick={() => redirectTo.login()}
-                className="btn btn-primary px-5 py-2 text-sm"
+                className={clsx('btn btn-primary px-5 py-2', DesignTokens.typography.body)}
               >
                 Entrar
               </button>
@@ -158,15 +173,18 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                     <User className="w-4.5 h-4.5 text-white" />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-japhub-text truncate">{user?.name}</p>
-                    <p className="text-xs text-japhub-gray-medium truncate">{user?.email}</p>
+                    <p className={clsx('font-bold text-japhub-text truncate', DesignTokens.typography.body)}>{user?.name}</p>
+                    <p className={clsx('text-japhub-gray-medium truncate', DesignTokens.typography.bodySmall)}>{user?.email}</p>
                   </div>
                 </div>
 
                 <div className="space-y-0.5">
                   <button
                     onClick={() => { setIsMobileMenuOpen(false); handleReturnToApps() }}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                    className={clsx(
+                      DesignTokens.typography.label,
+                      'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-japhub-text transition-colors duration-150 hover:bg-japhub-gray-light',
+                    )}
                   >
                     <LayoutGrid className="w-4 h-4 flex-shrink-0" />
                     <span>Todos os Apps</span>
@@ -175,7 +193,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
                   <Link
                     to="/history"
                     onClick={() => setIsMobileMenuOpen(false)}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150"
+                    className={clsx(
+                      'flex items-center gap-3 w-full px-3 py-2.5 font-medium text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors duration-150',
+                      DesignTokens.typography.body
+                    )}
                   >
                     <Clock className="w-4 h-4 flex-shrink-0" />
                     <span>Histórico de Submissões</span>
@@ -183,7 +204,10 @@ export const Header: React.FC<HeaderProps> = ({ user, isAuthenticated }) => {
 
                   <button
                     onClick={() => { setIsMobileMenuOpen(false); handleLogout() }}
-                    className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150"
+                    className={clsx(
+                      'flex items-center gap-3 w-full px-3 py-2.5 font-medium text-japhub-gray-medium hover:text-danger-600 hover:bg-danger-50 rounded-lg transition-colors duration-150',
+                      DesignTokens.typography.body
+                    )}
                   >
                     <LogOut className="w-4 h-4 flex-shrink-0" />
                     <span>Sair da conta</span>

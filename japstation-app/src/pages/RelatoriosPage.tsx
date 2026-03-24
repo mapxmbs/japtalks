@@ -431,10 +431,7 @@ export const RelatoriosPage = () => {
                     DesignTokens.animation.transition,
                     'border shadow-sm',
                     teamPeriod === p
-                      ? clsx(
-                          DesignTokens.button.active,
-                          'border-zinc-900 shadow-md !text-white'
-                        )
+                      ? clsx(DesignTokens.button.active, 'border-zinc-900 shadow-md')
                       : clsx(DesignTokens.bg.tertiary, DesignTokens.text.primary, 'border-zinc-300 hover:bg-zinc-300')
                   )}
                 >

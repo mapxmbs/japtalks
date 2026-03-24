@@ -43,18 +43,22 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      // Fonte TS do shared — igual japfinance; evita pré-bundle .vite sem exports novos (ex.: HubTopbar)
+      '@japhub/shared': path.resolve(__dirname, '../shared/index.ts'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
-    // Garantir que dependências do shared sejam resolvidas corretamente
+    preserveSymlinks: true,
     dedupe: ['react', 'react-dom'],
   },
   optimizeDeps: {
-    // Excluir o pacote shared da otimização automática
-    // pois ele tem peerDependencies que podem não estar instaladas aqui
     exclude: ['@japhub/shared'],
   },
   server: {
     port: 5174,
-    host: 'localhost',
+    // 0.0.0.0: o proxy 5175 conecta em 127.0.0.1 — em alguns Windows só "localhost" não escuta IPv4.
+    host: true,
     proxy: {
       '/api': {
         target: 'http://localhost:3001',

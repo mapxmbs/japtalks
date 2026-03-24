@@ -219,12 +219,7 @@ export const Sidebar: React.FC = () => {
                       transition: 'opacity 0ms',
                     }}
                   >
-                    <h1
-                      className={clsx(
-                        'font-sans text-2xl font-bold tracking-tight leading-none',
-                        DesignTokens.text.white,
-                      )}
-                    >
+                    <h1 className={clsx('truncate', DesignTokens.typography.sidebarHeaderTitle, DesignTokens.text.white)}>
                       JAPForm
                     </h1>
                     <p
@@ -330,7 +325,7 @@ export const Sidebar: React.FC = () => {
 
             <div
               className={clsx(
-                'flex-shrink-0 space-y-0.5 border-t border-white/10',
+                'flex-shrink-0 space-y-0.5',
                 DesignTokens.spacing.py,
                 DesignTokens.spacing.pxSmall,
               )}

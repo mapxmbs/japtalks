@@ -1,5 +1,7 @@
 /* Japurá IDV 2025 - Inter (única tipografia) + paleta de cores da marca */
 
+@import '../../shared/hub-layout.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -17,7 +19,7 @@
   }
 
   body {
-    @apply bg-japhub-gray-light text-japhub-black font-sans antialiased;
+    @apply bg-japhub-gray-light text-japhub-black font-sans antialiased text-base;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -564,45 +566,6 @@
 
 .main-content-scroll::-webkit-scrollbar-thumb:hover {
   background: #a3a3a3;
-}
-
-/* Sidebar nav — scrollbar fina e discreta (fundo escuro) */
-.sidebar-nav-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-.sidebar-nav-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.25);
-  border-radius: 9999px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.4);
-}
-
-/* Área principal — scrollbar fina (design system) */
-.main-scroll-clean {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(130, 127, 127, 0.35) transparent;
-}
-.main-scroll-clean::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.main-scroll-clean::-webkit-scrollbar-track {
-  background: transparent;
-}
-.main-scroll-clean::-webkit-scrollbar-thumb {
-  background-color: rgba(130, 127, 127, 0.35);
-  border-radius: 9999px;
-}
-.main-scroll-clean::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(130, 127, 127, 0.5);
 }
 
 /* Esconder scrollbar em áreas de scroll horizontal */

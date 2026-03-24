@@ -52,9 +52,16 @@ const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
   const headerMeta = ROUTE_HEADER_TITLES[pathname];
 
   return (
-    <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
+    <div
+      className="flex min-h-screen h-screen bg-japhub-gray-light"
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+        ['--sidebar-brand-height' as string]: '160px',
+      }}
+    >
       <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
+      <div className="relative z-10 flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
         <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
           <Header
             onMenuClick={() => setSidebarOpen(!sidebarOpen)}

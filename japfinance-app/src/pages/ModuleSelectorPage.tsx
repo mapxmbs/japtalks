@@ -1,23 +1,19 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Wallet, Building2, type LucideIcon } from 'lucide-react';
+import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { LoadingSpinner } from '@japhub/shared';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 
 const MODULE_ICONS: Record<string, LucideIcon> = {
   jappay: Wallet,
   'cost-centers': Building2,
 };
 
-const MODULE_COLORS: Record<string, { bg: string; border: string }> = {
-  jappay: {
-    bg: 'bg-japhub-gray-dark',
-    border: 'border-japhub-gray-dark',
-  },
-  'cost-centers': {
-    bg: 'bg-japhub-gray-dark',
-    border: 'border-japhub-gray-dark',
-  },
+/** Fundos pastel — alinhados aos MetricCards do JapStation */
+const MODULE_CARD_BG: Record<string, string> = {
+  jappay: 'bg-blue-200/95 backdrop-blur-sm',
+  'cost-centers': 'bg-violet-200/95 backdrop-blur-sm',
 };
 
 const MODULE_DESCRIPTIONS: Record<string, string> = {
@@ -66,46 +62,48 @@ export const ModuleSelectorPage: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Título da seção — padrão design system (H2 seção) */}
-      <div>
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-japhub-text">
+    <div className={clsx(DesignTokens.spacing.section)}>
+      <section>
+        <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
           Selecione um módulo
         </h2>
-        <p className="text-sm text-japhub-gray-medium mt-0.5">
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mb-6 max-w-2xl')}>
           Escolha o módulo que deseja acessar
         </p>
-      </div>
 
-      {/* Cards de módulos — padrão JAPForm: rounded-xl, border-gray-200, shadow-sm */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {filteredModules.map((module) => {
-          const Icon = MODULE_ICONS[module.id] || Wallet;
-          const colors = MODULE_COLORS[module.id] || MODULE_COLORS.jappay;
-          const description = MODULE_DESCRIPTIONS[module.id] || '';
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
+          {filteredModules.map((module) => {
+            const Icon = MODULE_ICONS[module.id] || Wallet;
+            const cardBg = MODULE_CARD_BG[module.id] ?? 'bg-slate-200/95 backdrop-blur-sm';
+            const description = MODULE_DESCRIPTIONS[module.id] || '';
 
-          return (
-            <button
-              key={module.id}
-              type="button"
-              onClick={() => handleModuleClick(module.id)}
-              className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-[#ffffff] p-5 sm:p-6 shadow-card transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
-            >
-              <div
-                className={`w-12 h-12 rounded-xl flex items-center justify-center mb-4 ${colors.bg} shadow-sm`}
+            return (
+              <button
+                key={module.id}
+                type="button"
+                onClick={() => handleModuleClick(module.id)}
+                className={clsx(
+                  'relative flex min-h-[8rem] flex-col items-start rounded-3xl border-0 p-6 text-left shadow-card transition-all duration-200',
+                  DesignTokens.animation.transition,
+                  'hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 focus-visible:ring-offset-2',
+                  cardBg
+                )}
               >
-                <Icon className="w-6 h-6 text-white" strokeWidth={2} />
-              </div>
-              <h3 className="text-lg font-semibold text-japhub-text mb-1">
-                {module.label}
-              </h3>
-              <p className="text-sm text-japhub-gray-medium leading-relaxed">
-                {description}
-              </p>
-            </button>
-          );
-        })}
-      </div>
+                <span className="absolute right-3 top-3 opacity-80" aria-hidden>
+                  <Icon className="h-5 w-5 text-zinc-700" strokeWidth={2} />
+                </span>
+                <p className={clsx(DesignTokens.typography.sectionSubtitle, 'pr-8')}>
+                  Módulo
+                </p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-900">{module.label}</p>
+                <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-2 line-clamp-3')}>
+                  {description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
+      </section>
     </div>
   );
 };

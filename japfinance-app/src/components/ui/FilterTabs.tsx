@@ -1,5 +1,6 @@
 import { memo, useState, useCallback } from 'react';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 export interface FilterTab {
   id: string;
@@ -63,7 +64,9 @@ export const FilterTabs = ({
               onClick={() => handleChange(tab.id)}
               disabled={isChanging}
               className={clsx(
-                'rounded-full px-2.5 py-1 text-xs font-semibold transition-colors duration-200 whitespace-nowrap',
+                'rounded-full px-2.5 py-1 transition-colors whitespace-nowrap',
+                DesignTokens.typography.label,
+                DesignTokens.animation.transition,
                 'border border-neutral-200 bg-white shadow-sm',
                 stretch && 'flex-1',
                 !isActive && 'text-japhub-gray-medium hover:border-gray-300 hover:text-japhub-text',
@@ -78,7 +81,7 @@ export const FilterTabs = ({
               <span className="inline-flex items-center justify-center gap-1">
                 {tab.label}
                 {typeof tab.count !== 'undefined' && tab.count !== null && (
-                  <span className={clsx('text-xs', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
+                  <span className={clsx(DesignTokens.typography.bodySmall, isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
                     ({tab.count.toLocaleString('pt-BR')})
                   </span>
                 )}
@@ -112,7 +115,9 @@ export const FilterTabs = ({
             onClick={() => handleChange(tab.id)}
             disabled={isChanging}
             className={clsx(
-              'relative flex-1 rounded-xl px-3 py-2 text-[13px] font-medium transition-all duration-200 whitespace-nowrap',
+              'relative flex-1 rounded-xl px-3 py-2 whitespace-nowrap',
+              DesignTokens.typography.label,
+              DesignTokens.animation.transition,
               'text-center select-none',
               !isActive && 'text-neutral-500 hover:text-neutral-700 hover:bg-gray-50',
               isActive && 'shadow-md',
@@ -127,7 +132,7 @@ export const FilterTabs = ({
             <span className="inline-flex items-center justify-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span className={clsx('text-[11px]', isActive ? 'opacity-75' : 'text-neutral-400')}>
+                <span className={clsx('text-xs', isActive ? 'opacity-75' : 'text-neutral-400')}>
                   {tab.count.toLocaleString('pt-BR')}
                 </span>
               )}

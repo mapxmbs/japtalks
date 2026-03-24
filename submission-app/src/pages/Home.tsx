@@ -1,5 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { useSector } from '../contexts/SectorContext'
 import { AppLayout } from '../components/layout/AppLayout'
@@ -27,7 +29,7 @@ const BLOCKED_SECTOR_PATTERN = /bem[\s\-]*estar/i
 const STATE_PARAM = 'state'
 
 export const Home: React.FC = () => {
-  const { user, isLoading: authLoading } = useAuth()
+  const { isLoading: authLoading } = useAuth()
   const { sectors, selectedSectorId } = useSector()
   const [searchParams, setSearchParams] = useSearchParams()
   const [searchTerm, setSearchTerm] = useState('')
@@ -123,8 +125,8 @@ export const Home: React.FC = () => {
   // ── Tela de carregamento (cubo JAPHub girando) quando há estado selecionado e ainda carregando formulários/setores ──
   if (showFullPageSkeleton) {
     return (
-      <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
-        <div className="flex-1 flex items-center justify-center bg-japhub-gray-light min-h-full">
+      <AppLayout headerTitle="Formulários" headerSubtitle="FORMULÁRIOS DISPONÍVEIS">
+        <div className="flex min-h-[40vh] items-center justify-center">
           <div className="text-center">
             <img
               src={icons.logoJaphub}
@@ -132,7 +134,9 @@ export const Home: React.FC = () => {
               className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
               aria-hidden
             />
-            <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+              Carregando
+            </p>
           </div>
         </div>
       </AppLayout>
@@ -146,30 +150,45 @@ export const Home: React.FC = () => {
   const showSectors = selectedState !== null
 
   return (
-    <AppLayout user={user} headerTitle="Formulários" headerSubtitle="Formulários disponíveis">
-      <div className="flex-1 overflow-auto">
-        <div className="min-h-full bg-japhub-gray-light">
-          <div className="pt-0 px-3 pb-6 sm:px-6 lg:px-8 lg:pb-8 xl:px-10">
+    <AppLayout headerTitle="Formulários" headerSubtitle="FORMULÁRIOS DISPONÍVEIS">
+      <div
+        className={clsx(
+          DesignTokens.spacing.sectionLarge,
+          /* Só estados + mapa: centraliza no espaço entre header e footer */
+          showStateSelector && 'flex min-h-0 flex-1 flex-col justify-center py-4 sm:py-8',
+        )}
+      >
             {/* Seletor de Estado (só em modo mock, antes de escolher) — "Olá" fica só no header */}
             {showStateSelector && (
-              <section className="mb-10 animate-fade-in">
-                <h2 className="text-lg font-bold text-japhub-black mb-1">Selecione o Estado</h2>
-                <p className="text-sm text-japhub-gray-medium mb-4">Clique no card do estado ou na sigla no mapa abaixo.</p>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 mb-6">
+              <section className={clsx('animate-fade-in', DesignTokens.spacing.section, 'mb-0')}>
+                <div className={clsx('grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 mb-6', DesignTokens.spacing.gap)}>
                   {availableStates.map((state) => (
                     <button
                       key={state.id}
                       type="button"
                       onClick={() => setSelectedState(state.id)}
                       title={`${state.name} (${state.id})`}
-                      className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border-2 py-4 px-3 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 ${
+                      className={clsx(
+                        'flex flex-col items-center justify-center gap-0.5 py-4 px-3 border-2 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30',
+                        DesignTokens.japhub.card.baseBordered,
+                        DesignTokens.animation.transitionSlow,
                         selectedState === state.id
                           ? 'border-japhub-gray-dark bg-japhub-gray-light/70 ring-2 ring-japhub-gray-dark/20 shadow-sm'
-                          : 'border-gray-200 bg-[#ffffff] shadow-card hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md'
-                      }`}
+                          : 'hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md',
+                      )}
                     >
-                      <span className="text-2xl font-extrabold text-japhub-black tracking-tight leading-none">{state.id}</span>
-                      <span className="text-xs font-semibold text-japhub-gray-medium leading-tight">{state.name}</span>
+                      <span
+                        className={clsx(
+                          DesignTokens.typography.mainHeaderTitle,
+                          DesignTokens.japhub.text.primary,
+                          'tracking-tight leading-none',
+                        )}
+                      >
+                        {state.id}
+                      </span>
+                      <span className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.secondary, 'leading-tight')}>
+                        {state.name}
+                      </span>
                     </button>
                   ))}
                 </div>
@@ -178,23 +197,26 @@ export const Home: React.FC = () => {
                   onSelectState={setSelectedState}
                   states={availableStates}
                 />
-                <p className="mt-2 text-center text-xs text-japhub-gray-medium">
-                  No mapa, cada sigla indica o estado; clique nela para selecionar.
-                </p>
               </section>
             )}
 
             {/* Estado selecionado + trocar (sempre que houver estado na URL, para não sumir ao voltar do form) */}
             {selectedState && (
-              <div className="flex flex-wrap items-center gap-3 mb-6">
-                <span className="text-sm text-japhub-gray-medium">Estado:</span>
-                <span className="inline-flex items-center gap-2 rounded-xl bg-[#ffffff] border border-gray-200 px-4 py-2 text-sm font-semibold text-japhub-black shadow-card">
+              <div className={clsx('flex flex-wrap items-center mb-6', DesignTokens.spacing.gap)}>
+                <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>Estado:</span>
+                <span
+                  className={clsx(
+                    'inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold shadow-sm',
+                    DesignTokens.japhub.card.baseBordered,
+                    DesignTokens.japhub.text.primary,
+                  )}
+                >
                   {availableStates.find((s) => s.id === selectedState)?.name} ({selectedState})
                 </span>
                 <button
                   type="button"
                   onClick={() => setSelectedState(null)}
-                  className="text-sm font-medium text-japhub-gray-dark underline hover:no-underline focus:outline-none"
+                  className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-dark underline hover:no-underline focus:outline-none')}
                 >
                   Trocar estado
                 </button>
@@ -211,7 +233,10 @@ export const Home: React.FC = () => {
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     placeholder="Buscar formulários..."
-                    className="h-12 w-full rounded-xl bg-white border border-gray-200 input-with-icon-left input-with-icon-right text-base text-japhub-black placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/15 focus:border-japhub-gray-dark/40 transition-all shadow-sm"
+                    className={clsx(
+                      'h-12 w-full input-with-icon-left input-with-icon-right shadow-sm',
+                      DesignTokens.japhub.form.control,
+                    )}
                   />
                   {searchTerm && (
                     <button
@@ -224,7 +249,7 @@ export const Home: React.FC = () => {
                   )}
                 </div>
                 {displayedSectors.length > 0 && (
-                  <p className="mt-3 text-sm text-japhub-gray-medium">
+                  <p className={clsx('mt-3', DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
                     {totalFormsCount} {totalFormsCount === 1 ? 'formulário disponível' : 'formulários disponíveis'}
                   </p>
                 )}
@@ -233,24 +258,31 @@ export const Home: React.FC = () => {
 
             {/* Setores expansíveis + listas de formulários */}
             {showSectors && (
-              <main className="space-y-4 pb-24">
+              <div className="space-y-4 pb-24">
                 {displayedSectors.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-16 sm:py-24 rounded-2xl bg-[#ffffff] border border-gray-200 shadow-card backdrop-blur-sm animate-fade-in">
+                  <div
+                    className={clsx(
+                      'flex flex-col items-center justify-center py-16 sm:py-24 backdrop-blur-sm animate-fade-in',
+                      DesignTokens.japhub.card.baseBordered,
+                      DesignTokens.card.paddingLarge,
+                    )}
+                  >
                     <div className="w-16 h-16 bg-japhub-gray-light rounded-2xl flex items-center justify-center mb-5 border border-gray-200">
                       <Inbox className="w-8 h-8 text-japhub-gray-medium" />
                     </div>
-                    <h3 className="text-xl font-bold text-japhub-black mb-2">
+                    <h3 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
                       Nenhum formulário encontrado
                     </h3>
-                    <p className="text-sm text-japhub-gray-medium mb-8 text-center max-w-md px-4">
+                    <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8 text-center max-w-md px-4')}>
                       {searchTerm
                         ? `Não encontramos resultados para "${searchTerm}". Tente outro termo.`
                         : 'Não há formulários disponíveis no momento.'}
                     </p>
                     {searchTerm && (
                       <button
+                        type="button"
                         onClick={() => setSearchTerm('')}
-                        className="px-5 py-2.5 rounded-xl border border-gray-200 bg-[#ffffff] text-sm font-semibold text-japhub-gray-dark hover:bg-japhub-gray-light transition-colors shadow-card"
+                        className={clsx(DesignTokens.japhub.button.secondary, 'text-sm font-semibold')}
                       >
                         Limpar busca
                       </button>
@@ -266,7 +298,10 @@ export const Home: React.FC = () => {
                     return (
                       <section
                         key={sector.id}
-                        className="animate-fade-in rounded-2xl bg-[#ffffff] border border-gray-200 shadow-card overflow-hidden backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300"
+                        className={clsx(
+                          'animate-fade-in overflow-hidden backdrop-blur-sm hover:shadow-lg hover:-translate-y-0.5 transition-all duration-300',
+                          DesignTokens.japhub.card.baseBordered,
+                        )}
                         style={{ animationDelay: `${sectorIndex * 50}ms` }}
                       >
                         {!selectedSectorId ? (
@@ -280,18 +315,23 @@ export const Home: React.FC = () => {
                                 <SectorIcon className="w-5 h-5 text-white" />
                               </div>
                               <div className="min-w-0">
-                                <h2 className="text-lg font-bold text-japhub-black">
+                                <h2 className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.primary, '!normal-case')}>
                                   {sector.name}
                                 </h2>
                                 {sector.description && (
-                                  <p className="text-sm text-japhub-gray-medium mt-0.5">
+                                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mt-0.5')}>
                                     {sector.description}
                                   </p>
                                 )}
                               </div>
                             </div>
                             <div className="flex items-center gap-3 flex-shrink-0">
-                              <span className="text-xs font-semibold text-japhub-gray-medium bg-white border border-gray-200 px-3 py-1.5 rounded-lg">
+                              <span
+                                className={clsx(
+                                  DesignTokens.typography.label,
+                                  'rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-semibold text-japhub-gray-medium',
+                                )}
+                              >
                                 {sector.forms.length} {sector.forms.length === 1 ? 'formulário' : 'formulários'}
                               </span>
                               {isExpanded ? (
@@ -307,12 +347,21 @@ export const Home: React.FC = () => {
                               <SectorIcon className="w-5 h-5 text-white" />
                             </div>
                             <div className="min-w-0">
-                              <h2 className="text-lg font-bold text-japhub-black">{sector.name}</h2>
+                              <h2 className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.primary, '!normal-case')}>
+                                {sector.name}
+                              </h2>
                               {sector.description && (
-                                <p className="text-sm text-japhub-gray-medium mt-0.5">{sector.description}</p>
+                                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mt-0.5')}>
+                                  {sector.description}
+                                </p>
                               )}
                             </div>
-                            <span className="text-xs font-semibold text-japhub-gray-medium bg-white border border-gray-200 px-3 py-1.5 rounded-lg ml-auto">
+                            <span
+                              className={clsx(
+                                DesignTokens.typography.label,
+                                'ml-auto rounded-lg border border-gray-200 bg-white px-3 py-1.5 font-semibold text-japhub-gray-medium',
+                              )}
+                            >
                               {sector.forms.length} {sector.forms.length === 1 ? 'formulário' : 'formulários'}
                             </span>
                           </div>
@@ -324,11 +373,11 @@ export const Home: React.FC = () => {
                               <div className="mx-auto w-14 h-14 rounded-2xl bg-amber-50 flex items-center justify-center mb-4 border border-amber-200">
                                 <Lock className="w-7 h-7 text-amber-500" />
                               </div>
-                              <h3 className="text-base font-bold text-japhub-black mb-2">
-                                Espaço Bem Estar
+                              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.primary, '!normal-case mb-2')}>
+                                Formulários em migração
                               </h3>
-                              <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
-                                Este setor está em manutenção. Em breve estará disponível novamente.
+                              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'max-w-md mx-auto')}>
+                                Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
                               </p>
                             </div>
                           ) : (
@@ -344,16 +393,21 @@ export const Home: React.FC = () => {
                                   <FileText className="w-6 h-6 text-japhub-gray-dark group-hover:text-white transition-colors duration-200" />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <h3 className="font-semibold text-japhub-black text-base leading-snug group-hover:text-japhub-gray-dark">
+                                  <h3 className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.primary, 'text-base leading-snug group-hover:text-japhub-gray-dark')}>
                                     {form.title}
                                   </h3>
                                   {form.description && (
-                                    <p className="text-sm text-japhub-gray-medium mt-0.5 line-clamp-1">
+                                    <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mt-0.5 line-clamp-1')}>
                                       {form.description}
                                     </p>
                                   )}
                                   {form.formSchema?.settings?.requireAuthentication && (
-                                    <span className="inline-flex items-center gap-1 mt-1.5 text-xs text-japhub-gray-medium">
+                                    <span
+                                      className={clsx(
+                                        DesignTokens.typography.bodySmall,
+                                        'mt-1.5 inline-flex items-center gap-1 text-japhub-gray-medium',
+                                      )}
+                                    >
                                       <Lock className="w-3 h-3 flex-shrink-0" />
                                       Requer login
                                     </span>
@@ -373,10 +427,8 @@ export const Home: React.FC = () => {
                     )
                   })}
                 </div>
-              </main>
+              </div>
             )}
-          </div>
-        </div>
       </div>
 
     </AppLayout>

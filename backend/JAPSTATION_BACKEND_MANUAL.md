@@ -1,9 +1,9 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 3.3  
+**Versão:** 3.4  
 **Data:** Março 2026  
-**Status:** Modelos `Jap*` alinhados ao `schema.prisma` atual; permissões globais (Admin **ou** Head); macros e pendências explícitas.
+**Status:** Modelos `Jap*` alinhados ao `schema.prisma` atual; permissões globais (Admin **ou** Head); macros e pendências explícitas; padrões visuais consolidados (header, sidebar, design tokens).
 
 Este documento descreve onde o JapStation se conecta ao JAPHub, entidades Prisma reais (`JapProject`, `JapTask`, …), rotas `/api/jap/*`, **matriz de permissões** (plataforma × projeto × protótipo) e **o que migrar para o Supabase** (perfis, papéis, `app_access`, macros).
 
@@ -960,6 +960,12 @@ Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`m
 - Tipos TypeScript: `japstation-app/src/types/japstation.ts`.
 - Manual do app (visão geral UI): `japstation-app/docs/JAPSTATION.md`.
 - Implementações frontend: `japstation-app/src/pages/projeto/tabs/`.
+- Design tokens: `shared/designTokens.ts` — fonte de verdade para tipografia, cards, modais, cores.
+- Treinamentos (front): `japstation-app/src/pages/TreinamentosBlocosPage.tsx` — sidebar, detalhe, KPIs, rankings.
+- Materiais (front): `japstation-app/src/pages/BaseConhecimentoPage.tsx` — CRUD local, categorias, layout por design system.
+- Header padrão (componente): `shared/src/components/HubTopbar.tsx` — selo + título + avatar.
+- Topbar JapFleet: `japfleet/src/components/layout/Topbar.tsx` — implementação do header padrão (sem notificações).
+- Sidebar JapFleet: `japfleet/src/components/layout/SingleModuleView.tsx` — navegação com contraste correto.
 
 ---
 
@@ -1070,7 +1076,47 @@ Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`m
 - **Front:** substituir mock/`localStorage` em `BaseConhecimentoPage`; materiais organizados em seções colapsáveis por categoria na aba “Todos”; modal de visualização ao clicar; navegação integrada ao módulo Treinamentos via tabs (Blocos | Materiais) na rota `/treinamentos/conhecimento`.
 - **Regras:** visualizador somente leitura; qualquer outro perfil cria/edita/exclui; tags limitadas a 10 por material.
 
+### 10.9 Padronização visual e design system (Março 2026)
+
+Mudanças aplicadas em todos os apps do JAPHub para garantir consistência visual. Estas regras devem ser seguidas em qualquer novo componente ou app.
+
+**Header padrão (Topbar):**
+- O header de cada app deve conter **apenas**: selo Japurabilidade + título/subtítulo + avatar do usuário (componente `HubTopbar`).
+- **Nenhum ícone extra** (notificação, busca, etc.) nos headers individuais dos apps. Notificações são tratadas a nível de plataforma JAPHub, não por app.
+- Aplicado em: JapFleet (`Topbar.tsx`), JapStation, JAPFinance. Apps que ainda tenham ícone de `Bell` no header devem removê-lo.
+
+**Sidebar (barra lateral escura):**
+- Itens de navegação na sidebar escura **não** devem usar `DesignTokens.typography.body` (que inclui `text-zinc-900`), pois isso conflita com `text-white` no fundo escuro.
+- Usar `text-base font-medium` diretamente + `text-white/90` para itens inativos; `text-white` + `bg-white/20` para o item ativo.
+- Items desabilitados: `text-white/50 opacity-40`.
+- Aplicado em: JapFleet (`SingleModuleView.tsx`). Verificar mesma regra em JAPFinance e outros apps com sidebar escura.
+
+**Design tokens de tipografia (4 níveis):**
+
+Os 4 níveis definidos em `shared/designTokens.ts` devem ser usados consistentemente em blocos e materiais:
+
+| Nível | Tokens | Uso |
+|-------|--------|-----|
+| 1 | `mainHeaderTitle`, `sidebarHeaderTitle` | Shell (header principal, sidebar) |
+| 2 | `pageTitle`, `sectionTitle`, `cardTitle`, `modalTitle` | Títulos de página/seção/card/modal |
+| 3 | `pageSubtitle`, `sectionSubtitle`, `cardSubtitle` | Subtítulos, labels de seção |
+| 4 | `body`, `bodySecondary`, `bodySmall`, `label` | Texto corrido, valores |
+
+**Regra de contexto:** tokens de tipografia que incluem cor (ex.: `body` → `text-zinc-900`) **não devem** ser usados em contextos de fundo escuro (sidebar, cards escuros). Nesses casos, usar apenas a classe de tamanho (`text-base`, `text-sm`) sem o token completo.
+
+**Modais:**
+- O token `modal.container` usa `overflow-y-auto overflow-x-hidden` (não `overflow-hidden`) para não cortar focus rings dos inputs.
+- Modais inline (que não usam o componente `Modal`) devem seguir a mesma regra.
+- Containers internos scrolláveis: usar `-mx-1 px-1` para dar espaço visual aos focus rings.
+
+**Cards e sombras:**
+- Cards de conteúdo: `card.container` + `ring-1 ring-zinc-200/90` (padrão Blocos/Materiais).
+- Sub-cards informativos: `rounded-xl bg-zinc-50 ring-1 ring-zinc-200/80` com labels em `text-xs font-semibold uppercase tracking-wider text-zinc-400`.
+- Chips/tags: `rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-zinc-700 shadow-sm ring-1 ring-zinc-200`.
+- Estado ativo de card selecionado: `bg-zinc-900 text-white shadow-lg` sem `ring-offset` grosso.
+
 ---
+
 ## 11. Verificação de Compatibilidade e Quebras
 
 ### 11.1 Estrutura do Backend
@@ -1098,6 +1144,12 @@ Não confundir com `JapMemberRole`. São perfis de **organização** no mock (`m
 - Nenhuma rota existente foi removida
 - Nenhum modelo Prisma foi alterado de forma quebrante
 - Todas as funcionalidades existentes continuam funcionando
+
+**✅ Padrões visuais (v3.4):**
+- Header padronizado: apenas selo + título + avatar (sem ícone de notificação por app)
+- Sidebar com contraste correto (sem tokens de cor escura em fundo escuro)
+- Modais sem `overflow-hidden` que cortava focus rings
+- Tipografia alinhada aos 4 níveis do design system em Treinamentos e Materiais
 
 ### 11.3 Checklist de Implementação Backend
 
@@ -1152,4 +1204,4 @@ Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no 
 ---
 
 **Última atualização:** Março 2026  
-**Versão do documento:** 3.3
+**Versão do documento:** 3.4

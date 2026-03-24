@@ -5,6 +5,7 @@ import {
   FolderKanban,
   CheckSquare,
   Users,
+  GraduationCap,
   BarChart2,
   Settings,
   LayoutGrid,
@@ -66,6 +67,7 @@ const NAV_ITEMS: {
       { label: 'Carga de trabalho', to: '/time?view=carga' },
     ],
   },
+  { to: '/treinamentos', icon: GraduationCap, label: 'Treinamentos', end: false },
   {
     to: '/relatorios',
     icon: BarChart2,
@@ -246,12 +248,7 @@ export function Sidebar(_props: SidebarProps = {}) {
                       transition: 'opacity 0ms',
                     }}
                   >
-                    <h1
-                      className={clsx(
-                        'font-sans text-2xl font-bold tracking-tight leading-none',
-                        DesignTokens.text.white,
-                      )}
-                    >
+                    <h1 className={clsx('truncate', DesignTokens.typography.sidebarHeaderTitle, DesignTokens.text.white)}>
                       JAPStation
                     </h1>
                     <p
@@ -352,7 +349,7 @@ export function Sidebar(_props: SidebarProps = {}) {
             </nav>
 
             {/* Voltar + Recolher — perfil no header */}
-            <div className={clsx('flex-shrink-0 border-t border-white/10', DesignTokens.spacing.py, DesignTokens.spacing.pxSmall, 'space-y-0.5')}>
+            <div className={clsx('flex-shrink-0', DesignTokens.spacing.py, DesignTokens.spacing.pxSmall, 'space-y-0.5')}>
               {(location.pathname !== '/inicio' && location.pathname !== '/') && (
                 <button
                   type="button"

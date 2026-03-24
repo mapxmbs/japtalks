@@ -89,7 +89,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         // Sem token - redirecionar para login único
         if (!token || !userStr) {
-          redirectTo.login();
+          redirectTo.loginWithRedirect(window.location.href);
           return;
         }
 
@@ -100,13 +100,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             if (!newToken) {
               clearAuth();
               toast.error('Sua sessão expirou');
-              redirectTo.login();
+              redirectTo.loginWithRedirect(window.location.href);
               return;
             }
           } catch {
             clearAuth();
             toast.error('Sua sessão expirou');
-            redirectTo.login();
+            redirectTo.loginWithRedirect(window.location.href);
             return;
           }
         }
@@ -148,7 +148,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         if (error.response?.status === 401) {
           // Token inválido - redirecionar para login
           clearAuth();
-          redirectTo.login();
+          redirectTo.loginWithRedirect(window.location.href);
         } else {
           toast.error('Erro ao verificar permissões');
         }
@@ -190,10 +190,9 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const login = async (_email: string, _password: string) => {
     // Login agora é feito via Auth-App (Login Único)
-    // Redirecionar para login único
-    redirectTo.login();
+    redirectTo.loginWithRedirect(window.location.href);
   };
 
   const logout = () => {

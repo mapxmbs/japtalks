@@ -1,9 +1,11 @@
-import { ReactNode, useRef, useEffect, useMemo } from 'react';
+import { ReactNode, useRef, useEffect, useMemo, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { clearAuth, HubArosFooter, redirectTo } from '@japhub/shared';
 import { ModuleSidebar } from './ModuleSidebar';
 import { Topbar } from './Topbar';
-import { SloganFooter } from './SloganFooter';
-import { ImpersonationBanner } from './ImpersonationBanner';
+import { ImpersonationBanner, endImpersonation, isImpersonating } from './ImpersonationBanner';
+import { icons } from '../../config/icons';
 
 interface JapLogLayoutProps {
   children: ReactNode;
@@ -32,6 +34,15 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
 const DEFAULT_META = { title: 'JAPLog', subtitle: 'Gestão de Frota' };
 
 export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
+  const handleLogout = useCallback(() => {
+    if (isImpersonating()) {
+      endImpersonation();
+      return;
+    }
+    clearAuth();
+    toast.success('Sessão encerrada');
+    redirectTo.apps('vehicle');
+  }, []);
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);
   const onMapPage = isMapPage(location.pathname);
@@ -50,7 +61,14 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light text-japhub-black overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
+    <div
+      className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light text-japhub-black overflow-hidden"
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+        ['--sidebar-brand-height' as string]: '160px',
+      }}
+    >
       <ImpersonationBanner />
       <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
         <ModuleSidebar user={user} />
@@ -63,7 +81,12 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
                 : 'overflow-x-hidden overflow-y-auto main-scroll-clean'
             }`}
           >
-            <Topbar title={current.title} subtitle={current.subtitle} />
+            <Topbar
+              title={current.title}
+              subtitle={current.subtitle}
+              user={user}
+              onLogout={handleLogout}
+            />
             {onMapPage ? (
               children
             ) : (
@@ -74,7 +97,9 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
               </div>
             )}
           </main>
-          {!onMapPage && <SloganFooter />}
+          {!onMapPage && (
+            <HubArosFooter maskImageSrc={icons.arosPlus1975} />
+          )}
         </div>
       </div>
     </div>

@@ -17,7 +17,9 @@ import { UserCreateModal } from '../components/users/UserCreateModal';
 import { UserEditModal } from '../components/users/UserEditModal';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
 import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
+import { DesignTokens } from '@japhub/shared';
 import { icons } from '../config/icons';
 
 export const Users: React.FC = () => {
@@ -197,17 +199,11 @@ export const Users: React.FC = () => {
   return (
     <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
       <div className="max-w-7xl mx-auto w-full min-w-0">
-        {/* Título e ações — padrão JAPForm: rounded-xl, focus-visible ring */}
-        <section className="mb-3">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-bold text-japhub-black">Usuários</h1>
-              <p className="text-sm text-japhub-gray-medium mt-0.5">Gerencie usuários do sistema</p>
-            </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+        <section className={clsx('mb-3 flex justify-end', DesignTokens.spacing.gapSmall)}>
+          <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
               <button
                 type="button"
-                className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={clsx(DesignTokens.japhub.button.secondary)}
               >
                 <Download className="h-4 w-4" strokeWidth={2} />
                 <span>Exportar</span>
@@ -215,27 +211,28 @@ export const Users: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setIsCreateModalOpen(true)}
-                className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={clsx(DesignTokens.japhub.button.primary)}
               >
                 <Plus className="h-4 w-4" strokeWidth={2} />
                 <span>Novo Usuário</span>
               </button>
-            </div>
           </div>
         </section>
 
         {/* Cards de resumo — clicáveis como filtros */}
-        <section className="mb-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-japhub-gray-dark mb-2">Resumo</h2>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <section className={clsx('mb-3', DesignTokens.spacing.section)}>
+          <h2 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Resumo</h2>
+          <div className={clsx('grid grid-cols-2 lg:grid-cols-4', DesignTokens.spacing.gapSmall)}>
             <button
               type="button"
               onClick={() => setCardFilter('total')}
-              className={`rounded-xl border p-4 shadow-sm transition-all text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
+              className={clsx(
+                DesignTokens.border.radius, DesignTokens.card.padding, 'border shadow-sm text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2',
+                DesignTokens.animation.transition,
                 cardFilter === 'total'
                   ? 'border-japhub-gray-dark bg-japhub-gray-dark ring-1 ring-japhub-gray-dark/40 text-white'
                   : 'border-gray-200 bg-white hover:shadow-md hover:border-japhub-gray-dark/30'
-              }`}
+              )}
             >
               <div className="flex items-center gap-3">
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${cardFilter === 'total' ? 'bg-white/20' : 'bg-japhub-gray-light'}`}>

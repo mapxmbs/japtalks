@@ -22,7 +22,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (!isAuthenticated) {
-    redirectTo.login();
+    redirectTo.loginWithRedirect(window.location.href);
     return <TransitionOverlay />;
   }
 

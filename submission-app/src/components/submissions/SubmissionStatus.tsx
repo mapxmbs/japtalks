@@ -6,6 +6,8 @@
  */
 
 import React from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { Clock, CheckCircle, XCircle, AlertCircle } from 'lucide-react'
 
 export type SubmissionStatusType = 'pending' | 'approved' | 'rejected' | 'draft'
@@ -61,23 +63,23 @@ const statusConfig = {
 
 const sizeConfig = {
   sm: {
-    text: 'text-xs',
+    text: DesignTokens.typography.bodySmall,
     padding: 'px-2 py-1',
     icon: 'w-3 h-3',
-    spacing: 'space-x-1'
+    spacing: 'space-x-1',
   },
   md: {
-    text: 'text-sm',
+    text: DesignTokens.typography.label,
     padding: 'px-3 py-1.5',
     icon: 'w-4 h-4',
-    spacing: 'space-x-2'
+    spacing: 'space-x-2',
   },
   lg: {
-    text: 'text-base',
+    text: DesignTokens.typography.body,
     padding: 'px-4 py-2',
     icon: 'w-5 h-5',
-    spacing: 'space-x-2'
-  }
+    spacing: 'space-x-2',
+  },
 }
 
 export const SubmissionStatus: React.FC<SubmissionStatusProps> = ({
@@ -129,7 +131,12 @@ export const SubmissionStatus: React.FC<SubmissionStatusProps> = ({
     return (
       <div className="relative group">
         {content}
-        <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-2 px-2 py-1 text-xs text-white bg-gray-900 rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-10">
+        <div
+          className={clsx(
+            DesignTokens.typography.bodySmall,
+            'pointer-events-none absolute bottom-full left-1/2 z-10 mb-2 -translate-x-1/2 transform whitespace-nowrap rounded bg-gray-900 px-2 py-1 text-white opacity-0 transition-opacity duration-200 group-hover:opacity-100',
+          )}
+        >
           {tooltip}
           <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
         </div>

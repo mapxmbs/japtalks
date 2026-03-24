@@ -1,59 +1,39 @@
-import { ReactNode, memo } from 'react';
+import { memo } from 'react';
+import { HubTopbar, type HubTopbarUser } from '@japhub/shared';
 import { icons } from '../../config/icons';
 
 interface TopbarProps {
-  user?: {
-    id?: string;
-    name?: string;
-    email?: string;
-    department?: string;
-    avatar?: string;
-    picture?: string;
-  } | null;
+  user?: HubTopbarUser | null;
   title: string;
   subtitle?: string;
-  actions?: ReactNode;
+  onLogout?: () => void;
 }
 
-export const Topbar = memo<TopbarProps>(({ title, subtitle, actions }: TopbarProps) => {
-  return (
-    <header
-      className="flex-shrink-0 flex items-center bg-japhub-gray-light border-b w-full z-30 px-6 lg:px-8 xl:px-10"
-      style={{ height: 'var(--header-height, 120px)', borderBottomColor: 'rgba(32, 33, 33, 0.2)', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}
-    >
-      <div className="flex flex-wrap items-center justify-between gap-4 w-full">
-        {/* Título + descrição — mesmo padrão do sistema_admin */}
-        <div className="flex items-center gap-4 min-w-0 flex-1">
-          <img
-            src={icons.circuloJapurabilidade}
-            alt=""
-            className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
-            aria-hidden
+/** Header padrão design system: selo, título, lupa e perfil (sem botões extras). */
+export const Topbar = memo<TopbarProps>(
+  ({ title, subtitle, user, onLogout }) => (
+    <header className="flex-shrink-0 w-full z-30">
+      <div
+        className="flex w-full min-w-0 flex-shrink-0 items-start border-b border-black/[0.07] bg-japhub-gray-light shadow-[0_2px_12px_rgba(0,0,0,0.08)]"
+        style={{ height: 'var(--hub-topbar-strip-height, 96px)', paddingTop: '1.75rem' }}
+      >
+        <div className="mx-auto flex w-full max-w-[1440px] items-start px-6 lg:px-8 xl:px-10">
+          <HubTopbar
+            sealImageSrc={icons.circuloJapurabilidade}
+            title={title}
+            subtitle={subtitle}
+            user={user ?? null}
+            onLogout={onLogout ?? (() => {})}
           />
-          <div className="min-w-0">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-text truncate">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="text-base text-japhub-gray-medium mt-0.5 line-clamp-2 max-w-2xl">
-                {subtitle}
-              </p>
-            )}
-          </div>
         </div>
-
-        {/* Ações opcionais (ex.: botões da página) — sem notificações nem perfil */}
-        {actions && (
-          <div className="flex items-center gap-2 sm:gap-3 w-full sm:w-auto justify-end flex-shrink-0">
-            {actions}
-          </div>
-        )}
       </div>
     </header>
-  );
-}, (prevProps, nextProps) => {
-  return prevProps.title === nextProps.title && prevProps.subtitle === nextProps.subtitle;
-});
+  ),
+  (prev, next) =>
+    prev.title === next.title &&
+    prev.subtitle === next.subtitle &&
+    prev.user === next.user &&
+    prev.onLogout === next.onLogout
+);
 
 Topbar.displayName = 'Topbar';
-

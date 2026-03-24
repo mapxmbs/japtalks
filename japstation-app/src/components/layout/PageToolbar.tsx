@@ -47,6 +47,8 @@ export interface PageToolbarProps {
   customActions?: React.ReactNode;
   /** Elementos customizados à direita (renderizados após o botão principal) */
   rightActions?: React.ReactNode;
+  /** Conteúdo fixo à esquerda (ex.: abas de seção) — antes dos filtros, mesma altura de barra */
+  leadingSlot?: React.ReactNode;
 }
 
 export function PageToolbar({
@@ -65,6 +67,7 @@ export function PageToolbar({
   showPrimaryAction = false,
   customActions,
   rightActions,
+  leadingSlot,
 }: PageToolbarProps) {
   const barClass = 'h-10 flex items-center';
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -91,11 +94,13 @@ export function PageToolbar({
 
   /** Só exibe busca quando há handler — evita ícone órfão e duplicado com o header global */
   const showSearch = typeof onSearchChange === 'function';
-  const hasLeftCluster =
+  const hasLeading = leadingSlot != null;
+  const hasMiddleLeft =
     filters.length > 0 ||
     customActions != null ||
     views.length > 0 ||
     (showPrimaryAction && Boolean(onPrimaryAction));
+  const hasLeftCluster = hasLeading || hasMiddleLeft;
   const hasTrailCluster = Boolean(rightActions) || showSearch;
 
   return (
@@ -108,6 +113,7 @@ export function PageToolbar({
         )}
         style={{ scrollbarWidth: 'thin' }}
       >
+        {hasLeading && <div className="flex flex-shrink-0 items-center">{leadingSlot}</div>}
         {filters.length > 0 && (
           <>
             {filters.map((f, i) => {

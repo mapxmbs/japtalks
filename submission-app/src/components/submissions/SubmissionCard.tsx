@@ -10,6 +10,8 @@
 
 import React, { useRef } from 'react'
 import { useVirtualizer } from '@tanstack/react-virtual'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { Calendar, User, FileText, Eye, RotateCcw, Download, Clock, CheckCircle, XCircle, ChevronRight } from 'lucide-react'
 import { FormSubmission } from '../../types/form'
 import { SubmissionStatusWithInfo } from './SubmissionStatus'
@@ -153,14 +155,14 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2 mb-1">
-              <h3 className="text-base font-semibold text-japhub-black line-clamp-1 leading-snug">
+              <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug text-japhub-black')}>
                 {submission.form?.title ?? `Formulário ${submission.formId}`}
               </h3>
-              <span className={`flex-shrink-0 px-2 py-0.5 rounded-lg text-xs font-medium ${status.bgColor} ${status.textColor}`}>
+              <span className={clsx(DesignTokens.typography.label, 'flex-shrink-0 rounded-lg px-2 py-0.5', status.bgColor, status.textColor)}>
                 {status.label}
               </span>
             </div>
-            <div className="flex items-center gap-4 text-xs text-japhub-gray-medium">
+            <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center gap-4 text-japhub-gray-medium')}>
               <div className="flex items-center gap-1">
                 <Calendar className="w-3.5 h-3.5" />
                 <span>{formatDate(submission.createdAt)}</span>
@@ -183,11 +185,11 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
         {/* Header */}
         <div className="flex items-start justify-between">
           <div className="flex-1 min-w-0">
-            <h3 className="text-lg font-semibold text-japhub-text mb-1">
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-japhub-text')}>
               {submission.form?.title ?? `Formulário ${submission.formId}`}
             </h3>
             {submission.form?.description && (
-              <p className="text-japhub-gray-medium text-sm mb-2">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mb-2 text-japhub-gray-medium')}>
                 {submission.form?.description}
               </p>
             )}
@@ -205,14 +207,14 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
 
         {/* Informações */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
+          <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center space-x-2 text-gray-600')}>
             <Calendar className="w-4 h-4 text-gray-400" />
             <span>
               <span className="font-medium">Enviado:</span> {formatDate(submission.createdAt)}
             </span>
           </div>
-          
-          <div className="flex items-center space-x-2 text-sm text-gray-600">
+
+          <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center space-x-2 text-gray-600')}>
             <User className="w-4 h-4 text-gray-400" />
             <span>
               <span className="font-medium">Por:</span> {submission.submitter?.name ?? '—'}
@@ -220,7 +222,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           </div>
 
           {submission.updatedAt !== submission.createdAt && (
-            <div className="flex items-center space-x-2 text-sm text-gray-600">
+            <div className={clsx(DesignTokens.typography.bodySmall, 'flex items-center space-x-2 text-gray-600')}>
               <FileText className="w-4 h-4 text-gray-400" />
               <span>
                 <span className="font-medium">Atualizado:</span> {formatDate(submission.updatedAt)}
@@ -232,7 +234,7 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
         {/* Comentários se houver */}
         {submission.comments && (
           <div className="bg-gray-50 rounded-lg p-3">
-            <p className="text-sm text-gray-700">
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-700')}>
               <span className="font-medium">Comentários:</span> {submission.comments}
             </p>
           </div>
@@ -268,13 +270,13 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           {/* Conteúdo — título + meta */}
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-              <h3 className="text-sm font-semibold text-japhub-text line-clamp-1 leading-snug">
+              <h3 className={clsx(DesignTokens.typography.pageSubtitle, 'line-clamp-1 leading-snug text-japhub-text')}>
                 {submission.form?.title ?? `Formulário ${submission.formId}`}
               </h3>
             </div>
             
             {/* Metadados em linha: data · hora · responsável */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-0 mt-0.5 text-[11px] text-japhub-gray-medium">
+            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0 text-japhub-gray-medium')}>
               <span className="flex items-center gap-1">
                 <Calendar className="w-3 h-3 flex-shrink-0" />
                 {formatDate(submission.createdAt)}
@@ -297,8 +299,13 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
           </div>
           
           {/* Status — centralizado verticalmente na linha */}
-          <span 
-            className={`flex-shrink-0 self-center inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium ${status.bgColor} ${status.textColor}`}
+          <span
+            className={clsx(
+              DesignTokens.typography.label,
+              'inline-flex flex-shrink-0 items-center gap-1 self-center rounded-md px-2.5 py-1',
+              status.bgColor,
+              status.textColor,
+            )}
           >
             <StatusIcon className="w-3 h-3" />
             {status.label}
@@ -309,7 +316,10 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             {onViewDetails && (
               <button
                 onClick={(e) => { e.stopPropagation(); onViewDetails(submission); }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-japhub-text bg-gray-200 border border-gray-300 rounded-md hover:bg-gray-300 hover:border-gray-400 transition-colors"
+                className={clsx(
+                  DesignTokens.typography.label,
+                  'inline-flex items-center gap-1 rounded-md border border-gray-300 bg-gray-200 px-2.5 py-1.5 text-japhub-text transition-colors hover:border-gray-400 hover:bg-gray-300',
+                )}
               >
                 <Eye className="w-3 h-3" />
                 <span>Ver Detalhes</span>
@@ -327,7 +337,10 @@ export const SubmissionCard: React.FC<SubmissionCardProps> = ({
             {submission.status === 'pending' && onResubmit && (
               <button
                 onClick={(e) => { e.stopPropagation(); onResubmit(submission); }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-japhub-white bg-japhub-gray-dark hover:bg-japhub-black border border-japhub-gray-dark rounded-md transition-colors"
+                className={clsx(
+                  DesignTokens.typography.label,
+                  'inline-flex items-center gap-1 rounded-md border border-japhub-gray-dark bg-japhub-gray-dark px-2.5 py-1.5 text-japhub-white transition-colors hover:bg-japhub-black',
+                )}
               >
                 <RotateCcw className="w-3 h-3" />
                 <span>Reenviar</span>

@@ -19,7 +19,7 @@ export function HubShellSidebarFooter({
   return (
     <div
       className={clsx(
-        'flex-shrink-0 space-y-0.5 border-t border-white/10',
+        'flex-shrink-0 space-y-0.5',
         DesignTokens.spacing.py,
         DesignTokens.spacing.pxSmall,
       )}

@@ -11,9 +11,9 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
-import { LoadingSpinner } from '@japhub/shared';
+import clsx from 'clsx';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 import { LiquidityPolicyModal } from '../components/governance/LiquidityPolicyModal';
-import { icons } from '../config/icons';
 
 interface BudgetAlert {
   id: string;
@@ -204,18 +204,6 @@ export const FinanceGovernance: React.FC = () => {
   return (
     <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
       <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className="mb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-              <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-japhub-text">Governança Financeira</h1>
-              <p className="text-sm text-japhub-gray-medium mt-0.5">Gerencie orçamentos, alertas, políticas e auditoria</p>
-            </div>
-          </div>
-        </section>
-
         <nav className="border-b border-gray-200 mb-4 -mx-px">
           <div className="flex gap-1 overflow-x-auto">
             {tabsConfig.map((tab) => {
@@ -240,37 +228,37 @@ export const FinanceGovernance: React.FC = () => {
 
         <div className="mt-4">
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-warning-100 flex items-center justify-center flex-shrink-0">
+          <div className={clsx('grid grid-cols-1 md:grid-cols-3', DesignTokens.spacing.gap)}>
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
+                <div className={clsx('w-9 h-9 rounded-lg bg-warning-100 flex items-center justify-center flex-shrink-0', DesignTokens.border.radiusSmall)}>
                   <AlertTriangle className="h-4 w-4 text-warning-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Alertas Ativos</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{alerts.filter((a) => !a.isResolved).length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Alertas Ativos</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{alerts.filter((a) => !a.isResolved).length}</p>
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
+                <div className={clsx('w-9 h-9 flex items-center justify-center flex-shrink-0', DesignTokens.japhub.bg.dark, DesignTokens.border.radiusSmall)}>
                   <Clock className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Solicitações Pendentes</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{requests.filter((r) => r.status === 'PENDING').length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Solicitações Pendentes</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{requests.filter((r) => r.status === 'PENDING').length}</p>
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
                 <div className="w-9 h-9 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
                   <Settings className="h-4 w-4 text-success-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Políticas Ativas</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{policies.filter((p) => p.isActive).length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Políticas Ativas</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{policies.filter((p) => p.isActive).length}</p>
                 </div>
               </div>
             </div>

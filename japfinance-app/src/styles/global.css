@@ -1,3 +1,6 @@
+/* Caminho relativo: alias do Vite aponta @japhub/shared → index.ts e quebra @import …/hub-layout.css (500 no dev) */
+@import '../../../shared/hub-layout.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,6 +18,8 @@ body {
   font-family: 'Inter', system-ui, -apple-system, sans-serif;
   background-color: #F0EFEE;
   color: #202121;
+  font-size: 1rem;
+  line-height: 1.5;
   min-height: 100%;
   height: 100%;
   overflow: hidden;
@@ -26,6 +31,14 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+@layer base {
+  .font-display {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
 }
 
 /* Card padrão Japurá — alinhado ao sistema_admin e auth-app */
@@ -87,45 +100,6 @@ body {
 
 .scrollbar-thin::-webkit-scrollbar-track {
   background-color: transparent;
-}
-
-/* Sidebar nav — scrollbar fina e discreta (fundo escuro) */
-.sidebar-nav-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
-}
-.sidebar-nav-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-track {
-  background: transparent;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(255, 255, 255, 0.25);
-  border-radius: 9999px;
-}
-.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(255, 255, 255, 0.4);
-}
-
-/* Área principal — scrollbar fina (design system) */
-.main-scroll-clean {
-  scrollbar-width: thin;
-  scrollbar-color: rgba(130, 127, 127, 0.35) transparent;
-}
-.main-scroll-clean::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-.main-scroll-clean::-webkit-scrollbar-track {
-  background: transparent;
-}
-.main-scroll-clean::-webkit-scrollbar-thumb {
-  background-color: rgba(130, 127, 127, 0.35);
-  border-radius: 9999px;
-}
-.main-scroll-clean::-webkit-scrollbar-thumb:hover {
-  background-color: rgba(130, 127, 127, 0.5);
 }
 
 /* Animações de entrada suaves */

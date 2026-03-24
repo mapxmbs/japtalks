@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { Wallet, Building2, TrendingUp, AlertTriangle, ArrowRight, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, CheckCircle2, BarChart3, PieChart, RefreshCw, Info } from 'lucide-react';
 import { MetricCard } from '../components/ui/MetricCard';
 import { MetricCardSkeleton } from '../components/ui/MetricCardSkeleton';
@@ -731,8 +733,8 @@ export const DashboardPage = () => {
         <section className="space-y-6">
           <div className="flex items-center justify-between">
             <div>
-              <h2 className="mb-2 font-sans text-3xl font-bold text-japhub-text">Minhas Solicitações</h2>
-              <p className="text-sm text-japhub-gray-medium">Acompanhe o status das suas solicitações de pagamento</p>
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>Minhas Solicitações</h2>
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>Acompanhe o status das suas solicitações de pagamento</p>
             </div>
             <Link to="/jappay/requests">
               <Button>
@@ -769,8 +771,8 @@ export const DashboardPage = () => {
         {/* Seção de Solicitações Recentes */}
         <section className="space-y-6">
           <div>
-            <h2 className="mb-2 font-sans text-2xl font-semibold text-japhub-text">Solicitações Recentes</h2>
-            <p className="text-sm text-japhub-gray-medium">Suas solicitações mais recentes em andamento</p>
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>Solicitações Recentes</h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>Suas solicitações mais recentes em andamento</p>
           </div>
           {isLoadingRequests ? (
             <div className="space-y-4">
@@ -867,14 +869,14 @@ export const DashboardPage = () => {
         />
       )}
 
-      {/* Seção Hero - KPIs Principais — padrão Japurá */}
-      <section className="space-y-6 md:space-y-8" aria-labelledby="hero-heading">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      {/* Seção Hero - KPIs Principais */}
+      <section className={clsx(DesignTokens.spacing.sectionLarge)} aria-labelledby="hero-heading">
+        <div className={clsx('flex flex-col sm:flex-row sm:items-center sm:justify-between', DesignTokens.spacing.gap)}>
           <div>
-            <h1 id="hero-heading" className="mb-1 text-2xl sm:text-3xl font-bold text-japhub-text">
+            <h1 id="hero-heading" className={clsx(DesignTokens.typography.mainHeaderTitle, DesignTokens.japhub.text.primary, 'mb-1')}>
               Dashboard Financeiro
             </h1>
-            <p className="text-sm text-japhub-gray-medium">
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
               Visão geral do período selecionado
             </p>
           </div>
@@ -900,7 +902,7 @@ export const DashboardPage = () => {
               disabled={isRefreshing}
               aria-label={isRefreshing ? 'Atualizando dados...' : 'Atualizar dashboard'}
               aria-busy={isRefreshing}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className={clsx(DesignTokens.japhub.button.secondary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
             >
               <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
               <span className="hidden sm:inline">Atualizar</span>
@@ -950,12 +952,12 @@ export const DashboardPage = () => {
       </section>
 
       {/* Seção de Fluxo de Caixa */}
-      <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-heading">
+      <section className={clsx(DesignTokens.spacing.sectionLarge)} aria-labelledby="cashflow-heading">
         <div>
-          <h2 id="cashflow-heading" className="mb-1 text-2xl font-bold text-japhub-text">
+          <h2 id="cashflow-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-1')}>
             Fluxo de Caixa
           </h2>
-          <p className="text-sm text-japhub-gray-medium">
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
             Análise financeira dos pagamentos e valores em processamento
           </p>
         </div>
@@ -1040,10 +1042,10 @@ export const DashboardPage = () => {
       {canViewAll && cashFlowProjection && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="cashflow-projection-heading">
           <div>
-            <h2 id="cashflow-projection-heading" className="mb-1 text-2xl font-bold text-japhub-text">
+            <h2 id="cashflow-projection-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-1')}>
               Previsão de Caixa
             </h2>
-            <p className="text-sm text-japhub-gray-medium">
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
               Projeção de pagamentos futuros e valores vencidos
             </p>
           </div>
@@ -1093,7 +1095,7 @@ export const DashboardPage = () => {
       {canViewAll && budgetMetrics && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="budget-heading">
           <div>
-            <h2 id="budget-heading" className="mb-1 text-2xl font-bold text-japhub-text">
+            <h2 id="budget-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-1')}>
               Orçamento e Planejamento
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1174,7 +1176,7 @@ export const DashboardPage = () => {
       {/* Seção de Métricas Principais */}
       <section className="space-y-6 md:space-y-8" aria-labelledby="metrics-heading">
         <div>
-          <h2 id="metrics-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+          <h2 id="metrics-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
             Visão Geral
           </h2>
           <p className="text-sm text-japhub-gray-medium">
@@ -1224,7 +1226,7 @@ export const DashboardPage = () => {
       {(hasApprovePermission || hasExecutePermission) && (
       <section className="space-y-6 md:space-y-8" aria-labelledby="pending-actions-heading">
           <div>
-            <h2 id="pending-actions-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="pending-actions-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
               Ações Pendentes
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1405,7 +1407,7 @@ export const DashboardPage = () => {
       {canViewAll && topSuppliers.length > 0 && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="suppliers-heading">
           <div>
-            <h2 id="suppliers-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="suppliers-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
               Top Fornecedores
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1452,7 +1454,7 @@ export const DashboardPage = () => {
       {canViewAll && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="analytics-heading">
           <div>
-            <h2 id="analytics-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="analytics-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
               Distribuições e Análises
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1640,7 +1642,7 @@ export const DashboardPage = () => {
       {canViewAll && (
         <section className="space-y-6 md:space-y-8" aria-labelledby="timeline-heading">
           <div>
-            <h2 id="timeline-heading" className="mb-2 font-sans text-3xl font-bold text-japhub-text">
+            <h2 id="timeline-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
               Evolução Temporal
             </h2>
             <p className="text-sm text-japhub-gray-medium">
@@ -1658,7 +1660,7 @@ export const DashboardPage = () => {
       {/* Ações Rápidas */}
       <section className="space-y-6" aria-labelledby="quick-actions-heading">
         <div>
-          <h2 id="quick-actions-heading" className="mb-2 font-sans text-2xl font-semibold text-japhub-text">
+          <h2 id="quick-actions-heading" className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
             Ações Rápidas
           </h2>
           <p className="text-sm text-japhub-gray-medium">

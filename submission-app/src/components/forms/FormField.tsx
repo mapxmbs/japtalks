@@ -1,4 +1,6 @@
 import React, { useState } from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { FormField as FormFieldInterface } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
@@ -116,8 +118,10 @@ const GeolocationField: React.FC<{
               <MapPin className="w-6 h-6 text-success-600" />
             </div>
             <div className="flex-1">
-              <p className="font-semibold text-success-900 mb-2">Localização Capturada</p>
-              <div className="text-sm text-success-700 space-y-1 mb-3">
+              <p className={clsx(DesignTokens.typography.pageSubtitle, 'mb-2 text-success-900')}>
+                Localização Capturada
+              </p>
+              <div className={clsx(DesignTokens.typography.bodySmall, 'mb-3 space-y-1 text-success-700')}>
                 <p>📍 {value.lat.toFixed(6)}, {value.lng.toFixed(6)}</p>
                 {value.accuracy && (
                   <p>Precisão: ~{Math.round(value.accuracy)}m</p>
@@ -128,7 +132,10 @@ const GeolocationField: React.FC<{
                   href={`https://www.google.com/maps?q=${value.lat},${value.lng}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-sm font-medium text-primary-600 hover:text-primary-700 underline"
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'text-primary-600 underline hover:text-primary-700',
+                  )}
                 >
                   Ver no Google Maps
                 </a>
@@ -136,7 +143,7 @@ const GeolocationField: React.FC<{
                   type="button"
                   onClick={captureLocation}
                   disabled={isCapturing}
-                  className="text-sm font-medium text-neutral-500 hover:text-neutral-700"
+                  className={clsx(DesignTokens.typography.label, 'text-neutral-500 hover:text-neutral-700')}
                 >
                   Capturar novamente
                 </button>
@@ -158,15 +165,21 @@ const GeolocationField: React.FC<{
           {isCapturing ? (
             <>
               <Loader2 className="w-10 h-10 text-primary-600 animate-spin" />
-              <span className="text-lg font-medium text-primary-600">Capturando localização...</span>
+              <span className={clsx(DesignTokens.typography.sectionTitle, 'text-primary-600')}>
+                Capturando localização...
+              </span>
             </>
           ) : (
             <>
               <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center">
                 <Navigation className="w-8 h-8 text-primary-600" />
               </div>
-              <span className="text-lg font-medium text-neutral-700">Capturar Minha Localização</span>
-              <span className="text-sm text-neutral-500">Clique para compartilhar sua localização atual</span>
+              <span className={clsx(DesignTokens.typography.sectionTitle, 'text-neutral-700')}>
+                Capturar Minha Localização
+              </span>
+              <span className={clsx(DesignTokens.typography.bodySmall, 'text-neutral-500')}>
+                Clique para compartilhar sua localização atual
+              </span>
             </>
           )}
         </button>
@@ -177,7 +190,7 @@ const GeolocationField: React.FC<{
           <div className="w-10 h-10 bg-danger-100 rounded-lg flex items-center justify-center flex-shrink-0">
             <X className="w-5 h-5 text-danger-600" />
           </div>
-          <p className="text-sm font-medium text-danger-700">{error}</p>
+          <p className={clsx(DesignTokens.typography.label, 'text-danger-700')}>{error}</p>
         </div>
       )}
     </div>
@@ -225,11 +238,19 @@ const RepeaterFieldComponent: React.FC<{
     onChange(updated)
   }
 
-  const inputBaseClass = "w-full px-3 py-2.5 text-sm font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-1 focus:ring-japhub-gray-dark/25"
+  const inputBaseClass = clsx(
+    DesignTokens.typography.body,
+    'w-full px-3 py-2.5 font-sans rounded-lg border border-japhub-gray-medium bg-neutral-50 text-japhub-text outline-none transition-all duration-200 placeholder:text-japhub-gray-medium focus:border-japhub-gray-dark focus:bg-white focus:ring-1 focus:ring-japhub-gray-dark/25',
+  )
 
   if (subFields.length === 0) {
     return (
-      <div className="text-center py-6 border-2 border-dashed border-neutral-200 rounded-xl text-neutral-400 text-sm">
+      <div
+        className={clsx(
+          DesignTokens.typography.bodySmall,
+          'rounded-xl border-2 border-dashed border-neutral-200 py-6 text-center text-neutral-400',
+        )}
+      >
         Nenhum subcampo configurado
       </div>
     )
@@ -249,7 +270,7 @@ const RepeaterFieldComponent: React.FC<{
             {subFields.map((sf) => (
               <div key={sf.id}>
                 {rowIndex === 0 && (
-                  <label className="block text-xs font-semibold text-japhub-text mb-1">
+                  <label className={clsx(DesignTokens.typography.pageSubtitle, 'mb-1 block text-japhub-text')}>
                     {sf.label}
                     {sf.required && <span className="text-red-500 ml-0.5">*</span>}
                   </label>
@@ -306,7 +327,7 @@ const RepeaterFieldComponent: React.FC<{
           <div className="flex flex-col gap-3 sm:hidden">
             {subFields.map((sf) => (
               <div key={sf.id}>
-                <label className="block text-xs font-semibold text-japhub-text mb-1">
+                <label className={clsx(DesignTokens.typography.pageSubtitle, 'mb-1 block text-japhub-text')}>
                   {sf.label}
                   {sf.required && <span className="text-red-500 ml-0.5">*</span>}
                 </label>
@@ -365,7 +386,10 @@ const RepeaterFieldComponent: React.FC<{
         <button
           type="button"
           onClick={addRow}
-          className="flex items-center gap-2 px-4 py-2.5 text-sm font-semibold text-white bg-green-500 rounded-xl hover:bg-green-600 transition-colors shadow-sm"
+          className={clsx(
+            DesignTokens.typography.label,
+            'flex items-center gap-2 rounded-xl bg-green-500 px-4 py-2.5 font-semibold text-white shadow-sm transition-colors hover:bg-green-600',
+          )}
         >
           <Plus className="w-4 h-4" />
           Adicionar item
@@ -396,7 +420,10 @@ export const FormField: React.FC<FormFieldProps> = ({
 
   const renderField = () => {
     // Contraste: borda visível, fundo levemente cinza nos inputs para não misturar com o branco do card
-    const inputBaseClass = "w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light"
+    const inputBaseClass = clsx(
+      DesignTokens.typography.body,
+      'w-full rounded-lg border-2 border-japhub-gray-medium bg-neutral-50 px-4 py-3 font-sans text-japhub-text outline-none transition-all duration-200 placeholder:text-japhub-gray-medium focus:border-japhub-gray-dark focus:bg-white focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:bg-japhub-gray-light disabled:opacity-50',
+    )
     
     switch (field.type) {
       case 'text':
@@ -525,9 +552,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     onChange={handleChange}
                     className="sr-only"
                   />
-                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-text' : 'text-japhub-text'}`}>
-                    {option}
-                  </span>
+                  <span className={clsx(DesignTokens.typography.label, 'flex-1 text-japhub-text')}>{option}</span>
                 </label>
               )
             })}
@@ -589,9 +614,7 @@ export const FormField: React.FC<FormFieldProps> = ({
                     }}
                     className="sr-only"
                   />
-                  <span className={`text-sm font-medium flex-1 ${isSelected ? 'text-japhub-text' : 'text-japhub-text'}`}>
-                    {option}
-                  </span>
+                  <span className={clsx(DesignTokens.typography.label, 'flex-1 text-japhub-text')}>{option}</span>
                 </label>
               )
             })}
@@ -648,9 +671,7 @@ export const FormField: React.FC<FormFieldProps> = ({
               </button>
             ))}
             {value > 0 && (
-              <span className="ml-4 text-lg font-semibold text-neutral-600">
-                {value}/5
-              </span>
+              <span className={clsx(DesignTokens.typography.sectionTitle, 'ml-4 text-neutral-600')}>{value}/5</span>
             )}
           </div>
         )
@@ -761,13 +782,11 @@ export const FormField: React.FC<FormFieldProps> = ({
                 <div className="w-16 h-16 bg-success-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <CheckCircle className="w-8 h-8 text-success-600" />
                 </div>
-                <p className="text-lg font-semibold text-success-700 mb-2">
-                  Assinado com sucesso
-                </p>
+                <p className={clsx(DesignTokens.typography.sectionTitle, 'mb-2 text-success-700')}>Assinado com sucesso</p>
                 <button
                   type="button"
                   onClick={() => onChange(null)}
-                  className="text-sm text-neutral-500 hover:text-neutral-700 underline"
+                  className={clsx(DesignTokens.typography.label, 'text-neutral-500 underline hover:text-neutral-700')}
                 >
                   Remover assinatura
                 </button>
@@ -775,13 +794,16 @@ export const FormField: React.FC<FormFieldProps> = ({
             ) : (
               <>
                 <PenTool className="h-12 w-12 text-neutral-400 mx-auto mb-4" />
-                <p className="text-neutral-600 mb-4">
+                <p className={clsx(DesignTokens.typography.body, 'mb-4 text-neutral-600')}>
                   Clique para assinar digitalmente
                 </p>
                 <button
                   type="button"
                   onClick={() => onChange('assinado')}
-                  className="px-6 py-3 bg-primary-600 text-white rounded-xl font-medium hover:bg-primary-700 transition-colors touch-manipulation"
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'touch-manipulation rounded-xl bg-primary-600 px-6 py-3 text-white transition-colors hover:bg-primary-700',
+                  )}
                 >
                   Assinar Digitalmente
                 </button>
@@ -875,17 +897,19 @@ export const FormField: React.FC<FormFieldProps> = ({
     <div className="space-y-3 form-field">
       <label
         htmlFor={field.id}
-        className="form-label block text-sm font-semibold text-japhub-text"
+        className={clsx('form-label block text-japhub-text', DesignTokens.typography.pageSubtitle)}
       >
         {field.label}
         {field.required && <span className="form-required ml-0.5">*</span>}
       </label>
       {field.helpText && (
-        <p className="form-help text-xs mt-0.5">{field.helpText}</p>
+        <p className={clsx('form-help mt-0.5', DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
+          {field.helpText}
+        </p>
       )}
       <div>{renderField()}</div>
       {error && (
-        <p className="form-error text-xs mt-1">{error}</p>
+        <p className={clsx('form-error mt-1', DesignTokens.typography.bodySmall, 'text-red-600')}>{error}</p>
       )}
     </div>
   )
@@ -1028,8 +1052,10 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
             >
               <CheckCircle className="w-5 h-5 text-success-600 flex-shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-success-900 truncate">{file.originalName}</p>
-                <p className="text-xs text-success-600">{fileUploadService.formatFileSize(file.size)}</p>
+                <p className={clsx(DesignTokens.typography.label, 'truncate text-success-900')}>{file.originalName}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-success-600')}>
+                  {fileUploadService.formatFileSize(file.size)}
+                </p>
               </div>
               <button
                 type="button"
@@ -1066,16 +1092,18 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
               <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mb-4">
                 <Loader2 className="w-8 h-8 text-primary-600 animate-spin" />
               </div>
-              <p className="text-lg font-medium text-primary-700">Enviando arquivo{isMultiple ? 's' : ''}...</p>
-              <p className="text-sm text-primary-500 mt-1">Por favor, aguarde</p>
+              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-primary-700')}>
+                Enviando arquivo{isMultiple ? 's' : ''}...
+              </p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-primary-500')}>Por favor, aguarde</p>
             </div>
           ) : isDragging ? (
             <div className="flex flex-col items-center pointer-events-none">
               <div className="w-16 h-16 bg-primary-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <Upload className="w-8 h-8 text-primary-600 animate-bounce" />
               </div>
-              <p className="text-lg font-semibold text-primary-700">Solte o arquivo aqui</p>
-              <p className="text-sm text-primary-500 mt-1">
+              <p className={clsx(DesignTokens.typography.sectionTitle, 'text-primary-700')}>Solte o arquivo aqui</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-primary-500')}>
                 {isMultiple ? 'Você pode soltar vários arquivos' : 'Solte um arquivo para enviar'}
               </p>
             </div>
@@ -1095,14 +1123,17 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
               />
               <label
                 htmlFor={fileInputId}
-                className="cursor-pointer inline-block px-5 py-2.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium hover:bg-black transition-colors touch-manipulation"
+                className={clsx(
+                  DesignTokens.typography.label,
+                  'inline-block cursor-pointer touch-manipulation rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
+                )}
               >
                 {hasFiles ? 'Adicionar mais arquivos' : `Escolher Arquivo${isMultiple ? 's' : ''}`}
               </label>
-              <p className="mt-4 text-sm text-neutral-500">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-4 text-neutral-500')}>
                 ou arraste e solte {isMultiple ? 'seus arquivos' : 'seu arquivo'} aqui
               </p>
-              <p className="mt-2 text-xs text-neutral-400">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 text-neutral-500')}>
                 {field.properties?.maxSize
                   ? `Tamanho máximo: ${field.properties.maxSize}MB`
                   : 'Tamanho máximo: 10MB'}
@@ -1116,7 +1147,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
       {error && (
         <div className="flex items-center gap-2 p-3 bg-danger-50 border border-danger-200 rounded-xl">
           <X className="w-4 h-4 text-danger-500" />
-          <span className="text-sm font-medium text-danger-700">{error}</span>
+          <span className={clsx(DesignTokens.typography.label, 'text-danger-700')}>{error}</span>
         </div>
       )}
     </div>

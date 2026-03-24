@@ -1,18 +1,18 @@
 import { Routes, Route, useLocation } from 'react-router-dom'
 import { AuthProvider } from './contexts/AuthContext'
 import { SectorProvider } from './contexts/SectorContext'
-import { Home } from './pages/Home'
-import { FormFill } from './pages/FormFill'
-import { Success } from './pages/Success'
-import { SubmissionHistory } from './pages/SubmissionHistory'
-import { MyTablesPage } from './pages/MyTablesPage'
-import { WellnessBooking } from './pages/WellnessBooking'
 import { Loading } from './components/layout/Loading'
 import { TransitionOverlay } from './components/layout/TransitionOverlay'
 import { ErrorBoundary } from '@japhub/shared'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, lazy, Suspense } from 'react'
 
-/** Aplica preferência de alto contraste ao carregar o app (persiste em todas as telas). */
+const Home = lazy(() => import('./pages/Home').then(m => ({ default: m.Home })))
+const FormFill = lazy(() => import('./pages/FormFill').then(m => ({ default: m.FormFill })))
+const Success = lazy(() => import('./pages/Success').then(m => ({ default: m.Success })))
+const SubmissionHistory = lazy(() => import('./pages/SubmissionHistory').then(m => ({ default: m.SubmissionHistory })))
+const MyTablesPage = lazy(() => import('./pages/MyTablesPage').then(m => ({ default: m.MyTablesPage })))
+const WellnessBooking = lazy(() => import('./pages/WellnessBooking').then(m => ({ default: m.WellnessBooking })))
+
 function useHighContrastSync() {
   useEffect(() => {
     const saved = localStorage.getItem('highContrast')
@@ -43,15 +43,17 @@ function AppContent() {
 
   return (
     <>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/form/:id" element={<FormFill />} />
-        <Route path="/success" element={<Success />} />
-        <Route path="/history" element={<SubmissionHistory />} />
-        <Route path="/my-tables" element={<MyTablesPage />} />
-        <Route path="/wellness" element={<WellnessBooking />} />
-        <Route path="/loading" element={<Loading />} />
-      </Routes>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/form/:id" element={<FormFill />} />
+          <Route path="/success" element={<Success />} />
+          <Route path="/history" element={<SubmissionHistory />} />
+          <Route path="/my-tables" element={<MyTablesPage />} />
+          <Route path="/wellness" element={<WellnessBooking />} />
+          <Route path="/loading" element={<Loading />} />
+        </Routes>
+      </Suspense>
       {showTransition && <TransitionOverlay />}
     </>
   )

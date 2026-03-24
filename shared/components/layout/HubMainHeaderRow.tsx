@@ -16,12 +16,7 @@ export function HubMainHeaderRow({ title, subtitle, sealImageSrc, actions }: Hub
       <div className={clsx('flex min-w-0 flex-1 items-center', DesignTokens.spacing.gap)}>
         <img src={sealImageSrc} alt="" className="h-12 w-12 flex-shrink-0 object-contain" aria-hidden />
         <div className="min-w-0">
-          <h1
-            className={clsx(
-              'truncate font-sans text-2xl font-bold tracking-tight leading-none',
-              DesignTokens.text.primary,
-            )}
-          >
+          <h1 className={clsx('truncate', DesignTokens.typography.mainHeaderTitle, DesignTokens.text.primary)}>
             {title}
           </h1>
           {subtitle ? (

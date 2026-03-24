@@ -7,7 +7,8 @@ export interface HubSidebarBrandPanelProps {
   brandLogoSrc: string;
   brandLogoAlt: string;
   title: string;
-  subtitle: string;
+  /** Omitir ou vazio = sem linha de subtítulo (sidebar mais limpa). */
+  subtitle?: string;
   onReturnToApps: () => void;
   hideReturnToApps?: boolean;
   sidebarBg?: string;
@@ -88,17 +89,14 @@ export function HubSidebarBrandPanel({
               transition: 'opacity 0ms',
             }}
           >
-            <h1
-              className={clsx(
-                'truncate font-sans text-2xl font-bold tracking-tight leading-none',
-                DesignTokens.text.white,
-              )}
-            >
+            <h1 className={clsx('truncate', DesignTokens.typography.sidebarHeaderTitle, DesignTokens.text.white)}>
               {title}
             </h1>
-            <p className={clsx(DesignTokens.typography.sidebarHeaderSubtitle, 'mt-0.5 text-white/70')}>
-              {subtitle}
-            </p>
+            {subtitle?.trim() ? (
+              <p className={clsx(DesignTokens.typography.sidebarHeaderSubtitle, 'mt-0.5 text-white/70')}>
+                {subtitle}
+              </p>
+            ) : null}
           </div>
         )}
       </div>
