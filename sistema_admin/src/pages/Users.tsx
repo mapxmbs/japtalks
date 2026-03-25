@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   Plus,
   Download,
@@ -10,6 +10,8 @@ import {
   UserCheck,
   UserX,
   Shield,
+  ArrowUpDown,
+  Check,
 } from 'lucide-react';
 import { User, UserCreateRequest, UserUpdateRequest } from '../types/user';
 import { UserCreateModal } from '../components/users/UserCreateModal';
@@ -28,6 +30,27 @@ export const Users: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [cardFilter, setCardFilter] = useState<'total' | 'users' | 'admins' | 'active' | 'inactive'>('total');
+  const [sortBy, setSortBy] = useState<'az' | 'za' | 'newest' | 'oldest' | 'lastLogin'>('newest');
+  const [sortMenuOpen, setSortMenuOpen] = useState(false);
+  const sortRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      if (sortRef.current && !sortRef.current.contains(e.target as Node)) {
+        setSortMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClick);
+    return () => document.removeEventListener('mousedown', handleClick);
+  }, []);
+
+  const sortOptions = [
+    { id: 'az' as const, label: 'Nome A–Z' },
+    { id: 'za' as const, label: 'Nome Z–A' },
+    { id: 'newest' as const, label: 'Mais recente' },
+    { id: 'oldest' as const, label: 'Mais antigo' },
+    { id: 'lastLogin' as const, label: 'Último login' },
+  ];
 
   useEffect(() => {
     loadUsers();
@@ -52,7 +75,28 @@ export const Users: React.FC = () => {
     }
   };
 
-  const filteredUsers = users.filter((user) => {
+  const sortUsers = useCallback((list: User[]) => {
+    return [...list].sort((a, b) => {
+      switch (sortBy) {
+        case 'az':
+          return a.name.localeCompare(b.name, 'pt-BR');
+        case 'za':
+          return b.name.localeCompare(a.name, 'pt-BR');
+        case 'oldest':
+          return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
+        case 'lastLogin': {
+          const aLogin = a.lastLoginAt ? new Date(a.lastLoginAt).getTime() : 0;
+          const bLogin = b.lastLoginAt ? new Date(b.lastLoginAt).getTime() : 0;
+          return bLogin - aLogin;
+        }
+        case 'newest':
+        default:
+          return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
+      }
+    });
+  }, [sortBy]);
+
+  const filteredUsers = sortUsers(users.filter((user) => {
     const matchesCard =
       cardFilter === 'total' ||
       (cardFilter === 'users' && user.role === 'user') ||
@@ -64,7 +108,7 @@ export const Users: React.FC = () => {
       user.email.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (user.department && user.department.toLowerCase().includes(searchTerm.toLowerCase()));
     return matchesCard && matchesSearch;
-  });
+  }));
 
   const handleCreateUser = async (data: UserCreateRequest) => {
     try {
@@ -234,10 +278,42 @@ export const Users: React.FC = () => {
         onPrimaryAction={() => setIsCreateModalOpen(true)}
         showPrimaryAction
         customActions={
-          <button type="button" onClick={handleExport} className={pillBase}>
-            <Download className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-            <span>Exportar</span>
-          </button>
+          <>
+            <div ref={sortRef} className="relative">
+              <button
+                type="button"
+                onClick={() => setSortMenuOpen((v) => !v)}
+                className={clsx(pillBase, sortMenuOpen && 'bg-zinc-200/70')}
+              >
+                <ArrowUpDown className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+                <span>{sortOptions.find((o) => o.id === sortBy)?.label}</span>
+              </button>
+              {sortMenuOpen && (
+                <div className="absolute right-0 top-full mt-1.5 z-50 min-w-[180px] rounded-xl bg-white ring-1 ring-zinc-200/70 shadow-lg py-1">
+                  {sortOptions.map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => { setSortBy(opt.id); setSortMenuOpen(false); }}
+                      className={clsx(
+                        'w-full flex items-center gap-2.5 px-3 py-2 text-sm transition-colors text-left',
+                        sortBy === opt.id
+                          ? 'bg-zinc-100 text-zinc-900 font-medium'
+                          : 'text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900',
+                      )}
+                    >
+                      <Check className={clsx('h-3.5 w-3.5 flex-shrink-0', sortBy === opt.id ? 'opacity-100' : 'opacity-0')} strokeWidth={2.5} />
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+            <button type="button" onClick={handleExport} className={pillBase}>
+              <Download className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+              <span>Exportar</span>
+            </button>
+          </>
         }
       />
 
