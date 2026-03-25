@@ -122,22 +122,21 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
   }
 
   return (
-    <div className="flex-1 overflow-y-auto p-6">
-      <div className="max-w-6xl mx-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
+    <div className="flex-1 overflow-y-auto p-6 bg-zinc-50">
+      <div className="max-w-3xl mx-auto">
+        <div className="flex items-center justify-between mb-5">
           <div>
-            <h2 className="text-2xl font-bold text-japhub-black">Integrações</h2>
-            <p className="text-japhub-gray-medium mt-1">
-              Configure integrações para receber notificações e automatizar ações quando formulários forem submetidos.
+            <h2 className="text-xl font-bold text-zinc-900 tracking-tight">Integrações</h2>
+            <p className="text-sm text-zinc-500 mt-0.5">
+              Configure notificações e automações para submissões
             </p>
           </div>
           <button
             onClick={() => setShowAddModal(true)}
-            className="flex items-center gap-2 px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-black transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 bg-japhub-gray-dark text-white rounded-xl text-sm font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm"
           >
-            <Plus className="h-5 w-5" />
-            Adicionar Integração
+            <Plus className="h-4 w-4" />
+            Adicionar
           </button>
         </div>
 
@@ -199,10 +198,12 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
 
         {/* Lista de Integrações */}
         {integrations.length === 0 ? (
-          <div className="bg-white rounded-lg border-2 border-dashed border-gray-200 p-12 text-center">
-            <Plug className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-semibold text-japhub-black mb-2">Nenhuma integração configurada</h3>
-            <p className="text-japhub-gray-medium mb-6">
+          <div className="bg-white rounded-2xl shadow-card p-12 text-center">
+            <div className="w-14 h-14 rounded-xl bg-zinc-100 flex items-center justify-center mx-auto mb-4">
+              <Plug className="h-7 w-7 text-zinc-400" />
+            </div>
+            <h3 className="text-sm font-semibold text-zinc-900 mb-1">Nenhuma integração configurada</h3>
+            <p className="text-sm text-zinc-500 mb-6">
               Adicione integrações para receber notificações e automatizar ações quando formulários forem submetidos.
             </p>
             <button
@@ -320,10 +321,10 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
   const config = integration.config as any;
 
   return (
-    <div className={`bg-white rounded-lg border-2 ${integration.isActive ? 'border-green-200' : 'border-gray-200'} p-6`}>
+    <div className={`bg-white rounded-2xl shadow-card p-5 ${integration.isActive ? 'ring-2 ring-green-200' : ''}`}>
       <div className="flex items-start justify-between">
         <div className="flex items-start gap-4 flex-1">
-          <div className={`p-3 rounded-lg ${integration.isActive ? 'bg-green-100 text-green-600' : 'bg-japhub-gray-light text-gray-400'}`}>
+          <div className={`p-3 rounded-lg ${integration.isActive ? 'bg-green-100 text-green-600' : 'bg-japhub-gray-light text-zinc-400'}`}>
             {getIcon(integration.type)}
           </div>
           <div className="flex-1 min-w-0">
@@ -429,7 +430,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           
           <button
             onClick={() => onEdit(integration)}
-            className="p-2 text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
+            className="p-2 text-japhub-gray-dark hover:bg-zinc-50 rounded-lg transition-colors"
             title="Editar integração"
           >
             <Edit className="h-5 w-5" />
@@ -451,7 +452,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
             className={`p-2 rounded-lg transition-colors ${
               integration.isActive
                 ? 'text-green-600 hover:bg-green-50'
-                : 'text-gray-400 hover:bg-japhub-gray-light'
+                : 'text-zinc-400 hover:bg-japhub-gray-light'
             }`}
             title={integration.isActive ? 'Desativar' : 'Ativar'}
           >
@@ -526,11 +527,11 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
 
   if (!selectedType) {
     return (
-      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-        <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-          <div className="p-6 border-b border-gray-200">
-            <h3 className="text-xl font-bold text-japhub-black">Adicionar Integração</h3>
-            <p className="text-japhub-gray-medium mt-1">Selecione o tipo de integração que deseja adicionar</p>
+      <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+        <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+          <div className="p-6 bg-zinc-50/80">
+            <h3 className="text-xl font-bold text-zinc-900">Adicionar Integração</h3>
+            <p className="text-sm text-zinc-500 mt-1">Selecione o tipo de integração que deseja adicionar</p>
           </div>
           
           <div className="p-6">
@@ -539,24 +540,24 @@ const AddIntegrationModal: React.FC<AddIntegrationModalProps> = ({ formId, onClo
                 <button
                   key={item.type}
                   onClick={() => setSelectedType(item.type)}
-                  className="p-6 border-2 border-gray-200 rounded-lg hover:border-blue-500 hover:bg-japhub-gray-light transition-all text-left"
+                  className="p-5 bg-zinc-50 rounded-2xl hover:bg-zinc-100 transition-all text-left shadow-sm hover:shadow-md"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className="p-2 bg-blue-100 text-japhub-gray-dark rounded-lg">
+                    <div className="p-2 bg-zinc-100 text-japhub-gray-dark rounded-lg">
                       {item.icon}
                     </div>
-                    <h4 className="text-lg font-semibold text-japhub-black">{item.name}</h4>
+                    <h4 className="text-sm font-semibold text-zinc-900">{item.name}</h4>
                   </div>
-                  <p className="text-sm text-japhub-gray-medium">{item.description}</p>
+                  <p className="text-sm text-zinc-500">{item.description}</p>
                 </button>
               ))}
             </div>
           </div>
 
-          <div className="p-6 border-t border-gray-200 flex justify-end">
+          <div className="p-6 bg-zinc-50/60 flex justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-zinc-700 bg-zinc-100 rounded-xl hover:bg-zinc-200 transition-colors text-sm font-medium"
             >
               Cancelar
             </button>
@@ -679,10 +680,10 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div className="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
-        <div className="p-6 border-b border-gray-200">
-          <h3 className="text-xl font-bold text-japhub-black">
+    <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4">
+      <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+        <div className="p-6 bg-zinc-50/80">
+          <h3 className="text-xl font-bold text-zinc-900">
             {existingIntegration ? 'Editar' : 'Configurar'} Integração - {type.toUpperCase()}
           </h3>
         </div>
@@ -700,7 +701,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                     type="checkbox"
                     checked={config.events?.includes(event) || false}
                     onChange={() => toggleEvent(event)}
-                    className="rounded border-gray-200 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                    className="rounded border-zinc-200 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                   />
                   <span className="text-sm text-japhub-gray-dark capitalize">{event}</span>
                 </label>
@@ -721,7 +722,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   setConfig({ ...config, recipients: emails });
                 }}
                 placeholder="email1@exemplo.com, email2@exemplo.com"
-                className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                 rows={3}
               />
             </div>
@@ -738,7 +739,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   value={config.webhookUrl || ''}
                   onChange={(e) => setConfig({ ...config, webhookUrl: e.target.value })}
                   placeholder="https://seu-n8n.com/webhook/..."
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                   required
                 />
               </div>
@@ -749,7 +750,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                 <select
                   value={config.method || 'POST'}
                   onChange={(e) => setConfig({ ...config, method: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                 >
                   <option value="POST">POST</option>
                   <option value="PUT">PUT</option>
@@ -791,7 +792,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
 @usuario
 C1234567890
 U9876543210"
-                  className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 font-mono text-sm"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400 font-mono text-sm"
                   rows={4}
                 />
                 <div className="mt-2 space-y-1">
@@ -819,7 +820,7 @@ U9876543210"
                 </label>
                 {loadingFields ? (
                   <div className="flex items-center justify-center py-4">
-                    <Loader2 className="animate-spin h-5 w-5 text-blue-500" />
+                    <Loader2 className="animate-spin h-5 w-5 text-zinc-500" />
                     <span className="ml-2 text-sm text-japhub-gray-medium">Carregando campos...</span>
                   </div>
                 ) : formFields.length === 0 ? (
@@ -829,7 +830,7 @@ U9876543210"
                     </p>
                   </div>
                 ) : (
-                  <div className="border border-gray-200 rounded-lg p-4 max-h-64 overflow-y-auto">
+                  <div className="border border-zinc-200 rounded-lg p-4 max-h-64 overflow-y-auto">
                     <div className="space-y-2">
                       {formFields.map((field) => (
                         <label
@@ -853,7 +854,7 @@ U9876543210"
                                 });
                               }
                             }}
-                            className="w-4 h-4 text-japhub-gray-dark border-gray-200 rounded focus:ring-japhub-gray-dark"
+                            className="w-4 h-4 text-japhub-gray-dark border-zinc-200 rounded focus:ring-japhub-gray-dark"
                           />
                           <span className="text-sm text-japhub-gray-dark">
                             {field.label || field.name || `Campo ${field.type}`}
@@ -862,7 +863,7 @@ U9876543210"
                         </label>
                       ))}
                     </div>
-                    <div className="mt-3 pt-3 border-t border-gray-200">
+                    <div className="mt-3 pt-3 border-t border-zinc-200">
                       <button
                         type="button"
                         onClick={() => {
@@ -872,7 +873,7 @@ U9876543210"
                             selectedFields: allFieldIds
                           });
                         }}
-                        className="text-xs text-japhub-gray-dark hover:text-blue-800 mr-4"
+                        className="text-xs text-japhub-gray-dark hover:text-zinc-800 mr-4"
                       >
                         Selecionar Todos
                       </button>
@@ -899,8 +900,8 @@ U9876543210"
           )}
           
           {(type === 'google_drive' || type === 'google_sheets') && (
-            <div className="bg-blue-50 border border-gray-200 rounded-lg p-4">
-              <p className="text-sm text-blue-800 mb-3">
+            <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-4">
+              <p className="text-sm text-zinc-800 mb-3">
                 <strong>Autenticação OAuth necessária:</strong> Esta integração requer autorização do Google.
               </p>
               <p className="text-sm text-japhub-gray-dark mb-4">
@@ -916,7 +917,7 @@ U9876543210"
                     value={config.folderId || ''}
                     onChange={(e) => setConfig({ ...config, folderId: e.target.value })}
                     placeholder="1ABC123..."
-                    className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                     required
                   />
                   <p className="mt-1 text-xs text-japhub-gray-medium">
@@ -935,7 +936,7 @@ U9876543210"
                       value={config.spreadsheetId || ''}
                       onChange={(e) => setConfig({ ...config, spreadsheetId: e.target.value })}
                       placeholder="1ABC123..."
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                       required
                     />
                     <p className="mt-1 text-xs text-japhub-gray-medium">
@@ -951,7 +952,7 @@ U9876543210"
                       value={config.sheetName || ''}
                       onChange={(e) => setConfig({ ...config, sheetName: e.target.value })}
                       placeholder="Sheet1"
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                     />
                   </div>
                 </>
@@ -972,8 +973,8 @@ U9876543210"
                     onClick={() => setConfig({ ...config, mode: 'user_calendar', fieldMapping: config.fieldMapping || { startDateField: '' }, defaultDuration: config.defaultDuration || 60 })}
                     className={`p-4 border-2 rounded-lg text-left transition-all ${
                       config.mode === 'user_calendar'
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-200'
+                        ? 'border-zinc-500 bg-zinc-50'
+                        : 'border-zinc-200 hover:border-zinc-200'
                     }`}
                   >
                     <h4 className="font-semibold text-japhub-black text-sm">Calendário do Respondente</h4>
@@ -986,8 +987,8 @@ U9876543210"
                     onClick={() => setConfig({ ...config, mode: 'admin', calendarId: config.calendarId || 'primary' })}
                     className={`p-4 border-2 rounded-lg text-left transition-all ${
                       config.mode === 'admin'
-                        ? 'border-blue-500 bg-blue-50'
-                        : 'border-gray-200 hover:border-gray-200'
+                        ? 'border-zinc-500 bg-zinc-50'
+                        : 'border-zinc-200 hover:border-zinc-200'
                     }`}
                   >
                     <h4 className="font-semibold text-japhub-black text-sm">Calendário do Admin</h4>
@@ -1007,7 +1008,7 @@ U9876543210"
 
                   {loadingFields ? (
                     <div className="flex items-center justify-center py-4">
-                      <Loader2 className="animate-spin h-5 w-5 text-blue-500" />
+                      <Loader2 className="animate-spin h-5 w-5 text-zinc-500" />
                       <span className="ml-2 text-sm text-japhub-gray-medium">Carregando campos...</span>
                     </div>
                   ) : formFields.length === 0 ? (
@@ -1029,7 +1030,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, startDateField: e.target.value }
                           })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                           required
                         >
                           <option value="">Selecione o campo de data início</option>
@@ -1052,7 +1053,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, endDateField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                         >
                           <option value="">Sem campo de fim (usar duração padrão)</option>
                           {formFields.map((field) => (
@@ -1075,7 +1076,7 @@ U9876543210"
                             max={480}
                             value={config.defaultDuration || 60}
                             onChange={(e) => setConfig({ ...config, defaultDuration: parseInt(e.target.value) || 60 })}
-                            className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                           />
                         </div>
                       )}
@@ -1091,7 +1092,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, titleField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                         >
                           <option value="">Usar título automático (nome do formulário)</option>
                           {formFields.map((field) => (
@@ -1113,7 +1114,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, descriptionField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                         >
                           <option value="">Usar descrição automática</option>
                           {formFields.map((field) => (
@@ -1135,7 +1136,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, locationField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                         >
                           <option value="">Sem localização</option>
                           {formFields.map((field) => (
@@ -1154,7 +1155,7 @@ U9876543210"
                         <select
                           value={config.timeZone || 'America/Sao_Paulo'}
                           onChange={(e) => setConfig({ ...config, timeZone: e.target.value })}
-                          className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                         >
                           <option value="America/Sao_Paulo">Brasília (GMT-3)</option>
                           <option value="America/Manaus">Manaus (GMT-4)</option>
@@ -1174,8 +1175,8 @@ U9876543210"
 
               {/* Modo: Calendário do Admin (legado) */}
               {config.mode === 'admin' && (
-                <div className="bg-blue-50 border border-gray-200 rounded-lg p-4 space-y-4">
-                  <p className="text-sm text-blue-800">
+                <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-4 space-y-4">
+                  <p className="text-sm text-zinc-800">
                     <strong>Calendário do Admin:</strong> Uma notificação será criada no seu calendário quando houver uma nova submissão. Requer autorização OAuth.
                   </p>
                   <div>
@@ -1187,7 +1188,7 @@ U9876543210"
                       value={config.calendarId || ''}
                       onChange={(e) => setConfig({ ...config, calendarId: e.target.value })}
                       placeholder="primary ou email do calendário"
-                      className="w-full px-3 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
                       required
                     />
                     <p className="mt-1 text-xs text-japhub-gray-medium">
@@ -1199,18 +1200,18 @@ U9876543210"
             </div>
           )}
 
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+          <div className="flex justify-end gap-3 pt-4 border-t border-zinc-200">
             <button
               type="button"
               onClick={onBack}
-              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-zinc-200 transition-colors"
             >
               Voltar
             </button>
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+              className="px-4 py-2 text-japhub-gray-dark bg-japhub-gray-light rounded-lg hover:bg-zinc-200 transition-colors"
             >
               Cancelar
             </button>

@@ -1,13 +1,34 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { FormBuilder as FormBuilderComponent } from '../../components/forms/FormBuilder';
 import { Form } from '../../types/form';
-import { LoadingSpinner } from '@japhub/shared';
+import { LoadingSpinner, PageToolbar } from '@japhub/shared';
 import { formService } from '../../services/formService';
 import { useAuth } from '../../contexts/AuthContext';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { PageHeader } from '../../components/layout/PageHeader';
 import toast from 'react-hot-toast';
+import {
+  Save,
+  Loader2,
+  LayoutGrid,
+  Eye,
+  GitBranch,
+  Plug,
+  Users,
+  Settings,
+} from 'lucide-react';
+
+type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | 'settings';
+
+const TAB_FILTERS = [
+  { id: 'build', label: 'Construir', icon: LayoutGrid as any },
+  { id: 'preview', label: 'Visualizar', icon: Eye as any },
+  { id: 'logic', label: 'Lógica', icon: GitBranch as any },
+  { id: 'integrations', label: 'Integrações', icon: Plug as any },
+  { id: 'workflow', label: 'Workflow', icon: Users as any },
+  { id: 'settings', label: 'Config.', icon: Settings as any },
+];
 
 export const FormBuilder: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -19,6 +40,9 @@ export const FormBuilder: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [initialTab, setInitialTab] = useState<string | undefined>(undefined);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [activeTab, setActiveTab] = useState<ActiveTab>('build');
+  const [saveState, setSaveState] = useState<{ isSaving: boolean; hasUnsaved: boolean }>({ isSaving: false, hasUnsaved: false });
+  const saveRef = React.useRef<(() => void) | null>(null);
 
   useEffect(() => {
     const authorized = searchParams.get('integration_authorized');
@@ -122,20 +146,40 @@ export const FormBuilder: React.FC = () => {
       }
     >
       <div className="min-h-screen flex flex-col bg-japhub-gray-light">
+        <PageToolbar
+          filters={[
+            ...TAB_FILTERS,
+            { id: '__save__', label: saveState.isSaving ? 'Salvando...' : 'Salvar', icon: (saveState.isSaving ? Loader2 : Save) as any },
+          ]}
+          activeFilter={activeTab}
+          onFilterChange={(id) => {
+            if (id === '__save__') {
+              saveRef.current?.();
+            } else {
+              setActiveTab(id as ActiveTab);
+            }
+          }}
+          searchPlaceholder="Buscar campo..."
+          searchValue=""
+          onSearchChange={() => {}}
+        />
         <main className="flex-1 min-h-0 p-1 sm:p-2">
           <div
             className={`flex flex-1 min-h-0 flex-col transition-[border-radius] ${
               isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
             }`}
           >
-            <div className="flex-1 min-h-0 rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-xl flex flex-col">
+            <div className="flex-1 min-h-0 rounded-2xl border border-zinc-200 overflow-hidden bg-white shadow-xl flex flex-col">
               <FormBuilderComponent
                 initialForm={form || undefined}
                 onSave={handleSave}
                 onBack={handleBack}
-                initialTab={initialTab as any}
+                activeTab={activeTab}
+                onTabChange={setActiveTab}
                 isFullscreen={isFullscreen}
                 onToggleFullscreen={() => setIsFullscreen((v) => !v)}
+                onSaveStateChange={setSaveState}
+                saveRef={saveRef}
               />
             </div>
           </div>
