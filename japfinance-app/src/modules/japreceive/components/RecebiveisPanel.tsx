@@ -435,7 +435,7 @@ export function RecebiveisPanel() {
 
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="h-11 px-4 py-2.5 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="h-11 px-4 py-2.5 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Exportar
@@ -463,7 +463,7 @@ export function RecebiveisPanel() {
                 <button
                   onClick={() => setSelectedPeriod('dia')}
                   className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'dia' ? 'bg-black text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
+                    selectedPeriod === 'dia' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
                   }`}
                 >
                   Dia
@@ -471,7 +471,7 @@ export function RecebiveisPanel() {
                 <button
                   onClick={() => setSelectedPeriod('semana')}
                   className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'semana' ? 'bg-black text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
+                    selectedPeriod === 'semana' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
                   }`}
                 >
                   Semana
@@ -479,7 +479,7 @@ export function RecebiveisPanel() {
                 <button
                   onClick={() => setSelectedPeriod('mes')}
                   className={`px-3 py-1 rounded text-xs font-medium transition-all ${
-                    selectedPeriod === 'mes' ? 'bg-black text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
+                    selectedPeriod === 'mes' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
                   }`}
                 >
                   Mês
@@ -623,7 +623,7 @@ export function RecebiveisPanel() {
                 <button className="px-3 py-1.5 border border-japhub-gray-light rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>
                   Anterior
                 </button>
-                <button className="px-3 py-1.5 bg-black text-white rounded-lg text-sm font-medium">
+                <button className="px-3 py-1.5 bg-japhub-gray-dark text-white rounded-lg text-sm font-medium">
                   1
                 </button>
                 <button className="px-3 py-1.5 border border-japhub-gray-light rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>

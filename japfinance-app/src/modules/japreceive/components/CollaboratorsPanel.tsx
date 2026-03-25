@@ -93,7 +93,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
           >
             <div className="flex items-start justify-between mb-6">
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 rounded-full bg-black flex items-center justify-center text-white font-bold text-2xl group-hover:scale-110 transition-transform flex-shrink-0">
+                <div className="w-16 h-16 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-2xl group-hover:scale-110 transition-transform flex-shrink-0">
                   {collaborator.avatar}
                 </div>
                 <div>

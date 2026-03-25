@@ -224,7 +224,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                       key={index}
                       className="flex items-start gap-3 pb-4 border-b border-japhub-gray-light last:border-0 last:pb-0"
                     >
-                      <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center flex-shrink-0">
+                      <div className="w-8 h-8 rounded-full bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
                         <span className="text-white font-semibold text-sm">{activity.user.charAt(0)}</span>
                       </div>
                       <div className="flex-1 min-w-0">

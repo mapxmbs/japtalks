@@ -161,7 +161,7 @@ export function BaixasPanel() {
                 <p className="text-xs text-japhub-gray-medium mb-2">Valor Baixado</p>
                 <p className="text-xl font-bold text-japhub-black">R$ {totalValorBaixado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
                 <CheckCircle className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -172,7 +172,7 @@ export function BaixasPanel() {
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm mb-6">
           <h2 className="text-lg font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-black text-white rounded-lg p-5">
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
               <div className="flex items-center gap-3 mb-3">
                 <Bot className="w-6 h-6" />
                 <h3 className="font-bold text-base">Automática</h3>
@@ -185,7 +185,7 @@ export function BaixasPanel() {
               </div>
             </div>
 
-            <div className="bg-black text-white rounded-lg p-5">
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
               <div className="flex items-center gap-3 mb-3">
                 <Hand className="w-6 h-6" />
                 <h3 className="font-bold text-base">Manual</h3>
@@ -198,7 +198,7 @@ export function BaixasPanel() {
               </div>
             </div>
 
-            <div className="bg-black text-white rounded-lg p-5">
+            <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
               <div className="flex items-center gap-3 mb-3">
                 <Split className="w-6 h-6" />
                 <h3 className="font-bold text-base">Parcial</h3>

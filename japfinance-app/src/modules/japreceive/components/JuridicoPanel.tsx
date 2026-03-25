@@ -192,7 +192,7 @@ export function JuridicoPanel() {
                 <p className="text-2xl font-bold text-japhub-black">{totalCasos}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
                 <Scale className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -230,7 +230,7 @@ export function JuridicoPanel() {
                 <p className="text-xs text-japhub-gray-medium mb-2">Valor em Disputa</p>
                 <p className="text-xl font-bold text-japhub-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -500,7 +500,7 @@ export function JuridicoPanel() {
                   </h3>
                   <button
                     onClick={() => setShowDocumentModal(true)}
-                    className="px-3 py-1.5 h-11 bg-black text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
+                    className="px-3 py-1.5 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
                   >
                     <Upload className="w-3 h-3" />
                     Anexar

@@ -166,7 +166,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm">
             <div className="flex items-start justify-between gap-4 mb-4">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-semibold text-xl shrink-0">
+                <div className="w-12 h-12 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-xl shrink-0">
                   {cobradorDetalhe.avatar}
                 </div>
                 <div className="min-w-0">
@@ -235,7 +235,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 shadow-sm hover:shadow-md transition-shadow cursor-pointer hover:border-japhub-gray-medium h-full flex flex-col justify-center items-center w-full text-center"
           >
             <div className="flex justify-center mb-8">
-              <div className="w-32 h-32 bg-black rounded-xl flex items-center justify-center shadow-md">
+              <div className="w-32 h-32 bg-japhub-gray-dark rounded-xl flex items-center justify-center shadow-md">
                 <Users className="w-16 h-16 text-white" />
               </div>
             </div>
@@ -248,7 +248,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       {/* Dashboard, Relatórios, Metas e Notas */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
         <button type="button" onClick={() => openCollectionSubview('dashboard')} className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-japhub-gray-medium group">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <LayoutDashboard className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Dashboard</h3>
@@ -256,7 +256,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         </button>
 
         <button type="button" onClick={() => openCollectionSubview('relatorios')} className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-japhub-gray-medium group">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <FileText className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Relatórios</h3>
@@ -264,7 +264,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         </button>
 
         <button type="button" onClick={() => openCollectionSubview('metas')} className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-japhub-gray-medium group">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Target className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Metas</h3>
@@ -272,7 +272,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         </button>
 
         <button type="button" onClick={() => openCollectionSubview('notas')} className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 text-center cursor-pointer hover:border-japhub-gray-medium group">
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <StickyNote className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Notas</h3>

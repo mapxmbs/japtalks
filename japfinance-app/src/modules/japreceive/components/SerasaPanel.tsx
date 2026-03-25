@@ -186,7 +186,7 @@ export function SerasaPanel() {
                 <p className="text-xs text-japhub-gray-medium mb-2">Valor Total</p>
                 <p className="text-xl font-bold text-japhub-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
                 <DollarSign className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -459,7 +459,7 @@ export function SerasaPanel() {
                   <h3 className="text-sm font-bold text-japhub-black mb-3">Protocolo Serasa</h3>
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-sm font-bold text-japhub-black">{selectedTitulo.protocolo}</span>
-                    <button className="px-3 py-1 h-11 bg-black text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors">
+                    <button className="px-3 py-1 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors">
                       Copiar
                     </button>
                   </div>

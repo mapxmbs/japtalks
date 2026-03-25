@@ -520,7 +520,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <FileText className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -535,7 +535,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <TrendingUp className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -550,7 +550,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <CheckCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -565,7 +565,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}
         >
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <AlertCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">

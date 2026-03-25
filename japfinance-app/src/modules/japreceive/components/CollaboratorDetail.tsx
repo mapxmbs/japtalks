@@ -144,7 +144,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-8">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6">
-              <div className="w-24 h-24 rounded-full bg-black flex items-center justify-center text-white font-bold text-4xl">
+              <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-4xl">
                 {collaborator.avatar}
               </div>
               <div>
@@ -160,7 +160,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             <button
               type="button"
               onClick={handleExportReport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium shadow-sm"
             >
               <Download className="w-4 h-4" />
               Exportar Relatório
@@ -172,7 +172,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-white" />
             </div>
             <TrendingUp className="w-5 h-5 text-green-500" />
@@ -184,7 +184,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
 
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <Phone className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -195,7 +195,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
 
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div className="w-10 h-10 rounded-lg bg-black flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <CheckCircle className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -281,7 +281,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           <button
             type="button"
             onClick={() => setIsEditingRules(!isEditingRules)}
-            className="flex items-center gap-2 px-4 py-2.5 h-11 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+            className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
           >
             {isEditingRules ? (
               <>
@@ -558,7 +558,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <button
                 type="button"
                 onClick={() => setSelectedMonthWeeks(null)}
-                className="px-6 py-2.5 h-11 bg-black text-white rounded-lg hover:bg-gray-800 font-medium transition-colors"
+                className="px-6 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 font-medium transition-colors"
               >
                 Fechar
               </button>

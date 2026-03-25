@@ -823,7 +823,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
         <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <FileText className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -834,7 +834,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         </button>
         <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <TrendingUp className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -845,7 +845,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         </button>
         <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <CheckCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -856,7 +856,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         </button>
         <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
           <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-black p-2 sm:p-3">
+            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
               <AlertCircle className="size-4 sm:size-5 text-white" />
             </div>
             <div className="flex-1 min-w-0">
@@ -1353,7 +1353,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     Selecionar Todos ({titulosFiltradosAtrib.length})
                   </label>
                   {titulosSelecionados.length > 0 && (
-                    <span className="inline-flex items-center rounded-lg bg-black px-2 py-0.5 text-xs font-medium text-white">
+                    <span className="inline-flex items-center rounded-lg bg-japhub-gray-dark px-2 py-0.5 text-xs font-medium text-white">
                       {titulosSelecionados.length} selecionado(s)
                     </span>
                   )}
@@ -1928,7 +1928,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <span className="font-semibold text-japhub-black">{cobrancasSemanais.length ? Math.round((cobrancasRealizadas / cobrancasSemanais.length) * 100) : 0}%</span>
                     </div>
                     <div className="h-3 bg-japhub-gray-light rounded-full overflow-hidden">
-                      <div className="h-full bg-black rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
+                      <div className="h-full bg-japhub-gray-dark rounded-full transition-all" style={{ width: `${cobrancasSemanais.length ? (cobrancasRealizadas / cobrancasSemanais.length) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
@@ -2142,8 +2142,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         {cobrancaSelecionada && (
           <div className="space-y-4">
             <div className="flex gap-2 border-b border-japhub-gray-light pb-2">
-              <button type="button" onClick={() => setCobrancaModalTab('contato')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? 'bg-black text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'}`}>Contato</button>
-              <button type="button" onClick={() => setCobrancaModalTab('informacoes')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? 'bg-black text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'}`}>Informações</button>
+              <button type="button" onClick={() => setCobrancaModalTab('contato')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'contato' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'}`}>Contato</button>
+              <button type="button" onClick={() => setCobrancaModalTab('informacoes')} className={`px-4 py-2 rounded-lg text-sm font-medium ${cobrancaModalTab === 'informacoes' ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'}`}>Informações</button>
             </div>
 
             {cobrancaModalTab === 'contato' && (

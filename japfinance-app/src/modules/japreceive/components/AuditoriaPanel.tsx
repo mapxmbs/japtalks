@@ -94,7 +94,7 @@ export function AuditoriaPanel() {
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <button
                   onClick={() => setSelectedReport('aging')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <Clock className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Aging</h3>
@@ -103,7 +103,7 @@ export function AuditoriaPanel() {
 
                 <button
                   onClick={() => setSelectedReport('performance')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <UserCheck className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Performance por cobrador</h3>
@@ -112,7 +112,7 @@ export function AuditoriaPanel() {
 
                 <button
                   onClick={() => setSelectedReport('serasa')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <TrendingDown className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Serasa</h3>
@@ -121,7 +121,7 @@ export function AuditoriaPanel() {
 
                 <button
                   onClick={() => setSelectedReport('recuperacao')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <TrendingUp className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Recuperação</h3>
@@ -130,7 +130,7 @@ export function AuditoriaPanel() {
 
                 <button
                   onClick={() => setSelectedReport('promessas')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <Handshake className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Promessas</h3>
@@ -139,7 +139,7 @@ export function AuditoriaPanel() {
 
                 <button
                   onClick={() => setSelectedReport('juridico')}
-                  className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
+                  className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left"
                 >
                   <Scale className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Jurídico</h3>
@@ -209,7 +209,7 @@ export function AuditoriaPanel() {
                 </div>
               </div>
               <div className="mt-6 flex gap-3">
-                <button className="flex-1 px-6 py-3 h-11 bg-black hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
+                <button className="flex-1 px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center justify-center gap-2">
                   <Filter className="w-4 h-4" />
                   Aplicar Filtros
                 </button>
@@ -224,7 +224,7 @@ export function AuditoriaPanel() {
               <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                 <div className="flex items-center justify-between mb-6">
                   <h3 className="text-base font-bold text-japhub-black">Financial Overview</h3>
-                  <button className="px-4 py-2 h-11 bg-black text-white rounded-lg text-sm font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2">
+                  <button className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2">
                     <Download className="w-4 h-4" />
                     Exportar PDF
                   </button>
@@ -314,7 +314,7 @@ export function AuditoriaPanel() {
               <h2 className="text-lg font-bold text-japhub-black mb-6">CADASTROS</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Carteiras */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <Briefcase className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -323,7 +323,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Usuários */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <User className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -332,7 +332,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Perfis */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <Shield className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -341,7 +341,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Tipos de título */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <FileText className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -350,7 +350,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Tipos de recebível */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <DollarSign className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -359,7 +359,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Motivos de baixa */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
                   <div className="flex items-center justify-between mb-3">
                     <X className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -368,7 +368,7 @@ export function AuditoriaPanel() {
                 </button>
 
                 {/* Scripts */}
-                <button className="p-6 bg-black hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group col-span-1 sm:col-span-2 lg:col-span-3">
+                <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group col-span-1 sm:col-span-2 lg:col-span-3">
                   <div className="flex items-center justify-between mb-3">
                     <MessageSquare className="w-8 h-8" />
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />

@@ -331,7 +331,7 @@ export function AdminCollectionPanel() {
             >
               <div className="flex items-start justify-between mb-4">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-black flex items-center justify-center text-white font-semibold text-lg flex-shrink-0">
+                  <div className="w-12 h-12 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-lg flex-shrink-0">
                     {collector.avatar}
                   </div>
                   <div>
@@ -439,7 +439,7 @@ export function AdminCollectionPanel() {
           onClick={() => openAdminSubview('admin-dashboard')}
           className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <LayoutDashboard className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Dashboard</h3>
@@ -453,7 +453,7 @@ export function AdminCollectionPanel() {
           onClick={() => openAdminSubview('admin-relatorios')}
           className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <FileText className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Relatórios</h3>
@@ -467,7 +467,7 @@ export function AdminCollectionPanel() {
           onClick={() => openAdminSubview('admin-colaboradores')}
           className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Users className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Colaboradores</h3>
@@ -481,7 +481,7 @@ export function AdminCollectionPanel() {
           onClick={() => openAdminSubview('admin-regua')}
           className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
         >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-black flex items-center justify-center group-hover:scale-105 transition-transform text-white">
+          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
             <Scale className="w-8 h-8" />
           </div>
           <h3 className="text-xl font-semibold text-japhub-black mb-2">Fila do Cobrador</h3>
@@ -799,7 +799,7 @@ export function AdminCollectionPanel() {
                       onClick={() => openEPUForCollector(collector)}
                       className="w-full p-4 border-2 border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light hover:border-japhub-gray-medium flex items-center gap-3 transition-colors"
                     >
-                      <div className="w-10 h-10 rounded-full bg-black flex items-center justify-center text-white font-semibold">
+                      <div className="w-10 h-10 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold">
                         {collector.avatar}
                       </div>
                       <span className="font-medium text-japhub-black">{collector.name}</span>

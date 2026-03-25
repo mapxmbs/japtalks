@@ -163,7 +163,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           type="button"
           onClick={() => setShowAddForm(!showAddForm)}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-black px-6 py-3 h-11 font-medium text-white shadow-sm transition-colors hover:bg-gray-800 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white shadow-sm transition-colors hover:bg-gray-800 disabled:opacity-50"
         >
           <Plus className="h-5 w-5" />
           Nova Nota
@@ -173,7 +173,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-5">
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <StickyNote className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -182,7 +182,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <AlertCircle className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -191,7 +191,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <Clock className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -200,7 +200,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <CheckCircle className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -209,7 +209,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <Send className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -289,7 +289,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
       )}
 
       <div className="rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
-        <div className="flex items-center gap-3 rounded-t-[20px] bg-black p-4 text-white">
+        <div className="flex items-center gap-3 rounded-t-[20px] bg-japhub-gray-dark p-4 text-white">
           <User className="h-5 w-5" />
           <div>
             <h3 className="text-xl font-semibold">{loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'}`}</h3>

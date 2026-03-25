@@ -576,7 +576,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 flex items-center justify-start gap-4 rounded-b-[24px]">
                   <button
                     onClick={() => setShowSimilarTitlesModal(false)}
-                    className="px-6 py-3 h-11 bg-black text-white rounded-lg hover:bg-gray-800 font-semibold transition-colors flex items-center gap-2"
+                    className="px-6 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 font-semibold transition-colors flex items-center gap-2"
                   >
                     <ArrowLeft className="w-5 h-5" />
                     Voltar
@@ -591,7 +591,7 @@ export function UnidentifiedCard() {
             <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowTitleDetailsModal(false)}>
               <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-black text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Detalhes do Título</h2>
@@ -733,7 +733,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
                   <button
                     onClick={() => setShowTitleDetailsModal(false)}
-                    className="px-6 py-3 h-11 bg-black hover:bg-gray-800 text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-gray-800 text-white rounded-lg transition-colors font-medium"
                   >
                     Fechar
                   </button>
@@ -984,7 +984,7 @@ export function UnidentifiedCard() {
                 <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
                   <button
                     onClick={() => setSelectedResolvedTransaction(null)}
-                    className="px-6 py-3 h-11 bg-black hover:bg-gray-800 text-white rounded-lg transition-colors font-medium"
+                    className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-gray-800 text-white rounded-lg transition-colors font-medium"
                   >
                     Fechar
                   </button>

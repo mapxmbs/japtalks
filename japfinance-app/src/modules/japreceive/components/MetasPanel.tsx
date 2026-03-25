@@ -120,7 +120,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <p className="mt-2 text-japhub-gray-medium">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>
         </div>
         <div className="flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 shadow-sm">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-black text-lg font-semibold text-white">{detalhe.avatar}</div>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-lg font-semibold text-white">{detalhe.avatar}</div>
           <div>
             <p className="font-semibold text-japhub-black">{detalhe.name}</p>
             <p className="text-sm text-japhub-gray-medium">Cobrador</p>
@@ -131,7 +131,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
         <div className="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <Target className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -140,7 +140,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <DollarSign className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -149,7 +149,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <TrendingUp className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -158,7 +158,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
               <AlertCircle className="h-5 w-5 text-white" />
             </div>
           </div>
@@ -182,7 +182,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
-        <div className="rounded-t-[20px] bg-black p-6 text-white">
+        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <BarChart3 className="h-5 w-5" />
             Meta de Cobrança (valor)
@@ -207,7 +207,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
-        <div className="rounded-t-[20px] bg-black p-6 text-white">
+        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Calendar className="h-5 w-5" />
             Histórico Semanal – {mesAnoLabel}
@@ -258,7 +258,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
-        <div className="rounded-t-[20px] bg-black p-6 text-white">
+        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Award className="h-5 w-5" />
             Métricas de Atividades
@@ -268,7 +268,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
             <div className="rounded-lg border-2 border-blue-200 bg-blue-50 p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
                   <Phone className="h-5 w-5 text-white" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Cobranças concluídas (mês)</h4>
@@ -278,7 +278,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
             <div className="rounded-lg border-2 border-green-200 bg-green-50 p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
                   <CheckCircle className="h-5 w-5 text-white" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Taxa de sucesso</h4>
@@ -288,7 +288,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
             <div className="rounded-lg border-2 border-orange-200 bg-orange-50 p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-black">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
                   <Users className="h-5 w-5 text-white" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Títulos pendentes</h4>
