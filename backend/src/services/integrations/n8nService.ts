@@ -390,7 +390,8 @@ export class N8NService {
           if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
             if (value && typeof value === 'string') {
               try {
-                const dateParts = value.split('T')[0].split('-');
+                const dateStr = value.split('T')[0] ?? '';
+                const dateParts = dateStr.split('-');
                 value = {
                   date: value,
                   year: dateParts[0] || '',
@@ -407,7 +408,7 @@ export class N8NService {
             if (value && typeof value === 'string') {
               try {
                 const [datePart, timePart] = value.split('T');
-                const dateParts = datePart.split('-');
+                const dateParts = (datePart ?? '').split('-');
                 const timeComponents = timePart ? timePart.split(':') : [];
                 value = {
                   date: value,
