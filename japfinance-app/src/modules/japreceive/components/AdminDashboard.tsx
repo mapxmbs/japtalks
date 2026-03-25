@@ -94,11 +94,6 @@ export function AdminDashboard() {
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        <header className="mb-5">
-          <h1 className="text-3xl font-bold text-japhub-black tracking-tight">Dashboard</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1">Consolidado geral de cobrança e desempenho dos cobradores</p>
-        </header>
-
         {loadingStats && (
           <p className="text-sm text-japhub-gray-medium mb-4">Carregando estatísticas...</p>
         )}

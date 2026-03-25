@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FileText, Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
 
@@ -194,16 +194,6 @@ export function TitulosPanel() {
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-      <header className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-3xl font-bold text-japhub-black flex items-center gap-2">
-            <FileText className="w-7 h-7 text-japhub-gray-medium shrink-0" />
-            Títulos
-          </h1>
-          <p className="text-sm text-japhub-gray-medium mt-1 sm:ml-9">Listagem e consulta de títulos</p>
-        </div>
-      </header>
-
       <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
         <div className="border-b border-gray-200 bg-gray-50 p-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

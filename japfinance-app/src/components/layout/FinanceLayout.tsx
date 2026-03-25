@@ -106,8 +106,8 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     subtitle: 'Upload da planilha Excel (Item · Código CC · Categoria · Jan–Dez).',
   },
   '/japreceive': {
-    title: 'JAPReceive',
-    subtitle: 'Gestão de cobrança, metas e desempenho de colaboradores.',
+    title: 'Dashboard',
+    subtitle: 'Consolidado geral de cobrança e desempenho dos cobradores.',
   },
   '/japreceive/admin': {
     title: 'JAPReceive - Administração',
@@ -119,16 +119,38 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   },
 };
 
+const JAPRECEIVE_SECTION_META: Record<string, { title: string; subtitle: string }> = {
+  dashboard: { title: 'Dashboard', subtitle: 'Consolidado geral de cobrança e desempenho dos cobradores.' },
+  titulos: { title: 'Títulos', subtitle: 'Gestão dos títulos e status atuais.' },
+  collection: { title: 'Cobrança', subtitle: 'Painel operacional de cobrança.' },
+  recebiveis: { title: 'Recebíveis', subtitle: 'Acompanhamento de recebíveis.' },
+  conciliacao: { title: 'Conciliação', subtitle: 'Conciliação financeira e bancária.' },
+  baixas: { title: 'Baixas', subtitle: 'Baixas manuais e automáticas.' },
+  serasa: { title: 'Serasa', subtitle: 'Consulta e tratamento de risco.' },
+  juridico: { title: 'Jurídico', subtitle: 'Casos e encaminhamentos jurídicos.' },
+  auditoria: { title: 'Auditoria', subtitle: 'Trilhas e conferências de processo.' },
+};
+
 export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const location = useLocation();
 
   const current = useMemo(() => {
     const pathname = location.pathname.replace(/^\/japfinance/, '') || '/';
+
+    // Para /japreceive, usar o query param ?section= para determinar título e descrição
+    if (pathname === '/japreceive' || pathname.startsWith('/japreceive')) {
+      const params = new URLSearchParams(location.search);
+      const section = params.get('section');
+      if (section && JAPRECEIVE_SECTION_META[section]) {
+        return JAPRECEIVE_SECTION_META[section];
+      }
+    }
+
     const match = Object.entries(PAGE_METADATA).find(([path]) =>
       path === '/' ? pathname === '/' || pathname === '' : pathname.startsWith(path),
     );
     return match?.[1] ?? PAGE_METADATA['/'];
-  }, [location.pathname]);
+  }, [location.pathname, location.search]);
 
   return (
     <div className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>

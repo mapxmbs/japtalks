@@ -112,11 +112,6 @@ export function BaixasPanel() {
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        <header className="mb-5">
-          <h1 className="text-3xl font-bold text-japhub-black">Baixas</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1">Encerrar títulos corretamente no ERP</p>
-        </header>
-
         {/* Summary Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">

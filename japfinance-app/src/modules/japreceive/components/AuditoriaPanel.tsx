@@ -35,11 +35,6 @@ export function AuditoriaPanel() {
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-        <header className="mb-5">
-          <h1 className="text-3xl font-bold text-japhub-black">Auditoria, relatórios e cadastros</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1">Central de controle, relatórios e configurações do sistema</p>
-        </header>
-
         {/* Navigation Tabs */}
         <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm mb-6">
           <div className="flex border-b border-japhub-gray-light">
