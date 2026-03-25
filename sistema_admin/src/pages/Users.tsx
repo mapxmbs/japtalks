@@ -192,14 +192,17 @@ export const Users: React.FC = () => {
   const active = users.filter((u) => u.isActive).length;
   const inactive = users.filter((u) => !u.isActive).length;
 
-  const pillBase = clsx(
-    'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 text-sm font-medium',
+  const pillShared = clsx(
+    'flex-shrink-0 h-10 inline-flex items-center',
+    DesignTokens.spacing.gapSmall,
+    'px-3',
     DesignTokens.border.radiusSmall,
+    'text-sm font-medium',
     DesignTokens.animation.transition,
-    DesignTokens.bg.secondary, 'border-0 shadow-sm',
-    DesignTokens.text.primary,
-    'hover:bg-zinc-200/70'
   );
+
+  const pillInactive = clsx(pillShared, DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70');
+  const pillActive = clsx(pillShared, 'bg-zinc-900 shadow-md');
 
 
   if (isLoading) {
@@ -255,30 +258,40 @@ export const Users: React.FC = () => {
         showPrimaryAction
         customActions={
           <>
-            <button
-              type="button"
-              onClick={() => setSortBy((prev) => prev === 'az' ? 'za' : 'az')}
-              className={clsx(pillBase, (sortBy === 'az' || sortBy === 'za') && 'bg-zinc-900 !text-white shadow-md')}
-              style={(sortBy === 'az' || sortBy === 'za') ? { color: '#ffffff' } : undefined}
-              title={sortBy === 'az' ? 'Nome A–Z (clique para Z–A)' : sortBy === 'za' ? 'Nome Z–A (clique para A–Z)' : 'Ordenar por nome'}
-            >
-              {sortBy === 'za'
-                ? <ArrowUpZA className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-                : <ArrowDownAZ className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-              }
-              <span>{sortBy === 'za' ? 'Z–A' : 'A–Z'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy((prev) => prev === 'newest' ? 'oldest' : 'newest')}
-              className={clsx(pillBase, (sortBy === 'newest' || sortBy === 'oldest') && 'bg-zinc-900 !text-white shadow-md')}
-              style={(sortBy === 'newest' || sortBy === 'oldest') ? { color: '#ffffff' } : undefined}
-              title={sortBy === 'newest' ? 'Mais recente primeiro (clique para mais antigo)' : sortBy === 'oldest' ? 'Mais antigo primeiro (clique para mais recente)' : 'Ordenar por data de criação'}
-            >
-              <CalendarClock className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-              <span>{sortBy === 'oldest' ? 'Mais antigo' : 'Mais recente'}</span>
-            </button>
-            <button type="button" onClick={handleExport} className={pillBase}>
+            {(() => {
+              const isAlpha = sortBy === 'az' || sortBy === 'za';
+              return (
+                <button
+                  type="button"
+                  onClick={() => setSortBy((prev) => prev === 'az' ? 'za' : 'az')}
+                  className={isAlpha ? pillActive : pillInactive}
+                  style={isAlpha ? { color: '#ffffff' } : undefined}
+                  title={sortBy === 'az' ? 'Nome A–Z (clique para Z–A)' : sortBy === 'za' ? 'Nome Z–A (clique para A–Z)' : 'Ordenar por nome'}
+                >
+                  {sortBy === 'za'
+                    ? <ArrowUpZA className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isAlpha ? { color: '#ffffff' } : undefined} />
+                    : <ArrowDownAZ className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isAlpha ? { color: '#ffffff' } : undefined} />
+                  }
+                  <span>{sortBy === 'za' ? 'Z–A' : 'A–Z'}</span>
+                </button>
+              );
+            })()}
+            {(() => {
+              const isDate = sortBy === 'newest' || sortBy === 'oldest';
+              return (
+                <button
+                  type="button"
+                  onClick={() => setSortBy((prev) => prev === 'newest' ? 'oldest' : 'newest')}
+                  className={isDate ? pillActive : pillInactive}
+                  style={isDate ? { color: '#ffffff' } : undefined}
+                  title={sortBy === 'newest' ? 'Mais recente (clique para mais antigo)' : 'Mais antigo (clique para mais recente)'}
+                >
+                  <CalendarClock className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isDate ? { color: '#ffffff' } : undefined} />
+                  <span>{sortBy === 'oldest' ? 'Mais antigo' : 'Mais recente'}</span>
+                </button>
+              );
+            })()}
+            <button type="button" onClick={handleExport} className={pillInactive}>
               <Download className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
               <span>Exportar</span>
             </button>
