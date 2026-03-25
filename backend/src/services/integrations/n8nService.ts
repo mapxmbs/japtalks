@@ -385,17 +385,42 @@ export class N8NService {
             value = formatted;
           }
           
-          // Campos de data/datetime no rawRequest: manter formato JotForm (objeto com .date)
-          // para compatibilidade com Code nodes que fazem rawRequestData.qXX_campo.date
+          // Campos de data/datetime no rawRequest: formato universal JotForm
+          // Compatível com .date (Saídas) e .day/.month/.year/.hour/.min (Expedição)
           if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
             if (value && typeof value === 'string') {
-              value = { date: value };
+              try {
+                const dateParts = value.split('T')[0].split('-');
+                value = {
+                  date: value,
+                  year: dateParts[0] || '',
+                  month: dateParts[1] || '',
+                  day: dateParts[2] || ''
+                };
+              } catch {
+                value = { date: value };
+              }
             }
           }
           
           if (fieldType === 'control_datetime') {
             if (value && typeof value === 'string') {
-              value = { date: value, time: '' };
+              try {
+                const [datePart, timePart] = value.split('T');
+                const dateParts = datePart.split('-');
+                const timeComponents = timePart ? timePart.split(':') : [];
+                value = {
+                  date: value,
+                  year: dateParts[0] || '',
+                  month: dateParts[1] || '',
+                  day: dateParts[2] || '',
+                  hour: timeComponents[0] || '',
+                  min: timeComponents[1] || '',
+                  time: timePart ? `${timeComponents[0] || '00'}:${timeComponents[1] || '00'}` : ''
+                };
+              } catch {
+                value = { date: value, time: '' };
+              }
             }
           }
           
