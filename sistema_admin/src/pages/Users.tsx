@@ -12,7 +12,6 @@ import {
   Shield,
   ArrowDownAZ,
   ArrowUpZA,
-  Clock,
   CalendarClock,
 } from 'lucide-react';
 import { User, UserCreateRequest, UserUpdateRequest } from '../types/user';
@@ -32,7 +31,7 @@ export const Users: React.FC = () => {
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [cardFilter, setCardFilter] = useState<'total' | 'users' | 'admins' | 'active' | 'inactive'>('total');
-  const [sortBy, setSortBy] = useState<'az' | 'za' | 'newest' | 'oldest' | 'lastLogin'>('newest');
+  const [sortBy, setSortBy] = useState<'az' | 'za' | 'newest' | 'oldest'>('newest');
 
   useEffect(() => {
     loadUsers();
@@ -66,11 +65,6 @@ export const Users: React.FC = () => {
           return b.name.localeCompare(a.name, 'pt-BR');
         case 'oldest':
           return new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
-        case 'lastLogin': {
-          const aLogin = a.lastLoginAt ? new Date(a.lastLoginAt).getTime() : 0;
-          const bLogin = b.lastLoginAt ? new Date(b.lastLoginAt).getTime() : 0;
-          return bLogin - aLogin;
-        }
         case 'newest':
         default:
           return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
@@ -283,16 +277,6 @@ export const Users: React.FC = () => {
             >
               <CalendarClock className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
               <span>{sortBy === 'oldest' ? 'Mais antigo' : 'Mais recente'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setSortBy('lastLogin')}
-              className={clsx(pillBase, sortBy === 'lastLogin' && 'bg-zinc-900 !text-white shadow-md')}
-              style={sortBy === 'lastLogin' ? { color: '#ffffff' } : undefined}
-              title="Ordenar por último login"
-            >
-              <Clock className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
-              <span>Último login</span>
             </button>
             <button type="button" onClick={handleExport} className={pillBase}>
               <Download className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
