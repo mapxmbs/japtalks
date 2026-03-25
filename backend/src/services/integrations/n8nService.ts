@@ -385,41 +385,17 @@ export class N8NService {
             value = formatted;
           }
           
-          // Se for campo de data, formatar para formato legível
+          // Campos de data/datetime no rawRequest: manter formato JotForm (objeto com .date)
+          // para compatibilidade com Code nodes que fazem rawRequestData.qXX_campo.date
           if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
             if (value && typeof value === 'string') {
-              try {
-                const date = new Date(value);
-                if (!isNaN(date.getTime())) {
-                  value = date.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric'
-                  });
-                }
-              } catch (error: any) {
-                logger.warn('Erro ao formatar data no rawRequest', { value, error: error.message });
-              }
+              value = { date: value };
             }
           }
           
-          // Se for campo de datetime, formatar para formato legível
           if (fieldType === 'control_datetime') {
             if (value && typeof value === 'string') {
-              try {
-                const date = new Date(value);
-                if (!isNaN(date.getTime())) {
-                  value = date.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  });
-                }
-              } catch (error: any) {
-                logger.warn('Erro ao formatar datetime no rawRequest', { value, error: error.message });
-              }
+              value = { date: value, time: '' };
             }
           }
           
