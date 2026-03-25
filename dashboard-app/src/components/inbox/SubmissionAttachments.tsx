@@ -13,6 +13,7 @@ import {
   AlertCircle,
   ChevronLeft,
   ChevronRight,
+  Video,
 } from 'lucide-react'
 
 interface AttachmentItem {
@@ -34,6 +35,14 @@ function isImage(mime?: string) {
 
 function isPdf(mime?: string) {
   return mime === 'application/pdf'
+}
+
+function isVideo(mime?: string) {
+  return !!mime && mime.startsWith('video/')
+}
+
+function isPreviewable(mime?: string) {
+  return isImage(mime) || isPdf(mime) || isVideo(mime)
 }
 
 function formatFileSize(bytes?: number) {
@@ -110,8 +119,21 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
     if (!att?.meta) return
 
     setPreviewIndex(index)
+    setPreviewUrl(null)
 
-    if (isImage(att.meta.mimeType) && att.thumbnailUrl) {
+    if (isVideo(att.meta.mimeType)) {
+      try {
+        const url = await filesApi.getFileSignedUrl(att.fileId)
+        setPreviewUrl(url)
+      } catch {
+        try {
+          const url = await filesApi.getFileThumbnailUrl(att.fileId)
+          setPreviewUrl(url)
+        } catch {
+          setPreviewUrl(null)
+        }
+      }
+    } else if (isImage(att.meta.mimeType) && att.thumbnailUrl) {
       setPreviewUrl(att.thumbnailUrl)
     } else if (isPdf(att.meta.mimeType) || isImage(att.meta.mimeType)) {
       try {
@@ -146,14 +168,14 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
 
   const navigatePreview = (dir: -1 | 1) => {
     if (previewIndex === null) return
-    const previewable = attachments
+    const previewableItems = attachments
       .map((a, i) => ({ ...a, idx: i }))
-      .filter((a) => a.meta && (isImage(a.meta.mimeType) || isPdf(a.meta.mimeType)))
+      .filter((a) => a.meta && isPreviewable(a.meta.mimeType))
 
-    const currentPos = previewable.findIndex((p) => p.idx === previewIndex)
+    const currentPos = previewableItems.findIndex((p) => p.idx === previewIndex)
     const nextPos = currentPos + dir
-    if (nextPos >= 0 && nextPos < previewable.length) {
-      handlePreview(previewable[nextPos].idx)
+    if (nextPos >= 0 && nextPos < previewableItems.length) {
+      handlePreview(previewableItems[nextPos].idx)
     }
   }
 
@@ -190,6 +212,8 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
                 <img src={att.thumbnailUrl} alt={att.meta?.originalName} className="w-full h-full object-cover" />
               ) : isPdf(att.meta?.mimeType) ? (
                 <FileText className="w-5 h-5 text-red-400" />
+              ) : isVideo(att.meta?.mimeType) ? (
+                <Video className="w-5 h-5 text-purple-400" />
               ) : isImage(att.meta?.mimeType) ? (
                 <ImageIcon className="w-5 h-5 text-blue-400" />
               ) : (
@@ -216,7 +240,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
 
             {/* Actions */}
             <div className="flex items-center gap-1 flex-shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-              {att.meta && (isImage(att.meta.mimeType) || isPdf(att.meta.mimeType)) && (
+              {att.meta && isPreviewable(att.meta.mimeType) && (
                 <button
                   onClick={() => handlePreview(idx)}
                   className="p-1.5 text-gray-400 hover:text-japhub-text hover:bg-japhub-gray-light rounded-md transition-colors"
@@ -264,7 +288,17 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
       >
         <div className="relative min-h-[300px] flex items-center justify-center bg-japhub-gray-light rounded-lg">
           {previewUrl ? (
-            isPdf(previewAtt?.meta?.mimeType) ? (
+            isVideo(previewAtt?.meta?.mimeType) ? (
+              <video
+                src={previewUrl}
+                controls
+                autoPlay={false}
+                className="w-full max-h-[70vh] rounded-lg"
+                title={previewAtt?.meta?.originalName}
+              >
+                Seu navegador não suporta a reprodução deste vídeo.
+              </video>
+            ) : isPdf(previewAtt?.meta?.mimeType) ? (
               <iframe
                 src={previewUrl}
                 className="w-full h-[70vh] rounded-lg"
@@ -282,7 +316,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
           )}
 
           {/* Navigation */}
-          {attachments.filter((a) => a.meta && (isImage(a.meta.mimeType) || isPdf(a.meta.mimeType))).length > 1 && (
+          {attachments.filter((a) => a.meta && isPreviewable(a.meta.mimeType)).length > 1 && (
             <>
               <button
                 onClick={() => navigatePreview(-1)}

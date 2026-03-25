@@ -68,6 +68,18 @@ async function getFileThumbnailUrl(fileId: string): Promise<string> {
   return url
 }
 
+async function getFileSignedUrl(fileId: string): Promise<string> {
+  const headers = await getAuthHeaders()
+  const res = await fetch(`${API_BASE_URL}/files/${fileId}/signed-url`, { headers })
+
+  if (!res.ok) throw new Error(`Erro ao obter URL assinada (${res.status})`)
+
+  const json = await res.json()
+  if (!json.success) throw new Error(json.message || 'Erro ao obter URL')
+
+  return json.data.url
+}
+
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -88,6 +100,7 @@ export const filesApi = {
   getFileMetadata,
   downloadFileBlob,
   getFileThumbnailUrl,
+  getFileSignedUrl,
   triggerDownload,
   revokeAllBlobUrls,
 }

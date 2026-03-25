@@ -6,15 +6,20 @@ import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
 
 const UPLOAD_PATH = process.env['UPLOAD_PATH'] || './uploads';
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB (vídeos precisam de mais espaço)
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
-  'image/jpg', // Alguns sistemas enviam jpg em vez de jpeg
+  'image/jpg',
   'image/png',
   'image/gif',
-  'image/webp', // Adicionar suporte a WebP
-  'image/bmp', // Adicionar suporte a BMP
+  'image/webp',
+  'image/bmp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime', // .mov
+  'video/x-msvideo', // .avi
+  'video/x-matroska', // .mkv
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
   'application/vnd.ms-excel', // .xls
   'application/msword', // .doc
@@ -30,6 +35,11 @@ const EXTENSION_TO_MIME_TYPE: Record<string, string> = {
   '.webp': 'image/webp',
   '.bmp': 'image/bmp',
   '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.avi': 'video/x-msvideo',
+  '.mkv': 'video/x-matroska',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',
   '.doc': 'application/msword',
