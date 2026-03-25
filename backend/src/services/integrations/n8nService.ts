@@ -221,7 +221,7 @@ export class N8NService {
           // IMPORTANTE: Usar nome ORIGINAL do JotForm (preserva camelCase)
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
-          let value = submissionData[uniqueName] ?? '';
+          let value = submissionData[uniqueName] ?? (mapping as any).defaultValue ?? '';
 
           // Upload ANTES de repeater: arrays de file metadata ({id, path, mimeType, ...})
           // também passam em isRepeaterValue, então precisam ser tratados primeiro
@@ -362,7 +362,7 @@ export class N8NService {
           const fieldType = mapping.type;
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           
-          let value = submissionData[uniqueName] ?? '';
+          let value = submissionData[uniqueName] ?? (mapping as any).defaultValue ?? '';
           
           // Upload ANTES de repeater (mesma lógica do body principal)
           const isUploadFieldRaw = uploadFieldTypes.includes(fieldType);
