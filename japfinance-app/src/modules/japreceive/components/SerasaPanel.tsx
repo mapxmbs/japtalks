@@ -189,15 +189,15 @@ export function SerasaPanel() {
         </div>
 
         {/* Tabs */}
-        <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm mb-6">
+        <div className="rounded-xl border border-japhub-gray-light shadow-sm mb-6">
           <div className="border-b border-japhub-gray-light">
             <div className="flex">
               <button
                 onClick={() => setActiveTab('hibernacao')}
                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
                   activeTab === 'hibernacao'
-                    ? 'border-b-2 border-black text-japhub-black bg-white'
-                    : 'text-japhub-gray-medium bg-japhub-gray-light hover:text-japhub-black hover:bg-gray-100'
+                    ? 'border-b-2 border-black text-japhub-black bg-japhub-gray-light'
+                    : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light'
                 }`}
               >
                 <div className="flex items-center justify-center gap-2">
@@ -210,8 +210,8 @@ export function SerasaPanel() {
                 onClick={() => setActiveTab('negativados')}
                 className={`flex-1 px-6 py-4 text-sm font-semibold transition-all ${
                   activeTab === 'negativados'
-                    ? 'border-b-2 border-black text-japhub-black bg-white'
-                    : 'text-japhub-gray-medium bg-japhub-gray-light hover:text-japhub-black hover:bg-gray-100'
+                    ? 'border-b-2 border-black text-japhub-black bg-japhub-gray-light'
+                    : 'text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light'
                 }`}
               >
                 <div className="flex items-center justify-center gap-2">
