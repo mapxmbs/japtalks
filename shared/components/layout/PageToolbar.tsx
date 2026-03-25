@@ -125,22 +125,27 @@ export function PageToolbar({
                     'text-sm font-medium',
                     DesignTokens.animation.transition,
                     isActive
-                      ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                      ? 'bg-zinc-900 shadow-md'
                       : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
                   )}
+                  style={isActive ? { color: '#ffffff' } : undefined}
                 >
                   {FilterIcon && (
-                    <FilterIcon className={clsx('w-4 h-4 flex-shrink-0', isActive ? DesignTokens.text.white : DesignTokens.text.secondary)} />
+                    <FilterIcon
+                      className="w-4 h-4 flex-shrink-0"
+                      style={isActive ? { color: '#ffffff' } : undefined}
+                    />
                   )}
-                  <span className="truncate">{f.label}</span>
+                  <span className="truncate" style={isActive ? { color: '#ffffff' } : undefined}>{f.label}</span>
                   {f.badge !== undefined && f.badge > 0 && (
-                    <span className={clsx(
-                      'min-w-[18px] h-[18px] px-1.5 rounded-full inline-flex items-center justify-center',
-                      'text-xs font-semibold leading-none',
-                      isActive
-                        ? 'bg-white/25 text-white'
-                        : 'bg-zinc-200 text-zinc-700'
-                    )}>
+                    <span
+                      className={clsx(
+                        'min-w-[18px] h-[18px] px-1.5 rounded-full inline-flex items-center justify-center',
+                        'text-xs font-semibold leading-none',
+                        isActive ? 'bg-white/30' : 'bg-zinc-200'
+                      )}
+                      style={isActive ? { color: '#ffffff' } : { color: '#3f3f46' }}
+                    >
                       {f.badge}
                     </span>
                   )}
