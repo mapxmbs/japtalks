@@ -167,16 +167,14 @@ export const HubTopbar = memo<HubTopbarProps>(
                 aria-label="Menu do usuário"
                 title={user.name || user.email || 'Usuário'}
               >
-                {/* Círculo no filho: evita Preflight/CSS global anularem fundo do <button> */}
                 <span
-                  className="hub-topbar-profile-avatar flex h-8 w-8 items-center justify-center rounded-full"
-                  style={{ backgroundColor: '#202121' }}
+                  className="hub-topbar-profile-avatar flex h-8 w-8 items-center justify-center rounded-full bg-zinc-700 ring-1 ring-zinc-300/40"
                 >
                   <User
-                    className="h-5 w-5 shrink-0 text-white"
+                    className="h-4.5 w-4.5 shrink-0"
                     strokeWidth={2}
                     aria-hidden
-                    style={{ color: '#ffffff' }}
+                    style={{ color: '#ffffff', stroke: '#ffffff' }}
                   />
                 </span>
               </button>

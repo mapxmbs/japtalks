@@ -57,18 +57,20 @@
 
 /* HubTopbar — círculo do perfil (Preflight / Tailwind em <button>) */
 .hub-topbar-profile-avatar {
-  background-color: #202121 !important;
+  background-color: #3f3f46 !important;
 }
 .hub-topbar-profile-trigger:hover .hub-topbar-profile-avatar {
-  background-color: #000000 !important;
+  background-color: #27272a !important;
 }
 .hub-topbar-profile-avatar svg {
   color: #ffffff !important;
   stroke: #ffffff !important;
+  fill: none !important;
 }
 
 .high-contrast .hub-topbar-profile-avatar {
   background-color: #000000 !important;
+  border: 2px solid #ffffff !important;
 }
 .high-contrast .hub-topbar-profile-avatar svg {
   color: #ffffff !important;
