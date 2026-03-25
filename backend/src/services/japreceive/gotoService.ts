@@ -133,6 +133,8 @@ export interface GoToCallHistoryItem {
   peerLabel?: string;
   /** Ramal/extensão da linha do agente no relatório, quando existir */
   extensionNumber?: string;
+  /** Nome do agente na linha (ex.: coluna nome_usuario no Supabase) */
+  userName?: string;
   /** MOS ou score 1–5 quando presente em callStates do relatório detalhado */
   qualityScore?: number;
   qualityLabel?: string;

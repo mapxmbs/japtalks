@@ -303,6 +303,76 @@ export const japreceiveApi = {
     const { data } = await api.get<{ success: boolean; data: JapReceiveNotaItem[] }>(`${PREFIX}/cobradores/${encodeURIComponent(cobradorId)}/notas`, { signal });
     return data.success ? data.data : [];
   },
+
+  /** Solute / CobCloud: empresas com token configurado (só admin JAPReceive). */
+  async getSoluteClients(signal?: AbortSignal): Promise<import('./types').SoluteClientOption[]> {
+    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteClientOption[] }>(
+      `${PREFIX}/admin/solute/clients`,
+      { signal }
+    );
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  /** Solute: uma página de títulos. */
+  async getSoluteTitulos(
+    params: { client: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<import('./types').SoluteListPage | null> {
+    const sp = new URLSearchParams();
+    sp.set('client', params.client);
+    if (params.page != null) sp.set('page', String(params.page));
+    if (params.limit != null) sp.set('limit', String(params.limit));
+    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
+      `${PREFIX}/admin/solute/titulos?${sp}`,
+      { signal }
+    );
+    return data.success && data.data ? data.data : null;
+  },
+
+  async getSoluteDevedores(
+    params: { client: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<import('./types').SoluteListPage | null> {
+    const sp = new URLSearchParams();
+    sp.set('client', params.client);
+    if (params.page != null) sp.set('page', String(params.page));
+    if (params.limit != null) sp.set('limit', String(params.limit));
+    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
+      `${PREFIX}/admin/solute/devedores?${sp}`,
+      { signal }
+    );
+    return data.success && data.data ? data.data : null;
+  },
+
+  async getSoluteOcorrencias(
+    params: { client: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<import('./types').SoluteListPage | null> {
+    const sp = new URLSearchParams();
+    sp.set('client', params.client);
+    if (params.page != null) sp.set('page', String(params.page));
+    if (params.limit != null) sp.set('limit', String(params.limit));
+    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
+      `${PREFIX}/admin/solute/ocorrencias?${sp}`,
+      { signal }
+    );
+    return data.success && data.data ? data.data : null;
+  },
+
+  async getSoluteDevolucoes(
+    params: { client: string; page?: number; limit?: number },
+    signal?: AbortSignal
+  ): Promise<import('./types').SoluteListPage | null> {
+    const sp = new URLSearchParams();
+    sp.set('client', params.client);
+    if (params.page != null) sp.set('page', String(params.page));
+    if (params.limit != null) sp.set('limit', String(params.limit));
+    const { data } = await api.get<{ success: boolean; data?: import('./types').SoluteListPage }>(
+      `${PREFIX}/admin/solute/devolucoes?${sp}`,
+      { signal }
+    );
+    return data.success && data.data ? data.data : null;
+  },
 };
 
 /** Item do mural de avisos (resposta da API). */

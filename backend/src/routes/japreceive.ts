@@ -10,6 +10,7 @@ import {
   getGoToService,
   tituloDigitsMatchRemote,
 } from '../services/japreceive/gotoService';
+import { listGoToCallsFromDb } from '../services/japreceive/gotoDbService';
 import { runGoToDiagnostics } from '../services/japreceive/gotoDiagnosticsService';
 import { INTERACAO_CANAL, INTERACAO_ORIGEM, REGUA_ETAPAS } from '../services/japreceive/reguaConstants';
 import { calcularDiasRelativos } from '../services/japreceive/reguaEngineService';
@@ -17,6 +18,12 @@ import { listTitulosForN8n } from '../services/japreceive/teste/titulosForN8n';
 import { consumeOAuthState, createOAuthState, exchangeCodeForTokens } from '../services/japreceive/gotoAuthService';
 import { calcularStatusTitulo } from '../services/japreceive/tituloStatusUtils';
 import { SisproIngestionService } from '../services/japreceive/sisproIngestionService';
+import {
+  fetchSoluteList,
+  getSoluteClientsMeta,
+  isSoluteConfigured,
+  type SoluteClientKey,
+} from '../services/japreceive/soluteService';
 import {
   getResumoCobradores,
   getDetalheCobrador,
@@ -106,6 +113,41 @@ router.get('/goto/callback', async (req: Request, res: Response) => {
 router.use(authenticateToken);
 router.use(requireJapReceiveAccess);
 
+/** Admin do módulo JAPReceive (role admin ou canAccessJapReceiveAdmin). */
+async function ensureJapReceiveAdmin(req: Request, res: Response): Promise<boolean> {
+  const authReq = req as { user?: { id: string; role?: string } };
+  const userId = authReq.user?.id ?? '';
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
+    res.status(403).json({ success: false, message: 'Acesso negado' });
+    return false;
+  }
+  return true;
+}
+
+function parseSoluteClientKeyFromReq(req: Request): SoluteClientKey | null {
+  const raw = req.query['client'];
+  const s =
+    typeof raw === 'string'
+      ? raw.trim().toLowerCase()
+      : Array.isArray(raw) && typeof raw[0] === 'string'
+        ? String(raw[0]).trim().toLowerCase()
+        : '';
+  if (s === '' || s === 'japura') return 'japura';
+  if (s === 'msm') return 'msm';
+  return null;
+}
+
+function parseSolutePageLimit(req: Request): { page: number; limit: number } {
+  const pageRaw = req.query['page'];
+  const limitRaw = req.query['limit'];
+  const pageStr = typeof pageRaw === 'string' ? pageRaw : Array.isArray(pageRaw) ? String(pageRaw[0]) : '0';
+  const limitStr = typeof limitRaw === 'string' ? limitRaw : Array.isArray(limitRaw) ? String(limitRaw[0]) : '50';
+  const page = Math.max(0, Number.parseInt(pageStr, 10) || 0);
+  const limit = Math.min(500, Math.max(1, Number.parseInt(limitStr, 10) || 50));
+  return { page, limit };
+}
+
 /**
  * Telefone para ligação: contatos do cliente (mais recentes primeiro) ou telefone denormalizado no título (ex.: SISPRO).
  */
@@ -159,13 +201,130 @@ router.get('/config', (_req: Request, res: Response) => {
         regua: true,
       },
       integrations: {
-        solute: { enabled: !!process.env['SOLUTE_BASE_URL'] || !!process.env['JAPRECEIVE_SOLUTE_BASE_URL'] },
+        solute: { enabled: isSoluteConfigured() },
         sispro: { enabled: !!process.env['SISPRO_BASE_URL'] || !!process.env['JAPRECEIVE_SISPRO_BASE_URL'] },
         resend: { enabled: !!process.env['RESEND_API_KEY'] },
         goto: { enabled: !!process.env['GOTO_CLIENT_ID'] },
       },
     },
   });
+});
+
+// ========================
+// Solute / CobCloud (assessoria — só admin JAPReceive)
+// ========================
+
+router.get('/admin/solute/clients', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    if (!isSoluteConfigured()) {
+      res.status(503).json({ success: false, message: 'Integração Solute não configurada no servidor.' });
+      return;
+    }
+    res.json({ success: true, data: getSoluteClientsMeta() });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar clientes Solute' });
+  }
+});
+
+router.get('/admin/solute/titulos', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    if (!isSoluteConfigured()) {
+      res.status(503).json({ success: false, message: 'Integração Solute não configurada no servidor.' });
+      return;
+    }
+    const clientParam = parseSoluteClientKeyFromReq(req);
+    if (clientParam == null) {
+      res.status(400).json({ success: false, message: 'Parâmetro client inválido (use japura ou msm).' });
+      return;
+    }
+    const allowed = new Set(getSoluteClientsMeta().map((c) => c.key));
+    if (!allowed.has(clientParam)) {
+      res.status(400).json({ success: false, message: `Cliente Solute não configurado: ${clientParam}` });
+      return;
+    }
+    const { page, limit } = parseSolutePageLimit(req);
+    const data = await fetchSoluteList<unknown>('/cli/titulos/listar', clientParam, page, limit);
+    res.json({ success: true, data: { ...data, client: clientParam } });
+  } catch (e: any) {
+    res.status(502).json({ success: false, message: e?.message || 'Erro ao consultar títulos Solute' });
+  }
+});
+
+router.get('/admin/solute/devedores', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    if (!isSoluteConfigured()) {
+      res.status(503).json({ success: false, message: 'Integração Solute não configurada no servidor.' });
+      return;
+    }
+    const clientParam = parseSoluteClientKeyFromReq(req);
+    if (clientParam == null) {
+      res.status(400).json({ success: false, message: 'Parâmetro client inválido (use japura ou msm).' });
+      return;
+    }
+    const allowed = new Set(getSoluteClientsMeta().map((c) => c.key));
+    if (!allowed.has(clientParam)) {
+      res.status(400).json({ success: false, message: `Cliente Solute não configurado: ${clientParam}` });
+      return;
+    }
+    const { page, limit } = parseSolutePageLimit(req);
+    const data = await fetchSoluteList<unknown>('/cli/devedores/listar', clientParam, page, limit);
+    res.json({ success: true, data: { ...data, client: clientParam } });
+  } catch (e: any) {
+    res.status(502).json({ success: false, message: e?.message || 'Erro ao consultar devedores Solute' });
+  }
+});
+
+router.get('/admin/solute/ocorrencias', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    if (!isSoluteConfigured()) {
+      res.status(503).json({ success: false, message: 'Integração Solute não configurada no servidor.' });
+      return;
+    }
+    const clientParam = parseSoluteClientKeyFromReq(req);
+    if (clientParam == null) {
+      res.status(400).json({ success: false, message: 'Parâmetro client inválido (use japura ou msm).' });
+      return;
+    }
+    const allowed = new Set(getSoluteClientsMeta().map((c) => c.key));
+    if (!allowed.has(clientParam)) {
+      res.status(400).json({ success: false, message: `Cliente Solute não configurado: ${clientParam}` });
+      return;
+    }
+    const { page, limit } = parseSolutePageLimit(req);
+    const data = await fetchSoluteList<unknown>('/cli/ocorrencias/listar', clientParam, page, limit);
+    res.json({ success: true, data: { ...data, client: clientParam } });
+  } catch (e: any) {
+    res.status(502).json({ success: false, message: e?.message || 'Erro ao consultar ocorrências Solute' });
+  }
+});
+
+router.get('/admin/solute/devolucoes', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    if (!isSoluteConfigured()) {
+      res.status(503).json({ success: false, message: 'Integração Solute não configurada no servidor.' });
+      return;
+    }
+    const clientParam = parseSoluteClientKeyFromReq(req);
+    if (clientParam == null) {
+      res.status(400).json({ success: false, message: 'Parâmetro client inválido (use japura ou msm).' });
+      return;
+    }
+    const allowed = new Set(getSoluteClientsMeta().map((c) => c.key));
+    if (!allowed.has(clientParam)) {
+      res.status(400).json({ success: false, message: `Cliente Solute não configurado: ${clientParam}` });
+      return;
+    }
+    const { page, limit } = parseSolutePageLimit(req);
+    const data = await fetchSoluteList<unknown>('/cli/devolucoes/listar', clientParam, page, limit);
+    res.json({ success: true, data: { ...data, client: clientParam } });
+  } catch (e: any) {
+    res.status(502).json({ success: false, message: e?.message || 'Erro ao consultar devoluções Solute' });
+  }
 });
 
 // ========================
@@ -278,9 +437,10 @@ router.get('/me/goto-historico', async (req: Request, res: Response) => {
     const parsed =
       typeof limitRaw === 'string' ? Number.parseInt(limitRaw, 10) : Number.NaN;
     const limit = Number.isFinite(parsed) ? Math.min(200, Math.max(1, parsed)) : 100;
-    const goto = getGoToService();
-    const all = await goto.listCallHistory(Math.min(1000, limit * 5));
-    const data = filterGoToHistoryByLineId(all, lineId, limit);
+    const data = await listGoToCallsFromDb({
+      lineId,
+      limit: Math.min(1000, limit * 5),
+    });
     res.json({
       success: true,
       data,
@@ -822,16 +982,17 @@ router.get('/historicos', async (req: Request, res: Response) => {
 
     // Caminho rápido: "Somente GoTo" não precisa consultar títulos/interações.
     if (qFonte === 'goto') {
-      const goto = getGoToService();
-      const raw = await goto.listCallHistory(500);
-      let calls = raw;
+      let calls;
       // Usuário comum: devolve só a própria linha GoTo.
       if (!isAdmin) {
         const ownLineId = getGoToLineIdForJapUser(userId);
-        calls = filterGoToHistoryByLineId(raw, ownLineId, 500);
+        calls = ownLineId ? await listGoToCallsFromDb({ lineId: ownLineId, limit: 500 }) : [];
       } else if (qCobradorId && qCobradorId !== 'todos') {
         const lineId = getGoToLineIdForJapUser(qCobradorId);
-        calls = filterGoToHistoryByLineId(raw, lineId, 500);
+        calls = lineId ? await listGoToCallsFromDb({ lineId, limit: 500 }) : [];
+      } else {
+        // Admin: sem filtro de cobrador, traz todas as linhas.
+        calls = await listGoToCallsFromDb({ limit: 500 });
       }
       const data = calls
         .map((call, idx) => {
@@ -850,6 +1011,10 @@ router.get('/historicos', async (req: Request, res: Response) => {
           const status = call.directionLabel ?? call.direction ?? 'Ligação';
           const baseLabel = call.peerLabel
             ?? (call.remoteDigits ? `Telefone ${call.remoteDigits}` : 'Ligação GoTo');
+          const agente =
+            call.userName != null && String(call.userName).trim() !== ''
+              ? String(call.userName).trim()
+              : '—';
           return {
             id: `goto-raw-${call.callId}-${idx}`,
             rawGoTo: true,
@@ -861,7 +1026,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
             estabelecimento: call.extensionNumber ? `Ramal ${call.extensionNumber}` : '—',
             situacaoTitulo: 'normal' as const,
             statusCobranca: status,
-            cobrador: '—',
+            cobrador: agente,
             cobradorId: qCobradorId && qCobradorId !== 'todos' ? qCobradorId : userId,
             ultimaAcao: `GoTo Ligação${duracao}${qual}`,
             dataUltimaAcao: when,
@@ -882,7 +1047,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
         success: true,
         data,
         meta: {
-          note: 'Somente GoTo retorna histórico bruto da API (sem necessidade de vínculo com título).',
+          note: 'Somente GoTo retorna histórico bruto a partir da tabela (sem necessidade de vínculo com título).',
           rawGoToItems: data.length,
         },
       });
@@ -910,8 +1075,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
     const tituloIds = [...new Set(atribuicoes.map((a) => a.tituloId))];
     const cobradorIds = [...new Set(atribuicoes.map((a) => a.cobradorId))];
 
-    const goto = getGoToService();
-    const [interacoes, users, gotoCalls] = await Promise.all([
+    const [interacoes, users] = await Promise.all([
       prisma.japReceiveInteracao.findMany({
         where: { tituloId: { in: tituloIds } },
         orderBy: { createdAt: 'desc' },
@@ -921,8 +1085,26 @@ router.get('/historicos', async (req: Request, res: Response) => {
         where: { id: { in: cobradorIds } },
         select: { id: true, name: true },
       }),
-      goto.listCallHistory(1000),
     ]);
+    // Para o modo "todos" queremos evitar correlação GoTo <-> título (pode errar) e também
+    // evitar chamadas à API GoTo (que disparam refresh OAuth e causam 504).
+    // Então:
+    // - correlationSources (gotoCalls) fica vazio -> interna não vira "GOTO"
+    // - rawGoToBruto vem apenas do Supabase (tabela jap_receive_goto_call_events)
+    const gotoCalls = [] as ReturnType<typeof filterGoToHistoryByLineId>;
+
+    let rawGoToLineId: string | undefined;
+    if (!isAdmin) {
+      rawGoToLineId = getGoToLineIdForJapUser(userId);
+    } else if (qCobradorId && qCobradorId !== 'todos') {
+      rawGoToLineId = getGoToLineIdForJapUser(qCobradorId);
+    }
+    const rawGoToCalls =
+      qFonte === 'interno'
+        ? []
+        : rawGoToLineId
+          ? await listGoToCallsFromDb({ lineId: rawGoToLineId, limit: 1000 })
+          : await listGoToCallsFromDb({ limit: 1000 });
     const userNameById = new Map(users.map((u) => [u.id, u.name]));
 
     const interacoesPorTitulo = new Map<string, { latest?: (typeof interacoes)[number]; count: number }>();
@@ -1046,9 +1228,8 @@ router.get('/historicos', async (req: Request, res: Response) => {
       };
     });
 
-    // Histórico bruto da GoTo (sem vínculo com título): retorna tudo que vier da API.
-    // Útil para o filtro "Somente GoTo" quando o usuário quer espelhar o painel da GoTo.
-    const dataGoToBruto = gotoCalls
+    // Histórico bruto da GoTo (sem vínculo com título): vem da tabela jap_receive_goto_call_events.
+    const dataGoToBruto = rawGoToCalls
       .map((call, idx) => {
         const when = call.startedAt ?? call.endedAt;
         if (!when) return null;
@@ -1065,6 +1246,10 @@ router.get('/historicos', async (req: Request, res: Response) => {
           call.qualityLabel && call.qualityLabel.trim() !== ''
             ? ` • ${call.qualityLabel}${typeof call.qualityScore === 'number' ? ` (${call.qualityScore})` : ''}`
             : '';
+        const agenteBruto =
+          call.userName != null && String(call.userName).trim() !== ''
+            ? String(call.userName).trim()
+            : '—';
         return {
           id: `goto-raw-${call.callId}-${idx}`,
           rawGoTo: true,
@@ -1076,7 +1261,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
           estabelecimento: call.extensionNumber ? `Ramal ${call.extensionNumber}` : '—',
           situacaoTitulo: 'normal' as const,
           statusCobranca: status,
-          cobrador: '—',
+          cobrador: agenteBruto,
           cobradorId: qCobradorId && qCobradorId !== 'todos' ? qCobradorId : '—',
           ultimaAcao: `GoTo Ligação${duracao}${qual}`,
           dataUltimaAcao: when,
@@ -1102,7 +1287,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
         ? dataInterno
         : qFonte === 'goto'
           ? dataGoToBruto
-          : [...dataVinculadoTitulo, ...dataGoToBruto];
+          : [...dataInterno, ...dataGoToBruto];
 
     data.sort((a, b) => {
       const ta = new Date(a.dataUltimaAcao).getTime();
@@ -1121,7 +1306,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
       meta: {
         ...(qFonte === 'goto'
           ? {
-              note: 'Somente GoTo retorna histórico bruto da API (sem necessidade de vínculo com título).',
+              note: 'Somente GoTo retorna histórico bruto a partir da tabela jap_receive_goto_call_events (sem vínculo com título).',
               linkedGoToItems: dataGoToVinculado.length,
               rawGoToItems: dataGoToBruto.length,
             }

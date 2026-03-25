@@ -31,6 +31,7 @@ const ADMIN_PANEL_COLLECTION_VIEWS = new Set([
   'admin-relatorios',
   'admin-colaboradores',
   'admin-regua',
+  'solute-cobcloud',
 ]);
 
 function isAdminPanelCollectionView(v: string | null): boolean {

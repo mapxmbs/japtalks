@@ -236,6 +236,8 @@ export interface JapReceiveGoToCallEvent {
   peerLabel?: string;
   remoteDigits?: string;
   extensionNumber?: string;
+  /** Nome do agente (nome_usuario no Supabase) */
+  userName?: string;
   qualityScore?: number;
   qualityLabel?: string;
   lineId?: string;
@@ -286,4 +288,18 @@ export interface JapReceiveSendMessageResponse {
   success: boolean;
   data?: { messageId: string };
   message?: string;
+}
+
+/** Cliente credor configurado na integração Solute (Japura, MSM, …). */
+export interface SoluteClientOption {
+  key: 'japura' | 'msm';
+  label: string;
+}
+
+/** Página retornada pelo proxy admin `/admin/solute/*`. */
+export interface SoluteListPage<T = unknown> {
+  limit: number;
+  page: number;
+  query: T[];
+  client: 'japura' | 'msm';
 }

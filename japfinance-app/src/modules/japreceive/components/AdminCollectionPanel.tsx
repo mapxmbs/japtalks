@@ -23,6 +23,8 @@ import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
+import { SoluteIntegrationCard } from './SoluteIntegrationCard';
+import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
 
 interface CollectorData {
   id: string;
@@ -255,6 +257,10 @@ export function AdminCollectionPanel() {
     return <CollectionRulerPanel onBack={clearAdminSubview} hideHeaderBack />;
   }
 
+  if (collectionView === 'solute-cobcloud') {
+    return <SoluteCobCloudPanel onBack={clearAdminSubview} hideInlineBack />;
+  }
+
   if (collectionView === 'avisos') {
     return <NoticeBoard mode="admin" />;
   }
@@ -419,6 +425,11 @@ export function AdminCollectionPanel() {
             </div>
           );
         })}
+      </div>
+
+      {/* Integração assessoria — faixa única acima dos 4 atalhos (não entra na grelha 4 colunas) */}
+      <div className="mb-6">
+        <SoluteIntegrationCard onOpenPanel={() => openAdminSubview('solute-cobcloud')} />
       </div>
 
       {/* Cartões: Dashboard, Relatórios, Colaboradores e Fila do Cobrador (admin-regua) */}

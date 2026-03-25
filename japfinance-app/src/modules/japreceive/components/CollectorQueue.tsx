@@ -14,7 +14,6 @@ import {
   Building2,
   History,
   RotateCcw,
-  Eye,
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
@@ -30,6 +29,8 @@ import type {
   JapReceiveLigacaoReativaItem,
   RevisitaItem
 } from '../../../services/japreceive/types';
+import { FilaCompactListRow } from './FilaCompactListRow';
+import { GoToHistoricoDetalheModalBody } from './GoToHistoricoDetalheModalBody';
 
 // --- Tipos (design Cobrança Manual Interface) ---
 export interface CobrancaFila {
@@ -148,9 +149,9 @@ function formatDateTime(date: string) {
   });
 }
 
-/** Linhas sintéticas vindas de /me/goto-historico usam id com este prefixo (sem título JAP). */
-function isHistoricoGoToLinhaOnly(h: JapReceiveHistoricoItem): boolean {
-  return h.id.startsWith('goto-linha-');
+/** GoTo sem título JAP: linha do usuário, itens raw do merge ou flag explícita. */
+function isHistoricoGoToSemTitulo(h: JapReceiveHistoricoItem): boolean {
+  return h.id.startsWith('goto-linha-') || h.id.startsWith('goto-raw-') || h.rawGoTo === true;
 }
 
 /** Converte evento GoTo da linha do cobrador em item exibível na mesma lista do histórico. */
@@ -167,6 +168,8 @@ function goToLinhaEventToHistoricoItem(g: JapReceiveGoToCallEvent): JapReceiveHi
     g.qualityLabel != null && g.qualityLabel !== ''
       ? ` • ${g.qualityLabel}${g.qualityScore != null ? ` (${g.qualityScore})` : ''}`
       : '';
+  const agente =
+    g.userName != null && String(g.userName).trim() !== '' ? String(g.userName).trim() : 'Você';
   return {
     id: `goto-linha-${g.callId}`,
     tituloId: undefined,
@@ -178,7 +181,7 @@ function goToLinhaEventToHistoricoItem(g: JapReceiveGoToCallEvent): JapReceiveHi
     estabelecimento: g.extensionNumber ? `Ramal ${g.extensionNumber}` : (g.directionLabel || g.direction || '—'),
     situacaoTitulo: 'normal',
     statusCobranca: g.directionLabel || g.direction || 'Ligação',
-    cobrador: 'Você',
+    cobrador: agente,
     cobradorId: 'goto-linha',
     ultimaAcao: `GoTo${dur}${qual}`,
     dataUltimaAcao: when,
@@ -186,6 +189,10 @@ function goToLinhaEventToHistoricoItem(g: JapReceiveGoToCallEvent): JapReceiveHi
     tentativasContato: 1,
     canalUltimoContato: 'LIGACAO_GOTO',
     fonteHistorico: 'GOTO',
+    directionLabel: g.directionLabel,
+    durationHms: g.durationHms,
+    peerLabel: g.peerLabel,
+    extensionNumber: g.extensionNumber,
   };
 }
 
@@ -204,6 +211,8 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   const [historicoDetalheLoading, setHistoricoDetalheLoading] = useState(false);
   const [historicoDetalheError, setHistoricoDetalheError] = useState<string | null>(null);
   const [historicoDetalheData, setHistoricoDetalheData] = useState<JapReceiveHistoricoDetalhe | null>(null);
+  /** Ligação GoTo sem título JAP: detalhes só no modal (sem fetch). */
+  const [gotoHistoricoModalItem, setGotoHistoricoModalItem] = useState<JapReceiveHistoricoItem | null>(null);
   const [revisitas, setRevisitas] = useState<RevisitaItem[]>([]);
   const [loadingRevisitas, setLoadingRevisitas] = useState(false);
   const [erroRevisitas, setErroRevisitas] = useState<string | null>(null);
@@ -467,10 +476,15 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
   };
 
   const handleOpenHistoricoDetalhe = async (h: JapReceiveHistoricoItem) => {
-    if (isHistoricoGoToLinhaOnly(h)) {
-      toast.error('Esta ligação veio só da sua linha GoTo, sem título vinculado no JAP. Detalhes ficam no painel GoTo.');
+    if (isHistoricoGoToSemTitulo(h)) {
+      setGotoHistoricoModalItem(h);
+      setHistoricoDetalheData(null);
+      setHistoricoDetalheError(null);
+      setHistoricoDetalheLoading(false);
+      setHistoricoDetalheOpen(true);
       return;
     }
+    setGotoHistoricoModalItem(null);
     setHistoricoDetalheOpen(true);
     setHistoricoDetalheLoading(true);
     setHistoricoDetalheError(null);
@@ -632,61 +646,24 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             {!loadingCobrancas && cobrancas.length === 0 && (
               <p className="text-[14px] text-[#827F7F] py-4">Nenhum título na sua fila de cobrança no momento.</p>
             )}
-            {!loadingCobrancas && cobrancas.map((cobranca) => (
-              <div
-                key={cobranca.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleSelectCobranca(cobranca)}
-                onKeyDown={(e) => e.key === 'Enter' && handleSelectCobranca(cobranca)}
-                className={`${palette.card} shadow-sm hover:shadow-md transition-shadow cursor-pointer rounded-[12px] p-3 sm:p-4`}
-              >
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 lg:gap-4">
-                  <div className="flex items-start sm:items-center gap-3 sm:gap-4 flex-1">
-                    <div className={`rounded-[12px] ${palette.inputBg} p-2 sm:p-3 flex-shrink-0`}>
-                      <FileText className="size-4 sm:size-5 text-black" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-2 mb-1">
-                        <h3 className="font-semibold text-[14px] sm:text-[16px] text-black truncate">{cobranca.cliente}</h3>
-                        <span className="text-[12px] border border-[#F0EFEE] rounded px-2 py-0.5 w-fit">{cobranca.empresa}</span>
-                      </div>
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-[12px] sm:text-[14px] text-[#827F7F]">
-                        <span>Vencimento: {formatDate(cobranca.vencimento)}</span>
-                        <span className="text-red-600">• {cobranca.diasAtraso} dias em atraso</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex items-center justify-between lg:justify-end gap-3 lg:gap-4">
-                    <p className="text-[16px] sm:text-[18px] lg:text-[20px] font-semibold text-black">{formatCurrency(cobranca.valor)}</p>
-                    <div className="flex gap-2">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="!rounded-[12px] border-black text-black hover:!bg-black hover:!text-white p-2"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectCobranca(cobranca);
-                        }}
-                      >
-                        <Phone className="size-3 sm:size-4" />
-                      </Button>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        className="!rounded-[12px] border-[#3E3F40] text-[#3E3F40] hover:!bg-[#3E3F40] hover:!text-white p-2"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleSelectCobranca(cobranca);
-                        }}
-                      >
-                        <MessageSquare className="size-3 sm:size-4" />
-                      </Button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
+            {!loadingCobrancas &&
+              cobrancas.map((cobranca) => (
+                <FilaCompactListRow
+                  key={cobranca.id}
+                  icon={<FileText className="size-4 sm:size-5 text-black" />}
+                  title={cobranca.cliente}
+                  badge={cobranca.empresa}
+                  subtitle={
+                    <>
+                      <span>Vencimento: {formatDate(cobranca.vencimento)}</span>
+                      <span className="text-red-600"> • {cobranca.diasAtraso} dias em atraso</span>
+                    </>
+                  }
+                  valorLabel={formatCurrency(cobranca.valor)}
+                  onActivate={() => handleSelectCobranca(cobranca)}
+                  rowAriaLabel={`Cobrança ${cobranca.cliente}`}
+                />
+              ))}
           </div>
         </div>
       )}
@@ -781,45 +758,42 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             ) : historicos.length === 0 ? (
               <p className="text-[#827F7F] py-8 text-center">Nenhum registro de histórico no momento.</p>
             ) : (
-              historicos.map((h) => (
-                <div
-                  key={h.id}
-                  className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow"
-                >
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="font-semibold text-black truncate">{h.cliente}</h3>
-                      <p className="text-[12px] sm:text-[14px] text-[#827F7F] mt-1">
-                        {h.empresa} {h.estabelecimento ? `• ${h.estabelecimento}` : ''}
-                      </p>
-                      <p className="text-[12px] text-[#827F7F] mt-1">{h.ultimaAcao}</p>
-                      <p className="text-[12px] text-[#827F7F] mt-0.5">
-                        {new Date(h.dataUltimaAcao).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
-                      <span className="font-semibold text-black">{formatCurrency(h.valor)}</span>
-                      <span className="inline-flex items-center rounded-[12px] border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">
-                        {h.statusCobranca}
-                      </span>
-                      {h.diasAtraso > 0 && (
-                        <span className="text-[12px] text-red-600 font-medium">{h.diasAtraso} dias atraso</span>
-                      )}
-                      {!isHistoricoGoToLinhaOnly(h) ? (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="border-[#F0EFEE] text-[#827F7F]"
-                          onClick={() => handleOpenHistoricoDetalhe(h)}
-                        >
-                          <Eye className="size-4 mr-1" />
-                          Detalhes
-                        </Button>
-                      ) : null}
-                    </div>
-                  </div>
-                </div>
-              ))
+              historicos.map((h) =>
+                isHistoricoGoToSemTitulo(h) ? (
+                  <FilaCompactListRow
+                    key={h.id}
+                    icon={<Phone className="size-4 sm:size-5 text-black" />}
+                    title={h.peerLabel?.trim() || h.cliente || '—'}
+                    badge={h.extensionNumber ? `Ramal ${h.extensionNumber}` : 'GoTo'}
+                    subtitle={
+                      <>
+                        <span className="font-medium text-black">{h.cobrador}</span>
+                        <span className="mx-1 text-[#827F7F]">•</span>
+                        <span>{formatDateTime(h.dataUltimaAcao)}</span>
+                      </>
+                    }
+                    valorLabel={formatCurrency(h.valor)}
+                    onActivate={() => handleOpenHistoricoDetalhe(h)}
+                    rowAriaLabel={`Ligação GoTo, ${h.peerLabel?.trim() || h.cliente || '—'}`}
+                  />
+                ) : (
+                  <FilaCompactListRow
+                    key={h.id}
+                    icon={<FileText className="size-4 sm:size-5 text-black" />}
+                    title={h.cliente}
+                    badge={h.empresa || h.estabelecimento}
+                    subtitle={
+                      <>
+                        <span>Vencimento: {formatDate(h.vencimento)}</span>
+                        <span className="text-red-600"> • {h.diasAtraso} dias em atraso</span>
+                      </>
+                    }
+                    valorLabel={formatCurrency(h.valor)}
+                    onActivate={() => handleOpenHistoricoDetalhe(h)}
+                    rowAriaLabel={`Histórico ${h.cliente}`}
+                  />
+                )
+              )
             )}
           </div>
         </div>
@@ -1187,12 +1161,30 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
           setHistoricoDetalheOpen(false);
           setHistoricoDetalheData(null);
           setHistoricoDetalheError(null);
+          setGotoHistoricoModalItem(null);
         }}
-        title={historicoDetalheData ? `Detalhes - ${historicoDetalheData.cliente}` : 'Detalhes da Cobrança'}
-        description="Detalhes completos e histórico de interações da cobrança"
+        title={
+          gotoHistoricoModalItem
+            ? `Detalhes da ligação GoTo — ${gotoHistoricoModalItem.peerLabel?.trim() || gotoHistoricoModalItem.cliente || '—'}`
+            : historicoDetalheData
+              ? `Detalhes - ${historicoDetalheData.cliente}`
+              : 'Detalhes da Cobrança'
+        }
+        description={
+          gotoHistoricoModalItem
+            ? 'Informações da chamada na GoTo Connect'
+            : 'Detalhes completos e histórico de interações da cobrança'
+        }
         size="xl"
       >
-        {historicoDetalheLoading ? (
+        {gotoHistoricoModalItem ? (
+          <GoToHistoricoDetalheModalBody
+            h={gotoHistoricoModalItem}
+            formatDateTime={formatDateTime}
+            formatCurrency={formatCurrency}
+            statusLabel={gotoHistoricoModalItem.statusCobranca}
+          />
+        ) : historicoDetalheLoading ? (
           <p className="text-[#827F7F] py-8 text-center">Carregando detalhes...</p>
         ) : historicoDetalheError ? (
           <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">

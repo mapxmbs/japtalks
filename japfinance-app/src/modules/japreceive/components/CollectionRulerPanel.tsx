@@ -17,7 +17,6 @@ import {
   Phone,
   MessageSquare,
   User,
-  Eye,
   Calendar,
   Check,
   ChevronDown,
@@ -31,6 +30,8 @@ import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { JAPRECEIVE_PAGE_BG } from '../theme';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { useJapReceiveConfig } from '../hooks/useJapReceiveConfig';
+import { FilaCompactListRow } from './FilaCompactListRow';
+import { GoToHistoricoDetalheModalBody } from './GoToHistoricoDetalheModalBody';
 import toast from 'react-hot-toast';
 import type { JapReceiveHistoricoDetalhe, JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
 
@@ -186,6 +187,7 @@ type StatusCobrancaHist = 'Em Andamento' | 'Pago' | 'Negativado' | 'Juridico' | 
 interface HistoricoTitulo {
   id: string;
   tituloId?: string;
+  rawGoTo?: boolean;
   cliente: string;
   doc?: string;
   valor: number;
@@ -203,7 +205,14 @@ interface HistoricoTitulo {
   tentativasContato: number;
   canalUltimoContato: string;
   fonteHistorico?: 'GOTO' | 'INTERNO';
+  directionLabel?: string;
+  durationHms?: string;
+  qualityLabel?: string;
+  qualityScore?: number;
+  peerLabel?: string;
+  extensionNumber?: string;
 }
+
 const EMPTY_LIGACOES_REATIVAS: LigacaoReativa[] = [];
 
 function formatCurrency(value: number) {
@@ -498,6 +507,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [loadingHistoricoDetalhe, setLoadingHistoricoDetalhe] = useState(false);
   const [historicoDetalheErro, setHistoricoDetalheErro] = useState<string | null>(null);
   const [historicoDetalheData, setHistoricoDetalheData] = useState<JapReceiveHistoricoDetalhe | null>(null);
+  const [gotoRawHistoricoModal, setGotoRawHistoricoModal] = useState<HistoricoTitulo | null>(null);
 
   const fetchHistoricos = useCallback((cobradorId?: string) => {
     setErroHistoricos(null);
@@ -521,7 +531,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [filtroFonteHist, setFiltroFonteHist] = useState<'todos' | 'goto' | 'interno'>('todos');
   const [dataInicioHist, setDataInicioHist] = useState('');
   const [dataFimHist, setDataFimHist] = useState('');
-  const [filtrosHistOpen, setFiltrosHistOpen] = useState(true);
+  /** Central de filtros do histórico inicia recolhida. */
+  const [filtrosHistOpen, setFiltrosHistOpen] = useState(false);
 
   useEffect(() => {
     if (activeTab === 'historicos') {
@@ -660,12 +671,14 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   };
   const handleOpenHistoricoDetalhe = async (historico: HistoricoTitulo) => {
     if (isGoToRawHistorico(historico)) {
-      setHistoricoDetalheOpen(true);
-      setLoadingHistoricoDetalhe(false);
+      setGotoRawHistoricoModal(historico);
       setHistoricoDetalheData(null);
-      setHistoricoDetalheErro('Este registro veio da GoTo sem vínculo com título do JAP.');
+      setHistoricoDetalheErro(null);
+      setLoadingHistoricoDetalhe(false);
+      setHistoricoDetalheOpen(true);
       return;
     }
+    setGotoRawHistoricoModal(null);
     setHistoricoDetalheOpen(true);
     setLoadingHistoricoDetalhe(true);
     setHistoricoDetalheErro(null);
@@ -1579,86 +1592,46 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             ) : (
               historicosFiltrados.map((historico) => {
                 const isRawGoTo = isGoToRawHistorico(historico);
+                if (isRawGoTo) {
+                  const contatoGo = historico.peerLabel?.trim() || historico.cliente || '—';
+                  return (
+                    <FilaCompactListRow
+                      key={historico.id}
+                      icon={<Phone className="size-4 sm:size-5 text-black" />}
+                      title={contatoGo}
+                      badge={historico.extensionNumber ? `Ramal ${historico.extensionNumber}` : 'GoTo'}
+                      subtitle={
+                        <>
+                          <span className="font-medium text-black">
+                            {historico.cobrador !== '—' ? historico.cobrador : 'Nome não informado'}
+                          </span>
+                          <span className="mx-1 text-[#827F7F]">•</span>
+                          <span>{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span>
+                        </>
+                      }
+                      valorLabel={formatCurrency(historico.valor)}
+                      onActivate={() => handleOpenHistoricoDetalhe(historico)}
+                      rowAriaLabel={`Ligação GoTo, ${contatoGo}`}
+                    />
+                  );
+                }
                 return (
-                <div key={historico.id} className="border border-[#F0EFEE] rounded-[12px] p-4 hover:shadow-md transition-shadow">
-                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="font-semibold text-black">{historico.cliente}</h3>
-                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getStatusColorHist(historico.statusCobranca)}`}>
-                          {statusHistLabel(historico.statusCobranca)}
-                        </span>
-                        {!isRawGoTo ? (
-                          <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
-                            {historico.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
-                          </span>
-                        ) : null}
-                        <span className={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${historico.fonteHistorico === 'GOTO' ? 'bg-indigo-100 text-indigo-800 border-indigo-200' : 'bg-gray-100 text-gray-700 border-gray-200'}`}>
-                          {historico.fonteHistorico === 'GOTO' ? 'GoTo' : 'Interno'}
-                        </span>
-                        {!isRawGoTo ? (
-                          <span className="inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium bg-purple-100 text-purple-800 border-purple-200">
-                            {historico.reguaAtual}
-                          </span>
-                        ) : null}
-                      </div>
-                      {!isRawGoTo ? (
-                        <>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
-                            <div><span className="text-[#827F7F]">CPF/CNPJ: </span><span className="text-black font-medium">{historico.doc ?? '—'}</span></div>
-                            <div><span className="text-[#827F7F]">Valor: </span><span className="text-black font-semibold">{formatCurrency(historico.valor)}</span></div>
-                            <div><span className="text-[#827F7F]">Dias Atraso: </span><span className="text-red-600 font-semibold">{historico.diasAtraso} dias</span></div>
-                            <div><span className="text-[#827F7F]">Vencimento: </span><span className="text-black">{safeFormatDateBR(historico.vencimento)}</span></div>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
-                            <div><span className="text-[#827F7F]">Cobrador: </span><span className="text-black font-medium">{historico.cobrador}</span></div>
-                            <div><span className="text-[#827F7F]">Tentativas: </span><span className="text-black font-medium">{historico.tentativasContato}x</span></div>
-                            <div><span className="text-[#827F7F]">Último Canal: </span><span className="text-black font-medium">{historico.canalUltimoContato}</span></div>
-                          </div>
-                        </>
-                      ) : (
-                        <>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[14px]">
-                            <div><span className="text-[#827F7F]">ID: </span><span className="text-black font-medium">{historico.id.replace(/^goto-raw-/, '')}</span></div>
-                            <div><span className="text-[#827F7F]">Direção: </span><span className="text-black font-medium">{historico.directionLabel ?? historico.statusCobranca}</span></div>
-                            <div><span className="text-[#827F7F]">Início: </span><span className="text-black font-medium">{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span></div>
-                            <div><span className="text-[#827F7F]">Duração: </span><span className="text-black font-medium">{historico.durationHms ?? '—'}</span></div>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-[14px]">
-                            <div><span className="text-[#827F7F]">Qualidade: </span><span className="text-black font-medium">{historico.qualityLabel ?? '—'}{typeof historico.qualityScore === 'number' ? ` (${historico.qualityScore})` : ''}</span></div>
-                            <div><span className="text-[#827F7F]">Ramal: </span><span className="text-black font-medium">{historico.extensionNumber ?? '—'}</span></div>
-                            <div><span className="text-[#827F7F]">Canal: </span><span className="text-black font-medium">GoTo Connect</span></div>
-                          </div>
-                        </>
-                      )}
-                      <div className="text-[12px] text-[#827F7F]">
-                        <span className="font-medium">{historico.estabelecimento}</span> • {historico.empresa}
-                      </div>
-                      <div className="flex items-start gap-2 bg-[#F0EFEE] p-2 rounded border border-[#F0EFEE]">
-                        <Calendar className="size-4 text-[#827F7F] mt-0.5 flex-shrink-0" />
-                        <div className="text-[12px] flex-1">
-                          <p className="font-medium text-black">Última Ação:</p>
-                          <p className="text-[#827F7F]">{historico.ultimaAcao}</p>
-                          <p className="text-[#827F7F] mt-1">
-                            {safeFormatDateTimeBR(historico.dataUltimaAcao)}
-                          </p>
-                        </div>
-                        {!isGoToRawHistorico(historico) ? (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="border-[#F0EFEE] text-[#827F7F]"
-                            onClick={() => handleOpenHistoricoDetalhe(historico)}
-                          >
-                            <Eye className="size-4 mr-1" />
-                            Detalhes
-                          </Button>
-                        ) : null}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
+                  <FilaCompactListRow
+                    key={historico.id}
+                    icon={<FileText className="size-4 sm:size-5 text-black" />}
+                    title={historico.cliente}
+                    badge={historico.empresa || historico.estabelecimento}
+                    subtitle={
+                      <>
+                        <span>Vencimento: {safeFormatDateBR(historico.vencimento)}</span>
+                        <span className="text-red-600"> • {historico.diasAtraso} dias em atraso</span>
+                      </>
+                    }
+                    valorLabel={formatCurrency(historico.valor)}
+                    onActivate={() => handleOpenHistoricoDetalhe(historico)}
+                    rowAriaLabel={`Histórico ${historico.cliente}`}
+                  />
+                );
               })
             )}
           </div>
@@ -2421,12 +2394,31 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           setHistoricoDetalheOpen(false);
           setHistoricoDetalheData(null);
           setHistoricoDetalheErro(null);
+          setGotoRawHistoricoModal(null);
         }}
-        title={historicoDetalheData ? `Detalhes da Cobrança - ${historicoDetalheData.cliente}` : 'Detalhes da Cobrança'}
-        description="Informações completas do título e histórico de interações"
+        title={
+          gotoRawHistoricoModal
+            ? `Detalhes da ligação GoTo — ${gotoRawHistoricoModal.peerLabel?.trim() || gotoRawHistoricoModal.cliente || '—'}`
+            : historicoDetalheData
+              ? `Detalhes da Cobrança - ${historicoDetalheData.cliente}`
+              : 'Detalhes da Cobrança'
+        }
+        description={
+          gotoRawHistoricoModal
+            ? 'Informações da chamada na GoTo Connect'
+            : 'Informações completas do título e histórico de interações'
+        }
         size="xl"
       >
-        {loadingHistoricoDetalhe ? (
+        {gotoRawHistoricoModal ? (
+          <GoToHistoricoDetalheModalBody
+            h={gotoRawHistoricoModal}
+            formatDateTime={safeFormatDateTimeBR}
+            formatCurrency={formatCurrency}
+            statusLabel={statusHistLabel(gotoRawHistoricoModal.statusCobranca)}
+            statusChipClassName={`inline-flex items-center rounded-[12px] border px-2 py-0.5 text-[12px] font-medium ${getStatusColorHist(gotoRawHistoricoModal.statusCobranca)}`}
+          />
+        ) : loadingHistoricoDetalhe ? (
           <p className="text-[#827F7F] py-8 text-center">Carregando detalhes...</p>
         ) : historicoDetalheErro ? (
           <div className="rounded-[12px] border border-amber-200 bg-amber-50 p-3 text-[14px] text-amber-800">
@@ -2459,7 +2451,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <div className="flex flex-wrap items-center gap-2 text-[12px] mb-1">
                         <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.canal}</span>
                         <span className="inline-flex rounded-full bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">{i.origem}</span>
-                        {i.providerId && <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-indigo-700">providerId: {i.providerId}</span>}
+                        {i.providerId && <span className="inline-flex rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-[#3E3F40]">providerId: {i.providerId}</span>}
                       </div>
                       <p className="text-[14px] text-black">{i.status}</p>
                       <p className="text-[12px] text-[#827F7F] mt-1">

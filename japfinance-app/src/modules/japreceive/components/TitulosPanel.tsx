@@ -71,7 +71,8 @@ export function TitulosPanel() {
   const [tipoDocumentoCodigo, setTipoDocumentoCodigo] = useState('');
   const [tipoDocumentoCodigoOptions, setTipoDocumentoCodigoOptions] = useState<string[]>([]);
   const [loadingTipoDocumentoCodigoOptions, setLoadingTipoDocumentoCodigoOptions] = useState(false);
-  const [filtersCollapsed, setFiltersCollapsed] = useState(false);
+  /** Central de filtros inicia recolhida (menos ruído na listagem). */
+  const [filtersCollapsed, setFiltersCollapsed] = useState(true);
   const [debouncedClienteNome, setDebouncedClienteNome] = useState('');
   const [debouncedEstabelecimento, setDebouncedEstabelecimento] = useState('');
   const [debouncedTipoDocumento, setDebouncedTipoDocumento] = useState('');
