@@ -135,6 +135,14 @@ export function resolveAuthBaseUrl(): string {
     } catch (_) {
       /* ignore */
     }
+    const origin = window.location.origin || '';
+    const isLocal =
+      origin.includes('localhost') ||
+      origin.includes('127.0.0.1') ||
+      origin.startsWith('http://192.') ||
+      origin.startsWith('http://10.') ||
+      origin.startsWith('http://172.');
+    if (!isLocal) return 'https://japhub-authapp.vercel.app';
   }
   return 'http://localhost:5177';
 }
@@ -224,7 +232,7 @@ export const APP_CONFIG = {
   ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
-  JAPSTATION_URL: getEnvVar('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation'),
+  JAPSTATION_URL: getServiceUrl('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation', 'https://japstation-app.vercel.app'),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),
