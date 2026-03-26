@@ -318,7 +318,7 @@ export function AdminCollectionPanel() {
         <div className="py-12 text-center text-japhub-gray-medium">Carregando cobradores...</div>
       )}
       {error && (
-        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700 mb-6">{error}</div>
+        <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700 mb-6">{error}</div>
       )}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
         {!loading && collectors.map((collector) => {
@@ -349,7 +349,7 @@ export function AdminCollectionPanel() {
                 <div className="h-2 bg-japhub-gray-light rounded-full overflow-hidden">
                   <div
                     className={`h-full transition-all ${
-                      percentage >= 100 ? 'bg-green-500' : percentage >= 70 ? 'bg-blue-500' : 'bg-orange-500'
+                      percentage >= 100 ? 'bg-success-500' : percentage >= 70 ? 'bg-info-500' : 'bg-warning-500'
                     }`}
                     style={{ width: `${Math.min(percentage, 100)}%` }}
                   />
@@ -373,12 +373,12 @@ export function AdminCollectionPanel() {
 
               {isExpanded && (
                 <div className="mt-4 space-y-4 pt-4 border-t border-japhub-gray-light">
-                  <div className="bg-green-50 rounded-lg p-3 border border-green-200">
-                    <h4 className="font-semibold text-sm text-green-900 mb-2 flex items-center gap-2">
+                  <div className="bg-success-50 rounded-lg p-3 border border-success-200">
+                    <h4 className="font-semibold text-sm text-success-900 mb-2 flex items-center gap-2">
                       <Target className="w-4 h-4" />
                       Foco do Dia
                     </h4>
-                    <div className="space-y-1 text-xs text-green-800">
+                    <div className="space-y-1 text-xs text-success-800">
                       <div className="flex items-center gap-2">
                         <CheckSquare className="w-3 h-3" />
                         <span>Tipo de cobrança: <strong>{collector.focoDia.tipoCobranca}</strong></span>
@@ -403,22 +403,22 @@ export function AdminCollectionPanel() {
                     <div className="text-xs text-japhub-gray-medium space-y-1">
                       {collector.agendaDia.map((item, idx) => (
                         <div key={idx} className="flex gap-2">
-                          <span className="font-medium text-blue-600">{item.horario}</span>
+                          <span className="font-medium text-info-600">{item.horario}</span>
                           <span>→ {item.atividade}</span>
                         </div>
                       ))}
                     </div>
                   </div>
-                  <div className="bg-yellow-50 rounded-lg p-3 border border-yellow-200">
-                    <h4 className="font-semibold text-sm text-yellow-900 mb-1 flex items-center gap-2">
+                  <div className="bg-warning-50 rounded-lg p-3 border border-warning-200">
+                    <h4 className="font-semibold text-sm text-warning-900 mb-1 flex items-center gap-2">
                       <AlertTriangle className="w-4 h-4" />
                       Pontos de Atenção / Gargalos
                     </h4>
-                    <p className="text-xs text-yellow-800">{collector.pontosAtencao}</p>
+                    <p className="text-xs text-warning-800">{collector.pontosAtencao}</p>
                   </div>
-                  <div className="bg-purple-50 rounded-lg p-3 border border-purple-200">
-                    <h4 className="font-semibold text-sm text-purple-900 mb-1">Ações para Amanhã</h4>
-                    <p className="text-xs text-purple-800">{collector.acoesAmanha}</p>
+                  <div className="bg-neutral-50 rounded-lg p-3 border border-neutral-200">
+                    <h4 className="font-semibold text-sm text-neutral-900 mb-1">Ações para Amanhã</h4>
+                    <p className="text-xs text-neutral-800">{collector.acoesAmanha}</p>
                   </div>
                 </div>
               )}
@@ -515,7 +515,7 @@ export function AdminCollectionPanel() {
 
             <div className="p-6 space-y-6">
               {/* Foco do Dia */}
-              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-japhub-gray-light rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Target className="w-6 h-6" />
                   Foco do Dia
@@ -541,7 +541,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Agenda do Dia */}
-              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-japhub-gray-light rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Calendar className="w-6 h-6" />
                   Agenda do Dia
@@ -559,7 +559,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Pontos de Atenção / Gargalos */}
-              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-japhub-gray-light rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-3 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6" />
                   Pontos de Atenção / Gargalos
@@ -570,7 +570,7 @@ export function AdminCollectionPanel() {
               </div>
 
               {/* Ações para Amanhã */}
-              <div className="bg-gray-50 rounded-lg p-6 border border-japhub-gray-light">
+              <div className="bg-japhub-gray-light rounded-lg p-6 border border-japhub-gray-light">
                 <h3 className="text-lg font-bold text-japhub-black mb-3 flex items-center gap-2">
                   <Zap className="w-6 h-6" />
                   Ações para Amanhã
@@ -697,7 +697,7 @@ export function AdminCollectionPanel() {
                       <button
                         type="button"
                         onClick={() => removeEptAgendaSlot(idx)}
-                        className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                        className="p-2 text-error-600 hover:bg-error-50 rounded-lg"
                         title="Remover"
                       >
                         <Trash2 className="w-4 h-4" />
@@ -707,7 +707,7 @@ export function AdminCollectionPanel() {
                   <button
                     type="button"
                     onClick={addEptAgendaSlot}
-                    className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-300 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-gray-300 transition-colors"
+                    className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light hover:border-neutral-200 transition-colors"
                   >
                     + Adicionar horário
                   </button>
@@ -758,7 +758,7 @@ export function AdminCollectionPanel() {
                 <button
                   type="button"
                   onClick={() => setShowEPTModal(false)}
-                  className="px-6 py-3 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 font-medium"
+                  className="px-6 py-3 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 font-medium"
                 >
                   Fechar
                 </button>
@@ -873,7 +873,7 @@ export function AdminCollectionPanel() {
                           <button
                             type="button"
                             onClick={() => removeEpuAgendaSlot(idx)}
-                            className="p-2 text-red-600 hover:bg-red-50 rounded-lg"
+                            className="p-2 text-error-600 hover:bg-error-50 rounded-lg"
                             title="Remover"
                           >
                             <Trash2 className="w-4 h-4" />
