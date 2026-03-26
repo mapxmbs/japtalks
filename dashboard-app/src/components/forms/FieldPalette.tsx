@@ -26,7 +26,8 @@ import {
   ChevronDown,
   GripVertical,
   Repeat,
-  LayoutList
+  LayoutList,
+  Image
 } from 'lucide-react';
 import { FormFieldType } from '../../types/form';
 
@@ -103,6 +104,7 @@ const fieldCategories: FieldCategory[] = [
     label: 'Layout',
     fields: [
       { type: 'header', label: 'Cabeçalho', icon: LayoutList, description: 'Título de seção para organizar campos' },
+      { type: 'display_image', label: 'Imagem de orientação', icon: Image, description: 'Mostra uma imagem fixa para orientar o preenchimento' },
     ]
   },
   {

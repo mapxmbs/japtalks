@@ -156,7 +156,7 @@ export class SubmissionValidator {
 
       for (const field of allFields) {
         // Pular campos de layout (não coletam dados)
-        if (field.type === 'header') {
+        if (field.type === 'header' || field.type === 'display_image') {
           continue;
         }
 

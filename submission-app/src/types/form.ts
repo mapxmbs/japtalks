@@ -22,7 +22,8 @@ export type FormFieldType =
   | 'address'
   | 'hidden'
   | 'repeater'
-  | 'header';
+  | 'header'
+  | 'display_image';
 
 /** Aparência do cabeçalho de seção (campo type header) */
 export type FormHeaderStyle = 'minimal' | 'accent' | 'card';
@@ -87,6 +88,9 @@ export interface FormField {
     autoIncrementStartFrom?: number;
     /** Aparência do cabeçalho de seção (apenas type header) */
     headerStyle?: FormHeaderStyle;
+    /** URL da imagem de orientação (type display_image) */
+    imageUrl?: string;
+    imageAlt?: string;
   };
   conditionalLogic?: {
     fieldId: string;

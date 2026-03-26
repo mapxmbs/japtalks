@@ -112,7 +112,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
         style={style}
         {...attributes}
         className={`group relative transition-all duration-200 ${
-          field.type === 'header'
+          field.type === 'header' || field.type === 'display_image'
             ? `rounded-lg border-0 shadow-none bg-transparent ${
                 isSelected
                   ? 'ring-2 ring-inset ring-japhub-gray-dark/30 bg-japhub-gray-light/25'
@@ -161,7 +161,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
           </div>
 
           {/* Field Content */}
-          <div className={`flex-1 min-w-0 ${field.type === 'header' ? 'px-4 py-3' : 'p-4'}`}>
+          <div className={`flex-1 min-w-0 ${field.type === 'header' || field.type === 'display_image' ? 'px-4 py-3' : 'p-4'}`}>
             <FormFieldComponent
               field={field}
               isSelected={isSelected}

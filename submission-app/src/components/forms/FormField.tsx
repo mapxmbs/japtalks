@@ -4,6 +4,7 @@ import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/valid
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
+import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl'
 import toast from 'react-hot-toast'
 import { SearchableSelect } from './SearchableSelect'
 
@@ -878,6 +879,9 @@ export const FormField: React.FC<FormFieldProps> = ({
       case 'repeater':
         return <RepeaterFieldComponent field={field} value={value} onChange={onChange} />
 
+      case 'display_image':
+        return null
+
       default:
         return (
           <input
@@ -892,6 +896,52 @@ export const FormField: React.FC<FormFieldProps> = ({
           />
         )
     }
+  }
+
+  if (field.type === 'display_image') {
+    const rawUrl = field.properties?.imageUrl || ''
+    const urlOk = isAllowedInstructionImageUrl(rawUrl)
+    const alt =
+      field.properties?.imageAlt?.trim() ||
+      field.label?.trim() ||
+      'Imagem de orientação'
+    const caption =
+      field.helpText?.trim() ||
+      field.properties?.helpText?.trim() ||
+      ''
+
+    return (
+      <div className="space-y-2">
+        {field.label?.trim() ? (
+          <p className="text-sm font-semibold text-japhub-text">{field.label}</p>
+        ) : null}
+        {urlOk ? (
+          <figure className="rounded-xl border-2 border-japhub-gray-medium/25 overflow-hidden bg-japhub-gray-light">
+            <img
+              src={rawUrl.trim()}
+              alt={alt}
+              className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
+              loading="lazy"
+              decoding="async"
+            />
+            {caption ? (
+              <figcaption className="px-3 py-2 text-xs text-japhub-gray-dark border-t border-japhub-gray-medium/20 bg-japhub-white">
+                {caption}
+              </figcaption>
+            ) : null}
+          </figure>
+        ) : (
+          <div
+            className="rounded-xl border-2 border-dashed border-japhub-gray-medium/35 bg-japhub-gray-light px-4 py-8 text-center text-sm text-japhub-gray-medium"
+            role="status"
+          >
+            {rawUrl.trim()
+              ? 'Não foi possível exibir esta imagem. Verifique se o link é público (https:// ou http://).'
+              : 'Imagem de orientação não configurada.'}
+          </div>
+        )}
+      </div>
+    )
   }
 
   if (field.type === 'header') {

@@ -1,4 +1,4 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater' | 'header';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater' | 'header' | 'display_image';
 
 export interface RepeaterSubField {
   id: string;
@@ -100,6 +100,10 @@ export interface FormField {
     autoIncrementStartFrom?: number;
     /** Aparência do cabeçalho de seção (apenas type header) */
     headerStyle?: FormHeaderStyle;
+    /** URL da imagem de orientação (apenas type display_image) — https, http ou caminho absoluto /... */
+    imageUrl?: string;
+    /** Texto alternativo da imagem (acessibilidade) */
+    imageAlt?: string;
   };
 }
 

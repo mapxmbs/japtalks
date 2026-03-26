@@ -30,7 +30,8 @@ import {
   Building2,
   Repeat,
   GripVertical,
-  LayoutList
+  LayoutList,
+  Image
 } from 'lucide-react';
 import { RepeaterSubField } from '../../types/form';
 
@@ -108,6 +109,7 @@ const FieldIcon: React.FC<FieldIconProps> = ({ type, className = "h-4 w-4" }) =>
     cnpj: Building2,
     repeater: Repeat,
     header: LayoutList,
+    display_image: Image,
   };
 
   const IconComponent = iconMap[type] || Type;
@@ -138,6 +140,7 @@ const fieldTypeLabels: Record<string, string> = {
   address: 'Endereço',
   repeater: 'Repetidor',
   header: 'Cabeçalho',
+  display_image: 'Imagem de orientação',
 };
 
 export const FieldProperties: React.FC<FieldPropertiesProps> = ({
@@ -321,6 +324,46 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 )}
               </div>
 
+              {field.type === 'display_image' && (
+                <div className="space-y-3">
+                  <div>
+                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+                      URL da imagem <span className="text-red-400">*</span>
+                    </label>
+                    <input
+                      type="url"
+                      value={field.properties?.imageUrl || ''}
+                      onChange={(e) =>
+                        handleUpdate({
+                          properties: { ...field.properties, imageUrl: e.target.value },
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 font-mono text-xs"
+                      placeholder="https://exemplo.com/imagem.png"
+                    />
+                    <p className="text-[10px] text-japhub-gray-medium mt-1 leading-relaxed">
+                      Cole o link público da imagem (HTTPS, HTTP ou caminho /... no mesmo site).
+                    </p>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+                      Texto alternativo (acessibilidade)
+                    </label>
+                    <input
+                      type="text"
+                      value={field.properties?.imageAlt || ''}
+                      onChange={(e) =>
+                        handleUpdate({
+                          properties: { ...field.properties, imageAlt: e.target.value },
+                        })
+                      }
+                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500"
+                      placeholder="Descreva a imagem para leitores de tela"
+                    />
+                  </div>
+                </div>
+              )}
+
               {field.type === 'header' && (
                 <div>
                   <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1.5">
@@ -356,7 +399,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 </div>
               )}
 
-              {field.type !== 'header' && (
+              {field.type !== 'header' && field.type !== 'display_image' && (
               <>
               {/* Placeholder */}
               <div>
@@ -404,7 +447,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
               {/* Help Text */}
               <div>
                 <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
-                  {field.type === 'header' ? 'Subtítulo (opcional)' : 'Texto de Ajuda'}
+                  {field.type === 'header'
+                    ? 'Subtítulo (opcional)'
+                    : field.type === 'display_image'
+                      ? 'Legenda abaixo da imagem (opcional)'
+                      : 'Texto de Ajuda'}
                 </label>
                 <input
                   type="text"
@@ -413,7 +460,13 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                     properties: { ...field.properties, helpText: e.target.value } 
                   })}
                   className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
-                  placeholder={field.type === 'header' ? 'Texto menor abaixo do título' : 'Instrução para o usuário'}
+                  placeholder={
+                    field.type === 'header'
+                      ? 'Texto menor abaixo do título'
+                      : field.type === 'display_image'
+                        ? 'Ex.: consulte a imagem acima para o formato esperado'
+                        : 'Instrução para o usuário'
+                  }
                 />
               </div>
             </div>

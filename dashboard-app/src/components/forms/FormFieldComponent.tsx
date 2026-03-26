@@ -1,5 +1,6 @@
 import React from 'react';
 import { FormField, FormHeaderStyle } from '../../types/form';
+import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl';
 import {
   Type,
   Mail,
@@ -26,6 +27,7 @@ import {
   Plus,
   X,
   LayoutList,
+  Image,
 } from 'lucide-react';
 
 function getHeaderStyle(field: FormField): FormHeaderStyle {
@@ -72,6 +74,7 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   address: Home,
   repeater: Repeat,
   header: LayoutList,
+  display_image: Image,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -294,6 +297,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         );
 
       case 'header':
+      case 'display_image':
         return null;
 
       case 'repeater': {
@@ -358,6 +362,40 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         );
     }
   };
+
+  if (field.type === 'display_image') {
+    const rawUrl = field.properties?.imageUrl || '';
+    const urlOk = isAllowedInstructionImageUrl(rawUrl);
+    const alt =
+      field.properties?.imageAlt?.trim() || field.label?.trim() || 'Imagem de orientação';
+    return (
+      <div className="space-y-2">
+        {field.label?.trim() ? (
+          <p className="text-sm font-semibold text-japhub-text">{field.label}</p>
+        ) : null}
+        {urlOk ? (
+          <div className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
+            <img
+              src={rawUrl.trim()}
+              alt={alt}
+              className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
+              loading="lazy"
+              decoding="async"
+            />
+          </div>
+        ) : (
+          <div className="rounded-xl border-2 border-dashed border-gray-300 bg-gray-50/80 px-4 py-8 text-center text-sm text-japhub-gray-medium">
+            {!rawUrl.trim()
+              ? 'Informe a URL da imagem nas propriedades do campo.'
+              : 'URL inválida. Use https://, http:// ou um caminho absoluto (/...).'}
+          </div>
+        )}
+        {field.properties?.helpText?.trim() ? (
+          <p className="text-xs text-gray-600 leading-relaxed">{field.properties.helpText}</p>
+        ) : null}
+      </div>
+    );
+  }
 
   if (field.type === 'header') {
     const headerStyle = getHeaderStyle(field);

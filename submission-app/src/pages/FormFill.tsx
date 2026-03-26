@@ -172,7 +172,10 @@ export const FormFill: React.FC = () => {
     validation.validateFieldValue(fieldId, value)
   }
 
-  const inputFields = useMemo(() => visibleFields.filter(f => f.type !== 'header'), [visibleFields])
+  const inputFields = useMemo(
+    () => visibleFields.filter(f => f.type !== 'header' && f.type !== 'display_image'),
+    [visibleFields]
+  )
 
   const filledCount = useMemo(() => {
     return inputFields.filter(f => {
@@ -203,7 +206,7 @@ export const FormFill: React.FC = () => {
       setIsSubmitting(true)
       const processedSubmissionData: Record<string, any> = {}
       for (const field of visibleFields) {
-        if (field.type === 'header') continue
+        if (field.type === 'header' || field.type === 'display_image') continue
         if (field.properties?.autoIncrement) continue
         processedSubmissionData[field.id] = formData[field.id] ?? ''
       }

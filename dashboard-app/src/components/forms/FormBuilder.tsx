@@ -203,6 +203,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       geolocation: { label: 'Geolocalização', placeholder: '' },
       repeater: { label: 'Pedido', placeholder: '' },
       header: { label: 'Cabeçalho da Seção', placeholder: '' },
+      display_image: { label: 'Imagem de orientação', placeholder: '' },
     };
 
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
@@ -251,6 +252,9 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
         maxRows: 20,
       } : fieldType === 'header' ? {
         headerStyle: 'accent',
+      } : fieldType === 'display_image' ? {
+        imageUrl: '',
+        imageAlt: '',
       } : {},
     };
 
@@ -858,6 +862,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   {activeId === 'geolocation' && 'Localização'}
                   {activeId === 'address' && 'Endereço'}
                   {activeId === 'header' && 'Cabeçalho'}
+                  {activeId === 'display_image' && 'Imagem (orientação)'}
                 </div>
               )}
             </div>
