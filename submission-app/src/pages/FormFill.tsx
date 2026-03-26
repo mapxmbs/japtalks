@@ -474,7 +474,11 @@ export const FormFill: React.FC = () => {
                 );
               } else if (index === 0 && isHeader) {
                 parts.push('pt-3', 'pb-2');
-              } else if (index > 0 && !isHeader && prev?.type === 'header') {
+              } else if (
+                index > 0 &&
+                !isHeader &&
+                (prev?.type === 'header' || prev?.type === 'display_image')
+              ) {
                 parts.push('pt-5', 'pb-4', 'sm:pb-5');
               } else if (index > 0 && !isHeader && prev?.type !== 'header') {
                 parts.push(

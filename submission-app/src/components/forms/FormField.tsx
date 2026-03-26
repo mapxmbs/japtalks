@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { FormField as FormFieldInterface, FormHeaderStyle } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
 import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
@@ -44,6 +44,54 @@ interface FormFieldProps {
   onValidate?: (fieldId: string, value: any) => void
   /** ID do formulário (necessário para exibir imagem enviada pelo builder) */
   formId?: string
+}
+
+/** Imagem de orientação com reset ao trocar src e fallback se a URL falhar (ex.: API incorreta). */
+function InstructionOrientationImage({
+  src,
+  alt,
+  caption,
+}: {
+  src: string
+  alt: string
+  caption: string
+}) {
+  const [loadError, setLoadError] = useState(false)
+  useEffect(() => {
+    setLoadError(false)
+  }, [src])
+
+  if (loadError) {
+    return (
+      <div
+        className="rounded-xl border-2 border-dashed border-japhub-gray-medium/35 bg-japhub-gray-light px-4 py-8 text-center text-sm text-japhub-gray-medium"
+        role="alert"
+      >
+        Não foi possível carregar a imagem. Confira se{' '}
+        <code className="text-xs bg-japhub-white px-1 rounded">VITE_API_BASE_URL</code> aponta para o backend
+        (terminando em <code className="text-xs bg-japhub-white px-1 rounded">/api</code>) e se o formulário está
+        publicado.
+      </div>
+    )
+  }
+
+  return (
+    <figure className="rounded-xl border-2 border-japhub-gray-medium/25 overflow-hidden bg-japhub-gray-light">
+      <img
+        src={src}
+        alt={alt}
+        className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
+        loading="lazy"
+        decoding="async"
+        onError={() => setLoadError(true)}
+      />
+      {caption ? (
+        <figcaption className="px-3 py-2 text-xs text-japhub-gray-dark border-t border-japhub-gray-medium/20 bg-japhub-white">
+          {caption}
+        </figcaption>
+      ) : null}
+    </figure>
+  )
 }
 
 // Componente para campo de Geolocalização
@@ -924,20 +972,7 @@ export const FormField: React.FC<FormFieldProps> = ({
           <p className="text-sm font-semibold text-japhub-text">{field.label}</p>
         ) : null}
         {src ? (
-          <figure className="rounded-xl border-2 border-japhub-gray-medium/25 overflow-hidden bg-japhub-gray-light">
-            <img
-              src={src}
-              alt={alt}
-              className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
-              loading="lazy"
-              decoding="async"
-            />
-            {caption ? (
-              <figcaption className="px-3 py-2 text-xs text-japhub-gray-dark border-t border-japhub-gray-medium/20 bg-japhub-white">
-                {caption}
-              </figcaption>
-            ) : null}
-          </figure>
+          <InstructionOrientationImage src={src} alt={alt} caption={caption} />
         ) : (
           <div
             className="rounded-xl border-2 border-dashed border-japhub-gray-medium/35 bg-japhub-gray-light px-4 py-8 text-center text-sm text-japhub-gray-medium"

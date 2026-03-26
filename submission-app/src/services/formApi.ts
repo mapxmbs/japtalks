@@ -1,23 +1,9 @@
 import { Form, FormSubmission } from '../types/form'
 import { ApiClient, ErrorHandler, ApiError } from '@japhub/shared'
 import { getMockFormById, MOCK_FORM_IDS } from '../data/mockData'
+import { getSubmissionApiBaseURL } from '../utils/apiBaseUrl'
 
-// Função auxiliar para garantir que o baseURL sempre termine com /api
-const getApiBaseURL = (): string => {
-  const envURL = import.meta.env.VITE_API_BASE_URL;
-  
-  if (envURL) {
-    // Se a variável de ambiente existe, garantir que termine com /api
-    return envURL.endsWith('/api') 
-      ? envURL 
-      : `${envURL.replace(/\/$/, '')}/api`;
-  }
-  
-  // Fallback padrão com /api
-  return 'http://localhost:3001/api';
-};
-
-const API_BASE_URL = getApiBaseURL()
+const API_BASE_URL = getSubmissionApiBaseURL()
 
 class FormApiService {
   private apiClient: ApiClient
