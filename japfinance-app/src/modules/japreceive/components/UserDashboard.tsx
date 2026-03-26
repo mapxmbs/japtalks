@@ -77,7 +77,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   if (error || !detalhe) {
     return (
       <div className="min-h-screen bg-japhub-gray-light p-8">
-        <div className="rounded-lg bg-red-50 text-red-700 p-4">{error ?? 'Dados não encontrados'}</div>
+        <div className="rounded-lg bg-error-50 text-error-700 p-4">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
   }
@@ -135,22 +135,22 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   }));
 
   const iconBgMap = {
-    green: 'bg-green-100',
-    blue: 'bg-blue-100',
-    purple: 'bg-purple-100',
-    orange: 'bg-orange-100',
-    cyan: 'bg-cyan-100',
-    indigo: 'bg-indigo-100',
+    green: 'bg-japhub-gray-light',
+    blue: 'bg-japhub-gray-light',
+    purple: 'bg-japhub-gray-light',
+    orange: 'bg-japhub-gray-light',
+    cyan: 'bg-japhub-gray-light',
+    indigo: 'bg-japhub-gray-light',
     gray: 'bg-japhub-gray-light',
   };
   const iconColorMap = {
-    green: 'text-green-600',
-    blue: 'text-blue-600',
-    purple: 'text-purple-600',
-    orange: 'text-orange-600',
-    cyan: 'text-cyan-600',
-    indigo: 'text-indigo-600',
-    gray: 'text-japhub-gray-medium',
+    green: 'text-japhub-gray-dark',
+    blue: 'text-japhub-gray-dark',
+    purple: 'text-japhub-gray-dark',
+    orange: 'text-japhub-gray-dark',
+    cyan: 'text-japhub-gray-dark',
+    indigo: 'text-japhub-gray-dark',
+    gray: 'text-japhub-gray-dark',
   };
 
   return (
@@ -179,7 +179,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                       <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
                     </div>
                     {metric.trend && (
-                      <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-success-600' : 'text-error-600'}`}>
                         <TrendingUp className={`w-4 h-4 ${!metric.trendUp ? 'rotate-180' : ''}`} />
                         <span className="text-sm font-semibold">{metric.trend}</span>
                       </div>

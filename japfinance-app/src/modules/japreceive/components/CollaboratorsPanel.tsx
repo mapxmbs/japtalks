@@ -32,23 +32,23 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   const getPerformanceColor = (level: string) => {
     switch (level) {
       case 'Excelente':
-        return 'bg-green-100 text-green-800 border-green-300';
+        return 'bg-success-100 text-success-800 border-success-300';
       case 'Ótimo':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Bom':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+        return 'bg-warning-100 text-warning-800 border-warning-300';
       case 'Ruim':
-        return 'bg-red-100 text-red-800 border-red-300';
+        return 'bg-error-100 text-error-800 border-error-300';
       default:
         return 'bg-japhub-gray-light text-japhub-black border-japhub-gray-light';
     }
   };
 
   const getProgressBarColor = (performance: number) => {
-    if (performance >= 100) return 'bg-green-500';
-    if (performance >= 80) return 'bg-blue-500';
-    if (performance >= 60) return 'bg-yellow-500';
-    return 'bg-red-500';
+    if (performance >= 100) return 'bg-success-500';
+    if (performance >= 80) return 'bg-info-500';
+    if (performance >= 60) return 'bg-warning-500';
+    return 'bg-error-500';
   };
 
   return (
@@ -107,9 +107,9 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
                 <div className="flex items-center gap-1 text-2xl font-bold text-japhub-black">
                   {collaborator.performance}%
                   {collaborator.performance >= 60 ? (
-                    <TrendingUp className="w-5 h-5 text-green-500" />
+                    <TrendingUp className="w-5 h-5 text-success-600" />
                   ) : (
-                    <TrendingDown className="w-5 h-5 text-red-500" />
+                    <TrendingDown className="w-5 h-5 text-error-600" />
                   )}
                 </div>
                 <p className="text-sm text-japhub-gray-medium">Desempenho</p>
@@ -143,22 +143,22 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
             </div>
 
             <div className="grid grid-cols-3 gap-4 mb-6">
-              <div className="bg-blue-50 rounded-lg p-3 border border-blue-200">
-                <p className="text-xs text-blue-600 font-medium mb-1">Ligações</p>
-                <p className="text-lg font-bold text-blue-900">{collaborator.totalCalls}</p>
+              <div className="bg-japhub-gray-light rounded-lg p-3 border border-neutral-200">
+                <p className="text-xs text-japhub-gray-medium font-medium mb-1">Ligações</p>
+                <p className="text-lg font-bold text-japhub-black">{collaborator.totalCalls}</p>
               </div>
-              <div className="bg-green-50 rounded-lg p-3 border border-green-200">
-                <p className="text-xs text-green-600 font-medium mb-1">Taxa Sucesso</p>
-                <p className="text-lg font-bold text-green-900">{collaborator.successRate}%</p>
+              <div className="bg-japhub-gray-light rounded-lg p-3 border border-neutral-200">
+                <p className="text-xs text-japhub-gray-medium font-medium mb-1">Taxa Sucesso</p>
+                <p className="text-lg font-bold text-japhub-black">{collaborator.successRate}%</p>
               </div>
-              <div className="bg-orange-50 rounded-lg p-3 border border-orange-200">
-                <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
-                <p className="text-lg font-bold text-orange-900">{collaborator.pendingTitles}</p>
+              <div className="bg-japhub-gray-light rounded-lg p-3 border border-neutral-200">
+                <p className="text-xs text-japhub-gray-medium font-medium mb-1">Pendentes</p>
+                <p className="text-lg font-bold text-japhub-black">{collaborator.pendingTitles}</p>
               </div>
             </div>
 
             <div className="pt-4 border-t border-japhub-gray-light">
-              <p className="text-center text-sm text-japhub-gray-medium group-hover:text-blue-600 transition-colors">
+              <p className="text-center text-sm text-japhub-gray-medium group-hover:text-japhub-gray-dark transition-colors">
                 Clique para ver detalhes completos e editar configurações →
               </p>
             </div>

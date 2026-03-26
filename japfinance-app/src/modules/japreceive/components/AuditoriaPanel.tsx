@@ -22,10 +22,10 @@ const mockAuditLogs: AuditLog[] = [
 ];
 
 const auditChartData = [
-  { name: 'Quem fez', value: 25, color: '#3B82F6' },
-  { name: 'O que fez', value: 25, color: '#10B981' },
-  { name: 'Em qual título', value: 25, color: '#F59E0B' },
-  { name: 'Quando', value: 25, color: '#8B5CF6' },
+  { name: 'Quem fez', value: 25, color: '#2563EB' },
+  { name: 'O que fez', value: 25, color: '#059669' },
+  { name: 'Em qual título', value: 25, color: '#D97706' },
+  { name: 'Quando', value: 25, color: '#6B7280' },
 ];
 
 export function AuditoriaPanel() {
@@ -152,7 +152,7 @@ export function AuditoriaPanel() {
                   <input
                     type="text"
                     placeholder="Buscar cliente..."
-                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
                   />
                 </div>
                 <div>
@@ -160,12 +160,12 @@ export function AuditoriaPanel() {
                   <input
                     type="text"
                     placeholder="00.000.000/0000-00"
-                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
                     <option>Últimos 7 dias</option>
                     <option>Últimos 30 dias</option>
                     <option>Últimos 90 dias</option>
@@ -176,7 +176,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Unidade</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
                     <option>Todas as unidades</option>
                     <option>Manaus - AM</option>
                     <option>São Paulo - SP</option>
@@ -185,7 +185,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Carteira</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
                     <option>Todas as carteiras</option>
                     <option>Varejo</option>
                     <option>Atacado</option>
@@ -194,7 +194,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Status</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
                     <option>Todos os status</option>
                     <option>A vencer</option>
                     <option>Vencido</option>
@@ -252,10 +252,10 @@ export function AuditoriaPanel() {
                       <PieChart>
                         <Pie
                           data={[
-                            { name: 'Rent', value: 35, color: '#3B82F6' },
-                            { name: 'Payroll', value: 30, color: '#10B981' },
-                            { name: 'Marketing', value: 20, color: '#F59E0B' },
-                            { name: 'Other', value: 15, color: '#8B5CF6' }
+                            { name: 'Rent', value: 35, color: '#2563EB' },
+                            { name: 'Payroll', value: 30, color: '#059669' },
+                            { name: 'Marketing', value: 20, color: '#D97706' },
+                            { name: 'Other', value: 15, color: '#6B7280' }
                           ]}
                           cx="50%"
                           cy="50%"
@@ -265,10 +265,10 @@ export function AuditoriaPanel() {
                           dataKey="value"
                         >
                           {[
-                            { name: 'Rent', value: 35, color: '#3B82F6' },
-                            { name: 'Payroll', value: 30, color: '#10B981' },
-                            { name: 'Marketing', value: 20, color: '#F59E0B' },
-                            { name: 'Other', value: 15, color: '#8B5CF6' }
+                            { name: 'Rent', value: 35, color: '#2563EB' },
+                            { name: 'Payroll', value: 30, color: '#059669' },
+                            { name: 'Marketing', value: 20, color: '#D97706' },
+                            { name: 'Other', value: 15, color: '#6B7280' }
                           ].map((entry, index) => (
                             <Cell key={`audit-expenses-cell-${index}`} fill={entry.color} />
                           ))}
@@ -406,19 +406,19 @@ export function AuditoriaPanel() {
                 </div>
                 <div className="w-full lg:w-1/2 space-y-3">
                   <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded-full bg-blue-500"></div>
+                    <div className="w-4 h-4 rounded-full bg-neutral-800"></div>
                     <p className="text-sm font-semibold text-japhub-black">Quem fez</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded-full bg-green-500"></div>
+                    <div className="w-4 h-4 rounded-full bg-neutral-600"></div>
                     <p className="text-sm font-semibold text-japhub-black">O que fez</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded-full bg-orange-500"></div>
+                    <div className="w-4 h-4 rounded-full bg-neutral-400"></div>
                     <p className="text-sm font-semibold text-japhub-black">Em qual título</p>
                   </div>
                   <div className="flex items-center gap-3">
-                    <div className="w-4 h-4 rounded-full bg-purple-500"></div>
+                    <div className="w-4 h-4 rounded-full bg-neutral-300"></div>
                     <p className="text-sm font-semibold text-japhub-black">Quando</p>
                   </div>
                 </div>
