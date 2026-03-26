@@ -455,19 +455,48 @@ export const FormFill: React.FC = () => {
             </div>
           )}
 
-          {/* Campos — fundo branco, divisores visíveis para hierarquia */}
-          <div className="divide-y divide-japhub-gray-medium/25">
-            {visibleFields.map((field) => (
-              <div key={field.id} className="px-4 py-4 sm:px-6 sm:py-5 form-field bg-japhub-white">
-                <FormField
-                  field={field}
-                  value={formData[field.id] ?? ''}
-                  onChange={(value) => handleFieldChange(field.id, value)}
-                  error={validation.getError(field.id)}
-                  onValidate={handleFieldValidate}
-                />
-              </div>
-            ))}
+          {/* Campos — divisor só entre blocos de pergunta; após cabeçalho sem linha; nova seção com faixa superior forte */}
+          <div>
+            {visibleFields.map((field, index) => {
+              const prev = index > 0 ? visibleFields[index - 1] : null;
+              const isHeader = field.type === 'header';
+              const parts = ['px-4', 'sm:px-6', 'form-field', 'bg-japhub-white'];
+              if (index > 0 && isHeader) {
+                parts.push(
+                  'border-t-[3px]',
+                  'border-japhub-gray-dark',
+                  'pt-6',
+                  'pb-3',
+                  'sm:pb-4'
+                );
+              } else if (index === 0 && isHeader) {
+                parts.push('pt-3', 'pb-2');
+              } else if (index > 0 && !isHeader && prev?.type === 'header') {
+                parts.push('pt-5', 'pb-4', 'sm:pb-5');
+              } else if (index > 0 && !isHeader && prev?.type !== 'header') {
+                parts.push(
+                  'border-t',
+                  'border-japhub-gray-medium/25',
+                  'pt-4',
+                  'pb-4',
+                  'sm:pt-5',
+                  'sm:pb-5'
+                );
+              } else {
+                parts.push('py-4', 'sm:py-5');
+              }
+              return (
+                <div key={field.id} className={parts.join(' ')}>
+                  <FormField
+                    field={field}
+                    value={formData[field.id] ?? ''}
+                    onChange={(value) => handleFieldChange(field.id, value)}
+                    error={validation.getError(field.id)}
+                    onValidate={handleFieldValidate}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 

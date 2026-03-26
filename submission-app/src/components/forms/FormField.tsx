@@ -930,7 +930,7 @@ export const FormField: React.FC<FormFieldProps> = ({
 
     if (headerStyle === 'minimal') {
       return (
-        <div className="pt-5 mt-1 border-t border-gray-200">
+        <div className="pb-0.5">
           {titleEl}
           {subtitleEl}
         </div>
@@ -939,7 +939,7 @@ export const FormField: React.FC<FormFieldProps> = ({
 
     if (headerStyle === 'card') {
       return (
-        <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 my-1 shadow-sm">
+        <div className="rounded-lg border-x border-gray-200/90 border-b-0 border-t-0 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 shadow-none">
           {titleEl}
           {subtitleEl}
         </div>
@@ -947,7 +947,7 @@ export const FormField: React.FC<FormFieldProps> = ({
     }
 
     return (
-      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5 my-1">
+      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5">
         {titleEl}
         {subtitleEl}
       </div>

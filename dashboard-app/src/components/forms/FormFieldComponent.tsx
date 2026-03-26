@@ -36,6 +36,8 @@ interface FormFieldComponentProps {
   field: FormField;
   isSelected?: boolean;
   isPreview?: boolean;
+  /** Primeiro campo do formulário — cabeçalho não recebe faixa grossa no topo */
+  isFirstFieldInCanvas?: boolean;
   isEditingLabel?: boolean;
   editedLabel?: string;
   onLabelChange?: (label: string) => void;
@@ -76,6 +78,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   field,
   isSelected = false,
   isPreview = true,
+  isFirstFieldInCanvas,
   isEditingLabel = false,
   editedLabel = '',
   onLabelChange,
@@ -359,6 +362,12 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   if (field.type === 'header') {
     const headerStyle = getHeaderStyle(field);
     const helpText = field.properties?.helpText;
+    const showSectionTopRule = isFirstFieldInCanvas === false;
+    const sectionShellClass = showSectionTopRule
+      ? 'border-t-[3px] border-japhub-gray-dark pt-5'
+      : isFirstFieldInCanvas === true
+        ? 'pt-0.5 pb-1'
+        : '';
 
     const titleInput = (
       <input
@@ -367,7 +376,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         onChange={(e) => onLabelChange?.(e.target.value)}
         onKeyDown={onKeyPress}
         onBlur={onLabelSave}
-        className="w-full px-0 py-0.5 text-japhub-text bg-transparent border-b-2 border-blue-500 focus:outline-none font-semibold tracking-tight text-lg"
+        className="w-full px-1 py-1 text-japhub-text bg-transparent border-0 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 font-semibold tracking-tight text-lg"
         autoFocus
         placeholder="Título da seção"
       />
@@ -411,35 +420,25 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         </p>
       ) : null;
 
-    if (headerStyle === 'minimal') {
-      return (
-        <div className="pt-5 mt-1 border-t border-gray-200">
+    const inner =
+      headerStyle === 'minimal' ? (
+        <div className="pb-1">
           {isEditingLabel ? titleInput : titleDisplay}
           {helpBlock}
         </div>
-      );
-    }
-
-    if (headerStyle === 'card') {
-      return (
-        <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 my-1 shadow-sm">
+      ) : headerStyle === 'card' ? (
+        <div className="rounded-lg border-x border-gray-200/90 border-b-0 border-t-0 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 shadow-none">
           {isEditingLabel ? titleInput : titleDisplay}
           {helpBlock}
         </div>
+      ) : (
+        <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5">
+          {isEditingLabel ? <div className="pl-0">{titleInput}</div> : titleDisplay}
+          {helpBlock}
+        </div>
       );
-    }
 
-    /* accent */
-    return (
-      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5 my-1">
-        {isEditingLabel ? (
-          <div className="pl-0">{titleInput}</div>
-        ) : (
-          titleDisplay
-        )}
-        {helpBlock}
-      </div>
-    );
+    return <div className={sectionShellClass}>{inner}</div>;
   }
 
   return (
