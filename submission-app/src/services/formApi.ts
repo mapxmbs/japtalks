@@ -154,6 +154,20 @@ class FormApiService {
     }
   }
 
+  // ===== AUTO-INCREMENT =====
+
+  async getNextSequence(formId: string, fieldId: string): Promise<number | null> {
+    try {
+      const response = await this.apiClient.get<{ nextNumber: number }>(
+        `/public/forms/${formId}/next-sequence/${fieldId}`
+      )
+      return response?.nextNumber ?? null
+    } catch (error) {
+      console.error('Erro ao buscar próximo número sequencial:', error)
+      return null
+    }
+  }
+
   // ===== RASCUNHOS =====
 
   async saveDraft(formId: string, submissionData: Record<string, any>): Promise<any> {

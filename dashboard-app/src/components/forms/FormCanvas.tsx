@@ -111,18 +111,30 @@ const SortableField: React.FC<SortableFieldProps> = ({
         ref={setNodeRef}
         style={style}
         {...attributes}
-        className={`group relative transition-all duration-200 rounded-xl border-2 bg-white ${
-          isSelected
-            ? 'border-japhub-gray-dark shadow-card bg-japhub-gray-light/30'
-            : 'border-zinc-300 hover:border-japhub-gray-dark'
-        } ${
-          isDragging || isSortableDragging
-            ? 'opacity-30 scale-[0.98]' 
-            : ''
-        } ${
-          isDropTarget && !isDragging && !isSortableDragging
-            ? 'border-japhub-gray-dark bg-japhub-gray-light/50'
-            : ''
+        className={`group relative transition-all duration-200 ${
+          field.type === 'header'
+            ? `rounded-lg border-0 shadow-none bg-transparent ${
+                isSelected
+                  ? 'ring-2 ring-inset ring-japhub-gray-dark/30 bg-japhub-gray-light/25'
+                  : ''
+              } ${
+                isDragging || isSortableDragging ? 'opacity-30 scale-[0.98]' : ''
+              } ${
+                isDropTarget && !isDragging && !isSortableDragging
+                  ? 'ring-2 ring-inset ring-japhub-gray-dark bg-japhub-gray-light/40'
+                  : ''
+              }`
+            : `rounded-xl border-2 bg-white ${
+                isSelected
+                  ? 'border-japhub-gray-dark shadow-card bg-japhub-gray-light/30'
+                  : 'border-zinc-300 hover:border-japhub-gray-dark'
+              } ${
+                isDragging || isSortableDragging ? 'opacity-30 scale-[0.98]' : ''
+              } ${
+                isDropTarget && !isDragging && !isSortableDragging
+                  ? 'border-japhub-gray-dark bg-japhub-gray-light/50'
+                  : ''
+              }`
         }`}
         onClick={handleFieldClick}
       >
@@ -149,11 +161,12 @@ const SortableField: React.FC<SortableFieldProps> = ({
           </div>
 
           {/* Field Content */}
-          <div className="flex-1 min-w-0 p-4">
+          <div className={`flex-1 min-w-0 ${field.type === 'header' ? 'px-4 py-3' : 'p-4'}`}>
             <FormFieldComponent
               field={field}
               isSelected={isSelected}
               isPreview={false}
+              isFirstFieldInCanvas={index === 0}
               isEditingLabel={isEditingLabel}
               editedLabel={editedLabel}
               onLabelChange={handleLabelChange}

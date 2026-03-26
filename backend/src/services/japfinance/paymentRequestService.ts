@@ -2055,60 +2055,77 @@ export class JAPFinanceService {
           }
         }
 
-        // Atualizar status para PAID e setar lastPaidAt (desnormalizado para ordenação eficiente)
+        // Para parcelamentos, marcar apenas parcelas já vencidas como pagas
+        // Para pagamentos sem parcela, marcar tudo como pago
+        const hasInstallments = data.installments && data.installments.length > 0;
+        let allInstallmentsPaid = true;
+
+        if (hasInstallments) {
+          const installments = await tx.paymentInstallment.findMany({
+            where: { paymentRequestId: created.id },
+            orderBy: { installmentNumber: 'asc' }
+          });
+
+          let paidCount = 0;
+          for (const installment of installments) {
+            if (installment.dueDate <= executedDate) {
+              await tx.paymentInstallment.update({
+                where: { id: installment.id },
+                data: {
+                  paidAt: executedDate,
+                  paidAmount: installment.amount
+                }
+              });
+
+              await tx.paymentSchedule.create({
+                data: {
+                  requestId: created.id,
+                  installmentId: installment.id,
+                  paymentMethod: data.paymentMethod || 'PIX',
+                  scheduledDate: executedDate,
+                  executedDate: executedDate,
+                  status: PaymentScheduleStatus.PAID,
+                  notes: `Parcela ${installment.installmentNumber} - Pagamento já realizado.`,
+                  responsibleId: requesterId
+                }
+              });
+              paidCount++;
+            }
+          }
+
+          allInstallmentsPaid = paidCount === installments.length;
+
+          logger.info('Parcelas marcadas como pagas (isAlreadyPaid)', {
+            paymentRequestId: created.id,
+            totalInstallments: installments.length,
+            paidInstallments: paidCount,
+          });
+        } else {
+          await tx.paymentSchedule.create({
+            data: {
+              requestId: created.id,
+              paymentMethod: data.paymentMethod || 'PIX',
+              scheduledDate: executedDate,
+              executedDate: executedDate,
+              status: PaymentScheduleStatus.PAID,
+              notes: 'Pagamento já realizado - lançado diretamente no sistema.',
+              responsibleId: requesterId
+            }
+          });
+        }
+
+        const finalPaidStatus = allInstallmentsPaid
+          ? PaymentRequestStatus.PAID
+          : PaymentRequestStatus.AWAITING_SCHEDULING;
+
         await tx.paymentRequest.update({
           where: { id: created.id },
           data: {
-            status: PaymentRequestStatus.PAID,
+            status: finalPaidStatus,
             lastPaidAt: executedDate
           } as Prisma.PaymentRequestUpdateInput
         });
-        created.status = PaymentRequestStatus.PAID;
-
-        // Marcar todas as parcelas como pagas
-        if (data.installments && data.installments.length > 0) {
-          const installments = await tx.paymentInstallment.findMany({
-            where: { paymentRequestId: created.id }
-          });
-
-          for (const installment of installments) {
-            await tx.paymentInstallment.update({
-              where: { id: installment.id },
-              data: {
-                paidAt: executedDate,
-                paidAmount: installment.amount
-              }
-            });
-          }
-        }
-
-        // Criar PaymentSchedule automaticamente com status PAID
-        const scheduleData: any = {
-          requestId: created.id,
-          paymentMethod: data.paymentMethod || 'PIX',
-          scheduledDate: executedDate,
-          executedDate: executedDate,
-          status: PaymentScheduleStatus.PAID,
-          notes: 'Pagamento já realizado - lançado diretamente no sistema.',
-          responsibleId: requesterId
-        };
-
-        // Se houver parcelas, vincular schedule à primeira parcela
-        if (data.installments && data.installments.length > 0) {
-          const firstInstallment = await tx.paymentInstallment.findFirst({
-            where: {
-              paymentRequestId: created.id,
-              installmentNumber: 1
-            }
-          });
-          if (firstInstallment) {
-            scheduleData.installmentId = firstInstallment.id;
-          }
-        }
-
-        await tx.paymentSchedule.create({
-          data: scheduleData
-        });
+        created.status = finalPaidStatus;
 
         // Atualizar saldo do centro de custo: mover de comprometido para gasto (ou criar comprometido e já mover)
         if (costCenterId && budgetRequired) {
@@ -2182,15 +2199,18 @@ export class JAPFinanceService {
           data: {
             requestId: created.id,
             fromStatus: null,
-            toStatus: PaymentRequestStatus.PAID,
+            toStatus: finalPaidStatus,
             changedBy: requesterId,
-            notes: 'Pagamento já realizado - lançado diretamente no sistema sem passar pelo fluxo de aprovação.'
+            notes: allInstallmentsPaid
+              ? 'Pagamento já realizado - lançado diretamente no sistema sem passar pelo fluxo de aprovação.'
+              : 'Pagamento parcial já realizado - parcelas vencidas marcadas como pagas, parcelas futuras aguardando agendamento.'
           }
         });
 
-        logger.info('✅ Pagamento já realizado criado e marcado como pago', {
+        logger.info(`✅ Pagamento já realizado criado (${allInstallmentsPaid ? 'totalmente pago' : 'parcialmente pago'})`, {
           id: created.id,
           requesterId,
+          status: finalPaidStatus,
           executedDate: executedDate.toISOString()
         });
 

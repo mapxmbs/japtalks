@@ -96,20 +96,25 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
               </p>
             </div>
           ) : (
-            <>
-              {visibleFields.map((field: FormField) => (
+            <div className="space-y-6">
+              {visibleFields.map((field: FormField, index: number) => (
                 <div
                   key={field.id}
-                  className="bg-white rounded-2xl shadow-card p-5"
+                  className={
+                    field.type === 'header'
+                      ? 'bg-transparent border-0 shadow-none p-0 sm:px-1'
+                      : 'bg-white rounded-2xl shadow-card p-5'
+                  }
                 >
                   <FormFieldComponent
                     field={field}
                     isPreview={true}
+                    isFirstFieldInCanvas={index === 0}
                     onChange={(value) => handleFieldChange(field.id, value)}
                   />
                 </div>
               ))}
-            </>
+            </div>
           )}
 
           {visibleFields.length > 0 && (

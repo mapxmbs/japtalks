@@ -205,9 +205,9 @@ export class N8NService {
         };
         
         // Usar mapeamento detalhado se disponível, senão fallback para mapeamento simples
-        const mappingEntries: Array<[string, { uniqueName: string; jotformOriginalName: string; type: string }]> = 
+        const mappingEntries: Array<[string, { uniqueName: string; jotformOriginalName: string; type: string; aliases?: string[] }]> = 
           Object.keys(jotformFieldMapping).length > 0
-            ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string }])
+            ? Object.entries(jotformFieldMapping).map(([qid, mapping]: [string, any]) => [qid, mapping as { uniqueName: string; jotformOriginalName: string; type: string; aliases?: string[] }])
             : Object.entries(jotformQidMapping).map(([qid, uniqueName]: [string, any]) => [qid, { uniqueName: String(uniqueName), jotformOriginalName: String(uniqueName), type: 'text' }]);
         
         const formFields = form?.formSchema?.fields || [];
@@ -221,7 +221,7 @@ export class N8NService {
           // IMPORTANTE: Usar nome ORIGINAL do JotForm (preserva camelCase)
           // Ex: q5_numeroDa (não q5_numeroda)
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
-          let value = submissionData[uniqueName] ?? '';
+          let value = submissionData[uniqueName] ?? (mapping as any).defaultValue ?? '';
 
           // Upload ANTES de repeater: arrays de file metadata ({id, path, mimeType, ...})
           // também passam em isRepeaterValue, então precisam ser tratados primeiro
@@ -313,6 +313,14 @@ export class N8NService {
           // Adicionar com prefixo q{QID}_ (formato padrão JotForm)
           body[jotformFieldName] = value;
           
+          // Adicionar aliases no body também
+          const bodyAliases = (mapping as any).aliases;
+          if (Array.isArray(bodyAliases)) {
+            for (const alias of bodyAliases) {
+              body[`q${qid}_${alias}`] = value;
+            }
+          }
+          
           // Criar pretty format usando nome original
           const label = jotformOriginalName
             .charAt(0)
@@ -354,7 +362,7 @@ export class N8NService {
           const fieldType = mapping.type;
           const jotformFieldName = `q${qid}_${jotformOriginalName}`;
           
-          let value = submissionData[uniqueName] ?? '';
+          let value = submissionData[uniqueName] ?? (mapping as any).defaultValue ?? '';
           
           // Upload ANTES de repeater (mesma lógica do body principal)
           const isUploadFieldRaw = uploadFieldTypes.includes(fieldType);
@@ -385,48 +393,65 @@ export class N8NService {
             value = formatted;
           }
           
-          // Se for campo de data, formatar para formato legível
+          // Campos de data/datetime no rawRequest: formato universal JotForm
+          // Compatível com .date (Saídas) e .day/.month/.year/.hour/.min (Expedição)
           if (fieldType === 'control_date' || fieldType === 'control_birthdate') {
             if (value && typeof value === 'string') {
               try {
-                const date = new Date(value);
-                if (!isNaN(date.getTime())) {
-                  value = date.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric'
-                  });
-                }
-              } catch (error: any) {
-                logger.warn('Erro ao formatar data no rawRequest', { value, error: error.message });
+                const dateStr = value.split('T')[0] ?? '';
+                const dateParts = dateStr.split('-');
+                value = {
+                  date: value,
+                  year: dateParts[0] || '',
+                  month: dateParts[1] || '',
+                  day: dateParts[2] || ''
+                };
+              } catch {
+                value = { date: value };
               }
             }
           }
           
-          // Se for campo de datetime, formatar para formato legível
           if (fieldType === 'control_datetime') {
             if (value && typeof value === 'string') {
               try {
-                const date = new Date(value);
-                if (!isNaN(date.getTime())) {
-                  value = date.toLocaleDateString('pt-BR', {
-                    day: '2-digit',
-                    month: '2-digit',
-                    year: 'numeric',
-                    hour: '2-digit',
-                    minute: '2-digit'
-                  });
-                }
-              } catch (error: any) {
-                logger.warn('Erro ao formatar datetime no rawRequest', { value, error: error.message });
+                const [datePart, timePart] = value.split('T');
+                const dateParts = (datePart ?? '').split('-');
+                const timeComponents = timePart ? timePart.split(':') : [];
+                value = {
+                  date: value,
+                  year: dateParts[0] || '',
+                  month: dateParts[1] || '',
+                  day: dateParts[2] || '',
+                  hour: timeComponents[0] || '',
+                  min: timeComponents[1] || '',
+                  time: timePart ? `${timeComponents[0] || '00'}:${timeComponents[1] || '00'}` : ''
+                };
+              } catch {
+                value = { date: value, time: '' };
               }
             }
           }
           
-          // Adicionar campo com prefixo
+          // Adicionar campo com prefixo q{QID}_{nome}
           rawRequestData[jotformFieldName] = value;
           
-          // Para uploads, adicionar também sem prefixo
+          // Adicionar aliases (mesmo valor com nomes alternativos) para compatibilidade
+          // entre workflows que usam nomes JotForm diferentes para o mesmo campo
+          const aliases = (mapping as any).aliases;
+          if (Array.isArray(aliases)) {
+            for (const alias of aliases) {
+              rawRequestData[`q${qid}_${alias}`] = value;
+            }
+          }
+          
+          // Sempre incluir nome nativo (sem prefixo) para compatibilidade com
+          // workflows adaptados ao formato nativo do JapForm
+          if (!(uniqueName in rawRequestData)) {
+            rawRequestData[uniqueName] = value;
+          }
+          
+          // Para uploads, adicionar também pelo jotformOriginalName sem prefixo
           if (isUploadFieldRaw || looksLikeFileArrayRaw) {
             rawRequestData[jotformOriginalName] = value;
           }

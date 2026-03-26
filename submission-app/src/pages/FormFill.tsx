@@ -114,8 +114,26 @@ export const FormFill: React.FC = () => {
           redirectTo.login()
           return
         }
-        // Não preencher campos com rascunho automaticamente: formulário deve abrir sempre vazio
-        // até que o usuário clique e selecione. Rascunho continua sendo salvo em background.
+
+        // Buscar valores dos campos autoIncrement
+        const autoIncrementFields = formDataRes.formSchema.fields.filter(
+          (f) => f.properties?.autoIncrement
+        )
+        if (autoIncrementFields.length > 0) {
+          const autoValues: Record<string, any> = {}
+          await Promise.all(
+            autoIncrementFields.map(async (f) => {
+              const nextNum = await formApi.getNextSequence(formDataRes.id, f.id)
+              if (nextNum !== null) {
+                autoValues[f.id] = String(nextNum)
+              }
+            })
+          )
+          if (Object.keys(autoValues).length > 0) {
+            setFormData((prev) => ({ ...prev, ...autoValues }))
+          }
+        }
+
         if (isAuthenticated) {
           try {
             const draft = await formApi.getDraft(id)
@@ -155,14 +173,16 @@ export const FormFill: React.FC = () => {
     validation.validateFieldValue(fieldId, value)
   }
 
+  const inputFields = useMemo(() => visibleFields.filter(f => f.type !== 'header'), [visibleFields])
+
   const filledCount = useMemo(() => {
-    return visibleFields.filter(f => {
+    return inputFields.filter(f => {
       const v = formData[f.id]
       if (v === undefined || v === null || v === '') return false
       if (Array.isArray(v) && v.length === 0) return false
       return true
     }).length
-  }, [visibleFields, formData])
+  }, [inputFields, formData])
 
   const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
 
@@ -175,8 +195,8 @@ export const FormFill: React.FC = () => {
     })
   }, [requiredFields, formData])
 
-  const progress = visibleFields.length > 0 ? (filledCount / visibleFields.length) * 100 : 0
-  const canSubmit = visibleFields.length > 0 && allRequiredFilled && validation.isValid
+  const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0
+  const canSubmit = inputFields.length > 0 && allRequiredFilled && validation.isValid
 
   const handleSubmit = async () => {
     if (!form || !canSubmit) return
@@ -184,6 +204,8 @@ export const FormFill: React.FC = () => {
       setIsSubmitting(true)
       const processedSubmissionData: Record<string, any> = {}
       for (const field of visibleFields) {
+        if (field.type === 'header') continue
+        if (field.properties?.autoIncrement) continue
         processedSubmissionData[field.id] = formData[field.id] ?? ''
       }
       Object.keys(processedSubmissionData).forEach(key => {
@@ -430,7 +452,7 @@ export const FormFill: React.FC = () => {
                   </p>
                 )}
                 <p className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.secondary, 'mt-2')}>
-                  {filledCount} de {visibleFields.length} campos preenchidos
+                  {filledCount} de {inputFields.length} campos preenchidos
                 </p>
               </div>
             </div>
@@ -448,19 +470,48 @@ export const FormFill: React.FC = () => {
             </div>
           )}
 
-          {/* Campos — fundo branco, divisores visíveis para hierarquia */}
-          <div className="divide-y divide-japhub-gray-medium/25">
-            {visibleFields.map((field) => (
-              <div key={field.id} className="px-4 py-4 sm:px-6 sm:py-5 form-field bg-japhub-white">
-                <FormField
-                  field={field}
-                  value={formData[field.id] ?? ''}
-                  onChange={(value) => handleFieldChange(field.id, value)}
-                  error={validation.getError(field.id)}
-                  onValidate={handleFieldValidate}
-                />
-              </div>
-            ))}
+          {/* Campos — divisor só entre blocos de pergunta; após cabeçalho sem linha; nova seção com faixa superior forte */}
+          <div>
+            {visibleFields.map((field, index) => {
+              const prev = index > 0 ? visibleFields[index - 1] : null;
+              const isHeader = field.type === 'header';
+              const parts = ['px-4', 'sm:px-6', 'form-field', 'bg-japhub-white'];
+              if (index > 0 && isHeader) {
+                parts.push(
+                  'border-t-[3px]',
+                  'border-japhub-gray-dark',
+                  'pt-6',
+                  'pb-3',
+                  'sm:pb-4'
+                );
+              } else if (index === 0 && isHeader) {
+                parts.push('pt-3', 'pb-2');
+              } else if (index > 0 && !isHeader && prev?.type === 'header') {
+                parts.push('pt-5', 'pb-4', 'sm:pb-5');
+              } else if (index > 0 && !isHeader && prev?.type !== 'header') {
+                parts.push(
+                  'border-t',
+                  'border-japhub-gray-medium/25',
+                  'pt-4',
+                  'pb-4',
+                  'sm:pt-5',
+                  'sm:pb-5'
+                );
+              } else {
+                parts.push('py-4', 'sm:py-5');
+              }
+              return (
+                <div key={field.id} className={parts.join(' ')}>
+                  <FormField
+                    field={field}
+                    value={formData[field.id] ?? ''}
+                    onChange={(value) => handleFieldChange(field.id, value)}
+                    error={validation.getError(field.id)}
+                    onValidate={handleFieldValidate}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 

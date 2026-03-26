@@ -399,17 +399,23 @@ router.put('/:id', authenticateToken, requireRole(['admin']), async (req: Reques
         });
       }
 
-      // Preservar metadata do schema existente (contém jotformQidMapping, jotformFieldMapping, etc.)
+      // Preservar dados do schema existente que são gerenciados por outros endpoints
+      // e não devem ser sobrescritos ao editar o formulário no FormBuilder
       const existingSchema = existingForm.formSchema as any;
-      if (existingSchema?.metadata && Object.keys(existingSchema.metadata).length > 0) {
-        updates.formSchema = {
-          ...updates.formSchema,
-          metadata: {
-            ...(existingSchema.metadata),
-            ...((updates.formSchema as any).metadata || {})
-          }
-        };
+      const newSchema = updates.formSchema as any;
+
+      const PRESERVED_KEYS = ['metadata', 'columnConfig', 'columnOrder', 'customColumns'] as const;
+      for (const key of PRESERVED_KEYS) {
+        if (existingSchema?.[key] && !newSchema[key]) {
+          newSchema[key] = existingSchema[key];
+        }
       }
+
+      if (existingSchema?.metadata && newSchema.metadata) {
+        newSchema.metadata = { ...existingSchema.metadata, ...newSchema.metadata };
+      }
+
+      updates.formSchema = newSchema;
     }
 
     const form = await prisma.form.update({

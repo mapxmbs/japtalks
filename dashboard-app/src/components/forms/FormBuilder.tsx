@@ -192,6 +192,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
       datetime: { label: 'Data e Hora', placeholder: 'Selecione data e hora' },
       geolocation: { label: 'Geolocalização', placeholder: '' },
       repeater: { label: 'Pedido', placeholder: '' },
+      header: { label: 'Cabeçalho da Seção', placeholder: '' },
     };
 
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
@@ -238,6 +239,8 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
         ],
         minRows: 1,
         maxRows: 20,
+      } : fieldType === 'header' ? {
+        headerStyle: 'accent',
       } : {},
     };
 
@@ -550,10 +553,12 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                 </div>
               </div>
 
-              {/* Painel de propriedades (tema claro) */}
-              <aside className={`flex flex-col flex-shrink-0 border-l border-zinc-200 bg-white transition-all duration-300 ${
-                selectedField ? 'w-80' : 'w-0'
-              } overflow-hidden shadow-sm`}>
+              {/* Painel de propriedades: min-h-0 para o flex filho respeitar altura e rolar por dentro */}
+              <aside
+                className={`flex flex-col flex-shrink-0 border-l border-zinc-200 bg-white transition-all duration-300 min-h-0 min-w-0 ${
+                  selectedField ? 'w-80' : 'w-0'
+                } overflow-hidden shadow-sm`}
+              >
                 {selectedField ? (
                   <FieldProperties
                     field={selectedField}
@@ -740,6 +745,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                   {activeId === 'datetime' && 'Data e Hora'}
                   {activeId === 'geolocation' && 'Localização'}
                   {activeId === 'address' && 'Endereço'}
+                  {activeId === 'header' && 'Cabeçalho'}
                 </div>
               )}
             </div>

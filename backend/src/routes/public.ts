@@ -4,6 +4,7 @@ import { logger } from '../utils/logger'
 import { ESTADOS_BR, readActiveStates } from './states'
 import { SubmissionValidator } from '../services/submissionValidator'
 import { submissionStreamService } from '../services/submissionStreamService'
+import { AutoIncrementService } from '../services/autoIncrementService'
 
 const router = express.Router()
 
@@ -236,13 +237,19 @@ router.post('/submissions', async (req, res) => {
       }
     }
 
-    // Criar submissão no banco (submittedBy omitido quando null = envio anônimo; Prisma espera string quando presente)
+    // Injetar valores de campos auto-increment
+    const finalSubmissionData = await AutoIncrementService.injectAutoIncrementValues(
+      formId,
+      formSchema,
+      submissionData
+    );
+
     const submission = await prisma.formSubmission.create({
       data: {
         formId,
         ...(resolvedSubmittedBy != null ? { submittedBy: resolvedSubmittedBy } : {}),
-        submissionData,
-        originalSubmissionData: submissionData,
+        submissionData: finalSubmissionData,
+        originalSubmissionData: finalSubmissionData,
         status: 'pending',
         isApproved: false
       },
@@ -448,6 +455,36 @@ router.get('/submissions/user/:userId', async (req, res) => {
       success: false,
       message: 'Erro interno do servidor'
     })
+  }
+})
+
+// GET /api/public/forms/:formId/next-sequence/:fieldId - Próximo número sequencial
+router.get('/forms/:formId/next-sequence/:fieldId', async (req, res) => {
+  try {
+    const { formId, fieldId } = req.params
+
+    const form = await prisma.form.findFirst({
+      where: { id: formId, isPublished: true, isActive: true }
+    })
+
+    if (!form) {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' })
+    }
+
+    const formSchema = form.formSchema as any
+    const field = formSchema?.fields?.find((f: any) => f.id === fieldId)
+
+    if (!field || !field.properties?.autoIncrement) {
+      return res.status(400).json({ success: false, message: 'Campo não é auto-incremento' })
+    }
+
+    const startFrom = field.properties.autoIncrementStartFrom ?? 1
+    const nextNumber = await AutoIncrementService.getNextSequentialNumber(formId, fieldId, startFrom)
+
+    return res.json({ success: true, data: { nextNumber } })
+  } catch (error) {
+    logger.error('Erro ao buscar próximo número sequencial:', error)
+    return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
   }
 })
 

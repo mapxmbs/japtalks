@@ -144,7 +144,7 @@ export const FormTableV2Page: React.FC = () => {
   } | null>(null)
 
   // Views
-  const { views, activeViewId, activeView, saveView, applyView, setActiveViewId } = useTableViews({
+  const { views, activeViewId, activeView, saveView, applyView, setActiveViewId, updateActiveViewColumns } = useTableViews({
     formId: formId || '',
     userId: user?.id,
   })
@@ -384,7 +384,14 @@ export const FormTableV2Page: React.FC = () => {
         persistColumnConfig(columnId, globalCfg)
       }
 
-      // Para colunas customizadas, salvar também no endpoint específico (options, colorConfig, editable, etc.)
+      const viewUpdates: Record<string, any> = {}
+      if ('pinned' in updates) viewUpdates.pinned = updates.pinned
+      if ('visible' in updates) viewUpdates.visible = updates.visible
+      if ('width' in updates) viewUpdates.width = updates.width
+      if (Object.keys(viewUpdates).length > 0) {
+        updateActiveViewColumns(columnId, viewUpdates)
+      }
+
       if (col?.isCustom) {
         const CUSTOM_KEYS: (keyof TableColumn)[] = ['editable', 'options', 'colorConfig']
         const hasCustomChange = CUSTOM_KEYS.some((k) => k in updates)
@@ -398,7 +405,7 @@ export const FormTableV2Page: React.FC = () => {
         }
       }
     },
-    [formId, loadData, columns, persistColumnConfig]
+    [formId, loadData, columns, persistColumnConfig, updateActiveViewColumns]
   )
 
   // Ref para debounce de persistência de largura (evita N chamadas por segundo durante drag)
@@ -413,9 +420,10 @@ export const FormTableV2Page: React.FC = () => {
       if (resizeDebounceRef.current) clearTimeout(resizeDebounceRef.current)
       resizeDebounceRef.current = setTimeout(() => {
         persistColumnConfig(columnId, { width })
+        updateActiveViewColumns(columnId, { width })
       }, 300)
     },
-    [formId, persistColumnConfig]
+    [formId, persistColumnConfig, updateActiveViewColumns]
   )
 
   const handleDeleteColumn = useCallback(

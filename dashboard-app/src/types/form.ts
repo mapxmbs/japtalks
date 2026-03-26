@@ -1,4 +1,4 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater' | 'header';
 
 export interface RepeaterSubField {
   id: string;
@@ -11,6 +11,9 @@ export interface RepeaterSubField {
 }
 
 export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
+
+/** Aparência do cabeçalho de seção (campo type header) */
+export type FormHeaderStyle = 'minimal' | 'accent' | 'card';
 
 export interface FormField {
   id: string;
@@ -92,6 +95,11 @@ export interface FormField {
     subFields?: RepeaterSubField[];
     minRows?: number;
     maxRows?: number;
+    // Auto-increment
+    autoIncrement?: boolean;
+    autoIncrementStartFrom?: number;
+    /** Aparência do cabeçalho de seção (apenas type header) */
+    headerStyle?: FormHeaderStyle;
   };
 }
 

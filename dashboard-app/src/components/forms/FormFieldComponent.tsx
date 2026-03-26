@@ -1,5 +1,9 @@
 import React from 'react';
-import { FormField } from '../../types/form';
+import { FormField, FormHeaderStyle } from '../../types/form';
+
+function getHeaderStyle(field: FormField): FormHeaderStyle {
+  return field.properties?.headerStyle ?? 'accent';
+}
 import { 
   Type, 
   Mail, 
@@ -24,13 +28,16 @@ import {
   Home,
   Repeat,
   Plus,
-  X
+  X,
+  Heading
 } from 'lucide-react';
 
 interface FormFieldComponentProps {
   field: FormField;
   isSelected?: boolean;
   isPreview?: boolean;
+  /** Primeiro campo do formulário — cabeçalho não recebe faixa grossa no topo */
+  isFirstFieldInCanvas?: boolean;
   isEditingLabel?: boolean;
   editedLabel?: string;
   onLabelChange?: (label: string) => void;
@@ -64,12 +71,14 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   geolocation: Navigation,
   address: Home,
   repeater: Repeat,
+  header: Heading,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   field,
   isSelected = false,
   isPreview = true,
+  isFirstFieldInCanvas,
   isEditingLabel = false,
   editedLabel = '',
   onLabelChange,
@@ -284,6 +293,9 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           </div>
         );
 
+      case 'header':
+        return null;
+
       case 'repeater': {
         const subFields = field.properties?.subFields || [];
         return (
@@ -346,6 +358,88 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         );
     }
   };
+
+  if (field.type === 'header') {
+    const headerStyle = getHeaderStyle(field);
+    const helpText = field.properties?.helpText;
+    const showSectionTopRule = isFirstFieldInCanvas === false;
+    const sectionShellClass = showSectionTopRule
+      ? 'border-t-[3px] border-japhub-gray-dark pt-5'
+      : isFirstFieldInCanvas === true
+        ? 'pt-0.5 pb-1'
+        : '';
+
+    const titleInput = (
+      <input
+        type="text"
+        value={editedLabel}
+        onChange={(e) => onLabelChange?.(e.target.value)}
+        onKeyDown={onKeyPress}
+        onBlur={onLabelSave}
+        className="w-full px-1 py-1 text-japhub-text bg-transparent border-0 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500/50 font-semibold tracking-tight text-lg"
+        autoFocus
+        placeholder="Título da seção"
+      />
+    );
+
+    const titleDisplay = (
+      <h3
+        className={`${
+          headerStyle === 'minimal'
+            ? 'text-lg font-semibold text-japhub-text tracking-tight'
+            : headerStyle === 'card'
+              ? 'text-base font-bold text-japhub-text'
+              : 'text-lg font-semibold text-japhub-text tracking-tight'
+        } ${!isPreview ? 'cursor-pointer select-none' : ''}`}
+        onClick={(e) => {
+          if (!isPreview) {
+            e.stopPropagation();
+            onStartEditing?.();
+          }
+        }}
+      >
+        {headerStyle === 'accent' ? (
+          <span className="flex items-start gap-2">
+            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} />
+            <span>{field.label}</span>
+          </span>
+        ) : (
+          <span>{field.label}</span>
+        )}
+      </h3>
+    );
+
+    const helpBlock =
+      helpText != null && String(helpText).trim() !== '' ? (
+        <p
+          className={`leading-relaxed ${
+            headerStyle === 'card' ? 'text-sm text-gray-600 mt-2' : 'text-sm text-gray-600 mt-1.5'
+          }`}
+        >
+          {helpText}
+        </p>
+      ) : null;
+
+    const inner =
+      headerStyle === 'minimal' ? (
+        <div className="pb-1">
+          {isEditingLabel ? titleInput : titleDisplay}
+          {helpBlock}
+        </div>
+      ) : headerStyle === 'card' ? (
+        <div className="rounded-lg border-x border-gray-200/90 border-b-0 border-t-0 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 shadow-none">
+          {isEditingLabel ? titleInput : titleDisplay}
+          {helpBlock}
+        </div>
+      ) : (
+        <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5">
+          {isEditingLabel ? <div className="pl-0">{titleInput}</div> : titleDisplay}
+          {helpBlock}
+        </div>
+      );
+
+    return <div className={sectionShellClass}>{inner}</div>;
+  }
 
   return (
     <div className="space-y-1.5">

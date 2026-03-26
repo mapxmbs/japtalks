@@ -1,9 +1,9 @@
 import React, { useState } from 'react'
 import clsx from 'clsx'
 import { DesignTokens } from '@japhub/shared'
-import { FormField as FormFieldInterface } from '../../types/form'
+import { FormField as FormFieldInterface, FormHeaderStyle } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus, Heading } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
@@ -30,6 +30,10 @@ function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
     return field.properties?.useSearchDropdown === true
   }
   return field.properties?.useSearchDropdown !== false
+}
+
+function getHeaderStyle(field: FormFieldInterface): FormHeaderStyle {
+  return field.properties?.headerStyle ?? 'accent'
 }
 
 interface FormFieldProps {
@@ -424,7 +428,26 @@ export const FormField: React.FC<FormFieldProps> = ({
       DesignTokens.typography.body,
       'w-full rounded-lg border-2 border-japhub-gray-medium bg-neutral-50 px-4 py-3 font-sans text-japhub-text outline-none transition-all duration-200 placeholder:text-japhub-gray-medium focus:border-japhub-gray-dark focus:bg-white focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:bg-japhub-gray-light disabled:opacity-50',
     )
-    
+
+    if (field.properties?.autoIncrement) {
+      return (
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            id={field.id}
+            value={value || ''}
+            readOnly
+            disabled
+            className={`${inputBaseClass} !bg-japhub-gray-light !text-japhub-gray-dark font-semibold tabular-nums`}
+            style={{ fontSize: '16px' }}
+          />
+          <span className="text-xs text-japhub-gray-medium whitespace-nowrap font-medium">
+            Gerado automaticamente
+          </span>
+        </div>
+      )
+    }
+
     switch (field.type) {
       case 'text':
       case 'email':
@@ -891,6 +914,66 @@ export const FormField: React.FC<FormFieldProps> = ({
           />
         )
     }
+  }
+
+  if (field.type === 'header') {
+    const headerStyle = getHeaderStyle(field)
+    const subtitle = field.helpText || field.properties?.helpText
+
+    const titleEl = (
+      <h3
+        className={
+          headerStyle === 'card'
+            ? 'text-base font-bold text-japhub-text'
+            : 'text-lg font-semibold text-japhub-text tracking-tight'
+        }
+      >
+        {headerStyle === 'accent' ? (
+          <span className="flex items-start gap-2">
+            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} aria-hidden />
+            <span>{field.label}</span>
+          </span>
+        ) : (
+          field.label
+        )}
+      </h3>
+    )
+
+    const subtitleEl =
+      subtitle != null && String(subtitle).trim() !== '' ? (
+        <p
+          className={`text-sm text-gray-600 leading-relaxed ${
+            headerStyle === 'card' ? 'mt-2' : 'mt-1.5'
+          }`}
+        >
+          {subtitle}
+        </p>
+      ) : null
+
+    if (headerStyle === 'minimal') {
+      return (
+        <div className="pb-0.5">
+          {titleEl}
+          {subtitleEl}
+        </div>
+      )
+    }
+
+    if (headerStyle === 'card') {
+      return (
+        <div className="rounded-lg border-x border-gray-200/90 border-b-0 border-t-0 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 shadow-none">
+          {titleEl}
+          {subtitleEl}
+        </div>
+      )
+    }
+
+    return (
+      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5">
+        {titleEl}
+        {subtitleEl}
+      </div>
+    )
   }
 
   return (
