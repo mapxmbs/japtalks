@@ -306,8 +306,7 @@ export const Users: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-zinc-900 truncate">{user?.name || 'N/A'}</p>
                     <span className={clsx(
-                      'inline-flex shrink-0 items-center px-2 py-0.5 font-semibold rounded-md ring-1 ring-inset',
-                      DesignTokens.typography.bodySmall,
+                      'inline-flex shrink-0 items-center px-2 py-0.5 text-sm font-semibold rounded-md ring-1 ring-inset',
                       user.role === 'admin'
                         ? 'bg-zinc-800 text-white ring-zinc-700'
                         : (user.role as string) === 'manager'
