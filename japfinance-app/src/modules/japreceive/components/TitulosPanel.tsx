@@ -22,7 +22,7 @@ const SITUACAO_OPTIONS = [
   { value: 'PROTES', label: 'PROTES' },
 ];
 
-const INPUT_CLS = 'h-8 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-japhub-black placeholder:text-japhub-gray-medium/60 focus:border-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20';
+const INPUT_CLS = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus:border-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20';
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -305,30 +305,30 @@ export function TitulosPanel() {
             <table className="w-full text-left min-w-[900px]">
               <thead>
                 <tr className="border-b border-gray-200 bg-japhub-gray-light">
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Cliente</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Documento</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Vencimento</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider text-right">Valor</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider text-right">Saldo</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Status</th>
-                  <th className="px-3 py-2 text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Sit.</th>
-                  <th className="px-3 py-2 w-10" />
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Valor</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Saldo</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Sit.</th>
+                  <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.map((t) => (
                   <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
-                    <td className="px-3 py-2 text-xs font-medium text-japhub-black max-w-[160px] truncate" title={t.cliente?.nome ?? '—'}>
+                    <td className="px-3 py-2.5 text-sm font-medium text-japhub-black max-w-[200px] truncate" title={t.cliente?.nome ?? '—'}>
                       {t.cliente?.nome ?? '—'}
                     </td>
-                    <td className="px-3 py-2 text-xs text-japhub-gray-medium max-w-[180px] truncate font-mono" title={t.numeroDocumento ?? t.externalId ?? '—'}>
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium max-w-[200px] truncate font-mono" title={t.numeroDocumento ?? t.externalId ?? '—'}>
                       {t.numeroDocumento ?? t.externalId ?? '—'}
                     </td>
-                    <td className="px-3 py-2 text-xs text-japhub-gray-medium tabular-nums">{formatDate(t.vencimento)}</td>
-                    <td className="px-3 py-2 text-xs font-medium text-japhub-black text-right tabular-nums">{formatCurrency(t.valor)}</td>
-                    <td className="px-3 py-2 text-xs text-japhub-black text-right tabular-nums">{formatCurrency(t.saldo)}</td>
-                    <td className="px-3 py-2">
-                      <span className={`inline-flex rounded px-1.5 py-0.5 text-[11px] font-medium ${
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium tabular-nums">{formatDate(t.vencimento)}</td>
+                    <td className="px-3 py-2.5 text-sm font-medium text-japhub-black text-right tabular-nums">{formatCurrency(t.valor)}</td>
+                    <td className="px-3 py-2.5 text-sm text-japhub-black text-right tabular-nums">{formatCurrency(t.saldo)}</td>
+                    <td className="px-3 py-2.5">
+                      <span className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ${
                         t.status === 'PAGO'
                           ? 'bg-success-100 text-success-800'
                           : t.status === 'ABERTO'
@@ -338,8 +338,8 @@ export function TitulosPanel() {
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2 text-xs text-japhub-gray-medium">{t.situacaoCobranca ?? '—'}</td>
-                    <td className="px-3 py-2 text-right">
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium">{t.situacaoCobranca ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedTitulo(t)}
