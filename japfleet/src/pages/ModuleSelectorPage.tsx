@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { LucideProps } from 'lucide-react';
 import { Car, Package, Ship, Truck } from 'lucide-react';
+import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { LoadingSpinner } from '@japhub/shared';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 
-const MODULE_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
+const MODULE_ICONS: Record<string, React.ComponentType<LucideProps>> = {
   japfleet: Car,
   japdistribution: Package,
   japdock: Ship,
@@ -53,7 +55,7 @@ export const ModuleSelectorPage: React.FC = () => {
       <div className="flex items-center justify-center min-h-[280px] bg-japhub-gray-light rounded-xl border border-gray-200">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
-          <p className="text-sm font-medium text-japhub-gray-medium">
+          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-medium')}>
             Carregando módulos...
           </p>
         </div>
@@ -67,10 +69,8 @@ export const ModuleSelectorPage: React.FC = () => {
         <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 flex items-center justify-center mx-auto mb-4">
           <Car className="w-7 h-7 text-japhub-gray-medium" />
         </div>
-        <h2 className="text-xl font-bold text-japhub-text mb-2">
-          Sem acesso aos módulos
-        </h2>
-        <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
+        <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-2 text-japhub-text')}>Sem acesso aos módulos</h2>
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mx-auto max-w-md text-japhub-gray-medium')}>
           Você não tem permissão para acessar nenhum módulo. Entre em contato com o administrador do sistema.
         </p>
       </div>
@@ -80,10 +80,8 @@ export const ModuleSelectorPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-japhub-text">
-          Selecione um módulo
-        </h2>
-        <p className="text-sm text-japhub-gray-medium mt-0.5">
+        <h2 className={clsx(DesignTokens.typography.pageTitle, 'text-japhub-text')}>Selecione um módulo</h2>
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-japhub-gray-medium')}>
           Escolha o módulo que deseja acessar
         </p>
       </div>
@@ -104,13 +102,16 @@ export const ModuleSelectorPage: React.FC = () => {
                 <div className="w-12 h-12 rounded-xl flex items-center justify-center mb-4 bg-japhub-gray-light border border-gray-200">
                   <Icon className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
                 </div>
-                <h3 className="text-lg font-semibold text-japhub-text mb-1">
-                  {module.label}
-                </h3>
-                <p className="text-sm text-japhub-gray-medium leading-relaxed">
+                <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-japhub-text')}>{module.label}</h3>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed text-japhub-gray-medium')}>
                   {description}
                 </p>
-                <span className="mt-2 text-xs font-medium text-japhub-gray-medium bg-japhub-gray-light px-2.5 py-0.5 rounded-full">
+                <span
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'mt-2 rounded-full bg-japhub-gray-light px-2.5 py-0.5 text-japhub-gray-medium',
+                  )}
+                >
                   Em breve
                 </span>
               </div>
@@ -129,10 +130,8 @@ export const ModuleSelectorPage: React.FC = () => {
               >
                 <Icon className="w-6 h-6 text-white" strokeWidth={2} />
               </div>
-              <h3 className="text-lg font-semibold text-japhub-text mb-1">
-                {module.label}
-              </h3>
-              <p className="text-sm text-japhub-gray-medium leading-relaxed">
+              <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-1 text-japhub-text')}>{module.label}</h3>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed text-japhub-gray-medium')}>
                 {description}
               </p>
             </button>

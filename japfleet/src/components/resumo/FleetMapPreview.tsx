@@ -3,7 +3,8 @@ import { Link } from 'react-router-dom';
 import Map, { Marker, Popup, NavigationControl } from 'react-map-gl/mapbox';
 import type { MapRef } from 'react-map-gl/mapbox';
 import { Globe, Maximize2, RefreshCw } from 'lucide-react';
-import { getToken, apiUrl } from '@japhub/shared';
+import clsx from 'clsx';
+import { DesignTokens, getToken, apiUrl } from '@japhub/shared';
 
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_ACCESS_TOKEN as string;
 
@@ -128,7 +129,7 @@ export const FleetMapPreview: React.FC = () => {
       <div className="px-4 py-3 border-b border-gray-200 flex justify-between items-center bg-white relative z-10">
         <div className="flex items-center gap-2">
           <Globe className="w-5 h-5 text-gray-500" />
-          <h3 className="font-semibold text-gray-900">Visão Geral da Frota</h3>
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-gray-900')}>Visão Geral da Frota</h3>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -142,7 +143,10 @@ export const FleetMapPreview: React.FC = () => {
           </button>
           <Link
             to="/japfleet/map"
-            className="inline-flex items-center gap-1.5 text-sm text-gray-700 font-medium hover:underline"
+            className={clsx(
+              DesignTokens.typography.label,
+              'inline-flex items-center gap-1.5 text-gray-700 hover:underline',
+            )}
           >
             <Maximize2 className="w-4 h-4" />
             Expandir Mapa
@@ -199,7 +203,7 @@ export const FleetMapPreview: React.FC = () => {
               closeButton={false}
               closeOnClick={false}
             >
-              <span className="text-xs font-medium text-gray-900">
+              <span className={clsx(DesignTokens.typography.label, 'text-gray-900')}>
                 {hoveredLoc.plate || `Veículo`}
               </span>
             </Popup>
@@ -208,7 +212,7 @@ export const FleetMapPreview: React.FC = () => {
 
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-white/80 rounded-b-xl">
-            <div className="animate-pulse text-gray-500 text-sm">
+            <div className={clsx('animate-pulse text-gray-500', DesignTokens.typography.bodySmall)}>
               Carregando localizações...
             </div>
           </div>
@@ -223,7 +227,12 @@ export const FleetMapPreview: React.FC = () => {
         )}
 
         {/* Map label */}
-        <div className="absolute bottom-3 left-3 z-[1000] bg-white/90 backdrop-blur-sm rounded px-2 py-1 text-xs text-gray-500 shadow">
+        <div
+          className={clsx(
+            DesignTokens.typography.bodySmall,
+            'absolute bottom-3 left-3 z-[1000] rounded bg-white/90 px-2 py-1 text-gray-500 shadow backdrop-blur-sm',
+          )}
+        >
           {loading ? '...' : `${locations.length} veículos rastreados`}
         </div>
       </div>

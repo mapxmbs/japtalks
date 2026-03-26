@@ -7,6 +7,8 @@
  */
 
 import React, { useState } from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { FormSubmission } from '../../types/form'
 import { SubmissionCardList } from './SubmissionCard'
 import { Button } from '../ui/Button'
@@ -69,19 +71,19 @@ const SubmissionTable: React.FC<{
       <table className="min-w-full divide-y divide-gray-300">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'px-6 py-3 text-left text-gray-500')}>
               Formulário
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'px-6 py-3 text-left text-gray-500')}>
               Status
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'px-6 py-3 text-left text-gray-500')}>
               Data
             </th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'px-6 py-3 text-left text-gray-500')}>
               Submetido por
             </th>
-            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+            <th className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'px-6 py-3 text-right text-gray-500')}>
               Ações
             </th>
           </tr>
@@ -93,17 +95,17 @@ const SubmissionTable: React.FC<{
                 <div className="flex items-center">
                   <div className="flex-shrink-0 h-10 w-10">
                     <div className="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <span className="text-blue-600 font-medium text-sm">
+                      <span className={clsx(DesignTokens.typography.label, '!text-blue-600')}>
                         {(submission.form?.title ?? `F${submission.formId}`).charAt(0).toUpperCase()}
                       </span>
                     </div>
                   </div>
                   <div className="ml-4">
-                    <div className="text-sm font-medium text-japhub-text">
+                    <div className={clsx(DesignTokens.typography.label, 'text-japhub-text')}>
                       {submission.form?.title ?? `Formulário ${submission.formId}`}
                     </div>
                     {submission.form?.description && (
-                      <div className="text-sm text-gray-500 truncate max-w-xs">
+                      <div className={clsx(DesignTokens.typography.bodySmall, 'max-w-xs truncate text-gray-500')}>
                         {submission.form.description}
                       </div>
                     )}
@@ -112,26 +114,32 @@ const SubmissionTable: React.FC<{
               </td>
               <td className="px-6 py-4 whitespace-nowrap">
                 <div className="flex items-center">
-                  <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
-                    submission.status === 'approved' ? 'bg-green-100 text-green-800' :
-                    submission.status === 'rejected' ? 'bg-red-100 text-red-800' :
-                    'bg-yellow-100 text-yellow-800'
-                  }`}>
+                  <span
+                    className={clsx(
+                      DesignTokens.typography.label,
+                      'inline-flex items-center rounded-full px-2.5 py-0.5',
+                      submission.status === 'approved'
+                        ? 'bg-green-100 text-green-800'
+                        : submission.status === 'rejected'
+                          ? 'bg-red-100 text-red-800'
+                          : 'bg-yellow-100 text-yellow-800',
+                    )}
+                  >
                     {submission.status === 'approved' ? 'Aprovado' :
                      submission.status === 'rejected' ? 'Rejeitado' : 'Pendente'}
                   </span>
                 </div>
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-japhub-text">
+              <td className={clsx('px-6 py-4 whitespace-nowrap text-japhub-text', DesignTokens.typography.bodySmall)}>
                 <div>
                   <div>{formatDate(submission.createdAt)}</div>
                   <div className="text-gray-500">{formatTime(submission.createdAt)}</div>
                 </div>
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-sm text-japhub-text">
+              <td className={clsx('px-6 py-4 whitespace-nowrap text-japhub-text', DesignTokens.typography.bodySmall)}>
                 {submission.submitter?.name ?? '—'}
               </td>
-              <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+              <td className={clsx('px-6 py-4 whitespace-nowrap text-right', DesignTokens.typography.label)}>
                 <div className="flex justify-end space-x-2">
                   {onViewDetails && (
                     <Button
@@ -178,10 +186,10 @@ const EmptyState: React.FC<{
 }> = ({ isSearching = false, hasFilters = false, onClearFilters }) => (
   <div className="text-center py-12">
     <div className="text-6xl mb-4">📋</div>
-    <h3 className="text-xl font-medium text-japhub-text mb-2">
+    <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-2 text-japhub-text')}>
       {isSearching ? 'Nenhuma submissão encontrada' : 'Nenhuma submissão'}
     </h3>
-    <p className="text-gray-500 mb-6 max-w-md mx-auto">
+    <p className={clsx(DesignTokens.typography.bodySmall, 'mx-auto mb-6 max-w-md text-gray-500')}>
       {isSearching || hasFilters
         ? 'Tente ajustar os filtros ou termos de busca para encontrar suas submissões.'
         : 'Você ainda não fez nenhuma submissão. Comece preenchendo um formulário!'

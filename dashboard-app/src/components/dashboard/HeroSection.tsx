@@ -26,7 +26,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ user, stats }) => {
           className="w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain"
         />
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+          <h1 className="text-2xl sm:text-2xl font-bold tracking-tight">
             <span className="text-japhub-text">Olá,</span>{' '}
             <span className="text-japhub-gray-medium">{firstName}</span>
           </h1>
@@ -38,17 +38,17 @@ export const HeroSection: React.FC<HeroSectionProps> = ({ user, stats }) => {
       <div className="flex gap-4 flex-shrink-0">
         <Link
           to="/stats/forms"
-          className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+          className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         >
           <div className="text-2xl font-bold text-japhub-text tabular-nums">{stats.totalForms}</div>
-          <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Formulários</div>
+          <div className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Formulários</div>
         </Link>
         <Link
           to="/stats/responses"
-          className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+          className="bg-white rounded-xl px-5 py-4 shadow-sm border border-gray-200 min-w-[130px] transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         >
           <div className="text-2xl font-bold text-japhub-text tabular-nums">{stats.totalSubmissions}</div>
-          <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Respostas</div>
+          <div className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Respostas</div>
         </Link>
       </div>
     </div>

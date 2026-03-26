@@ -4,6 +4,7 @@
  */
 
 import React, { useState, useRef, useEffect } from 'react'
+import ReactDOM from 'react-dom'
 import {
   Search,
   Filter,
@@ -104,8 +105,17 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
   const [showViews, setShowViews] = useState(false)
   const [showColumns, setShowColumns] = useState(false)
   const [showRowHeight, setShowRowHeight] = useState(false)
+  const [viewsPos, setViewsPos] = useState({ top: 0, left: 0 })
+  const [columnsPos, setColumnsPos] = useState({ top: 0, right: 0 })
+  const [rowHeightPos, setRowHeightPos] = useState({ top: 0, left: 0 })
+  const viewsBtnRef = useRef<HTMLButtonElement>(null)
+  const viewsMenuRef = useRef<HTMLDivElement>(null)
   const viewsRef = useRef<HTMLDivElement>(null)
+  const columnsBtnRef = useRef<HTMLButtonElement>(null)
+  const columnsMenuRef = useRef<HTMLDivElement>(null)
   const columnsRef = useRef<HTMLDivElement>(null)
+  const rowHeightBtnRef = useRef<HTMLButtonElement>(null)
+  const rowHeightMenuRef = useRef<HTMLDivElement>(null)
   const rowHeightRef = useRef<HTMLDivElement>(null)
 
   const ROW_HEIGHT_PRESETS = [
@@ -119,13 +129,35 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
   useEffect(() => {
     if (!showViews && !showColumns && !showRowHeight) return
     const handleClick = (e: MouseEvent) => {
-      if (showViews && viewsRef.current && !viewsRef.current.contains(e.target as Node)) setShowViews(false)
-      if (showColumns && columnsRef.current && !columnsRef.current.contains(e.target as Node)) setShowColumns(false)
-      if (showRowHeight && rowHeightRef.current && !rowHeightRef.current.contains(e.target as Node)) setShowRowHeight(false)
+      const t = e.target as Node
+      if (showViews && viewsBtnRef.current && !viewsBtnRef.current.contains(t) && viewsMenuRef.current && !viewsMenuRef.current.contains(t)) setShowViews(false)
+      if (showColumns && columnsBtnRef.current && !columnsBtnRef.current.contains(t) && columnsMenuRef.current && !columnsMenuRef.current.contains(t)) setShowColumns(false)
+      if (showRowHeight && rowHeightBtnRef.current && !rowHeightBtnRef.current.contains(t) && rowHeightMenuRef.current && !rowHeightMenuRef.current.contains(t)) setShowRowHeight(false)
     }
     document.addEventListener('mousedown', handleClick)
     return () => document.removeEventListener('mousedown', handleClick)
   }, [showViews, showColumns, showRowHeight])
+
+  useEffect(() => {
+    if (showViews && viewsBtnRef.current) {
+      const rect = viewsBtnRef.current.getBoundingClientRect()
+      setViewsPos({ top: rect.bottom + 8, left: rect.left })
+    }
+  }, [showViews])
+
+  useEffect(() => {
+    if (showColumns && columnsBtnRef.current) {
+      const rect = columnsBtnRef.current.getBoundingClientRect()
+      setColumnsPos({ top: rect.bottom + 8, right: window.innerWidth - rect.right })
+    }
+  }, [showColumns])
+
+  useEffect(() => {
+    if (showRowHeight && rowHeightBtnRef.current) {
+      const rect = rowHeightBtnRef.current.getBoundingClientRect()
+      setRowHeightPos({ top: rect.bottom + 8, left: rect.left })
+    }
+  }, [showRowHeight])
 
   const hiddenCount = columns?.filter((c) => !c.visible && (!c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status')).length || 0
   const hasBulk = selectionCount > 0 && isEditor
@@ -155,7 +187,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           {onNavigateBack && (
             <button
               onClick={onNavigateBack}
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-all flex-shrink-0"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 flex-shrink-0"
               title="Voltar"
             >
               <ArrowLeft className="w-5 h-5" strokeWidth={2} />
@@ -164,7 +196,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
 
           {/* Título sempre visível completo (até 2 linhas) */}
           {title && (
-            <h1 className="flex-1 min-w-0 text-base sm:text-lg font-bold text-white leading-tight tracking-tight break-words line-clamp-2">
+            <h1 className="flex-1 min-w-0 text-base sm:text-base font-bold text-white leading-tight tracking-tight break-words line-clamp-2">
               {title}
             </h1>
           )}
@@ -173,7 +205,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
 
             {stats && stats.total > 0 && (
               <div className="hidden md:flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-white/15 border border-white/20">
-                <span className="text-xs font-semibold text-white tabular-nums">
+                <span className="text-sm font-semibold text-white tabular-nums">
                   {stats.total} registro{stats.total !== 1 ? 's' : ''}
                 </span>
                 {requiresApproval && (stats.pending > 0 || stats.approved > 0 || stats.rejected > 0) && (
@@ -181,19 +213,19 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                     <span className="text-white/40 mx-0.5">·</span>
                     <div className="flex items-center gap-1.5">
                       {stats.pending > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-amber-300">
+                        <span className="flex items-center gap-0.5 text-sm font-semibold text-amber-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                           {stats.pending}
                         </span>
                       )}
                       {stats.approved > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-emerald-300">
+                        <span className="flex items-center gap-0.5 text-sm font-semibold text-emerald-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                           {stats.approved}
                         </span>
                       )}
                       {stats.rejected > 0 && (
-                        <span className="flex items-center gap-0.5 text-[11px] font-semibold text-red-300">
+                        <span className="flex items-center gap-0.5 text-sm font-semibold text-red-300">
                           <span className="w-1.5 h-1.5 rounded-full bg-red-400" />
                           {stats.rejected}
                         </span>
@@ -207,11 +239,11 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {requiresApproval && stats && stats.pending > 0 && onNavigateInbox && (
               <button
                 onClick={onNavigateInbox}
-                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-bold text-amber-200 bg-amber-500/30 border border-amber-400/40 rounded-xl hover:bg-amber-500/50 transition-all"
+                className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-bold text-amber-200 bg-amber-500/30 border border-amber-400/40 rounded-xl hover:bg-amber-500/50 transition-all"
               >
                 <Inbox className="w-3.5 h-3.5" />
                 Inbox
-                <span className="bg-amber-400 text-japhub-gray-dark text-[10px] min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 font-bold">
+                <span className="bg-amber-400 text-japhub-gray-dark text-sm min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 font-bold">
                   {stats.pending}
                 </span>
               </button>
@@ -240,14 +272,14 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             </button>
           )}
           {roleBadge && (
-            <span className="hidden sm:inline-flex text-xs font-semibold px-2.5 py-1 rounded-xl bg-white/15 text-white border border-white/25">
+            <span className="hidden sm:inline-flex text-sm font-semibold px-2.5 py-1 rounded-xl bg-white/15 text-white border border-white/25">
               {roleBadge.label}
             </span>
           )}
 
           {onRefresh && (
             <button
-              className="w-9 h-9 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-all"
+              className="w-10 h-10 rounded-xl flex items-center justify-center text-white/80 hover:text-white hover:bg-white/15 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0"
               onClick={onRefresh}
               title="Atualizar"
             >
@@ -257,7 +289,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
 
           {isAdmin && (
             <button
-              className="inline-flex items-center gap-2 px-4 sm:px-5 h-9 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-all font-semibold whitespace-nowrap shadow-lg"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 h-10 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 font-medium whitespace-nowrap shadow-md"
               onClick={onOpenShare}
             >
               <Share2 className="w-4 h-4" strokeWidth={2} />
@@ -288,7 +320,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             <input
               type="text"
               placeholder="Pesquisar"
-              className="w-full h-9 text-sm bg-white/15 border border-white/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/50 transition-all placeholder:text-white/70 text-white input-with-icon-left input-with-icon-right"
+              className="w-full h-10 text-sm bg-white/15 border border-white/30 rounded-xl focus:outline-none focus:ring-2 focus:ring-white/40 focus:border-white/50 transition-[background-color,color,box-shadow,transform] duration-200 placeholder:text-white/70 text-white input-with-icon-left input-with-icon-right"
               value={searchText}
               onChange={(e) => onSearchChange(e.target.value)}
             />
@@ -307,7 +339,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
 
           {/* Filter */}
           <button
-            className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
+            className={`inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 whitespace-nowrap ${
               filterCount > 0
                 ? 'bg-blue-500/40 border-blue-400/60 text-white hover:bg-blue-500/50'
                 : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
@@ -317,7 +349,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             <Filter className="w-4 h-4" strokeWidth={2} />
             <span>Filtrar</span>
             {filterCount > 0 && (
-              <span className="bg-white text-japhub-gray-dark text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+              <span className="bg-white text-japhub-gray-dark text-sm font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
                 {filterCount}
               </span>
             )}
@@ -327,13 +359,13 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           {/* Sort */}
           {sortCount > 0 && onClearSorts && (
             <button
-              className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border bg-violet-500/30 border-violet-400/40 text-white hover:bg-violet-500/40 transition-all whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border bg-violet-500/30 border-violet-400/40 text-white hover:bg-violet-500/40 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 whitespace-nowrap"
               onClick={onClearSorts}
             >
               <ArrowUpDown className="w-4 h-4" strokeWidth={2} />
               <span>Ordenado</span>
               {sortCount > 1 && (
-                <span className="bg-white text-violet-700 text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+                <span className="bg-white text-violet-700 text-sm font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
                   {sortCount}
                 </span>
               )}
@@ -342,9 +374,10 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           )}
 
           {/* Views */}
-          <div className="relative hidden sm:block" ref={viewsRef}>
+          <div className="hidden sm:block" ref={viewsRef}>
             <button
-              className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
+              ref={viewsBtnRef}
+              className={`inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 whitespace-nowrap ${
                 activeViewId
                   ? 'bg-indigo-500/40 border-indigo-400/60 text-white hover:bg-indigo-500/50'
                   : 'bg-white/15 border-white/30 text-white hover:bg-white/25'
@@ -355,11 +388,11 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
               <span className="hidden md:inline">Views</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60 -ml-0.5" />
             </button>
-            {showViews && (
-              <div className="absolute top-full left-0 mt-2 w-56 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] overflow-hidden">
+            {showViews && ReactDOM.createPortal(
+              <div ref={viewsMenuRef} className="fixed w-56 bg-white rounded-xl shadow-2xl overflow-hidden" style={{ top: viewsPos.top, left: viewsPos.left, zIndex: 9999 }}>
                 <div className="p-1.5 max-h-48 overflow-y-auto">
                   {views.length === 0 ? (
-                    <p className="text-xs text-gray-400 px-3 py-3 text-center">Nenhuma view salva</p>
+                    <p className="text-sm text-gray-400 px-3 py-3 text-center">Nenhuma view salva</p>
                   ) : (
                     views.map((v) => (
                       <button
@@ -394,23 +427,25 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                     Salvar view atual
                   </button>
                 </div>
-              </div>
+              </div>,
+              document.body
             )}
           </div>
 
           {/* Row height */}
           {onRowHeightChange && (
-            <div className="relative hidden md:block" ref={rowHeightRef}>
+            <div className="hidden md:block" ref={rowHeightRef}>
               <button
-                className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border border-white/30 bg-white/15 text-white hover:bg-white/25 transition-all"
+                ref={rowHeightBtnRef}
+                className="inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border border-white/30 bg-white/15 text-white hover:bg-white/25 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0"
                 onClick={() => setShowRowHeight(!showRowHeight)}
                 title="Altura das linhas"
               >
                 <AlignJustify className="w-4 h-4" strokeWidth={2} />
                 <ChevronDown className="w-3.5 h-3.5 opacity-60" />
               </button>
-              {showRowHeight && (
-                <div className="absolute top-full left-0 mt-2 w-44 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] p-1.5">
+              {showRowHeight && ReactDOM.createPortal(
+                <div ref={rowHeightMenuRef} className="fixed w-44 bg-white rounded-xl shadow-2xl p-1.5" style={{ top: rowHeightPos.top, left: rowHeightPos.left, zIndex: 9999 }}>
                   {ROW_HEIGHT_PRESETS.map((p) => (
                     <button
                       key={p.value}
@@ -422,10 +457,11 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                       onClick={() => { onRowHeightChange(p.value); setShowRowHeight(false) }}
                     >
                       <span>{p.label}</span>
-                      <span className="text-[10px] text-gray-400 tabular-nums">{p.value}px</span>
+                      <span className="text-sm text-gray-400 tabular-nums">{p.value}px</span>
                     </button>
                   ))}
-                </div>
+                </div>,
+                document.body
               )}
             </div>
           )}
@@ -473,9 +509,10 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
           <div className="flex items-center gap-2">
             {/* Columns */}
             {columns && onToggleColumnVisibility && (
-              <div className="relative" ref={columnsRef}>
+              <div ref={columnsRef}>
                 <button
-                  className={`inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border transition-all whitespace-nowrap ${
+                  ref={columnsBtnRef}
+                  className={`inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 whitespace-nowrap ${
                     hiddenCount > 0
                       ? 'bg-amber-500/30 border-amber-400/50 text-amber-200 hover:bg-amber-500/40'
                       : 'bg-white/10 border-white/20 text-white hover:bg-white/20'
@@ -491,10 +528,10 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                   )}
                   <ChevronDown className="w-3.5 h-3.5 opacity-60 -ml-0.5" />
                 </button>
-                {showColumns && (
-                  <div className="absolute top-full right-0 mt-2 w-64 bg-white border-2 border-gray-300 rounded-xl shadow-xl shadow-black/15 z-[10000] overflow-hidden">
+                {showColumns && ReactDOM.createPortal(
+                  <div ref={columnsMenuRef} className="fixed w-64 bg-white rounded-xl shadow-2xl overflow-hidden" style={{ top: columnsPos.top, right: columnsPos.right, zIndex: 9999 }}>
                     <div className="px-3 py-2.5 border-b border-gray-200">
-                      <p className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wider">Visibilidade de colunas</p>
+                      <p className="text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">Visibilidade de colunas</p>
                     </div>
                     <div className="max-h-64 overflow-y-auto p-1.5">
                       {columns.filter((c) => !c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status').map((col) => (
@@ -514,14 +551,15 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
                             {col.label}
                           </span>
                           {col.isSystem && (
-                            <span className="text-[10px] text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded font-medium flex-shrink-0">
+                            <span className="text-sm text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded font-medium flex-shrink-0">
                               sistema
                             </span>
                           )}
                         </button>
                       ))}
                     </div>
-                  </div>
+                  </div>,
+                  document.body
                 )}
               </div>
             )}
@@ -529,7 +567,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {/* Add column */}
             {isAdmin && onAddColumn && (
               <button
-                className="inline-flex items-center gap-1.5 px-3.5 h-9 text-sm font-semibold rounded-xl border border-dashed border-white/40 text-white hover:bg-white/20 transition-all whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 px-3.5 h-10 text-sm font-medium rounded-xl border border-dashed border-white/40 text-white hover:bg-white/20 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 whitespace-nowrap"
                 onClick={onAddColumn}
               >
                 <Plus className="w-4 h-4" strokeWidth={2} />
@@ -543,7 +581,7 @@ const GridToolbarInner: React.FC<GridToolbarProps> = ({
             {/* Export CSV */}
             {onExportCSV && (
               <button
-                className="inline-flex items-center gap-2 px-4 sm:px-5 h-9 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-all font-semibold whitespace-nowrap shadow-lg"
+                className="inline-flex items-center gap-2 px-4 sm:px-5 h-10 text-sm rounded-xl bg-white text-japhub-gray-dark hover:bg-gray-100 transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] !outline-none !ring-0 font-medium whitespace-nowrap shadow-md"
                 onClick={onExportCSV}
               >
                 <Download className="w-4 h-4" strokeWidth={2} />

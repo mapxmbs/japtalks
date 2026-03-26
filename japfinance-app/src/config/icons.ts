@@ -10,6 +10,7 @@ function iconPath(filename: string): string {
 }
 
 export const icons = {
+  arosPlus1975: iconPath('AROS PLUS JAP 1975.svg'),
   logoJaphub: iconPath('LOGO JAPHUB SVG.svg'),
   /** Logotipo Japurá branco horizontal — canto direito do header */
   logoJapuraHorizontal: iconPath('LOGOTIPO JAPURÁ BRANCO HORIZONTAL SVG.svg'),

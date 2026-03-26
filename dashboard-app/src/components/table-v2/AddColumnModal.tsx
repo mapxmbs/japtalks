@@ -114,7 +114,10 @@ const ColorDot: React.FC<{
   useLayoutEffect(() => {
     if (!open || !btnRef.current) return
     const r = btnRef.current.getBoundingClientRect()
-    setPos({ top: r.bottom + 4, left: r.left })
+    setPos({
+      top: Math.min(r.bottom + 4, window.innerHeight - 180),
+      left: Math.max(8, Math.min(r.left, window.innerWidth - 160)),
+    })
   }, [open])
 
   useEffect(() => {
@@ -135,7 +138,7 @@ const ColorDot: React.FC<{
         type="button"
         title="Escolher cor"
         onClick={() => setOpen((v) => !v)}
-        className="w-6 h-6 rounded-full border-2 border-white shadow-md hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-400"
+        className="w-6 h-6 rounded-full border-2 border-white shadow-md hover:scale-110 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-zinc-900/20"
         style={{ backgroundColor: selected.background, borderColor: selected.border }}
       />
       {open && pos && createPortal(
@@ -153,7 +156,7 @@ const ColorDot: React.FC<{
                 onClick={() => { onChange(c); setOpen(false) }}
                 className={`w-6 h-6 rounded-full border-2 hover:scale-110 transition-transform focus:outline-none ${
                   selected.label === c.label
-                    ? 'ring-2 ring-offset-1 ring-blue-500'
+                    ? 'ring-2 ring-offset-1 ring-zinc-900/20'
                     : 'border-transparent'
                 }`}
                 style={{ backgroundColor: c.background, borderColor: c.border }}
@@ -288,7 +291,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
           <div className="p-5 flex flex-col gap-4 overflow-y-auto">
             {/* Nome */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
+              <label className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Nome da coluna <span className="text-red-500">*</span>
               </label>
               <input
@@ -297,13 +300,13 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                 value={colLabel}
                 onChange={(e) => setColLabel(e.target.value)}
                 placeholder="Ex: Observações, Prioridade..."
-                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                className="w-full px-3 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all placeholder:text-gray-400"
               />
             </div>
 
             {/* Tipo */}
             <div className="flex flex-col gap-1.5">
-              <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
+              <label className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
                 Tipo
               </label>
               <div className="grid grid-cols-2 gap-2">
@@ -325,7 +328,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-400 mt-0.5">
                 {COLUMN_TYPES.find((c) => c.value === type)?.description}
               </p>
             </div>
@@ -333,7 +336,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
             {/* Opções com cores */}
             {needsOptions && (
               <div className="flex flex-col gap-2">
-                <label className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">
+                <label className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">
                   Opções <span className="text-red-500">*</span>
                 </label>
 
@@ -353,7 +356,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
                           value={opt.label}
                           onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                           placeholder={`Opção ${idx + 1}`}
-                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400"
+                          className="w-full pl-3 pr-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all placeholder:text-gray-400"
                           style={
                             opt.label
                               ? {
@@ -393,7 +396,7 @@ export const AddColumnModal: React.FC<AddColumnModalProps> = ({ isOpen, onClose,
 
             {/* Error */}
             {error && (
-              <p className="text-xs text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
+              <p className="text-sm text-red-600 bg-red-50 border border-red-100 rounded-lg px-3 py-2">
                 {error}
               </p>
             )}

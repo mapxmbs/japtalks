@@ -35,9 +35,9 @@ export const Badge: React.FC<BadgeProps> = ({
   const baseClasses = 'inline-flex items-center gap-1.5 rounded-full font-semibold transition-all duration-200'
   
   const sizeClasses = {
-    sm: 'px-2 py-0.5 text-xs',
-    md: 'px-2.5 py-0.5 text-xs',
-    lg: 'px-3 py-1 text-sm'
+    sm: 'px-2 py-0.5 text-sm',
+    md: 'px-2.5 py-0.5 text-sm',
+    lg: 'px-3 py-1 text-base',
   }
   
   const variantClasses = solid

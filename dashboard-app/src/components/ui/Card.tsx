@@ -105,7 +105,7 @@ export const Card: React.FC<CardProps> = ({
             </motion.div>
           )}
           {title && (
-            <h3 className="text-lg font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
+            <h3 className="text-base font-bold bg-gradient-to-r from-gray-900 to-gray-700 bg-clip-text text-transparent">
               {title}
             </h3>
           )}

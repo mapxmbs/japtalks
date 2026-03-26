@@ -282,7 +282,7 @@ export const SchedulingPage = () => {
             <label className="flex flex-col gap-1 text-sm">
               Forma de pagamento
               <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 {...register('paymentMethod')}
               >
                 {Object.entries(METHOD_LABELS).map(([value, label]) => (
@@ -298,7 +298,7 @@ export const SchedulingPage = () => {
                 Instituição / Banco
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('bankName')}
                 />
               </label>
@@ -306,7 +306,7 @@ export const SchedulingPage = () => {
                 Data programada
                 <input
                   type="date"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('scheduledDate', { required: true })}
                 />
               </label>
@@ -318,7 +318,7 @@ export const SchedulingPage = () => {
                   Agência
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     {...register('agency')}
                   />
                 </label>
@@ -326,7 +326,7 @@ export const SchedulingPage = () => {
                   Conta
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     {...register('account')}
                   />
                 </label>
@@ -334,7 +334,7 @@ export const SchedulingPage = () => {
                   Observações
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     {...register('notes')}
                   />
                 </label>
@@ -346,7 +346,7 @@ export const SchedulingPage = () => {
                 Chave PIX
                 <input
                   type="text"
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('pixKey')}
                 />
               </label>
@@ -415,7 +415,7 @@ export const SchedulingPage = () => {
                     step="0.01"
                     min="0.01"
                     defaultValue={Number(installment.amount)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     {...registerExecution('paidAmount', { valueAsNumber: true })}
                   />
                   <span className="text-xs text-neutral-400">
@@ -429,7 +429,7 @@ export const SchedulingPage = () => {
               Data de execução
               <input
                 type="date"
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 {...registerExecution('executedDate')}
               />
             </label>
@@ -437,7 +437,7 @@ export const SchedulingPage = () => {
             <label className="flex flex-col gap-1 text-sm">
               Resultado
               <select
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 {...registerExecution('status')}
               >
                 <option value="PAID">Pago</option>
@@ -449,7 +449,7 @@ export const SchedulingPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 placeholder="Informe dados do comprovante, protocolo bancário ou motivo do cancelamento."
                 {...registerExecution('notes')}
               />

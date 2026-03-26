@@ -1,5 +1,6 @@
 import React, { useRef, useEffect, useCallback, useState } from 'react';
-import { STORAGE_KEYS } from '@japhub/shared';
+import clsx from 'clsx';
+import { STORAGE_KEYS, DesignTokens } from '@japhub/shared';
 import { RefreshCw, ExternalLink } from 'lucide-react';
 
 const JAPHUB_AUTH_MESSAGE = 'japhub_auth';
@@ -59,20 +60,16 @@ export const AppsJapformAdmin: React.FC = () => {
       />
       {dashboardReady === false && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-japhub-gray-light p-8" style={{ zIndex: 10 }}>
-          <div className="max-w-md w-full rounded-2xl border border-gray-200 bg-white p-8 shadow-sm text-center">
-            <p className="text-japhub-text font-semibold mb-2">Painel JAPForm Admin não carregou</p>
-            <p className="text-sm text-japhub-gray-medium mb-6">
-              Na pasta <strong>JAPHub</strong>, execute: <code className="block mt-2 bg-japhub-gray-light rounded-xl p-3 text-left text-sm">npm run dev:with-dashboard</code>
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingLarge, 'max-w-md w-full text-center')}>
+            <p className={clsx(DesignTokens.typography.label, '!text-japhub-black mb-2')}>Painel JAPForm Admin não carregou</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mb-6')}>
+              Na pasta <strong>JAPHub</strong>, execute: <code className={clsx(DesignTokens.border.radius, 'block mt-2 bg-japhub-gray-light p-3 text-left text-sm')}>npm run dev:with-dashboard</code>
             </p>
             <div className="flex flex-wrap gap-3 justify-center">
-              <button
-                type="button"
-                onClick={retry}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-sm font-medium hover:opacity-90"
-              >
+              <button type="button" onClick={retry} className={clsx(DesignTokens.japhub.button.primary)}>
                 <RefreshCw className="w-4 h-4" /> Tentar novamente
               </button>
-              <a href={DASHBOARD_PATH} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text text-sm font-medium hover:bg-gray-50">
+              <a href={DASHBOARD_PATH} target="_blank" rel="noopener noreferrer" className={clsx(DesignTokens.japhub.button.secondary)}>
                 <ExternalLink className="w-4 h-4" /> Abrir em nova aba
               </a>
             </div>

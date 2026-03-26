@@ -6,6 +6,8 @@
  */
 
 import React from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { CheckCircle, XCircle, AlertCircle, FileText, Calendar, Mail, Phone } from 'lucide-react'
 import { FormField } from '../../types/form'
 
@@ -112,23 +114,25 @@ const FieldResponse: React.FC<{
             )}
           </div>
           
-          <div className={`mt-1 text-sm ${
-            validation && !validation.isValid 
-              ? 'text-red-600' 
-              : 'text-gray-700'
-          }`}>
+          <div
+            className={clsx(
+              'mt-1',
+              DesignTokens.typography.bodySmall,
+              validation && !validation.isValid ? 'text-red-600' : 'text-gray-700',
+            )}
+          >
             {formattedValue}
           </div>
-          
+
           {showValidation && validation && validation.message && (
-            <div className="mt-1 text-xs text-red-600 flex items-center space-x-1">
+            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-1 flex items-center space-x-1 !text-red-600')}>
               <AlertCircle className="w-3 h-3" />
               <span>{validation.message}</span>
             </div>
           )}
-          
+
           {field.helpText && (
-            <div className="mt-1 text-xs text-gray-500">
+            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-1 text-gray-500')}>
               {field.helpText}
             </div>
           )}

@@ -2,6 +2,7 @@ import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock } from 'lucide-react';
 import clsx from 'clsx';
+import { hubSidebarNavItemClass } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 
 const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
@@ -33,16 +34,39 @@ interface SingleModuleViewProps {
   darkMode?: boolean;
 }
 
+/** pathname casa com a rota (exata ou sub-rota). */
+function pathMatchesRoute(pathname: string, routeTo: string): boolean {
+  return pathname === routeTo || pathname.startsWith(routeTo + '/');
+}
+
+/**
+ * Apenas uma item do menu fica ativo: se `/cost-centers` e `/cost-centers/lines` existem,
+ * em `/cost-centers/lines` só a rota mais longa que casa ganha (evita Dashboard + Item ativos).
+ * O NavLink do RR também marca o prefixo; por isso não usamos isActive do RR no estilo.
+ */
+function isSidebarRouteActive(pathname: string, routeTo: string, siblingPaths: string[]): boolean {
+  if (!pathMatchesRoute(pathname, routeTo)) return false;
+  return !siblingPaths.some(
+    (other) =>
+      other !== routeTo &&
+      other.length > routeTo.length &&
+      pathMatchesRoute(pathname, other),
+  );
+}
+
 export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, routes, onNavigate, darkMode }) => {
   const location = useLocation();
+  const pathname = location.pathname;
   const Icon = MODULE_ICONS[module.id] || Wallet;
+
+  const siblingPaths = routes.filter((r) => r.hasAccess !== false).map((r) => r.to);
 
   if (darkMode) {
     return (
       <nav className="space-y-0.5" aria-label={`Navegação do módulo ${module.label}`}>
         {routes.map((route) => {
           const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-          const isActive = location.pathname === route.to || (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+          const isActive = isSidebarRouteActive(pathname, route.to, siblingPaths);
           const hasAccess = route.hasAccess !== false;
           if (!hasAccess) return null;
           return (
@@ -50,14 +74,11 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               key={route.to}
               to={route.to}
               onClick={onNavigate}
-              className={({ isActive: navIsActive }) => {
-                const active = navIsActive || isActive;
-                return clsx(
-                  'flex items-center gap-2 px-2 py-2 rounded-lg text-sm font-medium transition-colors',
-                  active ? 'bg-white/20 text-white' : 'text-white/85 hover:bg-white/10 hover:text-white'
-                );
-              }}
-              aria-current={location.pathname === route.to ? 'page' : undefined}
+              className={clsx(
+                hubSidebarNavItemClass({ collapsed: false, active: isActive }),
+                'gap-2 !px-2',
+              )}
+              aria-current={isActive ? 'page' : undefined}
             >
               <RouteIcon className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
               <span className="truncate">{route.label}</span>
@@ -88,8 +109,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
       {/* Rotas como cards diretos */}
       {routes.map((route) => {
         const RouteIcon = ROUTE_ICONS[route.to] || FileText;
-        const isActive = location.pathname === route.to || 
-          (route.to !== `/${module.id}` && location.pathname.startsWith(route.to));
+        const isActive = isSidebarRouteActive(pathname, route.to, siblingPaths);
         const hasAccess = route.hasAccess !== false; // Default true se não especificado
 
         if (!hasAccess) {
@@ -110,7 +130,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-lg p-2 bg-japhub-gray-light text-japhub-gray-medium flex-shrink-0">
-                  <Lock className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                  <Lock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -135,18 +155,15 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             key={route.to}
             to={route.to}
             onClick={onNavigate}
-            className={({ isActive: navIsActive }) => {
-              const active = navIsActive || isActive;
-              return clsx(
-                'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
-                'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
-                'active:scale-[0.98]',
-                active
-                  ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
-                  : 'border-neutral-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
-              );
-            }}
-            aria-current={location.pathname === route.to ? 'page' : undefined}
+            className={clsx(
+              'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
+              'hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
+              'active:scale-[0.98]',
+              isActive
+                ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
+                : 'border-neutral-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm',
+            )}
+            aria-current={isActive ? 'page' : undefined}
           >
             <div className="flex items-center gap-3">
               <div
@@ -157,7 +174,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                     : 'bg-japhub-gray-light text-japhub-text group-hover:bg-japhub-gray-medium group-hover:text-white',
                 )}
               >
-                <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
+                <RouteIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className={clsx(

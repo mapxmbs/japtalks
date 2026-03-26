@@ -56,7 +56,6 @@ export const FormsPage: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('')
   const [filterStatus, setFilterStatus] = useState<FilterStatus>('all')
   const [sortBy, setSortBy] = useState<SortBy>('recent')
-  const [showFilters, setShowFilters] = useState(false)
 
   useEffect(() => {
     const authorized = searchParams.get('integration_authorized')
@@ -173,7 +172,7 @@ export const FormsPage: React.FC = () => {
           <StatsCardSkeletonGrid count={4} />
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-4">
-            <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+            <Link to="/stats/forms" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-xl">
               <StatsCard
                 icon={FileText}
                 label="Formulários"
@@ -182,7 +181,7 @@ export const FormsPage: React.FC = () => {
                 compact
               />
             </Link>
-            <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+            <Link to="/stats/responses" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-xl">
               <StatsCard
                 icon={TrendingUp}
                 label="Submissões"
@@ -191,7 +190,7 @@ export const FormsPage: React.FC = () => {
                 compact
               />
             </Link>
-            <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+            <Link to="/stats/pending" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-xl">
               <StatsCard
                 icon={Clock}
                 label="Pendentes"
@@ -200,7 +199,7 @@ export const FormsPage: React.FC = () => {
                 compact
               />
             </Link>
-            <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded-xl">
+            <Link to="/approvals" className="block focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-xl">
               <StatsCard
                 icon={CheckCircle}
                 label="Com Aprovação"
@@ -251,7 +250,7 @@ export const FormsPage: React.FC = () => {
                   <select
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as SortBy)}
-                    className="px-3 py-2 text-sm border border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0 rounded-lg bg-japhub-gray-dark text-white transition-all"
+                    className="px-3 py-2 text-sm border border-japhub-gray-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded-lg bg-japhub-gray-dark text-white transition-all"
                   >
                     <option value="recent">Mais Recentes</option>
                     <option value="name">Nome (A-Z)</option>

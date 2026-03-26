@@ -127,7 +127,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
                 e.stopPropagation();
                 navigator.clipboard.writeText(req.id);
               }}
-              className="font-mono text-xs text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-info-400 focus:ring-offset-2 rounded px-1.5 py-0.5 hover:bg-info-50"
+              className="font-mono text-xs text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded px-1.5 py-0.5 hover:bg-info-50"
               aria-label={`Copiar ID completo: ${req.id}`}
             >
               #{shortId}

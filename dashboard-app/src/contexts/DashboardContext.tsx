@@ -31,11 +31,14 @@ interface DashboardProviderProps {
   children: ReactNode
 }
 
-// Rotas que realmente precisam dos dados do dashboard (stats, activity)
-const DASHBOARD_ROUTES = ['/', '/stats/', '/reports'];
+const DASHBOARD_EXACT_ROUTES = ['/'];
+const DASHBOARD_PREFIX_ROUTES = ['/stats/', '/reports'];
 
 function isDashboardRoute(pathname: string): boolean {
-  return DASHBOARD_ROUTES.some(r => pathname === r || pathname.startsWith(r));
+  return (
+    DASHBOARD_EXACT_ROUTES.includes(pathname) ||
+    DASHBOARD_PREFIX_ROUTES.some(prefix => pathname.startsWith(prefix))
+  );
 }
 
 export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }) => {
@@ -47,7 +50,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
   const location = useLocation()
   
   // Sistema de diagnóstico
-  const { logApiCall, logError } = useDiagnostics('DashboardContext')
+  const { logApiCall } = useDiagnostics('DashboardContext')
   
   // Flag para prevenir múltiplas chamadas simultâneas
   const isRefreshingRef = useRef(false)
@@ -99,7 +102,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
           title: 'Aprovar Submissões',
           description: 'Visualizar e aprovar submissões pendentes',
           icon: 'CheckCircle',
-          href: '/approval',
+          href: '/approvals',
           color: 'green',
           permission: 'approve_submissions'
         },
@@ -117,7 +120,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
           title: 'Gerenciar Formulários',
           description: 'Criar e editar formulários',
           icon: 'FileText',
-          href: '/forms',
+          href: '/forms/manage',
           color: 'purple',
           permission: 'create_forms'
         },
@@ -126,7 +129,7 @@ export const DashboardProvider: React.FC<DashboardProviderProps> = ({ children }
           title: 'Gerenciar Usuários',
           description: 'Administrar usuários e permissões',
           icon: 'Users',
-          href: '/users',
+          href: '/forms/manage',
           color: 'orange',
           permission: 'manage_users'
         }

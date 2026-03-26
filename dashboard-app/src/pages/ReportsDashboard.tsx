@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
 import { Charts } from '../components/reports/Charts'
 import { DataTable } from '../components/reports/DataTable'
 import { ExportButton } from '../components/reports/ExportButton'
@@ -11,7 +12,7 @@ import { FormSubmission } from '../types/form'
 import { reportsApi, ReportFilters } from '../services/reportsApi'
 
 export const ReportsDashboard: React.FC = () => {
-  const { user, isAuthenticated, isLoading: isAuthLoading } = useAuth()
+  const { isAuthenticated, isLoading: isAuthLoading } = useAuth()
   const { hasPermission } = usePermissions()
   const { error: errorToast, showError, dismissError } = useErrorToast()
   const [filters, setFilters] = useState<ReportFilters>({
@@ -63,64 +64,50 @@ export const ReportsDashboard: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <div className="flex">
-        <Sidebar user={user} />
-        
-        <div className="flex-1 flex flex-col">
-          <main className="flex-1 p-6">
-            <div className="max-w-7xl mx-auto">
-              {/* Header */}
-              <div className="mb-8">
-                <div className="flex justify-between items-center">
-                  <div>
-                    <h1 className="text-3xl font-bold text-japhub-black">
-                      Relatórios e Análises
-                    </h1>
-                    <p className="mt-2 text-japhub-gray-medium">
-                      Visualize dados e métricas do sistema.
-                    </p>
-                  </div>
-                  <ExportButton onExport={handleExport} />
-                </div>
-              </div>
+      <DashboardLayout
+        user={null}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Relatórios e Análises"
+            description="Visualize dados e métricas do sistema"
+          />
+        }
+      >
+        <div className="space-y-8">
+          <div className="flex justify-end">
+            <ExportButton onExport={handleExport} />
+          </div>
 
-              {/* Charts */}
-              <div className="mb-8">
-                {isLoading ? (
-                  <ChartSkeleton />
-                ) : (
-                  <Charts submissions={submissions || []} />
-                )}
-              </div>
+          <div>
+            {isLoading ? (
+              <ChartSkeleton />
+            ) : (
+              <Charts submissions={submissions || []} />
+            )}
+          </div>
 
-              {/* Data Table */}
-              <div className="card">
-                {isLoading ? (
-                  <TableSkeleton rows={5} cols={4} />
-                ) : (
-                  <>
-                <div className="px-6 py-4 border-b border-gray-200">
-                  <h3 className="text-lg font-medium text-japhub-black">
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            {isLoading ? (
+              <TableSkeleton rows={5} cols={4} />
+            ) : (
+              <>
+                <div className="px-6 py-4 border-b border-zinc-200">
+                  <h3 className="text-base font-medium text-zinc-900">
                     Dados Detalhados
                   </h3>
                 </div>
-                <DataTable 
+                <DataTable
                   submissions={submissions || []}
                   filters={filters}
                   onFiltersChange={setFilters}
                 />
-                  </>
-                )}
-              </div>
-            </div>
-          </main>
+              </>
+            )}
+          </div>
         </div>
-      </div>
-      
-      {/* Error Toast */}
+      </DashboardLayout>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-      </div>
     </PageTransition>
   )
 }

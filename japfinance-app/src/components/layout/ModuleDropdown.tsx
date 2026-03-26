@@ -80,7 +80,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
         onClick={onToggle}
         className={clsx(
           'w-full flex items-center justify-between p-4 rounded-lg border-2 transition-all duration-200',
-          'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
+          'hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
           hasActiveRoute && isExpanded
             ? 'border-japhub-gray-dark bg-japhub-gray-light shadow-sm'
             : hasActiveRoute
@@ -99,7 +99,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 : 'bg-japhub-gray-light text-japhub-text'
             )}
           >
-            <Icon className="h-5 w-5" strokeWidth={hasActiveRoute ? 2 : 1.5} aria-hidden="true" />
+            <Icon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
           </div>
           <div className="flex-1 min-w-0 text-left">
             <div className="flex items-center gap-2">
@@ -159,7 +159,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                   )}
                   title="Acesso Restrito - Entre em contato com o administrador"
                 >
-                  <Lock className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
+                  <Lock className="h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span className="flex-1">{route.label}</span>
                   <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                     Acesso Restrito
@@ -175,14 +175,14 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 onClick={onNavigate}
                 className={clsx(
                   'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
-                  'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1',
+                  'hover:bg-japhub-gray-light hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
                   isRouteActive
                     ? 'bg-japhub-gray-light text-japhub-text font-medium shadow-sm'
                     : 'text-japhub-gray-medium hover:text-japhub-text active:scale-[0.98]'
                 )}
                 aria-current={isRouteActive ? 'page' : undefined}
               >
-                <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={isRouteActive ? 2 : 1.5} aria-hidden="true" />
+                <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span className="flex-1">{route.label}</span>
                 {isRouteActive && (
                   <CheckCircle2 className="h-3.5 w-3.5 text-japhub-text flex-shrink-0" aria-hidden="true" />

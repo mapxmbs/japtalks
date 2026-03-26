@@ -8,7 +8,7 @@ interface KPICardProps {
 }
 
 const variantBorderClasses = {
-  neutral: 'border-gray-200',
+  neutral: 'border-zinc-200',
   success: 'border-success-200',
   warning: 'border-warning-200',
   error: 'border-error-200',
@@ -27,7 +27,7 @@ export const KPICard = ({ label, value, icon: Icon, variant = 'neutral' }: KPICa
         </p>
         <p className="mt-1 text-lg font-bold text-japhub-text truncate">{value}</p>
       </div>
-      <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-japhub-gray-light border border-gray-200 flex items-center justify-center">
+      <div className="flex-shrink-0 w-9 h-9 rounded-lg bg-japhub-gray-light border border-zinc-200 flex items-center justify-center">
         <Icon className="h-4 w-4 text-japhub-text" strokeWidth={2} />
       </div>
     </div>

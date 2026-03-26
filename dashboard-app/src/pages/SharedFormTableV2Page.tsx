@@ -174,7 +174,7 @@ export const SharedFormTableV2Page: React.FC = () => {
             <LogIn className="w-4.5 h-4.5" />
             Fazer login com Google
           </button>
-          <p className="text-[11px] text-gray-400 mt-5 flex items-center justify-center gap-1">
+          <p className="text-sm text-gray-400 mt-5 flex items-center justify-center gap-1">
             <Link2 className="w-3 h-3" />
             Acesso seguro via compartilhamento
           </p>
@@ -201,7 +201,7 @@ export const SharedFormTableV2Page: React.FC = () => {
           </div>
           <div className="text-center">
             <p className="text-sm font-medium text-japhub-gray-dark">Verificando acesso...</p>
-            <p className="text-[12px] text-gray-400 mt-1">Validando link de compartilhamento</p>
+            <p className="text-sm text-gray-400 mt-1">Validando link de compartilhamento</p>
           </div>
         </div>
       </div>
@@ -224,7 +224,7 @@ export const SharedFormTableV2Page: React.FC = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
             <ShieldAlert className="w-8 h-8 text-red-500" />
           </div>
-          <h2 className="text-lg font-bold text-japhub-black mb-2">Acesso negado</h2>
+          <h2 className="text-base font-bold text-japhub-black mb-2">Acesso negado</h2>
           <p className="text-sm text-japhub-gray-medium mb-6 leading-relaxed">{resolveError}</p>
           <div className="flex items-center justify-center gap-3">
             <button
@@ -264,7 +264,7 @@ export const SharedFormTableV2Page: React.FC = () => {
                 {resolveResult?.formTitle || 'Tabela'}
               </h1>
             </div>
-            <span className={`text-[11px] font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1.5 flex-shrink-0 ${
+            <span className={`text-sm font-semibold px-2.5 py-1 rounded-full border flex items-center gap-1.5 flex-shrink-0 ${
               userRole === 'editor'
                 ? 'bg-blue-50 text-japhub-gray-dark border-gray-200'
                 : 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200'
@@ -273,7 +273,7 @@ export const SharedFormTableV2Page: React.FC = () => {
               {userRole === 'viewer' ? 'Somente leitura' : 'Edição'}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] text-gray-400 flex-shrink-0">
+          <div className="flex items-center gap-2 text-sm text-gray-400 flex-shrink-0">
             <Link2 className="w-3 h-3" />
             <span className="hidden sm:inline">Compartilhado via link</span>
           </div>

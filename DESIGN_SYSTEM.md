@@ -1,73 +1,77 @@
-# JapHub Design System
+# JAPHub Design System — Manual Unificado
 
-> Guia de referência visual e técnico para desenvolvimento de módulos na plataforma JapHub.
-> Baseado na identidade visual da **Japurá Pneus** — minimalista, profissional, grayscale.
+> Referência visual e técnica para desenvolvimento na plataforma JAPHub.
+> Identidade visual da **Japurá Pneus** — minimalista, profissional, grayscale.
+>
+> **Fonte de verdade dos tokens:** `packages/ui/src/tokens/`
+> **Classes compostas:** `shared/designTokens.ts`
+> **Preset Tailwind:** `packages/ui/tailwind.preset.js`
 
 ---
 
 ## Índice
 
-1. [Visão Geral](#1-visão-geral)
+1. [Identidade Visual e Princípios](#1-identidade-visual-e-princípios)
 2. [Paleta de Cores](#2-paleta-de-cores)
 3. [Tipografia](#3-tipografia)
-4. [Animações](#4-animações)
-5. [Box Shadows](#5-box-shadows)
-6. [Classes Utilitárias CSS](#6-classes-utilitárias-css)
-7. [Componentes UI Existentes](#7-componentes-ui-existentes)
-8. [Bibliotecas e Dependências](#8-bibliotecas-e-dependências)
-9. [Padrões de Layout](#9-padrões-de-layout)  
-   - [9.5 Padrão de telas (obrigatório)](#95-padrão-de-telas-obrigatório)  
-   - [9.6 Referência de layout: submission-app (JAPForm)](#96-referência-de-layout-submission-app-japform)
-10. [Padrões de Formulário](#10-padrões-de-formulário)
-11. [Do's and Don'ts](#11-dos-and-donts)
-12. [Referência Rápida para Novos Módulos](#12-referência-rápida-para-novos-módulos)
+4. [Espaçamento](#4-espaçamento)
+5. [Border Radius](#5-border-radius)
+6. [Sombras](#6-sombras)
+7. [Motion e Animações](#7-motion-e-animações)
+8. [Breakpoints](#8-breakpoints)
+9. [DesignTokens — Classes Compostas](#9-designtokens--classes-compostas)
+10. [Componentes — Regras de Aplicação](#10-componentes--regras-de-aplicação)
+11. [Setup para Novos Projetos](#11-setup-para-novos-projetos)
+12. [Do's and Don'ts](#12-dos-and-donts)
+13. [Checklist de Nova Tela](#13-checklist-de-nova-tela)
 
 ---
 
-## 1. Visão Geral
+## 1. Identidade Visual e Princípios
 
-O JapHub é a plataforma interna da Japurá Pneus. Toda a interface segue uma identidade **grayscale** — limpa, profissional e com foco em legibilidade.
+O JAPHub é a plataforma interna da Japurá Pneus. Toda a interface segue uma identidade **grayscale** — limpa, profissional e com foco em legibilidade.
 
-**Implementação oficial:** A biblioteca **`@japhub/ui`** (`packages/ui`) é o design system oficial da plataforma. Novos módulos e apps devem **utilizar sempre** os componentes, tokens e preset Tailwind de `@japhub/ui` para garantir consistência. Evite criar componentes locais para elementos já cobertos pela lib (botões, cards, modais, tabelas, sidebar, etc.). Consulte o [README do pacote](packages/ui/README.md) para instalação e uso.
+### Distribuição de Cor
+
+```
+95%  ████████████████████████████████████████  Grayscale (japhub-*)
+ 5%  ███                                      Acentos contextuais (feedback)
+```
 
 ### Princípios de Design
 
 | Princípio | Descrição |
 |---|---|
 | **Grayscale first** | 95% da interface usa tons de cinza. Cor aparece apenas como feedback contextual. |
-| **Consistência** | Reutilizar componentes e tokens existentes. Não reinventar. |
+| **Consistência** | Reutilizar tokens, DesignTokens e componentes existentes. Não reinventar. |
 | **Clareza** | Hierarquia visual clara com tipografia e espaçamento bem definidos. |
 | **Performance** | Estados de loading (Skeleton), empty states e transições suaves. |
 | **Acessibilidade** | Contraste adequado, focus rings visíveis, touch targets de 44px mínimo. |
-
-### Distribuição de Cor
-
-```
-┌─────────────────────────────────────────────────┐
-│                                                 │
-│   ██████████████████████████████████████  95%   │  Grayscale (japhub-*)
-│   ███                                     5%   │  Acentos contextuais
-│                                                 │
-└─────────────────────────────────────────────────┘
-```
 
 ---
 
 ## 2. Paleta de Cores
 
-### 2.1 Cores Base JapHub (95% do design)
+> Fonte: `packages/ui/src/tokens/colors.ts`
+
+### 2.1 Cores Base JAPHub (95% do design)
 
 Estas são as cores que compõem a interface no dia-a-dia. Toda estrutura visual — textos, backgrounds, cards, botões, bordas — usa exclusivamente esses tokens.
 
-| Token Tailwind | Hex | Uso |
-|---|---|---|
-| `japhub-black` | `#000000` | Texto principal, títulos, headings |
-| `japhub-gray-dark` | `#202121` | Cinza escuro oficial — elementos ativos, botões primários, sidebar, ícones, texto primário |
-| `japhub-gray-medium` | `#827F7F` | Texto secundário, bordas, placeholders |
-| `japhub-gray-light` | `#F0EFEE` | Background geral da aplicação, cards neutros |
-| `japhub-white` | `#FFFFFF` | Background de cards, modais, áreas de conteúdo |
+| Token Tailwind | Hex | Valor TS (`colors.japhub`) | Uso |
+|---|---|---|---|
+| `japhub-black` | `#000000` | `black` | Texto principal, títulos, headings |
+| `japhub-gray-dark` | `#202121` | `grayDark` | Sidebar, botões primários, ícones, texto primário |
+| `japhub-gray-medium` | `#827F7F` | `grayMedium` | Texto secundário, bordas, placeholders |
+| `japhub-gray-light` | `#F0EFEE` | `grayLight` | Background geral de todas as apps |
+| `japhub-white` | `#FFFFFF` | `white` | Background de cards, modais, áreas de conteúdo |
+
+> **Alias:** `colors.japhub.sidebar` (`#202121`) é um alias de `grayDark` — usar `japhub-gray-dark` no Tailwind.
+>
+> **IMPORTANTE:** O hex `#3E3F40` é **legado** (`grayDarkLegacy`). Não usar em código novo. Sempre usar `#202121` (`japhub-gray-dark`).
 
 **Uso no Tailwind:**
+
 ```html
 <h1 class="text-japhub-black">Título</h1>
 <button class="bg-japhub-gray-dark text-white">Ação</button>
@@ -80,17 +84,19 @@ Estas são as cores que compõem a interface no dia-a-dia. Toda estrutura visual
 
 Cores de acento são usadas **exclusivamente** para feedback e estados. Nunca como cor principal de UI.
 
-| Token Tailwind | Hex | Contexto |
-|---|---|---|
-| `accent-success` | `#059669` | Sucesso, aprovação, confirmação, valores positivos |
-| `accent-error` | `#DC2626` | Erro, exclusão, rejeição, valores negativos |
-| `accent-info` | `#2563EB` | Informação, links, destaques informativos |
+| Contexto | Cor principal (600) | Hex | Uso |
+|---|---|---|---|
+| Success | `success-600` | `#059669` | Sucesso, aprovação, valores positivos |
+| Error | `error-600` | `#DC2626` | Erro, exclusão, rejeição |
+| Warning | `warning-600` | `#D97706` | Atenção, alertas |
+| Info | `info-600` | `#2563EB` | Informação, links, destaques |
 
-### 2.3 Escalas Semânticas Completas
+### 2.3 Escalas Semânticas Completas (50–900)
 
-Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves, bordas, textos e estados hover/active.
+Cada cor semântica possui uma escala de 50 a 900 para backgrounds suaves, bordas, textos e estados.
 
 #### Success (verde)
+
 | Shade | Hex | Uso típico |
 |---|---|---|
 | `success-50` | `#F0FDF4` | Background suave de alertas/badges |
@@ -99,43 +105,31 @@ Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves
 | `success-300` | `#86EFAC` | Ícones leves |
 | `success-400` | `#4ADE80` | Indicadores |
 | `success-500` | `#22C55E` | Ícones, textos de destaque |
-| `success-600` | `#059669` | **Cor principal** (= `accent-success`) |
+| `success-600` | `#059669` | **Cor principal** |
 | `success-700` | `#047857` | Hover de botões |
 | `success-800` | `#065F46` | Textos sobre bg claro |
 | `success-900` | `#064E3B` | Textos de alto contraste |
 
 #### Error (vermelho)
+
 | Shade | Hex | Uso típico |
 |---|---|---|
-| `error-50` | `#FEF2F2` | Background suave de alertas/badges |
+| `error-50` | `#FEF2F2` | Background suave |
 | `error-100` | `#FEE2E2` | Background hover |
 | `error-200` | `#FECACA` | Bordas suaves |
 | `error-300` | `#FCA5A5` | Ícones leves |
 | `error-400` | `#F87171` | Indicadores |
 | `error-500` | `#EF4444` | Ícones, textos de destaque |
-| `error-600` | `#DC2626` | **Cor principal** (= `accent-error`) |
+| `error-600` | `#DC2626` | **Cor principal** |
 | `error-700` | `#B91C1C` | Hover de botões |
 | `error-800` | `#991B1B` | Textos sobre bg claro |
 | `error-900` | `#7F1D1D` | Textos de alto contraste |
 
-#### Info (azul)
-| Shade | Hex | Uso típico |
-|---|---|---|
-| `info-50` | `#EFF6FF` | Background suave de alertas/badges |
-| `info-100` | `#DBEAFE` | Background hover |
-| `info-200` | `#BFDBFE` | Bordas suaves |
-| `info-300` | `#93C5FD` | Ícones leves |
-| `info-400` | `#60A5FA` | Indicadores |
-| `info-500` | `#3B82F6` | Ícones, textos de destaque |
-| `info-600` | `#2563EB` | **Cor principal** (= `accent-info`) |
-| `info-700` | `#1D4ED8` | Hover de botões |
-| `info-800` | `#1E40AF` | Textos sobre bg claro |
-| `info-900` | `#1E3A8A` | Textos de alto contraste |
-
 #### Warning (amarelo/âmbar)
+
 | Shade | Hex | Uso típico |
 |---|---|---|
-| `warning-50` | `#FFFBEB` | Background suave de alertas/badges |
+| `warning-50` | `#FFFBEB` | Background suave |
 | `warning-100` | `#FEF3C7` | Background hover |
 | `warning-200` | `#FDE68A` | Bordas suaves |
 | `warning-300` | `#FCD34D` | Ícones leves |
@@ -146,7 +140,23 @@ Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves
 | `warning-800` | `#92400E` | Textos sobre bg claro |
 | `warning-900` | `#78350F` | Textos de alto contraste |
 
+#### Info (azul)
+
+| Shade | Hex | Uso típico |
+|---|---|---|
+| `info-50` | `#EFF6FF` | Background suave |
+| `info-100` | `#DBEAFE` | Background hover |
+| `info-200` | `#BFDBFE` | Bordas suaves |
+| `info-300` | `#93C5FD` | Ícones leves |
+| `info-400` | `#60A5FA` | Indicadores |
+| `info-500` | `#3B82F6` | Ícones, textos de destaque |
+| `info-600` | `#2563EB` | **Cor principal** |
+| `info-700` | `#1D4ED8` | Hover de botões |
+| `info-800` | `#1E40AF` | Textos sobre bg claro |
+| `info-900` | `#1E3A8A` | Textos de alto contraste |
+
 #### Neutral (cinza genérico)
+
 | Shade | Hex | Uso típico |
 |---|---|---|
 | `neutral-50` | `#F9FAFB` | Background alternativo |
@@ -164,25 +174,52 @@ Cada cor semântica possui uma escala de 50 a 900 para uso em backgrounds suaves
 
 ## 3. Tipografia
 
+> Fonte: `packages/ui/src/tokens/typography.ts`
+
 ### Fonte Principal
 
 | Propriedade | Valor |
 |---|---|
-| **Família** | Inter (Google Fonts) |
+| **Família** | `Inter` (Google Fonts) |
 | **Fallback** | `system-ui`, `sans-serif` |
-| **Tailwind config** | `fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }` |
-| **Weights disponíveis** | 300 (Light), 400 (Regular), 500 (Medium), 600 (SemiBold), 700 (Bold), 800 (ExtraBold) |
+| **Tailwind** | `fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] }` |
 
-### Fonte para Headings (futuro)
+### Escala de Tamanhos
 
-| Propriedade | Valor |
-|---|---|
-| **Família** | OldSansBlack |
-| **Status** | A implementar. Usar **Inter Bold (700)** ou **ExtraBold (800)** por enquanto. |
+| Token | Tamanho | Line-height | Classe Tailwind |
+|---|---|---|---|
+| `xs` | 0.75rem (12px) | 1rem (16px) | `text-xs` |
+| `sm` | 0.875rem (14px) | 1.25rem (20px) | `text-sm` |
+| `base` | 1rem (16px) | 1.5rem (24px) | `text-base` |
+| `lg` | 1.125rem (18px) | 1.75rem (28px) | `text-lg` |
+| `xl` | 1.25rem (20px) | 1.75rem (28px) | `text-xl` |
+| `2xl` | 1.5rem (24px) | 2rem (32px) | `text-2xl` |
+| `3xl` | 1.875rem (30px) | 2.25rem (36px) | `text-3xl` |
+| `4xl` | 2.25rem (36px) | 2.5rem (40px) | `text-4xl` |
+| `5xl` | 3rem (48px) | 1 | `text-5xl` |
 
-### Escala Tipográfica
+### Pesos
 
-Use como referência os tamanhos e pesos do **submission-app (JAPForm)** — ver [§9.6 Referência de layout](#96-referência-de-layout-submission-app-japform).
+| Token | Valor | Classe Tailwind |
+|---|---|---|
+| `normal` | 400 | `font-normal` |
+| `medium` | 500 | `font-medium` |
+| `semibold` | 600 | `font-semibold` |
+| `bold` | 700 | `font-bold` |
+| `extrabold` | 800 | `font-extrabold` |
+
+### Letter Spacing
+
+| Token | Valor | Classe Tailwind |
+|---|---|---|
+| `tighter` | -0.05em | `tracking-tighter` |
+| `tight` | -0.025em | `tracking-tight` |
+| `normal` | 0em | `tracking-normal` |
+| `wide` | 0.025em | `tracking-wide` |
+| `wider` | 0.05em | `tracking-wider` |
+| `widest` | 0.1em | `tracking-widest` |
+
+### Tabela de Uso por Elemento
 
 | Elemento | Classe Tailwind | Peso | Cor |
 |---|---|---|---|
@@ -194,10 +231,8 @@ Use como referência os tamanhos e pesos do **submission-app (JAPForm)** — ver
 | Caption / Helper | `text-xs` | `font-medium` (500) | `text-japhub-gray-medium` |
 | Label de form | `text-sm` | `font-medium` (500) | `text-japhub-gray-dark` |
 
-### Exemplo de uso
-
 ```html
-<h1 class="text-2xl font-bold text-japhub-black">Dashboard</h1>
+<h1 class="text-2xl font-bold text-japhub-black tracking-tight">Dashboard</h1>
 <h2 class="text-xl font-semibold text-japhub-black">Resumo Financeiro</h2>
 <p class="text-sm text-japhub-gray-medium">Última atualização: hoje</p>
 <label class="text-sm font-medium text-japhub-gray-dark">Nome</label>
@@ -205,76 +240,88 @@ Use como referência os tamanhos e pesos do **submission-app (JAPForm)** — ver
 
 ---
 
-## 4. Animações
+## 4. Espaçamento
 
-Todas as animações são configuradas no `tailwind.config.js` e podem ser usadas diretamente como classes.
+> Fonte: `packages/ui/src/tokens/spacing.ts`
 
-### Animações Disponíveis
+### Grid Base: 4px
 
-| Classe Tailwind | Keyframe | Duração | Easing | Uso |
-|---|---|---|---|---|
-| `animate-fade-in` | `fadeIn` | 0.4–0.5s | ease-in-out | Entrada suave de elementos, modais |
-| `animate-slide-up` | `slideUp` | 0.3s | ease-out | Cards aparecendo de baixo para cima |
-| `animate-slide-in` | `slideIn` | 0.3s | ease-out | Elementos entrando horizontalmente (sidebar, drawers) |
-| `animate-bounce-in` | `bounceIn` | 0.6s | ease-out | Notificações, toasts, elementos de destaque |
-| `animate-scale-in` | `scaleIn` | 0.25s | ease-out | Dropdowns, tooltips, menus |
-| `animate-pulse-slow` | `pulse` | 3s | infinite | Indicadores de status, loading sutil |
-| `shimmer` | `shimmer` | 2s | infinite linear | Skeleton loaders, loading de conteúdo |
+| Token | Pixels | Tailwind | Uso típico |
+|---|---|---|---|
+| `0` | 0px | `p-0`, `m-0` | Reset |
+| `1` | 4px | `p-1`, `gap-1` | Micro espaço (entre ícone e texto inline) |
+| `2` | 8px | `p-2`, `gap-2` | Espaço pequeno (entre itens de lista) |
+| `3` | 12px | `p-3`, `gap-3` | Padding de sidebar items, gaps internos |
+| `4` | 16px | `p-4`, `gap-4` | Gap padrão em grids de cards |
+| `5` | 20px | `p-5`, `gap-5` | Padding do brand panel da sidebar |
+| `6` | 24px | `p-6`, `gap-6` | Padding de cards, gap entre seções |
+| `8` | 32px | `p-8`, `gap-8` | Padding de containers grandes |
+| `10` | 40px | `p-10` | Padding horizontal desktop (xl) |
+| `12` | 48px | `p-12` | Espaço entre blocos grandes |
+| `16` | 64px | `p-16` | Margens grandes |
+| `20` | 80px | `p-20` | Margens extra grandes |
 
-### Framer Motion
+### Espaçamento de Página (padrão obrigatório)
 
-Para animações mais complexas (transições de página, gestos, layout animations), usar **Framer Motion**.
-
-```tsx
-import { motion } from 'framer-motion';
-
-<motion.div
-  initial={{ opacity: 0, y: 20 }}
-  animate={{ opacity: 1, y: 0 }}
-  transition={{ duration: 0.3 }}
->
-  Conteúdo
-</motion.div>
-```
-
-**Padrões comuns com Framer Motion:**
-
-| Padrão | Configuração |
-|---|---|
-| Fade in | `initial={{ opacity: 0 }}` → `animate={{ opacity: 1 }}` |
-| Slide up | `initial={{ opacity: 0, y: 20 }}` → `animate={{ opacity: 1, y: 0 }}` |
-| Scale in | `initial={{ scale: 0.95, opacity: 0 }}` → `animate={{ scale: 1, opacity: 1 }}` |
-| Stagger children | `transition={{ staggerChildren: 0.05 }}` no container |
-| Página | Usar componente `PageTransition` (dashboard-app) |
+| Área | Classe Tailwind | Valor |
+|---|---|---|
+| **Horizontal** | `px-6 lg:px-8 xl:px-10` | 24px / 32px / 40px |
+| **Top (header → conteúdo)** | `pt-3 lg:pt-4` | 12px / 16px |
+| **Bottom** | `pb-6 lg:pb-8` | 24px / 32px |
+| **Entre seções** | `space-y-6` | 24px |
+| **Entre seções grandes** | `space-y-8` | 32px |
+| **Grid de cards** | `gap-4` | 16px |
+| **Grid com respiro** | `gap-6` | 24px |
 
 ---
 
-## 5. Box Shadows
+## 5. Border Radius
 
-### Shadows Customizadas
+> Fonte: `packages/ui/src/tokens/radius.ts`
 
-| Classe Tailwind | Valor | Uso |
-|---|---|---|
-| `shadow-soft-lg` | `0 15px 40px rgba(0,0,0,0.08)` | Modais, dropdowns elevados, elementos flutuantes |
-| `shadow-card` | `0 8px 30px rgba(130,127,127,0.18)` | Cards com destaque, cards hover, cards interativos |
+| Token | Valor | Classe Tailwind | Uso |
+|---|---|---|---|
+| `sm` | 8px | `rounded-japhub-sm` | Badges, tags, tooltips |
+| `md` | 12px | `rounded-japhub-md` | Inputs, botões, items de sidebar |
+| `lg` | 16px | `rounded-japhub-lg` | Cards padrão |
+| `xl` | 20px | `rounded-japhub-xl` | Cards grandes, modais |
+| `2xl` | 24px | `rounded-japhub-2xl` | Containers, painéis |
+| `full` | 999px | `rounded-japhub-full` | Avatares, pills, badges circulares |
 
-### Shadows Padrão do Tailwind (também usadas)
+**Atalhos comuns no código existente:**
 
-| Classe | Uso |
+| Classe genérica | Uso no JAPHub |
 |---|---|
-| `shadow-sm` | Cards padrão em repouso |
-| `shadow-md` | Cards com leve elevação |
-| `shadow-lg` | Dropdowns, popovers |
-| `shadow-xl` | Modais |
+| `rounded-xl` | Cards (equivalente a ~16px) |
+| `rounded-lg` | Inputs e botões (equivalente a ~8px) |
+| `rounded-2xl` | Containers grandes |
+| `rounded-full` | Avatares |
 
-### Exemplo de progressão de elevação
+---
+
+## 6. Sombras
+
+> Fonte: `packages/ui/src/tokens/shadows.ts`
+
+| Token | Valor | Classe Tailwind | Uso |
+|---|---|---|---|
+| `sm` | `0 1px 2px 0 rgba(0,0,0,0.05)` | `shadow-sm` | Cards em repouso |
+| `DEFAULT` | `0 1px 3px 0 rgba(0,0,0,0.1), 0 1px 2px -1px rgba(0,0,0,0.1)` | `shadow` | Elevação padrão |
+| `md` | `0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1)` | `shadow-md` | Cards com leve elevação |
+| `lg` | `0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -4px rgba(0,0,0,0.1)` | `shadow-lg` | Dropdowns, popovers |
+| `xl` | `0 20px 25px -5px rgba(0,0,0,0.1), 0 8px 10px -6px rgba(0,0,0,0.1)` | `shadow-xl` | Modais |
+| `2xl` | `0 25px 50px -12px rgba(0,0,0,0.25)` | `shadow-2xl` | Elevação máxima |
+| `soft-lg` | `0 15px 40px rgba(0,0,0,0.08)` | `shadow-soft-lg` | Modais, elementos flutuantes |
+| `japhub-card` | `0 8px 30px rgba(130,127,127,0.18)` | `shadow-japhub-card` | Cards hover, cards interativos |
+
+### Progressão de elevação
 
 ```html
 <!-- Card em repouso -->
 <div class="shadow-sm">...</div>
 
 <!-- Card hover -->
-<div class="shadow-sm hover:shadow-card transition-shadow">...</div>
+<div class="shadow-sm hover:shadow-japhub-card transition-shadow">...</div>
 
 <!-- Modal -->
 <div class="shadow-soft-lg">...</div>
@@ -282,185 +329,556 @@ import { motion } from 'framer-motion';
 
 ---
 
-## 6. Classes Utilitárias CSS
+## 7. Motion e Animações
 
-Definidas em `globals.css` de cada app. Usar estas classes garante consistência visual sem precisar repetir Tailwind verboso.
+> Fonte: `packages/ui/src/tokens/motion.ts`
 
-### 6.1 Botões
+### Durações
 
-| Classe | Descrição | Aparência |
+| Token | Segundos | Milissegundos | Classe Tailwind | Uso |
+|---|---|---|---|---|
+| `fast` | 0.12s | 120ms | `duration-motion-fast` | Hover, focus, micro-interações |
+| `base` | 0.2s | 200ms | `duration-motion-base` | Transições padrão |
+| `slow` | 0.3s | 300ms | `duration-motion-slow` | Animações de entrada/saída |
+| `page` | 0.25s | 250ms | `duration-motion-page` | Transições de página |
+
+### Hover Pattern
+
+| Propriedade | Valor |
+|---|---|
+| `translateY` | -4px (eleva o elemento) |
+| `scale` | 1.02 (aumenta levemente) |
+
+```html
+<div class="hover:-translate-y-1 hover:scale-[1.02] hover:shadow-lg transition-all duration-200">
+  Card interativo
+</div>
+```
+
+### Animações Nomeadas (Keyframes)
+
+| Classe Tailwind | Descrição | Duração |
 |---|---|---|
-| `.btn` | Base de todos os botões | Padding, border-radius, transições |
-| `.btn-primary` | Botão de ação principal | `bg-japhub-gray-dark text-white` |
-| `.btn-secondary` | Botão de ação secundária | `bg-japhub-gray-light` |
-| `.btn-success` | Ação de sucesso/confirmação | Background verde accent-success |
-| `.btn-danger` | Ação destrutiva/exclusão | Background vermelho accent-error |
-| `.btn-info` | Ação informativa | Background azul accent-info |
-| `.btn-warning` | Ação de alerta | Background amarelo warning |
-| `.btn-outline` | Botão com borda | Borda + texto, sem background |
-| `.btn-outline-primary` | Outline com cor primária | Borda japhub-gray-dark |
-| `.btn-ghost` | Botão sem fundo | Transparente, hover com bg sutil |
-| `.btn-gradient` | Botão com gradiente | Gradiente escuro premium |
+| `animate-[japhub-spin]` | Rotação contínua (loading) | 1.5s linear infinite |
+| `animate-[japhub-fade-in]` | Fade in suave | 0.4s ease-out |
+| `animate-[japhub-shimmer]` | Shimmer para skeletons | 2s linear infinite |
 
-**Tamanhos:**
+### Animações CSS Globais
 
-| Classe | Descrição |
+| Classe | Duração | Uso |
+|---|---|---|
+| `animate-fade-in` | 0.4–0.5s | Entrada suave de elementos |
+| `animate-slide-up` | 0.3s | Cards aparecendo de baixo |
+| `animate-slide-in` | 0.3s | Sidebar, drawers |
+| `animate-bounce-in` | 0.6s | Notificações, toasts |
+| `animate-scale-in` | 0.25s | Dropdowns, tooltips |
+| `animate-pulse-slow` | 3s infinite | Indicadores de status |
+| `shimmer` | 2s infinite | Skeleton loaders |
+
+### Framer Motion — Padrões Comuns
+
+| Padrão | Configuração |
 |---|---|
-| `.btn-sm` | Botão pequeno (texto menor, padding reduzido) |
-| `.btn-lg` | Botão grande (texto maior, padding aumentado) |
-| `.btn-xl` | Botão extra grande |
+| Fade in | `initial={{ opacity: 0 }}` → `animate={{ opacity: 1 }}` |
+| Slide up | `initial={{ opacity: 0, y: 20 }}` → `animate={{ opacity: 1, y: 0 }}` |
+| Scale in | `initial={{ scale: 0.95, opacity: 0 }}` → `animate={{ scale: 1, opacity: 1 }}` |
+| Stagger | `transition={{ staggerChildren: 0.05 }}` no container |
+| Easing | `[0.4, 0, 0.2, 1]` (ease padrão JAPHub) |
 
-```html
-<button class="btn btn-primary">Salvar</button>
-<button class="btn btn-danger btn-sm">Excluir</button>
-<button class="btn btn-ghost">Cancelar</button>
+---
+
+## 8. Breakpoints
+
+> Fonte: `packages/ui/src/tokens/breakpoints.ts`
+
+| Token | Pixels | Classe Tailwind | Tipo de dispositivo |
+|---|---|---|---|
+| `sm` | 640px | `sm:` | Celular grande / tablet pequeno |
+| `md` | 768px | `md:` | Tablet |
+| `lg` | 1024px | `lg:` | Desktop |
+| `xl` | 1280px | `xl:` | Desktop grande |
+| `2xl` | 1536px | `2xl:` | Monitor ultrawide |
+
+**Abordagem:** Mobile-first. Classes sem prefixo aplicam em todas as telas; prefixos como `lg:` aplicam a partir daquele breakpoint.
+
+---
+
+## 9. DesignTokens — Classes Compostas
+
+> Fonte: `shared/designTokens.ts` — importar via `import { DesignTokens } from '@japhub/shared'`
+
+O objeto `DesignTokens` contém **strings de classes Tailwind prontas** para uso direto no `className`. É a camada de abstração usada por todas as apps do JAPHub para manter consistência visual sem repetir combinações de classes.
+
+### Quando usar
+
+| Situação | Usar |
+|---|---|
+| Layout compartilhado entre apps | `DesignTokens` |
+| Componente que segue padrão Hub | `DesignTokens` |
+| Cor ou tamanho isolado | Classes Tailwind diretas (`text-japhub-gray-dark`) |
+| Componente do `@japhub/ui` | Props do componente |
+
+### 9.1 Typography — Hierarquia de 4 Níveis
+
+A tipografia do JAPHub segue uma **hierarquia obrigatória de 4 níveis**. Todo texto na interface deve se enquadrar em um desses níveis. Não inventar tamanhos ou combinações fora dessa escala.
+
+```
+Nível 1  ████████████████████████  Header / Sidebar  (text-2xl, o maior)
+Nível 2  ██████████████████        Títulos de página  (text-xl)
+Nível 3  ████████████              Subtítulos         (text-sm, uppercase/semibold)
+Nível 4  ████████                  Texto corrido      (text-base / text-sm, corpo)
 ```
 
-### 6.2 Inputs
+#### Nível 1 — Títulos de Header e Sidebar (o maior)
 
-| Classe | Descrição |
-|---|---|
-| `.input` | Input base — `h-11 rounded-lg border-2`, transições de foco |
-| `.input-success` | Borda verde (campo válido) |
-| `.input-error` | Borda vermelha (campo com erro) |
-| `.input-warning` | Borda amarela (atenção) |
+Usado exclusivamente no header principal (`HubTopbar`, `HubMainHeaderBar`) e no brand panel da sidebar. É o maior texto da interface.
 
-```html
-<input class="input" placeholder="Nome completo" />
-<input class="input input-error" placeholder="Campo obrigatório" />
+| Token | Classes | Onde usar |
+|---|---|---|
+| `typography.mainHeaderTitle` | `font-sans text-2xl font-bold tracking-tight leading-none` | Título no header (`HubTopbar`) |
+| `typography.sidebarHeaderTitle` | `font-sans text-2xl font-bold tracking-tight leading-none` | Título no brand panel da sidebar |
+
+> **Regra:** `text-2xl` (24px) + `font-bold` (700) + `tracking-tight`. Nunca usar `text-3xl` ou maior nos tokens compostos.
+
+#### Nível 2 — Títulos de Página, Seção, Modal e Card
+
+O segundo maior. Usado para nomear páginas, seções dentro de uma página, modais e cards.
+
+| Token | Classes | Onde usar |
+|---|---|---|
+| `typography.pageTitle` | `text-xl font-bold text-zinc-900` | Título principal da página |
+| `typography.sectionTitle` | `text-xl font-semibold text-zinc-900` | Título de seção (dentro da página) |
+| `typography.modalTitle` | `text-xl font-bold text-zinc-900` | Título de modal/dialog |
+| `typography.cardTitle` | `text-xl font-semibold text-zinc-900` | Título de card |
+
+> **Regra:** `text-xl` (20px). `font-bold` para títulos primários, `font-semibold` para secundários.
+
+#### Nível 3 — Subtítulos
+
+Texto auxiliar abaixo dos títulos. Menor, com ênfase (uppercase, tracking, semibold).
+
+| Token | Classes | Onde usar |
+|---|---|---|
+| `typography.mainHeaderSubtitle` | `text-sm font-semibold uppercase tracking-widest` | Subtítulo no header |
+| `typography.sidebarHeaderSubtitle` | `text-sm font-semibold uppercase tracking-widest` | Subtítulo no brand panel |
+| `typography.pageSubtitle` | `text-sm font-semibold text-zinc-600` | Subtítulo da página |
+| `typography.sectionSubtitle` | `text-sm font-semibold text-zinc-600 uppercase tracking-wide` | Subtítulo de seção |
+| `typography.cardSubtitle` | `text-sm text-zinc-600` | Subtítulo de card |
+
+> **Regra:** `text-sm` (14px) + `font-semibold`. Subtítulos de sidebar/header são `uppercase tracking-widest`. Subtítulos de página/seção usam `text-zinc-600`.
+
+#### Nível 4 — Texto Corrido (body)
+
+Todo o restante: parágrafos, descrições, labels, captions.
+
+| Token | Classes | Onde usar |
+|---|---|---|
+| `typography.body` | `text-base text-zinc-900` | Texto principal (16px) |
+| `typography.bodySecondary` | `text-base text-zinc-600` | Texto secundário (16px, mais claro) |
+| `typography.bodySmall` | `text-sm text-zinc-600` | Texto menor (14px, descrições, helpers) |
+| `typography.label` | `text-sm font-medium text-zinc-700` | Labels de formulário |
+
+> **Regra:** `text-base` (16px) para texto principal, `text-sm` (14px) para texto secundário/small. Nunca usar `text-xs` em body — reservado para captions inline fora do DesignTokens.
+
+#### Valores Numéricos (complementar)
+
+Para métricas, KPIs e dashboards:
+
+| Token | Classes | Onde usar |
+|---|---|---|
+| `typography.value` | `text-2xl font-bold text-zinc-900` | Valores grandes (ex.: "R$ 45.230") |
+| `typography.valueSmall` | `text-xl font-semibold text-zinc-900` | Valores médios (ex.: "127 tarefas") |
+
+#### Resumo visual da hierarquia
+
+```
+┌─────────────────────────────────────────────────┐
+│  Nível 1: "JAPStation"     (2xl bold)           │ ← sidebar / header
+│  Nível 2: "Meus Projetos"  (xl bold/semibold)   │ ← título da página
+│  Nível 3: "GESTÃO DE PROJETOS" (sm semibold uc) │ ← subtítulo
+│  Nível 4: "Gerencie seus projetos..." (base/sm) │ ← corpo de texto
+└─────────────────────────────────────────────────┘
 ```
 
-### 6.3 Cards
+### 9.2 Cards
 
-**Padrão visual:** Todos os cards de conteúdo (módulos, estados, ações) usam fundo branco com textura sutil "repetição logo lateral" — padrão de identidade JAPHub.
-
-| Classe | Descrição |
+| Token | Classes |
 |---|---|
-| `.card` | Card base — `rounded-xl border bg-white shadow-sm` |
-| `.card-elevated` | Card com sombra mais forte |
-| `.card-hover` | Card com efeito hover (lift + shadow) |
-| `.card-interactive` | Card clicável com cursor pointer + hover |
-| `.card-gradient` | Card com borda gradiente |
+| `card.base` | `bg-white rounded-xl border-0 shadow-card transition-all duration-200` |
+| `card.padding` | `p-6` |
+| `card.paddingSmall` | `p-4` |
+| `card.paddingLarge` | `p-8` |
+| `card.hover` | `hover:shadow-card-hover hover:bg-zinc-50` |
+| `card.container` | `bg-white rounded-2xl border-0 shadow-card-strong p-6` |
+| `card.containerLarge` | `bg-white rounded-2xl border-0 shadow-dashboard-container p-8` |
 
-**Textura em cards (padrão obrigatório para cards de conteúdo):**
-- Asset: `REPETIÇÃO DE LOGO LATERAL SVG.svg` em `public/icons/` de cada app.
-- Config: expor como `repeticaoLogoLateral` no config de ícones do app.
-- Estrutura do card:
-  - Container: `relative overflow-hidden rounded-xl bg-white border border-gray-200 shadow-sm` (e demais classes do card).
-  - Camada de textura: `absolute inset-0 pointer-events-none rounded-xl`, `backgroundImage: url(repeticaoLogoLateral)`, `backgroundRepeat: repeat`, `backgroundSize: 72px`, `opacity: 0.07`.
-  - Conteúdo: wrapper com `relative z-10` para ficar acima da textura.
+### 9.3 Botões
 
-```html
-<div class="card relative overflow-hidden p-6">
-  <div class="absolute inset-0 pointer-events-none rounded-xl" style="background-image: url(...); background-repeat: repeat; background-size: 72px; opacity: 0.07;"></div>
-  <div class="relative z-10">Conteúdo do card</div>
+| Token | Classes | Tamanho real |
+|---|---|---|
+| `button.primary` | `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 shadow-sm` | ~40px altura |
+| `button.secondary` | `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 shadow-sm` | ~40px altura |
+| `button.ghost` | `inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100` | ~36px altura |
+| `button.danger` | `inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-base font-medium hover:bg-red-700 shadow-sm` | ~40px altura |
+| `button.icon` | `p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100` | ~28px |
+| `button.active` | `bg-zinc-900 !text-white hover:bg-zinc-800` | Composição sobre outro botão |
+| `button.activeSecondary` | `bg-zinc-800 !text-white hover:bg-zinc-700` | Composição sobre outro botão |
+
+### 9.4 Modais
+
+| Token | Classes |
+|---|---|
+| `modal.overlay` | `fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4` |
+| `modal.container` | `bg-white rounded-2xl shadow-2xl...max-w-4xl max-h-[90vh]` |
+| `modal.header` | `px-6 py-4 bg-zinc-50/80` |
+| `modal.body` | `px-6 py-6 overflow-y-auto flex-1` |
+| `modal.footer` | `px-6 py-4 bg-zinc-50/60 flex items-center justify-end gap-3` |
+
+### 9.5 Espaçamento
+
+| Token | Classes | Uso |
+|---|---|---|
+| `spacing.section` | `space-y-6` | Entre seções |
+| `spacing.sectionLarge` | `space-y-8` | Entre seções grandes |
+| `spacing.gap` | `gap-4` | Gap padrão |
+| `spacing.gapSmall` | `gap-2` | Gap pequeno |
+| `spacing.gapLarge` | `gap-6` | Gap grande |
+| `spacing.pxSmall` | `px-2` | Padding horizontal mínimo |
+| `spacing.px` | `px-3` | Padding horizontal padrão sidebar |
+| `spacing.pxMedium` | `px-4` | Padding horizontal médio |
+| `spacing.pxLarge` | `px-5` | Padding horizontal grande |
+| `spacing.pxXLarge` | `px-6` | Padding horizontal extra grande |
+| `spacing.pySmall` | `py-1` | Padding vertical mínimo |
+| `spacing.py` | `py-2` | Padding vertical padrão |
+| `spacing.pyMedium` | `py-2.5` | Padding vertical médio |
+| `spacing.pyLarge` | `py-3` | Padding vertical grande |
+| `spacing.pyXLarge` | `py-4` | Padding vertical extra grande |
+| `spacing.pSmall` | `p-2` | Padding combinado mínimo |
+| `spacing.p` | `p-3` | Padding combinado padrão |
+| `spacing.pMedium` | `p-4` | Padding combinado médio |
+| `spacing.pLarge` | `p-6` | Padding combinado grande |
+| `spacing.pXLarge` | `p-8` | Padding combinado extra grande |
+
+### 9.6 Texto e Background
+
+| Token | Classes |
+|---|---|
+| `text.primary` | `text-zinc-900` |
+| `text.secondary` | `text-zinc-600` |
+| `text.tertiary` | `text-zinc-500` |
+| `text.muted` | `text-zinc-400` |
+| `text.white` | `text-white` |
+| `text.success` | `text-emerald-600` |
+| `text.warning` | `text-amber-600` |
+| `text.error` | `text-red-600` |
+| `bg.primary` | `bg-white` |
+| `bg.secondary` | `bg-zinc-50` |
+| `bg.tertiary` | `bg-zinc-100` |
+| `bg.dark` | `bg-zinc-900` |
+
+### 9.7 Variantes JAPHub (para apps com preset Tailwind japhub)
+
+| Token | Classes | Uso |
+|---|---|---|
+| `japhub.text.primary` | `text-japhub-gray-dark` | Texto principal (apps JAPHub) |
+| `japhub.text.secondary` | `text-japhub-gray-medium` | Texto secundário |
+| `japhub.text.muted` | `text-japhub-gray-medium` | Texto desativado / placeholder (alias de secondary) |
+| `japhub.bg.dark` | `bg-japhub-gray-dark` | Fundo escuro (sidebar) |
+| `japhub.bg.light` | `bg-japhub-gray-light` | Fundo claro (página) |
+| `japhub.button.primary` | `...bg-japhub-gray-dark text-white...` | Botão primário JAPHub |
+| `japhub.button.secondary` | `...bg-white text-japhub-gray-dark...` | Botão secundário JAPHub |
+| `japhub.card.base` | `bg-white rounded-xl border-0 shadow-card...` | Card sem borda |
+| `japhub.card.baseBordered` | `bg-white rounded-xl border border-zinc-200 shadow-sm...` | Card com borda |
+| `japhub.card.sectionLabel` | `text-sm font-semibold uppercase tracking-widest text-japhub-gray-medium` | Label de seção em card |
+| `japhub.form.control` | `w-full rounded-xl px-3 py-2.5 border border-zinc-200 bg-white...focus:ring-japhub-gray-dark` | Input padrão JAPHub |
+| `japhub.form.controlWithIcon` | `w-full rounded-xl border border-zinc-200 bg-white py-2.5 pr-3 text-sm...focus:ring-japhub-gray-dark` | Input com ícone à esquerda (sem `pl`, adicionar manualmente) |
+
+### 9.8 Formulários (variante sem borda — apps internas)
+
+| Token | Classes | Uso |
+|---|---|---|
+| `form.control` | `w-full rounded-xl px-3 py-2.5 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-300/70` | Input padrão sem borda (fundo cinza) |
+| `form.controlSm` | `w-full rounded-lg px-3 py-2 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-300/70` | Input menor (toolbar, busca) |
+| `form.controlInline` | `flex-1 min-w-0 rounded-lg px-3 py-2 border-0 bg-zinc-100 text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-300/70` | Input inline (dentro de flex row) |
+
+> **Quando usar cada variante:**
+> - `japhub.form.control` → formulários em páginas com fundo claro (`bg-japhub-gray-light`), com borda visível
+> - `form.control` → formulários dentro de cards brancos, sem borda (fundo `bg-zinc-100` contrasta com o card)
+> - `form.controlSm` → campos de busca em toolbars
+> - `form.controlInline` → campos dentro de layouts flex horizontais
+
+### 9.9 Bordas e Animações
+
+| Token | Classes |
+|---|---|
+| `border.default` | `border-0` |
+| `border.strong` | `border-2 border-zinc-300` |
+| `border.radius` | `rounded-xl` |
+| `border.radiusSmall` | `rounded-lg` |
+| `border.radiusLarge` | `rounded-2xl` |
+| `animation.transition` | `transition-[background-color,color,box-shadow,transform] duration-200` |
+| `animation.transitionSlow` | `transition-all duration-300` |
+| `animation.hover` | `hover:shadow-lg hover:scale-[1.02]` |
+
+### 9.10 Toolbar de Abas (projectTab)
+
+> Usado nas abas internas de projetos e páginas com filtros. Componentes: `ProjectTabCard`, `ProjectTabToolbar`, `PageToolbar`.
+
+| Token | Classes | Uso |
+|---|---|---|
+| `projectTab.card` | `rounded-3xl bg-white p-6 lg:p-8 shadow-dashboard-container` | Container principal da aba |
+| `projectTab.toolbarWrap` | `w-full space-y-3 pb-4` | Wrapper da toolbar |
+| `projectTab.pillsScroll` | `overflow-x-auto -mx-1 px-1 pb-1` | Scroll horizontal dos pills |
+| `projectTab.pillsRow` | `flex items-center gap-2 min-w-max` | Linha dos pills |
+| `projectTab.pill` | `flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg text-sm font-medium active:scale-[0.98]` | Pill base (40px altura) |
+| `projectTab.pillActive` | `bg-zinc-900 text-white shadow-md` | Pill selecionado (escuro) |
+| `projectTab.pillInactive` | `bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md` | Pill não selecionado |
+| `projectTab.controlsRow` | `flex flex-col sm:flex-row items-stretch sm:items-center gap-2` | Linha de controles (busca + ações) |
+| `projectTab.searchWrap` | `relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md` | Wrapper do campo de busca |
+| `projectTab.iconBtn` | `inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-50 text-zinc-600 shadow-sm hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98]` | Botão de ícone (lupinha, filtro) |
+| `projectTab.iconBtnPrimary` | `inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-zinc-900 text-white shadow-sm hover:bg-zinc-800 hover:shadow-md active:scale-[0.98]` | Botão de ícone primário |
+| `projectTab.viewSegment` | `flex h-10 items-stretch overflow-hidden rounded-xl bg-zinc-100 shadow-sm px-1` | Segmento de visualização (lista/grid/kanban) |
+| `projectTab.viewSegmentBtn` | `inline-flex items-center justify-center px-2.5 rounded-lg active:scale-[0.98]` | Botão dentro do segmento |
+| `projectTab.viewSegmentBtnActive` | `bg-zinc-900 text-white` | Botão ativo no segmento |
+| `projectTab.viewSegmentBtnIdle` | `text-zinc-600 hover:bg-zinc-200/60` | Botão inativo no segmento |
+
+**Anatomia visual da toolbar:**
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  [Todas] [Pendentes] [Em andamento] [Concluídas]  │  🔍  ⊞  │
+│  ┌─────────────────────────────────┐                         │
+│  │ 🔍  Buscar tarefas...          │    [≡] [⊞] [◫]    [+]  │
+│  └─────────────────────────────────┘                         │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- **Linha 1:** Pills de filtro (scroll horizontal) + ícones de ação à direita
+- **Linha 2:** Campo de busca (com lupinha) + segmento de visualização + botão de ação principal
+
+**Exemplo de uso:**
+
+```tsx
+import { ProjectTabCard, ProjectTabToolbar, projectTabPillClass } from '@/components/layout/ProjectTabToolbar';
+import { DesignTokens } from '@japhub/shared';
+
+function MinhaAba() {
+  return (
+    <ProjectTabCard>
+      <ProjectTabToolbar
+        topRow={
+          <>
+            {filtros.map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setFiltro(f.id)}
+                className={projectTabPillClass(filtroAtivo === f.id)}
+              >
+                <f.icon className="h-4 w-4" />
+                <span>{f.label}</span>
+              </button>
+            ))}
+          </>
+        }
+        searchPlaceholder="Buscar..."
+        searchValue={busca}
+        onSearchChange={setBusca}
+        trailing={
+          <button className={DesignTokens.projectTab.iconBtnPrimary}>
+            <Plus className="w-5 h-5" />
+          </button>
+        }
+      />
+      {/* Conteúdo da aba */}
+    </ProjectTabCard>
+  );
+}
+```
+
+### 9.11 Stats de Aba (tabStats)
+
+> Usado para exibir contadores/métricas no topo de abas (ex.: "12 tarefas · 3 pendentes · 9 concluídas").
+
+| Token | Classes | Uso |
+|---|---|---|
+| `tabStats.container` | `flex flex-wrap items-center pb-4 mb-6` | Container dos stats |
+| `tabStats.item` | `flex items-center gap-2` | Cada item de stat |
+| `tabStats.value` | `font-bold text-zinc-900` | Valor numérico |
+| `tabStats.label` | `text-zinc-600 font-medium` | Label do valor |
+| `tabStats.badge` | `inline-flex items-center justify-center w-5 h-5 rounded-full text-sm font-bold` | Badge numérico circular |
+| `tabStats.separator` | `text-zinc-400` | Separador "·" entre itens |
+
+**Exemplo:**
+
+```tsx
+<div className={DesignTokens.tabStats.container}>
+  <div className={DesignTokens.tabStats.item}>
+    <span className={DesignTokens.tabStats.value}>12</span>
+    <span className={DesignTokens.tabStats.label}>tarefas</span>
+  </div>
+  <span className={DesignTokens.tabStats.separator}>·</span>
+  <div className={DesignTokens.tabStats.item}>
+    <span className={clsx(DesignTokens.tabStats.badge, 'bg-amber-100 text-amber-700')}>3</span>
+    <span className={DesignTokens.tabStats.label}>pendentes</span>
+  </div>
 </div>
 ```
 
-```html
-<div class="card p-6">Conteúdo do card</div>
-<div class="card card-hover p-6">Card com hover</div>
+### 9.12 Visão Geral de Projeto (projectOverview)
+
+> Tokens para a página de visão geral de projetos — datas, progresso, métricas.
+
+| Token | Classes | Uso |
+|---|---|---|
+| `projectOverview.eyebrow` | `text-sm font-semibold uppercase tracking-wider text-zinc-500` | Rótulo de seção (ex.: "PROGRESSO") |
+| `projectOverview.sectionDivider` | `pt-4 mt-2` | Divisor entre blocos |
+| `projectOverview.dateCell` | `rounded-xl border-0 bg-zinc-100/90 px-3 py-2 min-h-[2.75rem] flex flex-col justify-center shadow-sm` | Célula de data |
+| `projectOverview.dateLabel` | `text-sm font-medium text-zinc-500` | Label da data (ex.: "Início") |
+| `projectOverview.dateValue` | `text-sm font-medium text-zinc-900 mt-0.5 tabular-nums` | Valor da data |
+| `projectOverview.statGrid` | `grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full` | Grid de métricas |
+| `projectOverview.statCard` | `flex items-center gap-2.5 rounded-xl border-0 bg-zinc-50 p-2.5 min-h-[3rem] shadow-sm hover:shadow-md` | Card de métrica |
+| `projectOverview.statCardStart` | `flex items-start gap-2.5 rounded-xl border-0 bg-zinc-50 px-3 py-3 shadow-sm hover:shadow-md` | Card de métrica com alinhamento topo |
+| `projectOverview.statIconWrap` | `flex h-8 w-8 shrink-0 items-center justify-center rounded-lg` | Container do ícone da métrica |
+| `projectOverview.statValue` | `text-base font-semibold tabular-nums text-zinc-900 leading-tight` | Valor da métrica |
+| `projectOverview.statLabel` | `text-sm text-zinc-500 mt-0.5` | Label da métrica |
+| `projectOverview.emptyScope` | `rounded-xl border-0 bg-zinc-100/60 px-4 py-6 text-center shadow-inner shadow-zinc-950/5` | Empty state de escopo |
+
+### Exemplo de Uso
+
+```tsx
+import { DesignTokens } from '@japhub/shared';
+import clsx from 'clsx';
+
+function MeuCard({ title, children }) {
+  return (
+    <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.padding)}>
+      <h2 className={DesignTokens.typography.sectionTitle}>{title}</h2>
+      <p className={DesignTokens.typography.bodySmall}>{children}</p>
+    </div>
+  );
+}
 ```
 
-### 6.4 Formulários
+---
 
-| Classe | Descrição |
-|---|---|
-| `.form-field` | Container de campo (margin-bottom para espaçamento) |
-| `.form-label` | Label do campo — `text-sm font-medium` |
-| `.form-error` | Mensagem de erro — texto vermelho, `text-xs` |
-| `.form-help` | Texto auxiliar — cinza claro, `text-xs` |
-| `.form-required` | Indicador de obrigatório (asterisco vermelho) |
+## 10. Componentes — Regras de Aplicação
 
-```html
-<div class="form-field">
-  <label class="form-label">
-    Email <span class="form-required">*</span>
-  </label>
-  <input class="input" type="email" />
-  <span class="form-error">Email inválido</span>
-</div>
+### 10.1 Layout Geral
+
+```
+┌─────────────────────────────────────────────────────┐
+│  Sidebar (#202121)     │  Conteúdo (#F0EFEE)        │
+│  ┌───────────────────┐ │  ┌──────────────────────┐  │
+│  │  Brand + Logo     │ │  │  Header (rola)       │  │
+│  │  Nav Items        │ │  ├──────────────────────┤  │
+│  │  ...              │ │  │                      │  │
+│  │                   │ │  │  Conteúdo (scroll)   │  │
+│  │  Sair             │ │  │                      │  │
+│  │  Recolher         │ │  ├──────────────────────┤  │
+│  └───────────────────┘ │  │  Footer (fixo)       │  │
+│                        │  └──────────────────────┘  │
+└─────────────────────────────────────────────────────┘
 ```
 
-### 6.5 Tabelas
+### 10.2 Sidebar
 
-| Classe | Descrição |
+| Propriedade | Valor |
 |---|---|
-| `.table` | Container da tabela |
-| `.table-header` | Cabeçalho da tabela |
-| `.table-header-cell` | Célula do cabeçalho — `font-medium text-sm` |
-| `.table-body` | Corpo da tabela |
-| `.table-row` | Linha da tabela (com hover) |
-| `.table-cell` | Célula de dados |
+| **Background** | `#202121` (`bg-japhub-gray-dark`) |
+| **Largura expandida** | `w-72` (18rem / 288px) |
+| **Largura recolhida** | `w-[4.5rem]` (72px) |
+| **Textura** | `circuloJapurabilidade`, `backgroundSize: 420px`, `opacity: 0.12-0.16`, `repeat` |
+| **Borda** | `border-r border-white/5` |
 
-### 6.6 Badges
+**Estrutura obrigatória:**
 
-| Classe | Descrição |
+| Elemento | Especificação |
 |---|---|
-| `.badge` | Badge base — `rounded-full text-xs` inline |
-| `.badge-primary` | Badge com cor principal (cinza escuro) |
-| `.badge-success` | Badge verde |
-| `.badge-warning` | Badge amarelo |
-| `.badge-danger` | Badge vermelho |
-| `.badge-gray` | Badge cinza neutro |
-| `.badge-neutral` | Badge neutro mínimo |
+| **Brand panel** | Logo (cubinho) + nome do módulo + subtítulo. Padding `p-5`. |
+| **"Todos os Apps"** | Link para voltar ao seletor. `mt-4`, `rounded-xl`, `bg-white/10 hover:bg-white/20`. |
+| **Nav items** | `gap-3`, `px-3 py-2.5`, `rounded-xl`, `text-sm font-medium`, ícones `w-5 h-5`. |
+| **Item ativo** | `bg-white/20 text-white`. |
+| **Item inativo** | `text-white/90 hover:bg-white/10`. |
+| **Label de grupo** | `text-[10px] font-semibold text-white/50 uppercase tracking-widest`. |
+| **Sair** | Obrigatório. Ícone `LogOut`, acima do Recolher. |
+| **Recolher** | Último item. Toggle expandir/recolher. |
 
-```html
-<span class="badge badge-success">Ativo</span>
-<span class="badge badge-danger">Vencido</span>
+Usar componentes compartilhados: `HubSidebarBrandPanel`, `hubSidebarNavItemClass`, `hubSidebarNavSectionLabelClass`, `HubShellSidebarFooter` (de `@japhub/shared`).
+
+### 10.3 Header / Topbar
+
+Existem dois componentes de header, usados em contextos diferentes:
+
+#### HubTopbar (header principal com busca e perfil)
+
+> Componente: `HubTopbar` de `@japhub/shared`
+
+| Propriedade | Valor |
+|---|---|
+| **Comportamento** | Rola com o conteúdo (dentro do scroll) |
+| **Selo** | `circuloJapurabilidade`, `h-12 w-12 object-contain` |
+| **Título** | `DesignTokens.typography.mainHeaderTitle` + `DesignTokens.text.primary` (truncate) |
+| **Subtítulo** | `DesignTokens.typography.mainHeaderSubtitle` + `DesignTokens.text.secondary`, `mt-0.5 line-clamp-2 max-w-2xl` |
+| **Gap** | `DesignTokens.spacing.gap` (gap-4) entre elementos |
+
+**Ações à direita (obrigatórias):**
+
+| Elemento | Especificação |
+|---|---|
+| **Lupinha (busca)** | Botão `h-8 w-8 rounded-lg`, ícone `Search h-6 w-6 strokeWidth={2}`. Hover: `bg-zinc-50 text-zinc-900`. |
+| **Input de busca (expandido)** | `w-64`, `border-0 bg-zinc-100 py-1.5 pl-9 pr-9 rounded-lg`. Focus: `bg-white ring-2 ring-japhub-gray-dark/20`. Ícone Search `h-5 w-5` à esquerda, botão X à direita. |
+| **Avatar do usuário** | Círculo `h-8 w-8 rounded-full bg-[#202121]`, ícone `User h-5 w-5 text-white`. |
+| **Menu do perfil** | Dropdown `w-56 rounded-lg bg-white shadow-2xl`. Nome + email no topo (`bg-zinc-50/80`). Botão "Sair" com ícone `LogOut h-5 w-5`. |
+
+```
+┌─────────────────────────────────────────────────────────┐
+│  [🏢selo]  Título da Página              🔍  👤        │
+│            Subtítulo descritivo                         │
+└─────────────────────────────────────────────────────────┘
 ```
 
-### 6.7 Alertas
+#### HubMainHeaderBar (faixa fixa 96px)
 
-| Classe | Descrição |
+> Componente: `HubMainHeaderBar` de `@japhub/shared`. Usado em Submission, Sistema Admin, JAPLog.
+
+| Propriedade | Valor |
 |---|---|
-| `.alert` | Alert base — `rounded-lg p-4 border-l-4` |
-| `.alert-success` | Alerta verde (borda esquerda verde, bg verde-50) |
-| `.alert-warning` | Alerta amarelo |
-| `.alert-danger` | Alerta vermelho |
-| `.alert-info` | Alerta azul |
+| **Altura** | `96px` (via CSS var `--hub-topbar-strip-height`) |
+| **Padding top** | `1.75rem` (28px) |
+| **Background** | `bg-japhub-gray-light` |
+| **Borda inferior** | `border-b border-black/[0.07]` |
+| **Sombra** | `0 2px 12px rgba(0,0,0,0.08)` |
+| **Max-width** | `max-w-[1440px] mx-auto` |
+| **Padding horizontal** | `px-6 lg:px-8 xl:px-10` |
+| **Selo** | `h-12 w-12 object-contain` |
+| **Título** | `DesignTokens.typography.mainHeaderTitle` |
+| **Subtítulo** | `DesignTokens.typography.mainHeaderSubtitle`, `mt-0.5 line-clamp-2 max-w-2xl` |
+| **Ações** | Slot à direita com `gap-2 sm:gap-4` |
 
-```html
-<div class="alert alert-success">Operação realizada com sucesso!</div>
-<div class="alert alert-danger">Erro ao processar a requisição.</div>
+```
+┌─────────────────────────────────────────────────────────┐
+│                                                   96px  │
+│  [☰]  [🏢selo]  Título da Página           [ação] [ação]│
+│                  Subtítulo descritivo                    │
+│─────────────────────────────────────────────────────────│
+│  shadow 2px 12px                                        │
+└─────────────────────────────────────────────────────────┘
 ```
 
-### 6.8 Sidebar
+### 10.4 Footer
 
-| Classe | Descrição |
+| Propriedade | Valor |
 |---|---|
-| `.sidebar` | Container da sidebar — `bg-white border-r` |
-| `.sidebar-item` | Item de menu base |
-| `.sidebar-item-active` | Item selecionado (destaque visual) |
-| `.sidebar-item-inactive` | Item não selecionado |
+| **Comportamento** | Fixo na base (fora do scroll) |
+| **Background** | `bg-japhub-gray-light` |
+| **Borda** | `border-t border-gray-200/60` |
+| **Padding** | `py-6`, `px-6 lg:px-8 xl:px-10` |
+| **Conteúdo** | Slogan SVG "Tradição que guia, inovação que acelera" |
+| **Slogan** | `h-12 w-auto max-w-[320px] object-contain opacity-90`, centralizado |
 
-### 6.9 Stats Cards
+### 10.5 Tela de Loading (padrão obrigatório)
 
-| Classe | Descrição |
-|---|---|
-| `.stats-card` | Card de métrica/estatística |
-| `.stats-card-value` | Valor numérico grande |
-| `.stats-card-label` | Label descritivo |
-| `.stats-card-change-positive` | Variação positiva (verde, seta para cima) |
-| `.stats-card-change-negative` | Variação negativa (vermelho, seta para baixo) |
-| `.stats-card-change-neutral` | Variação neutra (cinza) |
-
-### 6.10 Loading e Empty States
-
-| Classe | Descrição |
-|---|---|
-| `.loading-spinner` | Spinner de carregamento animado |
-| `.empty-state` | Container de estado vazio centralizado |
-| `.empty-state-icon` | Ícone do empty state (cinza, grande) |
-| `.empty-state-title` | Título do empty state |
-| `.empty-state-description` | Descrição do empty state |
-
-**Tela de transição (cubinho JAPHub):** em todas as telas de carregamento full-screen que usam o cubinho do JAPHub girando, usar sempre o mesmo padrão:
-
-- **Fundo:** `bg-japhub-gray-light` (cinza claro).
-- **Layout:** `min-h-screen flex items-center justify-center` (cubinho e texto centralizados na tela).
-- **Cubinho:** `w-14 h-14 mx-auto mb-4 opacity-90 animate-spin` (logo JAPHub).
-- **Texto:** sempre a palavra **"Carregando"** (sem "..." ou contexto tipo "Carregando aplicativos..."), com `text-japhub-gray-dark text-sm font-medium`.
+Todas as telas de carregamento full-screen devem usar este padrão:
 
 ```html
 <div class="min-h-screen bg-japhub-gray-light flex items-center justify-center">
@@ -471,621 +889,641 @@ Definidas em `globals.css` de cada app. Usar estas classes garante consistência
 </div>
 ```
 
-### 6.11 Utilitários Gerais
+Regras:
+- Fundo: `bg-japhub-gray-light`
+- Logo girando: `w-14 h-14 animate-spin opacity-90`
+- Texto: sempre "Carregando" (sem reticências, sem contexto)
+- Centralizado vertical e horizontalmente
 
-| Classe | Descrição |
-|---|---|
-| `.glass` | Glassmorphism claro — `backdrop-blur bg-white/70` |
-| `.glass-dark` | Glassmorphism escuro — `backdrop-blur bg-black/50` |
-| `.hover-lift` | Hover com elevação (translateY + shadow) |
-| `.hover-scale` | Hover com escala sutil |
-| `.focus-ring` | Focus ring acessível (outline azul) |
-| `.focus-ring-inset` | Focus ring interna |
-| `.scrollbar-hide` | Esconde scrollbar (cross-browser) |
-| `.touch-target` | Área de toque mínima de 44px para mobile |
-| `.safe-area-top` | Padding para safe area superior (notch) |
-| `.safe-area-bottom` | Padding para safe area inferior |
+### 10.6 Cards
 
-**Gradientes:**
-
-| Classe | Descrição |
-|---|---|
-| `.bg-gradient-primary` | Gradiente escuro (japhub-gray-dark → black) |
-| `.bg-gradient-success` | Gradiente verde |
-| `.bg-gradient-danger` | Gradiente vermelho |
-| `.bg-gradient-info` | Gradiente azul |
-
----
-
-## 7. Componentes UI Existentes
-
-Antes de criar um componente novo, **verifique se já existe** em uma das apps. Componentes podem ser reutilizados entre módulos.
-
-### 7.1 Dashboard-app (`src/components/ui/`)
-
-| Componente | Descrição |
-|---|---|
-| `Button` | Botão com variantes, tamanhos e estado de loading |
-| `Badge` | Badge com cores semânticas |
-| `Card` | Card base com variantes |
-| `Modal` | Modal com overlay, título, ações |
-| `SearchBar` | Barra de busca com ícone e debounce |
-| `FilterTabs` | Tabs para filtrar listas |
-| `StatsCard` | Card de métrica com ícone, valor e variação |
-| `EmptyState` | Estado vazio com ícone, título e descrição |
-| `Dropdown` | Menu dropdown posicionado |
-| `SkeletonLoader` | Loader de conteúdo (shimmer) |
-| `Loading` | Spinner de loading simples |
-| `LoadingState` | Estado de loading com mensagem |
-| `EnhancedLoadingSpinner` | Loading spinner avançado com animação |
-| `EnhancedToast` | Toast notification estilizado |
-| `PageTransition` | Wrapper de transição entre páginas (Framer Motion) |
-| `AdvancedSearch` | Busca avançada com filtros múltiplos |
-
-### 7.2 Japfinance-app (`src/components/ui/`)
-
-| Componente | Descrição |
-|---|---|
-| `Button` | Botão com variantes |
-| `Card` | Card base |
-| `SearchBar` | Barra de busca |
-| `FilterTabs` | Tabs de filtro |
-| `StatusBadge` | Badge de status contextual |
-| `Skeleton` | Loader de conteúdo |
-| `LoadingSpinner` | Spinner de loading |
-| `LoadingView` | View completa de loading |
-| `MetricCard` | Card de métrica financeira |
-| `MetricCardSkeleton` | Skeleton do MetricCard |
-| `ChartSkeleton` | Skeleton de gráfico |
-| `EmptyState` | Estado vazio |
-| `Drawer` | Painel lateral deslizante |
-| `OverlayModal` | Modal com overlay e animação |
-| `DateRangePicker` | Seletor de período |
-| `DueDatePill` | Pill de data de vencimento com cor contextual |
-| `FileUpload` | Componente de upload de arquivo |
-| `SearchHelp` | Dicas de busca |
-| `Autocomplete` | Input com sugestões autocomplete |
-| `Tooltip` | Tooltip posicionado |
-| `TypeBadge` | Badge de tipo (receita/despesa) |
-| `AccessDenied` | Tela de acesso negado |
-| `LazyImage` | Imagem com lazy loading e fallback |
-| `CardPagination` | Paginação para listas de cards |
-| `CurrencyInput` | Input formatado para moeda (R$) |
-
-### Equivalência entre Apps
-
-| Funcionalidade | Dashboard-app | Japfinance-app |
-|---|---|---|
-| Modal | `Modal` | `OverlayModal` |
-| Loading | `Loading` / `LoadingState` | `LoadingSpinner` / `LoadingView` |
-| Skeleton | `SkeletonLoader` | `Skeleton` |
-| Badge | `Badge` | `StatusBadge` / `TypeBadge` |
-| Métricas | `StatsCard` | `MetricCard` |
-
----
-
-## 8. Bibliotecas e Dependências
-
-### Design System (biblioteca oficial)
-
-| Biblioteca | Uso |
-|---|---|
-| **@japhub/ui** | **Design system oficial** — componentes (Button, Card, Modal, Sidebar, Table, etc.), tokens (cores, spacing, radius, motion) e preset Tailwind. **Uso obrigatório** em todos os apps da plataforma. Localização: `packages/ui`. Ver [README do pacote](packages/ui/README.md). |
-
-### Core
-
-| Biblioteca | Versão | Uso |
-|---|---|---|
-| **React** | 18.x | Framework de UI |
-| **Tailwind CSS** | 3.x | Estilização utility-first (usar preset de `@japhub/ui`) |
-| **TypeScript** | — | Tipagem estática |
-
-### UI e Animação
-
-| Biblioteca | Uso |
-|---|---|
-| **Framer Motion** | Animações complexas, transições de página, gestos |
-| **Lucide React** | Biblioteca de ícones (SVG, consistente) |
-| **clsx** | Concatenação condicional de classes |
-| **tailwind-merge** | Merge inteligente de classes Tailwind (resolve conflitos) |
-
-### Formulários e Validação
-
-| Biblioteca | Uso |
-|---|---|
-| **React Hook Form** | Gerenciamento de formulários (performático, uncontrolled) |
-
-### Feedback
-
-| Biblioteca | Uso |
-|---|---|
-| **React Hot Toast** | Notificações toast |
-
-### Gráficos e Dados
-
-| Biblioteca | Uso |
-|---|---|
-| **Recharts** | Gráficos (bar, line, pie, area) |
-| **TanStack React Virtual** | Virtualização de listas longas |
-
-### Utilitário Comum: `cn()`
-
-Combina `clsx` + `tailwind-merge` para composição segura de classes:
-
-```tsx
-import { clsx, type ClassValue } from 'clsx';
-import { twMerge } from 'tailwind-merge';
-
-export function cn(...inputs: ClassValue[]) {
-  return twMerge(clsx(inputs));
-}
-```
-
-**Uso:**
-```tsx
-<div className={cn(
-  'card p-6',
-  isActive && 'border-accent-success',
-  className
-)}>
-```
-
----
-
-## 9. Padrões de Layout
-
-### 9.1 Estrutura de Página
-
-```
-┌──────────────────────────────────────────────────┐
-│  Sidebar (bg-white, border-r)  │  Conteúdo       │
-│  ┌──────────────────────────┐  │  ┌────────────┐ │
-│  │  Logo                    │  │  │  Header    │ │
-│  │  Nav Items               │  │  │  (título)  │ │
-│  │  ...                     │  │  ├────────────┤ │
-│  │                          │  │  │            │ │
-│  │                          │  │  │  Body      │ │
-│  │                          │  │  │  (content) │ │
-│  │                          │  │  │            │ │
-│  └──────────────────────────┘  │  └────────────┘ │
-└──────────────────────────────────────────────────┘
-         bg-japhub-gray-light (body inteiro)
-```
-
-### 9.2 Tokens de Layout
-
-| Elemento | Classes |
-|---|---|
-| **Body** | `bg-japhub-gray-light min-h-screen` |
-| **Sidebar** | `bg-white border-r border-gray-200` |
-| **Card** | `bg-white rounded-xl border border-gray-200 shadow-sm` |
-| **Modal overlay** | `bg-black/50 backdrop-blur-sm` |
-| **Modal container** | `bg-white rounded-xl shadow-soft-lg` |
-
-### 9.3 Espaçamento de Página
-
-| Padrão | Uso |
-|---|---|
-| `space-y-6` | Espaçamento padrão entre seções de uma página |
-| `space-y-8` | Espaçamento maior para páginas com menos seções |
-| `p-6` | Padding interno de cards e containers |
-| `gap-4` | Gap em grids de cards |
-| `gap-6` | Gap em grids com mais respiro |
-
-#### 9.3.1 Espaçamento entre header e conteúdo (obrigatório)
-
-Em todas as telas com layout sidebar + header, o **espaço vertical entre a borda inferior do header e o primeiro elemento do conteúdo** deve ser padronizado para evitar telas “soltas” ou com excesso de espaço.
-
-| Token | Classe Tailwind | Valor | Uso |
-|-------|------------------|--------|-----|
-| **Header-to-content (top)** | `pt-3` (base) / `lg:pt-4` (desktop) | 12px / 16px | Padding-top da área de conteúdo (`.main-container` ou equivalente). **Não** somar outro padding-top no primeiro bloco da página. |
-| **Conteúdo (bottom)** | `pb-6` / `lg:pb-8` | 24px / 32px | Padding-bottom da área de conteúdo. |
-| **Conteúdo (horizontal)** | `px-6 lg:px-8 xl:px-10` | 24px / 32px / 40px | Padding horizontal da área de conteúdo. |
-
-**Regra:** O container principal do conteúdo (ex.: `main-container`) deve usar `pt-3 pb-6 lg:pt-4 lg:pb-8` e `px-6 lg:px-8 xl:px-10`. As páginas **não** devem adicionar um wrapper com `p-6` ou `pt-6` em volta do conteúdo, pois isso duplica o espaço e quebra o alinhamento entre telas.
-
-### 9.4 Grid de Cards
+**Card padrão:**
 
 ```html
-<!-- Grid responsivo padrão -->
-<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-  <div class="card p-6">Card 1</div>
-  <div class="card p-6">Card 2</div>
-  <div class="card p-6">Card 3</div>
-</div>
-
-<!-- Grid de métricas (4 colunas em tela grande) -->
-<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-  <StatsCard />
-  <StatsCard />
-  <StatsCard />
-  <StatsCard />
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6">
+  Conteúdo
 </div>
 ```
 
-### 9.5 Padrão de telas (obrigatório)
+**Card com textura (padrão de identidade):**
 
-Todas as telas internas (exceto home e login) devem seguir este padrão para manter consistência entre **sistema_admin**, **dashboard-app** e **submission-app**.
+```html
+<div class="relative overflow-hidden rounded-xl bg-white border border-gray-200 shadow-sm p-6">
+  <div class="absolute inset-0 pointer-events-none rounded-xl"
+       style="background-image: url(...repeticaoLogoLateral...);
+              background-repeat: repeat;
+              background-size: 72px;
+              opacity: 0.07;"></div>
+  <div class="relative z-10">Conteúdo</div>
+</div>
+```
 
-#### Sidebar
+**Card com hover:**
 
-| Obrigatório | Descrição |
-|-------------|-----------|
-| **Nome do módulo** | No topo da sidebar: logo (cubinho) + **nome do módulo** (ex.: **JAPForm**, **Sistema Admin**), nunca "JAPHUB". Incluir subtítulo em menor destaque (ex.: "Formulários", "Dashboard", "Administração"). |
-| **Todos os Apps** | Botão/link para voltar ao seletor de apps (auth-app). |
-| **Perfil do usuário** | Avatar, nome e e-mail (quando a sidebar está expandida). |
-| **Sair** | **Obrigatório.** Opção de logout na parte inferior da sidebar, **acima** do botão Recolher. Ícone `LogOut` (Lucide), texto "Sair". **Deve ter o mesmo contorno** dos outros elementos da sidebar (ex.: `border border-white/10 bg-white/10 hover:bg-white/20`, `rounded-xl`). Padrão em todas as sidebars. |
-| **Recolher** | Botão para recolher/expandir a sidebar, **abaixo** da opção Sair. |
+```html
+<div class="bg-white rounded-xl border border-gray-200 shadow-sm p-6
+            hover:shadow-japhub-card hover:-translate-y-1 transition-all duration-200">
+  Card interativo
+</div>
+```
 
-#### Header (área de saudação no topo do conteúdo)
+### 10.7 Botões
 
-- **Referência:** igual ao header/hero da tela principal do **JAPForm** (submission-app).
-- **Estrutura:** uma única linha (ou wrap em telas pequenas) com:
-  - **Ícone:** logo circular Japurabilidade (`circuloJapurabilidade`), `w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain` — sem card, sem fundo extra.
-  - **Saudação:** H1 com `text-2xl sm:text-3xl font-bold tracking-tight`; texto "Olá," em `text-japhub-gray-dark`; primeiro nome do usuário em `text-japhub-gray-medium`.
-  - **Subtítulo:** uma linha em `text-base text-japhub-gray-medium mt-0.5` (ex.: "Administração do Sistema", "Selecione seu estado...", "Centro de controle de formulários").
-- **Container:** `flex flex-wrap items-center gap-5`; entre ícone e bloco de texto, `gap-4`.
-- **Não incluir** no header: barra de busca (a busca fica no conteúdo da página, se existir); **nem botões de ação como "Voltar"**. Botões de navegação (ex.: Voltar, Abrir Inbox) devem ficar em uma **faixa separada acima do header**, com borda inferior (`border-b border-gray-200`) para deixar claro que não fazem parte do header. O header contém apenas: ícone Japurabilidade + título da página + subtítulo.
-- **Opções de Voltar:** em todo o sistema, botões/links de "Voltar" devem exibir **apenas o ícone** (ex.: `ArrowLeft`), sem o texto "Voltar", para interface mais limpa. Usar `title` e `aria-label` para acessibilidade (ex.: "Voltar", "Voltar aos setores").
+#### Variantes
 
-#### Padding da área de conteúdo
+| Variante | Aparência | Classe / Token |
+|---|---|---|
+| **Primary** | `bg-japhub-gray-dark text-white` | `DesignTokens.japhub.button.primary` |
+| **Secondary** | `bg-white border text-japhub-gray-dark` | `DesignTokens.japhub.button.secondary` |
+| **Ghost** | Transparente, hover sutil | `DesignTokens.button.ghost` |
+| **Danger** | `bg-red-600 text-white` | `DesignTokens.button.danger` |
+| **Icon** | Só ícone, sem texto | `DesignTokens.button.icon` |
+| **Icon (toolbar)** | Quadrado 40x40, fundo cinza | `DesignTokens.projectTab.iconBtn` |
+| **Icon Primary (toolbar)** | Quadrado 40x40, fundo escuro | `DesignTokens.projectTab.iconBtnPrimary` |
 
-- **Padrão:** `px-6 lg:px-8 xl:px-10` (horizontal). **Top:** `pt-3 lg:pt-4` (espaço entre header e primeiro conteúdo — ver [9.3.1](#931-espaçamento-entre-header-e-conteúdo-obrigatório)). **Bottom:** `pb-6 lg:pb-8`. Não usar `px-4` no mobile. Não duplicar padding-top em wrappers internos da página.
-- O container da coluna principal deve ter `overflow-hidden` para evitar vazamento de layout; o root da tela deve ter `min-h-screen` (e `h-screen` quando o layout for fixo).
+#### Tamanhos Exatos
 
-#### Footer
+| Tamanho | Padding | Altura aprox. | Radius | Texto | Ícone |
+|---|---|---|---|---|---|
+| **Padrão** (primary/secondary/danger) | `px-4 py-2.5` | ~40px | `rounded-xl` | `text-base font-medium` | `w-5 h-5` (com `gap-2`) |
+| **Ghost** | `px-3 py-2` | ~36px | `rounded-lg` | `text-base font-medium` | `w-5 h-5` (com `gap-2`) |
+| **Icon inline** | `p-1.5` | ~28px | `rounded-lg` | — | `w-4 h-4` ou `w-5 h-5` |
+| **Icon toolbar** | `h-10 w-10` (fixo) | 40px | `rounded-lg` | — | `w-4 h-4` a `w-5 h-5` |
+| **Pill (filtro)** | `h-10 px-3` (fixo) | 40px | `rounded-lg` | `text-sm font-medium` | `w-4 h-4` (com `gap-2`) |
 
-- **Tamanho e conteúdo:** idênticos ao footer do **submission-app** (JAPForm).
-- **Classes recomendadas:** `flex-shrink-0 border-t border-gray-200/60 bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-6`.
-- **Slogan:** SVG "Tradição que guia, inovação que acelera" com `h-12 w-auto max-w-[320px] object-contain opacity-90`, centralizado.
+#### Interação
 
-#### Header e footer: comportamento estático (padrão global)
+| Estado | Efeito |
+|---|---|
+| **Hover (primary)** | `hover:bg-zinc-800` ou `hover:bg-japhub-gray-dark/90` |
+| **Hover (secondary)** | `hover:bg-zinc-200/80` ou `hover:bg-japhub-gray-light` |
+| **Active** | `active:scale-[0.98]` (pills e icon buttons) |
+| **Focus** | `focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25` |
+| **Disabled** | `opacity-50 cursor-not-allowed` |
 
-Aplicar em **todos os módulos, telas e subtelas**, exceto tela inicial e login:
+### 10.8 Inputs e Formulários
 
-- **Footer:** deve ser **sempre estático** — fixo na parte inferior da área de conteúdo, fora da área de scroll (`flex-shrink-0`; o scroll fica apenas no `main`).
-- **Header:** **não deve ser estático**. O header deve rolar junto com o conteúdo (dentro da área de scroll do `main`) em todas as telas. Apenas o footer permanece fixo.
+#### Input padrão (com borda — sobre fundo claro)
 
-#### Barra de rolagem (scrollbar)
+```html
+<div class="space-y-1.5">
+  <label class="text-sm font-medium text-japhub-gray-dark">
+    Email <span class="text-red-500">*</span>
+  </label>
+  <input class="w-full rounded-xl px-3 py-2.5 border border-zinc-200 bg-white
+                text-japhub-gray-dark placeholder:text-japhub-gray-medium
+                focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0" />
+</div>
+```
 
-- **Área principal (main):** usar a classe `main-scroll-clean` no container que tem `overflow-auto` ou `overflow-y-auto`.
-- **Navegação da sidebar:** usar a classe `sidebar-nav-scroll` no `<nav>` que rola.
+Token: `className={DesignTokens.japhub.form.control}`
 
-As classes devem ser definidas no CSS global de cada app (ex.: `index.css`, `globals.css`) com o mesmo visual: scrollbar fina (6px), track transparente, thumb discreta (cinza claro na área principal; branco semitransparente na sidebar).
+#### Input sem borda (sobre card branco)
 
-### 9.6 Referência de layout: submission-app (JAPForm)
+```html
+<input class="w-full rounded-xl px-3 py-2.5 border-0 bg-zinc-100 text-zinc-900
+              placeholder:text-zinc-400 focus:bg-white focus:ring-2 focus:ring-zinc-300/70" />
+```
 
-Use como **referência visual e técnica** o layout do **submission-app** (JAPForm): header (hero), footer, tipografia, tamanhos de títulos, distâncias entre ícones, sidebar e espaçamentos gerais. Novos módulos devem seguir estes valores para manter consistência.
+Token: `className={DesignTokens.form.control}`
 
-#### Estrutura geral do app (AppLayout)
+#### Input com ícone (busca, etc.)
 
-| Área | Descrição |
-|------|-----------|
-| **Container** | `h-screen min-h-screen bg-japhub-gray-light flex overflow-hidden` |
-| **Sidebar** | Fixa à esquerda; área principal com `flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden` |
-| **Conteúdo** | `flex-1 min-h-0 overflow-y-auto` (scroll só na área principal) |
-| **Footer** | Fixo na parte inferior da área principal, fora do scroll |
+```html
+<div class="relative">
+  <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+  <input class="w-full rounded-lg px-3 py-2 pl-10 border-0 bg-zinc-100 text-zinc-900
+                placeholder:text-zinc-400 h-10 text-sm
+                focus:bg-white focus:ring-2 focus:ring-zinc-300/70" />
+</div>
+```
 
-#### Header / Hero (topo da página)
+Token: `className={clsx(DesignTokens.form.controlSm, 'h-10 w-full pl-10 pr-4 text-sm')}`
 
-| Elemento | Classes / valor |
-|----------|------------------|
-| **Container do hero** | `flex flex-wrap items-center gap-5 mb-8` |
-| **Ícone + texto** | `flex items-center gap-4` (distância entre ícone e bloco de título) |
-| **Ícone Japurabilidade** | `w-16 h-16 sm:w-20 sm:h-20 flex-shrink-0 object-contain` — sem fundo branco/círculo extra |
-| **Título (H1)** | `text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight` |
-| **Subtítulo / descrição** | `text-base text-japhub-gray-medium mt-0.5` |
-| **Título de seção (H2)** | `text-lg font-bold text-japhub-black mb-1` |
-| **Instrução abaixo do H2** | `text-sm text-japhub-gray-medium mb-4` |
+#### Medidas dos inputs
 
-#### Footer
+| Variante | Altura | Padding | Radius | Token |
+|---|---|---|---|---|
+| **Padrão** | ~42px | `px-3 py-2.5` | `rounded-xl` | `form.control` / `japhub.form.control` |
+| **Small** | ~36px | `px-3 py-2` | `rounded-lg` | `form.controlSm` |
+| **Inline** | ~36px | `px-3 py-2` | `rounded-lg` | `form.controlInline` |
+| **Com ícone** | ~42px | `py-2.5 pr-3` | `rounded-xl` | `japhub.form.controlWithIcon` + `pl-10` |
+
+#### Select e Textarea
+
+Mesmas classes do input padrão. Textarea adiciona `min-h-[120px] resize-y`.
+
+### 10.9 Toolbar de Página (PageToolbar / ProjectTabToolbar)
+
+A toolbar é a barra abaixo do header/título da página com filtros (pills), busca (lupinha) e ações. É um dos padrões visuais mais importantes do JAPHub.
+
+#### Anatomia
+
+```
+┌─────────────────────────────────────────────────────────────────┐
+│  [🏷️Todos] [📋Pendentes] [✅Concluídos]   │  [≡][⊞]  [+]  🔍 │
+└─────────────────────────────────────────────────────────────────┘
+   Pills de filtro (scroll horizontal)        │  Ações  │  Busca
+                                              separador │
+                                              vertical  │
+```
+
+#### Componentes compartilhados
+
+| Componente | Arquivo | Uso |
+|---|---|---|
+| `ProjectTabCard` | `components/layout/ProjectTabToolbar.tsx` | Card container (`rounded-3xl bg-white`) |
+| `ProjectTabToolbar` | `components/layout/ProjectTabToolbar.tsx` | Toolbar com pills + busca + trailing |
+| `projectTabPillClass(active)` | `components/layout/ProjectTabToolbar.tsx` | Classe de pill ativo/inativo |
+| `PageToolbar` | `shared/components/layout/PageToolbar.tsx` | Toolbar genérica reutilizável |
+
+#### Pills de filtro
+
+| Estado | Classes | Especificação |
+|---|---|---|
+| **Base** | `h-10 px-3 rounded-lg text-sm font-medium` | 40px altura, gap-2 entre ícone e texto |
+| **Ativo** | `bg-zinc-900 text-white shadow-md` | Fundo escuro, texto branco |
+| **Inativo** | `bg-zinc-50 text-zinc-900 shadow-sm hover:bg-zinc-200/70` | Fundo claro, hover sutil |
+| **Ícone** | `w-4 h-4` (ativo: `text-white`, inativo: `text-zinc-600`) | Lucide React |
+
+#### Lupinha de busca na toolbar
+
+Dois comportamentos possíveis:
+
+**1. Input sempre visível** (ProjectTabToolbar):
+
+```html
+<div class="relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md">
+  <Search class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
+  <input class="h-10 w-full pl-10 pr-4 text-sm rounded-lg border-0 bg-zinc-100 ..." />
+</div>
+```
+
+**2. Botão que expande** (PageToolbar / HubTopbar):
+
+```
+Estado fechado:  [🔍]         → botão h-10 w-10 rounded-lg bg-zinc-50
+Estado aberto:   [🔍 Buscar...]  → input min-w-[200px] rounded-lg bg-zinc-50
+```
+
+#### Segmento de visualização (view toggle)
+
+Para alternar entre lista, grid, kanban, etc:
+
+```html
+<div class="flex h-10 items-stretch overflow-hidden rounded-xl bg-zinc-100 shadow-sm px-1">
+  <button class="inline-flex items-center justify-center px-2.5 rounded-lg
+                 bg-zinc-900 text-white">  <!-- ativo -->
+    <List class="w-4 h-4" />
+  </button>
+  <button class="inline-flex items-center justify-center px-2.5 rounded-lg
+                 text-zinc-600 hover:bg-zinc-200/60">  <!-- inativo -->
+    <LayoutGrid class="w-4 h-4" />
+  </button>
+</div>
+```
+
+Cada botão: `h-8 w-8` (dentro do container `h-10`), ícones `w-4 h-4`.
+
+### 10.10 Skeleton Loading e Componentes de Loading
+
+> Componentes: `shared/components/LoadingSpinner.tsx`
+
+Além do loading full-screen com cubinho (10.5), existem skeletons contextuais para diferentes áreas:
+
+#### LoadingSpinner
+
+```tsx
+import { LoadingSpinner } from '@japhub/shared';
+
+<LoadingSpinner size="md" color="gray" text="Carregando..." />
+```
+
+| Prop | Valores | Padrão |
+|---|---|---|
+| `size` | `sm` (16px), `md` (32px), `lg` (48px), `xl` (64px) | `md` |
+| `color` | `blue`, `gray`, `white` | `blue` |
+| `text` | String opcional | — |
+| `fullScreen` | `true`/`false` | `false` |
+
+#### LoadingCard (skeleton de card)
+
+```tsx
+import { LoadingCard } from '@japhub/shared';
+
+<LoadingCard />
+```
+
+Renderiza um card com `animate-pulse`: bloco de avatar (48x48), duas linhas de texto, três linhas de conteúdo.
+
+#### LoadingTable (skeleton de tabela)
+
+```tsx
+import { LoadingTable } from '@japhub/shared';
+
+<LoadingTable rows={5} columns={4} />
+```
+
+Renderiza uma tabela com header e N linhas, tudo com `animate-pulse`.
+
+#### LoadingList (skeleton de lista)
+
+```tsx
+import { LoadingList } from '@japhub/shared';
+
+<LoadingList items={3} />
+```
+
+Renderiza N items de lista com avatar circular, duas linhas de texto e badge.
+
+#### Skeleton customizado inline
+
+Para skeletons dentro de componentes existentes:
+
+```html
+<div class="animate-pulse space-y-2">
+  <div class="h-4 bg-zinc-200 rounded w-3/4"></div>
+  <div class="h-4 bg-zinc-200 rounded w-1/2"></div>
+  <div class="h-4 bg-zinc-200 rounded w-5/6"></div>
+</div>
+```
+
+Para sidebar:
+
+```html
+<div class="space-y-2 py-2">
+  <div class="h-11 rounded-xl bg-white/10 animate-pulse"></div>
+  <div class="h-11 rounded-xl bg-white/10 animate-pulse"></div>
+</div>
+```
+
+### 10.11 Empty States
+
+Quando uma lista, tabela ou seção não tem dados, exibir um empty state com:
+
+```html
+<div class="text-center py-12">
+  <FileText class="h-12 w-12 mx-auto mb-3 text-zinc-300 opacity-50" />
+  <h3 class="text-sm font-medium text-zinc-900">Nenhum item encontrado</h3>
+  <p class="text-sm text-zinc-500 mt-1">Descrição ou sugestão de ação.</p>
+  <button class="mt-4 inline-flex items-center gap-2 px-4 py-2 rounded-xl
+                  bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800">
+    <Plus class="h-4 w-4" /> Criar novo
+  </button>
+</div>
+```
+
+| Elemento | Especificação |
+|---|---|
+| **Ícone** | Lucide React, `h-12 w-12`, `text-zinc-300 opacity-50` |
+| **Título** | `text-sm font-medium text-zinc-900` |
+| **Descrição** | `text-sm text-zinc-500 mt-1` |
+| **CTA (opcional)** | Botão primary small, `mt-4` |
+| **Padding** | `py-12` (vertical), centralizado |
+
+### 10.12 Badges e Tags
+
+Badges são indicadores pequenos usados para status, contadores e categorias.
+
+| Tipo | Exemplo | Classes |
+|---|---|---|
+| **Badge contador** | `3` | `inline-flex items-center justify-center w-5 h-5 rounded-full text-sm font-bold` + cor de fundo |
+| **Badge de status** | `Ativo` | `inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium` |
+| **Tag** | `Urgente` | `inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium` |
+
+Cores dos badges de status:
+
+| Status | Background | Texto |
+|---|---|---|
+| Ativo / Aprovado | `bg-emerald-100` | `text-emerald-700` |
+| Pendente / Em análise | `bg-amber-100` | `text-amber-700` |
+| Erro / Rejeitado | `bg-red-100` | `text-red-700` |
+| Info / Neutro | `bg-zinc-100` | `text-zinc-700` |
+| Novo | `bg-blue-100` | `text-blue-700` |
+
+### 10.13 Tabelas
+
+Tabelas seguem o padrão de card container com linhas divisórias internas:
+
+```html
+<div class="bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden">
+  <table class="w-full">
+    <thead>
+      <tr class="border-b border-zinc-200 bg-zinc-50/80">
+        <th class="px-4 py-3 text-left text-xs font-semibold text-zinc-600 uppercase tracking-wide">
+          Nome
+        </th>
+        <!-- ... -->
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-zinc-100">
+      <tr class="hover:bg-zinc-50 transition-colors">
+        <td class="px-4 py-3 text-sm text-zinc-900">João Silva</td>
+        <!-- ... -->
+      </tr>
+    </tbody>
+  </table>
+</div>
+```
+
+| Elemento | Especificação |
+|---|---|
+| **Container** | `bg-white rounded-xl border border-zinc-200 shadow-sm overflow-hidden` |
+| **Header (th)** | `px-4 py-3`, `text-xs font-semibold text-zinc-600 uppercase tracking-wide`, `bg-zinc-50/80` |
+| **Célula (td)** | `px-4 py-3`, `text-sm text-zinc-900` |
+| **Divisão** | `divide-y divide-zinc-100` |
+| **Hover** | `hover:bg-zinc-50 transition-colors` |
+| **Header borda** | `border-b border-zinc-200` |
+
+### 10.14 Avatar / Ícone de Perfil
+
+| Tamanho | Classe | Uso |
+|---|---|---|
+| **sm** | `h-6 w-6 rounded-full` | Em listas, tags |
+| **md** | `h-8 w-8 rounded-full` | Topbar, comentários |
+| **lg** | `h-10 w-10 rounded-full` | Cards de usuário |
+| **xl** | `h-12 w-12 rounded-full` | Perfil, detalhes |
+
+**Avatar padrão (sem foto):**
+
+```html
+<span class="flex h-8 w-8 items-center justify-center rounded-full"
+      style="background-color: #202121">
+  <User class="h-5 w-5 text-white" strokeWidth={2} />
+</span>
+```
+
+**Avatar com iniciais:**
+
+```html
+<span class="flex h-8 w-8 items-center justify-center rounded-full bg-zinc-200 text-xs font-bold text-zinc-700">
+  JS
+</span>
+```
+
+### 10.15 Dropdowns e Menus
 
 | Propriedade | Valor |
-|-------------|--------|
-| **Background** | Mesmo tom do fundo: `bg-japhub-gray-light` (não usar cinza escuro) |
-| **Borda** | `border-t border-gray-200/60` |
-| **Padding** | `py-6`, `px-6 lg:px-8 xl:px-10` |
-| **Conteúdo** | Centralizado: `flex justify-center` |
-| **Slogan (Tradição que guia…)** | `h-12 w-auto max-w-[320px] object-contain opacity-90` (SVG) |
+|---|---|
+| **Container** | `w-56 rounded-lg bg-white shadow-2xl border-0 py-1` |
+| **Item** | `flex w-full items-center gap-2 px-4 py-2 text-base text-zinc-600 hover:bg-zinc-50 hover:text-zinc-900` |
+| **Item com ícone** | Ícone `h-5 w-5` + texto |
+| **Separador** | `border-t border-zinc-100 my-1` |
+| **Header do dropdown** | `px-4 py-2 bg-zinc-50/80` com nome/email |
+| **Z-index** | `z-[9999]` (portal via `ReactDOM.createPortal`) |
 
-#### Sidebar (barra lateral escura)
+### 10.16 Scrollbar
 
-| Elemento | Classes / valor |
-|----------|------------------|
-| **Background** | `bg-japhub-gray-dark` (#3E3F40) |
-| **Largura** | Expandida: `w-72` (18rem) — Recolhida: `w-[4.5rem]` |
-| **Textura Japurabilidade** | `backgroundImage: url(circuloJapurabilidade)`, `backgroundSize: 420px`, `opacity: 0.12`, `backgroundRepeat: repeat` |
-| **Borda** | `border-r border-white/5` |
-| **Logo (cubinho) + título** | Container: `border-b border-white/10` — padding: `p-5` (recolhido: `px-3 py-4`) |
-| **Gap logo ↔ título** | `gap-3` |
-| **Logo** | `w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center overflow-hidden p-1.5` |
-| **Nome do módulo** | `font-display text-xl font-extrabold text-white tracking-tight leading-none` (ex.: JAPForm, Sistema Admin) |
-| **Botão "Todos os Apps"** | `mt-4`, `gap-3`, `px-3 py-2.5`, `rounded-xl`, `bg-white/10 hover:bg-white/20`, `text-sm font-medium`, ícone `w-4 h-4` |
-| **Itens de navegação** | `gap-3`, `px-3 py-2.5`, `rounded-xl`, `text-sm font-medium` — ícones `w-5 h-5` |
-| **Label de grupo (ex.: Setores)** | `text-[10px] font-semibold text-white/50 uppercase tracking-widest`, `px-3 py-1.5` |
-| **Avatar usuário** | `w-8 h-8 rounded-lg bg-white/20`, texto `text-sm font-medium` e `text-[11px] text-white/50` |
-| **Botão recolher** | Mesmo padding e estilo dos itens; ícone `w-4 h-4` no quadrado 8×8 |
+| Área | Classe CSS |
+|---|---|
+| **Main (conteúdo)** | `main-scroll-clean` — scrollbar fina (6px), track transparente, thumb cinza claro |
+| **Sidebar nav** | `sidebar-nav-scroll` — scrollbar fina, thumb branco semitransparente |
 
-#### Tipografia de referência
+Definir em `globals.css` ou `index.css`:
 
-| Uso | Classe |
-|-----|--------|
-| H1 (saudação / página) | `text-2xl sm:text-3xl font-bold text-japhub-black tracking-tight` |
-| H2 (seção) | `text-lg font-bold text-japhub-black mb-1` |
-| Corpo principal | `text-base text-japhub-gray-medium` ou `text-sm` |
-| Corpo secundário | `text-sm text-japhub-gray-medium` |
-| Caption / helper | `text-xs text-japhub-gray-medium` |
-| Label pequeno (cards, badges) | `text-xs font-semibold text-japhub-gray-medium` |
+```css
+.main-scroll-clean::-webkit-scrollbar { width: 6px; }
+.main-scroll-clean::-webkit-scrollbar-track { background: transparent; }
+.main-scroll-clean::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); border-radius: 3px; }
 
-#### Espaçamentos de referência
-
-| Contexto | Valor |
-|----------|--------|
-| Padding da página | `p-6 lg:p-8 xl:p-10` |
-| Entre hero e próxima seção | `mb-8` |
-| Entre seções grandes | `mb-10` |
-| Entre blocos médios | `mb-6` |
-| Gap entre ícone e texto (hero) | `gap-4` |
-| Gap entre linhas do hero | `gap-5` |
-| Grid de cards (ex.: estados) | `gap-3` ou `gap-4` |
-| Entre título de seção e conteúdo | `mb-1` (título) + `mb-4` (instrução) |
-
-#### Cards de ação (ex.: módulos, estados)
-
-| Elemento | Classes |
-|----------|---------|
-| Container | `rounded-xl border-2 border-gray-200 bg-white shadow-sm`, `py-4 px-3`, `gap-0.5` (entre sigla e nome) |
-| Título do card | `text-2xl font-extrabold text-japhub-black tracking-tight leading-none` (sigla) |
-| Subtítulo | `text-xs font-semibold text-japhub-gray-medium leading-tight` |
-| Ícone em card | `w-10 h-10 rounded-lg bg-gray-100`, ícone `w-5 h-5 text-gray-800` |
+.sidebar-nav-scroll::-webkit-scrollbar { width: 4px; }
+.sidebar-nav-scroll::-webkit-scrollbar-track { background: transparent; }
+.sidebar-nav-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }
+```
 
 ---
 
-## 10. Padrões de Formulário
+## 11. Setup para Novos Projetos
 
-### 10.1 Estrutura com React Hook Form
+### 11.1 Instalar dependências
+
+```bash
+npm install @japhub/shared
+npm install @japhub/ui react react-dom framer-motion lucide-react tailwindcss clsx
+npm install react-hot-toast react-router-dom
+```
+
+### 11.2 Configurar Tailwind (OBRIGATÓRIO)
+
+Criar `tailwind.config.js` usando o preset:
+
+```js
+const { resolve } = require('path');
+
+module.exports = {
+  presets: [require(resolve(__dirname, '../packages/ui/tailwind.preset.js'))],
+  content: [
+    './src/**/*.{js,ts,jsx,tsx}',
+    './node_modules/@japhub/ui/dist/**/*.js',
+    resolve(__dirname, '../shared/designTokens.ts'),
+    resolve(__dirname, '../shared/components/**/*.{js,ts,jsx,tsx}'),
+  ],
+};
+```
+
+> **NUNCA** redefinir cores `japhub-*` no `theme.extend.colors` local. Use o preset como fonte única.
+
+### 11.3 Configurar ícones de marca
+
+Criar `src/config/icons.ts`:
+
+```ts
+const base = import.meta.env.BASE_URL || '/';
+const icon = (name: string) => `${base}icons/${encodeURIComponent(name)}`;
+
+export const icons = {
+  logoJaphub: icon('LOGO JAPHUB SVG.svg'),
+  circuloJapurabilidade: icon('CIRCULO JAPURABILIDADE SVG.svg'),
+  sloganHorizontal: icon('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
+  repeticaoLogoLateral: icon('REPETIÇÃO DE LOGO LATERAL SVG.svg'),
+};
+```
+
+Copiar os SVGs de marca para `public/icons/` da nova app (mesmos arquivos usados nas outras apps).
+
+### 11.4 Estrutura de pastas recomendada
+
+```
+src/
+  components/
+    layout/          # Sidebar, Layout, etc.
+    ui/              # Componentes UI locais (usar @japhub/ui quando possível)
+  config/
+    icons.ts         # Assets de marca
+  contexts/          # AuthContext, etc.
+  hooks/             # Hooks customizados
+  pages/             # Páginas (lazy loaded)
+  services/          # API calls
+  types/             # TypeScript types
+  styles/
+    globals.css      # Estilos globais + scrollbar
+  main.tsx           # Entry point
+  App.tsx            # Rotas + providers
+```
+
+### 11.5 Template de App.tsx
 
 ```tsx
-import { useForm } from 'react-hook-form';
-import { AlertCircle } from 'lucide-react';
+import { lazy, Suspense } from 'react';
+import { Routes, Route, Navigate } from 'react-router-dom';
+import { ErrorBoundary } from '@japhub/shared';
+import { LoadingView } from './components/ui/LoadingView';
 
-interface FormData {
-  nome: string;
-  email: string;
+const HomePage = lazy(() => import('./pages/HomePage'));
+const SettingsPage = lazy(() => import('./pages/SettingsPage'));
+
+function AppLayout({ children }) {
+  return (
+    <div className="flex min-h-screen h-screen bg-japhub-gray-light">
+      <Sidebar />
+      <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <main className="flex-1 overflow-y-auto main-scroll-clean">
+          <Header />
+          <div className="pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+            <Suspense fallback={<LoadingView />}>
+              {children}
+            </Suspense>
+          </div>
+        </main>
+        <Footer />
+      </div>
+    </div>
+  );
 }
 
-function MeuFormulario() {
-  const { register, handleSubmit, formState: { errors } } = useForm<FormData>();
-
-  const onSubmit = (data: FormData) => {
-    // processar dados
-  };
-
+export default function App() {
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
-      <div className="form-field">
-        <label className="form-label">
-          Nome <span className="form-required">*</span>
-        </label>
-        <input
-          className={cn('input', errors.nome && 'input-error')}
-          {...register('nome', { required: 'Nome é obrigatório' })}
-        />
-        {errors.nome && (
-          <span className="form-error flex items-center gap-1">
-            <AlertCircle className="w-3 h-3" />
-            {errors.nome.message}
-          </span>
-        )}
-      </div>
-
-      <div className="form-field">
-        <label className="form-label">Email</label>
-        <input
-          className="input"
-          type="email"
-          {...register('email')}
-        />
-        <span className="form-help">Opcional</span>
-      </div>
-
-      <div className="flex justify-end gap-3">
-        <button type="button" className="btn btn-ghost">Cancelar</button>
-        <button type="submit" className="btn btn-primary">Salvar</button>
-      </div>
-    </form>
+    <ErrorBoundary>
+      <AuthProvider>
+        <AppLayout>
+          <Routes>
+            <Route path="/" element={<Navigate to="/home" replace />} />
+            <Route path="/home" element={<HomePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+          </Routes>
+        </AppLayout>
+      </AuthProvider>
+    </ErrorBoundary>
   );
 }
 ```
 
-### 10.2 Regras de Formulário
-
-| Regra | Implementação |
-|---|---|
-| Gerenciamento de estado | Sempre usar `React Hook Form` com `useForm` |
-| Validação | Inline via `register` com mensagens em português |
-| Feedback visual | Classes `input-error`, `input-success` no input |
-| Mensagem de erro | `.form-error` com ícone `AlertCircle` do Lucide |
-| Labels | `.form-label` — sempre visível, nunca apenas placeholder |
-| Campos obrigatórios | `.form-required` (asterisco vermelho) junto ao label |
-| Texto auxiliar | `.form-help` abaixo do input quando necessário |
-| Botões de ação | Alinhados à direita (`flex justify-end gap-3`) |
-| Ordem dos botões | Cancelar (ghost) → Ação principal (primary) |
-
-### 10.3 Criação de formulários no JAPForm (Dashboard) — Regra obrigatória
-
-Na criação e edição de formulários no **JAPForm (dashboard-app)**, é **obrigatório** informar:
-
-| Campo | Obrigatório | Descrição |
-|-------|-------------|-----------|
-| **Estado(s)** | Sim (pelo menos um) | UF(s) ao(s) qual(is) o formulário pertence. Permite organização e filtros por estado. Armazenado em `formSchema.settings.stateIds` (array de códigos UF). |
-| **Setor** | Sim | Setor ao qual o formulário pertence. Campo `sectorId` no formulário. |
-
-- **Motivo:** Manter a organização por filtros nas telas de estatísticas (Total de Formulários, Total de Respostas, Respostas Hoje, Pendentes), que seguem a hierarquia **Estado → Setor → Formulários**.
-- **Validação:** O frontend (FormBuilder) e o backend (rotas de criação/atualização de formulários) devem rejeitar salvamento sem estado(s) e setor.
-- **Lista de estados:** Usar a constante `ESTADOS_BR` (UFs brasileiras) em `dashboard-app/src/constants/estados.ts`.
+Pontos-chave:
+- Layout (sidebar + footer) sempre visível, fora do `Suspense`
+- Páginas com `React.lazy` + `Suspense` para code-splitting
+- Conteúdo com padding padrão (`pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10`)
+- Footer fixo, header rola com conteúdo
 
 ---
 
-## 11. Do's and Don'ts
+## 12. Do's and Don'ts
 
 ### DO (Faça)
 
 | Prática | Motivo |
 |---|---|
-| Usar tokens `japhub-*` para cores base (95% do design) | Mantém a identidade grayscale da Japurá Pneus |
-| Usar acentos contextuais **apenas** para feedback (5%) | Cores de acento indicam estados, não decoram a UI |
-| Usar componentes existentes antes de criar novos | Evita duplicação, mantém consistência |
-| Manter a identidade grayscale | Identidade da marca |
-| Usar **Lucide React** para ícones | Biblioteca padrão, SVG otimizado, consistente |
-| Usar **Framer Motion** para animações complexas | Animações performáticas e declarativas |
-| Usar **React Hook Form** para formulários | Performático (uncontrolled), API simples |
-| Manter `rounded-xl` para cards | Padrão visual do JapHub |
-| Manter `rounded-lg` para inputs e botões | Padrão visual do JapHub |
-| Implementar estados de loading (Skeleton) | UX profissional, evita layout shift |
-| Implementar empty states | Orienta o usuário quando não há dados |
-| Usar `cn()` (clsx + tailwind-merge) para classes | Composição segura sem conflitos |
-| Usar **React Hot Toast** para notificações | Feedback visual não intrusivo |
-| Usar tokens de espaçamento Tailwind (`p-4`, `gap-6`, etc.) | Consistência e responsividade |
+| Usar preset Tailwind de `@japhub/ui` | Fonte única de cores, radius, sombras |
+| Usar `DesignTokens` do `@japhub/shared` para classes compostas | Consistência entre apps |
+| Usar tokens `japhub-*` para cores (95% grayscale) | Identidade da marca |
+| Usar acentos **apenas** para feedback (5%) | Cores indicam estados, não decoram |
+| Usar `#202121` para cinza escuro | Token oficial |
+| Usar componentes existentes antes de criar novos | Evita duplicação |
+| Usar **Lucide React** para ícones | Biblioteca padrão |
+| Usar **Framer Motion** para animações complexas | Performático e declarativo |
+| Usar **React Hook Form** para formulários | Performático (uncontrolled) |
+| Usar `React.lazy` + `Suspense` para páginas | Code-splitting |
+| Manter sidebar + footer fora do `Suspense` | Evita flash de layout |
+| Implementar Skeleton loading e empty states | UX profissional |
+| Usar `cn()` (clsx + tailwind-merge) | Composição segura de classes |
+| Usar `React Hot Toast` para notificações | Feedback visual padrão |
+| Manter `rounded-xl` para cards, `rounded-lg` para inputs | Padrão visual |
 
 ### DON'T (Não faça)
 
 | Prática | Motivo |
 |---|---|
-| Usar cores de acento como cores principais de UI | Quebra a identidade grayscale |
-| Criar novos componentes se já existe equivalente | Fragmenta o design system |
-| Usar cores fora da paleta definida | Inconsistência visual |
-| Usar outras bibliotecas de ícones | Múltiplas libs = inconsistência + bundle maior |
-| Usar `px` fixo para espaçamento | Usar tokens Tailwind para responsividade |
-| Esquecer estados de loading (Skeleton) | UX pobre, layout shift |
-| Esquecer empty states | Usuário fica perdido sem dados |
-| Usar `alert()` ou `confirm()` nativos | Quebra a experiência; usar Modal + Toast |
-| Criar CSS customizado sem necessidade | Tailwind + classes utilitárias cobrem 99% dos casos |
-| Hardcodar cores em hex no JSX | Usar sempre os tokens definidos |
-| Ignorar responsividade | Grid system e breakpoints Tailwind são obrigatórios |
-| Criar animações com CSS puro complexo | Usar Framer Motion ou as classes `animate-*` |
+| Redefinir cores `japhub-*` no tailwind.config local | Quebra consistência; usar preset |
+| Usar `#3E3F40` para cinza escuro | Legado; usar `#202121` |
+| Usar cores de acento como cores principais | Quebra identidade grayscale |
+| Criar componentes se já existe no `@japhub/ui` ou nas apps | Fragmenta o design system |
+| Usar outras bibliotecas de ícones | Inconsistência + bundle maior |
+| Usar `px` fixo para espaçamento | Usar tokens Tailwind |
+| Esquecer estados de loading (Skeleton) | Layout shift, UX pobre |
+| Esquecer empty states | Usuário fica perdido |
+| Usar `alert()` ou `confirm()` nativos | Usar Modal + Toast |
+| Hardcodar cores hex no JSX | Usar tokens definidos |
+| Colocar `setTimeout` artificial para loading | Atrasa a UI sem motivo |
+| Colocar `console.log` em produção | Ruído no main thread |
+| Duplicar providers (AuthProvider dentro de AuthProvider) | Double-init, re-renders |
+| Usar `return null` durante loading | Tela branca; usar LoadingView |
 
 ---
 
-## 12. Referência Rápida para Novos Módulos
-
-### Checklist de Criação de Módulo
+## 13. Checklist de Nova Tela
 
 ```
-□ Usar bg-japhub-gray-light como background da página
-□ Cards com bg-white rounded-xl border border-gray-200 shadow-sm
-□ Tipografia com Inter (font-sans)
-□ Ícones com Lucide React
-□ Formulários com React Hook Form
-□ Notificações com React Hot Toast
-□ Animações com classes animate-* ou Framer Motion
-□ Estado de loading com Skeleton/Loading
-□ Empty states com EmptyState
-□ Responsividade testada (mobile → desktop)
-□ Classes utilitárias do globals.css (btn, input, card, badge, etc.)
-□ Cores: 95% grayscale (japhub-*), 5% acentos para feedback
-```
+SETUP
+  [ ] tailwind.config.js usa preset de @japhub/ui
+  [ ] Cores japhub-* NÃO redefinidas localmente
+  [ ] config/icons.ts configurado com assets de marca
+  [ ] Fonte Inter carregada (Google Fonts ou local)
+  [ ] DesignTokens importado de @japhub/shared
 
-### Template de Página
+LAYOUT
+  [ ] Background da página: bg-japhub-gray-light
+  [ ] Sidebar com HubSidebarBrandPanel + textura (#202121)
+  [ ] Sidebar tem: nome do módulo, nav items, "Sair", "Recolher"
+  [ ] Header/Topbar com HubTopbar ou HubMainHeaderBar
+  [ ] Topbar tem: selo, título, lupinha de busca, avatar do usuário
+  [ ] Footer fixo com slogan
+  [ ] Sidebar + Footer fora do Suspense
+  [ ] Padding de conteúdo: pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10
+  [ ] Scrollbar customizada (main-scroll-clean / sidebar-nav-scroll)
 
-```tsx
-import { useState } from 'react';
-import { motion } from 'framer-motion';
-import { Plus, Search } from 'lucide-react';
-import toast from 'react-hot-toast';
+TOOLBAR (se a página tem filtros/busca)
+  [ ] Toolbar dentro de ProjectTabCard (rounded-3xl)
+  [ ] Pills de filtro: h-10, rounded-lg, text-sm font-medium
+  [ ] Pill ativo: bg-zinc-900 text-white
+  [ ] Pill inativo: bg-zinc-50 text-zinc-900
+  [ ] Busca com lupinha (Search h-4 w-4, input h-10 pl-10)
+  [ ] Ícones de ação: h-10 w-10, rounded-lg (iconBtn / iconBtnPrimary)
+  [ ] View segment (se tem múltiplas visualizações): rounded-xl bg-zinc-100
 
-export default function MinhaPage() {
-  const [loading, setLoading] = useState(true);
-  const [items, setItems] = useState([]);
+COMPONENTES
+  [ ] Cards: bg-white rounded-xl border border-gray-200 shadow-sm
+  [ ] Botões: primary (px-4 py-2.5 ~40px) / secondary / ghost / danger
+  [ ] Botões de ícone: p-1.5 rounded-lg (inline) ou h-10 w-10 (toolbar)
+  [ ] Inputs: rounded-xl px-3 py-2.5, focus:ring-japhub-gray-dark
+  [ ] Inputs com ícone: pl-10, ícone absolute left-3 h-4 w-4
+  [ ] Badges/Tags com cores semânticas (emerald/amber/red/zinc/blue)
+  [ ] Tabelas: container rounded-xl, th uppercase tracking-wide, hover:bg-zinc-50
+  [ ] Avatar: h-8 w-8 rounded-full bg-[#202121] (ou com iniciais)
+  [ ] Dropdown/Menu: w-56 rounded-lg shadow-2xl, z-[9999]
+  [ ] DesignTokens usados para classes compostas
 
-  if (loading) {
-    return (
-      <div className="space-y-6">
-        <SkeletonLoader />
-      </div>
-    );
-  }
+ESTADOS
+  [ ] Loading full-screen: cubinho JAPHub girando (w-14 h-14)
+  [ ] Loading contextual: LoadingSpinner / LoadingCard / LoadingTable / LoadingList
+  [ ] Skeleton inline: animate-pulse, h-4 bg-zinc-200 rounded
+  [ ] Skeleton na sidebar: h-11 rounded-xl bg-white/10 animate-pulse
+  [ ] Empty state: ícone h-12 w-12 + título + descrição + CTA opcional
+  [ ] Erro: toast (React Hot Toast) ou modal com cor semântica
+  [ ] Páginas com React.lazy + Suspense
 
-  if (items.length === 0) {
-    return (
-      <EmptyState
-        icon={Search}
-        title="Nenhum item encontrado"
-        description="Comece adicionando um novo item."
-      />
-    );
-  }
-
-  return (
-    <motion.div
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      className="space-y-6"
-    >
-      {/* Header da página */}
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-japhub-black">
-          Minha Página
-        </h1>
-        <button className="btn btn-primary flex items-center gap-2">
-          <Plus className="w-4 h-4" />
-          Novo Item
-        </button>
-      </div>
-
-      {/* Grid de cards */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {items.map(item => (
-          <div key={item.id} className="card card-hover p-6">
-            {/* conteúdo do card */}
-          </div>
-        ))}
-      </div>
-    </motion.div>
-  );
-}
-```
-
-### Mapa de Decisão de Componentes
-
-```
-Preciso de um botão?
-  → Usar classe .btn + variante (.btn-primary, .btn-ghost, etc.)
-  → Ou componente <Button> se disponível
-
-Preciso mostrar status?
-  → Badge (.badge-success, .badge-danger, etc.)
-  → Ou componente <StatusBadge> / <Badge>
-
-Preciso de um modal?
-  → Dashboard: <Modal>
-  → Japfinance: <OverlayModal>
-
-Preciso exibir métricas?
-  → Dashboard: <StatsCard>
-  → Japfinance: <MetricCard>
-
-Preciso de loading?
-  → Conteúdo: <SkeletonLoader> / <Skeleton>
-  → Página inteira: <LoadingState> / <LoadingView>
-  → Spinner: <Loading> / <LoadingSpinner>
-
-Preciso notificar o usuário?
-  → Sucesso/erro pontuais: toast.success() / toast.error()
-  → Alerta persistente na tela: .alert + variante
-
-Preciso de um formulário?
-  → React Hook Form + classes .input, .form-field, .form-label, .form-error
-
-Preciso de um ícone?
-  → import { NomeDoIcone } from 'lucide-react'
-
-Preciso de uma animação?
-  → Simples: classes animate-* (fade-in, slide-up, etc.)
-  → Complexa: Framer Motion (<motion.div>)
+VISUAL
+  [ ] 95% grayscale (japhub-*), 5% acentos para feedback
+  [ ] Tipografia Inter com pesos corretos
+  [ ] Border-radius: rounded-xl (cards), rounded-lg (inputs/botões), rounded-3xl (containers de aba)
+  [ ] Animações com tokens de motion (fast 120ms, base 200ms, slow 300ms)
+  [ ] Hover com elevação (-translate-y-1 + shadow-japhub-card)
+  [ ] active:scale-[0.98] em pills e icon buttons
+  [ ] Responsivo (breakpoints sm/md/lg/xl/2xl)
+  [ ] Ícones Lucide React (w-4 h-4 a w-6 h-6, strokeWidth 2)
 ```
 
 ---
 
-> **Mantenha este documento atualizado** conforme novos componentes e padrões forem criados.
-> Qualquer dúvida, consulte os arquivos `globals.css` e `tailwind.config.js` de cada app.
+> **Mantenha este documento atualizado** conforme novos tokens e padrões forem criados.
+> Fonte de verdade dos valores: `packages/ui/src/tokens/`.
+> Classes compostas: `shared/designTokens.ts`.
+> Preset Tailwind: `packages/ui/tailwind.preset.js`.

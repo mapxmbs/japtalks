@@ -7,8 +7,10 @@
  */
 
 import React, { useState } from 'react'
-import { 
-  Calendar, 
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
+import {
+  Calendar,
   User, 
   FileText, 
   Download, 
@@ -91,12 +93,12 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
         <div className="flex-1 min-w-0 pr-3">
           <div className="flex items-center space-x-2 mb-2">
             {getStatusIcon(submission.status)}
-            <h2 className="text-lg sm:text-xl font-semibold text-gray-900 leading-tight">
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, 'leading-tight text-gray-900')}>
               {submission.form?.title ?? `Formulário ${submission.formId}`}
             </h2>
           </div>
           {submission.form?.description && (
-            <p className="text-gray-600 text-sm mb-3 line-clamp-2">
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-3 line-clamp-2 text-gray-600')}>
               {submission.form?.description}
             </p>
           )}
@@ -115,7 +117,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
       </div>
 
       {/* Informações de data e usuário */}
-      <div className="space-y-2 text-sm text-gray-500">
+      <div className={clsx('space-y-2 text-gray-500', DesignTokens.typography.bodySmall)}>
         <div className="flex items-center space-x-1">
           <Calendar className="w-4 h-4 flex-shrink-0" />
           <span>Enviado em {formatDate(submission.createdAt)}</span>
@@ -141,11 +143,13 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id as any)}
-              className={`flex items-center space-x-1 sm:space-x-2 py-2 px-2 sm:px-1 border-b-2 font-medium text-sm whitespace-nowrap ${
+              className={clsx(
+                DesignTokens.typography.label,
+                'flex items-center space-x-1 whitespace-nowrap border-b-2 py-2 px-2 sm:space-x-2 sm:px-1',
                 activeTab === tab.id
                   ? 'border-blue-500 text-blue-600'
-                  : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-              }`}
+                  : 'border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700',
+              )}
             >
               <Icon className="w-4 h-4 flex-shrink-0" />
               <span className="hidden sm:inline">{tab.label}</span>
@@ -161,19 +165,23 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
     <div className="space-y-6">
       {/* Informações básicas — fundo cinza para contraste com o branco do modal */}
       <Card background="gray" className="p-6 border border-gray-200">
-        <h3 className="text-lg font-medium text-japhub-black mb-4">Informações da Submissão</h3>
+        <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4 text-japhub-black')}>
+          Informações da Submissão
+        </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">ID da Submissão</label>
-              <p className="text-sm text-japhub-black font-mono">{submission.id}</p>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>ID da Submissão</label>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'font-mono text-japhub-black')}>{submission.id}</p>
             </div>
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">Formulário</label>
-              <p className="text-sm text-japhub-black">{submission.form?.title ?? `Formulário ${submission.formId}`}</p>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>Formulário</label>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-black')}>
+                {submission.form?.title ?? `Formulário ${submission.formId}`}
+              </p>
             </div>
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">Status</label>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>Status</label>
               <div className="mt-1">
                 <SubmissionStatusWithInfo
                   status={submission.status}
@@ -190,17 +198,25 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">Data de Envio</label>
-              <p className="text-sm text-japhub-black">{formatDate(submission.createdAt)}</p>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>Data de Envio</label>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-black')}>
+                {formatDate(submission.createdAt)}
+              </p>
             </div>
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">Última Atualização</label>
-              <p className="text-sm text-japhub-black">{formatDate(submission.updatedAt)}</p>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>Última Atualização</label>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-black')}>
+                {formatDate(submission.updatedAt)}
+              </p>
             </div>
             <div>
-              <label className="text-sm font-medium text-japhub-gray-medium">Submetido por</label>
-              <p className="text-sm text-japhub-black">{submission.submitter?.name ?? '—'}</p>
-              <p className="text-xs text-japhub-gray-medium">{submission.submitter?.email ?? '—'}</p>
+              <label className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>Submetido por</label>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-black')}>
+                {submission.submitter?.name ?? '—'}
+              </p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+                {submission.submitter?.email ?? '—'}
+              </p>
             </div>
           </div>
         </div>
@@ -209,30 +225,30 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
       {/* Aprovação/Rejeição — bloco branco para intercalar */}
       {(submission.status === 'approved' || submission.status === 'rejected') && (
         <Card className="p-6">
-          <h3 className="text-lg font-medium text-gray-900 mb-4">
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4 text-gray-900')}>
             {submission.status === 'approved' ? 'Aprovação' : 'Rejeição'}
           </h3>
           <div className="space-y-4">
             {submission.approvedBy && (
               <div>
-                <label className="text-sm font-medium text-gray-500">
+                <label className={clsx(DesignTokens.typography.label, 'text-gray-500')}>
                   {submission.status === 'approved' ? 'Aprovado por' : 'Rejeitado por'}
                 </label>
-                <p className="text-sm text-gray-900">{submission.approvedBy}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-900')}>{submission.approvedBy}</p>
               </div>
             )}
             {(submission.approvedAt || submission.rejectedAt) && (
               <div>
-                <label className="text-sm font-medium text-gray-500">Data</label>
-                <p className="text-sm text-gray-900">
+                <label className={clsx(DesignTokens.typography.label, 'text-gray-500')}>Data</label>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-900')}>
                   {formatDate(submission.approvedAt || submission.rejectedAt || '')}
                 </p>
               </div>
             )}
             {submission.comments && (
               <div>
-                <label className="text-sm font-medium text-gray-500">Comentários</label>
-                <p className="text-sm text-gray-900 mt-1 p-3 bg-gray-50 rounded-lg">
+                <label className={clsx(DesignTokens.typography.label, 'text-gray-500')}>Comentários</label>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 rounded-lg bg-gray-50 p-3 text-gray-900')}>
                   {submission.comments}
                 </p>
               </div>
@@ -245,7 +261,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
   const renderResponsesTab = () => (
     <Card background="gray" className="p-6 border border-gray-200">
-      <h3 className="text-lg font-medium text-japhub-black mb-4">Respostas do Formulário</h3>
+      <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4 text-japhub-black')}>Respostas do Formulário</h3>
       <SubmissionResponses
         responses={submission.submissionData}
         formFields={formFields}
@@ -256,7 +272,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 
   const renderHistoryTab = () => (
     <Card background="gray" className="p-6 border border-gray-200">
-      <h3 className="text-lg font-medium text-japhub-black mb-4">Histórico de Alterações</h3>
+      <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4 text-japhub-black')}>Histórico de Alterações</h3>
       <div className="space-y-4">
         {/* Criação */}
         <div className="flex items-start space-x-3">
@@ -266,8 +282,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
             </div>
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-gray-900">Submissão criada</p>
-            <p className="text-sm text-gray-500">
+            <p className={clsx(DesignTokens.typography.label, 'text-gray-900')}>Submissão criada</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>
               por {submission.submitter?.name ?? '—'} em {formatDate(submission.createdAt)}
             </p>
           </div>
@@ -282,8 +298,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">Submissão atualizada</p>
-              <p className="text-sm text-gray-500">
+              <p className={clsx(DesignTokens.typography.label, 'text-gray-900')}>Submissão atualizada</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>
                 em {formatDate(submission.updatedAt)}
               </p>
             </div>
@@ -305,15 +321,15 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
               </div>
             </div>
             <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900">
+              <p className={clsx(DesignTokens.typography.label, 'text-gray-900')}>
                 {submission.status === 'approved' ? 'Submissão aprovada' : 'Submissão rejeitada'}
               </p>
-              <p className="text-sm text-gray-500">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>
                 {submission.approvedBy && `por ${submission.approvedBy} `}
                 em {formatDate(submission.approvedAt || submission.rejectedAt || '')}
               </p>
               {submission.comments && (
-                <p className="text-sm text-gray-700 mt-1 p-2 bg-gray-50 rounded">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 rounded bg-gray-50 p-2 text-gray-700')}>
                   {submission.comments}
                 </p>
               )}

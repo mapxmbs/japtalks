@@ -107,7 +107,7 @@ const PaymentRequestCardComponent = ({
 
   return (
     <article
-      className={`rounded-xl border border-gray-200 p-4 sm:p-5 transition-all duration-200 shadow-sm ${cardClasses} hover:shadow-md hover:border-gray-300`}
+      className={`rounded-xl border border-zinc-200 p-4 sm:p-5 transition-all duration-200 shadow-sm ${cardClasses} hover:shadow-md hover:border-zinc-300`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
       role="article"

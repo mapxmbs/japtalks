@@ -1,0 +1,27 @@
+import { memo } from 'react';
+import toast from 'react-hot-toast';
+import { HubTopbar, clearAuth } from '@japhub/shared';
+import { icons } from '@/config/icons';
+
+interface TopbarProps {
+  title: string;
+  subtitle?: string;
+  user: { id: string; name?: string; email?: string; picture?: string } | null;
+}
+
+/** Header padrão design system: selo, título, lupa e perfil (sem botões extras). */
+export const Topbar = memo<TopbarProps>(({ title, subtitle, user }) => (
+  <HubTopbar
+    sealImageSrc={icons.circuloJapurabilidade}
+    title={title}
+    subtitle={subtitle}
+    user={user}
+    onLogout={() => {
+      clearAuth();
+      toast.success('Sessão encerrada');
+      window.location.href = '/';
+    }}
+  />
+));
+
+Topbar.displayName = 'Topbar';

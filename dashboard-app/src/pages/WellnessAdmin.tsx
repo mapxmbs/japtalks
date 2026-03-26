@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useCallback } from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { PageHeader } from '../components/layout/PageHeader'
+import { PageTransition } from '../components/ui'
 import {
   Heart,
   Calendar,
@@ -186,80 +189,101 @@ export const WellnessAdmin: React.FC = () => {
   )
 
   return (
+    <PageTransition>
     <DashboardLayout user={user} header={header}>
       <div className="space-y-6">
         {/* Stats */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-sm p-4 flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
               <CheckCircle className="w-6 h-6 text-emerald-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-gray-900">{confirmedCount}</p>
-              <p className="text-xs text-gray-500">Confirmados</p>
+              <p className={DesignTokens.typography.value}>{confirmedCount}</p>
+              <p className={DesignTokens.typography.label}>Confirmados</p>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-sm p-4 flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center">
               <XCircle className="w-6 h-6 text-red-500" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-gray-900">{cancelledCount}</p>
-              <p className="text-xs text-gray-500">Cancelados</p>
+              <p className={DesignTokens.typography.value}>{cancelledCount}</p>
+              <p className={DesignTokens.typography.label}>Cancelados</p>
             </div>
           </div>
-          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center gap-4">
+          <div className="bg-white rounded-2xl border border-zinc-100 shadow-sm p-4 flex items-center gap-4">
             <div className="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
               <Calendar className="w-6 h-6 text-blue-600" />
             </div>
             <div>
-              <p className="text-2xl font-bold text-gray-900">{bookings.length}</p>
-              <p className="text-xs text-gray-500">Total na semana</p>
+              <p className={DesignTokens.typography.value}>{bookings.length}</p>
+              <p className={DesignTokens.typography.label}>Total na semana</p>
             </div>
           </div>
         </div>
 
         {/* Week nav + filters */}
-        <div className="bg-white rounded-2xl border border-gray-100 shadow-sm">
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-b border-gray-100">
+        <div className="bg-white rounded-2xl border border-zinc-100 shadow-sm">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 py-3 border-b border-zinc-100">
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <div className="text-center min-w-[160px]">
-                <p className="text-sm font-bold text-gray-900">{weekLabel(selectedWeek)}</p>
-                <p className="text-xs text-gray-500">
+                <p
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'font-bold !text-zinc-900'
+                  )}
+                >
+                  {weekLabel(selectedWeek)}
+                </p>
+                <p className={DesignTokens.typography.bodySmall}>
                   {selectedWeek === currentWeek ? 'Semana atual' : selectedWeek}
                 </p>
               </div>
               <button
                 onClick={() => setSelectedWeek(addWeeks(selectedWeek, 1))}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors"
+                className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
               <button
                 onClick={fetchBookings}
-                className="p-1.5 rounded-lg hover:bg-gray-100 transition-colors ml-2"
+                className="p-1.5 rounded-lg hover:bg-zinc-100 transition-colors ml-2"
                 title="Atualizar"
               >
-                <RefreshCw className={`w-4 h-4 text-gray-500 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw
+                  className={clsx(
+                    DesignTokens.typography.bodySmall,
+                    'w-4 h-4',
+                    loading && 'animate-spin'
+                  )}
+                />
               </button>
             </div>
 
-            <div className="flex gap-1 bg-gray-100 rounded-lg p-0.5">
+            <div className="flex gap-1 bg-zinc-100 rounded-lg p-0.5">
               {(['all', 'confirmed', 'cancelled'] as const).map((f) => (
                 <button
                   key={f}
                   onClick={() => setStatusFilter(f)}
-                  className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                  className={clsx(
+                    'px-3 py-1.5 rounded-md transition-colors',
                     statusFilter === f
-                      ? 'bg-white shadow-sm text-gray-900'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
+                      ? clsx(
+                          DesignTokens.typography.label,
+                          'bg-white shadow-sm !text-zinc-900'
+                        )
+                      : clsx(
+                          DesignTokens.typography.bodySmall,
+                          'hover:text-zinc-700'
+                        )
+                  )}
                 >
                   {f === 'all' ? 'Todos' : f === 'confirmed' ? 'Confirmados' : 'Cancelados'}
                 </button>
@@ -270,81 +294,157 @@ export const WellnessAdmin: React.FC = () => {
           {/* Table */}
           <div className="overflow-x-auto">
             {loading ? (
-              <div className="p-8 text-center text-gray-500">
+              <div className={clsx(DesignTokens.typography.bodySmall, 'p-8 text-center')}>
                 <RefreshCw className="w-6 h-6 mx-auto mb-2 animate-spin" />
-                <p className="text-sm">Carregando agendamentos...</p>
+                <p className={DesignTokens.typography.bodySmall}>Carregando agendamentos...</p>
               </div>
             ) : bookings.length === 0 ? (
-              <div className="p-8 text-center text-gray-500">
-                <AlertCircle className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                <p className="text-sm font-medium">Nenhum agendamento encontrado</p>
-                <p className="text-xs mt-1">Nesta semana não há registros.</p>
+              <div className={clsx(DesignTokens.typography.bodySmall, 'p-8 text-center')}>
+                <AlertCircle className="w-8 h-8 mx-auto mb-2 text-zinc-300" />
+                <p className={DesignTokens.typography.label}>Nenhum agendamento encontrado</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
+                  Nesta semana não há registros.
+                </p>
               </div>
             ) : (
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="border-b border-gray-100 text-left">
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                  <tr className="border-b border-zinc-100 text-left">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Colaborador
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Data
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Horário
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Tipo
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Local
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3'
+                      )}
+                    >
                       Status
                     </th>
-                    <th className="px-4 py-3 font-semibold text-gray-600 text-xs uppercase tracking-wider text-right">
+                    <th
+                      className={clsx(
+                        DesignTokens.typography.label,
+                        'uppercase tracking-wider font-semibold !text-zinc-600 px-4 py-3 text-right'
+                      )}
+                    >
                       Ações
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-gray-50">
+                <tbody className="divide-y divide-zinc-50">
                   {bookings.map((b) => (
-                    <tr key={b.id} className="hover:bg-gray-50/50 transition-colors">
+                    <tr key={b.id} className="hover:bg-zinc-50/50 transition-colors">
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-2">
-                          <div className="w-8 h-8 rounded-lg bg-gray-100 flex items-center justify-center text-xs font-semibold text-gray-600">
+                          <div
+                            className={clsx(
+                              DesignTokens.typography.label,
+                              'w-8 h-8 rounded-lg bg-zinc-100 flex items-center justify-center !font-semibold !text-zinc-600'
+                            )}
+                          >
                             {b.user.name.charAt(0).toUpperCase()}
                           </div>
                           <div>
-                            <p className="font-medium text-gray-900 text-sm">{b.user.name}</p>
-                            <p className="text-xs text-gray-500">{b.user.email}</p>
+                            <p
+                              className={clsx(
+                                DesignTokens.typography.label,
+                                '!text-zinc-900'
+                              )}
+                            >
+                              {b.user.name}
+                            </p>
+                            <p className={DesignTokens.typography.bodySmall}>{b.user.email}</p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-3 text-gray-700 capitalize">{formatDate(b.date)}</td>
-                      <td className="px-4 py-3 text-gray-700">
+                      <td
+                        className={clsx(
+                          DesignTokens.typography.label,
+                          'px-4 py-3 capitalize'
+                        )}
+                      >
+                        {formatDate(b.date)}
+                      </td>
+                      <td className={clsx(DesignTokens.typography.label, 'px-4 py-3')}>
                         {b.startTime} – {b.endTime}
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 text-xs font-medium">
+                        <span
+                          className={clsx(
+                            DesignTokens.typography.label,
+                            'inline-flex items-center gap-1'
+                          )}
+                        >
                           <Sparkles className="w-3 h-3" />
                           {SERVICE_LABELS[b.serviceType] ?? b.serviceType}
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center gap-1 text-xs">
+                        <span
+                          className={clsx(
+                            DesignTokens.typography.bodySmall,
+                            'inline-flex items-center gap-1'
+                          )}
+                        >
                           <MapPin className="w-3 h-3" />
                           {b.location}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         {b.status === 'confirmed' ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md">
+                          <span
+                            className={clsx(
+                              DesignTokens.typography.label,
+                              'inline-flex items-center gap-1 !font-semibold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-md'
+                            )}
+                          >
                             <CheckCircle className="w-3 h-3" />
                             Confirmado
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-red-700 bg-red-50 px-2 py-1 rounded-md">
+                          <span
+                            className={clsx(
+                              DesignTokens.typography.label,
+                              'inline-flex items-center gap-1 !font-semibold text-red-700 bg-red-50 px-2 py-1 rounded-md'
+                            )}
+                          >
                             <XCircle className="w-3 h-3" />
                             Cancelado
                           </span>
@@ -355,7 +455,10 @@ export const WellnessAdmin: React.FC = () => {
                           <button
                             onClick={() => handleCancel(b.id)}
                             disabled={cancellingId === b.id}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                            className={clsx(
+                              DesignTokens.typography.label,
+                              'inline-flex items-center gap-1 px-2.5 py-1.5 text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50'
+                            )}
                             title="Cancelar agendamento"
                           >
                             {cancellingId === b.id ? (
@@ -376,5 +479,6 @@ export const WellnessAdmin: React.FC = () => {
         </div>
       </div>
     </DashboardLayout>
+    </PageTransition>
   )
 }

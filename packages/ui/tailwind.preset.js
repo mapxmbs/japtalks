@@ -116,6 +116,8 @@ module.exports = {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
+        /** Utilitário Tailwind `font-display` — só família; peso vem de !font-extrabold nos tokens */
+        display: ['Inter', 'system-ui', 'sans-serif'],
       },
       fontWeight: {
         normal: '400',

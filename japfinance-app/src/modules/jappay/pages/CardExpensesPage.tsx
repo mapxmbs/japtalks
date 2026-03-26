@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, FileText, Search, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package, FileSpreadsheet } from 'lucide-react';
+import { CreditCard, FileText, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package, FileSpreadsheet, Filter } from 'lucide-react';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
@@ -13,8 +14,7 @@ import { PaymentRequestCard } from '../../../components/requests/PaymentRequestC
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { EmptyState } from '../../../components/ui/EmptyState';
-import { SearchBar } from '../../../components/ui/SearchBar';
-import { FilterTab, FilterTabs } from '../../../components/ui/FilterTabs';
+import type { FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
@@ -593,18 +593,52 @@ export const CardExpensesPage = () => {
 
   return (
     <div className="space-y-6">
-      {/* Filtros de Status — título fica só no header do layout */}
-      <FilterTabs
-        tabs={STATUS_TABS}
-        activeTab={statusFilter}
-        onChange={(tabId) => setStatusFilter(tabId as StatusFilterKey)}
-        className="w-full"
+      <PageToolbar
+        filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
+        activeFilter={statusFilter}
+        onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
+        onSearchChange={setSearchTerm}
+        searchValue={searchTerm}
+        searchPlaceholder="Buscar por centro de custo, fornecedor ou descrição..."
+        rightActions={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Filtros avançados"
+            >
+              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReportGenerator(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Gerar relatório"
+            >
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <span className="hidden sm:inline">Relatório</span>
+            </button>
+          </div>
+        }
+      />
+      <AdvancedFilters
+        filters={advancedFilters}
+        onApply={(filters) => {
+          setAdvancedFilters(filters);
+          setShowAdvancedFilters(false);
+        }}
+        onClear={() => {
+          setAdvancedFilters({});
+        }}
+        isOpen={showAdvancedFilters}
+        onClose={() => setShowAdvancedFilters(false)}
       />
 
       {/* Aviso de Permissão */}
       {!canViewAllRequests() && (
-        <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
-          <p className="text-sm text-japhub-text">
+        <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4">
+          <p className={clsx(DesignTokens.typography.body, '!text-japhub-text')}>
             <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
           </p>
         </div>
@@ -637,79 +671,6 @@ export const CardExpensesPage = () => {
           icon={<CreditCard className="h-6 w-6" />}
         />
       </section>
-
-      {/* Barra de Busca e Controles */}
-      {requests.length > 0 && (
-        <section className="flex flex-col sm:flex-row gap-4 items-start sm:items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
-          <div className="flex-1 w-full sm:max-w-md">
-            <SearchBar
-              value={searchTerm}
-              onChange={setSearchTerm}
-              placeholder="Buscar por centro de custo, fornecedor ou descrição..."
-              className="w-full"
-            />
-          </div>
-          
-          <div className="flex items-center gap-3 flex-wrap">
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => setShowAdvancedFilters(true)}
-            >
-              Filtros
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => setShowReportGenerator(true)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
-            <AdvancedFilters
-              filters={advancedFilters}
-              onApply={(filters) => {
-                setAdvancedFilters(filters);
-                setShowAdvancedFilters(false);
-              }}
-              onClear={() => {
-                setAdvancedFilters({});
-              }}
-              isOpen={showAdvancedFilters}
-              onClose={() => setShowAdvancedFilters(false)}
-            />
-            <div className="flex items-center gap-2">
-              <span className="text-sm font-medium text-japhub-gray-medium whitespace-nowrap">Ordenar:</span>
-              <select
-                value={localSortBy}
-                onChange={(e) => setLocalSortBy(e.target.value as 'date' | 'value' | 'supplier')}
-                className="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
-              >
-                <option value="date">Data</option>
-                <option value="value">Valor</option>
-                <option value="supplier">Fornecedor</option>
-              </select>
-            </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setLocalSortOrder(localSortOrder === 'asc' ? 'desc' : 'asc')}
-              className="text-japhub-gray-medium whitespace-nowrap"
-            >
-              {localSortOrder === 'asc' ? '↑ Crescente' : '↓ Decrescente'}
-            </Button>
-            <div className="text-sm text-japhub-gray-medium whitespace-nowrap">
-              {(() => {
-                // Contar meses únicos
-                const uniqueMonths = new Set(groupedByDateAndCard.map(([monthYear]) => monthYear));
-                const totalFaturas = groupedByDateAndCard.length;
-                return `${totalFaturas} ${totalFaturas === 1 ? 'fatura' : 'faturas'} em ${uniqueMonths.size} ${uniqueMonths.size === 1 ? 'mês' : 'meses'}`;
-              })()}
-            </div>
-          </div>
-        </section>
-      )}
 
       {requests.length === 0 ? (
         <EmptyState
@@ -745,12 +706,12 @@ export const CardExpensesPage = () => {
               const totalDespesas = monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0);
               
               return (
-                <div key={monthYear} className="mb-6 rounded-2xl border border-gray-200 bg-white shadow-md overflow-hidden">
+                <div key={monthYear} className="mb-6 rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden">
                   {/* Header do Mês — clicável para expandir/recolher */}
                   <button
                     type="button"
                     onClick={() => toggleMonth(monthYear)}
-                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-gray-50/80 transition-colors rounded-2xl"
+                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-2xl"
                     aria-expanded={isMonthExpanded}
                   >
                     <div className="flex items-center gap-3">
@@ -758,10 +719,10 @@ export const CardExpensesPage = () => {
                         <Calendar className="h-5 w-5" />
                       </div>
                       <div>
-                        <h2 className="text-lg font-bold text-japhub-text">
+                        <h2 className={clsx(DesignTokens.typography.valueSmall, '!text-lg', '!text-japhub-text')}>
                           {formattedMonth}
                         </h2>
-                        <p className="text-sm text-japhub-gray-medium mt-0.5">
+                        <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'mt-0.5')}>
                           {monthExpenses.length} {monthExpenses.length === 1 ? 'cartão' : 'cartões'} • {totalDespesas} {totalDespesas === 1 ? 'despesa' : 'despesas'}
                         </p>
                       </div>
@@ -773,7 +734,7 @@ export const CardExpensesPage = () => {
 
                   {/* Conteúdo do mês — só exibe quando expandido */}
                   {isMonthExpanded && (
-                  <div className="border-t border-gray-100 pt-1 pb-5 px-5">
+                  <div className="border-t border-zinc-100 pt-1 pb-5 px-5">
                   <div className="space-y-4 mt-4">
                     {monthExpenses.map(([monthYearItem, cardIdentifier, expenses]) => {
                       const { cardLastDigits, monthYear: monthYearParsed, dateString } = parseGroupKey(monthYearItem, cardIdentifier);
@@ -812,7 +773,7 @@ export const CardExpensesPage = () => {
                       return (
                         <div key={groupKey} className="mb-4">
                           {/* Card de Fatura — padrão Japurá */}
-                          <div className="rounded-2xl border border-gray-200 bg-white shadow-md transition-all hover:shadow-lg">
+                          <div className="rounded-2xl border border-zinc-200 bg-white shadow-md transition-all hover:shadow-lg">
                             {/* Header da Fatura */}
                             <div className="p-5">
                               <div className="flex items-start justify-between gap-4">
@@ -826,12 +787,12 @@ export const CardExpensesPage = () => {
                                   {/* Informações da Fatura */}
                                   <div className="flex-1 min-w-0">
                                     <div className="flex items-center gap-3 mb-2 flex-wrap">
-                                      <h3 className="text-xl font-bold text-japhub-text">
+                                      <h3 className={clsx(DesignTokens.typography.value, '!text-xl', '!text-japhub-text')}>
                                         {cardLastDigits && cardLastDigits !== 'Sem cartão' 
                                           ? `Cartão ****${cardLastDigits}` 
                                           : 'Cartão não identificado'}
                                       </h3>
-                                      <span className="text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 bg-gray-200 text-japhub-text">
+                                      <span className="text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 bg-zinc-200 text-japhub-text">
                                         {dateStatus === 'paid' && <Check className="h-3.5 w-3.5" />}
                                         {statusLabels[dateStatus]}
                                       </span>
@@ -839,12 +800,12 @@ export const CardExpensesPage = () => {
                                     
                                     <div className="flex items-center gap-4 flex-wrap">
                                       <div className="flex items-center gap-2">
-                                        <span className="text-sm text-japhub-gray-medium">Vencimento:</span>
-                                        <span className="text-sm font-semibold text-japhub-text">{formattedDate}</span>
+                                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Vencimento:</span>
+                                        <span className={clsx(DesignTokens.typography.valueSmall, '!text-sm', '!text-japhub-text')}>{formattedDate}</span>
                                       </div>
                                       <div className="flex items-center gap-2">
-                                        <span className="text-sm text-japhub-gray-medium">Despesas:</span>
-                                        <span className="text-sm font-semibold text-japhub-text">{expenses.length}</span>
+                                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Despesas:</span>
+                                        <span className={clsx(DesignTokens.typography.valueSmall, '!text-sm', '!text-japhub-text')}>{expenses.length}</span>
                                       </div>
                                       {isInvoicePaid && mostRecentPaidDate && (
                                         <div className="flex items-center gap-2">
@@ -857,9 +818,9 @@ export const CardExpensesPage = () => {
                                   </div>
 
                                   {/* Valor Total - Destaque */}
-                                  <div className="text-right flex-shrink-0">
-                                    <div className="text-xs text-japhub-gray-medium mb-1">Total da Fatura</div>
-                                    <div className="text-2xl font-bold text-japhub-text">
+                                    <div className="text-right flex-shrink-0">
+                                    <div className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium', 'mb-1')}>Total da Fatura</div>
+                                    <div className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>
                                       {formatCurrencyBRL(groupTotal)}
                                     </div>
                                   </div>
@@ -906,10 +867,10 @@ export const CardExpensesPage = () => {
 
                             {/* Lista de Despesas - Cards ao invés de Tabela */}
                             {isExpanded && (
-                              <div className="border-t border-gray-200 bg-neutral-50/50">
+                              <div className="border-t border-zinc-200 bg-neutral-50/50">
                                 <div className="p-5">
                                   <div className="flex items-center justify-between mb-4">
-                                    <h4 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                                    <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-sm', '!text-japhub-gray-medium', 'uppercase tracking-wide')}>
                                       Despesas da Fatura
                                     </h4>
                                     <span className="text-xs font-medium text-japhub-gray-medium bg-white px-2 py-1 rounded-full">
@@ -927,7 +888,7 @@ export const CardExpensesPage = () => {
                                       return (
                                         <div
                                           key={request.id}
-                                          className="bg-white rounded-xl border border-gray-200 p-5 hover:shadow-md transition-all hover:border-gray-300"
+                                          className="bg-white rounded-xl border border-zinc-200 p-5 hover:shadow-md transition-all hover:border-zinc-300"
                                         >
                                           <div className="flex items-start justify-between gap-4">
                                             {/* Informações Principais */}
@@ -937,11 +898,11 @@ export const CardExpensesPage = () => {
                                                   <StatusBadge value={getDisplayStatus(request)} />
                                                 </div>
                                                 <div className="flex-1 min-w-0">
-                                                  <h5 className="font-semibold text-japhub-text mb-1">
+                                                  <h5 className={clsx(DesignTokens.typography.cardTitle, '!text-base', '!text-japhub-text', 'mb-1')}>
                                                     {request.expenseType || request.itemCategory || request.item || 'Sem descrição'}
                                                   </h5>
                                                   {request.description && (
-                                                    <p className="text-sm text-japhub-gray-medium line-clamp-2">
+                                                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'line-clamp-2')}>
                                                       {request.description}
                                                     </p>
                                                   )}
@@ -967,7 +928,7 @@ export const CardExpensesPage = () => {
                                                   </div>
                                                 )}
                                                 {installmentsForInvoice.length > 0 && (
-                                                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-gray-100 text-japhub-text">
+                                                  <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-100 text-japhub-text">
                                                     <Package className="h-3.5 w-3.5" />
                                                     <span className="text-xs font-medium">
                                                       {installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''} nesta fatura
@@ -979,9 +940,9 @@ export const CardExpensesPage = () => {
 
                                             {/* Valor e Ações */}
                                             <div className="flex items-start gap-4 flex-shrink-0">
-                                              <div className="text-right">
-                                                <div className="text-xs text-japhub-gray-medium mb-1">Valor</div>
-                                                <div className="text-lg font-bold text-japhub-text">
+                                                <div className="text-right">
+                                                <div className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium', 'mb-1')}>Valor</div>
+                                                <div className={clsx(DesignTokens.typography.valueSmall, '!text-lg', '!text-japhub-text')}>
                                                   {formatCurrencyBRL(displayAmount)}
                                                 </div>
                                               </div>
@@ -1099,9 +1060,9 @@ export const CardExpensesPage = () => {
       >
         {invoiceToMarkAsPaid && (
           <div className="space-y-6">
-            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
-              <h4 className="font-semibold text-japhub-text mb-2">Informações da Fatura</h4>
-              <div className="space-y-1 text-sm text-japhub-gray-medium">
+            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4">
+              <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-base', '!text-japhub-text', 'mb-2')}>Informações da Fatura</h4>
+              <div className={clsx('space-y-1', DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                 <p>
                   <span className="font-medium">Data de vencimento:</span>{' '}
                   {formatDate(invoiceToMarkAsPaid.dueDate)}
@@ -1132,16 +1093,16 @@ export const CardExpensesPage = () => {
                 type="date"
                 value={paymentDate}
                 onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full rounded-lg border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                className="w-full rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 required
               />
-              <p className="text-xs text-japhub-gray-medium">
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
                 Selecione a data em que a fatura foi efetivamente paga.
               </p>
             </div>
 
-            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4">
-              <p className="text-sm text-japhub-text">
+            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4">
+              <p className={clsx(DesignTokens.typography.body, '!text-japhub-text')}>
                 <strong>Atenção:</strong> Ao confirmar, o valor total da fatura será movido de{' '}
                 <strong>comprometido</strong> para <strong>gasto</strong> no orçamento.
               </p>

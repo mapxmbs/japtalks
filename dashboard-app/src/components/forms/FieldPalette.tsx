@@ -76,20 +76,20 @@ const DraggableField: React.FC<DraggableFieldProps> = ({ fieldType, onAddField }
       {...attributes}
       onClick={() => onAddField(fieldType.type)}
       title={fieldType.description}
-      className={`group relative flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-left transition-all duration-200 shadow-sm ${
+      className={`group relative flex items-center gap-2.5 w-full px-3 py-2.5 rounded-lg border border-zinc-200 bg-white text-left transition-all duration-200 shadow-sm ${
         isDragging 
           ? 'opacity-50 scale-[0.98] border-japhub-gray-dark shadow-lg z-50' 
-          : 'hover:border-japhub-gray-dark/40 hover:bg-gray-50 hover:shadow active:scale-[0.99]'
+          : 'hover:border-japhub-gray-dark/40 hover:bg-zinc-50 hover:shadow active:scale-[0.99]'
       }`}
     >
-      <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center bg-gray-100 border border-gray-200 transition-colors group-hover:bg-gray-200">
+      <div className="flex-shrink-0 w-9 h-9 rounded-lg flex items-center justify-center bg-zinc-100 border border-zinc-200 transition-colors group-hover:bg-zinc-200">
         <Icon className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
       </div>
       <div className="flex-1 min-w-0">
         <span className="block text-sm font-semibold text-japhub-text truncate">
           {fieldType.label}
         </span>
-        <span className="block text-xs text-japhub-gray-medium truncate mt-0.5">
+        <span className="block text-sm text-japhub-gray-medium truncate mt-0.5">
           {fieldType.description}
         </span>
       </div>
@@ -194,7 +194,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
 
   return (
     <div className="h-full flex flex-col overflow-hidden bg-white">
-      <div className="p-4 pb-3 flex-shrink-0 border-b border-gray-200">
+      <div className="p-4 pb-3 flex-shrink-0 border-b border-zinc-200">
         <div className="relative">
           <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-japhub-gray-medium pointer-events-none" strokeWidth={2} aria-hidden />
           <input
@@ -202,12 +202,12 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar campo..."
-            className="block w-full h-10 pl-10 pr-9 rounded-lg border border-gray-200 bg-gray-50 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300"
+            className="block w-full h-10 pl-10 pr-9 rounded-lg border border-zinc-200 bg-zinc-50 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-japhub-gray-medium hover:text-japhub-text hover:bg-zinc-100"
               type="button"
               aria-label="Limpar busca"
             >
@@ -220,7 +220,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
       <div className="flex-1 overflow-y-auto main-scroll-clean px-3 py-4 space-y-4">
         {filteredFields !== null ? (
           <div>
-            <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3 px-1">
+            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3 px-1">
               {filteredFields.length} resultado{filteredFields.length !== 1 ? 's' : ''}
             </p>
             {filteredFields.length > 0 ? (
@@ -231,11 +231,11 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
               </div>
             ) : (
               <div className="py-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-gray-100 border border-gray-200 flex items-center justify-center mx-auto mb-3">
-                  <Search className="h-6 w-6 text-japhub-gray-medium" strokeWidth={1.75} />
+                <div className="w-12 h-12 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mx-auto mb-3">
+                  <Search className="h-6 w-6 text-japhub-gray-medium" strokeWidth={2} />
                 </div>
                 <p className="text-sm font-medium text-japhub-text">Nenhum campo encontrado</p>
-                <p className="text-xs text-japhub-gray-medium mt-1">Tente outro termo na busca</p>
+                <p className="text-sm text-japhub-gray-medium mt-1">Tente outro termo na busca</p>
               </div>
             )}
           </div>
@@ -247,9 +247,9 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
                 <div key={category.id}>
                   <button
                     onClick={() => toggleCategory(category.id)}
-                    className="flex items-center justify-between w-full px-2 py-2 rounded-lg text-japhub-gray-medium hover:bg-gray-100 hover:text-japhub-text transition-colors"
+                    className="flex items-center justify-between w-full px-2 py-2 rounded-lg text-japhub-gray-medium hover:bg-zinc-100 hover:text-japhub-text transition-colors"
                   >
-                    <span className="text-[11px] font-bold text-japhub-text uppercase tracking-widest">
+                    <span className="text-sm font-bold text-japhub-text uppercase tracking-widest">
                       {category.label}
                     </span>
                     <ChevronDown

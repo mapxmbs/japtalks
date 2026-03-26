@@ -27,7 +27,6 @@ export const GoogleLogin: React.FC<GoogleLoginProps> = ({
       const result = await signInWithPopup(auth, provider)
       const user = result.user
       
-      // Verificar se o domínio é permitido
       const email = user.email || ''
       const domain = email.split('@')[1]
       const allowedDomains = ['japura.com.br', 'admin.japura.com.br']
@@ -38,10 +37,8 @@ export const GoogleLogin: React.FC<GoogleLoginProps> = ({
         return
       }
       
-      // Obter token ID do Google
       const idToken = await user.getIdToken()
       
-      // Função auxiliar para garantir que o baseURL sempre termine com /api
       const getApiBaseURL = (): string => {
         const envURL = process.env.REACT_APP_API_BASE_URL;
         if (envURL) {
@@ -52,7 +49,6 @@ export const GoogleLogin: React.FC<GoogleLoginProps> = ({
       
       const API_BASE_URL = getApiBaseURL();
       
-      // Enviar para o backend para verificação
       const response = await fetch(`${API_BASE_URL}/auth/google/verify`, {
         method: 'POST',
         headers: {
@@ -64,12 +60,10 @@ export const GoogleLogin: React.FC<GoogleLoginProps> = ({
       const data = await response.json()
       
       if (data.success) {
-        // Salvar tokens com as chaves esperadas pelo AuthContext
         localStorage.setItem('japhub_token', data.data.token)
         localStorage.setItem('japhub_refresh_token', data.data.refreshToken)
         localStorage.setItem('user', JSON.stringify(data.data.user))
 
-        // Forçar reload da página para atualizar o AuthContext
         window.location.href = '/dashboard'
       } else {
         onError(data.message || 'Erro na autenticação')
@@ -90,7 +84,7 @@ export const GoogleLogin: React.FC<GoogleLoginProps> = ({
       variant="outline"
     >
       {loading ? (
-        <div className="w-5 h-5 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin" />
+        <div className="w-5 h-5 border-2 border-zinc-300 border-t-japhub-gray-dark rounded-full animate-spin" />
       ) : (
         <svg className="w-5 h-5" viewBox="0 0 24 24">
           <path

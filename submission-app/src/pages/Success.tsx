@@ -1,6 +1,8 @@
 import React, { useState } from 'react'
+import clsx from 'clsx'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { CheckCircle, Home, ExternalLink, FileDown } from 'lucide-react'
+import { DesignTokens } from '@japhub/shared'
 import { Header } from '../components/layout/Header'
 import { useAuth } from '../contexts/AuthContext'
 import { formApi } from '../services/formApi'
@@ -90,18 +92,20 @@ export const Success: React.FC = () => {
               <CheckCircle className="w-12 h-12 text-success-600" />
             </div>
 
-            <h1 className="text-3xl font-bold text-gray-900 mb-4">
+            <h1 className={clsx(DesignTokens.typography.pageTitle, DesignTokens.japhub.text.primary, 'mb-4')}>
               {title}
             </h1>
 
-            <p className="text-lg text-gray-600 mb-6">
+            <p className={clsx(DesignTokens.typography.body, DesignTokens.japhub.text.secondary, 'mb-6')}>
               {message}
             </p>
 
             {formTitle && (
               <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                <h3 className="font-semibold text-gray-900 mb-2">Detalhes da Submissão</h3>
-                <div className="text-sm text-gray-600 space-y-1">
+                <h3 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2 text-left')}>
+                  Detalhes da Submissão
+                </h3>
+                <div className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'space-y-1 text-left')}>
                   <p><strong>Formulário:</strong> {formTitle}</p>
                   {submissionId && (
                     <p><strong>ID da Submissão:</strong> {submissionId}</p>
@@ -113,12 +117,15 @@ export const Success: React.FC = () => {
 
             {redirectUrl && (
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
-                <p className="text-sm text-blue-800 mb-2">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-2 !text-blue-800')}>
                   Você pode acessar o link abaixo quando quiser.
                 </p>
                 <a
                   href={redirectUrl}
-                  className="inline-flex items-center gap-1.5 text-sm font-medium text-blue-600 hover:text-blue-800 transition-colors"
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'inline-flex items-center gap-1.5 text-blue-600 transition-colors hover:text-blue-800',
+                  )}
                 >
                   Ir para o link
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -132,7 +139,10 @@ export const Success: React.FC = () => {
                   type="button"
                   onClick={handleDownloadPdf}
                   disabled={downloadingPdf}
-                  className="flex items-center justify-center space-x-2 px-6 py-3 bg-gray-700 text-white rounded-lg font-medium hover:bg-gray-800 focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 transition-all duration-200 disabled:opacity-60 disabled:cursor-not-allowed"
+                  className={clsx(
+                    DesignTokens.button.primary,
+                    'rounded-lg bg-gray-700 hover:bg-gray-800 disabled:cursor-not-allowed disabled:opacity-60',
+                  )}
                 >
                   <FileDown className="w-5 h-5" />
                   <span>{downloadingPdf ? 'Gerando PDF…' : 'Baixar PDF'}</span>
@@ -141,7 +151,10 @@ export const Success: React.FC = () => {
               <button
                 type="button"
                 onClick={() => navigate('/')}
-                className="flex items-center justify-center p-3 bg-primary-500 text-white rounded-lg font-medium hover:bg-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-all duration-200"
+                className={clsx(
+                  DesignTokens.button.primary,
+                  'rounded-lg bg-primary-500 p-3 hover:bg-primary-600',
+                )}
                 title="Voltar para Formulários"
                 aria-label="Voltar para Formulários"
               >

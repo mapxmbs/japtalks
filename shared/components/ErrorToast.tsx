@@ -95,7 +95,7 @@ export const ErrorToast: React.FC<ErrorToastProps> = ({
         }`}
       >
         <div className="flex items-start">
-          <div className="flex-shrink-0 text-lg mr-3">
+          <div className="flex-shrink-0 text-base mr-3">
             {icon}
           </div>
           <div className="flex-1">
@@ -107,10 +107,10 @@ export const ErrorToast: React.FC<ErrorToastProps> = ({
             </p>
             {process.env.NODE_ENV === 'development' && (
               <details className="mt-2">
-                <summary className="text-xs cursor-pointer hover:underline">
+                <summary className="text-sm cursor-pointer hover:underline">
                   Detalhes técnicos
                 </summary>
-                <div className="mt-1 text-xs font-mono bg-black bg-opacity-10 p-2 rounded">
+                <div className="mt-1 text-sm font-mono bg-black bg-opacity-10 p-2 rounded">
                   <div>Status: {error.statusCode || 'N/A'}</div>
                   <div>Endpoint: {error.endpoint || 'N/A'}</div>
                   <div>Timestamp: {error.timestamp}</div>

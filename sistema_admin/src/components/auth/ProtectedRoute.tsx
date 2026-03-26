@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLocation } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
-import { redirectTo } from '@japhub/shared';
+import { redirectTo, DesignTokens } from '@japhub/shared';
 import { useAuth } from '../../contexts/AuthContext';
 import { TransitionOverlay } from '../layout/TransitionOverlay';
 
@@ -22,24 +22,24 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   }
 
   if (!isAuthenticated) {
-    redirectTo.login();
+    redirectTo.loginWithRedirect(window.location.href);
     return <TransitionOverlay />;
   }
 
   if (requiredRole && user?.role !== requiredRole) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-zinc-50 flex items-center justify-center">
         <div className="text-center">
           <div className="text-6xl mb-4">🚫</div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
+          <h1 className={`${DesignTokens.typography.pageTitle} mb-2`}>
             Acesso Negado
           </h1>
-          <p className="text-gray-600 mb-4">
+          <p className="text-zinc-600 mb-4">
             Você não tem permissão para acessar esta página.
           </p>
           <button
             onClick={() => window.history.back()}
-            className="btn btn-primary inline-flex items-center justify-center p-2.5 rounded-lg"
+            className={DesignTokens.japhub.button.primary}
             title="Voltar"
             aria-label="Voltar"
           >

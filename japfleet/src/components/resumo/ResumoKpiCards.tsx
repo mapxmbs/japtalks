@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import {
   Truck,
   Wrench,
@@ -54,17 +56,17 @@ const KpiCard: React.FC<KpiCardProps> = ({
       <GhostIcon className="w-10 h-10" />
     </div>
     <div className="relative z-10 pr-12">
-      <p className="text-sm font-medium text-japhub-gray-medium">{label}</p>
+      <p className={clsx(DesignTokens.typography.label, 'text-japhub-gray-medium')}>{label}</p>
       {loading ? (
-        <div className="h-9 w-20 bg-japhub-gray-light animate-pulse rounded mt-1" />
+        <div className="mt-1 h-9 w-20 animate-pulse rounded bg-japhub-gray-light" />
       ) : (
-        <h4 className="text-2xl font-bold text-japhub-text mt-1">{value}</h4>
+        <h4 className={clsx(DesignTokens.typography.valueSmall, 'mt-1 text-japhub-text')}>{value}</h4>
       )}
     </div>
     {loading ? (
-      <div className="h-4 w-32 bg-japhub-gray-light animate-pulse rounded relative z-10" />
+      <div className="relative z-10 h-4 w-32 animate-pulse rounded bg-japhub-gray-light" />
     ) : (
-      <div className={`flex items-start gap-2 text-xs font-medium ${indicatorColor} relative z-10 flex-wrap`}>
+      <div className={clsx('relative z-10 flex flex-wrap items-start gap-2', DesignTokens.typography.bodySmall, indicatorColor, 'font-medium')}>
         <IndicatorIcon className="w-4 h-4 shrink-0 mt-0.5" />
         <span className="min-w-0">{indicator}</span>
       </div>
@@ -162,7 +164,7 @@ export const ResumoKpiCards: React.FC<ResumoKpiCardsProps> = ({ fuelStats: exter
         value={
           <>
             {avgKmPerLiter.toFixed(1)}{' '}
-            <span className="text-sm font-normal text-gray-500">km/L</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'font-normal text-gray-500')}>km/L</span>
           </>
         }
         indicator={fuelStats?.vehicleRanking.length ? `${fuelStats.vehicleRanking.length} veículos analisados` : 'Sem dados'}

@@ -2,6 +2,8 @@ import React, { useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { motion, AnimatePresence } from 'framer-motion'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 
 interface ModalProps {
   isOpen: boolean
@@ -160,18 +162,18 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
     switch (type) {
       case 'danger':
         return {
-          button: 'btn-danger',
+          button: DesignTokens.button.danger,
           icon: 'text-red-600'
         }
       case 'warning':
         return {
-          button: 'btn-warning',
+          button: DesignTokens.button.primary,
           icon: 'text-yellow-600'
         }
       case 'info':
       default:
         return {
-          button: 'btn-primary',
+          button: DesignTokens.button.primary,
           icon: 'text-japhub-text'
         }
     }
@@ -192,7 +194,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         <div className="flex justify-end space-x-3">
           <button
             onClick={onClose}
-            className="btn btn-outline"
+            className={clsx(DesignTokens.button.secondary)}
           >
             {cancelText}
           </button>
@@ -201,7 +203,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
               onConfirm()
               onClose()
             }}
-            className={`btn ${colors.button}`}
+            className={clsx(colors.button)}
           >
             {confirmText}
           </button>

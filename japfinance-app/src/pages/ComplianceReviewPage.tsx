@@ -170,7 +170,7 @@ export const ComplianceReviewPage = () => {
       >
         {selectedRequest && (
           <form className="space-y-4">
-            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
+            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
                 CNPJ: <span className="font-semibold text-japhub-text">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
@@ -183,7 +183,7 @@ export const ComplianceReviewPage = () => {
               <label className="flex flex-col gap-1.5 text-sm font-medium text-japhub-text">
                 Resultado
                 <select
-                  className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -191,7 +191,7 @@ export const ComplianceReviewPage = () => {
                   <option value="PENDING">Pendente</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium flex items-center">
+              <div className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-xs font-semibold uppercase tracking-wider text-japhub-gray-medium flex items-center">
                 {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
               </div>
             </div>
@@ -206,7 +206,7 @@ export const ComplianceReviewPage = () => {
                 { field: 'bankDataVerified', label: 'Dados bancários conferidos' },
               ].map((item) => (
                 <label key={item.field} className="flex items-center gap-2 text-sm text-japhub-text">
-                  <input type="checkbox" className="h-4 w-4 rounded border-gray-300 text-japhub-text focus:ring-2 focus:ring-japhub-gray-dark/20" {...register(item.field as keyof ComplianceReviewPayload)} />
+                  <input type="checkbox" className="h-4 w-4 rounded border-zinc-300 text-japhub-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1" {...register(item.field as keyof ComplianceReviewPayload)} />
                   {item.label}
                 </label>
               ))}
@@ -216,7 +216,7 @@ export const ComplianceReviewPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 resize-none"
+                className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 resize-none"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

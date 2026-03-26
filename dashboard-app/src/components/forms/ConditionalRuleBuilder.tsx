@@ -201,7 +201,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
             <h4 className="font-medium text-japhub-text flex items-center space-x-2">
               <span>Lógica Condicional</span>
               {rules.length > 1 && (
-                <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                <span className={`px-2 py-0.5 rounded-full text-sm font-semibold ${
                   logic === 'AND' 
                     ? 'bg-green-100 text-green-700'
                     : 'bg-yellow-100 text-yellow-700'
@@ -257,7 +257,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   }`}
                 >
                   <div className="font-semibold mb-1">E (AND)</div>
-                  <div className="text-xs opacity-75">Todas as regras devem ser verdadeiras</div>
+                  <div className="text-sm opacity-75">Todas as regras devem ser verdadeiras</div>
                 </button>
                 <button
                   onClick={() => handleLogicChange('OR')}
@@ -268,7 +268,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   }`}
                 >
                   <div className="font-semibold mb-1">OU (OR)</div>
-                  <div className="text-xs opacity-75">Pelo menos uma regra deve ser verdadeira</div>
+                  <div className="text-sm opacity-75">Pelo menos uma regra deve ser verdadeira</div>
                 </button>
               </div>
             </div>
@@ -282,7 +282,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   {/* Header da regra */}
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center space-x-2">
-                      <div className={`flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold ${
+                      <div className={`flex items-center justify-center w-6 h-6 rounded-full text-sm font-bold ${
                         logic === 'AND' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'
                       }`}>
                         {index + 1}
@@ -304,7 +304,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                   <div className="space-y-3">
                     {/* Campo de referência */}
                     <div>
-                      <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1.5">
                         Quando este campo:
                       </label>
                       <select
@@ -322,7 +322,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
 
                     {/* Operador */}
                     <div>
-                      <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1.5">
                         Operador:
                       </label>
                       <select
@@ -341,7 +341,7 @@ export const ConditionalRuleBuilder: React.FC<ConditionalRuleBuilderProps> = ({
                     {/* Valor - só mostra se o operador precisar */}
                     {needsValue(rule.operator) && (
                       <div>
-                        <label className="block text-xs font-medium text-japhub-gray-medium mb-1.5">
+                        <label className="block text-sm font-medium text-japhub-gray-medium mb-1.5">
                           Valor:
                         </label>
                         <input

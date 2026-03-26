@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       '@japhub/shared': path.resolve(__dirname, '../shared'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
     preserveSymlinks: true,
     dedupe: ['react', 'react-dom'],
@@ -28,6 +31,7 @@ export default defineConfig({
   },
   server: {
     port: Number(process.env.PORT) || 5177,
+    host: true, // ouvir em 0.0.0.0 para o proxy (127.0.0.1) conseguir conectar
     strictPort: true,
     open: false, // não abrir navegador na 5177; usar sempre http://localhost:5175
     proxy: {

@@ -8,7 +8,8 @@ import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
-import { redirectTo, ApiError } from '@japhub/shared'
+import clsx from 'clsx'
+import { DesignTokens, redirectTo, ApiError } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -272,7 +273,9 @@ export const FormFill: React.FC = () => {
       <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
         <div className="text-center">
           <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
-          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+            Carregando
+          </p>
         </div>
       </div>
     )
@@ -286,14 +289,19 @@ export const FormFill: React.FC = () => {
           <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-100">
             <AlertCircle className="w-8 h-8 text-accent-error" />
           </div>
-          <h1 className="text-xl font-semibold text-japhub-black mb-2">Formulário não encontrado</h1>
-          <p className="text-sm text-japhub-gray-medium mb-8">
+          <h1 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
+            Formulário não encontrado
+          </h1>
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8')}>
             O formulário solicitado não existe ou não está mais disponível.
           </p>
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+            className={clsx(
+              DesignTokens.typography.label,
+              'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
+            )}
           >
             <Home className="w-4 h-4" />
             Voltar para Formulários
@@ -323,8 +331,8 @@ export const FormFill: React.FC = () => {
             <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
               <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
               <div className="min-w-0 text-center">
-                <h1 className="text-sm font-semibold truncate">{form.title}</h1>
-                <p className="text-xs text-white/70 truncate">{form.sector?.name}</p>
+                <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector?.name}</p>
               </div>
             </div>
             <div className="w-9" />
@@ -335,14 +343,19 @@ export const FormFill: React.FC = () => {
             <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
               <AlertCircle className="w-8 h-8 text-amber-500" />
             </div>
-            <h2 className="text-xl font-bold text-japhub-black mb-3">Espaço Bem Estar</h2>
-            <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
-              Este formulário está em manutenção. Em breve estará disponível novamente.
+            <h2 className={clsx(DesignTokens.typography.pageTitle, DesignTokens.japhub.text.primary, 'mb-3')}>
+              Formulário em migração
+            </h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8 leading-relaxed')}>
+              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
             </p>
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+              className={clsx(
+                DesignTokens.typography.label,
+                'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
+              )}
             >
               <Home className="w-4 h-4" />
               Voltar
@@ -370,15 +383,15 @@ export const FormFill: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
             <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
             <div className="min-w-0 text-center">
-              <h1 className="text-sm font-semibold truncate">{form.title}</h1>
+              <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
               {form.sector && (
-                <p className="text-xs text-white/70 truncate">{form.sector.name}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector.name}</p>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 w-20 justify-end">
             {isAuthenticated && (
-              <div className="text-xs text-white/90">
+              <div className={clsx(DesignTokens.typography.bodySmall, '!text-white/90')}>
                 {saveStatus === 'saving' && (
                   <div className="flex items-center gap-1.5 text-blue-200">
                     <Cloud className="w-4 h-4 animate-pulse" />
@@ -440,11 +453,13 @@ export const FormFill: React.FC = () => {
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold text-japhub-black">{form.title}</h2>
+                <h2 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary)}>{form.title}</h2>
                 {form.description && (
-                  <p className="text-sm text-japhub-gray-dark mt-1">{form.description}</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'mt-1')}>
+                    {form.description}
+                  </p>
                 )}
-                <p className="text-xs text-japhub-gray-medium mt-2 font-medium">
+                <p className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.secondary, 'mt-2')}>
                   {filledCount} de {inputFields.length} campos preenchidos
                 </p>
               </div>
@@ -456,7 +471,7 @@ export const FormFill: React.FC = () => {
             <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
               <div className="flex gap-3">
                 <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-800 leading-relaxed">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed !text-blue-800')}>
                   {form.formSchema.settings.sidebarDescription}
                 </p>
               </div>
@@ -522,8 +537,8 @@ export const FormFill: React.FC = () => {
             <div className="flex items-center gap-3">
               <img src={icons.circuloJapurabilidade} alt="" className="w-8 h-8 shrink-0 opacity-80" aria-hidden />
               <div>
-                <h3 className="text-sm font-semibold text-japhub-black">Revisar e enviar</h3>
-                <p className="text-xs text-japhub-gray-medium mt-0.5">
+                <h3 className={clsx(DesignTokens.typography.pageSubtitle, DesignTokens.japhub.text.primary)}>Revisar e enviar</h3>
+                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mt-0.5')}>
                   Confira as informações e envie o formulário.
                 </p>
               </div>
@@ -531,7 +546,7 @@ export const FormFill: React.FC = () => {
           </div>
           <div className="px-4 py-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             {!canSubmit && !allRequiredFilled && (
-              <p className="text-sm text-japhub-gray-medium">
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
                 Preencha os campos obrigatórios (*) para habilitar o envio.
               </p>
             )}
@@ -540,7 +555,10 @@ export const FormFill: React.FC = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[48px] sm:min-h-[44px] w-full sm:w-auto touch-manipulation"
+                className={clsx(
+                  DesignTokens.typography.label,
+                  'inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium disabled:opacity-50 sm:min-h-[44px] sm:w-auto sm:py-2.5',
+                )}
               >
                 {isSubmitting ? (
                   <>

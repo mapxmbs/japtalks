@@ -1,18 +1,24 @@
-import React from 'react'
+import React from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
-  className?: string
+  className?: string;
+  bordered?: boolean;
 }
 
-export const Card: React.FC<CardProps> = ({ className = '', children, ...props }) => {
-  const classes = `bg-white shadow-sm border border-gray-200 rounded-lg ${className}`
+export const Card: React.FC<CardProps> = ({ className = '', bordered = true, children, ...props }) => {
   return (
-    <div className={classes} {...props}>
+    <div
+      className={clsx(
+        bordered ? DesignTokens.japhub.card.baseBordered : DesignTokens.japhub.card.base,
+        className
+      )}
+      {...props}
+    >
       {children}
     </div>
-  )
-}
+  );
+};
 
-export default Card
-
-
+export default Card;

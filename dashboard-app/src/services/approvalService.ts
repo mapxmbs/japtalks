@@ -3,13 +3,13 @@
  * Segue o padrão estabelecido na documentação do projeto
  */
 
-import { 
-  ApprovalWorkflowSettings, 
-  Approver, 
+import type {
+  ApprovalWorkflowSettings,
+  Approver,
   ApprovalStats,
   FormWithApproval,
-  SubmissionWithApproval 
-} from '@japhub/shared/types/Approval';
+  SubmissionWithApproval,
+} from '@japhub/shared';
 
 // Função auxiliar para garantir que o baseURL sempre termine com /api
 const getApiBaseURL = (): string => {

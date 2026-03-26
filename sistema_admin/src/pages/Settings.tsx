@@ -1,330 +1,275 @@
 import React, { useState } from 'react';
-import { Settings as SettingsIcon, User, Shield, Bell, Save } from 'lucide-react';
-import { icons } from '../config/icons';
+import clsx from 'clsx';
+import { DesignTokens, PageToolbar, type PageToolbarProps } from '@japhub/shared';
+import { User, Shield, Bell, Save, Check, X } from 'lucide-react';
+
+type SettingsTab = 'profile' | 'security' | 'notifications';
+
+const NOTIFICATION_LABELS: Record<string, { title: string; description: string }> = {
+  emailNotifications: { title: 'Notificações por Email', description: 'Receber notificações por email' },
+  pushNotifications: { title: 'Notificações Push', description: 'Receber notificações push no navegador' },
+  weeklyReports: { title: 'Relatórios Semanais', description: 'Relatórios semanais por email' },
+  formSubmissions: { title: 'Submissões de Formulários', description: 'Notificar sobre novas submissões' },
+  systemUpdates: { title: 'Atualizações do Sistema', description: 'Notificar sobre atualizações do sistema' },
+};
 
 export const Settings: React.FC = () => {
-  const [activeTab, setActiveTab] = useState<'profile' | 'system' | 'security' | 'notifications'>('profile');
-  
-  // Estado das configurações
+  const [activeTab, setActiveTab] = useState<SettingsTab>('profile');
+
   const [settings, setSettings] = useState({
     profile: {
       name: 'Administrador',
       email: 'admin@japhub.com',
       role: 'admin',
-      avatar: ''
-    },
-    system: {
-      siteName: 'JAPHub',
-      siteDescription: 'Sistema de Gestão de Formulários',
-      primaryColor: '#3b82f6',
-      logo: '',
-      timezone: 'America/Sao_Paulo',
-      language: 'pt-BR'
+      avatar: '',
     },
     security: {
       requireTwoFactor: false,
       sessionTimeout: 30,
       passwordMinLength: 8,
       allowPasswordReset: true,
-      maxLoginAttempts: 5
+      maxLoginAttempts: 5,
     },
     notifications: {
       emailNotifications: true,
       pushNotifications: true,
       weeklyReports: true,
       formSubmissions: true,
-      systemUpdates: true
-    }
+      systemUpdates: true,
+    },
   });
 
   const handleSettingChange = (category: string, key: string, value: any) => {
-    setSettings(prev => ({
+    setSettings((prev) => ({
       ...prev,
       [category]: {
         ...prev[category as keyof typeof prev],
-        [key]: value
-      }
+        [key]: value,
+      },
     }));
   };
 
   const handleSave = () => {
-    // Implementar salvamento das configurações
     console.log('Salvando configurações:', settings);
     alert('Configurações salvas com sucesso!');
   };
 
-  const tabs = [
-    { id: 'profile', label: 'Perfil', icon: User },
-    { id: 'system', label: 'Sistema', icon: SettingsIcon },
-    { id: 'security', label: 'Segurança', icon: Shield },
-    { id: 'notifications', label: 'Notificações', icon: Bell }
+  const filterOptions: PageToolbarProps['filters'] = [
+    { id: 'profile', label: 'Perfil', icon: User as any },
+    { id: 'security', label: 'Segurança', icon: Shield as any },
+    { id: 'notifications', label: 'Notificações', icon: Bell as any },
   ];
 
+  const toggleBtnClass = (enabled: boolean) =>
+    clsx(
+      'flex h-10 w-10 items-center justify-center',
+      DesignTokens.border.radius,
+      DesignTokens.animation.transition,
+      enabled
+        ? 'bg-japhub-gray-dark text-white shadow-md'
+        : 'bg-white ring-1 ring-zinc-300 text-zinc-600 shadow-sm hover:bg-zinc-50 hover:ring-zinc-400',
+    );
+
+  const toggleCardClass = (enabled: boolean) =>
+    clsx(
+      'flex items-center justify-between p-4 ring-1 shadow-sm cursor-pointer',
+      DesignTokens.border.radius,
+      DesignTokens.animation.transition,
+      enabled
+        ? 'ring-japhub-gray-dark bg-japhub-gray-dark/5 shadow-md'
+        : 'ring-zinc-200/70 bg-white hover:ring-zinc-300 hover:shadow-md',
+    );
+
   return (
-    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
-      <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className="mb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-                <img src={icons.aro1} alt="" className="w-6 h-6 object-contain" aria-hidden />
-              </div>
-              <div>
-                <h1 className="text-xl font-bold text-japhub-black">Configurações</h1>
-                <p className="text-sm text-japhub-gray-medium mt-0.5">Personalize o sistema e gerencie preferências</p>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={handleSave}
-              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-            >
-              <Save className="h-4 w-4" strokeWidth={2} />
-              <span>Salvar Alterações</span>
-            </button>
-          </div>
-        </section>
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
+      <PageToolbar
+        filters={filterOptions}
+        activeFilter={activeTab}
+        onFilterChange={(id) => setActiveTab(id as SettingsTab)}
+      />
 
-        <div className="flex flex-col lg:flex-row gap-4">
-          <nav className="lg:w-56 flex-shrink-0">
-            <div className="rounded-xl border border-gray-200 bg-white p-2 shadow-sm">
-              {tabs.map((tab) => {
-                const Icon = tab.icon;
-                const isActive = activeTab === tab.id;
-                return (
-                  <button
-                    key={tab.id}
-                    type="button"
-                    onClick={() => setActiveTab(tab.id as any)}
-                    className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-inset ${
-                      isActive ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-black'
-                    }`}
-                  >
-                    <Icon className="h-4 w-4" strokeWidth={2} />
-                    <span>{tab.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </nav>
-
-          <div className="flex-1 min-w-0 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          {activeTab === 'profile' && (
-            <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
-                <User className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+      <section className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.padding, 'min-w-0')}>
+        {activeTab === 'profile' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className={clsx(DesignTokens.typography.cardTitle, 'flex items-center gap-2.5')}>
+                <span className={clsx('flex h-8 w-8 items-center justify-center bg-japhub-gray-dark/10', DesignTokens.border.radiusSmall)}>
+                  <User className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </span>
                 Configurações do Perfil
               </h2>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome Completo</label>
-                  <input
-                    type="text"
-                    value={settings.profile.name}
-                    onChange={(e) => handleSettingChange('profile', 'name', e.target.value)}
-                    className="input"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
-                    Email
-                  </label>
-                  <input
-                    type="email"
-                    value={settings.profile.email}
-                    onChange={(e) => handleSettingChange('profile', 'email', e.target.value)}
-                    className="input"
-                  />
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
-                    Função
-                  </label>
-                  <select
-                    value={settings.profile.role}
-                    onChange={(e) => handleSettingChange('profile', 'role', e.target.value)}
-                    className="input"
-                  >
-                    <option value="admin">Administrador</option>
-                    <option value="user">Usuário</option>
-                  </select>
-                </div>
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mt-1 ml-[2.625rem]')}>
+                Gerencie suas informações pessoais e preferências de conta
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              <div>
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Nome Completo</label>
+                <input
+                  type="text"
+                  value={settings.profile.name}
+                  onChange={(e) => handleSettingChange('profile', 'name', e.target.value)}
+                  className={DesignTokens.japhub.form.control}
+                />
+              </div>
+
+              <div>
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Email</label>
+                <input
+                  type="email"
+                  value={settings.profile.email}
+                  onChange={(e) => handleSettingChange('profile', 'email', e.target.value)}
+                  className={DesignTokens.japhub.form.control}
+                />
+              </div>
+
+              <div>
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Função</label>
+                <select
+                  value={settings.profile.role}
+                  onChange={(e) => handleSettingChange('profile', 'role', e.target.value)}
+                  className={DesignTokens.japhub.form.control}
+                >
+                  <option value="admin">Administrador</option>
+                  <option value="user">Usuário</option>
+                </select>
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeTab === 'system' && (
-            <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
-                <SettingsIcon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
-                Configurações do Sistema
+        {activeTab === 'security' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className={clsx(DesignTokens.typography.cardTitle, 'flex items-center gap-2.5')}>
+                <span className={clsx('flex h-8 w-8 items-center justify-center bg-japhub-gray-dark/10', DesignTokens.border.radiusSmall)}>
+                  <Shield className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </span>
+                Configurações de Segurança
               </h2>
-              
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mt-1 ml-[2.625rem]')}>
+                Controle de autenticação e políticas de acesso
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <label className={toggleCardClass(settings.security.requireTwoFactor)}>
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">Nome do Site</label>
-                  <input
-                    type="text"
-                    value={settings.system.siteName}
-                    onChange={(e) => handleSettingChange('system', 'siteName', e.target.value)}
-                    className="input"
-                  />
+                  <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Autenticação de Dois Fatores</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Adicionar uma camada extra de segurança</p>
                 </div>
-                
+                <button
+                  type="button"
+                  onClick={() => handleSettingChange('security', 'requireTwoFactor', !settings.security.requireTwoFactor)}
+                  className={toggleBtnClass(settings.security.requireTwoFactor)}
+                >
+                  {settings.security.requireTwoFactor ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
+                </button>
+              </label>
+
+              <label className={toggleCardClass(settings.security.allowPasswordReset)}>
                 <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
-                    Fuso Horário
-                  </label>
-                  <select
-                    value={settings.system.timezone}
-                    onChange={(e) => handleSettingChange('system', 'timezone', e.target.value)}
-                    className="input"
-                  >
-                    <option value="America/Sao_Paulo">São Paulo (GMT-3)</option>
-                    <option value="America/New_York">Nova York (GMT-5)</option>
-                    <option value="Europe/London">Londres (GMT+0)</option>
-                    <option value="Asia/Tokyo">Tóquio (GMT+9)</option>
-                  </select>
+                  <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Permitir Redefinição de Senha</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Usuários podem redefinir a senha por email</p>
                 </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
-                    Idioma
-                  </label>
-                  <select
-                    value={settings.system.language}
-                    onChange={(e) => handleSettingChange('system', 'language', e.target.value)}
-                    className="input"
-                  >
-                    <option value="pt-BR">Português (Brasil)</option>
-                    <option value="en-US">English (US)</option>
-                    <option value="es-ES">Español</option>
-                  </select>
-                </div>
-                
-                <div>
-                  <label className="block text-sm font-medium text-japhub-black mb-2">
-                    Cor Primária
-                  </label>
-                  <div className="flex items-center space-x-2">
-                    <input
-                      type="color"
-                      value={settings.system.primaryColor}
-                      onChange={(e) => handleSettingChange('system', 'primaryColor', e.target.value)}
-                      className="w-12 h-10 border border-gray-300 rounded-md"
-                    />
-                    <input
-                      type="text"
-                      value={settings.system.primaryColor}
-                      onChange={(e) => handleSettingChange('system', 'primaryColor', e.target.value)}
-                      className="input flex-1"
-                    />
-                  </div>
-                </div>
-              </div>
-              
+                <button
+                  type="button"
+                  onClick={() => handleSettingChange('security', 'allowPasswordReset', !settings.security.allowPasswordReset)}
+                  className={toggleBtnClass(settings.security.allowPasswordReset)}
+                >
+                  {settings.security.allowPasswordReset ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
+                </button>
+              </label>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               <div>
-                <label className="block text-sm font-medium text-japhub-black mb-2">
-                  Descrição do Site
-                </label>
-                <textarea
-                  value={settings.system.siteDescription}
-                  onChange={(e) => handleSettingChange('system', 'siteDescription', e.target.value)}
-                  className="input"
-                  rows={3}
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Timeout da Sessão (min)</label>
+                <input
+                  type="number"
+                  value={settings.security.sessionTimeout}
+                  onChange={(e) => handleSettingChange('security', 'sessionTimeout', parseInt(e.target.value))}
+                  className={DesignTokens.japhub.form.control}
+                  min="5"
+                  max="480"
+                />
+              </div>
+
+              <div>
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Tamanho Mínimo da Senha</label>
+                <input
+                  type="number"
+                  value={settings.security.passwordMinLength}
+                  onChange={(e) => handleSettingChange('security', 'passwordMinLength', parseInt(e.target.value))}
+                  className={DesignTokens.japhub.form.control}
+                  min="6"
+                  max="32"
+                />
+              </div>
+
+              <div>
+                <label className={clsx(DesignTokens.typography.label, '!text-japhub-black block mb-2')}>Máx. Tentativas de Login</label>
+                <input
+                  type="number"
+                  value={settings.security.maxLoginAttempts}
+                  onChange={(e) => handleSettingChange('security', 'maxLoginAttempts', parseInt(e.target.value))}
+                  className={DesignTokens.japhub.form.control}
+                  min="1"
+                  max="20"
                 />
               </div>
             </div>
-          )}
+          </div>
+        )}
 
-          {activeTab === 'security' && (
-            <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
-                <Shield className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
-                Configurações de Segurança
-              </h2>
-              <div className="space-y-4">
-                <div className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
-                  <div>
-                    <h3 className="font-medium text-japhub-black">Autenticação de Dois Fatores</h3>
-                    <p className="text-sm text-japhub-gray-medium">Adicionar uma camada extra de segurança</p>
-                  </div>
-                  <input
-                    type="checkbox"
-                    checked={settings.security.requireTwoFactor}
-                    onChange={(e) => handleSettingChange('security', 'requireTwoFactor', e.target.checked)}
-                    className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
-                  />
-                </div>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-japhub-black mb-2">
-                      Timeout da Sessão (minutos)
-                    </label>
-                    <input
-                      type="number"
-                      value={settings.security.sessionTimeout}
-                      onChange={(e) => handleSettingChange('security', 'sessionTimeout', parseInt(e.target.value))}
-                      className="input"
-                      min="5"
-                      max="480"
-                    />
-                  </div>
-                  
-                  <div>
-                    <label className="block text-sm font-medium text-japhub-black mb-2">
-                      Tamanho Mínimo da Senha
-                    </label>
-                    <input
-                      type="number"
-                      value={settings.security.passwordMinLength}
-                      onChange={(e) => handleSettingChange('security', 'passwordMinLength', parseInt(e.target.value))}
-                      className="input"
-                      min="6"
-                      max="32"
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'notifications' && (
-            <div className="space-y-6">
-              <h2 className="text-base font-semibold text-japhub-black flex items-center gap-2">
-                <Bell className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
+        {activeTab === 'notifications' && (
+          <div className="space-y-6">
+            <div>
+              <h2 className={clsx(DesignTokens.typography.cardTitle, 'flex items-center gap-2.5')}>
+                <span className={clsx('flex h-8 w-8 items-center justify-center bg-japhub-gray-dark/10', DesignTokens.border.radiusSmall)}>
+                  <Bell className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
+                </span>
                 Configurações de Notificações
               </h2>
-              <div className="space-y-4">
-                {Object.entries(settings.notifications).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between p-4 bg-japhub-gray-light/50 rounded-xl border border-gray-200">
-                    <div>
-                      <h3 className="font-medium text-japhub-black capitalize">{key.replace(/([A-Z])/g, ' $1').toLowerCase()}</h3>
-                      <p className="text-sm text-japhub-gray-medium">
-                        {key === 'emailNotifications' && 'Receber notificações por email'}
-                        {key === 'pushNotifications' && 'Receber notificações push no navegador'}
-                        {key === 'weeklyReports' && 'Relatórios semanais por email'}
-                        {key === 'formSubmissions' && 'Notificar sobre novas submissões'}
-                        {key === 'systemUpdates' && 'Notificar sobre atualizações do sistema'}
-                      </p>
-                    </div>
-                    <input
-                      type="checkbox"
-                      checked={value as boolean}
-                      onChange={(e) => handleSettingChange('notifications', key, e.target.checked)}
-                      className="h-4 w-4 rounded-lg border-gray-300 text-japhub-gray-dark accent-[#202121] focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0"
-                    />
-                  </div>
-                ))}
-              </div>
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mt-1 ml-[2.625rem]')}>
+                Escolha quais notificações deseja receber
+              </p>
             </div>
-          )}
+
+            <div className="space-y-3">
+              {Object.entries(settings.notifications).map(([key, value]) => {
+                const meta = NOTIFICATION_LABELS[key];
+                return (
+                  <label key={key} className={toggleCardClass(value)}>
+                    <div>
+                      <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>{meta.title}</p>
+                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>{meta.description}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleSettingChange('notifications', key, !value)}
+                      className={toggleBtnClass(value)}
+                    >
+                      {value ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
+                    </button>
+                  </label>
+                );
+              })}
+            </div>
           </div>
-        </div>
+        )}
+      </section>
+
+      <div className="pt-2">
+        <button
+          type="button"
+          onClick={handleSave}
+          className={clsx(DesignTokens.japhub.button.primary, 'w-full')}
+        >
+          <Save className="h-4 w-4" strokeWidth={2} />
+          <span>Salvar Alterações</span>
+        </button>
       </div>
     </div>
   );

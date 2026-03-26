@@ -207,7 +207,7 @@ export const UnifiedFilters = ({
                 <select
                   value={value || 'all'}
                   onChange={(e) => updateFilter(cf.key as keyof UnifiedFiltersType, e.target.value === 'all' ? undefined : e.target.value)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium"
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg border border-neutral-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <option value="all">Todos</option>
                   {cf.options.map((opt) => (
@@ -370,7 +370,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.dueStart || ''}
                     onChange={(e) => updateFilter('dueStart', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -379,7 +379,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.dueEnd || ''}
                     onChange={(e) => updateFilter('dueEnd', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -398,7 +398,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.createdStart || ''}
                     onChange={(e) => updateFilter('createdStart', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -407,7 +407,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.createdEnd || ''}
                     onChange={(e) => updateFilter('createdEnd', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -426,7 +426,7 @@ export const UnifiedFilters = ({
                     type="date"
                     value={localFilters.paidStart || ''}
                     onChange={(e) => updateFilter('paidStart', e.target.value || undefined)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -436,7 +436,7 @@ export const UnifiedFilters = ({
                     value={localFilters.paidEnd || ''}
                     onChange={(e) => updateFilter('paidEnd', e.target.value || undefined)}
                     min={localFilters.paidStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -454,7 +454,7 @@ export const UnifiedFilters = ({
                   <CurrencyInput
                     value={localFilters.amountMin}
                     onChange={(value) => updateFilter('amountMin', value)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     placeholder="0,00"
                     min={0}
                   />
@@ -464,7 +464,7 @@ export const UnifiedFilters = ({
                   <CurrencyInput
                     value={localFilters.amountMax}
                     onChange={(value) => updateFilter('amountMax', value)}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     placeholder="0,00"
                     min={0}
                   />
@@ -484,7 +484,7 @@ export const UnifiedFilters = ({
                   type="text"
                   value={localFilters.costCenter || ''}
                   onChange={(e) => updateFilter('costCenter', e.target.value || undefined)}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   placeholder="Ex: TI-INFRA, MKT-CAMPANHAS"
                 />
               </label>
@@ -502,7 +502,7 @@ export const UnifiedFilters = ({
                   type="text"
                   value={localFilters.supplierName || ''}
                   onChange={(e) => updateFilter('supplierName', e.target.value || undefined)}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   placeholder="Razão social"
                 />
               </label>

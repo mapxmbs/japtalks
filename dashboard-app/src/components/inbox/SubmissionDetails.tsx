@@ -22,6 +22,8 @@ import {
   Send,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 
 interface SubmissionDetailsProps {
   submission: FormSubmission
@@ -33,7 +35,7 @@ interface SubmissionDetailsProps {
 }
 
 const AVATAR_COLORS = [
-  'bg-japhub-gray-dark', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
+  'bg-zinc-900', 'bg-purple-500', 'bg-pink-500', 'bg-emerald-500',
   'bg-amber-500', 'bg-indigo-500', 'bg-rose-500', 'bg-teal-500',
 ]
 
@@ -124,8 +126,8 @@ const FieldChangesModal: React.FC<{
               <History className="w-4 h-4 text-violet-600" />
             </div>
             <div>
-              <h3 className="text-sm font-semibold text-japhub-text">Histórico de alterações</h3>
-              <p className="text-[11px] text-gray-400">Edições feitas na tabela após o envio</p>
+              <h3 className="text-sm font-semibold text-zinc-900">Histórico de alterações</h3>
+              <p className="text-sm text-gray-400">Edições feitas na tabela após o envio</p>
             </div>
           </div>
           <button
@@ -146,28 +148,28 @@ const FieldChangesModal: React.FC<{
             <div className="flex flex-col items-center justify-center py-12 px-6 text-center">
               <PenLine className="w-8 h-8 text-gray-200 mb-3" />
               <p className="text-sm font-medium text-gray-500">Nenhuma alteração registrada</p>
-              <p className="text-xs text-gray-400 mt-1">Edições feitas na tabela aparecerão aqui</p>
+              <p className="text-sm text-gray-400 mt-1">Edições feitas na tabela aparecerão aqui</p>
             </div>
           ) : (
             <div className="divide-y divide-gray-50">
               {changes.map((change) => (
                 <div key={change.id} className="px-5 py-3.5 hover:bg-gray-50/50 transition-colors">
                   <div className="flex items-start justify-between gap-3 mb-1.5">
-                    <span className="text-xs font-semibold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
+                    <span className="text-sm font-semibold text-gray-700 bg-gray-100 px-2 py-0.5 rounded-md">
                       {fieldLabel(change.field)}
                     </span>
-                    <span className="text-[11px] text-gray-400 flex-shrink-0">{formatDate(change.changedAt)}</span>
+                    <span className="text-sm text-gray-400 flex-shrink-0">{formatDate(change.changedAt)}</span>
                   </div>
                   <div className="flex items-center gap-2 mt-1">
-                    <span className="text-xs text-gray-500 bg-red-50 px-2 py-0.5 rounded line-through max-w-[160px] truncate" title={formatValue(change.oldValue)}>
+                    <span className="text-sm text-gray-500 bg-red-50 px-2 py-0.5 rounded line-through max-w-[160px] truncate" title={formatValue(change.oldValue)}>
                       {formatValue(change.oldValue)}
                     </span>
                     <ArrowRight className="w-3 h-3 text-gray-300 flex-shrink-0" />
-                    <span className="text-xs text-gray-800 bg-emerald-50 px-2 py-0.5 rounded max-w-[160px] truncate font-medium" title={formatValue(change.newValue)}>
+                    <span className="text-sm text-gray-800 bg-emerald-50 px-2 py-0.5 rounded max-w-[160px] truncate font-medium" title={formatValue(change.newValue)}>
                       {formatValue(change.newValue)}
                     </span>
                   </div>
-                  <p className="text-[11px] text-gray-400 mt-1.5">por {change.changedBy}</p>
+                  <p className="text-sm text-gray-400 mt-1.5">por {change.changedBy}</p>
                 </div>
               ))}
             </div>
@@ -277,72 +279,73 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   return (
     <div className="flex flex-col h-full">
       {/* ── Header do painel de detalhes (fundo branco, texto cinza escuro) ───── */}
-      <div className="flex-shrink-0 border-b border-gray-200 bg-white min-h-[96px] flex flex-col">
+      <div className="flex-shrink-0 border-b border-gray-100 bg-white flex flex-col">
         {/* Top bar: voltar + id + ações */}
-        <div className="flex items-center justify-between px-3 lg:px-4 h-8 flex-shrink-0">
+        <div className="flex items-center justify-between px-4 lg:px-5 py-2 flex-shrink-0">
           <div className="flex items-center gap-2">
             {showBackButton && (
               <button
                 onClick={onBack}
-                className="flex items-center justify-center p-2 rounded-lg text-japhub-text hover:bg-gray-200 transition-colors lg:hidden"
+                className="flex items-center justify-center p-2 rounded-lg text-zinc-600 hover:text-zinc-900 hover:bg-zinc-100 transition-colors lg:hidden"
                 title="Voltar"
                 aria-label="Voltar"
               >
                 <ArrowLeft className="w-4 h-4" />
               </button>
             )}
-            <span className="text-[11px] text-japhub-text font-mono">#{submission.id.slice(0, 8)}</span>
+            <span className="text-sm text-zinc-500 font-mono">#{submission.id.slice(0, 8)}</span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 flex-wrap gap-y-1">
             <button
               onClick={handleDownloadPdf}
               disabled={pdfLoading}
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border border-gray-200 rounded-md transition-colors disabled:opacity-50"
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive, 'disabled:opacity-50')}
               title="Baixar PDF"
             >
-              <Download className="w-3 h-3" />
+              <Download className="w-4 h-4" />
               {pdfLoading ? 'Gerando...' : 'PDF'}
             </button>
             <button
               onClick={() => setIsCommentOpen((v) => !v)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium rounded-md transition-colors border ${
+              className={clsx(
+                DesignTokens.projectTab.pill,
                 isCommentOpen
-                  ? 'text-blue-800 bg-blue-100 border-blue-200'
-                  : 'text-japhub-gray-dark bg-gray-100 hover:bg-gray-200 border-gray-200'
-              }`}
+                  ? DesignTokens.projectTab.pillActive
+                  : DesignTokens.projectTab.pillInactive
+              )}
               title="Comentar"
             >
-              <MessageSquare className="w-3 h-3" />
+              <MessageSquare className="w-4 h-4" />
               Comentar
               {comments.length > 0 && (
-                <span className="ml-0.5 bg-blue-600 text-white text-[9px] font-bold rounded-full w-4 h-4 flex items-center justify-center">
+                <span className={clsx('px-1.5 py-0.5 rounded-md text-xs font-bold leading-none', isCommentOpen ? 'bg-white/20 text-white' : 'bg-zinc-900/10 text-zinc-900')}>
                   {comments.length}
                 </span>
               )}
             </button>
             <button
               onClick={() => setShowChanges(true)}
-              className="inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-medium text-violet-800 bg-violet-100 hover:bg-violet-200 border border-violet-200 rounded-md transition-colors"
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Ver alterações feitas na tabela"
             >
-              <History className="w-3 h-3" />
+              <History className="w-4 h-4" />
               Histórico
             </button>
             {submission.status === 'pending' && needsApproval && (
               <>
                 <button
                   onClick={() => onReject(submission.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 h-10 px-3 text-sm font-medium text-white bg-red-600 hover:bg-red-500 rounded-lg shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] outline-none ring-0"
                 >
-                  <XCircle className="w-3.5 h-3.5" />
+                  <XCircle className="w-4 h-4" />
                   Rejeitar
                 </button>
                 <button
                   onClick={() => onApprove(submission.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 h-10 px-3 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 rounded-lg shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] outline-none ring-0"
                 >
-                  <CheckCircle className="w-3.5 h-3.5" />
+                  <CheckCircle className="w-4 h-4" />
                   Aprovar
                 </button>
               </>
@@ -351,19 +354,19 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
         </div>
 
         {/* Título e infos do envio */}
-        <div className="px-3 lg:px-4 pb-1.5 pt-0">
+        <div className="px-4 lg:px-5 pb-2 pt-0">
           <div className="flex items-start gap-1.5">
-            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 ${getAvatarColor(userName)}`}>
+            <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 ${getAvatarColor(userName)}`}>
               {getInitials(userName)}
             </div>
             <div className="min-w-0 flex-1">
-              <h2 className="text-xs font-semibold text-japhub-text leading-tight">{userName}</h2>
-              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-japhub-text text-[10px]">
-                {userEmail && <span className="text-xs">{userEmail}</span>}
-                <span className="text-xs text-japhub-gray-medium">·</span>
-                <span className="text-xs">{formTitle}</span>
-                <span className="text-xs text-japhub-gray-medium">·</span>
-                <span className="text-xs text-japhub-text">
+              <h2 className="text-sm font-semibold text-zinc-900 leading-tight">{userName}</h2>
+              <div className="flex items-center gap-1.5 mt-0.5 flex-wrap text-zinc-500 text-sm">
+                {userEmail && <span className="text-sm">{userEmail}</span>}
+                <span className="text-sm text-zinc-400">·</span>
+                <span className="text-sm">{formTitle}</span>
+                <span className="text-sm text-zinc-400">·</span>
+                <span className="text-sm">
                   {formatDate(submission.submittedAt || submission.createdAt, {
                     day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
                   })}
@@ -384,10 +387,10 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
           {dataFields.length > 0 && (
             <section>
               <SectionHeader icon={<FileText className="w-3.5 h-3.5" />} title="Dados da submissão" />
-              <div className="bg-white rounded-xl border-2 border-gray-200 overflow-hidden divide-y divide-gray-200">
+              <div className="bg-white rounded-xl border border-gray-200 overflow-hidden divide-y divide-gray-100">
                 {dataFields.map(({ fieldId, label, value, fieldType }) => (
                   <div key={fieldId} className="px-4 py-3 flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4">
-                    <label className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
+                    <label className="text-sm font-semibold text-zinc-500 uppercase tracking-wide sm:w-44 sm:flex-shrink-0 sm:pt-0.5">
                       {label}
                     </label>
                     <div className="flex-1 min-w-0">
@@ -403,9 +406,9 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                           <div className="overflow-x-auto rounded-lg border border-gray-200">
                             <table className="min-w-full text-sm">
                               <thead>
-                                <tr className="bg-japhub-gray-light">
+                                <tr className="bg-zinc-50">
                                   {keys.map((key) => (
-                                    <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                                    <th key={key} className="px-3 py-2 text-left text-sm font-semibold text-zinc-500 uppercase tracking-wide border-b border-gray-200">
                                       {sfLabelMap[key] || key}
                                     </th>
                                   ))}
@@ -415,7 +418,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                                 {nonEmpty.map((row: Record<string, any>, i: number) => (
                                   <tr key={i} className="border-b border-gray-100 last:border-0">
                                     {keys.map((k, ci) => (
-                                      <td key={ci} className="px-3 py-2 text-japhub-text">
+                                      <td key={ci} className="px-3 py-2 text-zinc-900">
                                         {row[k] != null && row[k] !== '' ? String(row[k]) : <span className="text-gray-300">—</span>}
                                       </td>
                                     ))}
@@ -426,15 +429,15 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
                           </div>
                         )
                       })() : isTagField(label) ? (
-                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-50 text-japhub-text border border-blue-100">
+                        <span className="inline-flex items-center px-2.5 py-1 rounded-md text-sm font-semibold bg-blue-50 text-zinc-900 border border-blue-100">
                           {String(value).toUpperCase()}
                         </span>
                       ) : (label.toLowerCase().includes('data') || label.toLowerCase().includes('date')) && isDateValue(value) ? (
-                        <p className="text-sm text-japhub-text">
+                        <p className="text-sm text-zinc-900">
                           {formatDate(String(value), { day: '2-digit', month: 'long', year: 'numeric' })}
                         </p>
                       ) : (
-                        <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed break-words">
+                        <p className="text-sm text-zinc-900 whitespace-pre-wrap leading-relaxed break-words">
                           {typeof value === 'object' ? JSON.stringify(value) : String(value)}
                         </p>
                       )}
@@ -486,8 +489,8 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
 function SectionHeader({ icon, title, dark }: { icon: React.ReactNode; title: string; dark?: boolean }) {
   return (
     <div className="flex items-center gap-2 mb-3">
-      <span className={dark ? 'text-white/60' : 'text-japhub-gray-medium'}>{icon}</span>
-      <h3 className={`text-xs font-semibold uppercase tracking-wider ${dark ? 'text-white/80' : 'text-japhub-gray-dark'}`}>{title}</h3>
+      <span className={dark ? 'text-white/60' : 'text-zinc-500'}>{icon}</span>
+      <h3 className={`text-sm font-semibold uppercase tracking-wider ${dark ? 'text-white/80' : 'text-zinc-900'}`}>{title}</h3>
     </div>
   )
 }
@@ -504,7 +507,7 @@ function StatusPill({ status, dark }: { status: string; dark?: boolean }) {
   const pillCls = dark ? cfg.darkCls : cfg.cls
 
   return (
-    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border flex-shrink-0 ${pillCls}`}>
+    <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-sm font-semibold border flex-shrink-0 ${pillCls}`}>
       <Icon className="w-3 h-3" />
       {cfg.label}
     </span>
@@ -534,7 +537,7 @@ function ApprovalProgressBanner({
   return (
     <div className="px-3 lg:px-4 py-1 bg-amber-50 border-t border-amber-200 flex items-center gap-1.5">
       <div className="flex-1 min-w-0">
-        <p className="text-[11px] font-medium text-amber-800">
+        <p className="text-sm font-medium text-amber-800">
           {approvalType === 'multiple' ? 'Aprovação múltipla' : 'Aprovação sequencial'} — {historyCount} de {totalRequired} concluída{historyCount !== 1 ? 's' : ''}
         </p>
       </div>
@@ -568,10 +571,10 @@ function CommentsSection({
   return (
     <section>
       <div className="flex items-center gap-2 mb-3">
-        <span className="text-japhub-gray-medium"><MessageSquare className="w-3.5 h-3.5" /></span>
-        <h3 className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
+        <span className="text-zinc-500"><MessageSquare className="w-3.5 h-3.5" /></span>
+        <h3 className="text-sm font-semibold uppercase tracking-wider text-zinc-900">Comentários</h3>
         {comments.length > 0 && (
-          <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
+          <span className="text-sm font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
             {comments.length}
           </span>
         )}
@@ -584,17 +587,17 @@ function CommentsSection({
               const avatarColor = getAvatarColor(c.user.name || 'U')
               return (
                 <div key={c.id} className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50/50 transition-colors">
-                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 mt-0.5 ${avatarColor}`}>
+                  <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 mt-0.5 ${avatarColor}`}>
                     {getInitials(c.user.name || 'U')}
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-semibold text-japhub-text">{c.user.name}</span>
-                      <span className="text-[10px] text-gray-400">
+                      <span className="text-sm font-semibold text-zinc-900">{c.user.name}</span>
+                      <span className="text-sm text-gray-400">
                         {formatDate(c.createdAt, { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                       </span>
                     </div>
-                    <p className="text-sm text-japhub-text mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
+                    <p className="text-sm text-zinc-900 mt-1 leading-relaxed whitespace-pre-wrap">{c.text}</p>
                   </div>
                 </div>
               )
@@ -607,8 +610,8 @@ function CommentsSection({
             <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2.5">
               <MessageSquare className="w-5 h-5 text-gray-300" />
             </div>
-            <p className="text-xs text-gray-400">Nenhum comentário ainda</p>
-            <p className="text-[10px] text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
+            <p className="text-sm text-gray-400">Nenhum comentário ainda</p>
+            <p className="text-sm text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
           </div>
         )}
 
@@ -620,7 +623,7 @@ function CommentsSection({
                 onChange={(e) => onCommentTextChange(e.target.value)}
                 placeholder="Escreva um comentário..."
                 rows={2}
-                className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+                className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-zinc-900 placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 resize-none transition-all"
                 disabled={isSending}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) onSend()
@@ -639,7 +642,7 @@ function CommentsSection({
                 )}
               </button>
             </div>
-            <p className="text-[10px] text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
+            <p className="text-sm text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
           </div>
         )}
       </div>
@@ -673,14 +676,14 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
         {/* Final reviewer info */}
         {reviewer && (
           <div className="flex items-center gap-3 bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-xs flex-shrink-0 ${getAvatarColor(reviewer.name || 'R')}`}>
+            <div className={`w-8 h-8 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 ${getAvatarColor(reviewer.name || 'R')}`}>
               {getInitials(reviewer.name || 'Revisor')}
             </div>
             <div className="min-w-0">
-              <p className="text-sm font-medium text-japhub-text">{reviewer.name}</p>
-              {reviewer.email && <p className="text-xs text-japhub-gray-medium">{reviewer.email}</p>}
+              <p className="text-sm font-medium text-zinc-900">{reviewer.name}</p>
+              {reviewer.email && <p className="text-sm text-zinc-500">{reviewer.email}</p>}
             </div>
-            <span className={`ml-auto text-xs font-semibold px-2 py-0.5 rounded-full ${
+            <span className={`ml-auto text-sm font-semibold px-2 py-0.5 rounded-full ${
               submission.status === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
             }`}>
               {submission.status === 'approved' ? 'Aprovou' : 'Rejeitou'}
@@ -690,13 +693,13 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
 
         {reviewDate && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1">
+            <div className="flex items-center gap-2 text-sm text-zinc-500 mb-1">
               <Calendar className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">
                 {submission.status === 'approved' ? 'Aprovado em' : 'Rejeitado em'}
               </span>
             </div>
-            <p className="text-sm text-japhub-text">
+            <p className="text-sm text-zinc-900">
               {formatDate(reviewDate, { day: 'numeric', month: 'long', year: 'numeric' })}
             </p>
           </div>
@@ -704,11 +707,11 @@ function ReviewSection({ submission }: { submission: FormSubmission }) {
 
         {(submission.comments || submission.reviewNotes) && (
           <div className="bg-white rounded-xl px-4 py-3 border border-gray-200">
-            <div className="flex items-center gap-2 text-xs text-japhub-gray-medium mb-1.5">
+            <div className="flex items-center gap-2 text-sm text-zinc-500 mb-1.5">
               <MessageSquare className="w-3 h-3" />
               <span className="font-semibold uppercase tracking-wide">Observação</span>
             </div>
-            <p className="text-sm text-japhub-text whitespace-pre-wrap leading-relaxed">
+            <p className="text-sm text-zinc-900 whitespace-pre-wrap leading-relaxed">
               {submission.comments || submission.reviewNotes}
             </p>
           </div>
@@ -740,20 +743,20 @@ function ApprovalTimeline({ history }: { history: ApprovalHistoryEntry[] }) {
             </div>
             <div className="flex-1 min-w-0 pt-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-sm font-medium text-japhub-text">{entry.userName}</span>
-                <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
+                <span className="text-sm font-medium text-zinc-900">{entry.userName}</span>
+                <span className={`text-sm font-bold px-1.5 py-0.5 rounded ${
                   entry.action === 'approved' ? 'bg-emerald-50 text-emerald-700' : 'bg-red-50 text-red-700'
                 }`}>
                   {entry.action === 'approved' ? 'APROVOU' : 'REJEITOU'}
                 </span>
                 {entry.stepOrder !== undefined && (
-                  <span className="text-[10px] text-gray-400 font-medium">Etapa {entry.stepOrder}</span>
+                  <span className="text-sm text-gray-400 font-medium">Etapa {entry.stepOrder}</span>
                 )}
               </div>
               {entry.comments && (
-                <p className="text-xs text-japhub-gray-medium mt-0.5 leading-relaxed">{entry.comments}</p>
+                <p className="text-sm text-zinc-500 mt-0.5 leading-relaxed">{entry.comments}</p>
               )}
-              <p className="text-[10px] text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-400 mt-0.5">
                 {formatDate(entry.timestamp, { day: '2-digit', month: '2-digit', year: 'numeric' })}
               </p>
             </div>

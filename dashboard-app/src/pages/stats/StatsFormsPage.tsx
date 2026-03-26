@@ -4,9 +4,11 @@ import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { DashboardLayout } from '../../components/layout/DashboardLayout'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { PageTransition } from '../../components/ui'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
-import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType, DesignTokens } from '@japhub/shared'
+import clsx from 'clsx'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import { ChevronRight, ArrowLeft, Building2, FileText, MapPin } from 'lucide-react'
 
@@ -178,6 +180,7 @@ export const StatsFormsPage: React.FC = () => {
         : `Formulários de ${selectedEstadoName} › ${selectedSectorName}. Clique para ver as respostas.`
 
   return (
+    <PageTransition>
     <DashboardLayout
       user={user}
       header={
@@ -185,29 +188,30 @@ export const StatsFormsPage: React.FC = () => {
           variant="screen"
           title="Total de Formulários"
           description={subtitleText}
-          action={
-            <Link
-              to="/"
-              className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
-              title="Voltar"
-              aria-label="Voltar"
-            >
-              <ArrowLeft className="w-4 h-4" strokeWidth={2} />
-            </Link>
-          }
         />
       }
     >
+      <>
+      <div className="mb-4 flex justify-end">
+        <Link
+          to="/"
+          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-zinc-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 w-fit"
+          title="Voltar ao dashboard"
+          aria-label="Voltar ao dashboard"
+        >
+          <ArrowLeft className="w-4 h-4" strokeWidth={2} />
+        </Link>
+      </div>
       {isLoading ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {[1, 2, 3, 4, 5, 6].map((i) => (
             <div
               key={i}
-              className="rounded-xl border border-gray-200 bg-white p-6 animate-pulse"
+              className="rounded-xl border border-zinc-200 bg-white p-6 animate-pulse"
             >
-              <div className="h-5 w-3/4 bg-gray-200 rounded mb-3" />
-              <div className="h-4 w-full bg-gray-100 rounded mb-4" />
-              <div className="h-8 w-20 bg-gray-100 rounded" />
+              <div className="h-5 w-3/4 bg-zinc-200 rounded mb-3" />
+              <div className="h-4 w-full bg-zinc-100 rounded mb-4" />
+              <div className="h-8 w-20 bg-zinc-100 rounded" />
             </div>
           ))}
         </div>
@@ -217,7 +221,7 @@ export const StatsFormsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToSectors}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos setores"
               aria-label="Voltar aos setores"
             >
@@ -226,7 +230,7 @@ export const StatsFormsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
@@ -234,8 +238,8 @@ export const StatsFormsPage: React.FC = () => {
             </button>
           </div>
           {selectedForms.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhum formulário neste setor.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhum formulário neste setor.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -245,19 +249,19 @@ export const StatsFormsPage: React.FC = () => {
                   <Link
                     key={form.id}
                     to={`/forms/${form.id}/table`}
-                    className="group block rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                    className="group block rounded-xl border border-zinc-200 bg-white p-6 shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0 flex-1">
-                        <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                        <h2 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                           {form.title}
                         </h2>
                         {form.description && (
-                          <p className="mt-1 text-sm text-japhub-gray-medium line-clamp-2">
+                          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 line-clamp-2')}>
                             {form.description}
                           </p>
                         )}
-                        <p className="mt-3 text-sm font-semibold text-japhub-text">
+                        <p className={clsx(DesignTokens.typography.label, 'mt-3')}>
                           {count} resposta{count !== 1 ? 's' : ''}
                         </p>
                       </div>
@@ -275,25 +279,25 @@ export const StatsFormsPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           </div>
-          <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className={DesignTokens.typography.sectionSubtitle}>
               Formulários no estado: {selectedEstadoName}
             </p>
-            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
               {formsInSelectedEstado.length}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-text mb-3">Por setor</h2>
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por setor</h2>
           {sectorListInEstado.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhum setor com formulários neste estado.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhum setor com formulários neste estado.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -305,16 +309,16 @@ export const StatsFormsPage: React.FC = () => {
                     setSelectedSectorId(item.id)
                     setView('forms')
                   }}
-                  className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                  className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <Building2 className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                    <h2 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                       {item.name}
                     </h2>
-                    <p className="mt-1 text-sm font-semibold text-japhub-text">
+                    <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                       {item.count} formulário{item.count !== 1 ? 's' : ''}
                     </p>
                   </div>
@@ -327,31 +331,31 @@ export const StatsFormsPage: React.FC = () => {
       ) : (
         <>
           <div className="mb-6 flex flex-wrap items-center gap-4">
-            <div className="rounded-xl border border-gray-200 bg-white px-5 py-3">
-              <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+            <div className="rounded-xl border border-zinc-200 bg-white px-5 py-3">
+              <span className={DesignTokens.typography.sectionSubtitle}>
                 Formulários
               </span>
-              <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+              <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
                 {totalForms}
               </p>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white px-5 py-3">
-              <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+            <div className="rounded-xl border border-zinc-200 bg-white px-5 py-3">
+              <span className={DesignTokens.typography.sectionSubtitle}>
                 Total de respostas
               </span>
-              <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+              <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
                 {totalResponses}
               </p>
             </div>
           </div>
 
-          <h2 className="text-lg font-bold text-japhub-text mb-3">Por estado</h2>
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por estado</h2>
           {estadoList.length === 0 ? (
-            <div className="col-span-full rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhum formulário encontrado.</p>
+            <div className="col-span-full rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhum formulário encontrado.</p>
               <Link
-                to="/forms"
-                className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline"
+                to="/forms/manage"
+                className={clsx(DesignTokens.typography.label, 'mt-4 inline-flex items-center gap-2 hover:underline')}
               >
                 Ir para Formulários
                 <ChevronRight className="w-4 h-4" />
@@ -367,16 +371,16 @@ export const StatsFormsPage: React.FC = () => {
                     setSelectedEstadoId(item.id)
                     setView('sectors')
                   }}
-                  className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                  className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <MapPin className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h2 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                    <h2 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                       {item.name}
                     </h2>
-                    <p className="mt-1 text-sm font-semibold text-japhub-text">
+                    <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                       {item.count} formulário{item.count !== 1 ? 's' : ''}
                     </p>
                   </div>
@@ -388,6 +392,8 @@ export const StatsFormsPage: React.FC = () => {
         </>
       )}
       <ErrorToast error={errorToast} onDismiss={dismissError} />
+      </>
     </DashboardLayout>
+    </PageTransition>
   )
 }

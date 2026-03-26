@@ -28,7 +28,7 @@ export const BulkCancelModal = ({ selectedCount, onConfirm, onClose, isOpen }: B
           value={reason}
           onChange={(e) => setReason(e.target.value)}
           placeholder="Motivo do cancelamento..."
-          className="w-full rounded-lg border border-neutral-200 p-3 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          className="w-full rounded-lg border border-neutral-200 p-3 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
           rows={4}
         />
         <div className="mt-6 flex justify-end gap-2">

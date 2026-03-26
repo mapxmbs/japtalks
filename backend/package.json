@@ -20,6 +20,7 @@
     "db:generate": "npx prisma generate",
     "db:seed": "ts-node prisma/seed.ts",
     "db:seed:japfleet": "ts-node prisma/seed-japfleet.ts",
+    "db:seed:japstation": "ts-node prisma/seed-japstation.ts",
     "db:reset": "npx prisma migrate reset",
     "db:studio": "npx prisma studio",
     "db:generate-sql": "powershell -ExecutionPolicy Bypass -File ./scripts/generate-migration-sql.ps1",

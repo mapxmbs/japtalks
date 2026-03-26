@@ -66,7 +66,7 @@ const MobileTableRowComponent = ({
             type="checkbox"
             checked={isSelected}
             onChange={(e) => onSelect(e.target.checked)}
-            className="rounded border-japhub-gray-medium text-info-600 focus:ring-info-500 focus:ring-2 focus:ring-offset-2 h-5 w-5"
+            className="rounded border-japhub-gray-medium text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 h-5 w-5"
             onClick={(e) => e.stopPropagation()}
             aria-label={`Selecionar solicitação ${shortId}`}
             aria-checked={isSelected}
@@ -88,7 +88,7 @@ const MobileTableRowComponent = ({
             <button
               type="button"
               onClick={() => onRowClick(request)}
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus:outline-none focus:ring-2 focus:ring-info-400 focus:ring-offset-2"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               aria-label="Ver detalhes da solicitação"
             >
               <Eye className="h-5 w-5 text-japhub-gray-medium" />
@@ -101,7 +101,7 @@ const MobileTableRowComponent = ({
                 ref={menuButtonRef}
                 type="button"
                 onClick={() => setShowActionsMenu(!showActionsMenu)}
-                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus:outline-none focus:ring-2 focus:ring-info-400 focus:ring-offset-2"
+                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 aria-label="Mais ações"
                 aria-expanded={showActionsMenu}
                 aria-haspopup="true"
@@ -168,7 +168,7 @@ const MobileTableRowComponent = ({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus:outline-none focus:ring-2 focus:ring-info-400 focus:ring-offset-2"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             aria-label={isExpanded ? 'Recolher detalhes' : 'Expandir detalhes'}
             aria-expanded={isExpanded}
           >

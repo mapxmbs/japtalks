@@ -11,9 +11,9 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders } from '../utils/apiConfig';
-import { LoadingSpinner } from '@japhub/shared';
+import clsx from 'clsx';
+import { DesignTokens, LoadingSpinner, PageToolbar } from '@japhub/shared';
 import { LiquidityPolicyModal } from '../components/governance/LiquidityPolicyModal';
-import { icons } from '../config/icons';
 
 interface BudgetAlert {
   id: string;
@@ -167,7 +167,7 @@ export const FinanceGovernance: React.FC = () => {
       case 'info':
         return 'bg-japhub-gray-light text-japhub-text border-japhub-gray-dark/20';
       default:
-        return 'bg-gray-100 text-japhub-text border-gray-200';
+        return 'bg-zinc-100 text-japhub-text border-zinc-200';
     }
   };
 
@@ -180,97 +180,65 @@ export const FinanceGovernance: React.FC = () => {
       case 'PENDING':
         return 'bg-warning-100 text-warning-800';
       default:
-        return 'bg-gray-100 text-japhub-text';
+        return 'bg-zinc-100 text-japhub-text';
     }
   };
 
   if (isLoading && activeTab === 'overview') {
     return (
-      <div className="min-h-full bg-japhub-gray-light flex flex-col items-center justify-center py-24">
-        <LoadingSpinner size="lg" color="gray" />
-        <p className="text-sm font-medium text-japhub-text mt-3">Carregando governança financeira...</p>
+      <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+        <LoadingSpinner />
       </div>
     );
   }
 
-  const tabsConfig = [
-    { id: 'overview', label: 'Visão Geral', icon: BarChart3 },
-    { id: 'alerts', label: 'Alertas', icon: AlertTriangle },
-    { id: 'audit', label: 'Auditoria', icon: FileText },
-    { id: 'policies', label: 'Políticas', icon: Settings },
-    { id: 'requests', label: 'Solicitações', icon: Clock },
-  ] as const;
-
   return (
-    <div className="min-h-full bg-japhub-gray-light overflow-x-hidden">
-      <div className="max-w-7xl mx-auto w-full min-w-0">
-        <section className="mb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center overflow-hidden bg-japhub-gray-dark/10">
-              <img src={icons.aro2} alt="" className="w-6 h-6 object-contain" aria-hidden />
-            </div>
-            <div>
-              <h1 className="text-xl font-bold text-japhub-text">Governança Financeira</h1>
-              <p className="text-sm text-japhub-gray-medium mt-0.5">Gerencie orçamentos, alertas, políticas e auditoria</p>
-            </div>
-          </div>
-        </section>
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
+      <PageToolbar
+        filters={[
+          { id: 'overview', label: 'Visão Geral', icon: BarChart3 as any },
+          { id: 'alerts', label: 'Alertas', icon: AlertTriangle as any },
+          { id: 'audit', label: 'Auditoria', icon: FileText as any },
+          { id: 'policies', label: 'Políticas', icon: Settings as any },
+          { id: 'requests', label: 'Solicitações', icon: Clock as any },
+        ]}
+        activeFilter={activeTab}
+        onFilterChange={(id) => setActiveTab(id as any)}
+      />
 
-        <nav className="border-b border-gray-200 mb-4 -mx-px">
-          <div className="flex gap-1 overflow-x-auto">
-            {tabsConfig.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setActiveTab(tab.id)}
-                  className={`flex items-center gap-2 py-3 px-4 rounded-t-xl border-b-2 font-medium text-sm whitespace-nowrap focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 ${
-                    isActive ? 'border-japhub-gray-dark text-japhub-text bg-white' : 'border-transparent text-japhub-gray-medium hover:text-japhub-text hover:bg-white/70'
-                  }`}
-                >
-                  <Icon className="h-4 w-4" strokeWidth={2} />
-                  <span>{tab.label}</span>
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        <div className="mt-4">
+      <div className="mt-4">
         {activeTab === 'overview' && (
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-warning-100 flex items-center justify-center flex-shrink-0">
+          <div className={clsx('grid grid-cols-1 md:grid-cols-3', DesignTokens.spacing.gap)}>
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
+                <div className={clsx('w-9 h-9 bg-warning-100 flex items-center justify-center flex-shrink-0', DesignTokens.border.radiusSmall)}>
                   <AlertTriangle className="h-4 w-4 text-warning-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Alertas Ativos</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{alerts.filter((a) => !a.isResolved).length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Alertas Ativos</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{alerts.filter((a) => !a.isResolved).length}</p>
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
+                <div className={clsx('w-9 h-9 flex items-center justify-center flex-shrink-0', DesignTokens.japhub.bg.dark, DesignTokens.border.radiusSmall)}>
                   <Clock className="h-4 w-4 text-white" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Solicitações Pendentes</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{requests.filter((r) => r.status === 'PENDING').length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Solicitações Pendentes</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{requests.filter((r) => r.status === 'PENDING').length}</p>
                 </div>
               </div>
             </div>
-            <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-lg bg-success-100 flex items-center justify-center flex-shrink-0">
+            <div className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gap)}>
+                <div className={clsx('w-9 h-9 bg-success-100 flex items-center justify-center flex-shrink-0', DesignTokens.border.radiusSmall)}>
                   <Settings className="h-4 w-4 text-success-600" strokeWidth={2} />
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Políticas Ativas</p>
-                  <p className="text-xl font-bold text-japhub-text tabular-nums">{policies.filter((p) => p.isActive).length}</p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, DesignTokens.japhub.text.secondary)}>Políticas Ativas</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, DesignTokens.japhub.text.primary, 'tabular-nums')}>{policies.filter((p) => p.isActive).length}</p>
                 </div>
               </div>
             </div>
@@ -278,43 +246,42 @@ export const FinanceGovernance: React.FC = () => {
         )}
 
         {activeTab === 'alerts' && (
-          <div className="space-y-4">
+          <div className={DesignTokens.spacing.section}>
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-base font-semibold text-japhub-text">Alertas de Orçamento</h2>
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-black')}>Alertas de Orçamento</h2>
               <button
                 type="button"
                 onClick={handleCheckAlerts}
-                className="rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={clsx(DesignTokens.japhub.button.primary, 'disabled:opacity-50')}
                 disabled={isLoading}
               >
                 Verificar Alertas
               </button>
             </div>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <LoadingSpinner size="lg" color="gray" />
-                <p className="text-sm text-japhub-gray-medium mt-2">Carregando alertas...</p>
+              <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+                <LoadingSpinner />
               </div>
             ) : alerts.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-success-100 flex items-center justify-center mx-auto mb-4">
+              <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-8 text-center')}>
+                <div className={clsx('w-12 h-12 bg-success-100 flex items-center justify-center mx-auto mb-4', DesignTokens.border.radius)}>
                   <CheckCircle className="h-6 w-6 text-success-600" strokeWidth={2} />
                 </div>
-                <p className="text-sm text-japhub-gray-medium">Nenhum alerta ativo</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Nenhum alerta ativo</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {alerts.map((alert) => (
-                  <div key={alert.id} className={`rounded-xl border-l-4 border-current bg-white shadow-sm p-4 ${getSeverityColor(alert.severity)}`}>
+                  <div key={alert.id} className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall, 'border-l-4 border-current', getSeverityColor(alert.severity))}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${getSeverityColor(alert.severity)}`}>{alert.severity.toUpperCase()}</span>
-                          <span className="text-xs text-japhub-gray-medium">{alert.alertType.replace('_', ' ')}</span>
+                          <span className={clsx('px-2 py-0.5 text-sm font-semibold', DesignTokens.border.radiusSmall, getSeverityColor(alert.severity))}>{alert.severity.toUpperCase()}</span>
+                          <span className="text-sm text-japhub-gray-medium">{alert.alertType.replace('_', ' ')}</span>
                         </div>
-                        <p className="text-sm font-medium text-japhub-text">{alert.message}</p>
+                        <p className={DesignTokens.typography.label}>{alert.message}</p>
                         {(alert.costCenter || alert.department) && (
-                          <p className="text-xs text-japhub-gray-medium mt-1">
+                          <p className="text-sm text-japhub-gray-medium mt-1">
                             {alert.costCenter && `Centro: ${alert.costCenter.code}`}
                             {alert.costCenter && alert.department && ' · '}
                             {alert.department && `Depto: ${alert.department.name}`}
@@ -322,7 +289,7 @@ export const FinanceGovernance: React.FC = () => {
                         )}
                       </div>
                       {!alert.isResolved && (
-                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className="rounded-xl bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2 flex-shrink-0">
+                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-shrink-0')}>
                           Resolver
                         </button>
                       )}
@@ -335,40 +302,39 @@ export const FinanceGovernance: React.FC = () => {
         )}
 
         {activeTab === 'audit' && (
-          <div className="space-y-4">
-            <h2 className="text-base font-semibold text-japhub-text">Logs de Auditoria</h2>
+          <div className={DesignTokens.spacing.section}>
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-black')}>Logs de Auditoria</h2>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <LoadingSpinner size="lg" color="gray" />
-                <p className="text-sm text-japhub-gray-medium mt-2">Carregando logs...</p>
+              <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+                <LoadingSpinner />
               </div>
             ) : auditLogs.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+              <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-8 text-center')}>
+                <div className={clsx('w-12 h-12 bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4', DesignTokens.border.radius)}>
                   <FileText className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
-                <p className="text-sm text-japhub-gray-medium">Nenhum log de auditoria encontrado</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Nenhum log de auditoria encontrado</p>
               </div>
             ) : (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden min-w-0">
-                <table className="w-full table-fixed divide-y divide-gray-200">
+              <div className={clsx(DesignTokens.japhub.card.base, 'overflow-hidden min-w-0')}>
+                <table className="w-full table-fixed divide-y divide-zinc-200">
                   <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                     <tr>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Data</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Usuário</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Ação</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Recurso</th>
-                      <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-widest text-white">Justificativa</th>
+                      <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Data</th>
+                      <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Usuário</th>
+                      <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Ação</th>
+                      <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Recurso</th>
+                      <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Justificativa</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-zinc-200">
                     {auditLogs.map((log) => (
-                      <tr key={log.id} className="hover:bg-gray-50">
-                        <td className="px-3 py-2.5 text-sm text-japhub-gray-medium">{new Date(log.createdAt).toLocaleString('pt-BR')}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-text truncate">{log.user.name}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-text truncate">{log.action.replace(/_/g, ' ')}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-gray-medium truncate">{log.resourceType}</td>
-                        <td className="px-3 py-2.5 text-sm text-japhub-gray-medium truncate">{log.justification || '—'}</td>
+                      <tr key={log.id} className={clsx('hover:bg-japhub-gray-light/50', DesignTokens.animation.transition)}>
+                        <td className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium px-3 py-2.5')}>{new Date(log.createdAt).toLocaleString('pt-BR')}</td>
+                        <td className={clsx(DesignTokens.typography.label, 'px-3 py-2.5 truncate')}>{log.user.name}</td>
+                        <td className={clsx(DesignTokens.typography.label, 'px-3 py-2.5 truncate')}>{log.action.replace(/_/g, ' ')}</td>
+                        <td className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium px-3 py-2.5 truncate')}>{log.resourceType}</td>
+                        <td className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium px-3 py-2.5 truncate')}>{log.justification || '—'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -379,12 +345,12 @@ export const FinanceGovernance: React.FC = () => {
         )}
 
         {activeTab === 'policies' && (
-          <div className="space-y-4">
+          <div className={DesignTokens.spacing.section}>
             <div className="flex items-center justify-between flex-wrap gap-2">
-              <h2 className="text-base font-semibold text-japhub-text">Políticas de Liquidez</h2>
+              <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-black')}>Políticas de Liquidez</h2>
               <button
                 type="button"
-                className="rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                className={DesignTokens.japhub.button.primary}
                 onClick={() => { setSelectedPolicy(null); setIsPolicyModalOpen(true); }}
               >
                 <Settings className="h-4 w-4" strokeWidth={2} />
@@ -392,54 +358,53 @@ export const FinanceGovernance: React.FC = () => {
               </button>
             </div>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <LoadingSpinner size="lg" color="gray" />
-                <p className="text-sm text-japhub-gray-medium mt-2">Carregando políticas...</p>
+              <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+                <LoadingSpinner />
               </div>
             ) : policies.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+              <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-8 text-center')}>
+                <div className={clsx('w-12 h-12 bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4', DesignTokens.border.radius)}>
                   <Settings className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
-                <p className="text-sm text-japhub-gray-medium mb-4">Nenhuma política configurada</p>
-                <button type="button" className="rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white hover:opacity-90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2" onClick={() => { setSelectedPolicy(null); setIsPolicyModalOpen(true); }}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mb-4')}>Nenhuma política configurada</p>
+                <button type="button" className={DesignTokens.japhub.button.primary} onClick={() => { setSelectedPolicy(null); setIsPolicyModalOpen(true); }}>
                   Criar Primeira Política
                 </button>
               </div>
             ) : (
               <div className="space-y-3">
                 {policies.map((policy) => (
-                  <div key={policy.id} className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
+                  <div key={policy.id} className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <h3 className="text-base font-semibold text-japhub-text">{policy.name}</h3>
-                          <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${policy.isActive ? 'bg-success-100 text-success-800' : 'bg-gray-100 text-japhub-text'}`}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
+                          <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-base')}>{policy.name}</h3>
+                          <span className={clsx('px-2 py-0.5 text-sm font-medium', DesignTokens.border.radiusSmall, policy.isActive ? 'bg-success-100 text-success-800' : 'bg-zinc-100 text-japhub-text')}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
                         </div>
-                        {policy.description && <p className="text-sm text-japhub-gray-medium mb-2">{policy.description}</p>}
+                        {policy.description && <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mb-2')}>{policy.description}</p>}
                         <div className="grid grid-cols-2 gap-4 mt-3">
                           {policy.minCashReserve && (
                             <div>
-                              <p className="text-xs text-japhub-gray-medium">Reserva Mínima</p>
-                              <p className="text-sm font-semibold text-japhub-text">R$ {Number(policy.minCashReserve).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Reserva Mínima</p>
+                              <p className={clsx(DesignTokens.typography.label, '!font-semibold')}>R$ {Number(policy.minCashReserve).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                             </div>
                           )}
                           {policy.maxPaymentDelay && (
                             <div>
-                              <p className="text-xs text-japhub-gray-medium">Atraso Máximo</p>
-                              <p className="text-sm font-semibold text-japhub-text">{policy.maxPaymentDelay} dias</p>
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Atraso Máximo</p>
+                              <p className={clsx(DesignTokens.typography.label, '!font-semibold')}>{policy.maxPaymentDelay} dias</p>
                             </div>
                           )}
                         </div>
                         {(policy.priorityRules || policy.autoApprovalRules) && (
-                          <p className="text-xs text-japhub-gray-medium mt-3 pt-3 border-t border-gray-200">
+                          <p className="text-sm text-japhub-gray-medium mt-3 pt-3 border-t border-zinc-200">
                             {policy.priorityRules && '✓ Regras de prioridade'}
                             {policy.priorityRules && policy.autoApprovalRules && ' · '}
                             {policy.autoApprovalRules && '✓ Aprovação automática'}
                           </p>
                         )}
                       </div>
-                      <button type="button" onClick={() => { setSelectedPolicy(policy); setIsPolicyModalOpen(true); }} className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 flex-shrink-0" title="Editar política">
+                      <button type="button" onClick={() => { setSelectedPolicy(policy); setIsPolicyModalOpen(true); }} className={clsx(DesignTokens.japhub.button.secondary, 'flex-shrink-0')} title="Editar política">
                         <Edit className="h-4 w-4" strokeWidth={2} />
                         <span>Editar</span>
                       </button>
@@ -452,38 +417,37 @@ export const FinanceGovernance: React.FC = () => {
         )}
 
         {activeTab === 'requests' && (
-          <div className="space-y-4">
-            <h2 className="text-base font-semibold text-japhub-text">Solicitações de Governança</h2>
+          <div className={DesignTokens.spacing.section}>
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-black')}>Solicitações de Governança</h2>
             {isLoading ? (
-              <div className="flex flex-col items-center justify-center py-12">
-                <LoadingSpinner size="lg" color="gray" />
-                <p className="text-sm text-japhub-gray-medium mt-2">Carregando solicitações...</p>
+              <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+                <LoadingSpinner />
               </div>
             ) : requests.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 text-center">
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4">
+              <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-8 text-center')}>
+                <div className={clsx('w-12 h-12 bg-japhub-gray-dark flex items-center justify-center mx-auto mb-4', DesignTokens.border.radius)}>
                   <Clock className="h-6 w-6 text-white" strokeWidth={2} />
                 </div>
-                <p className="text-sm text-japhub-gray-medium">Nenhuma solicitação pendente</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Nenhuma solicitação pendente</p>
               </div>
             ) : (
               <div className="space-y-3">
                 {requests.map((request) => (
-                  <div key={request.id} className="rounded-xl border border-gray-200 bg-white shadow-sm p-4">
+                  <div key={request.id} className={clsx(DesignTokens.japhub.card.baseBordered, DesignTokens.card.paddingSmall)}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${getStatusColor(request.status)}`}>{request.status}</span>
-                          <span className="text-sm text-japhub-gray-medium">{request.requestType.replace(/_/g, ' ')}</span>
+                          <span className={clsx('px-2 py-0.5 text-sm font-semibold', DesignTokens.border.radiusSmall, getStatusColor(request.status))}>{request.status}</span>
+                          <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>{request.requestType.replace(/_/g, ' ')}</span>
                         </div>
-                        <p className="text-sm text-japhub-text mb-1">Solicitado por: {request.requester.name}</p>
-                        {request.justification && <p className="text-sm text-japhub-gray-medium">{request.justification}</p>}
-                        <p className="text-xs text-japhub-gray-medium mt-2">{new Date(request.createdAt).toLocaleString('pt-BR')}</p>
+                        <p className={clsx(DesignTokens.typography.label, 'mb-1')}>Solicitado por: {request.requester.name}</p>
+                        {request.justification && <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>{request.justification}</p>}
+                        <p className="text-sm text-japhub-gray-medium mt-2">{new Date(request.createdAt).toLocaleString('pt-BR')}</p>
                       </div>
                       {request.status === 'PENDING' && (
                         <div className="flex gap-2 flex-shrink-0">
-                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className="rounded-xl bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2">Aprovar</button>
-                          <button type="button" onClick={() => toast('Rejeição será implementada em breve', { icon: 'ℹ️' })} className="rounded-xl bg-error-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-error-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-error-500 focus-visible:ring-offset-2">Rejeitar</button>
+                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1')}>Aprovar</button>
+                          <button type="button" onClick={() => toast('Rejeição será implementada em breve', { icon: 'ℹ️' })} className={DesignTokens.button.danger}>Rejeitar</button>
                         </div>
                       )}
                     </div>
@@ -493,10 +457,9 @@ export const FinanceGovernance: React.FC = () => {
             )}
           </div>
         )}
+      </div>
 
-        </div>
-
-        <LiquidityPolicyModal
+      <LiquidityPolicyModal
         isOpen={isPolicyModalOpen}
         onClose={() => {
           setIsPolicyModalOpen(false);
@@ -507,8 +470,6 @@ export const FinanceGovernance: React.FC = () => {
           loadData();
         }}
       />
-      </div>
     </div>
   );
 };
-

@@ -20,6 +20,8 @@ export const icons = {
   aro2: iconPath('ARO 2 - SVG.svg'),
   circuloJapurabilidade: iconPath('CIRCULO JAPURABILIDADE.svg'),
   sloganHorizontal: iconPath('SLOGAN REDE QUADRICULADO - HORIZONTAL SVG.svg'),
+  /** Aros Plus JAP 1975 — footer padrão JapStation (máscara) */
+  arosPlus1975: iconPath('AROS PLUS JAP 1975.svg'),
   /** Repetição logo lateral — textura sutil em cards (padrão JAPHub) */
   repeticaoLogoLateral: iconPath('REPETIÇÃO DE LOGO LATERAL SVG.svg'),
 } as const;

@@ -25,7 +25,7 @@ export const DashboardPageHeader: React.FC<DashboardPageHeaderProps> = ({
           aria-hidden
         />
         <div className="min-w-0">
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-japhub-black">
+          <h1 className="text-2xl sm:text-2xl font-bold tracking-tight text-japhub-black">
             {title}
           </h1>
           <p className="text-base text-japhub-gray-medium mt-0.5">

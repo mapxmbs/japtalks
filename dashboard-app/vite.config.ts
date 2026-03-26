@@ -19,9 +19,11 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
-    // Garantir que dependências do shared sejam resolvidas do dashboard-app
-    dedupe: ['jspdf', 'jspdf-autotable', 'xlsx'],
+    dedupe: ['react', 'react-dom', 'jspdf', 'jspdf-autotable', 'xlsx'],
   },
   optimizeDeps: {
     // Excluir o pacote shared da otimização automática
@@ -48,6 +50,22 @@ export default defineConfig(({ command }) => ({
   build: {
     outDir: 'dist',
     sourcemap: 'hidden',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('react-dom') || id.includes('scheduler')) return 'vendor-react'
+            if (id.includes('react/') || id.includes('react\\')) return 'vendor-react'
+            if (id.includes('react-router')) return 'vendor-router'
+            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts'
+            if (id.includes('jspdf') || id.includes('xlsx')) return 'vendor-export'
+            if (id.includes('framer-motion')) return 'vendor-animation'
+            if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui'
+            return 'vendor'
+          }
+        },
+      },
+    },
     commonjsOptions: {
       include: [/shared/, /node_modules/],
       transformMixedEsModules: true,

@@ -17,8 +17,9 @@ import {
   PieChart,
   type LucideIcon,
 } from 'lucide-react';
+import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { LoadingSpinner } from '@japhub/shared';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
 import { getDisplayStatus, getStatusStyle } from '../utils/status';
@@ -45,6 +46,11 @@ const MODULE_ICONS: Record<string, LucideIcon> = {
 const MODULE_DESCRIPTIONS: Record<string, string> = {
   jappay: 'Fluxo integrado de contas a pagar, compliance e dashboard financeiro.',
   'cost-centers': 'Visão do gestor por departamento, saldos e orçamentos.',
+};
+
+const MODULE_CARD_BG: Record<string, string> = {
+  jappay: 'bg-blue-200/95 backdrop-blur-sm',
+  'cost-centers': 'bg-violet-200/95 backdrop-blur-sm',
 };
 
 const CHART_COLORS = ['#202121', '#059669', '#2563EB', '#D97706', '#DC2626'];
@@ -199,7 +205,7 @@ export const HomeDashboardPage: React.FC = () => {
 
   if (permissionsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-gray-200 bg-japhub-gray-light">
+      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-zinc-200 bg-japhub-gray-light">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
           <p className="text-sm font-medium text-japhub-gray-medium">Carregando...</p>
@@ -210,8 +216,8 @@ export const HomeDashboardPage: React.FC = () => {
 
   if (filteredModules.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 sm:p-10 text-center">
-        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 flex items-center justify-center mx-auto mb-4">
+      <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-10 text-center">
+        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-zinc-200 flex items-center justify-center mx-auto mb-4">
           <Wallet className="w-7 h-7 text-japhub-gray-medium" />
         </div>
         <h2 className="text-xl font-bold text-japhub-text mb-2">Sem acesso aos módulos</h2>
@@ -226,30 +232,37 @@ export const HomeDashboardPage: React.FC = () => {
     <div className="w-full min-w-0 space-y-8">
       {/* SECTION 1 — Module cards */}
       <section className="w-full min-w-0">
-        <div className="mb-4">
-          <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-japhub-text">
-            Selecione um módulo
-          </h2>
-          <p className="text-sm text-japhub-gray-medium mt-0.5">
-            Escolha o módulo que deseja acessar
-          </p>
-        </div>
-        <div className="grid w-full grid-cols-1 sm:grid-cols-2 gap-4">
+        <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+          Selecione um módulo
+        </h2>
+        <p className={clsx(DesignTokens.typography.bodySmall, 'mb-6 max-w-2xl')}>
+          Escolha o módulo que deseja acessar
+        </p>
+        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
           {filteredModules.map((module) => {
             const Icon = MODULE_ICONS[module.id] || Wallet;
             const description = MODULE_DESCRIPTIONS[module.id] || '';
+            const cardBg = MODULE_CARD_BG[module.id] ?? 'bg-slate-200/95 backdrop-blur-sm';
             return (
               <button
                 key={module.id}
                 type="button"
                 onClick={() => handleModuleClick(module.id)}
-                className="flex flex-col items-center text-center rounded-xl border-2 border-gray-200 bg-white p-5 sm:p-6 shadow-sm transition-all duration-200 hover:border-japhub-gray-dark hover:bg-japhub-gray-light/50 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/30 focus:ring-offset-2"
+                className={clsx(
+                  'relative flex min-h-[8rem] w-full min-w-0 flex-col items-start rounded-3xl border-0 p-6 text-left shadow-card transition-all duration-200',
+                  DesignTokens.animation.transition,
+                  'hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 focus-visible:ring-offset-2',
+                  cardBg
+                )}
               >
-                <div className="w-12 h-12 rounded-xl bg-japhub-gray-dark flex items-center justify-center mb-4 shadow-sm">
-                  <Icon className="w-6 h-6 text-white" strokeWidth={2} />
-                </div>
-                <h3 className="text-lg font-semibold text-japhub-text mb-1">{module.label}</h3>
-                <p className="text-sm text-japhub-gray-medium leading-relaxed">{description}</p>
+                <span className="absolute right-3 top-3 opacity-80" aria-hidden>
+                  <Icon className="h-5 w-5 text-zinc-700" strokeWidth={2} />
+                </span>
+                <p className={clsx(DesignTokens.typography.sectionSubtitle, 'pr-8')}>Módulo</p>
+                <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-900">{module.label}</p>
+                <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-2 line-clamp-3')}>
+                  {description}
+                </p>
               </button>
             );
           })}
@@ -258,12 +271,12 @@ export const HomeDashboardPage: React.FC = () => {
 
       {/* SECTION 2 — KPI cards: uma linha por módulo, grid 4 colunas em telas grandes */}
       {(hasJappayAccess || hasJAPBudgetAccess) && (
-        <section className="w-full min-w-0 space-y-6">
-          <h2 className="text-lg font-semibold text-japhub-text">Indicadores</h2>
+        <section className={clsx('w-full min-w-0', DesignTokens.spacing.section)}>
+          <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>Indicadores principais</h2>
 
           {hasJappayAccess && (
             <div className="w-full min-w-0">
-              <h3 className="text-sm font-medium text-japhub-gray-medium mb-3">JAPPay</h3>
+              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 text-zinc-500')}>JAPPay</h3>
               <div className="grid w-full grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 <KPICard
                   label="Contas vencidas"
@@ -299,7 +312,7 @@ export const HomeDashboardPage: React.FC = () => {
 
           {hasJAPBudgetAccess && metrics?.budgetMetrics && (
             <div className="w-full min-w-0">
-              <h3 className="text-sm font-medium text-japhub-gray-medium mb-3">JAPBudget</h3>
+              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 text-zinc-500')}>JAPBudget</h3>
               <div className="grid w-full grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
                 <KPICard
                   label="Orçamento utilizado"
@@ -360,7 +373,7 @@ export const HomeDashboardPage: React.FC = () => {
                   </div>
                 ) : (
                   <div
-                    className={`rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
+                    className={`rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
                       statusChartData.length === 0 ? 'lg:col-span-2' : ''
                     }`}
                   >
@@ -372,7 +385,7 @@ export const HomeDashboardPage: React.FC = () => {
                   </div>
                 )}
                 {statusChartData.length > 0 && (
-                  <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
+                  <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
                     <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
                       <PieChart className="h-5 w-5 text-japhub-gray-medium" />
                       Status das solicitações
@@ -410,7 +423,7 @@ export const HomeDashboardPage: React.FC = () => {
             <Activity className="h-5 w-5 text-japhub-gray-medium" />
             Atividade recente
           </h2>
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
             {loadingActivity ? (
               <div className="p-6 flex justify-center">
                 <LoadingSpinner size="sm" color="gray" />
@@ -418,7 +431,7 @@ export const HomeDashboardPage: React.FC = () => {
             ) : recentRequests.length === 0 ? (
               <p className="p-6 text-sm text-japhub-gray-medium">Nenhuma atividade recente.</p>
             ) : (
-              <ul className="divide-y divide-gray-200">
+              <ul className="divide-y divide-zinc-200">
                 {recentRequests.map((req) => {
                   const displayStatus = getDisplayStatus(req);
                   const statusInfo = getStatusStyle(displayStatus);
@@ -458,8 +471,8 @@ export const HomeDashboardPage: React.FC = () => {
             <AlertCircle className="h-5 w-5 text-warning-600" />
             Alertas
           </h2>
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <ul className="divide-y divide-gray-200">
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+            <ul className="divide-y divide-zinc-200">
               {alerts.map((a) => (
                 <li
                   key={a.id}

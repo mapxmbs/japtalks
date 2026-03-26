@@ -272,7 +272,7 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
                             <button
                               onClick={() => handlePreview(file)}
                               disabled={loadingPreview}
-                              className="absolute inset-0 flex items-center justify-center bg-neutral-900/0 transition-all hover:bg-neutral-900/10 focus:outline-none focus:ring-2 focus:ring-info-500 focus:ring-offset-2"
+                              className="absolute inset-0 flex items-center justify-center bg-neutral-900/0 transition-all hover:bg-neutral-900/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               onMouseEnter={async () => {
                                 // Carregar thumbnail sob demanda
                                 if (!imageThumbnails[file.id] && !loadingPreview) {
@@ -386,14 +386,14 @@ export const AttachmentPreview = ({ attachments, loading = false }: AttachmentPr
               <>
                 <button
                   onClick={() => navigatePreview('prev')}
-                  className="absolute left-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus:outline-none focus:ring-2 focus:ring-info-500"
+                  className="absolute left-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   title="Arquivo anterior"
                 >
                   <ChevronLeft className="h-6 w-6 text-japhub-text" />
                 </button>
                 <button
                   onClick={() => navigatePreview('next')}
-                  className="absolute right-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus:outline-none focus:ring-2 focus:ring-info-500"
+                  className="absolute right-4 z-10 rounded-full bg-white/90 p-2 shadow-lg transition-all hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   title="Próximo arquivo"
                 >
                   <ChevronRight className="h-6 w-6 text-japhub-text" />

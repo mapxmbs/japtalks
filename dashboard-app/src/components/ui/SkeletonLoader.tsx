@@ -27,7 +27,7 @@ const SkeletonBase: React.FC<SkeletonProps> = ({
 
   return (
     <div
-      className={`bg-gray-200 animate-pulse ${roundedClasses[rounded]} ${className}`}
+      className={`bg-zinc-200 animate-pulse ${roundedClasses[rounded]} ${className}`}
       style={style}
     />
   )
@@ -101,7 +101,7 @@ export const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({
 }) => {
   return (
     <div className="card overflow-hidden">
-      <div className="p-6 border-b border-gray-200">
+      <div className="p-6 border-b border-zinc-200">
         <SkeletonBase height={24} width="30%" rounded="md" />
       </div>
       <div className="p-6 space-y-4">
@@ -115,7 +115,7 @@ export const TableSkeleton: React.FC<{ rows?: number; cols?: number }> = ({
         {Array.from({ length: rows }).map((_, rowIndex) => (
           <div
             key={rowIndex}
-            className="grid gap-4 py-3 border-b border-gray-100"
+            className="grid gap-4 py-3 border-b border-zinc-100"
             style={{ gridTemplateColumns: `repeat(${cols}, 1fr)` }}
           >
             {Array.from({ length: cols }).map((_, colIndex) => (

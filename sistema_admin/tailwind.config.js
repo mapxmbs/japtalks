@@ -2,6 +2,8 @@
 module.exports = {
   content: [
     "./src/**/*.{js,jsx,ts,tsx}",
+    "../shared/designTokens.ts",
+    "../shared/components/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
@@ -14,6 +16,7 @@ module.exports = {
           white: '#FFFFFF',
           'gray-light': '#F0EFEE',
           sidebar: '#202121',
+          text: '#202121',
         },
         primary: {
           50: '#f8f9fa',

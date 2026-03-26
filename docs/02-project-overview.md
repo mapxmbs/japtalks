@@ -1,112 +1,176 @@
-# Visao Geral do Projeto
+# Visão Geral do Projeto JAPHub
 
-**Estado**: Producao | **Atualizacao**: Janeiro 2026
+**Estado:** Produção | **Atualização:** Março de 2026
 
 ---
 
 ## Resumo
 
-O JAPHub e uma plataforma modular para operacoes internas com multiplos apps integrados:
-- Formularios (Submission/Dashboard)
-- Financeiro (JAPFinance/JAPPay)
-- Administracao (Sistema Admin)
-- Autenticacao centralizada (Auth)
+O JAPHub é a plataforma interna da Japurá Pneus que centraliza operações em múltiplos apps integrados:
 
-**Stack**: React + TypeScript (Vite/CRA), Tailwind, Node + Express, Prisma + PostgreSQL, JWT + Google OAuth
+| Área | Apps | Função principal |
+|------|------|-------------------|
+| **Autenticação** | auth-app | Login único (e-mail/senha + Google OAuth), seletor de módulos |
+| **Formulários** | dashboard-app, submission-app | Criar/gerir/aprovar e preencher/enviar formulários (JAPForm) |
+| **Financeiro** | japfinance-app | Contas a pagar, orçamento, compliance (JAPFinance/JAPPay/JAPBudget) |
+| **Frota / Logística** | japfleet | Gestão de frota, mapa, checklist, manutenções, rotas, pneus (JAPLog) |
+| **Administração** | sistema_admin | Usuários, permissões, configurações |
+| **API** | backend | API REST unificada, autenticação, regras de negócio |
 
----
-
-## Modulos e Portas
-
-| App | Porta | Proposito | Publico |
-|-----|-------|-----------|---------|
-| auth-app | 5175 | Login unico e seletor de modulos | Todos |
-| submission-app | 5174 | Preencher formularios | Todos |
-| dashboard-app | 5173 | Criar/gerir/aprovar formularios | Aprovadores/Admins |
-| japfinance-app | 5176 | Contas a pagar (JAPPay) | Financeiro |
-| sistema_admin | 3000 | Gestao de usuarios/sistema | Super Admin |
-| backend | 3001 | API REST unificada | - |
-| shared | - | Biblioteca compartilhada | - |
+**Stack:** React + TypeScript (Vite/CRA), Tailwind CSS, Node + Express, Prisma + PostgreSQL (Supabase), JWT + Google OAuth. Design system: **@japhub/ui**.
 
 ---
 
-## URLs Locais
+## Módulos e portas (desenvolvimento)
 
-| App | URL |
+| App | Porta | URL no proxy (5175) | Público |
+|-----|-------|----------------------|---------|
+| auth-app | 5177 | `/` (raiz) | Todos |
+| dashboard-app | 5173 | `/dashboard` | Aprovadores/Admins |
+| submission-app | 5174 | `/submission` | Usuários que preenchem formulários |
+| japfinance-app | 5176 | `/japfinance` | Financeiro |
+| japfleet (JAPLog) | 5178 | `/japfleet` | Frota / Logística |
+| sistema_admin | 3000 | `/admin` | Super Admin |
+| backend | 3001 | `/api` (proxy repassa) | — |
+
+**Proxy (só local):** Na porta 5175 o `proxy-server.js` encaminha por path para cada app; em produção não é usado — cada app tem sua URL (ex.: Vercel, Railway).
+
+---
+
+## URLs locais (modo unificado)
+
+| Uso | URL |
 |-----|-----|
-| Login (inicio) | http://localhost:5175 |
-| Dashboard | http://localhost:5173 |
-| Submission | http://localhost:5174 |
-| JAPFinance | http://localhost:5176 |
-| Sistema Admin | http://localhost:3000 |
+| **Início (login e apps)** | http://localhost:5175 |
+| Login | http://localhost:5175/login |
+| Seletor de apps | http://localhost:5175/apps |
+| JAPForm (preencher) | http://localhost:5175/submission |
+| JAPForm (gerenciar) | http://localhost:5175/dashboard |
+| JAPFinance | http://localhost:5175/japfinance |
+| JAPLog / JapFleet | http://localhost:5175/japfleet |
+| Admin | http://localhost:5175/admin |
 | API Health | http://localhost:3001/api/health |
 
-**Credenciais de teste:**
-- Admin: `admin@japura.com.br` / `admin123`
-- Usuario: `teste@japura.com.br` / `teste123`
+**Credenciais de teste:**  
+- Admin: `admin@japura.com.br` / `admin123`  
+- Usuário: `teste@japura.com.br` / `teste123`
 
 ---
 
-## Arquitetura (Modelo JotForm)
-
-Um modulo = um app completo, com perfis diferentes:
-- **Auth** centraliza login e distribui tokens para os demais
-- **Dashboard** e interno (criacao/gestao/aprovacao)
-- **Submission** e publico (preenchimento)
-- **Sistema Admin** e super-admin
-- **JAPFinance** integra o fluxo financeiro (Contas a Pagar)
-
-### Integracao
+## Arquitetura de integração
 
 ```
-Auth (5175) --> emite tokens JWT
-    |
-    v
-Frontend apps consomem e respeitam permissoes
-    |
-    v
-Backend (3001) --> API REST + seguranca (JWT, CORS, rate limit)
-    |
-    v
-PostgreSQL (Supabase) --> Prisma ORM
+                    ┌─────────────────────────────────────────┐
+                    │  http://localhost:5175 (proxy local)      │
+                    │  ou URLs de produção por app             │
+                    └─────────────────────────────────────────┘
+                                        │
+    ┌───────────┬───────────┬─────────┼─────────┬───────────┬───────────┐
+    │ auth-app   │ dashboard  │ submission│japfinance│ japfleet │  admin    │
+    │ (login +   │ (JAPForm   │ (JAPForm  │ (JAPPay) │ (JAPLog) │ (sistema) │
+    │  seletor)  │  interno)  │  público) │          │          │           │
+    └─────┬──────┴─────┬─────┴────┬──────┴────┬─────┴────┬─────┴─────┬─────┘
+          │            │          │           │          │           │
+          └────────────┴──────────┴───────────┴──────────┴───────────┘
+                                        │
+                              JWT / Google OAuth
+                                        │
+                    ┌───────────────────▼───────────────────┐
+                    │  Backend (Node + Express) :3001        │
+                    │  /api/auth, /api/forms, /api/vehicles,  │
+                    │  /api/japfinance, /api/checklist, ...  │
+                    └───────────────────┬───────────────────┘
+                                        │
+                    ┌───────────────────▼───────────────────┐
+                    │  PostgreSQL (Supabase) + Prisma        │
+                    │  Storage (arquivos)                     │
+                    └───────────────────────────────────────┘
 ```
 
----
-
-## Sistema de Permissoes
-
-| Nivel | Acesso |
-|-------|--------|
-| admin | Acesso total |
-| manager | Gerenciamento de formularios e submissoes |
-| user | Criacao e visualizacao de submissoes |
-| viewer | Apenas visualizacao |
-
-Permissoes granulares por modulo sao controladas via `ModulePermission` no banco.
+- **Auth** centraliza login e emite JWT; os apps validam token e permissões.
+- **Shared** (`@japhub/shared`): config (apiUrl, auth), utils e tipos usados por vários frontends.
+- **Backend** é o único ponto de persistência e regras; aplica CORS, rate limit, Helmet.
 
 ---
 
-## Funcionalidades Principais
+## Sistema de permissões
 
-### Formularios
-- 18 tipos de campo
-- Drag-and-drop builder
-- Logica condicional
-- Workflows de aprovacao
-- Validacao robusta
-
-### JAPFinance/JAPPay
-- Solicitacoes de pagamento
-- Validacao orcamentaria automatica
-- Gestao de centros de custo
-- Compliance financeiro
-- Programacao de pagamentos
+- **Roles gerais:** admin, manager, user, viewer (formulários e acesso geral).
+- **Permissões por módulo:** atribuídas por usuário (ex.: acesso ao JAPFinance, ao JapFleet).
+- **JapFleet:** permissões granulares por recurso (`vehicle.fleet.view`, `vehicle.maintenance.edit`, `vehicle.checklist.view`, `vehicle.map.view`, `vehicle.routes.manage`, etc.). Definidas em `ModulePermission` e validadas no backend.
+- **Impersonation:** admin pode “visualizar como” outro usuário no JapFleet (somente leitura nas rotas de frota).
 
 ---
 
-## Proximos Passos
+## Funcionalidades por módulo
 
-1. [01-getting-started.md](./01-getting-started.md) - Setup inicial
-2. [architecture/overview.md](./architecture/overview.md) - Diagrama detalhado
-3. [backend/database.md](./backend/database.md) - Banco de dados e migrations
-4. [deployment/producao.md](./deployment/producao.md) - Deploy
+### Auth (auth-app)
+- Login e-mail/senha e Google OAuth
+- Refresh de token, logout
+- Seletor de módulos conforme permissões
+- Redirecionamento para primeira rota permitida
+
+### JAPForm (dashboard-app + submission-app)
+- FormBuilder: 18 tipos de campo, lógica condicional, drag-and-drop
+- Publicar/despublicar formulários
+- Submissões, rascunhos, aprovar/rejeitar, histórico e auditoria
+
+### JAPFinance / JAPPay (japfinance-app)
+- Solicitações de pagamento, aprovações
+- Validação orçamentária, centros de custo
+- Compliance, auditoria
+- Agendamento de pagamentos
+- JAPBudget: orçamento, alertas, importação, linhas, fornecedores
+
+### JAPLog / JapFleet (japfleet)
+- **Resumo:** KPIs, alertas, mini-mapa, gráficos (combustível, manutenção)
+- **Frota:** CRUD veículos, foto, Veloe, filtros, grid
+- **Manutenções:** Tipos (preventiva/corretiva/inspeção), aprovação, garantias, custos
+- **Preventiva:** Regras, planos por veículo, catálogo, alertas automáticos
+- **Combustível:** Abastecimentos, consumo, Veloe
+- **Mapa:** Mapbox, localizações em tempo real, toolbar (busca, filtros, enviar localização)
+- **Checklist:** Inspeção digital, templates configuráveis, criar OS a partir de falhas
+- **Rotas:** CRUD rotas, geocoding, compartilhar rota pública, preview com IA
+- **Pneus:** Cadastro, instalação, rotação, baixa
+- **Relatórios:** Custos, eficiência, exportação
+- **Permissões:** Gestão de acessos por usuário (vehicle.*)
+
+### Sistema Admin (sistema_admin)
+- CRUD usuários
+- Atribuição de permissões por app/módulo
+- Configurações do sistema
+
+---
+
+## Backend — visão geral
+
+- **Porta:** 3001
+- **Health:** `GET /api/health`
+- **Principais grupos de rotas:** auth, forms, submissions, users, permissions, module-permissions, japfinance, cost-centers, vehicles, maintenances, fuel-entries, vehicle-locations, checklist, checklist-templates, checklist-assignments, routes, tyres, fines, vehicle-permissions, notifications, files, integrations, slack-org, jotform, governance, subscriptions, etc.
+- **Segurança:** JWT obrigatório (exceto rotas públicas definidas), Google OAuth, CORS por ambiente, rate limiting, Helmet.
+- **Banco:** Prisma + PostgreSQL (Supabase). Migrations aplicadas manualmente (SQL Editor). Schema: `backend/prisma/schema.prisma`.
+
+Detalhes: [backend/overview.md](./backend/overview.md), [backend/database.md](./backend/database.md).
+
+---
+
+## Design system
+
+- **Biblioteca:** `@japhub/ui` (`packages/ui`) — uso obrigatório nos apps.
+- **Estilo:** Grayscale first; acentos (success, error, info) só para feedback.
+- **Tokens:** japhub-black, japhub-gray-dark/medium/light, japhub-white; escalas semânticas 50–900.
+- **Componentes:** Button, Card, Modal, Sidebar, Topbar, Table, Form controls, Skeleton, EmptyState, etc.
+- **Preset Tailwind** para cores, tipografia, sombras, animações.
+
+Ver [DESIGN_SYSTEM.md](../DESIGN_SYSTEM.md) e [packages/ui/README.md](../packages/ui/README.md).
+
+---
+
+## Próximos passos na documentação
+
+1. [01-getting-started.md](./01-getting-started.md) — Setup inicial
+2. [architecture/overview.md](./architecture/overview.md) — Diagrama e fluxos
+3. [backend/database.md](./backend/database.md) — Banco e migrations
+4. [frontend/overview.md](./frontend/overview.md) — Apps e componentes
+5. [deployment/producao.md](./deployment/producao.md) — Deploy
+6. [documentacao/01_JAPLOG_PLATAFORMA.md](./documentacao/01_JAPLOG_PLATAFORMA.md) e [02_JAPFLEET_IMPLEMENTADO.md](./documentacao/02_JAPFLEET_IMPLEMENTADO.md) — JAPLog/JapFleet em detalhe

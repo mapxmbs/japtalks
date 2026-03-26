@@ -4,6 +4,8 @@ import { X, User, Mail, Lock, Shield, Building, AlertCircle } from 'lucide-react
 import { UserCreateRequest } from '../../types/user';
 import axios from 'axios';
 import { buildApiUrl, getAuthHeaders } from '../../utils/apiConfig';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface UserCreateModalProps {
   isOpen: boolean;
@@ -89,28 +91,28 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div className={DesignTokens.modal.overlay}>
+      <div className={clsx(DesignTokens.modal.container, '!max-w-md')}>
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-japhub-text">Criar Novo Usuário</h3>
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
+          <h3 className={DesignTokens.typography.modalTitle}>Criar Novo Usuário</h3>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className={DesignTokens.button.icon}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className={clsx(DesignTokens.modal.body, 'space-y-4')}>
           {/* Nome */}
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="name" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Nome Completo *
             </label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('name', {
                   required: 'Nome é obrigatório',
@@ -120,22 +122,22 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
                   }
                 })}
                 type="text"
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 placeholder="Digite o nome completo"
               />
             </div>
             {errors.name && (
-              <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.name.message}</p>
             )}
           </div>
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="email" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               E-mail *
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('email', {
                   required: 'E-mail é obrigatório',
@@ -145,29 +147,29 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
                   }
                 })}
                 type="email"
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 placeholder="Digite o e-mail"
               />
             </div>
             {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.email.message}</p>
             )}
           </div>
 
           {/* Checkbox para usuário pendente */}
-          <div className="flex items-start space-x-3 p-4 bg-blue-50 border border-blue-200 rounded-lg">
+          <div className="flex items-start space-x-3 p-4 bg-zinc-50 border border-zinc-200 rounded-lg">
             <input
               type="checkbox"
               id="isPendingGoogleAuth"
               checked={isPendingGoogleAuth}
               onChange={(e) => setIsPendingGoogleAuth(e.target.checked)}
-              className="mt-1 h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+              className="mt-1 h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
             />
             <div className="flex-1">
               <label htmlFor="isPendingGoogleAuth" className="text-sm font-medium text-japhub-text cursor-pointer">
                 Criar usuário pendente de autenticação Google
               </label>
-              <p className="text-xs text-gray-600 mt-1">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
                 Marque esta opção para criar um usuário que ainda não autenticou pelo Google. 
                 O usuário poderá fazer login normalmente quando autenticar pela primeira vez, 
                 e todas as permissões atribuídas serão preservadas.
@@ -177,11 +179,11 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
 
           {/* Senha */}
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="password" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Senha {!isPendingGoogleAuth && '*'}
             </label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('password', {
                   required: !isPendingGoogleAuth ? 'Senha é obrigatória' : false,
@@ -201,15 +203,15 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
                 })}
                 type="password"
                 disabled={isPendingGoogleAuth}
-                className={`pl-10 input input-md w-full ${isPendingGoogleAuth ? 'bg-gray-100 cursor-not-allowed' : ''}`}
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10', isPendingGoogleAuth && 'bg-zinc-100 cursor-not-allowed')}
                 placeholder={isPendingGoogleAuth ? 'Não necessário para usuário pendente' : 'Digite a senha'}
               />
             </div>
             {errors.password && (
-              <p className="mt-1 text-sm text-red-600">{errors.password.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.password.message}</p>
             )}
             {isPendingGoogleAuth && (
-              <p className="mt-1 text-xs text-blue-600 flex items-center gap-1">
+              <p className="mt-1 text-sm text-zinc-700 flex items-center gap-1">
                 <AlertCircle className="h-3 w-3" />
                 Senha não será necessária. O usuário fará login pelo Google.
               </p>
@@ -218,16 +220,16 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
 
           {/* Role */}
           <div>
-            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="role" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Função *
             </label>
             <div className="relative">
-              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <select
                 {...register('role', {
                   required: 'Função é obrigatória'
                 })}
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
               >
                 <option value="">Selecione uma função</option>
                 <option value="admin">Administrador (acesso ao System Admin)</option>
@@ -235,20 +237,20 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
               </select>
             </div>
             {errors.role && (
-              <p className="mt-1 text-sm text-red-600">{errors.role.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.role.message}</p>
             )}
           </div>
 
           {/* Departamento */}
           <div>
-            <label htmlFor="department" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="department" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Departamento
             </label>
             <div className="relative">
-              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 z-10" />
+              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4 z-10" />
               <select
                 {...register('department')}
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 disabled={isLoadingDepartments}
               >
                 <option value="">Selecione um departamento (opcional)</option>
@@ -260,17 +262,17 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
               </select>
             </div>
             {isLoadingDepartments && (
-              <p className="mt-1 text-xs text-gray-500">Carregando departamentos...</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>Carregando departamentos...</p>
             )}
             {!isLoadingDepartments && departments.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">Nenhum departamento disponível</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>Nenhum departamento disponível</p>
             )}
           </div>
 
           {/* Descrição das funções */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-japhub-text mb-2">Descrição das Funções:</h4>
-            <ul className="text-xs text-gray-600 space-y-1">
+          <div className={clsx('p-4', DesignTokens.border.radiusSmall, 'bg-zinc-50')}>
+            <h4 className={clsx(DesignTokens.typography.label, 'mb-2')}>Descrição das Funções:</h4>
+            <ul className={clsx(DesignTokens.typography.bodySmall, 'space-y-1')}>
               <li><strong>Administrador:</strong> Acesso total ao sistema</li>
               <li><strong>Usuário:</strong> Acesso padrão ao sistema</li>
             </ul>
@@ -278,14 +280,14 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
 
           {/* Informação sobre usuários pendentes */}
           {isPendingGoogleAuth && (
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+            <div className="bg-zinc-50 border border-zinc-200 rounded-lg p-4">
               <div className="flex items-start gap-2">
-                <AlertCircle className="h-5 w-5 text-blue-600 flex-shrink-0 mt-0.5" />
+                <AlertCircle className="h-5 w-5 text-zinc-700 flex-shrink-0 mt-0.5" />
                 <div className="flex-1">
-                  <h4 className="text-sm font-medium text-blue-900 mb-1">
+                  <h4 className="text-sm font-medium text-zinc-900 mb-1">
                     Usuário Pendente de Autenticação Google
                   </h4>
-                  <p className="text-xs text-blue-800">
+                  <p className="text-sm text-zinc-800">
                     Este usuário será criado sem senha e aguardará autenticação pelo Google. 
                     Quando o usuário fizer login pela primeira vez, todas as permissões atribuídas 
                     serão automaticamente preservadas.
@@ -296,17 +298,17 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
           )}
 
           {/* Actions */}
-          <div className="flex justify-end space-x-3 pt-4">
+          <div className={clsx(DesignTokens.modal.footer, '!bg-transparent !border-0 !px-0')}>
             <button
               type="button"
               onClick={handleClose}
-              className="btn btn-outline btn-md"
+              className={DesignTokens.japhub.button.secondary}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="btn btn-primary btn-md"
+              className={DesignTokens.japhub.button.primary}
             >
               Criar Usuário
             </button>
@@ -316,33 +318,3 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
     </div>
   );
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

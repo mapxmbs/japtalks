@@ -119,24 +119,97 @@ const getServiceUrl = (
 };
 
 /**
+ * Base URL do auth-app em tempo de execução.
+ * No proxy unificado (porta 5175) deve ser a mesma origem — senão redirecionamentos apontam para 5177
+ * sem o proxy e o browser mostra "Error occurred while trying to proxy".
+ */
+export function resolveAuthBaseUrl(): string {
+  const env = getEnvVar('VITE_AUTH_URL', 'REACT_APP_AUTH_URL', '');
+  if (env) return env.replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    try {
+      const port = new URL(window.location.origin).port;
+      if (port === '5175' || port === '5177') {
+        return `${window.location.protocol}//${window.location.host}`.replace(/\/$/, '');
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  return 'http://localhost:5177';
+}
+
+/**
+ * URL do Sistema Admin (CRA em /admin/ atrás do proxy 5175).
+ */
+export function resolveFrontendAdminUrl(): string {
+  const env = getEnvVar('VITE_FRONTEND_URL', 'REACT_APP_FRONTEND_URL', '');
+  if (env) return env.replace(/\/$/, '');
+  if (typeof window !== 'undefined') {
+    try {
+      if (new URL(window.location.origin).port === '5175') {
+        return `${window.location.origin}/admin/`;
+      }
+    } catch (_) {
+      /* ignore */
+    }
+  }
+  return getServiceUrl(
+    'VITE_FRONTEND_URL',
+    'REACT_APP_FRONTEND_URL',
+    'http://localhost:3000',
+    'https://admin.japhub.com.br',
+  );
+}
+
+/**
+ * Pós-login SSO: se `redirect` aponta só para a raiz do gateway (ex.: http://localhost:5175/),
+ * reescreve para `/admin/` para o sistema_admin consumir `?auth=` no proxy — sem passar pela rota `/` → auth-app (5177).
+ * Com login aberto em 5177, o host do redirect ainda é 5175: por isso tratamos a porta 5175 explicitamente.
+ */
+export function normalizeUnifiedSsoReturnUrl(targetUrl: string): string {
+  try {
+    const target = new URL(targetUrl);
+    const path = (target.pathname || '/').replace(/\/$/, '') || '/';
+    if (path !== '/' && path !== '') return targetUrl;
+
+    if (target.port === '5175') {
+      const u = new URL(`${target.origin}/admin/`);
+      u.search = target.search;
+      u.hash = target.hash;
+      return u.toString();
+    }
+
+    let authBase: URL;
+    try {
+      authBase = new URL(resolveAuthBaseUrl());
+    } catch {
+      return targetUrl;
+    }
+    if (target.origin !== authBase.origin) return targetUrl;
+
+    const admin = new URL(resolveFrontendAdminUrl());
+    admin.search = target.search;
+    admin.hash = target.hash;
+    return admin.toString();
+  } catch {
+    return targetUrl;
+  }
+}
+
+/**
  * Configuração global da aplicação
  */
 export const APP_CONFIG = {
   // URLs dos serviços (localhost para desenvolvimento, será sobrescrito em produção)
   API_BASE_URL: getDefaultApiBase(),
-  // Fallback explícito para auth-app em produção, para evitar retornar ao domínio do frontend
-  AUTH_URL: getServiceUrl(
-    'VITE_AUTH_URL',
-    'REACT_APP_AUTH_URL',
-    'http://localhost:5177',
-    'https://japhub-authapp.vercel.app'
-  ),
-  FRONTEND_URL: getServiceUrl(
-    'VITE_FRONTEND_URL',
-    'REACT_APP_FRONTEND_URL',
-    'http://localhost:3000',
-    'https://admin.japhub.com.br'
-  ),
+  /** Use resolveAuthBaseUrl() em fluxos críticos; getter mantém compatibilidade com código legado. */
+  get AUTH_URL() {
+    return resolveAuthBaseUrl();
+  },
+  get FRONTEND_URL() {
+    return resolveFrontendAdminUrl();
+  },
   DASHBOARD_URL: getServiceUrl(
     'VITE_DASHBOARD_URL',
     'REACT_APP_DASHBOARD_URL',
@@ -151,6 +224,7 @@ export const APP_CONFIG = {
   ),
   JAPFINANCE_URL: getEnvVar('VITE_JAPFINANCE_URL', 'REACT_APP_JAPFINANCE_URL', 'http://localhost:5176'),
   VEHICLE_URL: getEnvVar('VITE_VEHICLE_URL', 'REACT_APP_VEHICLE_URL', 'http://localhost:5178'),
+  JAPSTATION_URL: getEnvVar('VITE_JAPSTATION_URL', 'REACT_APP_JAPSTATION_URL', 'http://localhost:5179/japstation'),
 
   // Ambiente
   ENVIRONMENT: detectEnv(),
@@ -178,7 +252,7 @@ export const redirectTo = {
    * Redireciona para a página de login
    */
   login: (): void => {
-    window.location.href = `${APP_CONFIG.AUTH_URL}/login`;
+    window.location.href = `${resolveAuthBaseUrl()}/login`;
   },
 
   /**
@@ -187,7 +261,7 @@ export const redirectTo = {
    * @param returnUrl - URL completa para retornar após login
    */
   loginWithRedirect: (returnUrl: string): void => {
-    const url = new URL(`${APP_CONFIG.AUTH_URL}/login`);
+    const url = new URL(`${resolveAuthBaseUrl()}/login`);
     url.searchParams.set('redirect', returnUrl);
     window.location.replace(url.toString());
   },
@@ -197,7 +271,7 @@ export const redirectTo = {
    * @param from - Opcional: nome do app de origem
    */
   apps: (from?: string): void => {
-    const url = new URL(`${APP_CONFIG.AUTH_URL}/apps`);
+    const url = new URL(`${resolveAuthBaseUrl()}/apps`);
     if (from) {
       url.searchParams.set('from', from);
     }
@@ -208,7 +282,7 @@ export const redirectTo = {
    * Redireciona para o Frontend Administrativo
    */
   frontend: (): void => {
-    window.location.href = APP_CONFIG.FRONTEND_URL;
+    window.location.href = resolveFrontendAdminUrl();
   },
 
   /**
@@ -237,6 +311,13 @@ export const redirectTo = {
    */
   vehicle: (): void => {
     window.location.href = APP_CONFIG.VEHICLE_URL;
+  },
+
+  /**
+   * Redireciona para o JapStation
+   */
+  japstation: (): void => {
+    window.location.href = APP_CONFIG.JAPSTATION_URL;
   },
 };
 
@@ -523,14 +604,8 @@ if (APP_CONFIG.IS_DEVELOPMENT) {
     submissionUrl: APP_CONFIG.SUBMISSION_URL,
     japfinanceUrl: APP_CONFIG.JAPFINANCE_URL,
     vehicleUrl: APP_CONFIG.VEHICLE_URL,
+    japstationUrl: APP_CONFIG.JAPSTATION_URL,
   });
 }
 
-// Log adicional para debug
-console.log('🔧 [APP_CONFIG] Configuração detalhada:', {
-  API_BASE_URL: APP_CONFIG.API_BASE_URL,
-  ENVIRONMENT: APP_CONFIG.ENVIRONMENT,
-  IS_DEVELOPMENT: APP_CONFIG.IS_DEVELOPMENT,
-  IS_PRODUCTION: APP_CONFIG.IS_PRODUCTION
-});
 

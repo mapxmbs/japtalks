@@ -1,13 +1,11 @@
 import React, { useState, useMemo } from 'react'
-import { 
-  Search, 
-  Filter, 
-  Download, 
-  Eye, 
-  ChevronUp, 
-  ChevronDown,
-  MoreVertical
+import {
+  Search,
+  ChevronUp,
+  ChevronDown
 } from 'lucide-react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { FormSubmission } from '../../types/form'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
@@ -88,7 +86,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const SortIcon = ({ field }: { field: keyof FormSubmission }) => {
     if (sortField !== field) {
-      return <ChevronUp className="w-4 h-4 text-gray-400" />
+      return <ChevronUp className="w-4 h-4 text-zinc-400" />
     }
     return sortDirection === 'asc' 
       ? <ChevronUp className="w-4 h-4 text-japhub-gray-medium" />
@@ -98,7 +96,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   return (
     <div className="overflow-hidden">
       {/* Header com busca e filtros */}
-      <div className="px-6 py-4 border-b border-gray-200 bg-japhub-gray-light">
+      <div className="px-6 py-4 border-b border-zinc-200 bg-japhub-gray-light">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
             <div className="relative">
@@ -111,19 +109,13 @@ export const DataTable: React.FC<DataTableProps> = ({
                 className="input input-with-icon-left w-64"
               />
             </div>
-            <button className="btn btn-outline flex items-center space-x-2">
-              <Filter className="w-4 h-4" />
-              <span>Filtros</span>
-            </button>
+            
           </div>
           <div className="flex items-center space-x-2">
             <span className="text-sm text-japhub-gray-medium">
               {filteredAndSortedData.length} de {submissions.length} submissões
             </span>
-            <button className="btn btn-primary flex items-center space-x-2">
-              <Download className="w-4 h-4" />
-              <span>Exportar</span>
-            </button>
+            
           </div>
         </div>
       </div>
@@ -178,7 +170,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                   <SortIcon field="reviewedAt" />
                 </div>
               </th>
-              <th className="table-header-cell">Ações</th>
+              
             </tr>
           </thead>
           <tbody className="table-body">
@@ -219,22 +211,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                     {submission.reviewedAt ? formatDate(submission.reviewedAt) : '-'}
                   </div>
                 </td>
-                <td className="table-cell">
-                  <div className="flex items-center space-x-2">
-                    <button
-                      className="p-1 text-gray-400 hover:text-japhub-gray-medium"
-                      title="Visualizar detalhes"
-                    >
-                      <Eye className="w-4 h-4" />
-                    </button>
-                    <button
-                      className="p-1 text-gray-400 hover:text-japhub-gray-medium"
-                      title="Mais opções"
-                    >
-                      <MoreVertical className="w-4 h-4" />
-                    </button>
-                  </div>
-                </td>
+                
               </tr>
             ))}
           </tbody>
@@ -243,7 +220,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
       {/* Paginação */}
       {totalPages > 1 && (
-        <div className="px-6 py-4 border-t border-gray-200 bg-japhub-gray-light">
+        <div className="px-6 py-4 border-t border-zinc-200 bg-japhub-gray-light">
           <div className="flex items-center justify-between">
             <div className="text-sm text-japhub-gray-medium">
               Mostrando {((currentPage - 1) * itemsPerPage) + 1} a {Math.min(currentPage * itemsPerPage, filteredAndSortedData.length)} de {filteredAndSortedData.length} resultados
@@ -252,7 +229,11 @@ export const DataTable: React.FC<DataTableProps> = ({
               <button
                 onClick={() => setCurrentPage(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
-                className="btn btn-outline btn-sm disabled:opacity-50"
+                className={clsx(
+                  DesignTokens.button.secondary,
+                  'text-sm px-3 py-1.5',
+                  'disabled:opacity-50'
+                )}
               >
                 Anterior
               </button>
@@ -263,9 +244,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                     <button
                       key={page}
                       onClick={() => setCurrentPage(page)}
-                      className={`btn btn-sm ${
-                        currentPage === page ? 'btn-primary' : 'btn-outline'
-                      }`}
+                      className={clsx(
+                        currentPage === page
+                          ? DesignTokens.button.primary
+                          : DesignTokens.button.secondary,
+                        'text-sm px-3 py-1.5'
+                      )}
                     >
                       {page}
                     </button>
@@ -275,7 +259,11 @@ export const DataTable: React.FC<DataTableProps> = ({
               <button
                 onClick={() => setCurrentPage(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages}
-                className="btn btn-outline btn-sm disabled:opacity-50"
+                className={clsx(
+                  DesignTokens.button.secondary,
+                  'text-sm px-3 py-1.5',
+                  'disabled:opacity-50'
+                )}
               >
                 Próximo
               </button>

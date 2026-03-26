@@ -101,7 +101,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
       {showDropIndicator && (
         <div className="relative h-1 -my-0.5 z-10">
           <div className="absolute inset-x-0 top-0 h-0.5 bg-japhub-gray-dark rounded-full" />
-          <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-semibold rounded-full whitespace-nowrap">
+          <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-sm font-semibold rounded-full whitespace-nowrap">
             Inserir aqui
           </span>
         </div>
@@ -127,7 +127,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
             : `rounded-xl border-2 bg-white ${
                 isSelected
                   ? 'border-japhub-gray-dark shadow-card bg-japhub-gray-light/30'
-                  : 'border-gray-300 hover:border-japhub-gray-dark'
+                  : 'border-zinc-300 hover:border-japhub-gray-dark'
               } ${
                 isDragging || isSortableDragging ? 'opacity-30 scale-[0.98]' : ''
               } ${
@@ -143,7 +143,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
           <div
             {...listeners}
             data-drag-handle
-            className={`flex-shrink-0 flex flex-col items-center py-4 px-2 border-r border-gray-300 transition-colors cursor-grab active:cursor-grabbing select-none ${
+            className={`flex-shrink-0 flex flex-col items-center py-4 px-2 border-r border-zinc-300 transition-colors cursor-grab active:cursor-grabbing select-none ${
               isSelected ? 'bg-japhub-gray-light' : 'bg-japhub-gray-light/50 group-hover:bg-japhub-gray-light'
             }`}
             title="Arrastar para reordenar"
@@ -153,7 +153,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
             <GripVertical className={`h-4 w-4 transition-colors ${
               isSelected ? 'text-japhub-gray-dark' : 'text-japhub-gray-medium group-hover:text-japhub-gray-dark'
             }`} strokeWidth={2} />
-            <span className={`text-[10px] font-mono mt-1 ${
+            <span className={`text-sm font-mono mt-1 ${
               isSelected ? 'text-japhub-gray-dark' : 'text-japhub-gray-medium'
             }`}>
               {index + 1}
@@ -190,7 +190,7 @@ const SortableField: React.FC<SortableFieldProps> = ({
                 e.stopPropagation();
                 onDeleteField(field.id);
               }}
-              className="btn btn-ghost p-1.5 rounded-lg text-japhub-gray-medium hover:text-accent-error hover:bg-red-50"
+              className="p-1.5 rounded-lg text-japhub-gray-medium hover:text-accent-error hover:bg-red-50 transition-colors"
               title="Excluir campo"
             >
               <Trash2 className="h-4 w-4" strokeWidth={2} />
@@ -237,13 +237,13 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
     <div className="h-full">
       <div className="max-w-2xl mx-auto flex flex-col w-full">
         {/* Card Informações do Formulário (estilo Inbox: fundo claro, sombra) */}
-        <div className="rounded-xl border border-gray-200 bg-white overflow-hidden mb-8 shadow-md">
+        <div className="rounded-xl border border-zinc-200 bg-white overflow-hidden mb-8 shadow-md">
           <div className="p-5 relative z-10">
             <div className="flex items-center gap-2.5 mb-4">
-              <div className="w-9 h-9 rounded-lg bg-gray-100 border border-gray-200 flex items-center justify-center">
+              <div className="w-9 h-9 rounded-lg bg-zinc-100 border border-zinc-200 flex items-center justify-center">
                 <FileText className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
               </div>
-              <span className="text-xs font-bold text-japhub-gray-dark uppercase tracking-widest">
+              <span className="text-sm font-bold text-japhub-gray-dark uppercase tracking-widest">
                 Informações do Formulário
               </span>
             </div>
@@ -252,18 +252,18 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               value={formTitle}
               onChange={(e) => onUpdateTitle?.(e.target.value)}
               placeholder="Título do formulário"
-              className="w-full text-lg font-bold text-japhub-text bg-transparent border-0 border-b border-gray-200 pb-2 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 placeholder:text-japhub-gray-medium transition-colors"
+              className="w-full text-xl font-bold text-japhub-text bg-transparent border-0 border-b border-zinc-200 pb-2 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 placeholder:text-japhub-gray-medium transition-colors"
             />
             <textarea
               value={formDescription}
               onChange={(e) => onUpdateDescription?.(e.target.value)}
               placeholder="Adicione uma descrição (opcional)"
               rows={2}
-              className="w-full text-sm text-japhub-text bg-transparent border-0 border-b border-gray-200 py-2.5 mt-3 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 resize-none placeholder:text-japhub-gray-medium transition-colors"
+              className="w-full text-sm text-japhub-text bg-transparent border-0 border-b border-zinc-200 py-2.5 mt-3 focus:border-japhub-gray-dark focus:outline-none focus:ring-0 resize-none placeholder:text-japhub-gray-medium transition-colors"
             />
           </div>
-          <div className="px-5 py-2.5 border-t border-gray-100 bg-gray-50/80">
-            <span className="text-xs font-semibold text-japhub-gray-medium">
+          <div className="px-5 py-2.5 border-t border-zinc-100 bg-zinc-50/80">
+            <span className="text-sm font-semibold text-japhub-gray-medium">
               {fields.length} campo{fields.length !== 1 ? 's' : ''} adicionado{fields.length !== 1 ? 's' : ''}
             </span>
           </div>
@@ -277,30 +277,30 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
             isDraggingFromPalette
               ? isOverFormCanvas
                 ? 'ring-2 ring-japhub-gray-dark/40 ring-offset-2 ring-offset-white'
-                : 'ring-2 ring-gray-300 ring-offset-2 ring-offset-white'
+                : 'ring-2 ring-zinc-300 ring-offset-2 ring-offset-white'
               : ''
           }`}
         >
           {fields.length === 0 ? (
-            <div className={`flex-1 flex flex-col items-center justify-center text-center min-h-[320px] border-2 border-dashed rounded-xl p-10 transition-all duration-200 bg-gray-50/80 border-gray-200 shadow-inner ${
+            <div className={`flex-1 flex flex-col items-center justify-center text-center min-h-[320px] border-2 border-dashed rounded-xl p-10 transition-all duration-200 bg-zinc-50/80 border-zinc-200 shadow-inner ${
               isDraggingFromPalette && isOver
-                ? 'border-japhub-gray-dark bg-gray-100'
+                ? 'border-japhub-gray-dark bg-zinc-100'
                 : ''
             }`}>
               {isDraggingFromPalette ? (
                 <>
-                  <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center mb-4 animate-bounce shadow-md">
-                    <Plus className="h-8 w-8 text-japhub-gray-dark" strokeWidth={2.5} />
+                  <div className="w-16 h-16 rounded-xl bg-white border border-zinc-200 flex items-center justify-center mb-4 animate-bounce shadow-md">
+                    <Plus className="h-8 w-8 text-japhub-gray-dark" strokeWidth={2} />
                   </div>
-                  <h3 className="text-lg font-bold text-japhub-text mb-1.5">Solte aqui para adicionar</h3>
+                  <h3 className="text-xl font-bold text-japhub-text mb-1.5">Solte aqui para adicionar</h3>
                   <p className="text-sm text-japhub-gray-medium max-w-sm">O campo será adicionado ao formulário</p>
                 </>
               ) : (
                 <>
-                  <div className="w-16 h-16 rounded-xl bg-white border border-gray-200 flex items-center justify-center mb-4 shadow-sm">
+                  <div className="w-16 h-16 rounded-xl bg-white border border-zinc-200 flex items-center justify-center mb-4 shadow-sm">
                     <Plus className="h-8 w-8 text-japhub-gray-medium" strokeWidth={2} />
                   </div>
-                  <h3 className="text-lg font-bold text-japhub-text mb-1.5">Nenhum campo adicionado</h3>
+                  <h3 className="text-xl font-bold text-japhub-text mb-1.5">Nenhum campo adicionado</h3>
                   <p className="text-sm text-japhub-gray-medium max-w-sm leading-relaxed">
                     Arraste campos da paleta à esquerda ou clique neles para adicionar ao formulário
                   </p>
@@ -333,7 +333,7 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
               {isDraggingFromPalette && isOver && overId === 'form-canvas' && !fields.some(f => f.id === overId) && (
                 <div className="relative h-1 z-10">
                   <div className="absolute inset-x-0 top-0 h-0.5 bg-japhub-gray-dark rounded-full" />
-                  <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-[10px] font-semibold rounded-full whitespace-nowrap">
+                  <span className="absolute left-1/2 -translate-x-1/2 -top-2.5 px-2 py-0.5 bg-japhub-gray-dark text-white text-sm font-semibold rounded-full whitespace-nowrap">
                     Adicionar no final
                   </span>
                 </div>
@@ -343,12 +343,12 @@ export const FormCanvas: React.FC<FormCanvasProps> = ({
         </div>
 
         {fields.length > 0 && (
-          <div className="rounded-xl border border-gray-200 bg-white mt-6 p-4 shadow-sm">
+          <div className="rounded-xl border border-zinc-200 bg-white mt-6 p-4 shadow-sm">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-japhub-gray-medium">
+              <span className="text-sm font-medium text-japhub-gray-medium">
                 {fields.filter(f => f.required).length} obrigatório{fields.filter(f => f.required).length !== 1 ? 's' : ''} de {fields.length}
               </span>
-              <span className="px-3 py-1.5 rounded-lg bg-gray-100 border border-gray-200 text-japhub-text text-sm font-semibold cursor-default pointer-events-none">
+              <span className="px-3 py-1.5 rounded-lg bg-zinc-100 border border-zinc-200 text-japhub-text text-sm font-semibold cursor-default pointer-events-none">
                 Enviar Formulário
               </span>
             </div>

@@ -349,7 +349,7 @@ export const ISSGuidesList = ({
               onChange={(e) => setBulkPasteText(e.target.value)}
               rows={3}
               placeholder="83620000001242280000009057220240116769123456780&#10;83640000000892000000005722024012076912345678012"
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-mono shadow-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-mono shadow-sm focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             />
           </label>
           <div className="flex items-center gap-2">

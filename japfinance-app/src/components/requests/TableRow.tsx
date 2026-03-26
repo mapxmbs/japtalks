@@ -164,7 +164,7 @@ export const TableRow = memo(({
           checked={isSelected}
           onChange={(e) => onSelect(e.target.checked)}
           onClick={(e) => e.stopPropagation()}
-          className="h-3.5 w-3.5 rounded border-neutral-300 text-info-600 focus:ring-info-500"
+          className="h-3.5 w-3.5 rounded border-neutral-300 text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         />
       </td>
       {visibleColumns.map((column, index, array) => (
@@ -188,7 +188,7 @@ export const TableRow = memo(({
               e.stopPropagation();
               setShowActionsMenu(!showActionsMenu);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded hover:bg-neutral-200 transition-colors focus:outline-none focus:ring-2 focus:ring-info-400 focus:ring-offset-1"
+            className="flex h-6 w-6 items-center justify-center rounded hover:bg-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             title="Ações"
             aria-expanded={showActionsMenu}
             aria-haspopup="true"

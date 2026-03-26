@@ -181,7 +181,7 @@ export const SearchBar = ({
         onKeyDown={handleKeyDown}
         placeholder={dynamicPlaceholder}
         disabled={isLoading}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={dynamicPlaceholder}
         aria-expanded={showSuggestions}
         aria-haspopup="listbox"
@@ -261,7 +261,7 @@ export const SearchBar = ({
               onMouseEnter={() => setHighlightedIndex(index)}
               role="option"
               aria-selected={highlightedIndex === index}
-              className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-inset ${
+              className={`w-full px-3 py-2 text-left text-xs flex items-center gap-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 ${
                 highlightedIndex === index
                   ? 'bg-japhub-gray-light text-japhub-text'
                   : 'text-japhub-text hover:bg-neutral-50'

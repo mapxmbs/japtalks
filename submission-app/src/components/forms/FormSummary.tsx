@@ -1,4 +1,6 @@
 import React from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { ArrowLeft, Send, CheckCircle, FileText, Edit3, Sparkles } from 'lucide-react'
 import { Form, FormField } from '../../types/form'
 
@@ -110,8 +112,10 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
             <FileText className="w-5 h-5" style={{ color: sectorColor }} />
           </div>
           <div>
-            <h3 className="font-semibold text-japhub-text">Suas Respostas</h3>
-            <p className="text-sm text-neutral-500">{fieldsToShow.length} campos preenchidos</p>
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, 'text-japhub-text')}>Suas Respostas</h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-neutral-500')}>
+              {fieldsToShow.length} campos preenchidos
+            </p>
           </div>
         </div>
         
@@ -130,8 +134,11 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
                 }`}
               >
                 {/* Número do campo */}
-                <div 
-                  className="absolute -top-3 -left-2 w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold text-white"
+                <div
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    'absolute -left-2 -top-3 flex h-6 w-6 items-center justify-center rounded-full font-bold text-white',
+                  )}
                   style={{ backgroundColor: isEmpty ? '#f59e0b' : sectorColor }}
                 >
                   {index + 1}
@@ -140,13 +147,18 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
                 <div className="ml-2">
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1">
-                      <h4 className="font-medium text-japhub-text mb-1">
+                      <h4 className={clsx(DesignTokens.typography.label, 'mb-1 text-japhub-text')}>
                         {field.label}
                         {field.required && (
                           <span className="text-danger-500 ml-1">*</span>
                         )}
                       </h4>
-                      <p className={`text-sm ${isEmpty ? 'text-warning-600 italic' : 'text-neutral-700'}`}>
+                      <p
+                        className={clsx(
+                          DesignTokens.typography.bodySmall,
+                          isEmpty ? 'italic text-warning-600' : 'text-neutral-700',
+                        )}
+                      >
                         {formatValue(field, value)}
                       </p>
                     </div>
@@ -169,19 +181,21 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
 
       {/* Informações do Formulário */}
       <div className="bg-neutral-100 rounded-2xl p-4 sm:p-5 mb-6">
-        <div className="grid grid-cols-2 gap-4 text-sm">
+        <div className="grid grid-cols-2 gap-4">
           <div>
-            <span className="text-neutral-500 block mb-1">Formulário</span>
-            <span className="font-medium text-japhub-text">{form.title}</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-neutral-500')}>Formulário</span>
+            <span className={clsx(DesignTokens.typography.label, 'text-japhub-text')}>{form.title}</span>
           </div>
           <div>
-            <span className="text-neutral-500 block mb-1">Setor</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'mb-1 block text-neutral-500')}>Setor</span>
             <div className="flex items-center gap-2">
-              <div 
-                className="w-2 h-2 rounded-full"
+              <div
+                className="h-2 w-2 rounded-full"
                 style={{ backgroundColor: sectorColor }}
               />
-              <span className="font-medium text-japhub-text">{form.sector?.name || 'Geral'}</span>
+              <span className={clsx(DesignTokens.typography.label, 'text-japhub-text')}>
+                {form.sector?.name || 'Geral'}
+              </span>
             </div>
           </div>
         </div>
@@ -192,7 +206,10 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
         <button
           onClick={onBack}
           disabled={isSubmitting}
-          className="flex items-center justify-center gap-2 px-6 py-4 bg-white border-2 border-neutral-200 text-neutral-700 rounded-2xl font-semibold hover:bg-neutral-50 hover:border-neutral-300 focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+          className={clsx(
+            DesignTokens.typography.label,
+            'flex items-center justify-center gap-2 rounded-2xl border-2 border-neutral-200 bg-white px-6 py-4 font-semibold text-neutral-700 transition-all duration-200 hover:border-neutral-300 hover:bg-neutral-50 focus:ring-2 focus:ring-neutral-400 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50',
+          )}
         >
           <ArrowLeft className="w-5 h-5" />
           <span>Voltar e Editar</span>
@@ -201,7 +218,10 @@ export const FormSummary: React.FC<FormSummaryProps> = ({
         <button
           onClick={onSubmit}
           disabled={isSubmitting}
-          className="flex items-center justify-center gap-2 px-8 py-4 text-white rounded-2xl font-semibold shadow-lg hover:shadow-xl focus:ring-2 focus:ring-offset-2 transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed active:scale-95"
+          className={clsx(
+            DesignTokens.typography.label,
+            'flex items-center justify-center gap-2 rounded-2xl px-8 py-4 font-semibold text-white shadow-lg transition-all duration-200 hover:shadow-xl focus:ring-2 focus:ring-offset-2 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50',
+          )}
           style={{ 
             backgroundColor: sectorColor,
             boxShadow: `0 10px 25px -5px ${sectorColor}40`

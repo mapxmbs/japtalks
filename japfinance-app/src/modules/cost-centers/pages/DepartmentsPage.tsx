@@ -6,6 +6,8 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { costCentersApi } from '../../../services/japFinanceApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { DesignTokens } from '@japhub/shared';
+import clsx from 'clsx';
 
 interface Department {
   id: string;
@@ -83,7 +85,7 @@ export const DepartmentsPage = () => {
         {Array.from({ length: 3 }).map((_, index) => (
           <div
             key={index}
-            className="rounded-xl border border-gray-200 bg-japhub-gray-light animate-pulse p-6 h-32"
+            className="rounded-xl border border-zinc-200 bg-japhub-gray-light animate-pulse p-6 h-32"
           />
         ))}
       </div>
@@ -127,8 +129,12 @@ export const DepartmentsPage = () => {
       ) : (
         <section>
           <div className="mb-4">
-            <h3 className="text-lg font-semibold text-japhub-text">Seus Departamentos</h3>
-            <p className="text-sm text-japhub-gray-medium">Clique em um departamento para ver os detalhes</p>
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text')}>
+              Seus Departamentos
+            </h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+              Clique em um departamento para ver os detalhes
+            </p>
           </div>
           
           <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -153,17 +159,30 @@ export const DepartmentsPage = () => {
 
               return (
                 <Link key={department.id} to={`/cost-centers/departments/${department.id}`}>
-                  <div className="rounded-2xl border border-gray-200 bg-white shadow-md p-6 transition-all duration-200 hover:shadow-lg cursor-pointer h-full flex flex-col">
+                  <div className="rounded-2xl border border-zinc-200 bg-white shadow-md p-6 transition-all duration-200 hover:shadow-lg cursor-pointer h-full flex flex-col">
                     <div className="flex items-start gap-4 mb-4">
                       <div className="rounded-xl p-3 flex-shrink-0 bg-japhub-gray-dark text-white">
                         <Building2 className="h-6 w-6" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <h3 className="font-sans text-lg font-semibold text-japhub-text truncate" title={department.name}>
+                        <h3
+                          className={clsx(
+                            DesignTokens.typography.sectionTitle,
+                            '!text-japhub-text font-sans truncate',
+                          )}
+                          title={department.name}
+                        >
                           {department.name}
                         </h3>
                         {department.description && (
-                          <p className="mt-1 text-sm text-japhub-gray-medium line-clamp-2" title={department.description}>
+                          <p
+                            className={clsx(
+                              DesignTokens.typography.bodySmall,
+                              '!text-japhub-gray-medium',
+                              'mt-1 line-clamp-2',
+                            )}
+                            title={department.description}
+                          >
                             {department.description}
                           </p>
                         )}
@@ -177,8 +196,10 @@ export const DepartmentsPage = () => {
 
                     {/* Informações do Gestor */}
                     {department.manager && (
-                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-gray-200">
-                        <span className="text-xs font-medium text-japhub-gray-medium">Gestor:</span>
+                      <div className="mb-4 flex items-center gap-2 text-sm text-japhub-gray-medium pb-4 border-b border-zinc-200">
+                        <span className={clsx(DesignTokens.typography.label, '!text-xs !text-japhub-gray-medium')}>
+                          Gestor:
+                        </span>
                         <span className="truncate" title={department.manager.name}>{department.manager.name}</span>
                       </div>
                     )}
@@ -186,16 +207,22 @@ export const DepartmentsPage = () => {
                     {/* Métricas Financeiras */}
                     <div className="space-y-3 mb-4 flex-1">
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-japhub-gray-medium">Orçamento</span>
+                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+                          Orçamento
+                        </span>
                         <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalBudget)}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-sm text-japhub-gray-medium">Gasto</span>
+                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+                          Gasto
+                        </span>
                         <span className="font-semibold text-japhub-text">{formatCurrencyBRL(totalSpent)}</span>
                       </div>
-                      <div className="flex items-center justify-between pt-2 border-t border-gray-200">
-                        <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
-                        <span className="text-lg font-bold text-japhub-text">
+                      <div className="flex items-center justify-between pt-2 border-t border-zinc-200">
+                        <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-medium')}>
+                          Disponível
+                        </span>
+                        <span className={clsx(DesignTokens.typography.valueSmall, '!text-lg !font-bold !text-japhub-text')}>
                           {formatCurrencyBRL(totalAvailable)}
                         </span>
                       </div>
@@ -207,7 +234,7 @@ export const DepartmentsPage = () => {
                             <span className="text-japhub-gray-medium">Uso do orçamento</span>
                             <span className="font-semibold text-japhub-text">{usagePercent.toFixed(1)}%</span>
                           </div>
-                          <div className="h-2 overflow-hidden rounded-full bg-gray-200">
+                          <div className="h-2 overflow-hidden rounded-full bg-zinc-200">
                             <div
                               className={`h-full transition-all ${
                                 hasAlert
@@ -226,7 +253,7 @@ export const DepartmentsPage = () => {
                     </div>
 
                     {/* Footer */}
-                    <div className="flex items-center justify-between pt-4 border-t border-gray-200 text-sm">
+                    <div className="flex items-center justify-between pt-4 border-t border-zinc-200 text-sm">
                       <span className="text-japhub-gray-medium">
                         {department.costCenters?.length ?? 0} centro{(department.costCenters?.length ?? 0) !== 1 ? 's' : ''} de custo
                       </span>

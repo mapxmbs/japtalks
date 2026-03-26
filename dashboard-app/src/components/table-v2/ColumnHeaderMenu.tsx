@@ -100,7 +100,7 @@ export const ColumnHeaderMenu: React.FC<ColumnHeaderMenuProps> = ({
     disabled?: boolean
   }> = ({ icon, label, onClick, destructive, disabled }) => (
     <button
-      className={`w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left rounded-md transition-colors duration-100 ${
+      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left rounded-md transition-colors duration-100 ${
         disabled
           ? 'text-gray-300 cursor-not-allowed'
           : destructive

@@ -62,23 +62,23 @@ const CollapsibleSection: React.FC<CollapsibleSectionProps> = ({
   const [isOpen, setIsOpen] = useState(defaultOpen);
 
   return (
-    <div className="border border-gray-200 rounded-lg overflow-hidden">
+    <div className="border border-zinc-200 rounded-lg overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
         className="w-full px-3 py-2.5 flex items-center justify-between bg-japhub-gray-light hover:bg-japhub-gray-light transition-colors"
       >
         <div className="flex items-center gap-2">
           <Icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
-          <span className="text-xs font-semibold text-japhub-text">{title}</span>
+          <span className="text-sm font-semibold text-japhub-text">{title}</span>
         </div>
-        <ChevronDown className={`h-3.5 w-3.5 text-gray-400 transition-transform duration-200 ${
+        <ChevronDown className={`h-3.5 w-3.5 text-zinc-400 transition-transform duration-200 ${
           isOpen ? 'rotate-180' : 'rotate-0'
         }`} />
       </button>
       <div className={`transition-all duration-200 ease-in-out ${
         isOpen ? 'max-h-[2000px] opacity-100' : 'max-h-0 opacity-0 overflow-hidden'
       }`}>
-        <div className="p-3 bg-white border-t border-gray-100">
+        <div className="p-3 bg-white border-t border-zinc-100">
           {children}
         </div>
       </div>
@@ -367,16 +367,16 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
   return (
     <div className="flex flex-col h-full bg-white">
       {/* Header (tema claro, estilo Inbox) */}
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-gray-200 flex-shrink-0 bg-gray-50/80">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-200 flex-shrink-0 bg-zinc-50/80">
         <div className="flex items-center gap-2 min-w-0">
-          <div className="p-1.5 bg-gray-100 border border-gray-200 rounded-md flex-shrink-0">
+          <div className="p-1.5 bg-zinc-100 border border-zinc-200 rounded-md flex-shrink-0">
             <FieldIcon type={field.type} className="h-3.5 w-3.5 text-japhub-gray-dark" />
           </div>
           <div className="min-w-0">
-            <h3 className="text-xs font-semibold text-japhub-text truncate">
+            <h3 className="text-sm font-semibold text-japhub-text truncate">
               Propriedades
             </h3>
-            <p className="text-[10px] text-japhub-gray-medium truncate">
+            <p className="text-sm text-japhub-gray-medium truncate">
               {fieldTypeLabels[field.type] || field.type}
             </p>
           </div>
@@ -385,7 +385,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
           {onDuplicateField && (
             <button
               onClick={() => onDuplicateField(field.id)}
-              className="p-1.5 rounded-md text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100 transition-colors"
+              className="p-1.5 rounded-md text-japhub-gray-medium hover:text-japhub-text hover:bg-zinc-100 transition-colors"
               title="Duplicar campo"
             >
               <Copy className="h-3.5 w-3.5" />
@@ -394,7 +394,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
           {onClose && (
             <button
               onClick={onClose}
-              className="p-1.5 rounded-md text-japhub-gray-medium hover:text-japhub-text hover:bg-gray-100 transition-colors"
+              className="p-1.5 rounded-md text-japhub-gray-medium hover:text-japhub-text hover:bg-zinc-100 transition-colors"
               title="Fechar painel"
             >
               <X className="h-3.5 w-3.5" />
@@ -411,32 +411,32 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
             <div className="space-y-3">
               {/* Label */}
               <div>
-                <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+                <label className="block text-sm font-medium text-japhub-gray-medium mb-1">
                   Label <span className="text-red-400">*</span>
                 </label>
                 <input
                   type="text"
                   value={field.label}
                   onChange={(e) => handleUpdate({ label: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                  className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                   placeholder="Nome do campo"
                 />
               </div>
 
               {/* Nome Único */}
               <div>
-                <label className="flex items-center justify-between text-[11px] font-medium text-japhub-gray-medium mb-1">
+                <label className="flex items-center justify-between text-sm font-medium text-japhub-gray-medium mb-1">
                   <div className="flex items-center gap-1">
                     <span>Identificador</span>
                     <div className="relative group">
-                      <Info className="h-3 w-3 text-gray-400 cursor-help" />
-                      <div className="absolute left-0 bottom-full mb-1.5 w-52 p-2 bg-gray-900 text-white text-[10px] rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 shadow-lg leading-relaxed">
+                      <Info className="h-3 w-3 text-zinc-400 cursor-help" />
+                      <div className="absolute left-0 bottom-full mb-1.5 w-52 p-2 bg-zinc-900 text-white text-sm rounded-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 shadow-lg leading-relaxed">
                         Identificador único usado em integrações e URLs. Gerado automaticamente.
                       </div>
                     </div>
                   </div>
                   {isNameAutoGenerated() && (
-                    <span className="text-[10px] text-japhub-text bg-blue-50 px-1.5 py-0.5 rounded font-medium">
+                    <span className="text-sm text-japhub-text bg-zinc-50 px-1.5 py-0.5 rounded font-medium">
                       Auto
                     </span>
                   )}
@@ -454,15 +454,15 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                       handleUpdate({ name: sanitized });
                     }
                   }}
-                  className={`w-full px-2.5 py-1.5 text-sm font-mono border rounded-md focus:outline-none focus:ring-2 transition-all ${
+                  className={`w-full px-2.5 py-1.5 text-sm font-mono border rounded-md focus:outline-none transition-all ${
                     field.name && !isNameUnique(field.name)
-                      ? 'border-red-300 focus:ring-red-500/20 bg-red-50'
-                      : 'border-gray-200 focus:ring-japhub-gray-dark/20 focus:border-blue-500'
+                      ? 'border-red-300 focus:ring-2 focus:ring-red-500/20 bg-red-50'
+                      : 'border-zinc-200 focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400'
                   }`}
                   placeholder="nome_do_campo"
                 />
                 {field.name && !isNameUnique(field.name) && (
-                  <p className="text-[10px] text-red-500 mt-1">Nome já em uso</p>
+                  <p className="text-sm text-red-500 mt-1">Nome já em uso</p>
                 )}
               </div>
 
@@ -509,14 +509,14 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
               <>
               {/* Placeholder */}
               <div>
-                <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+                <label className="block text-sm font-medium text-japhub-gray-medium mb-1">
                   Placeholder
                 </label>
                 <input
                   type="text"
                   value={field.placeholder || ''}
                   onChange={(e) => handleUpdate({ placeholder: e.target.value })}
-                  className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                  className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                   placeholder="Texto de exemplo"
                 />
               </div>
@@ -527,11 +527,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                   {field.required ? (
                     <Lock className="h-3.5 w-3.5 text-red-500" />
                   ) : (
-                    <Unlock className="h-3.5 w-3.5 text-gray-400" />
+                    <Unlock className="h-3.5 w-3.5 text-zinc-400" />
                   )}
                   <div>
-                    <span className="text-xs font-medium text-japhub-text block">Obrigatório</span>
-                    <span className="text-[10px] text-gray-400">
+                    <span className="text-sm font-medium text-japhub-text block">Obrigatório</span>
+                    <span className="text-sm text-zinc-400">
                       {field.required ? 'Preenchimento exigido' : 'Campo opcional'}
                     </span>
                   </div>
@@ -543,7 +543,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                     onChange={(e) => handleUpdate({ required: e.target.checked })}
                     className="sr-only peer"
                   />
-                  <div className="w-8 h-[18px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
+                  <div className="w-8 h-[18px] bg-zinc-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
                   <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
                 </div>
               </label>
@@ -565,7 +565,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                   onChange={(e) => handleUpdate({ 
                     properties: { ...field.properties, helpText: e.target.value } 
                   })}
-                  className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                  className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                   placeholder={
                     field.type === 'header'
                       ? 'Texto menor abaixo do título'
@@ -594,8 +594,8 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                       <div className="flex items-center gap-2">
                         <List className="h-3.5 w-3.5 text-japhub-gray-medium" />
                         <div>
-                          <span className="text-xs font-medium text-japhub-text block">Pesquisa com dropdown</span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-sm font-medium text-japhub-text block">Pesquisa com dropdown</span>
+                          <span className="text-sm text-zinc-400">
                             Ao clicar, exibe lista e barra de pesquisa em vez de lista estática
                           </span>
                         </div>
@@ -613,19 +613,19 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           })}
                           className="sr-only peer"
                         />
-                        <div className="w-8 h-[18px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
+                        <div className="w-8 h-[18px] bg-zinc-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
                         <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
                       </div>
                     </label>
                   );
                 })()}
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] text-japhub-gray-medium">
+                  <span className="text-sm text-japhub-gray-medium">
                     {(field.options || []).length} opç{(field.options || []).length === 1 ? 'ão' : 'ões'}
                   </span>
                   <button
                     onClick={handleAddOption}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-japhub-text bg-blue-50 rounded-md hover:bg-blue-100 transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-sm font-medium text-japhub-text bg-zinc-50 rounded-md hover:bg-zinc-100 transition-colors"
                   >
                     <Plus className="h-3 w-3" />
                     Adicionar
@@ -634,19 +634,19 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 
                 {(field.options || []).map((option, index) => (
                   <div key={index} className="flex items-center gap-1.5 group">
-                    <span className="flex-shrink-0 w-5 h-5 bg-japhub-gray-light rounded flex items-center justify-center text-[10px] font-mono text-gray-400">
+                    <span className="flex-shrink-0 w-5 h-5 bg-japhub-gray-light rounded flex items-center justify-center text-sm font-mono text-zinc-400">
                       {index + 1}
                     </span>
                     <input
                       type="text"
                       value={option}
                       onChange={(e) => handleUpdateOption(index, e.target.value)}
-                      className="flex-1 px-2 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                      className="flex-1 px-2 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                       placeholder={`Opção ${index + 1}`}
                     />
                     <button
                       onClick={() => handleRemoveOption(index)}
-                      className="flex-shrink-0 p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors opacity-0 group-hover:opacity-100"
+                      className="flex-shrink-0 p-1 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors opacity-0 group-hover:opacity-100"
                     >
                       <Trash2 className="h-3 w-3" />
                     </button>
@@ -654,9 +654,9 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 ))}
                 
                 {(!field.options || field.options.length === 0) && (
-                  <div className="text-center py-6 border border-dashed border-gray-200 rounded-lg">
-                    <List className="h-6 w-6 text-gray-300 mx-auto mb-1.5" />
-                    <p className="text-[11px] text-gray-400">
+                  <div className="text-center py-6 border border-dashed border-zinc-200 rounded-lg">
+                    <List className="h-6 w-6 text-zinc-300 mx-auto mb-1.5" />
+                    <p className="text-sm text-zinc-400">
                       Nenhuma opção adicionada
                     </p>
                   </div>
@@ -670,7 +670,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
             <CollapsibleSection title="Subcampos" icon={Repeat} defaultOpen={true}>
               <div className="space-y-3">
                 <div className="flex items-center justify-between mb-1">
-                  <span className="text-[11px] text-japhub-gray-medium">
+                  <span className="text-sm text-japhub-gray-medium">
                     {(field.properties?.subFields || []).length} subcampo{(field.properties?.subFields || []).length !== 1 ? 's' : ''}
                   </span>
                   <button
@@ -686,7 +686,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                         properties: { ...field.properties, subFields: [...subFields, newSf] }
                       });
                     }}
-                    className="flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-japhub-text bg-blue-50 rounded-md hover:bg-blue-100 transition-colors"
+                    className="flex items-center gap-1 px-2 py-1 text-sm font-medium text-japhub-text bg-zinc-50 rounded-md hover:bg-zinc-100 transition-colors"
                   >
                     <Plus className="h-3 w-3" />
                     Adicionar
@@ -694,11 +694,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 </div>
 
                 {(field.properties?.subFields || []).map((sf, index) => (
-                  <div key={sf.id} className="border border-gray-200 rounded-lg p-2.5 space-y-2 bg-gray-50/50">
+                  <div key={sf.id} className="border border-zinc-200 rounded-lg p-2.5 space-y-2 bg-zinc-50/50">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-1.5">
-                        <GripVertical className="h-3 w-3 text-gray-300" />
-                        <span className="text-[10px] font-bold text-japhub-gray-medium">#{index + 1}</span>
+                        <GripVertical className="h-3 w-3 text-zinc-300" />
+                        <span className="text-sm font-bold text-japhub-gray-medium">#{index + 1}</span>
                       </div>
                       <button
                         onClick={() => {
@@ -707,14 +707,14 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                             properties: { ...field.properties, subFields }
                           });
                         }}
-                        className="p-1 text-gray-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
+                        className="p-1 text-zinc-300 hover:text-red-500 hover:bg-red-50 rounded transition-colors"
                       >
                         <Trash2 className="h-3 w-3" />
                       </button>
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Label</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">Label</label>
                       <input
                         type="text"
                         value={sf.label}
@@ -723,13 +723,13 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           subFields[index] = { ...sf, label: e.target.value };
                           handleUpdate({ properties: { ...field.properties, subFields } });
                         }}
-                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="Nome do subcampo"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Tipo</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">Tipo</label>
                       <select
                         value={sf.type}
                         onChange={(e) => {
@@ -737,7 +737,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           subFields[index] = { ...sf, type: e.target.value as RepeaterSubField['type'] };
                           handleUpdate({ properties: { ...field.properties, subFields } });
                         }}
-                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       >
                         <option value="text">Texto</option>
                         <option value="number">Número</option>
@@ -748,7 +748,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Placeholder</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">Placeholder</label>
                       <input
                         type="text"
                         value={sf.placeholder || ''}
@@ -757,14 +757,14 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           subFields[index] = { ...sf, placeholder: e.target.value };
                           handleUpdate({ properties: { ...field.properties, subFields } });
                         }}
-                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="Texto de exemplo"
                       />
                     </div>
 
                     {sf.type === 'select' && (
                       <div>
-                        <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">
+                        <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">
                           Opções (uma por linha)
                         </label>
                         <textarea
@@ -775,7 +775,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                             handleUpdate({ properties: { ...field.properties, subFields } });
                           }}
                           rows={3}
-                          className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20 resize-none"
+                          className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 resize-none"
                           placeholder="Opção 1&#10;Opção 2&#10;Opção 3"
                         />
                       </div>
@@ -790,43 +790,43 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           subFields[index] = { ...sf, required: e.target.checked };
                           handleUpdate({ properties: { ...field.properties, subFields } });
                         }}
-                        className="h-3 w-3 rounded border-gray-300"
+                        className="h-3 w-3 rounded border-zinc-300"
                       />
-                      <span className="text-[10px] text-japhub-gray-medium">Obrigatório</span>
+                      <span className="text-sm text-japhub-gray-medium">Obrigatório</span>
                     </label>
                   </div>
                 ))}
 
                 {(field.properties?.subFields || []).length === 0 && (
-                  <div className="text-center py-4 border border-dashed border-gray-200 rounded-lg">
-                    <Repeat className="h-5 w-5 text-gray-300 mx-auto mb-1" />
-                    <p className="text-[11px] text-gray-400">Adicione subcampos ao repetidor</p>
+                  <div className="text-center py-4 border border-dashed border-zinc-200 rounded-lg">
+                    <Repeat className="h-5 w-5 text-zinc-300 mx-auto mb-1" />
+                    <p className="text-sm text-zinc-400">Adicione subcampos ao repetidor</p>
                   </div>
                 )}
 
-                <div className="border-t border-gray-100 pt-3 space-y-2">
+                <div className="border-t border-zinc-100 pt-3 space-y-2">
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Mín. linhas</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">Mín. linhas</label>
                       <input
                         type="number"
                         value={field.properties?.minRows || 1}
                         onChange={(e) => handleUpdate({
                           properties: { ...field.properties, minRows: Math.max(0, parseInt(e.target.value) || 1) }
                         })}
-                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         min="0"
                       />
                     </div>
                     <div>
-                      <label className="block text-[10px] font-medium text-japhub-gray-medium mb-0.5">Máx. linhas</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-0.5">Máx. linhas</label>
                       <input
                         type="number"
                         value={field.properties?.maxRows || 20}
                         onChange={(e) => handleUpdate({
                           properties: { ...field.properties, maxRows: Math.max(1, parseInt(e.target.value) || 20) }
                         })}
-                        className="w-full px-2 py-1 text-xs border border-gray-200 rounded-md focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20"
+                        className="w-full px-2 py-1 text-sm border border-zinc-200 rounded-md focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         min="1"
                       />
                     </div>
@@ -843,26 +843,26 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 {field.type === 'number' && (
                   <>
                     <div>
-                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Prefixo</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Prefixo</label>
                       <input
                         type="text"
                         value={field.properties?.prefix || ''}
                         onChange={(e) => handleUpdate({ 
                           properties: { ...field.properties, prefix: e.target.value } 
                         })}
-                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                         placeholder="R$"
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Sufixo</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Sufixo</label>
                       <input
                         type="text"
                         value={field.properties?.suffix || ''}
                         onChange={(e) => handleUpdate({ 
                           properties: { ...field.properties, suffix: e.target.value } 
                         })}
-                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                         placeholder="kg"
                       />
                     </div>
@@ -871,14 +871,14 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
 
                 {field.type === 'textarea' && (
                   <div>
-                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Linhas</label>
+                    <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Linhas</label>
                     <input
                       type="number"
                       value={field.properties?.rows || 3}
                       onChange={(e) => handleUpdate({ 
                         properties: { ...field.properties, rows: parseInt(e.target.value) || 3 } 
                       })}
-                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                      className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                       min="1"
                       max="10"
                     />
@@ -891,8 +891,8 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                       <div className="flex items-center gap-2">
                         <Upload className="h-3.5 w-3.5 text-japhub-gray-medium" />
                         <div>
-                          <span className="text-xs font-medium text-japhub-text block">Múltiplos arquivos</span>
-                          <span className="text-[10px] text-gray-400">
+                          <span className="text-sm font-medium text-japhub-text block">Múltiplos arquivos</span>
+                          <span className="text-sm text-zinc-400">
                             {field.properties?.multiple !== false ? 'Aceita vários anexos' : 'Aceita apenas um arquivo'}
                           </span>
                         </div>
@@ -906,32 +906,32 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           })}
                           className="sr-only peer"
                         />
-                        <div className="w-8 h-[18px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
+                        <div className="w-8 h-[18px] bg-zinc-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors"></div>
                         <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
                       </div>
                     </label>
                     <div>
-                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Tipos aceitos</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Tipos aceitos</label>
                       <input
                         type="text"
                         value={field.properties?.accept || ''}
                         onChange={(e) => handleUpdate({ 
                           properties: { ...field.properties, accept: e.target.value } 
                         })}
-                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                         placeholder="image/*, .pdf, .doc"
                       />
-                      <p className="text-[10px] text-gray-400 mt-1">Ex: image/*, .pdf, .docx</p>
+                      <p className="text-sm text-zinc-400 mt-1">Ex: image/*, .pdf, .docx</p>
                     </div>
                     <div>
-                      <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">Tamanho máximo (MB)</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Tamanho máximo (MB)</label>
                       <input
                         type="number"
                         value={field.properties?.maxSize || 10}
                         onChange={(e) => handleUpdate({
                           properties: { ...field.properties, maxSize: Math.max(1, parseInt(e.target.value) || 10) }
                         })}
-                        className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
+                        className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
                         min="1"
                         max="100"
                       />

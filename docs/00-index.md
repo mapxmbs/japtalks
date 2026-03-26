@@ -1,20 +1,22 @@
 # Indice de Documentacao
 
-**Atualizacao**: Janeiro 2026
+**Atualização:** Março de 2026
 
 ---
 
-## Navegacao Rapida
+## Navegação Rápida
 
-| Topico | Link | Descricao |
+| Tópico | Link | Descrição |
 |--------|------|-----------|
-| Inicio Rapido | [01-getting-started.md](./01-getting-started.md) | Setup e primeiro acesso |
-| Visao Geral | [02-project-overview.md](./02-project-overview.md) | Arquitetura e modulos |
-| Instalacao Dev | [03-instalacao-desenvolvimento.md](./03-instalacao-desenvolvimento.md) | Setup Windows/Supabase |
-| Arquitetura | [architecture/overview.md](./architecture/overview.md) | Diagrama e fluxos |
-| Backend | [backend/overview.md](./backend/overview.md) | API e servicos |
-| Banco de Dados | [backend/database.md](./backend/database.md) | Schema, migrations, indices |
-| Frontend | [frontend/overview.md](./frontend/overview.md) | Apps e componentes |
+| **Documento único (tudo)** | [PLATAFORMA_COMPLETA.md](./PLATAFORMA_COMPLETA.md) | Estrutura, funcionalidades, backend, design, deploy em um só arquivo |
+| Início Rápido | [01-getting-started.md](./01-getting-started.md) | Setup e primeiro acesso |
+| Visão Geral | [02-project-overview.md](./02-project-overview.md) | Arquitetura, módulos, proxy, permissões |
+| Instalação Dev | [03-instalacao-desenvolvimento.md](./03-instalacao-desenvolvimento.md) | Setup Windows/Supabase |
+| Arquitetura | [architecture/overview.md](./architecture/overview.md) | Diagrama, fluxos, proxy |
+| Backend | [backend/overview.md](./backend/overview.md) | API completa e rotas |
+| Banco de Dados | [backend/database.md](./backend/database.md) | Schema, migrations, índices |
+| Frontend | [frontend/overview.md](./frontend/overview.md) | Apps (auth, JAPForm, JAPFinance, JAPLog) |
+| JAPLog / JapFleet | [documentacao/01_JAPLOG_PLATAFORMA.md](./documentacao/01_JAPLOG_PLATAFORMA.md) · [02_JAPFLEET_IMPLEMENTADO.md](./documentacao/02_JAPFLEET_IMPLEMENTADO.md) | Frota, mapa, checklist, rotas |
 | Deploy | [deployment/producao.md](./deployment/producao.md) | Vercel/Railway |
 | Troubleshooting | [user-guide/troubleshooting.md](./user-guide/troubleshooting.md) | Problemas comuns |
 
@@ -51,10 +53,14 @@ docs/
     overview.md
   backend/
     overview.md
-    database.md        # Padrao interno de DB/migrations
+    database.md
     security.md
   frontend/
     overview.md
+  documentacao/
+    01_JAPLOG_PLATAFORMA.md
+    02_JAPFLEET_IMPLEMENTADO.md
+    03_JAPFLEET_ROADMAP.md
   deployment/
     producao.md
   user-guide/
@@ -63,7 +69,7 @@ docs/
 
 ---
 
-## Politica de Atualizacao
+## Política de Atualização
 
 - Manter docs curtos e atuais
 - Sem historicos longos (usar CHANGELOG.md para isso)

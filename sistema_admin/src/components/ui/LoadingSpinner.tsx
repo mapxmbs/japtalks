@@ -1,5 +1,6 @@
 import React from 'react';
-import { clsx } from 'clsx';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface LoadingSpinnerProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -23,12 +24,12 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
     <div className={clsx('flex flex-col items-center justify-center', className)}>
       <div
         className={clsx(
-          'animate-spin rounded-full border-2 border-gray-300 border-t-primary-600',
+          'animate-spin rounded-full border-2 border-zinc-300 border-t-japhub-gray-dark',
           sizeClasses[size]
         )}
       />
       {text && (
-        <p className="mt-2 text-sm text-gray-600 animate-pulse">{text}</p>
+        <p className={clsx('mt-2 animate-pulse', DesignTokens.typography.bodySmall)}>{text}</p>
       )}
     </div>
   );

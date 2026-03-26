@@ -176,7 +176,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 }) => {
   const Icon = fieldIcons[field.type] || Type;
 
-  const inputClasses = `w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 focus:bg-white transition-all placeholder:text-gray-400 ${
+  const inputClasses = `w-full px-3 py-2 text-sm border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 focus:bg-white transition-all placeholder:text-gray-400 ${
     !isPreview ? 'cursor-default' : ''
   }`;
 
@@ -263,7 +263,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                 <input
                   type="checkbox"
                   value={option}
-                  className="h-4 w-4 text-japhub-text rounded border-gray-200 focus:ring-japhub-gray-dark/20"
+                  className="h-4 w-4 text-japhub-text rounded border-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.checked)}
                 />
@@ -271,7 +271,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
               </label>
             ))}
             {(!field.options || field.options.length === 0) && (
-              <p className="text-xs text-gray-400 italic">Nenhuma opção definida</p>
+              <p className="text-sm text-gray-400 italic">Nenhuma opção definida</p>
             )}
           </div>
         );
@@ -285,7 +285,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                   type="radio"
                   name={field.id}
                   value={option}
-                  className="h-4 w-4 text-japhub-text border-gray-200 focus:ring-japhub-gray-dark/20"
+                  className="h-4 w-4 text-japhub-text border-gray-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   disabled={!isPreview}
                   onChange={(e) => onChange?.(e.target.value)}
                 />
@@ -293,7 +293,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
               </label>
             ))}
             {(!field.options || field.options.length === 0) && (
-              <p className="text-xs text-gray-400 italic">Nenhuma opção definida</p>
+              <p className="text-sm text-gray-400 italic">Nenhuma opção definida</p>
             )}
           </div>
         );
@@ -302,11 +302,11 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-japhub-gray-light/50 hover:bg-japhub-gray-light transition-colors">
             <Upload className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
-            <p className="text-xs text-japhub-gray-medium font-medium">
+            <p className="text-sm text-japhub-gray-medium font-medium">
               {isPreview ? 'Clique para selecionar' : `Upload de arquivo${field.properties?.multiple !== false ? 's' : ''}`}
             </p>
             {field.properties?.accept && (
-              <p className="text-[10px] text-gray-400 mt-0.5">
+              <p className="text-sm text-gray-400 mt-0.5">
                 Aceita: {field.properties.accept}
               </p>
             )}
@@ -317,7 +317,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-japhub-gray-light/50">
             <PenTool className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
-            <p className="text-xs text-japhub-gray-medium font-medium">Campo de Assinatura</p>
+            <p className="text-sm text-japhub-gray-medium font-medium">Campo de Assinatura</p>
           </div>
         );
 
@@ -328,7 +328,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
               <thead>
                 <tr className="bg-japhub-gray-light">
                   {Array.from({ length: field.properties?.columns || 2 }).map((_, i) => (
-                    <th key={i} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                    <th key={i} className="px-3 py-2 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
                       Coluna {i + 1}
                     </th>
                   ))}
@@ -375,7 +375,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         return (
           <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-blue-50/30">
             <Navigation className="h-6 w-6 text-blue-400 mx-auto mb-1.5" />
-            <p className="text-xs text-japhub-text font-medium">Captura de Localização GPS</p>
+            <p className="text-sm text-japhub-text font-medium">Captura de Localização GPS</p>
           </div>
         );
 
@@ -393,7 +393,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                   <div className="grid gap-0" style={{ gridTemplateColumns: `repeat(${subFields.length}, 1fr) 32px` }}>
                     {subFields.map((sf) => (
                       <div key={sf.id} className="px-3 py-2 bg-japhub-gray-light border-b border-r border-gray-200 last:border-r-0">
-                        <span className="text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                        <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
                           {sf.label}{sf.required ? '*' : ''}
                         </span>
                       </div>
@@ -417,7 +417,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
                 <button
                   type="button"
                   disabled
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-green-500 rounded-lg opacity-80"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-white bg-green-500 rounded-lg opacity-80"
                 >
                   <Plus className="h-3 w-3" />
                   Adicionar item
@@ -426,7 +426,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
             ) : (
               <div className="border border-dashed border-gray-200 rounded-lg p-4 text-center bg-gray-50">
                 <Repeat className="h-6 w-6 text-gray-400 mx-auto mb-1.5" />
-                <p className="text-xs text-japhub-gray-medium font-medium">Configure os subcampos nas propriedades</p>
+                <p className="text-sm text-japhub-gray-medium font-medium">Configure os subcampos nas propriedades</p>
               </div>
             )}
           </div>
@@ -563,7 +563,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         >
           <Icon className="h-3.5 w-3.5 text-gray-400 flex-shrink-0" />
           <span>{field.label}</span>
-          {field.required && <span className="text-red-400 text-xs">*</span>}
+          {field.required && <span className="text-red-400 text-sm">*</span>}
         </label>
       )}
 
@@ -572,7 +572,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
 
       {/* Help Text */}
       {field.properties?.helpText && (
-        <p className="text-[11px] text-gray-400 leading-relaxed">{field.properties.helpText}</p>
+        <p className="text-sm text-gray-400 leading-relaxed">{field.properties.helpText}</p>
       )}
     </div>
   );

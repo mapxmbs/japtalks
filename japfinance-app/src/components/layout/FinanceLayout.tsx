@@ -1,31 +1,10 @@
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useMemo } from 'react';
 import { useLocation } from 'react-router-dom';
+import toast from 'react-hot-toast';
+import { clearAuth, HubArosFooter, redirectTo } from '@japhub/shared';
 import { ModuleSidebar } from './ModuleSidebar';
 import { Topbar } from './Topbar';
 import { icons } from '../../config/icons';
-
-const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera';
-
-const SloganFooter = () => {
-  const [imgError, setImgError] = useState(false);
-  return (
-    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-6 lg:px-8 xl:px-10 py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
-      <div className="max-w-screen-2xl mx-auto flex justify-center">
-        {imgError ? (
-          <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
-        ) : (
-          <img
-            src={icons.sloganHorizontal}
-            alt={SLOGAN_TEXT}
-            className="h-11 w-auto max-w-[300px] object-contain object-center opacity-90"
-            loading="lazy"
-            onError={() => setImgError(true)}
-          />
-        )}
-      </div>
-    </footer>
-  );
-};
 
 interface FinanceLayoutProps {
   children: ReactNode;
@@ -110,6 +89,12 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
 export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const location = useLocation();
 
+  const handleLogout = useCallback(() => {
+    clearAuth();
+    toast.success('Sessão encerrada');
+    redirectTo.apps('japfinance');
+  }, []);
+
   const current = useMemo(() => {
     const pathname = location.pathname.replace(/^\/japfinance/, '') || '/';
     const match = Object.entries(PAGE_METADATA).find(([path]) =>
@@ -119,17 +104,31 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden lg:[--header-height:140px]" style={{ ['--header-height' as string]: '128px' }}>
-      <div className="flex flex-1 min-w-0 min-h-0 overflow-hidden">
-        <ModuleSidebar user={user} />
-        <div className="flex-1 min-w-0 flex flex-col min-h-0 overflow-hidden">
-          <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean">
-            <Topbar title={current.title} subtitle={current.subtitle} user={user} />
-            <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+    <div
+      className="flex min-w-0 flex-col h-full min-h-0 bg-japhub-gray-light overflow-hidden"
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+        ['--sidebar-brand-height' as string]: '160px',
+      }}
+    >
+      {/* Só clip horizontal — vertical visível ajuda foco/triângulo da sidebar; coluna direita continua com scroll próprio */}
+      <div className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden">
+        <ModuleSidebar />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+          {/* Header fixo na coluna (não rola com o conteúdo) — alinhado ao JapStation */}
+          <Topbar
+            title={current.title}
+            subtitle={current.subtitle}
+            user={user}
+            onLogout={handleLogout}
+          />
+          <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
+            <div className="main-container px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
               <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8">{children}</div>
             </div>
           </main>
-          <SloganFooter />
+          <HubArosFooter maskImageSrc={icons.arosPlus1975} />
         </div>
       </div>
     </div>
