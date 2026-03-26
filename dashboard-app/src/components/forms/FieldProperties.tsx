@@ -30,7 +30,7 @@ import {
   Building2,
   Repeat,
   GripVertical,
-  Heading
+  LayoutList
 } from 'lucide-react';
 import { RepeaterSubField } from '../../types/form';
 
@@ -107,7 +107,7 @@ const FieldIcon: React.FC<FieldIconProps> = ({ type, className = "h-4 w-4" }) =>
     cpf: CreditCard,
     cnpj: Building2,
     repeater: Repeat,
-    header: Heading,
+    header: LayoutList,
   };
 
   const IconComponent = iconMap[type] || Type;

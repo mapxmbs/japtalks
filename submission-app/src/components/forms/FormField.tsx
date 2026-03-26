@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
 import { FormField as FormFieldInterface, FormHeaderStyle } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus, Heading } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
@@ -906,14 +906,7 @@ export const FormField: React.FC<FormFieldProps> = ({
             : 'text-lg font-semibold text-japhub-text tracking-tight'
         }
       >
-        {headerStyle === 'accent' ? (
-          <span className="flex items-start gap-2">
-            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} aria-hidden />
-            <span>{field.label}</span>
-          </span>
-        ) : (
-          field.label
-        )}
+        {field.label}
       </h3>
     )
 

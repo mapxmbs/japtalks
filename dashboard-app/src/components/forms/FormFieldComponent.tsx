@@ -1,19 +1,15 @@
 import React from 'react';
 import { FormField, FormHeaderStyle } from '../../types/form';
-
-function getHeaderStyle(field: FormField): FormHeaderStyle {
-  return field.properties?.headerStyle ?? 'accent';
-}
-import { 
-  Type, 
-  Mail, 
-  Calendar, 
-  Hash, 
-  FileText, 
-  CheckSquare, 
-  Circle, 
-  List, 
-  Upload, 
+import {
+  Type,
+  Mail,
+  Calendar,
+  Hash,
+  FileText,
+  CheckSquare,
+  Circle,
+  List,
+  Upload,
   PenTool,
   Table,
   Star,
@@ -29,8 +25,12 @@ import {
   Repeat,
   Plus,
   X,
-  Heading
+  LayoutList,
 } from 'lucide-react';
+
+function getHeaderStyle(field: FormField): FormHeaderStyle {
+  return field.properties?.headerStyle ?? 'accent';
+}
 
 interface FormFieldComponentProps {
   field: FormField;
@@ -71,7 +71,7 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   geolocation: Navigation,
   address: Home,
   repeater: Repeat,
-  header: Heading,
+  header: LayoutList,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -398,14 +398,7 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           }
         }}
       >
-        {headerStyle === 'accent' ? (
-          <span className="flex items-start gap-2">
-            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} />
-            <span>{field.label}</span>
-          </span>
-        ) : (
-          <span>{field.label}</span>
-        )}
+        <span>{field.label}</span>
       </h3>
     );
 
