@@ -24,6 +24,29 @@ export interface FileMetadata {
 const metadataCache = new Map<string, FileMetadata>()
 const blobUrlCache = new Map<string, string>()
 
+/** Evita rajadas de dezenas de fetches autenticados na grade (limite por domínio do browser). */
+const THUMB_FETCH_CONCURRENCY = 8
+let thumbSlotsInUse = 0
+const thumbSlotWaiters: Array<() => void> = []
+
+async function acquireThumbSlot(): Promise<void> {
+  for (;;) {
+    if (thumbSlotsInUse < THUMB_FETCH_CONCURRENCY) {
+      thumbSlotsInUse++
+      return
+    }
+    await new Promise<void>((resolve) => {
+      thumbSlotWaiters.push(resolve)
+    })
+  }
+}
+
+function releaseThumbSlot(): void {
+  thumbSlotsInUse--
+  const next = thumbSlotWaiters.shift()
+  if (next) next()
+}
+
 async function getAuthHeaders(): Promise<HeadersInit> {
   try {
     const token = await ensureValidToken()
@@ -59,13 +82,27 @@ async function downloadFileBlob(fileId: string): Promise<Blob> {
 }
 
 async function getFileThumbnailUrl(fileId: string): Promise<string> {
-  const cached = blobUrlCache.get(fileId)
+  const cacheKey = `t:${fileId}`
+  const cached = blobUrlCache.get(cacheKey)
   if (cached) return cached
 
-  const blob = await downloadFileBlob(fileId)
-  const url = URL.createObjectURL(blob)
-  blobUrlCache.set(fileId, url)
-  return url
+  await acquireThumbSlot()
+  try {
+    const again = blobUrlCache.get(cacheKey)
+    if (again) return again
+
+    const headers = await getAuthHeaders()
+    const res = await fetch(`${API_BASE_URL}/files/${fileId}/thumbnail`, { headers })
+    if (!res.ok) {
+      throw new Error(`Miniatura indisponível (${res.status})`)
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    blobUrlCache.set(cacheKey, url)
+    return url
+  } finally {
+    releaseThumbSlot()
+  }
 }
 
 async function getFileSignedUrl(fileId: string): Promise<string> {
