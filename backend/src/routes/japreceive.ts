@@ -972,14 +972,17 @@ router.get('/dashboard/charts', async (_req: Request, res: Response) => {
   try {
     const data = await withCache(metricsCache, 'japreceive:dashboard-charts', async () => {
       const now = new Date();
+      // Buscar atribuições com titulo + interação mais recente (para derivar statusCobranca)
       const atribuicoes = await prisma.japReceiveTituloAtribuicao.findMany({
         where: {
-          statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO', 'CONCLUIDA'] },
           titulo: { vencimento: { gt: SOLUTI_CUTOFF } },
         },
         select: {
+          tituloId: true,
           statusCobranca: true,
+          statusFila: true,
           dataConclusao: true,
+          dataAtribuicao: true,
           titulo: {
             select: {
               valor: true,
@@ -988,8 +991,44 @@ router.get('/dashboard/charts', async (_req: Request, res: Response) => {
             },
           },
         },
+        orderBy: { dataAtribuicao: 'desc' },
         take: 2000,
       });
+
+      // Buscar interações para derivar statusCobranca (mesma lógica do /historicos)
+      const tituloIds = [...new Set(atribuicoes.map((a) => a.tituloId))];
+      const interacoes = await prisma.japReceiveInteracao.findMany({
+        where: { tituloId: { in: tituloIds } },
+        orderBy: { createdAt: 'desc' },
+        take: 5000,
+      });
+
+      // Mapear última interação por título (para extrair status de cobrança)
+      const latestInteracaoPorTitulo = new Map<string, { status?: string | null; createdAt: Date }>();
+      for (const i of interacoes) {
+        const curr = latestInteracaoPorTitulo.get(i.tituloId);
+        if (!curr) {
+          latestInteracaoPorTitulo.set(i.tituloId, { status: i.status, createdAt: i.createdAt });
+        }
+      }
+
+      // Derivar statusCobranca da mesma forma que o /historicos faz
+      function deriveStatusCobranca(a: typeof atribuicoes[number]): string {
+        const t = a.titulo;
+        // 1. Se atribuição tem statusCobranca explícito, usar
+        if (a.statusCobranca && a.statusCobranca.trim() !== '') {
+          return normalizeStatusCobranca(a.statusCobranca);
+        }
+        // 2. Se interação mais recente tem status tipo "COBRANCA:Pago", extrair
+        const latestI = latestInteracaoPorTitulo.get(a.tituloId);
+        if (latestI?.status?.startsWith('COBRANCA:')) {
+          const extracted = latestI.status.split(':')[1]?.split('|')[0]?.trim();
+          if (extracted) return normalizeStatusCobranca(extracted);
+        }
+        // 3. Se saldo = 0, é pago
+        if (t && Number(t.saldo ?? 0) === 0) return 'Pago';
+        return 'Em Andamento';
+      }
 
       // Aging — buckets por dias de atraso
       const buckets = { b0_30: 0, b31_60: 0, b61_90: 0, b90p: 0 };
@@ -1019,9 +1058,11 @@ router.get('/dashboard/charts', async (_req: Request, res: Response) => {
         const t = a.titulo;
         if (!t) continue;
         totalAReceber += Number(t.saldo ?? 0);
-        const statusNorm = (a.statusCobranca ?? '').trim().toUpperCase();
-        if (['PAGO', 'PARCIAL'].includes(statusNorm)) {
-          const dataRef = a.dataConclusao ?? null;
+        const status = deriveStatusCobranca(a);
+        if (['Pago'].includes(status)) {
+          // Usar dataConclusao, ou data da interação mais recente, ou dataAtribuicao
+          const latestI = latestInteracaoPorTitulo.get(a.tituloId);
+          const dataRef = a.dataConclusao ?? latestI?.createdAt ?? null;
           if (dataRef) {
             const d = new Date(dataRef);
             if (d >= startMonth && d <= endMonth) {
@@ -1044,9 +1085,9 @@ router.get('/dashboard/charts', async (_req: Request, res: Response) => {
       let cumpridas = 0;
       let quebradas = 0;
       for (const a of atribuicoes) {
-        const statusNorm = (a.statusCobranca ?? '').trim().toUpperCase();
-        if (['PAGO'].includes(statusNorm)) cumpridas++;
-        else if (['NEGATIVADO', 'JURIDICO', 'CANCELADO', 'RENEGOCIADO'].includes(statusNorm)) quebradas++;
+        const status = deriveStatusCobranca(a);
+        if (status === 'Pago') cumpridas++;
+        else if (['Negativado', 'Juridico'].includes(status)) quebradas++;
       }
       const totalPromessas = cumpridas + quebradas;
       const taxa = totalPromessas > 0 ? Math.round((cumpridas / totalPromessas) * 100) : 0;
