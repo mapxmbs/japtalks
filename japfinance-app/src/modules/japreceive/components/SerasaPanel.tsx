@@ -102,17 +102,17 @@ export function SerasaPanel() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Em Hibernação':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+        return 'bg-warning-100 text-warning-800 border-warning-300';
       case 'Negativado':
-        return 'bg-red-100 text-red-800 border-red-300';
+        return 'bg-error-100 text-error-800 border-error-300';
       case 'Em Negociação':
-        return 'bg-purple-100 text-purple-800 border-purple-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Aguardando Retirada':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
       case 'Retirado':
-        return 'bg-green-100 text-green-800 border-green-300';
+        return 'bg-success-100 text-success-800 border-success-300';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
     }
   };
 
@@ -140,10 +140,10 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Em Hibernação</p>
-                <p className="text-2xl font-bold text-yellow-600">{emHibernacao}</p>
+                <p className="text-2xl font-bold text-warning-600">{emHibernacao}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Aguardando negativação</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-yellow-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -153,10 +153,10 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Negativados</p>
-                <p className="text-2xl font-bold text-red-600">{negativados}</p>
+                <p className="text-2xl font-bold text-error-600">{negativados}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">No Serasa/SPC</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
                 <UserX className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -166,10 +166,10 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Em Negociação</p>
-                <p className="text-2xl font-bold text-purple-600">{emNegociacao}</p>
+                <p className="text-2xl font-bold text-info-600">{emNegociacao}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Com proposta ativa</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
                 <HandshakeIcon className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -232,19 +232,19 @@ export function SerasaPanel() {
                 placeholder="Nome do cliente"
                 value={filterCliente}
                 onChange={(e) => setFilterCliente(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
               />
               <input
                 type="text"
                 placeholder="CPF/CNPJ"
                 value={filterDoc}
                 onChange={(e) => setFilterDoc(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
               />
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
               >
                 <option>Todos</option>
                 <option>Em Hibernação</option>
@@ -256,7 +256,7 @@ export function SerasaPanel() {
               <select
                 value={filterNegociacao}
                 onChange={(e) => setFilterNegociacao(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
               >
                 <option>Todos</option>
                 <option>Com Negociação</option>
@@ -265,7 +265,7 @@ export function SerasaPanel() {
               <input
                 type="date"
                 placeholder="Data de entrada"
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
               />
             </div>
           </div>
@@ -307,16 +307,16 @@ export function SerasaPanel() {
                       <td className="px-6 py-4 text-sm font-bold text-japhub-black">
                         R$ {titulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </td>
-                      <td className="px-6 py-4 text-sm font-bold text-red-600">
+                      <td className="px-6 py-4 text-sm font-bold text-error-600">
                         R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-black">{titulo.vencimento}</td>
                       <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEntrada}</td>
                       <td className="px-6 py-4">
                         <span className={`px-2 py-1 text-xs font-bold rounded ${
-                          titulo.diasSerasa > 15 ? 'bg-red-100 text-red-800' :
-                          titulo.diasSerasa > 7 ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-blue-100 text-blue-800'
+                          titulo.diasSerasa > 15 ? 'bg-error-100 text-error-800' :
+                          titulo.diasSerasa > 7 ? 'bg-warning-100 text-warning-800' :
+                          'bg-info-100 text-info-800'
                         }`}>
                           {titulo.diasSerasa} dias
                         </span>
@@ -335,7 +335,7 @@ export function SerasaPanel() {
                       </td>
                       <td className="px-6 py-4">
                         {titulo.temNegociacao ? (
-                          <span className="flex items-center gap-1 text-xs font-semibold text-purple-700">
+                          <span className="flex items-center gap-1 text-xs font-semibold text-info-700">
                             <HandshakeIcon className="w-4 h-4" />
                             Sim
                           </span>
@@ -371,27 +371,27 @@ export function SerasaPanel() {
                 <RefreshCw className="w-5 h-5" />
                 Credit Bureau Integration
               </h2>
-              <p className="text-sm text-gray-400 mt-1">Integração automática com Serasa/SPC</p>
+              <p className="text-sm text-neutral-400 mt-1">Integração automática com Serasa/SPC</p>
             </div>
-            <div className="px-3 py-1 bg-green-600 rounded-md text-xs font-bold">
+            <div className="px-3 py-1 bg-success-600 rounded-md text-xs font-bold">
               Conectado
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-xs text-gray-400 mb-1">Última Sincronização</p>
+              <p className="text-xs text-neutral-400 mb-1">Última Sincronização</p>
               <p className="text-sm font-bold">03/03/2026 - 14:32</p>
             </div>
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-xs text-gray-400 mb-1">Status API</p>
+              <p className="text-xs text-neutral-400 mb-1">Status API</p>
               <div className="flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-green-400 animate-pulse"></div>
+                <div className="w-2 h-2 rounded-full bg-success-400 animate-pulse"></div>
                 <p className="text-sm font-bold">Operacional</p>
               </div>
             </div>
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-              <p className="text-xs text-gray-400 mb-1">Próxima Atualização</p>
+              <p className="text-xs text-neutral-400 mb-1">Próxima Atualização</p>
               <p className="text-sm font-bold">03/03/2026 - 18:00</p>
             </div>
           </div>
@@ -434,7 +434,7 @@ export function SerasaPanel() {
               </div>
 
               {/* Valores */}
-              <div className="bg-red-50 rounded-xl p-5 border border-red-200">
+              <div className="bg-error-50 rounded-xl p-5 border border-error-200">
                 <h3 className="text-sm font-bold text-japhub-black mb-4">Informações Financeiras</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
@@ -443,7 +443,7 @@ export function SerasaPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Saldo Devedor</p>
-                    <p className="text-xl font-bold text-red-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-xl font-bold text-error-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                 </div>
               </div>
@@ -467,7 +467,7 @@ export function SerasaPanel() {
                 <h3 className="text-sm font-bold text-japhub-black mb-4">Cronologia</h3>
                 <div className="space-y-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-red-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-error-600 flex items-center justify-center flex-shrink-0">
                       <TrendingDown className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
@@ -476,7 +476,7 @@ export function SerasaPanel() {
                     </div>
                   </div>
                   <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-yellow-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-warning-600 flex items-center justify-center flex-shrink-0">
                       <Ban className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
@@ -498,12 +498,12 @@ export function SerasaPanel() {
 
               {/* Negociação */}
               {selectedTitulo.temNegociacao && (
-                <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                <div className="bg-info-50 border border-info-200 rounded-xl p-5">
                   <div className="flex items-start gap-3">
-                    <HandshakeIcon className="w-5 h-5 text-purple-600 mt-0.5" />
+                    <HandshakeIcon className="w-5 h-5 text-info-600 mt-0.5" />
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-purple-900 mb-1">Negociação em Andamento</p>
-                      <p className="text-xs text-purple-800">{selectedTitulo.observacoes}</p>
+                      <p className="text-sm font-bold text-info-900 mb-1">Negociação em Andamento</p>
+                      <p className="text-xs text-info-800">{selectedTitulo.observacoes}</p>
                     </div>
                   </div>
                 </div>
@@ -519,7 +519,7 @@ export function SerasaPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium">Dias em Serasa</p>
-                    <p className="font-bold text-red-600">{selectedTitulo.diasSerasa} dias</p>
+                    <p className="font-bold text-error-600">{selectedTitulo.diasSerasa} dias</p>
                   </div>
                 </div>
               </div>
@@ -533,13 +533,13 @@ export function SerasaPanel() {
                 Fechar
               </button>
               {selectedTitulo.status === 'Em Negociação' && (
-                <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                   <HandshakeIcon className="w-4 h-4" />
                   Gerenciar Negociação
                 </button>
               )}
               {selectedTitulo.saldoDevedor === 0 && (
-                <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                <button className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                   <CheckCircle className="w-4 h-4" />
                   Solicitar Retirada
                 </button>

@@ -128,38 +128,38 @@ export function JuridicoPanel() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Em análise':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Petição elaborada':
-        return 'bg-cyan-100 text-cyan-800 border-cyan-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
       case 'Protocolado':
-        return 'bg-purple-100 text-purple-800 border-purple-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Em andamento':
-        return 'bg-yellow-100 text-yellow-800 border-yellow-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Sentença':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
+        return 'bg-warning-100 text-warning-800 border-warning-300';
       case 'Recurso':
-        return 'bg-indigo-100 text-indigo-800 border-indigo-300';
+        return 'bg-info-100 text-info-800 border-info-300';
       case 'Arquivado':
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
       case 'Incobrável':
-        return 'bg-red-100 text-red-800 border-red-300';
+        return 'bg-error-100 text-error-800 border-error-300';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
     }
   };
 
   const getTipoAcaoColor = (tipo: string) => {
     switch (tipo) {
       case 'Execução':
-        return 'bg-red-600';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
       case 'Monitória':
-        return 'bg-orange-600';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
       case 'Cautelar':
-        return 'bg-purple-600';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
       case 'Ordinária':
-        return 'bg-blue-600';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
       default:
-        return 'bg-gray-600';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
     }
   };
 
@@ -197,10 +197,10 @@ export function JuridicoPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Em Andamento</p>
-                <p className="text-2xl font-bold text-yellow-600">{emAndamento}</p>
+                <p className="text-2xl font-bold text-info-600">{emAndamento}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-yellow-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
                 <Briefcase className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -210,10 +210,10 @@ export function JuridicoPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Com Acordo</p>
-                <p className="text-2xl font-bold text-purple-600">{comAcordo}</p>
+                <p className="text-2xl font-bold text-neutral-600">{comAcordo}</p>
                 <p className="text-xs text-japhub-gray-medium mt-1">Acordos judiciais</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-purple-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-neutral-600 flex items-center justify-center">
                 <HandshakeIcon className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -234,16 +234,16 @@ export function JuridicoPanel() {
 
         {/* Alertas */}
         {incobravelQuantidade > 0 && (
-          <div className="bg-red-50 border-2 border-red-200 rounded-xl p-5 mb-6">
+          <div className="bg-error-50 border-2 border-error-200 rounded-xl p-5 mb-6">
             <div className="flex items-start gap-3">
-              <Ban className="w-6 h-6 text-red-600 flex-shrink-0 mt-0.5" />
+              <Ban className="w-6 h-6 text-error-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
-                <h3 className="text-sm font-bold text-red-900 mb-1">Títulos Incobráveis Detectados</h3>
-                <p className="text-sm text-red-800 mb-3">
-                  {incobravelQuantidade} {incobravelQuantidade === 1 ? 'título marcado' : 'títulos marcados'} como incobrável. 
+                <h3 className="text-sm font-bold text-error-900 mb-1">Títulos Incobráveis Detectados</h3>
+                <p className="text-sm text-error-800 mb-3">
+                  {incobravelQuantidade} {incobravelQuantidade === 1 ? 'título marcado' : 'títulos marcados'} como incobrável.
                   Esta marcação requer alçada gerencial e fica registrada na auditoria.
                 </p>
-                <button className="px-4 py-2 h-11 bg-red-600 text-white rounded-lg text-xs font-semibold hover:bg-red-700 transition-colors">
+                <button className="px-4 py-2 h-11 bg-error-600 text-white rounded-lg text-xs font-semibold hover:bg-error-700 transition-colors">
                   Revisar Títulos Incobráveis
                 </button>
               </div>
@@ -260,19 +260,19 @@ export function JuridicoPanel() {
               placeholder="Nome do cliente"
               value={filterCliente}
               onChange={(e) => setFilterCliente(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
             />
             <input
               type="text"
               placeholder="CPF/CNPJ"
               value={filterDoc}
               onChange={(e) => setFilterDoc(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
             />
             <select
               value={filterTipoAcao}
               onChange={(e) => setFilterTipoAcao(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
             >
               <option>Todos</option>
               <option>Execução</option>
@@ -283,7 +283,7 @@ export function JuridicoPanel() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
             >
               <option>Todos</option>
               <option>Em análise</option>
@@ -298,7 +298,7 @@ export function JuridicoPanel() {
             <select
               value={filterAcordo}
               onChange={(e) => setFilterAcordo(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
             >
               <option>Todos</option>
               <option>Com acordo</option>
@@ -360,7 +360,7 @@ export function JuridicoPanel() {
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEnvio}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-white text-xs font-semibold rounded-md`}>
+                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
                           {titulo.tipoAcao}
                         </span>
                       </td>
@@ -431,7 +431,7 @@ export function JuridicoPanel() {
               </div>
 
               {/* Informações do Processo */}
-              <div className="bg-purple-50 rounded-xl p-5 border border-purple-200">
+              <div className="bg-neutral-50 rounded-xl p-5 border border-neutral-200">
                 <h3 className="text-sm font-bold text-japhub-black mb-4 flex items-center gap-2">
                   <Scale className="w-4 h-4" />
                   Informações do Processo
@@ -443,7 +443,7 @@ export function JuridicoPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Tipo de Ação</p>
-                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-white text-xs font-semibold rounded-md`}>
+                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
                       {selectedTitulo.tipoAcao}
                     </span>
                   </div>
@@ -468,19 +468,19 @@ export function JuridicoPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Saldo Devedor</p>
-                    <p className="text-xl font-bold text-red-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-xl font-bold text-error-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                 </div>
               </div>
 
               {/* Acordo */}
               {selectedTitulo.temAcordo && (
-                <div className="bg-purple-50 border border-purple-200 rounded-xl p-5">
+                <div className="bg-neutral-50 border border-neutral-200 rounded-xl p-5">
                   <div className="flex items-start gap-3">
-                    <HandshakeIcon className="w-5 h-5 text-purple-600 mt-0.5" />
+                    <HandshakeIcon className="w-5 h-5 text-neutral-600 mt-0.5" />
                     <div className="flex-1">
-                      <p className="text-sm font-bold text-purple-900 mb-1">Acordo Judicial em Andamento</p>
-                      <p className="text-xs text-purple-800">{selectedTitulo.observacoes}</p>
+                      <p className="text-sm font-bold text-neutral-900 mb-1">Acordo Judicial em Andamento</p>
+                      <p className="text-xs text-neutral-800">{selectedTitulo.observacoes}</p>
                     </div>
                   </div>
                 </div>
@@ -537,7 +537,7 @@ export function JuridicoPanel() {
                 </h3>
                 <div className="space-y-4">
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-yellow-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-info-600 flex items-center justify-center flex-shrink-0">
                       <Briefcase className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
@@ -546,7 +546,7 @@ export function JuridicoPanel() {
                     </div>
                   </div>
                   <div className="flex gap-3">
-                    <div className="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center flex-shrink-0">
+                    <div className="w-8 h-8 rounded-full bg-neutral-600 flex items-center justify-center flex-shrink-0">
                       <FileText className="w-4 h-4 text-white" />
                     </div>
                     <div className="flex-1">
@@ -576,17 +576,17 @@ export function JuridicoPanel() {
               </button>
               {selectedTitulo.statusJuridico !== 'Incobrável' && (
                 <>
-                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-purple-600 to-purple-700 hover:from-purple-700 hover:to-purple-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                     <HandshakeIcon className="w-4 h-4" />
                     Propor Acordo
                   </button>
-                  <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+                  <button className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                     <CheckCircle className="w-4 h-4" />
                     Dar Baixa
                   </button>
                 </>
               )}
-              <button className="px-6 py-2.5 h-11 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+              <button className="px-6 py-2.5 h-11 bg-error-600 hover:bg-error-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
                 <Ban className="w-4 h-4" />
                 Marcar Incobrável
               </button>
