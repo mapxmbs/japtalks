@@ -497,10 +497,10 @@ export function AdminCollectionPanel() {
           onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto"
+            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl sticky top-0 z-10">
+            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
                   {viewedCollector.avatar}
@@ -512,7 +512,7 @@ export function AdminCollectionPanel() {
               </div>
             </div>
 
-            <div className="p-4 space-y-4">
+            <div className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
               {/* Foco do Dia — container único com divisores internos */}
               <div>
                 <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
@@ -602,7 +602,7 @@ export function AdminCollectionPanel() {
               </div>
             </div>
 
-            <div className="px-5 py-3 border-t border-gray-200 flex justify-end">
+            <div className="px-5 py-3 border-t border-gray-200 flex justify-end flex-shrink-0 rounded-b-xl">
               <button
                 type="button"
                 onClick={() => { setShowViewModal(false); setViewedCollector(null); }}
@@ -622,14 +622,14 @@ export function AdminCollectionPanel() {
           onClick={() => setShowEPTModal(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto"
+            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl sticky top-0 z-10">
+            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
               <h2 className="text-base font-bold">EPT - Editar Para Todos</h2>
               <p className="text-white/70 text-xs">Aplique configurações gerais para todos os cobradores</p>
             </div>
-            <div className="p-4 space-y-4">
+            <div className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
               <div>
                 <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2">Foco do Dia</h3>
                 <div className="grid grid-cols-2 gap-3">
@@ -677,7 +677,7 @@ export function AdminCollectionPanel() {
                 <input type="number" value={eptMeta} onChange={(e) => setEptMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
               </div>
             </div>
-            <div className="sticky bottom-0 bg-white/95 backdrop-blur border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3">
+            <div className="flex-shrink-0 border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3 rounded-b-xl">
               <p className="text-[11px] text-japhub-gray-medium hidden sm:block">Revise e clique em <strong>Aplicar Para Todos</strong>.</p>
               <div className="flex gap-2 w-full sm:w-auto">
                 <button type="button" onClick={applyEPT} className="flex-1 sm:flex-none px-4 py-2 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black text-sm font-medium flex items-center justify-center gap-1.5">
@@ -698,16 +698,16 @@ export function AdminCollectionPanel() {
           onClick={() => { setShowEPUModal(false); setSelectedCollector(null); }}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto"
+            className="bg-white rounded-xl shadow-2xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl sticky top-0 z-10">
+            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
               <h2 className="text-base font-bold">EPU - Editar Por Usuário</h2>
               <p className="text-white/70 text-xs">
                 {selectedCollector ? `Editando ${selectedCollector.name}` : 'Selecione um cobrador para editar'}
               </p>
             </div>
-            <div className="p-4">
+            <div className="p-4 overflow-y-auto flex-1 min-h-0">
               {!selectedCollector ? (
                 <div className="space-y-1">
                   <p className="text-xs text-japhub-gray-medium mb-2">Selecione um cobrador:</p>
