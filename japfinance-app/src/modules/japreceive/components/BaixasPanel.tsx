@@ -82,26 +82,26 @@ export function BaixasPanel() {
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'Aguardando Validação':
-        return 'bg-yellow-100 text-yellow-800';
+        return 'bg-warning-100 text-warning-800';
       case 'Aprovado':
-        return 'bg-blue-100 text-blue-800';
+        return 'bg-info-100 text-info-800';
       case 'Baixado':
-        return 'bg-green-100 text-green-800';
+        return 'bg-success-100 text-success-800';
       default:
-        return 'bg-gray-100 text-gray-800';
+        return 'bg-neutral-100 text-neutral-800';
     }
   };
 
   const getTipoBaixaColor = (tipo: string) => {
     switch (tipo) {
       case 'Automática':
-        return 'bg-blue-100 text-blue-800 border-blue-300';
+        return 'bg-neutral-100 text-neutral-700 border-neutral-300';
       case 'Manual':
-        return 'bg-purple-100 text-purple-800 border-purple-300';
+        return 'bg-neutral-50 text-neutral-600 border-neutral-200';
       case 'Parcial':
-        return 'bg-orange-100 text-orange-800 border-orange-300';
+        return 'bg-warning-100 text-warning-700 border-warning-300';
       default:
-        return 'bg-gray-100 text-gray-800 border-gray-300';
+        return 'bg-neutral-100 text-neutral-800 border-neutral-300';
     }
   };
 
@@ -118,9 +118,9 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Aguardando Validação</p>
-                <p className="text-2xl font-bold text-yellow-600">{aguardandoValidacao}</p>
+                <p className="text-2xl font-bold text-warning-600">{aguardandoValidacao}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-yellow-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -130,9 +130,9 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Aprovados</p>
-                <p className="text-2xl font-bold text-blue-600">{aprovados}</p>
+                <p className="text-2xl font-bold text-info-600">{aprovados}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -142,9 +142,9 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-xs text-japhub-gray-medium mb-2">Baixados</p>
-                <p className="text-2xl font-bold text-green-600">{baixados}</p>
+                <p className="text-2xl font-bold text-success-600">{baixados}</p>
               </div>
-              <div className="w-10 h-10 rounded-lg bg-green-600 flex items-center justify-center">
+              <div className="w-10 h-10 rounded-lg bg-success-600 flex items-center justify-center">
                 <CheckCircle className="w-5 h-5 text-white" />
               </div>
             </div>
@@ -172,8 +172,8 @@ export function BaixasPanel() {
                 <Bot className="w-6 h-6" />
                 <h3 className="font-bold text-base">Automática</h3>
               </div>
-              <p className="text-sm text-gray-300 mb-3">boleto, pix, cartão, crédito fornecedor</p>
-              <div className="text-xs space-y-1 text-gray-400">
+              <p className="text-sm text-neutral-300 mb-3">boleto, pix, cartão, crédito fornecedor</p>
+              <div className="text-xs space-y-1 text-neutral-400">
                 <div>• Identificação automática do pagamento</div>
                 <div>• Baixa imediata após conciliação</div>
                 <div>• Sem necessidade de aprovação manual</div>
@@ -185,8 +185,8 @@ export function BaixasPanel() {
                 <Hand className="w-6 h-6" />
                 <h3 className="font-bold text-base">Manual</h3>
               </div>
-              <p className="text-sm text-gray-300 mb-3">ajustes, acordos especiais (com alçada)</p>
-              <div className="text-xs space-y-1 text-gray-400">
+              <p className="text-sm text-neutral-300 mb-3">ajustes, acordos especiais (com alçada)</p>
+              <div className="text-xs space-y-1 text-neutral-400">
                 <div>• Requer aprovação do responsável</div>
                 <div>• Documentação obrigatória do motivo</div>
                 <div>• Auditoria completa da operação</div>
@@ -198,8 +198,8 @@ export function BaixasPanel() {
                 <Split className="w-6 h-6" />
                 <h3 className="font-bold text-base">Parcial</h3>
               </div>
-              <p className="text-sm text-gray-300 mb-3">pagamentos parciais ou entrada de acordo</p>
-              <div className="text-xs space-y-1 text-gray-400">
+              <p className="text-sm text-neutral-300 mb-3">pagamentos parciais ou entrada de acordo</p>
+              <div className="text-xs space-y-1 text-neutral-400">
                 <div>• Sistema recalcula saldo automaticamente</div>
                 <div>• Título permanece ativo</div>
                 <div>• Reposicionamento na régua de cobrança</div>
@@ -251,11 +251,11 @@ export function BaixasPanel() {
                     </td>
                     <td className="px-6 py-4">
                       <div>
-                        <p className="text-sm font-bold text-green-600">
+                        <p className="text-sm font-bold text-success-600">
                           R$ {titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
                         {titulo.valorPago < titulo.valorOriginal && (
-                          <p className="text-xs text-red-600">
+                          <p className="text-xs text-error-600">
                             Saldo: R$ {(titulo.valorOriginal - titulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </p>
                         )}
@@ -265,9 +265,9 @@ export function BaixasPanel() {
                     <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataPagamento}</td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        {titulo.tipoBaixa === 'Automática' && <Bot className="w-4 h-4 text-blue-600" />}
-                        {titulo.tipoBaixa === 'Manual' && <Hand className="w-4 h-4 text-purple-600" />}
-                        {titulo.tipoBaixa === 'Parcial' && <Split className="w-4 h-4 text-orange-600" />}
+                        {titulo.tipoBaixa === 'Automática' && <Bot className="w-4 h-4 text-neutral-700" />}
+                        {titulo.tipoBaixa === 'Manual' && <Hand className="w-4 h-4 text-neutral-600" />}
+                        {titulo.tipoBaixa === 'Parcial' && <Split className="w-4 h-4 text-warning-700" />}
                         <span className={`px-2 py-1 text-xs font-semibold rounded border ${getTipoBaixaColor(titulo.tipoBaixa)}`}>
                           {titulo.tipoBaixa}
                         </span>
@@ -296,7 +296,7 @@ export function BaixasPanel() {
                               setSelectedTitulo(titulo);
                               setShowBaixaModal(true);
                             }}
-                            className="p-2 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 rounded-lg transition-all duration-200 shadow-md"
+                            className="p-2 bg-success-600 hover:bg-success-700 rounded-lg transition-all duration-200 shadow-md"
                             title="Dar Baixa"
                           >
                             <CheckCircle className="w-4 h-4 text-white" />
@@ -334,7 +334,7 @@ export function BaixasPanel() {
                 </div>
                 <div className="border border-japhub-gray-light rounded-lg p-4">
                   <p className="text-xs text-japhub-gray-medium mb-1">Valor Pago</p>
-                  <p className="text-2xl font-bold text-green-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                  <p className="text-2xl font-bold text-success-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
               </div>
 
@@ -365,15 +365,15 @@ export function BaixasPanel() {
               </div>
 
               {selectedTitulo.valorPago < selectedTitulo.valorOriginal && (
-                <div className="bg-orange-50 border border-orange-200 rounded-lg p-4">
+                <div className="bg-warning-50 border border-warning-200 rounded-lg p-4">
                   <div className="flex items-start gap-3">
-                    <Split className="w-5 h-5 text-orange-600 mt-0.5" />
+                    <Split className="w-5 h-5 text-warning-600 mt-0.5" />
                     <div>
-                      <p className="text-sm font-bold text-orange-900 mb-1">Baixa Parcial</p>
-                      <p className="text-xs text-orange-800">
+                      <p className="text-sm font-bold text-warning-900 mb-1">Baixa Parcial</p>
+                      <p className="text-xs text-warning-800">
                         Saldo Remanescente: <span className="font-bold">R$ {(selectedTitulo.valorOriginal - selectedTitulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                       </p>
-                      <p className="text-xs text-orange-700 mt-2 italic">
+                      <p className="text-xs text-warning-700 mt-2 italic">
                         O sistema irá recalcular o saldo e reposicionar o título na régua de cobrança.
                       </p>
                     </div>
@@ -404,12 +404,12 @@ export function BaixasPanel() {
             </div>
 
             <div className="p-6">
-              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4">
+              <div className="bg-warning-50 border border-warning-200 rounded-lg p-4 mb-4">
                 <div className="flex items-start gap-3">
-                  <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5" />
+                  <AlertCircle className="w-5 h-5 text-warning-600 mt-0.5" />
                   <div>
-                    <p className="text-sm font-bold text-yellow-900 mb-1">Atenção</p>
-                    <p className="text-xs text-yellow-800">
+                    <p className="text-sm font-bold text-warning-900 mb-1">Atenção</p>
+                    <p className="text-xs text-warning-800">
                       Esta ação irá encerrar o título {selectedTitulo.tipoBaixa === 'Parcial' ? 'parcialmente' : 'totalmente'} e ficará registrada na auditoria.
                     </p>
                   </div>
@@ -423,12 +423,12 @@ export function BaixasPanel() {
                 </div>
                 <div className="flex justify-between">
                   <span className="text-japhub-gray-medium">Valor Pago:</span>
-                  <span className="font-bold text-green-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                  <span className="font-bold text-success-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                 </div>
                 {selectedTitulo.valorPago < selectedTitulo.valorOriginal && (
                   <div className="flex justify-between">
                     <span className="text-japhub-gray-medium">Saldo Remanescente:</span>
-                    <span className="font-bold text-red-600">R$ {(selectedTitulo.valorOriginal - selectedTitulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
+                    <span className="font-bold text-error-600">R$ {(selectedTitulo.valorOriginal - selectedTitulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                   </div>
                 )}
                 <div className="flex justify-between">
@@ -456,7 +456,7 @@ export function BaixasPanel() {
                   handleDarBaixa(selectedTitulo);
                   setShowBaixaModal(false);
                 }}
-                className="px-6 py-2.5 h-11 bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2"
+                className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2"
               >
                 <CheckCircle className="w-4 h-4" />
                 Confirmar Baixa

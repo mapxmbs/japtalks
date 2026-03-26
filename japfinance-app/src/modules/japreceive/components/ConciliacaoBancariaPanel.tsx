@@ -129,9 +129,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-xs text-japhub-gray-medium mb-1">Total Divergências</p>
-              <p className="text-2xl font-bold text-red-600">{ultimoRelatorio.totalDivergencias}</p>
+              <p className="text-2xl font-bold text-error-600">{ultimoRelatorio.totalDivergencias}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
               <AlertCircle className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -142,9 +142,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-xs text-japhub-gray-medium mb-1">Valores Divergentes</p>
-              <p className="text-2xl font-bold text-orange-600">{ultimoRelatorio.valoresDivergentes}</p>
+              <p className="text-2xl font-bold text-warning-600">{ultimoRelatorio.valoresDivergentes}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -155,9 +155,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-xs text-japhub-gray-medium mb-1">Não Encontrados</p>
-              <p className="text-2xl font-bold text-yellow-600">{ultimoRelatorio.naoEncontrados}</p>
+              <p className="text-2xl font-bold text-warning-600">{ultimoRelatorio.naoEncontrados}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-yellow-500 to-yellow-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
               <XCircle className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -168,14 +168,14 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-xs text-japhub-gray-medium mb-1">Impacto Financeiro</p>
-              <p className="text-xl font-bold text-blue-600">
+              <p className="text-xl font-bold text-japhub-black">
                 {formatarMoeda(
                   ultimoRelatorio.impactoFinanceiro.valoresDivergentesEntrada +
                   ultimoRelatorio.impactoFinanceiro.naoEncontradosEntrada
                 )}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
               <FileText className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -186,7 +186,7 @@ export function ConciliacaoBancariaPanel() {
       {/* Painel de Processamento */}
       <div className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm">
         <h2 className="text-base font-bold text-japhub-black mb-4 flex items-center gap-2">
-          <Upload className="w-4 h-4 text-blue-600" />
+          <Upload className="w-4 h-4 text-japhub-gray-dark" />
           Nova Conciliação Semanal
         </h2>
 
@@ -196,7 +196,7 @@ export function ConciliacaoBancariaPanel() {
             <label className="block text-xs font-semibold text-japhub-black mb-2">
               1. Extrato Bancário (Google Drive)
             </label>
-            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
+            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-neutral-400 transition-colors cursor-pointer">
               <FileSpreadsheet className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
               <p className="text-xs font-medium text-japhub-black mb-1">
                 {arquivoBancarioSelecionado || 'Clique para selecionar do Drive'}
@@ -204,7 +204,7 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-xs text-japhub-gray-medium mb-2">Formato: .xlsx ou .xls</p>
               <button 
                 onClick={() => setArquivoBancarioSelecionado('Extrato_Bancario_Semana_08.xlsx')}
-                className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg hover:bg-blue-100 transition-colors"
+                className="px-3 py-1.5 bg-japhub-gray-light text-japhub-gray-dark text-xs font-semibold rounded-lg hover:bg-neutral-200 transition-colors"
               >
                 Buscar no Google Drive
               </button>
@@ -216,7 +216,7 @@ export function ConciliacaoBancariaPanel() {
             <label className="block text-xs font-semibold text-japhub-black mb-2">
               2. Relatório de Boletos (Sistema/ERP)
             </label>
-            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
+            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-neutral-400 transition-colors cursor-pointer">
               <FileText className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
               <p className="text-xs font-medium text-japhub-black mb-1">
                 {arquivoSistemaSelecionado || 'Clique para selecionar do Drive'}
@@ -224,7 +224,7 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-xs text-japhub-gray-medium mb-2">Formato: .xls</p>
               <button 
                 onClick={() => setArquivoSistemaSelecionado('Boletos_Sistema_Semana_08.xls')}
-                className="px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-semibold rounded-lg hover:bg-blue-100 transition-colors"
+                className="px-3 py-1.5 bg-japhub-gray-light text-japhub-gray-dark text-xs font-semibold rounded-lg hover:bg-neutral-200 transition-colors"
               >
                 Buscar no Google Drive
               </button>
@@ -233,43 +233,43 @@ export function ConciliacaoBancariaPanel() {
         </div>
 
         {/* Fluxo Visual Compacto */}
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 mb-4">
+        <div className="bg-japhub-gray-light rounded-lg p-4 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-japhub-gray-dark text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
                 1
               </div>
               <p className="text-xs font-semibold text-japhub-black">Extrato Bancário</p>
             </div>
-            
+
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-neutral-300"></div>
             </div>
-            
+
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-japhub-gray-dark text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
                 2
               </div>
               <p className="text-xs font-semibold text-japhub-black">Boletos ERP</p>
             </div>
-            
+
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-neutral-300"></div>
             </div>
-            
+
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-success-600 text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
                 3
               </div>
               <p className="text-xs font-semibold text-japhub-black">Cruzamento</p>
             </div>
-            
+
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-neutral-300"></div>
             </div>
-            
+
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
+              <div className="w-8 h-8 rounded-full bg-japhub-gray-dark text-white flex items-center justify-center mx-auto mb-1 text-xs font-bold">
                 4
               </div>
               <p className="text-xs font-semibold text-japhub-black">Relatório PDF</p>
@@ -284,7 +284,7 @@ export function ConciliacaoBancariaPanel() {
           className={`w-full h-11 py-3 rounded-lg font-bold text-base flex items-center justify-center gap-2 transition-all ${
             !arquivoBancarioSelecionado || !arquivoSistemaSelecionado || processando
               ? 'bg-japhub-gray-light text-japhub-gray-medium cursor-not-allowed'
-              : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md hover:shadow-lg'
+              : 'bg-success-600 hover:bg-success-700 text-white shadow-md hover:shadow-lg'
           }`}
         >
           {processando ? (
@@ -305,7 +305,7 @@ export function ConciliacaoBancariaPanel() {
       <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm">
         <div className="p-4 border-b border-japhub-gray-light">
           <h2 className="text-base font-bold text-japhub-black flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-blue-600" />
+            <Calendar className="w-4 h-4 text-japhub-gray-dark" />
             Histórico de Conciliações
           </h2>
           <p className="text-xs text-japhub-gray-medium mt-1">Relatórios gerados semanalmente</p>
@@ -317,8 +317,8 @@ export function ConciliacaoBancariaPanel() {
               {/* Cabeçalho do Relatório */}
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-blue-600" />
+                  <div className="w-10 h-10 rounded-lg bg-neutral-100 border border-neutral-200 flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-japhub-gray-dark" />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-japhub-black">{relatorio.semana}</h3>
@@ -330,7 +330,7 @@ export function ConciliacaoBancariaPanel() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full border border-green-200">
+                  <span className="px-2 py-1 bg-success-100 text-success-800 text-xs font-semibold rounded-full border border-success-200">
                     ✓ Concluído
                   </span>
                   <button
@@ -343,7 +343,7 @@ export function ConciliacaoBancariaPanel() {
                   </button>
                   <button
                     onClick={() => gerarPDF(relatorio)}
-                    className="px-3 py-1.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1"
+                    className="px-3 py-1.5 bg-japhub-gray-dark hover:bg-japhub-black text-white text-xs font-semibold rounded-lg shadow-sm transition-all flex items-center gap-1"
                   >
                     <Download className="w-3 h-3" />
                     Baixar PDF
@@ -353,17 +353,17 @@ export function ConciliacaoBancariaPanel() {
 
               {/* Métricas Rápidas */}
               <div className="grid grid-cols-3 gap-3 mb-3">
-                <div className="bg-red-50 rounded-lg p-2 border border-red-100">
+                <div className="bg-error-50 rounded-lg p-2 border border-error-100">
                   <p className="text-xs text-japhub-gray-medium mb-0.5">Total Divergências</p>
-                  <p className="text-xl font-bold text-red-600">{relatorio.totalDivergencias}</p>
+                  <p className="text-xl font-bold text-error-600">{relatorio.totalDivergencias}</p>
                 </div>
-                <div className="bg-orange-50 rounded-lg p-2 border border-orange-100">
+                <div className="bg-warning-50 rounded-lg p-2 border border-warning-100">
                   <p className="text-xs text-japhub-gray-medium mb-0.5">Valores Divergentes</p>
-                  <p className="text-xl font-bold text-orange-600">{relatorio.valoresDivergentes}</p>
+                  <p className="text-xl font-bold text-warning-600">{relatorio.valoresDivergentes}</p>
                 </div>
-                <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-100">
+                <div className="bg-warning-50 rounded-lg p-2 border border-warning-100">
                   <p className="text-xs text-japhub-gray-medium mb-0.5">Não Encontrados</p>
-                  <p className="text-xl font-bold text-yellow-600">{relatorio.naoEncontrados}</p>
+                  <p className="text-xl font-bold text-warning-600">{relatorio.naoEncontrados}</p>
                 </div>
               </div>
 
@@ -373,7 +373,7 @@ export function ConciliacaoBancariaPanel() {
                   {/* Impacto Financeiro */}
                   <div>
                     <h4 className="text-xs font-bold text-japhub-black mb-2 flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3 text-blue-600" />
+                      <TrendingUp className="w-3 h-3 text-japhub-gray-dark" />
                       Impacto Financeiro
                     </h4>
                     <div className="grid grid-cols-2 gap-3">
@@ -382,13 +382,13 @@ export function ConciliacaoBancariaPanel() {
                         <div className="space-y-1">
                           <div className="flex justify-between items-center">
                             <span className="text-xs text-japhub-gray-medium">Entrada:</span>
-                            <span className="text-xs font-bold text-green-600">
+                            <span className="text-xs font-bold text-success-600">
                               {formatarMoeda(relatorio.impactoFinanceiro.valoresDivergentesEntrada)}
                             </span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-xs text-japhub-gray-medium">Saída:</span>
-                            <span className="text-xs font-bold text-red-600">
+                            <span className="text-xs font-bold text-error-600">
                               {formatarMoeda(relatorio.impactoFinanceiro.valoresDivergentesSaida)}
                             </span>
                           </div>
@@ -399,13 +399,13 @@ export function ConciliacaoBancariaPanel() {
                         <div className="space-y-1">
                           <div className="flex justify-between items-center">
                             <span className="text-xs text-japhub-gray-medium">Entrada:</span>
-                            <span className="text-xs font-bold text-green-600">
+                            <span className="text-xs font-bold text-success-600">
                               {formatarMoeda(relatorio.impactoFinanceiro.naoEncontradosEntrada)}
                             </span>
                           </div>
                           <div className="flex justify-between items-center">
                             <span className="text-xs text-japhub-gray-medium">Saída:</span>
-                            <span className="text-xs font-bold text-red-600">
+                            <span className="text-xs font-bold text-error-600">
                               {formatarMoeda(relatorio.impactoFinanceiro.naoEncontradosSaida)}
                             </span>
                           </div>
@@ -417,19 +417,19 @@ export function ConciliacaoBancariaPanel() {
                   {/* Arquivos Processados */}
                   <div>
                     <h4 className="text-xs font-bold text-japhub-black mb-2 flex items-center gap-1">
-                      <FileSpreadsheet className="w-3 h-3 text-blue-600" />
+                      <FileSpreadsheet className="w-3 h-3 text-japhub-gray-dark" />
                       Arquivos Processados
                     </h4>
                     <div className="space-y-2">
                       <div className="bg-white rounded-lg p-2 border border-japhub-gray-light flex items-center gap-2">
-                        <FileSpreadsheet className="w-4 h-4 text-blue-600" />
+                        <FileSpreadsheet className="w-4 h-4 text-japhub-gray-dark" />
                         <div className="flex-1">
                           <p className="text-xs font-semibold text-japhub-black">{relatorio.arquivoBancario}</p>
                           <p className="text-xs text-japhub-gray-medium">Extrato Bancário</p>
                         </div>
                       </div>
                       <div className="bg-white rounded-lg p-2 border border-japhub-gray-light flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-green-600" />
+                        <FileText className="w-4 h-4 text-success-600" />
                         <div className="flex-1">
                           <p className="text-xs font-semibold text-japhub-black">{relatorio.arquivoSistema}</p>
                           <p className="text-xs text-japhub-gray-medium">Relatório do Sistema</p>
