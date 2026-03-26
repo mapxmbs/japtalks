@@ -1,7 +1,7 @@
 import React, { useState } from 'react'
-import { FormField as FormFieldInterface } from '../../types/form'
+import { FormField as FormFieldInterface, FormHeaderStyle } from '../../types/form'
 import { formatCPF, formatCNPJ, formatPhone, formatCEP } from '../../utils/validation'
-import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus } from 'lucide-react'
+import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plus, Heading } from 'lucide-react'
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import toast from 'react-hot-toast'
@@ -28,6 +28,10 @@ function shouldUseSearchDropdown(field: FormFieldInterface): boolean {
     return field.properties?.useSearchDropdown === true
   }
   return field.properties?.useSearchDropdown !== false
+}
+
+function getHeaderStyle(field: FormFieldInterface): FormHeaderStyle {
+  return field.properties?.headerStyle ?? 'accent'
 }
 
 interface FormFieldProps {
@@ -891,14 +895,61 @@ export const FormField: React.FC<FormFieldProps> = ({
   }
 
   if (field.type === 'header') {
-    return (
-      <div className="pt-2 pb-1">
-        <h3 className="text-base font-bold text-japhub-text border-b-2 border-japhub-gray-dark/20 pb-2">
-          {field.label}
-        </h3>
-        {field.helpText && (
-          <p className="text-xs text-japhub-gray-medium mt-1.5 leading-relaxed">{field.helpText}</p>
+    const headerStyle = getHeaderStyle(field)
+    const subtitle = field.helpText || field.properties?.helpText
+
+    const titleEl = (
+      <h3
+        className={
+          headerStyle === 'card'
+            ? 'text-base font-bold text-japhub-text'
+            : 'text-lg font-semibold text-japhub-text tracking-tight'
+        }
+      >
+        {headerStyle === 'accent' ? (
+          <span className="flex items-start gap-2">
+            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} aria-hidden />
+            <span>{field.label}</span>
+          </span>
+        ) : (
+          field.label
         )}
+      </h3>
+    )
+
+    const subtitleEl =
+      subtitle != null && String(subtitle).trim() !== '' ? (
+        <p
+          className={`text-sm text-gray-600 leading-relaxed ${
+            headerStyle === 'card' ? 'mt-2' : 'mt-1.5'
+          }`}
+        >
+          {subtitle}
+        </p>
+      ) : null
+
+    if (headerStyle === 'minimal') {
+      return (
+        <div className="pt-5 mt-1 border-t border-gray-200">
+          {titleEl}
+          {subtitleEl}
+        </div>
+      )
+    }
+
+    if (headerStyle === 'card') {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 my-1 shadow-sm">
+          {titleEl}
+          {subtitleEl}
+        </div>
+      )
+    }
+
+    return (
+      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5 my-1">
+        {titleEl}
+        {subtitleEl}
       </div>
     )
   }

@@ -59,7 +59,9 @@ export const FieldSchema = z.object({
     maxRows: z.number().optional(),
     // Auto-increment
     autoIncrement: z.boolean().optional(),
-    autoIncrementStartFrom: z.number().optional()
+    autoIncrementStartFrom: z.number().optional(),
+    // Cabeçalho de seção (type header)
+    headerStyle: z.enum(['minimal', 'accent', 'card']).optional()
   }).optional(),
   conditionalLogic: z.object({
     fieldId: z.string(),

@@ -1,5 +1,9 @@
 import React from 'react';
-import { FormField } from '../../types/form';
+import { FormField, FormHeaderStyle } from '../../types/form';
+
+function getHeaderStyle(field: FormField): FormHeaderStyle {
+  return field.properties?.headerStyle ?? 'accent';
+}
 import { 
   Type, 
   Mail, 
@@ -353,38 +357,87 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   };
 
   if (field.type === 'header') {
-    return (
-      <div className="py-1">
-        {isEditingLabel ? (
-          <input
-            type="text"
-            value={editedLabel}
-            onChange={(e) => onLabelChange?.(e.target.value)}
-            onKeyDown={onKeyPress}
-            onBlur={onLabelSave}
-            className="w-full px-0 py-0.5 text-base font-bold text-japhub-text bg-transparent border-b-2 border-blue-500 focus:outline-none"
-            autoFocus
-            placeholder="Título da seção"
-          />
-        ) : (
-          <h3
-            className={`flex items-center gap-2 text-base font-bold text-japhub-text border-b-2 border-japhub-gray-dark/20 pb-2 ${
-              !isPreview ? 'cursor-pointer hover:text-japhub-text transition-colors select-none' : ''
-            }`}
-            onClick={(e) => {
-              if (!isPreview) {
-                e.stopPropagation();
-                onStartEditing?.();
-              }
-            }}
-          >
-            <Heading className="h-4 w-4 text-japhub-gray-dark flex-shrink-0" />
+    const headerStyle = getHeaderStyle(field);
+    const helpText = field.properties?.helpText;
+
+    const titleInput = (
+      <input
+        type="text"
+        value={editedLabel}
+        onChange={(e) => onLabelChange?.(e.target.value)}
+        onKeyDown={onKeyPress}
+        onBlur={onLabelSave}
+        className="w-full px-0 py-0.5 text-japhub-text bg-transparent border-b-2 border-blue-500 focus:outline-none font-semibold tracking-tight text-lg"
+        autoFocus
+        placeholder="Título da seção"
+      />
+    );
+
+    const titleDisplay = (
+      <h3
+        className={`${
+          headerStyle === 'minimal'
+            ? 'text-lg font-semibold text-japhub-text tracking-tight'
+            : headerStyle === 'card'
+              ? 'text-base font-bold text-japhub-text'
+              : 'text-lg font-semibold text-japhub-text tracking-tight'
+        } ${!isPreview ? 'cursor-pointer select-none' : ''}`}
+        onClick={(e) => {
+          if (!isPreview) {
+            e.stopPropagation();
+            onStartEditing?.();
+          }
+        }}
+      >
+        {headerStyle === 'accent' ? (
+          <span className="flex items-start gap-2">
+            <Heading className="h-5 w-5 text-japhub-gray-dark flex-shrink-0 mt-0.5" strokeWidth={2} />
             <span>{field.label}</span>
-          </h3>
+          </span>
+        ) : (
+          <span>{field.label}</span>
         )}
-        {field.properties?.helpText && (
-          <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">{field.properties.helpText}</p>
+      </h3>
+    );
+
+    const helpBlock =
+      helpText != null && String(helpText).trim() !== '' ? (
+        <p
+          className={`leading-relaxed ${
+            headerStyle === 'card' ? 'text-sm text-gray-600 mt-2' : 'text-sm text-gray-600 mt-1.5'
+          }`}
+        >
+          {helpText}
+        </p>
+      ) : null;
+
+    if (headerStyle === 'minimal') {
+      return (
+        <div className="pt-5 mt-1 border-t border-gray-200">
+          {isEditingLabel ? titleInput : titleDisplay}
+          {helpBlock}
+        </div>
+      );
+    }
+
+    if (headerStyle === 'card') {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-gradient-to-br from-gray-50 to-gray-100/70 px-4 py-3 my-1 shadow-sm">
+          {isEditingLabel ? titleInput : titleDisplay}
+          {helpBlock}
+        </div>
+      );
+    }
+
+    /* accent */
+    return (
+      <div className="border-l-[3px] border-japhub-gray-dark pl-3.5 py-0.5 my-1">
+        {isEditingLabel ? (
+          <div className="pl-0">{titleInput}</div>
+        ) : (
+          titleDisplay
         )}
+        {helpBlock}
       </div>
     );
   }

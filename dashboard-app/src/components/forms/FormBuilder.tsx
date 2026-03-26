@@ -249,6 +249,8 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
         ],
         minRows: 1,
         maxRows: 20,
+      } : fieldType === 'header' ? {
+        headerStyle: 'accent',
       } : {},
     };
 

@@ -24,6 +24,9 @@ export type FormFieldType =
   | 'repeater'
   | 'header';
 
+/** Aparência do cabeçalho de seção (campo type header) */
+export type FormHeaderStyle = 'minimal' | 'accent' | 'card';
+
 export interface RepeaterSubField {
   id: string;
   type: 'text' | 'number' | 'email' | 'select' | 'date';
@@ -57,6 +60,8 @@ export interface FormField {
     multiple?: boolean;
     accept?: string;
     maxSize?: number;
+    /** Texto auxiliar / subtítulo (ex.: cabeçalho de seção) */
+    helpText?: string;
     hidden?: boolean;
     readOnly?: boolean;
     className?: string;
@@ -80,6 +85,8 @@ export interface FormField {
     // Auto-increment
     autoIncrement?: boolean;
     autoIncrementStartFrom?: number;
+    /** Aparência do cabeçalho de seção (apenas type header) */
+    headerStyle?: FormHeaderStyle;
   };
   conditionalLogic?: {
     fieldId: string;

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { FormField } from '../../types/form';
+import { FormField, FormHeaderStyle } from '../../types/form';
 import { 
   X, 
   Plus, 
@@ -321,6 +321,43 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                 )}
               </div>
 
+              {field.type === 'header' && (
+                <div>
+                  <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1.5">
+                    Estilo visual
+                  </label>
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {(
+                      [
+                        { id: 'minimal' as const, label: 'Minimal', hint: 'Linha superior e título limpo' },
+                        { id: 'accent' as const, label: 'Barra lateral', hint: 'Destaque com faixa à esquerda' },
+                        { id: 'card' as const, label: 'Bloco', hint: 'Fundo suave e bordas arredondadas' },
+                      ] satisfies { id: FormHeaderStyle; label: string; hint: string }[]
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() =>
+                          handleUpdate({
+                            properties: { ...field.properties, headerStyle: opt.id },
+                          })
+                        }
+                        className={`text-left px-2.5 py-2 rounded-lg border text-xs transition-colors ${
+                          (field.properties?.headerStyle ?? 'accent') === opt.id
+                            ? 'border-japhub-gray-dark bg-japhub-gray-dark/5 ring-1 ring-japhub-gray-dark/20'
+                            : 'border-gray-200 bg-white hover:bg-gray-50'
+                        }`}
+                      >
+                        <span className="font-semibold text-japhub-text block">{opt.label}</span>
+                        <span className="text-[10px] text-japhub-gray-medium">{opt.hint}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {field.type !== 'header' && (
+              <>
               {/* Placeholder */}
               <div>
                 <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
@@ -361,11 +398,13 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                   <div className="absolute top-[1px] left-[1px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[14px] transition-transform"></div>
                 </div>
               </label>
+              </>
+              )}
 
               {/* Help Text */}
               <div>
                 <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
-                  Texto de Ajuda
+                  {field.type === 'header' ? 'Subtítulo (opcional)' : 'Texto de Ajuda'}
                 </label>
                 <input
                   type="text"
@@ -374,7 +413,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                     properties: { ...field.properties, helpText: e.target.value } 
                   })}
                   className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 transition-all"
-                  placeholder="Instrução para o usuário"
+                  placeholder={field.type === 'header' ? 'Texto menor abaixo do título' : 'Instrução para o usuário'}
                 />
               </div>
             </div>

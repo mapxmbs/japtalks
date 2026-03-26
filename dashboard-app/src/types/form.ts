@@ -12,6 +12,9 @@ export interface RepeaterSubField {
 
 export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
 
+/** Aparência do cabeçalho de seção (campo type header) */
+export type FormHeaderStyle = 'minimal' | 'accent' | 'card';
+
 export interface FormField {
   id: string;
   type: FormFieldType;
@@ -95,6 +98,8 @@ export interface FormField {
     // Auto-increment
     autoIncrement?: boolean;
     autoIncrementStartFrom?: number;
+    /** Aparência do cabeçalho de seção (apenas type header) */
+    headerStyle?: FormHeaderStyle;
   };
 }
 
