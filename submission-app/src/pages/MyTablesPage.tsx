@@ -98,21 +98,13 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getInboxUrl(entry.formId)}
             onClick={openWithAuth(getInboxUrl(entry.formId))}
-            className={clsx(
-              DesignTokens.typography.label,
-              'relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 font-medium text-gray-500 transition-colors hover:bg-gray-100 hover:text-japhub-gray-dark',
-            )}
+            className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-japhub-gray-dark"
             title="Inbox"
           >
             <Inbox className="w-3.5 h-3.5" />
             Inbox
             {(entry.pendingCount ?? 0) > 0 && (
-              <span
-                className={clsx(
-                  DesignTokens.typography.label,
-                  'absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 font-bold text-white',
-                )}
-              >
+              <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-bold text-white">
                 {entry.pendingCount}
               </span>
             )}
@@ -120,10 +112,7 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getTableUrl(entry.formId)}
             onClick={openWithAuth(getTableUrl(entry.formId))}
-            className={clsx(
-              DesignTokens.typography.label,
-              'inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-dark px-3 py-2 font-medium text-white transition-colors hover:bg-black',
-            )}
+            className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-dark px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-black"
             title="Abrir tabela"
           >
             <ExternalLink className="w-3.5 h-3.5" />
