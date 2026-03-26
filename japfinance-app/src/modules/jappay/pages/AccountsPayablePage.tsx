@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet } from 'lucide-react';
+import { Clock4, CreditCard, Receipt, CheckCircle2, FileSpreadsheet, Filter } from 'lucide-react';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ExecutePaymentPayload, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -13,8 +15,7 @@ import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
-import { SearchBar } from '../../../components/ui/SearchBar';
-import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
@@ -367,53 +368,47 @@ export const AccountsPayablePage = () => {
 
   return (
     <div className="space-y-8">
-      {/* Abas de filtro */}
-      <section className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
-        <div className="flex-1">
-          <SearchBar
-            placeholder="Buscar por ID, fornecedor, CNPJ, item, categoria..."
-            value={searchTerm}
-            onChange={setSearchTerm}
-          />
-        </div>
-        <div className="w-full md:w-auto">
-          <FilterTabs
-            tabs={accountsPayableTabsWithCounts}
-            activeTab={tabFilter}
-            onChange={(id) => setTabFilter(id as AccountsPayableTabKey)}
-          />
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            variant="secondary"
-            size="sm"
-            onClick={() => setShowAdvancedFilters(true)}
-          >
-            Filtros
-          </Button>
-          <Button
-            variant="primary"
-            size="sm"
-            onClick={() => setShowReportGenerator(true)}
-            title="Gerar relatório"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            <span className="ml-2 hidden sm:inline">Relatório</span>
-          </Button>
-        </div>
-        <AdvancedFilters
-          filters={advancedFilters}
-          onApply={(filters) => {
-            setAdvancedFilters(filters);
-            setShowAdvancedFilters(false);
-          }}
-          onClear={() => {
-            setAdvancedFilters({});
-          }}
-          isOpen={showAdvancedFilters}
-          onClose={() => setShowAdvancedFilters(false)}
-        />
-      </section>
+      <PageToolbar
+        filters={accountsPayableTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+        activeFilter={tabFilter}
+        onFilterChange={(id) => setTabFilter(id as AccountsPayableTabKey)}
+        onSearchChange={setSearchTerm}
+        searchValue={searchTerm}
+        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, categoria..."
+        rightActions={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setShowAdvancedFilters(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Filtros avançados"
+            >
+              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowReportGenerator(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Gerar relatório"
+            >
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <span className="hidden sm:inline">Relatório</span>
+            </button>
+          </div>
+        }
+      />
+      <AdvancedFilters
+        filters={advancedFilters}
+        onApply={(filters) => {
+          setAdvancedFilters(filters);
+          setShowAdvancedFilters(false);
+        }}
+        onClear={() => {
+          setAdvancedFilters({});
+        }}
+        isOpen={showAdvancedFilters}
+        onClose={() => setShowAdvancedFilters(false)}
+      />
 
       {/* Métricas */}
       <section className="grid gap-6 md:grid-cols-3">
@@ -450,7 +445,7 @@ export const AccountsPayablePage = () => {
         <>
           {/* Loading indicator quando troca de página */}
           {isLoading && requests.length > 0 && (
-            <div className="flex items-center justify-center py-3 text-sm text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
               <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -521,27 +516,27 @@ export const AccountsPayablePage = () => {
           <form onSubmit={onMarkAsPaid} className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
-                <p className="text-sm text-japhub-gray-medium">
+                <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'mb-1')}>Solicitação</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                   {selectedRequestForPayment.expenseType || selectedRequestForPayment.itemCategory || 'Solicitação'}
                 </p>
-                <p className="text-xs text-japhub-gray-medium">
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
                   {formatCurrencyBRL(selectedRequestForPayment.amount || 0)} • {selectedRequestForPayment.costCenter}
                 </p>
               </div>
 
               {scheduleToExecute && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-text mb-1">Programação</p>
-                  <p className="text-sm text-japhub-gray-medium">
+                  <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'mb-1')}>Programação</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                     Data programada: {formatDateLocal(scheduleToExecute.scheduledDate)}
                   </p>
-                  <p className="text-sm text-japhub-gray-medium">
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                     Método: {scheduleToExecute.paymentMethod}
                   </p>
                   {scheduleToExecute.installmentId && selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 0 && (
-                    <div className="mt-3 pt-3 border-t border-gray-200">
-                      <p className="text-xs font-semibold text-japhub-gray-medium uppercase mb-2">
+                    <div className="mt-3 pt-3 border-t border-zinc-200">
+                      <p className={clsx(DesignTokens.typography.label, '!text-xs', '!text-japhub-gray-medium', 'font-semibold uppercase mb-2')}>
                         Parcela a ser paga
                       </p>
                       {(() => {
@@ -569,7 +564,7 @@ export const AccountsPayablePage = () => {
                                 min="0.01"
                                 defaultValue={Number(installment.amount)}
                                 {...registerPayment('paidAmount', { valueAsNumber: true })}
-                                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                                className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               />
                               <p className="text-xs text-japhub-gray-medium mt-1">
                                 Valor original: {formatCurrencyBRL(installment.amount)}
@@ -595,7 +590,7 @@ export const AccountsPayablePage = () => {
                 <input
                   type="date"
                   {...registerPayment('executedDate', { required: true })}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 />
               </div>
 
@@ -606,7 +601,7 @@ export const AccountsPayablePage = () => {
                 <textarea
                   {...registerPayment('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   placeholder="Observações sobre o pagamento..."
                 />
               </div>

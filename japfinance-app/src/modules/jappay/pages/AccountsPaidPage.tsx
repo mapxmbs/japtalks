@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { Filter, CheckCircle2, Receipt, FileText, Upload, CheckSquare2, Square, FileSpreadsheet } from 'lucide-react';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
@@ -11,8 +13,7 @@ import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
-import { SearchBar } from '../../../components/ui/SearchBar';
-import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import { FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
@@ -625,65 +626,47 @@ export const AccountsPaidPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4 shadow-md">
-        <div className="flex flex-wrap items-center gap-4">
-          <FilterTabs
-            tabs={tabsWithCounts}
-            activeTab={statusFilter}
-            onChange={(id) => setStatusFilter(id as AccountsPaidFilterKey)}
-            className="flex-1 min-w-[200px]"
-          />
-          <SearchBar
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder="Buscar por ID, fornecedor, CNPJ, item, descrição..."
-            className="flex-1 min-w-[200px]"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
+      <PageToolbar
+        filters={tabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+        activeFilter={statusFilter}
+        onFilterChange={(id) => setStatusFilter(id as AccountsPaidFilterKey)}
+        onSearchChange={setSearchTerm}
+        searchValue={searchTerm}
+        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, descrição..."
+        rightActions={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
               onClick={() => setShowAdvancedFilters(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Filtros avançados"
             >
-              <Filter className="h-4 w-4 mr-2" />
-              Filtros
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
+              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
               onClick={() => setShowReportGenerator(true)}
-              title="Gerar relatório completo"
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Gerar relatório"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <span className="hidden sm:inline">Relatório</span>
+            </button>
           </div>
-          <AdvancedFilters
-            filters={advancedFilters}
-            onApply={(filters) => {
-              setAdvancedFilters(filters);
-              setShowAdvancedFilters(false);
-            }}
-            onClear={() => {
-              setAdvancedFilters({});
-            }}
-            isOpen={showAdvancedFilters}
-            onClose={() => setShowAdvancedFilters(false)}
-          />
-        </div>
-        <AdvancedFilters
-          filters={advancedFilters}
-          onApply={(filters) => {
-            setAdvancedFilters(filters);
-            setShowAdvancedFilters(false);
-          }}
-          onClear={() => {
-            setAdvancedFilters({});
-          }}
-          isOpen={showAdvancedFilters}
-          onClose={() => setShowAdvancedFilters(false)}
-        />
-      </section>
+        }
+      />
+      <AdvancedFilters
+        filters={advancedFilters}
+        onApply={(filters) => {
+          setAdvancedFilters(filters);
+          setShowAdvancedFilters(false);
+        }}
+        onClear={() => {
+          setAdvancedFilters({});
+        }}
+        isOpen={showAdvancedFilters}
+        onClose={() => setShowAdvancedFilters(false)}
+      />
 
       {/* Métricas */}
       <section className="grid gap-6 md:grid-cols-3">
@@ -720,7 +703,7 @@ export const AccountsPaidPage = () => {
         <>
           {/* Loading indicator quando troca de página */}
           {isLoading && displayRequests.length > 0 && (
-            <div className="flex items-center justify-center py-3 text-sm text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
               <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -765,12 +748,12 @@ export const AccountsPaidPage = () => {
                   {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
                     <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
                       {hasInstallments && !isRequestCompleted(request) && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-100 text-japhub-text border border-gray-200">
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-japhub-text border border-zinc-200">
                           {paidInstallments.length} de {request.installments!.length} parcelas pagas
                         </span>
                       )}
                       {paidSchedule && (
-                        <span className="text-xs text-japhub-gray-medium">
+                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
                           Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
                         </span>
                       )}
@@ -813,33 +796,33 @@ export const AccountsPaidPage = () => {
           <div className="space-y-6">
             <div className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-japhub-text mb-1">Solicitação</p>
-                <p className="text-sm text-japhub-gray-medium">
+                <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'mb-1')}>Solicitação</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                   {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
                 </p>
-                <p className="text-xs text-japhub-gray-medium">
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
                   {formatCurrencyBRL(selectedRequestForReceipt.amount || 0)} • {selectedRequestForReceipt.costCenter}
                 </p>
               </div>
 
               {selectedSchedule && (
                 <div>
-                  <p className="text-sm font-medium text-japhub-text mb-1">Informações do Pagamento</p>
-                  <p className="text-sm text-japhub-gray-medium">
+                  <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'mb-1')}>Informações do Pagamento</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                     Data de pagamento: {selectedSchedule.executedDate 
                       ? formatDateLocal(selectedSchedule.executedDate)
                       : selectedSchedule.scheduledDate 
                       ? formatDateLocal(selectedSchedule.scheduledDate)
                       : 'N/A'}
                   </p>
-                  <p className="text-sm text-japhub-gray-medium">
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                     Método: {selectedSchedule.paymentMethod}
                   </p>
                 </div>
               )}
 
               {/* Seção NF Lançada */}
-              <div className="border border-gray-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
+              <div className="border border-zinc-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
@@ -850,8 +833,8 @@ export const AccountsPaidPage = () => {
                       )}
                     </div>
                     <div>
-                      <p className="text-sm font-semibold text-japhub-text">Nota Fiscal Lançada</p>
-                      <p className="text-xs text-japhub-gray-medium">
+                      <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'font-semibold')}>Nota Fiscal Lançada</p>
+                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
                         {selectedRequestForReceipt.invoiceLaunched 
                           ? 'NF já foi lançada no sistema contábil' 
                           : 'Marque quando a NF for lançada no sistema contábil'}
@@ -866,7 +849,7 @@ export const AccountsPaidPage = () => {
                       disabled={updatingInvoiceLaunched === selectedRequestForReceipt.id}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
+                    <div className="w-11 h-6 bg-neutral-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-900/20 peer-focus-visible:ring-offset-1 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
                     {updatingInvoiceLaunched === selectedRequestForReceipt.id && (
                       <span className="ml-3 text-xs text-japhub-gray-medium">Atualizando...</span>
                     )}
@@ -876,10 +859,10 @@ export const AccountsPaidPage = () => {
 
               {/* Comprovantes existentes */}
               {isLoadingReceipts ? (
-                <div className="text-sm text-japhub-gray-medium">Carregando comprovantes...</div>
+                <div className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Carregando comprovantes...</div>
               ) : existingReceipts.length > 0 ? (
                 <div>
-                  <p className="text-sm font-medium text-japhub-text mb-2">Comprovantes existentes</p>
+                  <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'mb-2')}>Comprovantes existentes</p>
                   {(() => {
                     const hasInstallments = selectedRequestForReceipt.installments && selectedRequestForReceipt.installments.length > 0;
                     
@@ -904,7 +887,7 @@ export const AccountsPaidPage = () => {
                             const installmentLabel = isDownPayment ? 'Entrada' : `${installmentNumber}ª parcela`;
                             
                             return (
-                              <div key={installmentId} className="border border-gray-200 rounded-lg p-3 space-y-2">
+                              <div key={installmentId} className="border border-zinc-200 rounded-lg p-3 space-y-2">
                                 <p className="text-xs font-medium text-japhub-gray-medium mb-2">
                                   {installmentLabel}
                                 </p>
@@ -912,7 +895,7 @@ export const AccountsPaidPage = () => {
                                   {receipts.map((receipt) => (
                                     <div
                                       key={receipt.id}
-                                      className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
+                                      className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-neutral-50"
                                     >
                                       <div className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -940,7 +923,7 @@ export const AccountsPaidPage = () => {
                           {existingReceipts.map((receipt) => (
                             <div
                               key={receipt.id}
-                              className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
+                              className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg"
                             >
                               <div className="flex items-center gap-2">
                                 <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -961,7 +944,7 @@ export const AccountsPaidPage = () => {
                   })()}
                 </div>
               ) : (
-                <div className="text-sm text-japhub-gray-medium">Nenhum comprovante encontrado.</div>
+                <div className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Nenhum comprovante encontrado.</div>
               )}
 
               {/* Upload de novos comprovantes */}
@@ -1010,10 +993,10 @@ export const AccountsPaidPage = () => {
                               : 'N/A';
                             
                             return (
-                              <div key={installment.id} className="border border-gray-200 rounded-lg p-4 space-y-2">
+                              <div key={installment.id} className="border border-zinc-200 rounded-lg p-4 space-y-2">
                                 <div className="flex items-center justify-between mb-2">
                                   <div>
-                                    <p className="text-sm font-medium text-japhub-text">
+                                    <p className={clsx(DesignTokens.typography.label, '!text-japhub-text')}>
                                       {installmentLabel}
                                     </p>
                                     <p className="text-xs text-japhub-gray-medium">
@@ -1038,7 +1021,7 @@ export const AccountsPaidPage = () => {
                                     {files.map((file: File, index: number) => (
                                       <div
                                         key={index}
-                                        className="flex items-center justify-between p-2 border border-gray-200 rounded-lg bg-neutral-50"
+                                        className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-neutral-50"
                                       >
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -1085,7 +1068,7 @@ export const AccountsPaidPage = () => {
                               {receiptFiles.map((file, index) => (
                                 <div
                                   key={index}
-                                  className="flex items-center justify-between p-2 border border-gray-200 rounded-lg"
+                                  className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg"
                                 >
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />

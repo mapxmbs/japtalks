@@ -130,7 +130,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-lg p-2 bg-japhub-gray-light text-japhub-gray-medium flex-shrink-0">
-                  <Lock className="h-5 w-5" strokeWidth={1.5} aria-hidden="true" />
+                  <Lock className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
@@ -157,7 +157,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             onClick={onNavigate}
             className={clsx(
               'group relative block w-full rounded-lg border-2 transition-all duration-200 p-4',
-              'hover:shadow-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2',
+              'hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
               'active:scale-[0.98]',
               isActive
                 ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-md'
@@ -174,7 +174,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                     : 'bg-japhub-gray-light text-japhub-text group-hover:bg-japhub-gray-medium group-hover:text-white',
                 )}
               >
-                <RouteIcon className="h-5 w-5" strokeWidth={isActive ? 2 : 1.5} aria-hidden="true" />
+                <RouteIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
                 <h2 className={clsx(

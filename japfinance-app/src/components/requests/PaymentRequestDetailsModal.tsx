@@ -49,7 +49,7 @@ const getFileIconColor = (mimeType?: string): string => {
   if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'text-green-600 bg-green-50';
   if (mimeType.includes('code') || mimeType.includes('json')) return 'text-orange-600 bg-orange-50';
   
-  return 'text-gray-600 bg-gray-50';
+  return 'text-zinc-600 bg-zinc-50';
 };
 
 // Função helper para obter label do tipo de arquivo
@@ -1945,7 +1945,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 type="date"
                                 value={editedDate || ''}
                                 onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
-                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               />
                             ) : (
                               <>

@@ -205,7 +205,7 @@ export const HomeDashboardPage: React.FC = () => {
 
   if (permissionsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-gray-200 bg-japhub-gray-light">
+      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-zinc-200 bg-japhub-gray-light">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
           <p className="text-sm font-medium text-japhub-gray-medium">Carregando...</p>
@@ -216,8 +216,8 @@ export const HomeDashboardPage: React.FC = () => {
 
   if (filteredModules.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-8 sm:p-10 text-center">
-        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 flex items-center justify-center mx-auto mb-4">
+      <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-10 text-center">
+        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-zinc-200 flex items-center justify-center mx-auto mb-4">
           <Wallet className="w-7 h-7 text-japhub-gray-medium" />
         </div>
         <h2 className="text-xl font-bold text-japhub-text mb-2">Sem acesso aos módulos</h2>
@@ -373,7 +373,7 @@ export const HomeDashboardPage: React.FC = () => {
                   </div>
                 ) : (
                   <div
-                    className={`rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
+                    className={`rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
                       statusChartData.length === 0 ? 'lg:col-span-2' : ''
                     }`}
                   >
@@ -385,7 +385,7 @@ export const HomeDashboardPage: React.FC = () => {
                   </div>
                 )}
                 {statusChartData.length > 0 && (
-                  <div className="rounded-xl border border-gray-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
+                  <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
                     <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
                       <PieChart className="h-5 w-5 text-japhub-gray-medium" />
                       Status das solicitações
@@ -423,7 +423,7 @@ export const HomeDashboardPage: React.FC = () => {
             <Activity className="h-5 w-5 text-japhub-gray-medium" />
             Atividade recente
           </h2>
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
             {loadingActivity ? (
               <div className="p-6 flex justify-center">
                 <LoadingSpinner size="sm" color="gray" />
@@ -431,7 +431,7 @@ export const HomeDashboardPage: React.FC = () => {
             ) : recentRequests.length === 0 ? (
               <p className="p-6 text-sm text-japhub-gray-medium">Nenhuma atividade recente.</p>
             ) : (
-              <ul className="divide-y divide-gray-200">
+              <ul className="divide-y divide-zinc-200">
                 {recentRequests.map((req) => {
                   const displayStatus = getDisplayStatus(req);
                   const statusInfo = getStatusStyle(displayStatus);
@@ -471,8 +471,8 @@ export const HomeDashboardPage: React.FC = () => {
             <AlertCircle className="h-5 w-5 text-warning-600" />
             Alertas
           </h2>
-          <div className="rounded-xl border border-gray-200 bg-white shadow-sm overflow-hidden">
-            <ul className="divide-y divide-gray-200">
+          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+            <ul className="divide-y divide-zinc-200">
               {alerts.map((a) => (
                 <li
                   key={a.id}

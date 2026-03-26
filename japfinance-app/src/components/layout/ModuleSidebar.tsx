@@ -61,7 +61,7 @@ export const ModuleSidebar = () => {
       <div className="lg:hidden fixed top-4 left-4 z-50">
         <button
           onClick={() => setIsMobileOpen(!isMobileOpen)}
-          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          className="p-3 rounded-xl bg-[#ffffff] border border-zinc-200 shadow-card hover:bg-japhub-gray-light transition-colors"
           aria-label={isMobileOpen ? 'Fechar menu' : 'Abrir menu'}
         >
           <Menu className="w-5 h-5 text-japhub-text" />

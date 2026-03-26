@@ -716,7 +716,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               <label className="flex flex-col gap-1 text-sm">
                 <span>Departamento {isAdmin && <span className="text-xs text-info-600">(Admin pode editar)</span>}</span>
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-500"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:bg-neutral-50 disabled:text-neutral-500"
                   {...register('departmentId')}
                   disabled={!canEdit}
                 >
@@ -732,7 +732,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               <label className="flex flex-col gap-1 text-sm">
                 <span>Unidade da despesa</span>
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('expenseUnitId')}
                 >
                   <option value="">Selecione uma unidade</option>
@@ -817,7 +817,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 ) : (
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     placeholder="Selecione um centro de custo primeiro"
                     {...register('item')}
                     disabled
@@ -839,7 +839,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   </div>
                 ) : (
                   <select
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 disabled:bg-neutral-50 disabled:text-neutral-500"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:bg-neutral-50 disabled:text-neutral-500"
                     {...register('costCenter', { required: !isComprasGastos2025 })}
                     disabled={!canEdit}
                   >
@@ -879,7 +879,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       <span>Nome da pessoa física</span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="Nome completo"
                         {...register('physicalPersonName' as any)}
                       />
@@ -889,7 +889,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       <span>CPF</span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="000.000.000-00"
                         maxLength={14}
                         {...register('cpf' as any, { 
@@ -915,7 +915,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       </span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder={selectedRequestType === 'SUPPLIER' ? 'Razão social do fornecedor' : 'Razão social da empresa'}
                         {...register('supplierName')}
                       />
@@ -925,7 +925,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       <span>CNPJ</span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="00.000.000/0000-00"
                         maxLength={18}
                         {...register('supplierCnpj', { 
@@ -950,7 +950,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 {/* Seletor de tipo ISS - aparece quando item é ISS genérico */}
                 {isISSGeneric && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Tipo de ISS</label>
+                    <label className="text-sm font-medium text-zinc-700">Tipo de ISS</label>
                     <div className="flex gap-2">
                       <button
                         type="button"
@@ -961,7 +961,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                         className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
                           (!selectedISSType || selectedISSType === 'ISS_PROPRIO')
                             ? 'border-amber-500 bg-amber-50 text-amber-800'
-                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300'
                         }`}
                       >
                         🏢 ISS Próprio
@@ -975,7 +975,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                         className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
                           selectedISSType === 'ISS_RETIDO'
                             ? 'border-orange-500 bg-orange-50 text-orange-800'
-                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300'
                         }`}
                       >
                         📄 ISS Retido
@@ -1022,7 +1022,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                         amount: value ?? 0,
                       });
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     placeholder="0,00"
                     required
                     min={0}
@@ -1032,7 +1032,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   {getDueDateLabel(watch('paymentMethod') || null)} *
                   <input
                     type="date"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     {...register('dueDate', { required: true })}
                   />
                 </label>
@@ -1040,7 +1040,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                   Número do documento
                   <input
                     type="text"
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     placeholder="NF, contrato, recibo..."
                     {...register('documentNumber')}
                   />
@@ -1053,7 +1053,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               <label className="flex flex-col gap-1 text-sm">
                 <span>Forma de pagamento</span>
                 <select
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('paymentMethod')}
                 >
                   <option value="">Selecione a forma de pagamento</option>
@@ -1079,7 +1079,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                     <span>Nome do Beneficiário</span>
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       placeholder="Nome de quem vai receber"
                       {...register('beneficiaryName')}
                     />
@@ -1089,7 +1089,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                     <span>Banco</span>
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       placeholder="Ex: Bradesco, Itaú, Nubank..."
                       {...register('bankName')}
                     />
@@ -1102,7 +1102,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       <span>Agência</span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="Número da agência"
                         {...register('agency')}
                       />
@@ -1112,7 +1112,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                       <span>Conta</span>
                       <input
                         type="text"
-                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                        className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         placeholder="Número da conta com dígito"
                         {...register('account')}
                       />
@@ -1125,7 +1125,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                     <span>Chave PIX</span>
                     <input
                       type="text"
-                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                      className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
                       {...register('pixKey')}
                     />
@@ -1138,7 +1138,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
               Descrição detalhada
               <textarea
                 rows={4}
-                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 placeholder="Detalhe itens, contratos associados ou observações importantes para o fluxo."
                 {...register('description')}
               />

@@ -22,9 +22,9 @@ interface MetricCardProps {
 }
 
 const trendStyles = {
-  up: 'text-japhub-gray-dark bg-gray-100 border border-gray-200',
-  down: 'text-japhub-gray-dark bg-gray-100 border border-gray-200',
-  neutral: 'text-japhub-gray-medium bg-japhub-gray-light border border-gray-200',
+  up: 'text-japhub-gray-dark bg-zinc-100 border border-zinc-200',
+  down: 'text-japhub-gray-dark bg-zinc-100 border border-zinc-200',
+  neutral: 'text-japhub-gray-medium bg-japhub-gray-light border border-zinc-200',
 };
 
 export const MetricCard = ({
@@ -66,7 +66,7 @@ export const MetricCard = ({
 
       <div className="mb-2">
         {isLoading ? (
-          <div className="h-8 bg-gray-200 rounded animate-pulse w-3/4" aria-hidden="true" />
+          <div className="h-8 bg-zinc-200 rounded animate-pulse w-3/4" aria-hidden="true" />
         ) : (
           <p
             className={clsx(

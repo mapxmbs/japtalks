@@ -18,7 +18,11 @@ import {
   Plug,
   Users,
   Settings,
+  Table2,
+  Inbox,
 } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 type ActiveTab = 'build' | 'preview' | 'logic' | 'integrations' | 'workflow' | 'settings';
 
@@ -158,13 +162,36 @@ export const FormBuilder: React.FC = () => {
             { id: '__save__', label: saveState.isSaving ? 'Salvando...' : 'Salvar', icon: (saveState.isSaving ? Loader2 : Save) as any },
           ]}
           activeFilter={activeTab}
-          onFilterChange={(id) => {
-            if (id === '__save__') {
+          onFilterChange={(filterId) => {
+            if (filterId === '__save__') {
               saveRef.current?.();
             } else {
-              setActiveTab(id as ActiveTab);
+              setActiveTab(filterId as ActiveTab);
             }
           }}
+          onSearchChange={() => {}}
+          rightActions={id ? (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => navigate(`/forms/${id}/table`)}
+                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                title="Ver tabela de respostas"
+              >
+                <Table2 className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <span className="hidden sm:inline">Tabela</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate(`/forms/${id}/inbox`)}
+                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                title="Ver inbox de respostas"
+              >
+                <Inbox className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <span className="hidden sm:inline">Inbox</span>
+              </button>
+            </div>
+          ) : undefined}
         />
         <main className="flex-1 min-h-0 flex flex-col p-1 sm:p-2 overflow-hidden">
           <div

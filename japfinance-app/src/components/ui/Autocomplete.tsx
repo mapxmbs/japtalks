@@ -131,7 +131,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
   return (
     <div ref={wrapperRef} className={`relative ${className}`}>
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
         <input
           type="text"
           value={searchTerm}
@@ -145,15 +145,15 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
           placeholder={placeholder}
           disabled={disabled}
           required={required}
-          className={`w-full pl-10 pr-10 py-2 border border-neutral-200 bg-white rounded-xl text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 ${
-            disabled ? 'bg-gray-50 cursor-not-allowed' : ''
+          className={`w-full pl-10 pr-10 py-2 border border-neutral-200 bg-white rounded-xl text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 ${
+            disabled ? 'bg-zinc-50 cursor-not-allowed' : ''
           }`}
         />
         {searchTerm && !disabled && (
           <button
             type="button"
             onClick={handleClear}
-            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
+            className="absolute right-3 top-1/2 transform -translate-y-1/2 text-zinc-400 hover:text-zinc-600"
           >
             <X className="h-4 w-4" />
           </button>
@@ -181,7 +181,7 @@ export const Autocomplete: React.FC<AutocompleteProps> = ({
       )}
 
       {isOpen && !disabled && searchTerm && filteredOptions.length === 0 && !loading && (
-        <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg p-4 text-sm text-gray-500 text-center">
+        <div className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-xl shadow-lg p-4 text-sm text-zinc-500 text-center">
           Nenhum resultado encontrado
         </div>
       )}

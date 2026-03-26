@@ -51,7 +51,7 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
   }
 
   return (
-    <div className={`rounded-xl border border-gray-200 bg-white shadow-sm p-6 ${className || ''}`}>
+    <div className={`rounded-xl border border-zinc-200 bg-white shadow-sm p-6 ${className || ''}`}>
       <div className="mb-6">
         <div className="flex items-center gap-3 mb-2">
           <div className="rounded-xl bg-japhub-gray-light p-2.5">

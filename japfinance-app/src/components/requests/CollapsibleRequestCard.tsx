@@ -44,11 +44,11 @@ export function CollapsibleRequestCard({
       : null;
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-md overflow-hidden">
+    <div className="rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-gray-50/80 transition-colors rounded-2xl"
+        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-2xl"
         aria-expanded={expanded}
       >
         <div className="flex items-center gap-3 flex-wrap min-w-0">
@@ -73,7 +73,7 @@ export function CollapsibleRequestCard({
       </button>
 
       {expanded && (
-        <div className="border-t border-gray-100 px-0">
+        <div className="border-t border-zinc-100 px-0">
           {children}
         </div>
       )}

@@ -76,7 +76,7 @@ export const ColumnConfigModal = ({
                     type="checkbox"
                     checked={column.visible}
                     onChange={() => handleToggleVisibility(column.id)}
-                    className="h-4 w-4 rounded border-neutral-300 text-info-600 focus:ring-info-500"
+                    className="h-4 w-4 rounded border-neutral-300 text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                   <span className="text-sm font-medium text-japhub-text">{column.label}</span>
                 </label>

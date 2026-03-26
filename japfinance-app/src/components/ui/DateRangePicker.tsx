@@ -274,7 +274,7 @@ export const DateRangePicker = ({
                   type="date"
                   value={customRange.startDate}
                   onChange={(e) => setCustomRange({ ...customRange, startDate: e.target.value })}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 />
               </div>
               <div>
@@ -284,7 +284,7 @@ export const DateRangePicker = ({
                   value={customRange.endDate}
                   onChange={(e) => setCustomRange({ ...customRange, endDate: e.target.value })}
                   min={customRange.startDate || undefined}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 />
               </div>
               <div className="flex gap-2 pt-2">

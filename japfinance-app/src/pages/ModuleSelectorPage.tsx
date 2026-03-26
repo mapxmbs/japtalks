@@ -34,7 +34,7 @@ export const ModuleSelectorPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[280px] bg-japhub-gray-light rounded-xl border border-gray-200">
+      <div className="flex items-center justify-center min-h-[280px] bg-japhub-gray-light rounded-xl border border-zinc-200">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
           <p className="text-sm font-medium text-japhub-gray-medium">
@@ -47,8 +47,8 @@ export const ModuleSelectorPage: React.FC = () => {
 
   if (filteredModules.length === 0) {
     return (
-      <div className="rounded-xl border border-gray-200 bg-[#ffffff] shadow-card p-8 sm:p-10 text-center">
-        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-gray-200 flex items-center justify-center mx-auto mb-4">
+      <div className="rounded-xl border border-zinc-200 bg-[#ffffff] shadow-card p-8 sm:p-10 text-center">
+        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-zinc-200 flex items-center justify-center mx-auto mb-4">
           <Wallet className="w-7 h-7 text-japhub-gray-medium" />
         </div>
         <h2 className="text-xl font-bold text-japhub-text mb-2">

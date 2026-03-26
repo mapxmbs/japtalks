@@ -50,7 +50,7 @@ export const TablePagination = ({
           value={limit}
           onChange={handleLimitChange}
           disabled={isChanging}
-          className="rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-info-400 focus:outline-none focus:ring-1 focus:ring-info-200 disabled:opacity-50 disabled:cursor-wait"
+          className="rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-wait"
         >
           <option value={10}>10</option>
           <option value={25}>25</option>

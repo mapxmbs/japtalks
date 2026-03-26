@@ -185,7 +185,7 @@ export const CardFormModal = ({
         <form id="card-form" onSubmit={handleSubmit} className="space-y-4">
           {/* Nome do Cartão */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-zinc-700 mb-2">
               <CreditCard className="w-4 h-4 inline mr-1" />
               Nome do Cartão
             </label>
@@ -194,7 +194,7 @@ export const CardFormModal = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Nubank, Inter, Itaú"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent"
               required
             />
           </div>
@@ -202,7 +202,7 @@ export const CardFormModal = ({
           {/* Últimos 4 Dígitos */}
           {!card && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-zinc-700 mb-2">
                 Últimos 4 Dígitos
               </label>
               <input
@@ -213,11 +213,11 @@ export const CardFormModal = ({
                   setLastDigits(value);
                 }}
                 placeholder="1234"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-zinc-300 rounded-lg focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus:border-transparent"
                 required
                 maxLength={4}
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-zinc-500 mt-1">
                 Apenas os últimos 4 dígitos do cartão
               </p>
             </div>
@@ -231,11 +231,11 @@ export const CardFormModal = ({
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-blue-600 border-zinc-300 rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 />
-                <span className="text-sm font-medium text-gray-700">Cartão Ativo</span>
+                <span className="text-sm font-medium text-zinc-700">Cartão Ativo</span>
               </label>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-zinc-500 mt-1">
                 Cartões inativos não aparecem na lista de opções ao criar assinaturas
               </p>
             </div>

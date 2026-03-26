@@ -80,7 +80,7 @@ export const FilterTabs = ({
   return (
     <div
       className={clsx(
-        'inline-flex w-full rounded-2xl border border-gray-200 bg-white p-1 shadow-sm',
+        'inline-flex w-full rounded-2xl border border-zinc-200 bg-white p-1 shadow-sm',
         className,
       )}
       role="tablist"

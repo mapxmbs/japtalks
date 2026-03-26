@@ -35,7 +35,7 @@ export const BulkStatusChangeModal = ({
         <select
           value={selectedStatus}
           onChange={(e) => setSelectedStatus(e.target.value as PaymentRequestStatus)}
-          className="w-full rounded-lg border border-neutral-200 p-3 text-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+          className="w-full rounded-lg border border-neutral-200 p-3 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         >
           {STATUS_OPTIONS.map((option) => (
             <option key={option.value} value={option.value}>

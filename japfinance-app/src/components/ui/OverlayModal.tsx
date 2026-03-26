@@ -67,8 +67,8 @@ export const OverlayModal = ({
       aria-labelledby="modal-title"
       aria-describedby={description ? "modal-description" : undefined}
     >
-      <div className={`relative w-full ${widthClass} overflow-hidden rounded-xl border border-gray-200 bg-white shadow-lg max-h-[90vh] flex flex-col`}>
-        <div className="flex items-start justify-between border-b border-gray-200 px-6 py-5 flex-shrink-0">
+      <div className={`relative w-full ${widthClass} overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg max-h-[90vh] flex flex-col`}>
+        <div className="flex items-start justify-between border-b border-zinc-200 px-6 py-5 flex-shrink-0">
           <div>
             <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-text">{title}</h3>
             {description && (
@@ -78,7 +78,7 @@ export const OverlayModal = ({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-gray-200 bg-white p-2 text-japhub-text transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2"
+            className="rounded-full border border-zinc-200 bg-white p-2 text-japhub-text transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             aria-label="Fechar modal"
           >
             <X className="h-4 w-4" />
@@ -86,7 +86,7 @@ export const OverlayModal = ({
         </div>
         <div className="flex-1 overflow-y-auto px-6 py-5 scrollbar-thin">{children}</div>
         {footer && (
-          <div className="flex justify-end gap-2 border-t border-gray-200 bg-japhub-gray-light px-6 py-4 flex-shrink-0">
+          <div className="flex justify-end gap-2 border-t border-zinc-200 bg-japhub-gray-light px-6 py-4 flex-shrink-0">
             {footer}
           </div>
         )}

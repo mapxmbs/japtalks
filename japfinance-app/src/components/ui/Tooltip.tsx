@@ -19,10 +19,10 @@ export const Tooltip = ({ content, children, position = 'top', icon = true }: To
   };
 
   const arrowClasses = {
-    top: 'top-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-b-transparent border-t-gray-900',
-    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-t-transparent border-b-gray-900',
-    left: 'left-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-r-transparent border-l-gray-900',
-    right: 'right-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-l-transparent border-r-gray-900',
+    top: 'top-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-b-transparent border-t-zinc-900',
+    bottom: 'bottom-full left-1/2 -translate-x-1/2 border-l-transparent border-r-transparent border-t-transparent border-b-zinc-900',
+    left: 'left-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-r-transparent border-l-zinc-900',
+    right: 'right-full top-1/2 -translate-y-1/2 border-t-transparent border-b-transparent border-l-transparent border-r-zinc-900',
   };
 
   return (
@@ -37,12 +37,12 @@ export const Tooltip = ({ content, children, position = 'top', icon = true }: To
         role="tooltip"
         aria-label={content}
       >
-        {children || (icon && <HelpCircle className="h-4 w-4 text-gray-400 hover:text-gray-600 transition-colors" />)}
+        {children || (icon && <HelpCircle className="h-4 w-4 text-zinc-400 hover:text-zinc-600 transition-colors" />)}
       </div>
       
       {isVisible && (
         <div className={`absolute z-50 ${positionClasses[position]} animate-in fade-in-0 zoom-in-95 duration-200`}>
-          <div className="bg-gray-900 text-white text-xs rounded-lg py-2 px-3 max-w-xs shadow-lg">
+          <div className="bg-zinc-900 text-white text-xs rounded-lg py-2 px-3 max-w-xs shadow-lg">
             {content}
           </div>
           <div className={`absolute border-4 ${arrowClasses[position]}`} />

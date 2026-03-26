@@ -34,7 +34,7 @@ export const TablePageLayout = ({ children, user, title = 'Tabela de Solicitaç�
               className="relative rounded-full border border-neutral-200 bg-white p-2 text-japhub-text transition hover:border-info-300 hover:text-info-700"
               aria-label="Notificações"
             >
-              <BellRing className="h-4 w-4" strokeWidth={1.6} />
+              <BellRing className="h-4 w-4" strokeWidth={2} />
             </button>
 
             <div className="flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5">
@@ -46,7 +46,7 @@ export const TablePageLayout = ({ children, user, title = 'Tabela de Solicitaç�
                 <p className="text-[10px] text-japhub-gray-medium">{user?.department ?? 'Financeiro'}</p>
               </div>
               <Button variant="ghost" size="sm" onClick={handleLogout} className="h-7 px-2">
-                <LogOut className="h-3.5 w-3.5" strokeWidth={1.6} />
+                <LogOut className="h-3.5 w-3.5" strokeWidth={2} />
               </Button>
             </div>
           </div>

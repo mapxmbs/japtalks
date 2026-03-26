@@ -243,7 +243,7 @@ export const QuickDateFilter = ({
                       setCustomStart(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </div>
                 <div>
@@ -255,7 +255,7 @@ export const QuickDateFilter = ({
                       setCustomEnd(e.target.value);
                       setSelectedPeriod('custom');
                     }}
-                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="w-full rounded-lg border border-neutral-200 bg-white px-2.5 py-1.5 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </div>
                 <div className="flex gap-2 pt-1">
