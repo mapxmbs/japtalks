@@ -56,7 +56,10 @@ export const FieldSchema = z.object({
       width: z.string().optional()
     })).optional(),
     minRows: z.number().optional(),
-    maxRows: z.number().optional()
+    maxRows: z.number().optional(),
+    // Auto-increment
+    autoIncrement: z.boolean().optional(),
+    autoIncrementStartFrom: z.number().optional()
   }).optional(),
   conditionalLogic: z.object({
     fieldId: z.string(),

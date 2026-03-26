@@ -76,6 +76,9 @@ export interface FormField {
     subFields?: RepeaterSubField[];
     minRows?: number;
     maxRows?: number;
+    // Auto-increment
+    autoIncrement?: boolean;
+    autoIncrementStartFrom?: number;
   };
   conditionalLogic?: {
     fieldId: string;

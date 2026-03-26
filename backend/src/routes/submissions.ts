@@ -5,6 +5,7 @@ import { authenticateToken, Permission } from '../middleware/auth';
 import { validateBody, validateParams, validateQuery } from '../middleware/validation';
 import { CreateSubmissionSchema, UpdateSubmissionSchema, ApproveSubmissionSchema, RejectSubmissionSchema } from '../validation/schemas';
 import { SubmissionValidator } from '../services/submissionValidator';
+import { AutoIncrementService } from '../services/autoIncrementService';
 import { z } from 'zod';
 import { logger } from '../utils/logger';
 import { submissionStreamService } from '../services/submissionStreamService';
@@ -535,13 +536,19 @@ router.post('/', authenticateToken, validateBody(CreateSubmissionSchema), async 
       }
     }
     
-    // Criar submissão no banco
+    // Injetar valores de campos auto-increment
+    const finalSubmissionData = await AutoIncrementService.injectAutoIncrementValues(
+      formId,
+      formSchema,
+      submissionData
+    );
+
     const newSubmission = await prisma.formSubmission.create({
       data: {
         formId,
         submittedBy: userId,
-        submissionData,
-        originalSubmissionData: submissionData,
+        submissionData: finalSubmissionData,
+        originalSubmissionData: finalSubmissionData,
         status: 'pending',
         isApproved: false
       },

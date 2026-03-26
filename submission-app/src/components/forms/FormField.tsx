@@ -397,7 +397,26 @@ export const FormField: React.FC<FormFieldProps> = ({
   const renderField = () => {
     // Contraste: borda visível, fundo levemente cinza nos inputs para não misturar com o branco do card
     const inputBaseClass = "w-full px-4 py-3 text-base font-sans rounded-lg outline-none transition-all duration-200 bg-neutral-50 border-2 border-japhub-gray-medium placeholder:text-japhub-gray-medium text-japhub-text focus:bg-white focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/25 disabled:cursor-not-allowed disabled:opacity-50 disabled:bg-japhub-gray-light"
-    
+
+    if (field.properties?.autoIncrement) {
+      return (
+        <div className="flex items-center gap-3">
+          <input
+            type="text"
+            id={field.id}
+            value={value || ''}
+            readOnly
+            disabled
+            className={`${inputBaseClass} !bg-japhub-gray-light !text-japhub-gray-dark font-semibold tabular-nums`}
+            style={{ fontSize: '16px' }}
+          />
+          <span className="text-xs text-japhub-gray-medium whitespace-nowrap font-medium">
+            Gerado automaticamente
+          </span>
+        </div>
+      )
+    }
+
     switch (field.type) {
       case 'text':
       case 'email':

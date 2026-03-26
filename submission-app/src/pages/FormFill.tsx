@@ -113,8 +113,26 @@ export const FormFill: React.FC = () => {
           redirectTo.login()
           return
         }
-        // Não preencher campos com rascunho automaticamente: formulário deve abrir sempre vazio
-        // até que o usuário clique e selecione. Rascunho continua sendo salvo em background.
+
+        // Buscar valores dos campos autoIncrement
+        const autoIncrementFields = formDataRes.formSchema.fields.filter(
+          (f) => f.properties?.autoIncrement
+        )
+        if (autoIncrementFields.length > 0) {
+          const autoValues: Record<string, any> = {}
+          await Promise.all(
+            autoIncrementFields.map(async (f) => {
+              const nextNum = await formApi.getNextSequence(formDataRes.id, f.id)
+              if (nextNum !== null) {
+                autoValues[f.id] = String(nextNum)
+              }
+            })
+          )
+          if (Object.keys(autoValues).length > 0) {
+            setFormData((prev) => ({ ...prev, ...autoValues }))
+          }
+        }
+
         if (isAuthenticated) {
           try {
             const draft = await formApi.getDraft(id)
@@ -183,6 +201,7 @@ export const FormFill: React.FC = () => {
       setIsSubmitting(true)
       const processedSubmissionData: Record<string, any> = {}
       for (const field of visibleFields) {
+        if (field.properties?.autoIncrement) continue
         processedSubmissionData[field.id] = formData[field.id] ?? ''
       }
       Object.keys(processedSubmissionData).forEach(key => {
