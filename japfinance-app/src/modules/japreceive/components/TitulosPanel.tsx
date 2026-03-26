@@ -194,8 +194,8 @@ export function TitulosPanel() {
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto">
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
-        <div className="border-b border-gray-200 bg-gray-50 p-5">
+      <div className="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div className="border-b border-neutral-200 bg-japhub-gray-light p-5">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-start gap-3">
               <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-japhub-gray-dark text-white shadow-sm">
@@ -203,17 +203,17 @@ export function TitulosPanel() {
               </span>
               <div>
                 <h2 className="text-xl font-semibold text-japhub-gray-dark leading-tight">Central de Filtros</h2>
-                <p className="text-sm text-gray-500">Refine seus resultados em tempo real</p>
+                <p className="text-sm text-japhub-gray-medium">Refine seus resultados em tempo real</p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <div className="inline-flex items-center gap-3 rounded-full border border-gray-200 bg-white px-4 py-2 text-sm text-gray-600">
+              <div className="inline-flex items-center gap-3 rounded-full border border-neutral-200 bg-white px-4 py-2 text-sm text-japhub-gray-medium">
                 <span>
                   <span className="font-semibold text-japhub-gray-dark">{activeFiltersCount}</span> ativos
                 </span>
                 {total > 0 && (
-                  <span className="border-l border-gray-200 pl-3">
+                  <span className="border-l border-neutral-200 pl-3">
                     <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> registros
                   </span>
                 )}
@@ -222,7 +222,7 @@ export function TitulosPanel() {
               <button
                 type="button"
                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-gray-200 bg-white text-sm font-medium text-gray-700 hover:bg-gray-50"
+                className="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-neutral-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
               >
                 {filtersCollapsed ? 'Expandir' : 'Recolher'}
                 {filtersCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
@@ -232,13 +232,13 @@ export function TitulosPanel() {
         </div>
 
         {!filtersCollapsed && (
-          <div className="p-5 bg-white border-b border-gray-200 space-y-5">
+          <div className="p-5 bg-white border-b border-neutral-200 space-y-5">
             <div className="flex items-center justify-between gap-3">
-              <span className="text-xs font-medium text-gray-500">Filtros aplicados automaticamente</span>
+              <span className="text-xs font-medium text-japhub-gray-medium">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-9 px-3 rounded-lg border border-gray-200 bg-japhub-gray-dark text-xs font-medium text-white hover:bg-japhub-black"
+                className="h-9 px-3 rounded-lg border border-neutral-200 bg-japhub-gray-dark text-xs font-medium text-white hover:bg-japhub-black"
               >
                 Limpar filtros
               </button>
@@ -255,7 +255,7 @@ export function TitulosPanel() {
                   setStatus(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               >
                 {STATUS_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -273,7 +273,7 @@ export function TitulosPanel() {
                   setSituacaoCobranca(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               >
                 {SITUACAO_OPTIONS.map((opt) => (
                   <option key={opt.value || 'all'} value={opt.value}>
@@ -291,7 +291,7 @@ export function TitulosPanel() {
                   setEmpresa(e.target.value as 'MSM' | 'JAPURA' | '');
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               >
                 <option value="">Todas</option>
                 <option value="MSM">MSM</option>
@@ -308,7 +308,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 disabled={loadingTipoDocumentoCodigoOptions}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500 disabled:opacity-60 disabled:cursor-not-allowed"
               >
                 <option value="">Todos</option>
                 {tipoDocumentoCodigoOptions.map((code) => (
@@ -337,7 +337,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite CPF ou CNPJ"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               />
             </div>
 
@@ -351,7 +351,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Digite o nome"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               />
             </div>
 
@@ -365,7 +365,7 @@ export function TitulosPanel() {
                   setPage(1);
                 }}
                 placeholder="Ex.: 16"
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               />
             </div>
               </div>
@@ -383,7 +383,7 @@ export function TitulosPanel() {
                   setVencimentoDe(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               />
             </div>
 
@@ -396,7 +396,7 @@ export function TitulosPanel() {
                   setVencimentoAte(e.target.value);
                   setPage(1);
                 }}
-                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-black focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
               />
             </div>
               </div>
@@ -439,10 +439,10 @@ export function TitulosPanel() {
                       <span
                         className={`inline-flex rounded-full px-2 py-0.5 text-xs font-medium ${
                           t.status === 'PAGO'
-                            ? 'bg-green-100 text-green-800'
+                            ? 'bg-success-100 text-success-800'
                             : t.status === 'ABERTO'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-gray-100 text-gray-700'
+                              ? 'bg-warning-100 text-warning-800'
+                              : 'bg-japhub-gray-light text-japhub-gray-dark'
                         }`}
                       >
                         {t.status}
@@ -483,7 +483,7 @@ export function TitulosPanel() {
                     setPageSize(Number(e.target.value));
                     setPage(1);
                   }}
-                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark focus:border-blue-500 focus:outline-none focus:ring-1 focus:ring-blue-500"
+                  className="h-11 rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm font-medium text-japhub-gray-dark focus:border-info-500 focus:outline-none focus:ring-1 focus:ring-info-500"
                   aria-label="Linhas por página"
                   title="Linhas por página"
                 >

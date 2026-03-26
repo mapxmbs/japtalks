@@ -78,7 +78,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
           </button>
         )}
-        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700">{error ?? 'Dados não encontrados'}</div>
+        <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
   }
@@ -102,10 +102,10 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
 
   const progressBarGeralClass =
     percentualMensal >= 100
-      ? 'bg-gradient-to-r from-green-500 to-green-600'
+      ? 'bg-success-500'
       : percentualMensal >= 70
-        ? 'bg-gradient-to-r from-blue-500 to-blue-600'
-        : 'bg-gradient-to-r from-orange-500 to-orange-600';
+        ? 'bg-info-500'
+        : 'bg-warning-500';
 
   return (
     <div className={pagePad}>
@@ -129,41 +129,41 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-4">
-        <div className="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <Target className="h-5 w-5 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <Target className="h-5 w-5 text-japhub-gray-dark" />
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Meta Mensal</p>
           <p className="text-2xl font-bold text-japhub-black">R$ {metaMensal.toLocaleString('pt-BR')}</p>
         </div>
-        <div className="rounded-xl border-2 border-green-200 bg-gradient-to-br from-green-50 to-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <DollarSign className="h-5 w-5 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <DollarSign className="h-5 w-5 text-japhub-gray-dark" />
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Realizado</p>
-          <p className="text-2xl font-bold text-green-600">R$ {realizadoMensal.toLocaleString('pt-BR')}</p>
+          <p className="text-2xl font-bold text-japhub-black">R$ {realizadoMensal.toLocaleString('pt-BR')}</p>
         </div>
-        <div className="rounded-xl border-2 border-purple-200 bg-gradient-to-br from-purple-50 to-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <TrendingUp className="h-5 w-5 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <TrendingUp className="h-5 w-5 text-japhub-gray-dark" />
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Atingido</p>
-          <p className="text-2xl font-bold text-purple-600">{percentualMensal.toFixed(1)}%</p>
+          <p className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</p>
         </div>
-        <div className="rounded-xl border-2 border-orange-200 bg-gradient-to-br from-orange-50 to-white p-6 shadow-sm">
+        <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <AlertCircle className="h-5 w-5 text-white" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <AlertCircle className="h-5 w-5 text-japhub-gray-dark" />
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Faltante</p>
-          <p className="text-2xl font-bold text-orange-600">R$ {faltante.toLocaleString('pt-BR')}</p>
+          <p className="text-2xl font-bold text-japhub-black">R$ {faltante.toLocaleString('pt-BR')}</p>
         </div>
       </div>
 
@@ -189,14 +189,14 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           </h3>
         </div>
         <div className="p-6">
-          <div className="rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-sm">
-            <h4 className="mb-4 text-lg font-semibold text-blue-600">Meta mensal</h4>
+          <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
+            <h4 className="mb-4 text-lg font-semibold text-japhub-black">Meta mensal</h4>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">Progresso</span>
               <span className="text-sm font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
             </div>
             <div className="h-3 overflow-hidden rounded-full bg-japhub-gray-light">
-              <div className="h-full transition-all duration-500 bg-blue-500" style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
+              <div className="h-full transition-all duration-500 bg-info-500" style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
             </div>
             <div className="mt-1 flex justify-between text-xs text-japhub-gray-medium">
               <span>R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
@@ -222,22 +222,22 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
               const percentual = calcularPercentual(semana.realizado, semana.meta);
               const atingiu = percentual >= 100;
               return (
-                <div key={index} className={`rounded-lg border-2 p-4 ${atingiu ? 'border-green-200 bg-green-50' : 'border-japhub-gray-light bg-white'}`}>
+                <div key={index} className={`rounded-lg border-2 p-4 ${atingiu ? 'border-success-200 bg-success-50' : 'border-japhub-gray-light bg-white'}`}>
                   <div className="mb-3 flex items-center justify-between">
                     <div className="flex items-center gap-3">
                       <span className="font-semibold text-japhub-black">{semana.semana}</span>
                       {atingiu && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-green-500 px-3 py-1 text-xs font-medium text-white">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-xs font-medium text-white">
                           <CheckCircle className="h-3 w-3" />
                           Meta Atingida
                         </span>
                       )}
                     </div>
-                    <span className={`text-lg font-bold ${atingiu ? 'text-green-600' : 'text-japhub-black'}`}>{percentual.toFixed(1)}%</span>
+                    <span className={`text-lg font-bold ${atingiu ? 'text-success-600' : 'text-japhub-black'}`}>{percentual.toFixed(1)}%</span>
                   </div>
                   <div className="h-4 overflow-hidden rounded-full bg-japhub-gray-light">
                     <div
-                      className={`h-full transition-all duration-500 ${atingiu ? 'bg-gradient-to-r from-green-500 to-green-600' : 'bg-gradient-to-r from-blue-500 to-blue-600'}`}
+                      className={`h-full transition-all duration-500 ${atingiu ? 'bg-success-500' : 'bg-info-500'}`}
                       style={{ width: `${Math.min(percentual, 100)}%` }}
                     />
                   </div>
@@ -266,30 +266,30 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="p-6">
           <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            <div className="rounded-lg border-2 border-blue-200 bg-blue-50 p-5">
+            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-                  <Phone className="h-5 w-5 text-white" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+                  <Phone className="h-5 w-5 text-japhub-gray-dark" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Cobranças concluídas (mês)</h4>
               </div>
               <p className="text-2xl font-bold text-japhub-black">{detalhe.totalCalls}</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Atendimentos finalizados no período</p>
             </div>
-            <div className="rounded-lg border-2 border-green-200 bg-green-50 p-5">
+            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-                  <CheckCircle className="h-5 w-5 text-white" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+                  <CheckCircle className="h-5 w-5 text-japhub-gray-dark" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Taxa de sucesso</h4>
               </div>
               <p className="text-2xl font-bold text-japhub-black">{detalhe.successRate}%</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Títulos pagos / concluídos</p>
             </div>
-            <div className="rounded-lg border-2 border-orange-200 bg-orange-50 p-5">
+            <div className="rounded-lg border-2 border-neutral-200 bg-japhub-gray-light p-5">
               <div className="mb-3 flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-                  <Users className="h-5 w-5 text-white" />
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-light">
+                  <Users className="h-5 w-5 text-japhub-gray-dark" />
                 </div>
                 <h4 className="font-semibold text-japhub-black">Títulos pendentes</h4>
               </div>

@@ -96,11 +96,11 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
   const getStatusRowBg = (status: string) => {
     switch (status) {
       case 'concluido':
-        return 'bg-green-50';
+        return 'bg-success-50';
       case 'em_andamento':
-        return 'bg-yellow-50';
+        return 'bg-warning-50';
       case 'enviado':
-        return 'bg-blue-50';
+        return 'bg-info-50';
       default:
         return 'bg-white';
     }
@@ -110,28 +110,28 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
     switch (status) {
       case 'concluido':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-green-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-xs font-medium text-white">
             <CheckCircle className="h-3 w-3" />
             Concluído
           </span>
         );
       case 'em_andamento':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-warning-500 px-3 py-1 text-xs font-medium text-white">
             <Clock className="h-3 w-3" />
             Em Andamento
           </span>
         );
       case 'enviado':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-blue-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-info-500 px-3 py-1 text-xs font-medium text-white">
             <Send className="h-3 w-3" />
             Enviado ao Supervisor
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-gray-400 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-400 px-3 py-1 text-xs font-medium text-white">
             <AlertCircle className="h-3 w-3" />
             Pendente
           </span>
@@ -163,7 +163,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           type="button"
           onClick={() => setShowAddForm(!showAddForm)}
           disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white shadow-sm transition-colors hover:bg-gray-800 disabled:opacity-50"
+          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white shadow-sm transition-colors hover:bg-japhub-black disabled:opacity-50"
         >
           <Plus className="h-5 w-5" />
           Nova Nota
@@ -196,7 +196,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Em Andamento</p>
-          <p className="text-2xl font-bold text-amber-600">{notasAndamento}</p>
+          <p className="text-2xl font-bold text-japhub-black">{notasAndamento}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
@@ -205,7 +205,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Concluídas</p>
-          <p className="text-2xl font-bold text-green-600">{notasConcluidas}</p>
+          <p className="text-2xl font-bold text-japhub-black">{notasConcluidas}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
           <div className="mb-4 flex items-center justify-between">
@@ -214,12 +214,12 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Enviadas</p>
-          <p className="text-2xl font-bold text-blue-600">{notasEnviadas}</p>
+          <p className="text-2xl font-bold text-japhub-black">{notasEnviadas}</p>
         </div>
       </div>
 
       {showAddForm && (
-        <div className="mb-8 rounded-xl border-2 border-blue-200 bg-gradient-to-br from-blue-50 to-white p-6 shadow-sm">
+        <div className="mb-8 rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
           <h3 className="mb-4 flex items-center gap-2 text-xl font-semibold text-japhub-black">
             <Plus className="h-5 w-5" />
             Adicionar Nova Nota
@@ -231,7 +231,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.data}
                 onChange={(e) => setNewNota({ ...newNota, data: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -241,7 +241,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.horario}
                 onChange={(e) => setNewNota({ ...newNota, horario: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
                 placeholder="HH:MM"
               />
             </div>
@@ -250,7 +250,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               <select
                 value={newNota.status}
                 onChange={(e) => setNewNota({ ...newNota, status: e.target.value as 'pendente' | 'em_andamento' | 'concluido' })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
               >
                 <option value="pendente">Pendente</option>
                 <option value="em_andamento">Em Andamento</option>
@@ -263,7 +263,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             <textarea
               value={newNota.descricao}
               onChange={(e) => setNewNota({ ...newNota, descricao: e.target.value })}
-              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-blue-500"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-info-500"
               rows={3}
               placeholder="Descreva a tarefa secundária que está realizando..."
             />
@@ -280,7 +280,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               type="button"
               onClick={handleAddNota}
               disabled={saving || !newNota.descricao.trim()}
-              className="rounded-lg bg-blue-600 px-6 py-2 h-11 font-medium text-white transition-colors hover:bg-blue-700 disabled:opacity-50"
+              className="rounded-lg bg-japhub-gray-dark px-6 py-2 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
             >
               {saving ? 'Salvando...' : 'Adicionar Nota'}
             </button>
@@ -298,7 +298,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         </div>
         <div className="overflow-x-auto overflow-y-auto max-h-[50vh] scrollbar-aviso-card">
           <table className="w-full">
-            <thead className="border-b-2 border-japhub-gray-light bg-yellow-400">
+            <thead className="border-b-2 border-japhub-gray-light bg-japhub-gray-light">
               <tr>
                 <th className="px-4 py-3 text-left text-sm font-bold text-japhub-black">Data</th>
                 <th className="px-4 py-3 text-left text-sm font-bold text-japhub-black">Horário</th>
@@ -333,7 +333,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                             value={nota.status}
                             onChange={(e) => handleUpdateStatus(nota.id, e.target.value as 'pendente' | 'em_andamento' | 'concluido')}
                             disabled={saving}
-                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-xs font-medium focus:border-transparent focus:ring-2 focus:ring-blue-500 disabled:opacity-50"
+                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-xs font-medium focus:border-transparent focus:ring-2 focus:ring-info-500 disabled:opacity-50"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="em_andamento">Em Andamento</option>
@@ -350,7 +350,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                           type="button"
                           onClick={() => handleEnviarNota(nota.id)}
                           disabled={saving || nota.status === 'pendente'}
-                          className="inline-flex items-center gap-2 rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-green-700 disabled:opacity-50"
+                          className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
                         >
                           <Send className="h-4 w-4" />
                           Enviar ao Supervisor
@@ -377,7 +377,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               </div>
               <div className="text-japhub-gray-medium">
                 {notasEnviadas > 0 && (
-                  <span className="font-medium text-blue-600">
+                  <span className="font-medium text-japhub-gray-dark">
                     {notasEnviadas} {notasEnviadas === 1 ? 'nota enviada' : 'notas enviadas'} ao supervisor
                   </span>
                 )}
