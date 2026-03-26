@@ -63,12 +63,31 @@ prisma/*.db
 # Others
 .vercel
 .turbo
+nul
 
 # Guia de variáveis de ambiente (contém URLs de produção)
 docs/deployment/GUIA_VARIAVEIS_AMBIENTE_VERCEL.md
 
-# Não enviar pastas de Cobrança (ficam fora do repo; ignorar se criadas dentro)
+# Não enviar pastas de Cobrança
 Cobrança para o administrador (1)/
 Cobrança para o Usuário (1)/
 .Cobrança para o administrador (1)
 .Cobrança para o usuário (1)
+
+# Claude / AI tools
+CLAUDE.md
+/.claude
+/.claude-plugin
+/.superpowers
+
+# Pastas auxiliares
+/sketch
+/governanca
+/api-integracao
+/docs
+
+# Env backups
+**/.env.*.backup
+
+# Git worktrees
+.worktrees/
