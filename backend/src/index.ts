@@ -70,7 +70,10 @@ app.set('trust proxy', 1);
 // Middleware de segurança
 app.use(helmet({
   crossOriginOpenerPolicy: false, // Desabilitar COOP para Google OAuth
-  crossOriginEmbedderPolicy: false // Desabilitar COEP para Google OAuth
+  crossOriginEmbedderPolicy: false, // Desabilitar COEP para Google OAuth
+  // Padrão do Helmet é same-origin: bloqueia <img> e outros subresources de outros domínios
+  // (ex.: submission-app no Vercel + API em api.*). cross-origin permite exibir imagens públicas.
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
 }));
 
 // Configuração de CORS dinâmica baseada no ambiente
