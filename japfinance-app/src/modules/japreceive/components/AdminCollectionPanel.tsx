@@ -13,7 +13,6 @@ import {
   CheckSquare,
   CheckCircle,
   Trash2,
-  Pencil,
   Zap,
   LayoutDashboard,
 } from 'lucide-react';
@@ -514,28 +513,30 @@ export function AdminCollectionPanel() {
             </div>
 
             <div className="p-4 space-y-4">
-              {/* Foco do Dia */}
+              {/* Foco do Dia — container único com divisores internos */}
               <div>
                 <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
                   <Target className="w-3.5 h-3.5" />
                   Foco do Dia
                 </h3>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <div className="text-[11px] text-japhub-gray-medium">Tipo de Cobrança</div>
-                    <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.tipoCobranca || '—'}</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <div className="text-[11px] text-japhub-gray-medium">Meta de Ligações</div>
-                    <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.metaLigacoes} clientes</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <div className="text-[11px] text-japhub-gray-medium">Revisitas Pendentes</div>
-                    <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.revisitasPendentes}</div>
-                  </div>
-                  <div className="rounded-lg border border-gray-200 p-3">
-                    <div className="text-[11px] text-japhub-gray-medium">Acordos a Confirmar</div>
-                    <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.acordosConfirmar}</div>
+                <div className="rounded-lg border border-gray-200 overflow-hidden">
+                  <div className="grid grid-cols-2">
+                    <div className="p-3 border-r border-b border-gray-200">
+                      <div className="text-[11px] text-japhub-gray-medium">Tipo de Cobrança</div>
+                      <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.tipoCobranca || '—'}</div>
+                    </div>
+                    <div className="p-3 border-b border-gray-200">
+                      <div className="text-[11px] text-japhub-gray-medium">Meta de Ligações</div>
+                      <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.metaLigacoes} clientes</div>
+                    </div>
+                    <div className="p-3 border-r border-gray-200">
+                      <div className="text-[11px] text-japhub-gray-medium">Revisitas Pendentes</div>
+                      <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.revisitasPendentes}</div>
+                    </div>
+                    <div className="p-3">
+                      <div className="text-[11px] text-japhub-gray-medium">Acordos a Confirmar</div>
+                      <div className="text-sm font-semibold text-japhub-black mt-0.5">{viewedCollector.focoDia.acordosConfirmar}</div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -546,39 +547,36 @@ export function AdminCollectionPanel() {
                   <Calendar className="w-3.5 h-3.5" />
                   Agenda do Dia
                 </h3>
-                <div className="space-y-1.5">
-                  {viewedCollector.agendaDia.length === 0 && (
-                    <p className="text-xs text-japhub-gray-medium py-2">Nenhum item na agenda.</p>
-                  )}
-                  {viewedCollector.agendaDia.map((item, idx) => (
-                    <div key={idx} className="rounded-lg border border-gray-200 px-3 py-2 flex items-center gap-2">
-                      <span className="bg-japhub-gray-dark text-white px-2 py-1 rounded text-xs font-medium min-w-[100px] text-center">
-                        {item.horario}
-                      </span>
-                      <span className="text-sm text-japhub-black">{item.atividade}</span>
-                    </div>
-                  ))}
-                </div>
+                {viewedCollector.agendaDia.length === 0 ? (
+                  <p className="text-xs text-japhub-gray-medium py-1">Nenhum item na agenda.</p>
+                ) : (
+                  <div className="rounded-lg border border-gray-200 overflow-hidden divide-y divide-gray-200">
+                    {viewedCollector.agendaDia.map((item, idx) => (
+                      <div key={idx} className="px-3 py-2 flex items-center gap-2">
+                        <span className="bg-japhub-gray-dark text-white px-2 py-0.5 rounded text-xs font-medium min-w-[90px] text-center">
+                          {item.horario}
+                        </span>
+                        <span className="text-sm text-japhub-black">{item.atividade}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
-              {/* Pontos de Atenção */}
-              <div>
-                <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                  <AlertTriangle className="w-3.5 h-3.5" />
-                  Pontos de Atenção / Gargalos
-                </h3>
-                <div className="rounded-lg border border-gray-200 p-3">
+              {/* Pontos de Atenção + Ações — agrupados em container único */}
+              <div className="rounded-lg border border-gray-200 overflow-hidden divide-y divide-gray-200">
+                <div className="p-3">
+                  <div className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wide flex items-center gap-1.5 mb-1">
+                    <AlertTriangle className="w-3 h-3" />
+                    Pontos de Atenção / Gargalos
+                  </div>
                   <p className="text-sm text-japhub-black">{viewedCollector.pontosAtencao || '—'}</p>
                 </div>
-              </div>
-
-              {/* Ações para Amanhã */}
-              <div>
-                <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2 flex items-center gap-1.5">
-                  <Zap className="w-3.5 h-3.5" />
-                  Ações para Amanhã
-                </h3>
-                <div className="rounded-lg border border-gray-200 p-3">
+                <div className="p-3">
+                  <div className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wide flex items-center gap-1.5 mb-1">
+                    <Zap className="w-3 h-3" />
+                    Ações para Amanhã
+                  </div>
                   <p className="text-sm text-japhub-black">{viewedCollector.acoesAmanha || '—'}</p>
                 </div>
               </div>
