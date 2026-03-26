@@ -19,11 +19,12 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@japhub/shared': path.resolve(__dirname, '../shared'),
+      '@japhub/shared': path.resolve(__dirname, '../shared/index.ts'),
       react: path.resolve(__dirname, 'node_modules/react'),
       'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
       'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
+    preserveSymlinks: true,
     dedupe: ['react', 'react-dom', 'jspdf', 'jspdf-autotable', 'xlsx'],
   },
   optimizeDeps: {
