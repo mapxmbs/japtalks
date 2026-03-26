@@ -49,10 +49,10 @@ export function AdminDashboard() {
       else buckets.b90p += v;
     });
     return [
-      { id: 'aging-1', name: '0-30 dias', valor: buckets.b0_30, color: '#10B981' },
-      { id: 'aging-2', name: '31-60 dias', valor: buckets.b31_60, color: '#F59E0B' },
-      { id: 'aging-3', name: '61-90 dias', valor: buckets.b61_90, color: '#EF4444' },
-      { id: 'aging-4', name: '+90 dias', valor: buckets.b90p, color: '#991B1B' },
+      { id: 'aging-1', name: '0-30 dias', valor: buckets.b0_30, color: '#059669' },
+      { id: 'aging-2', name: '31-60 dias', valor: buckets.b31_60, color: '#D97706' },
+      { id: 'aging-3', name: '61-90 dias', valor: buckets.b61_90, color: '#DC2626' },
+      { id: 'aging-4', name: '+90 dias', valor: buckets.b90p, color: '#DC2626' },
     ];
   }, [historicos]);
 
@@ -87,8 +87,8 @@ export function AdminDashboard() {
   const totalPromessas = promessasCumpridas + promessasQuebradas;
   const taxaCumprimento = totalPromessas > 0 ? ((promessasCumpridas / totalPromessas) * 100).toFixed(0) : '0';
   const promessasData = [
-    { id: 'prom-1', name: 'Cumpridas', value: promessasCumpridas, color: '#10B981' },
-    { id: 'prom-2', name: 'Quebradas', value: promessasQuebradas, color: '#EF4444' },
+    { id: 'prom-1', name: 'Cumpridas', value: promessasCumpridas, color: '#059669' },
+    { id: 'prom-2', name: 'Quebradas', value: promessasQuebradas, color: '#DC2626' },
   ];
 
   return (
@@ -101,22 +101,22 @@ export function AdminDashboard() {
         <div className="mb-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
             {[
-              { label: 'Total a receber', value: formatMoney(totalAReceber), color: 'text-blue-600', iconBg: 'bg-blue-600', icon: DollarSign },
-              { label: 'Total vencido', value: formatMoney(totalVencido), color: 'text-red-600', iconBg: 'bg-red-600', icon: TrendingDown },
-              { label: 'Em cobrança ativa', value: formatMoney(emCobrancaAtiva), color: 'text-orange-600', iconBg: 'bg-orange-600', icon: FileText },
-              { label: 'Em Serasa', value: formatMoney(emSerasa), color: 'text-yellow-600', iconBg: 'bg-yellow-600', icon: AlertTriangle },
-              { label: 'Em Jurídico', value: formatMoney(emJuridico), color: 'text-purple-600', iconBg: 'bg-purple-600', icon: Scale },
+              { label: 'Total a receber', value: formatMoney(totalAReceber), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: DollarSign },
+              { label: 'Total vencido', value: formatMoney(totalVencido), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: TrendingDown },
+              { label: 'Em cobrança ativa', value: formatMoney(emCobrancaAtiva), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: FileText },
+              { label: 'Em Serasa', value: formatMoney(emSerasa), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: AlertTriangle },
+              { label: 'Em Jurídico', value: formatMoney(emJuridico), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: Scale },
             ].map((card) => {
               const Icon = card.icon;
               return (
-                <div key={card.label} className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                <div key={card.label} className="bg-white rounded-xl border border-neutral-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
                   <div className="flex items-start justify-between mb-3">
                     <div className={`w-10 h-10 rounded-lg ${card.iconBg} flex items-center justify-center`}>
-                      <Icon className="w-5 h-5 text-white" />
+                      <Icon className={`w-5 h-5 ${card.iconColor}`} />
                     </div>
                   </div>
                   <div className="text-center">
-                    <p className={`text-lg font-bold mb-2 ${card.color}`}>{card.value}</p>
+                    <p className="text-lg font-bold mb-2 text-japhub-black">{card.value}</p>
                     <p className="text-xs text-japhub-gray-medium font-medium">{card.label}</p>
                   </div>
                 </div>
@@ -128,7 +128,7 @@ export function AdminDashboard() {
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-japhub-black mb-3">Gráficos</h2>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+            <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
               <h3 className="text-sm font-bold text-japhub-black mb-4">• Aging</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="aging-pie-chart">
@@ -163,7 +163,7 @@ export function AdminDashboard() {
               </div>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+            <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
               <h3 className="text-sm font-bold text-japhub-black mb-4">• Recuperação do mês</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={recuperacaoData} id="recuperacao-chart">
@@ -177,7 +177,7 @@ export function AdminDashboard() {
               </ResponsiveContainer>
             </div>
 
-            <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+            <div className="bg-white rounded-xl border border-neutral-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
               <h3 className="text-sm font-bold text-japhub-black mb-4">• Promessas cumpridas x quebradas</h3>
               <ResponsiveContainer width="100%" height={250}>
                 <PieChart id="promessas-pie-chart">
@@ -203,17 +203,17 @@ export function AdminDashboard() {
               <div className="mt-4 space-y-2">
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <CheckCircle className="w-4 h-4 text-green-600" />
+                    <CheckCircle className="w-4 h-4 text-success-600" />
                     <span className="text-japhub-gray-medium">Cumpridas</span>
                   </div>
-                  <span className="font-bold text-green-600">{promessasCumpridas}</span>
+                  <span className="font-bold text-success-600">{promessasCumpridas}</span>
                 </div>
                 <div className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
-                    <XCircle className="w-4 h-4 text-red-600" />
+                    <XCircle className="w-4 h-4 text-error-600" />
                     <span className="text-japhub-gray-medium">Quebradas</span>
                   </div>
-                  <span className="font-bold text-red-600">{promessasQuebradas}</span>
+                  <span className="font-bold text-error-600">{promessasQuebradas}</span>
                 </div>
                 <div className="pt-2 border-t border-japhub-gray-light">
                   <p className="text-xs text-japhub-gray-medium text-center">
@@ -229,16 +229,16 @@ export function AdminDashboard() {
           <h2 className="text-lg font-semibold text-japhub-black mb-3">Atalhos</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { id: 'b1', label: 'Ver Cobrança', icon: FileText, iconBg: 'bg-blue-600' },
-              { id: 'b2', label: 'Ver Serasa', icon: AlertTriangle, iconBg: 'bg-orange-500' },
-              { id: 'b3', label: 'Ver Jurídico', icon: Scale, iconBg: 'bg-purple-600' },
-              { id: 'b4', label: 'Exportar relatório', icon: Download, iconBg: 'bg-green-500' },
+              { id: 'b1', label: 'Ver Cobrança', icon: FileText, iconBg: 'bg-japhub-gray-light' },
+              { id: 'b2', label: 'Ver Serasa', icon: AlertTriangle, iconBg: 'bg-japhub-gray-light' },
+              { id: 'b3', label: 'Ver Jurídico', icon: Scale, iconBg: 'bg-japhub-gray-light' },
+              { id: 'b4', label: 'Exportar relatório', icon: Download, iconBg: 'bg-japhub-gray-light' },
             ].map((action) => {
               const Icon = action.icon;
               return (
-                <div key={action.id} className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+                <div key={action.id} className="bg-white rounded-xl border border-neutral-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
                   <div className={`w-10 h-10 rounded-lg ${action.iconBg} flex items-center justify-center mb-4`}>
-                    <Icon className="w-5 h-5 text-white" />
+                    <Icon className="w-5 h-5 text-japhub-gray-dark" />
                   </div>
                   <p className="text-lg font-semibold text-japhub-black">{action.label}</p>
                 </div>
