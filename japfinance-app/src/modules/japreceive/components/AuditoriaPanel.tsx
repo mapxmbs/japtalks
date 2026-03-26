@@ -93,7 +93,7 @@ export function AuditoriaPanel() {
                 >
                   <Clock className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Aging</h3>
-                  <p className="text-xs text-gray-300">Análise de vencimentos por período</p>
+                  <p className="text-xs text-neutral-300">Análise de vencimentos por período</p>
                 </button>
 
                 <button
@@ -102,7 +102,7 @@ export function AuditoriaPanel() {
                 >
                   <UserCheck className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Performance por cobrador</h3>
-                  <p className="text-xs text-gray-300">Indicadores de cada cobrador</p>
+                  <p className="text-xs text-neutral-300">Indicadores de cada cobrador</p>
                 </button>
 
                 <button
@@ -111,7 +111,7 @@ export function AuditoriaPanel() {
                 >
                   <TrendingDown className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Serasa</h3>
-                  <p className="text-xs text-gray-300">Títulos negativados e em hibernação</p>
+                  <p className="text-xs text-neutral-300">Títulos negativados e em hibernação</p>
                 </button>
 
                 <button
@@ -120,7 +120,7 @@ export function AuditoriaPanel() {
                 >
                   <TrendingUp className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Recuperação</h3>
-                  <p className="text-xs text-gray-300">Taxa de recuperação de crédito</p>
+                  <p className="text-xs text-neutral-300">Taxa de recuperação de crédito</p>
                 </button>
 
                 <button
@@ -129,7 +129,7 @@ export function AuditoriaPanel() {
                 >
                   <Handshake className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Promessas</h3>
-                  <p className="text-xs text-gray-300">Acompanhamento de promessas de pagamento</p>
+                  <p className="text-xs text-neutral-300">Acompanhamento de promessas de pagamento</p>
                 </button>
 
                 <button
@@ -138,7 +138,7 @@ export function AuditoriaPanel() {
                 >
                   <Scale className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Jurídico</h3>
-                  <p className="text-xs text-gray-300">Processos e ações judiciais</p>
+                  <p className="text-xs text-neutral-300">Processos e ações judiciais</p>
                 </button>
               </div>
             </div>
@@ -369,7 +369,7 @@ export function AuditoriaPanel() {
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                   <h3 className="text-base font-bold">Scripts</h3>
-                  <p className="text-xs text-gray-300 mt-1">Templates de mensagens para cobrança</p>
+                  <p className="text-xs text-neutral-300 mt-1">Templates de mensagens para cobrança</p>
                 </button>
               </div>
             </div>

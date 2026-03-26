@@ -160,7 +160,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             <button
               type="button"
               onClick={handleExportReport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium shadow-sm"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium shadow-sm"
             >
               <Download className="w-4 h-4" />
               Exportar Relatório
@@ -281,7 +281,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           <button
             type="button"
             onClick={() => setIsEditingRules(!isEditingRules)}
-            className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+            className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
           >
             {isEditingRules ? (
               <>
@@ -357,7 +357,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <button
                 type="button"
                 onClick={() => setIsEditingRules(false)}
-                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 transition-colors font-medium"
+                className="px-6 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 transition-colors font-medium"
               >
                 Cancelar
               </button>
@@ -558,7 +558,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               <button
                 type="button"
                 onClick={() => setSelectedMonthWeeks(null)}
-                className="px-6 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 font-medium transition-colors"
+                className="px-6 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-medium transition-colors"
               >
                 Fechar
               </button>

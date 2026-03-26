@@ -120,7 +120,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
           </h2>
         </div>
-        <div className="py-4 px-4 rounded-lg bg-red-50 text-red-700">{error ?? 'Cobrador não encontrado'}</div>
+        <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error ?? 'Cobrador não encontrado'}</div>
       </div>
     );
   }
@@ -212,7 +212,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             </div>
 
             {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
-              <div className="rounded-lg border border-japhub-gray-light bg-gray-50 p-3">
+              <div className="rounded-lg border border-japhub-gray-light bg-japhub-gray-light p-3">
                 <h4 className="font-semibold text-sm text-japhub-black mb-2 flex items-center gap-2">
                   <Target className="w-4 h-4 text-japhub-gray-medium" />
                   Foco do Dia
@@ -283,7 +283,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
       {showRulesModal && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowRulesModal(false)}>
           <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-gradient-to-br from-japhub-gray-dark to-japhub-black text-white p-8 rounded-t-[24px] sticky top-0 z-10 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
+            <div className="bg-japhub-gray-dark text-white p-8 rounded-t-[24px] sticky top-0 z-10 shadow-[inset_0_-1px_0_rgba(255,255,255,0.06)]">
               <div className="flex items-center gap-4 mb-3">
                 <div className="w-16 h-16 rounded-full bg-white/12 ring-1 ring-white/10 flex items-center justify-center text-white font-semibold text-2xl">
                   {cobradorDetalhe.avatar}
@@ -295,7 +295,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               </div>
             </div>
             <div className="p-8 space-y-6">
-              <div className="bg-gray-50 rounded-xl border border-japhub-gray-light p-6 shadow-sm">
+              <div className="bg-japhub-gray-light rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                 <h3 className="font-semibold text-xl text-japhub-black mb-4 flex items-center gap-2">
                   <Target className="w-6 h-6 text-japhub-gray-dark" />
                   Desempenho do mês
@@ -321,7 +321,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               </div>
 
               {(cobradorDetalhe.focoDia && (cobradorDetalhe.focoDia.tipoCobranca || cobradorDetalhe.focoDia.metaLigacoes != null || cobradorDetalhe.focoDia.revisitasPendentes != null || cobradorDetalhe.focoDia.acordosConfirmar != null)) && (
-                <div className="bg-gray-50 rounded-xl border border-japhub-gray-light p-6 shadow-sm">
+                <div className="bg-japhub-gray-light rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                   <h3 className="font-semibold text-xl text-japhub-black mb-4 flex items-center gap-2">
                     <Target className="w-6 h-6 text-japhub-gray-dark" />
                     Foco do Dia
@@ -335,7 +335,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 </div>
               )}
 
-              <div className="bg-gray-50 rounded-xl border border-japhub-gray-light p-6 shadow-sm">
+              <div className="bg-japhub-gray-light rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                 <h3 className="font-semibold text-xl text-japhub-black mb-4 flex items-center gap-2">
                   <AlertTriangle className="w-6 h-6 text-japhub-gray-dark" />
                   Pontos de Atenção / Notas
@@ -346,7 +346,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               </div>
 
               {Array.isArray(cobradorDetalhe.agendaDia) && cobradorDetalhe.agendaDia.length > 0 && (
-                <div className="bg-gray-50 rounded-xl border border-japhub-gray-light p-6 shadow-sm">
+                <div className="bg-japhub-gray-light rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                   <h3 className="font-semibold text-xl text-japhub-black mb-4 flex items-center gap-2">
                     <Calendar className="w-6 h-6 text-japhub-gray-dark" />
                     Agenda do Dia
@@ -363,7 +363,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
               )}
 
               {cobradorDetalhe.acoesAmanha != null && cobradorDetalhe.acoesAmanha.trim() !== '' && (
-                <div className="bg-gray-50 rounded-xl border border-japhub-gray-light p-6 shadow-sm">
+                <div className="bg-japhub-gray-light rounded-xl border border-japhub-gray-light p-6 shadow-sm">
                   <h3 className="font-semibold text-xl text-japhub-black mb-4 flex items-center gap-2">
                     <ListTodo className="w-6 h-6 text-japhub-gray-dark" />
                     Ações para Amanhã

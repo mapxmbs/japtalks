@@ -59,10 +59,10 @@ export function AdminCollectionDashboard() {
       else counters.Ruim += 1;
     });
     return [
-      { id: 'p1', name: 'Excelente (>100)', value: counters.Excelente, color: '#22C55E' },
-      { id: 'p2', name: 'Otimo (80-100)', value: counters.Otimo, color: '#3B82F6' },
-      { id: 'p3', name: 'Bom (60-80)', value: counters.Bom, color: '#EAB308' },
-      { id: 'p4', name: 'Ruim (0-60)', value: counters.Ruim, color: '#EF4444' },
+      { id: 'p1', name: 'Excelente (>100)', value: counters.Excelente, color: '#059669' },
+      { id: 'p2', name: 'Otimo (80-100)', value: counters.Otimo, color: '#2563EB' },
+      { id: 'p3', name: 'Bom (60-80)', value: counters.Bom, color: '#D97706' },
+      { id: 'p4', name: 'Ruim (0-60)', value: counters.Ruim, color: '#DC2626' },
     ];
   }, [cobradores]);
 
@@ -101,13 +101,13 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+                className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
               >
                 <div className="flex items-center justify-between mb-3">
-                  <div className="w-10 h-10 rounded-lg bg-green-100 flex items-center justify-center">
-                    <Icon className="w-5 h-5 text-green-600" />
+                  <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-japhub-gray-dark" />
                   </div>
-                  <div className="text-green-600 text-sm font-semibold inline-flex items-center gap-1">
+                  <div className="text-success-600 text-sm font-semibold inline-flex items-center gap-1">
                     <TrendingUp className="w-4 h-4" />
                     {c.trend}
                   </div>
@@ -125,7 +125,7 @@ export function AdminCollectionDashboard() {
             return (
               <div
                 key={c.label}
-                className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
+                className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1"
               >
                 <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center mb-3">
                   <Icon className="w-5 h-5 text-japhub-gray-dark" />
@@ -138,7 +138,7 @@ export function AdminCollectionDashboard() {
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
             <h3 className="text-xl font-semibold text-japhub-black mb-4">Atividades Recentes de Cobrança</h3>
             <div className="space-y-4">
               {recentActivities.length === 0 ? (
@@ -161,7 +161,7 @@ export function AdminCollectionDashboard() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-gray-200 p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
+          <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm transition-all duration-200 hover:shadow-lg hover:-translate-y-1">
             <h3 className="text-xl font-semibold text-japhub-black mb-1">Desempenho por Categoria</h3>
             <p className="text-sm text-japhub-gray-medium mb-4">Clique para ver detalhes</p>
             <div className="h-64">

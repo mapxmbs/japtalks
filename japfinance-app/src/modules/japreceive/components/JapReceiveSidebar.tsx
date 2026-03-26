@@ -66,7 +66,7 @@ export function JapReceiveSidebar({
       <button
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
-        className="absolute -right-3 top-6 w-6 h-6 bg-white hover:bg-gray-200 rounded-full flex items-center justify-center shadow-lg z-10 transition-colors text-japhub-gray-dark"
+        className="absolute -right-3 top-6 w-6 h-6 bg-white hover:bg-japhub-gray-light rounded-japhub-full flex items-center justify-center shadow-lg z-10 transition-colors text-japhub-gray-dark"
         title={isExpanded ? 'Recolher menu' : 'Expandir menu'}
       >
         {isExpanded ? (
@@ -131,7 +131,7 @@ export function JapReceiveSidebar({
       {/* SidebarFooter */}
       <div className="p-4 border-t border-white/10">
         <div className={`flex items-center ${isExpanded ? 'gap-3' : 'justify-center'}`}>
-          <div className="w-10 h-10 rounded-full bg-white/15 flex items-center justify-center text-white font-semibold flex-shrink-0">
+          <div className="w-10 h-10 rounded-japhub-full bg-white/15 flex items-center justify-center text-white font-semibold flex-shrink-0">
             {initial}
           </div>
           {isExpanded && (

@@ -1,103 +1,50 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { AlertCircle, FileText, Download, Eye, CheckCircle, X, TrendingDown, UserX, RefreshCw, DollarSign, Clock, Ban, HandshakeIcon } from 'lucide-react';
+import { japreceiveApi } from '@/services/japreceive/japreceiveApi';
+import type { JapReceiveSerasaTituloItem } from '@/services/japreceive/types';
 
-interface TituloSerasa {
-  id: number;
-  cliente: string;
-  doc?: string;
-  valorOriginal: number;
-  saldoDevedor: number;
-  vencimento: string;
-  dataEntrada: string;
-  status: 'Em Hibernação' | 'Negativado' | 'Em Negociação' | 'Aguardando Retirada' | 'Retirado';
-  diasSerasa: number;
-  protocolo?: string;
-  temNegociacao: boolean;
-  observacoes?: string;
-}
-
-const mockTitulos: TituloSerasa[] = [
-  {
-    id: 1,
-    cliente: 'Bemol',
-    doc: '04.149.079/0001-34',
-    valorOriginal: 45000,
-    saldoDevedor: 45000,
-    vencimento: '09/02/2026',
-    dataEntrada: '20/02/2026',
-    status: 'Em Hibernação',
-    diasSerasa: 11,
-    temNegociacao: false
-  },
-  {
-    id: 2,
-    cliente: 'Magazine Luiza',
-    doc: '47.960.950/0001-21',
-    valorOriginal: 78900,
-    saldoDevedor: 78900,
-    vencimento: '04/02/2026',
-    dataEntrada: '15/02/2026',
-    status: 'Negativado',
-    diasSerasa: 16,
-    protocolo: 'SERASA-2026-001234',
-    temNegociacao: false
-  },
-  {
-    id: 3,
-    cliente: 'Carrefour',
-    doc: '45.543.915/0001-81',
-    valorOriginal: 98500,
-    saldoDevedor: 85000,
-    vencimento: '10/02/2026',
-    dataEntrada: '18/02/2026',
-    status: 'Em Negociação',
-    diasSerasa: 13,
-    protocolo: 'SERASA-2026-001235',
-    temNegociacao: true,
-    observacoes: 'Cliente propôs acordo de 12x'
-  },
-  {
-    id: 4,
-    cliente: 'Ambev',
-    doc: '07.526.557/0001-00',
-    valorOriginal: 125000,
-    saldoDevedor: 125000,
-    vencimento: '01/02/2026',
-    dataEntrada: '10/02/2026',
-    status: 'Negativado',
-    diasSerasa: 21,
-    protocolo: 'SERASA-2026-001230',
-    temNegociacao: false
-  },
-  {
-    id: 5,
-    cliente: 'Riachuelo',
-    doc: '33.200.056/0001-12',
-    valorOriginal: 32500,
-    saldoDevedor: 0,
-    vencimento: '14/02/2026',
-    dataEntrada: '25/02/2026',
-    status: 'Retirado',
-    diasSerasa: 5,
-    protocolo: 'SERASA-2026-001236',
-    temNegociacao: true,
-    observacoes: 'Pagamento realizado - aguardando retirada'
-  },
-];
+type TituloSerasa = JapReceiveSerasaTituloItem;
 
 export function SerasaPanel() {
   const [activeTab, setActiveTab] = useState<'hibernacao' | 'negativados'>('hibernacao');
   const [selectedTitulo, setSelectedTitulo] = useState<TituloSerasa | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
+  const [titulos, setTitulos] = useState<TituloSerasa[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [filterCliente, setFilterCliente] = useState('');
   const [filterDoc, setFilterDoc] = useState('');
   const [filterStatus, setFilterStatus] = useState('Todos');
   const [filterNegociacao, setFilterNegociacao] = useState('Todos');
 
-  const emHibernacao = mockTitulos.filter(t => t.status === 'Em Hibernação').length;
-  const negativados = mockTitulos.filter(t => t.status === 'Negativado' || t.status === 'Em Negociação' || t.status === 'Aguardando Retirada').length;
-  const emNegociacao = mockTitulos.filter(t => t.temNegociacao).length;
-  const totalValor = mockTitulos.filter(t => t.status !== 'Retirado').reduce((sum, t) => sum + t.saldoDevedor, 0);
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        setLoading(true);
+        setSyncError(null);
+        const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
+        const data = await japreceiveApi.getSerasaTitulos({ status });
+        if (!cancelled) setTitulos(data);
+      } catch (error: any) {
+        if (!cancelled) setSyncError(error?.response?.data?.message ?? error?.message ?? 'Erro ao carregar Serasa/SPC');
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab]);
+
+  const emHibernacao = useMemo(() => titulos.filter((t) => t.status === 'Em Hibernação').length, [titulos]);
+  const negativados = useMemo(
+    () => titulos.filter((t) => t.status === 'Negativado' || t.status === 'Em Negociação' || t.status === 'Aguardando Retirada').length,
+    [titulos]
+  );
+  const emNegociacao = useMemo(() => titulos.filter((t) => t.temNegociacao).length, [titulos]);
+  const totalValor = useMemo(() => titulos.filter((t) => t.status !== 'Retirado').reduce((sum, t) => sum + t.saldoDevedor, 0), [titulos]);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -116,7 +63,7 @@ export function SerasaPanel() {
     }
   };
 
-  const filteredTitulos = mockTitulos.filter(titulo => {
+  const filteredTitulos = titulos.filter(titulo => {
     const matchTab = activeTab === 'hibernacao' 
       ? titulo.status === 'Em Hibernação'
       : titulo.status !== 'Em Hibernação';
@@ -130,6 +77,19 @@ export function SerasaPanel() {
     
     return matchTab && matchCliente && matchDoc && matchStatus && matchNegociacao;
   });
+
+  async function handleSolicitarRetirada(): Promise<void> {
+    if (!selectedTitulo) return;
+    try {
+      await japreceiveApi.postSerasaExcluir(selectedTitulo.id);
+      const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
+      setTitulos(await japreceiveApi.getSerasaTitulos({ status }));
+      setShowDetailModal(false);
+      setSyncError(null);
+    } catch (error: any) {
+      setSyncError(error?.response?.data?.message ?? error?.message ?? 'Falha ao solicitar retirada no Serasa/SPC');
+    }
+  }
 
   return (
     <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
@@ -288,7 +248,13 @@ export function SerasaPanel() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE] bg-white">
-                {filteredTitulos.length === 0 ? (
+                {loading ? (
+                  <tr>
+                    <td colSpan={10} className="px-6 py-12 text-center text-sm text-japhub-gray-medium">
+                      Sincronizando dados do Serasa/SPC...
+                    </td>
+                  </tr>
+                ) : filteredTitulos.length === 0 ? (
                   <tr>
                     <td colSpan={10} className="px-6 py-12 text-center">
                       <FileText className="w-12 h-12 text-japhub-gray-medium mx-auto mb-3" />
@@ -373,35 +339,64 @@ export function SerasaPanel() {
               </h2>
               <p className="text-sm text-neutral-400 mt-1">Integração automática com Serasa/SPC</p>
             </div>
-            <div className="px-3 py-1 bg-success-600 rounded-md text-xs font-bold">
-              Conectado
+            <div className={`px-3 py-1 rounded-md text-xs font-bold ${syncError ? 'bg-error-600' : 'bg-success-600'}`}>
+              {syncError ? 'Com erro' : 'Conectado'}
             </div>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
               <p className="text-xs text-neutral-400 mb-1">Última Sincronização</p>
-              <p className="text-sm font-bold">03/03/2026 - 14:32</p>
+              <p className="text-sm font-bold">{new Date().toLocaleString('pt-BR')}</p>
             </div>
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
               <p className="text-xs text-neutral-400 mb-1">Status API</p>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success-400 animate-pulse"></div>
-                <p className="text-sm font-bold">Operacional</p>
+                <p className="text-sm font-bold">{loading ? 'Sincronizando' : syncError ? 'Instável' : 'Operacional'}</p>
               </div>
             </div>
             <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
               <p className="text-xs text-neutral-400 mb-1">Próxima Atualização</p>
-              <p className="text-sm font-bold">03/03/2026 - 18:00</p>
+              <p className="text-sm font-bold">Sob demanda</p>
             </div>
           </div>
 
+          {syncError && (
+            <div className="mt-4 rounded-lg border border-error-400 bg-error-900/40 px-4 py-3 text-xs text-error-100">
+              {syncError}
+            </div>
+          )}
+
           <div className="mt-4 flex gap-3">
-            <button className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm">
+            <button
+              onClick={async () => {
+                try {
+                  setLoading(true);
+                  const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
+                  const data = await japreceiveApi.getSerasaTitulos({ status });
+                  setTitulos(data);
+                  setSyncError(null);
+                } catch (error: any) {
+                  setSyncError(error?.response?.data?.message ?? error?.message ?? 'Falha na sincronização');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+              className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
+            >
               Sincronizar Agora
             </button>
-            <button className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm">
-              Ver Logs
+            <button
+              onClick={() => {
+                setFilterCliente('');
+                setFilterDoc('');
+                setFilterStatus('Todos');
+                setFilterNegociacao('Todos');
+              }}
+              className="flex-1 px-4 py-2 h-11 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
+            >
+              Limpar Filtros
             </button>
           </div>
         </div>
@@ -538,8 +533,11 @@ export function SerasaPanel() {
                   Gerenciar Negociação
                 </button>
               )}
-              {selectedTitulo.saldoDevedor === 0 && (
-                <button className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2">
+              {(selectedTitulo.saldoDevedor === 0 || selectedTitulo.status === 'Aguardando Retirada') && (
+                <button
+                  onClick={() => { void handleSolicitarRetirada(); }}
+                  className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg shadow-md hover:shadow-lg transition-all duration-200 flex items-center gap-2"
+                >
                   <CheckCircle className="w-4 h-4" />
                   Solicitar Retirada
                 </button>

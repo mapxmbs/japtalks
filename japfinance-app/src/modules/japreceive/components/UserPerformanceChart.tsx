@@ -17,9 +17,9 @@ const weeklyData = [
 ];
 
 const categoryData = [
-  { name: 'Cobranças Realizadas', value: 0, color: '#10b981' },
-  { name: 'Negociações', value: 0, color: '#f59e0b' },
-  { name: 'Sem Retorno', value: 0, color: '#ef4444' },
+  { name: 'Cobranças Realizadas', value: 0, color: '#059669' },
+  { name: 'Negociações', value: 0, color: '#D97706' },
+  { name: 'Sem Retorno', value: 0, color: '#DC2626' },
 ];
 
 export interface UserPerformanceChartProps {
@@ -34,10 +34,10 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
   const monthlyData = (propMonthlyData && propMonthlyData.length > 0) ? propMonthlyData : defaultMonthlyData;
 
   const detailedStats = [
-    { label: 'Taxa de Conversão', value: `${percentual}%`, icon: Target, color: 'green' as const },
-    { label: 'Meta do mês', value: `R$ ${metaAtual.toLocaleString('pt-BR')}`, icon: DollarSign, color: 'blue' as const },
-    { label: 'Alcançado', value: `R$ ${alcancado.toLocaleString('pt-BR')}`, icon: Award, color: 'purple' as const },
-    { label: 'Desempenho', value: `${percentual}%`, icon: TrendingUp, color: 'green' as const },
+    { label: 'Taxa de Conversão', value: `${percentual}%`, icon: Target, color: 'success' as const },
+    { label: 'Meta do mês', value: `R$ ${metaAtual.toLocaleString('pt-BR')}`, icon: DollarSign, color: 'info' as const },
+    { label: 'Alcançado', value: `R$ ${alcancado.toLocaleString('pt-BR')}`, icon: Award, color: 'neutral' as const },
+    { label: 'Desempenho', value: `${percentual}%`, icon: TrendingUp, color: 'success' as const },
   ];
 
   return (
@@ -57,7 +57,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
             <YAxis tick={{ fontSize: 12 }} />
             <Tooltip formatter={(value: number) => `R$ ${Number(value).toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
             <Legend />
-            <Bar dataKey="cobrado" fill="#3b82f6" name="Cobrado" radius={[8, 8, 0, 0]} />
+            <Bar dataKey="cobrado" fill="#2563EB" name="Cobrado" radius={[8, 8, 0, 0]} />
             <Bar dataKey="meta" fill="#e5e7eb" name="Meta" radius={[8, 8, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
@@ -68,7 +68,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
           </div>
           <div className="flex items-center justify-between text-sm mt-2">
             <span className="text-japhub-gray-medium">Alcançado</span>
-            <span className="font-semibold text-green-600">R$ {alcancado.toLocaleString('pt-BR')} ({percentual}%)</span>
+            <span className="font-semibold text-success-600">R$ {alcancado.toLocaleString('pt-BR')} ({percentual}%)</span>
           </div>
         </div>
       </div>
@@ -76,18 +76,18 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
           <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-gradient-to-r from-blue-600 to-purple-600 text-white p-8 rounded-t-[24px]">
+            <div className="bg-japhub-gray-dark text-white p-8 rounded-t-[24px]">
               <h2 className="text-3xl font-semibold">Desempenho Detalhado</h2>
-              <p className="text-blue-100 mt-2">Análise completa do seu desempenho individual</p>
+              <p className="text-white/70 mt-2">Análise completa do seu desempenho individual</p>
             </div>
             <div className="p-8">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {detailedStats.map((stat, index) => {
                   const Icon = stat.icon;
-                  const bg = stat.color === 'green' ? 'bg-green-100' : stat.color === 'blue' ? 'bg-blue-100' : 'bg-purple-100';
-                  const text = stat.color === 'green' ? 'text-green-600' : stat.color === 'blue' ? 'text-blue-600' : 'text-purple-600';
+                  const bg = stat.color === 'success' ? 'bg-japhub-gray-light' : stat.color === 'info' ? 'bg-japhub-gray-light' : 'bg-japhub-gray-light';
+                  const text = stat.color === 'success' ? 'text-success-600' : stat.color === 'info' ? 'text-info-600' : 'text-neutral-600';
                   return (
-                    <div key={index} className="bg-gradient-to-br from-[#F0EFEE] to-white border border-japhub-gray-light rounded-xl p-4">
+                    <div key={index} className="bg-white border border-neutral-200 rounded-xl p-4">
                       <div className={`w-10 h-10 rounded-lg flex items-center justify-center mb-3 ${bg}`}>
                         <Icon className={`w-5 h-5 ${text}`} />
                       </div>
@@ -107,7 +107,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
                       <Legend />
-                      <Line type="monotone" dataKey="cobrado" stroke="#3b82f6" strokeWidth={3} name="Cobrado" />
+                      <Line type="monotone" dataKey="cobrado" stroke="#2563EB" strokeWidth={3} name="Cobrado" />
                       <Line type="monotone" dataKey="meta" stroke="#9ca3af" strokeWidth={2} strokeDasharray="5 5" name="Meta" />
                     </LineChart>
                   </ResponsiveContainer>
@@ -120,7 +120,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                       <XAxis dataKey="week" tick={{ fontSize: 12 }} />
                       <YAxis tick={{ fontSize: 12 }} />
                       <Tooltip formatter={(value: number) => `R$ ${value.toLocaleString('pt-BR')}`} contentStyle={{ borderRadius: '12px', border: '1px solid #F0EFEE' }} />
-                      <Bar dataKey="cobrado" fill="#8b5cf6" name="Cobrado" radius={[8, 8, 0, 0]} />
+                      <Bar dataKey="cobrado" fill="#6B7280" name="Cobrado" radius={[8, 8, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
@@ -130,7 +130,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                 <div className="flex items-center justify-center gap-12">
                   <ResponsiveContainer width="50%" height={300}>
                     <PieChart>
-                      <Pie data={categoryData} cx="50%" cy="50%" labelLine={false} label={({ name, percent }) => `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`} outerRadius={100} fill="#8884d8" dataKey="value">
+                      <Pie data={categoryData} cx="50%" cy="50%" labelLine={false} label={({ name, percent }) => `${name}: ${((percent ?? 0) * 100).toFixed(0)}%`} outerRadius={100} fill="#6B7280" dataKey="value">
                         {categoryData.map((entry, index) => (
                           <Cell key={`cell-${index}`} fill={entry.color} />
                         ))}
@@ -152,7 +152,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                 </div>
               </div>
               <div className="mt-8 flex justify-end">
-                <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 h-11 bg-blue-600 text-white rounded-lg hover:bg-blue-700 font-semibold">
+                <button onClick={() => setIsModalOpen(false)} className="px-6 py-3 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 font-semibold">
                   Fechar
                 </button>
               </div>

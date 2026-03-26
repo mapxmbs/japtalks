@@ -127,7 +127,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
         </div>
 
         {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
-          <div className="border-x border-b border-japhub-gray-light bg-gray-50 px-6 py-4 flex items-start gap-3">
+          <div className="border-x border-b border-japhub-gray-light bg-japhub-gray-light px-6 py-4 flex items-start gap-3">
             <Bell className="w-5 h-5 text-japhub-gray-medium shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-japhub-gray-dark">Atenção!</p>
@@ -150,7 +150,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               {sortedNotices.map((notice) => (
                 <div
                   key={notice.id}
-                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-gray-300' : 'border-japhub-gray-light'}`}
+                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-neutral-300' : 'border-japhub-gray-light'}`}
                 >
                   <div className="flex items-center gap-2 mb-2">
                     {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-japhub-gray-medium shrink-0" />}
@@ -201,7 +201,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           type="button"
           onClick={() => setIsAddingNotice(true)}
           disabled={saving}
-          className="px-4 py-2 h-11 bg-blue-600 text-white rounded-lg hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+          className="px-4 py-2 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
         >
           <Plus className="w-5 h-5" />
           Novo Aviso
@@ -248,7 +248,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   setNewNotice({ title: '', content: '' });
                 }}
                 disabled={saving}
-                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-gray-200 disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -264,7 +264,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           <p className="text-japhub-gray-medium">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
         ) : (
           sortedNotices.map((notice) => (
-            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-gray-300 shadow-md' : 'border-japhub-gray-light'}`}>
+            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-neutral-300 shadow-md' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
@@ -283,7 +283,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => togglePin(notice.id)}
                     disabled={saving}
-                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-gray-200'}`}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-neutral-200'}`}
                     title={notice.pinned ? 'Desafixar' : 'Fixar'}
                   >
                     <Pin className="w-5 h-5" />
@@ -292,7 +292,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => deleteNotice(notice.id)}
                     disabled={saving}
-                    className="p-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 disabled:opacity-50"
+                    className="p-2 bg-error-50 text-error-600 rounded-lg hover:bg-error-100 disabled:opacity-50"
                     title="Excluir"
                   >
                     <Trash2 className="w-5 h-5" />

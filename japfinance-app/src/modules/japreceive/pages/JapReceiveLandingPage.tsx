@@ -124,9 +124,9 @@ export function JapReceiveLandingPage() {
         return canAccessJapReceiveAdmin ? <AdminCollectionPanel /> : <UserCollectionPanel />;
       default:
         return (
-          <div className="rounded-2xl border border-amber-200 bg-amber-50 px-6 py-8 text-center text-amber-900">
+          <div className="rounded-2xl border border-warning-200 bg-warning-50 px-6 py-8 text-center text-warning-900">
             <p className="text-lg font-semibold">Seção não disponível</p>
-            <p className="mt-2 text-sm text-amber-800">
+            <p className="mt-2 text-sm text-warning-800">
               Use o menu lateral do JAPFinance para navegar entre as seções.
             </p>
           </div>

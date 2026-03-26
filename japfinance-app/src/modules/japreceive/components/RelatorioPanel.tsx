@@ -336,7 +336,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={handleGerarRelatorioUser}
-              className="px-8 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 flex items-center gap-2 font-semibold shadow-sm transition-colors text-lg"
+              className="px-8 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold shadow-sm transition-colors text-lg"
             >
               <FileText className="w-5 h-5" />
               Gerar Relatório
@@ -351,7 +351,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                 <Clock className="w-6 h-6" />
                 Histórico de Relatórios
               </h3>
-              <p className="text-sm text-gray-300 mt-1">
+              <p className="text-sm text-neutral-300 mt-1">
                 {relatoriosFiltradosUser.length} {relatoriosFiltradosUser.length === 1 ? 'relatório' : 'relatórios'}
                 {moduloSelecionadoUser !== 'todos' && ` de ${MODULOS_USER.find((m) => m.id === moduloSelecionadoUser)?.nome}`}
               </p>
@@ -396,7 +396,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                             <button
                               type="button"
                               onClick={() => handleDownloadUser(relatorio)}
-                              className="flex-1 px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 flex items-center justify-center gap-2 font-medium transition-colors text-sm"
+                              className="flex-1 px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center justify-center gap-2 font-medium transition-colors text-sm"
                             >
                               <Download className="w-4 h-4" />
                               Baixar
@@ -428,7 +428,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
               <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
                 <h2 className="text-2xl font-semibold mb-2">Visualização do Relatório</h2>
-                <p className="text-gray-300">{relatorioPreviewUser.titulo}</p>
+                <p className="text-neutral-300">{relatorioPreviewUser.titulo}</p>
               </div>
               <div className="p-8">
                 <div className="bg-japhub-gray-light rounded-xl p-6 mb-6">
@@ -473,7 +473,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   <button type="button" onClick={() => setShowPreviewUser(false)} className="px-6 py-2 h-11 border border-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors">
                     Fechar
                   </button>
-                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 font-medium transition-colors flex items-center gap-2">
+                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-medium transition-colors flex items-center gap-2">
                     <Download className="w-5 h-5" />
                     Baixar Relatório Completo
                   </button>
@@ -509,7 +509,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
             >
               <Filter className="w-4 h-4" />
               {showFilters ? 'Ocultar Filtros' : 'Exibir Filtros'}
@@ -517,7 +517,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-gray-800 transition-colors font-medium"
+              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
             >
               <Download className="w-4 h-4" />
               Exportar

@@ -258,15 +258,15 @@ export const ISSGuidesList = ({
   const total = guias.reduce((sum, g) => sum + (g.valor || 0), 0);
 
   return (
-    <div className="space-y-4 p-4 bg-gradient-to-br from-amber-50 to-orange-50 rounded-xl border border-amber-200">
+    <div className="space-y-4 p-4 bg-warning-50 rounded-xl border border-warning-200">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h4 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
+          <h4 className="text-sm font-semibold text-warning-900 flex items-center gap-2">
             📋 Guias de {issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
           </h4>
-          <p className="text-xs text-amber-700 mt-0.5">
-            {issType === 'ISS_PROPRIO' 
+          <p className="text-xs text-warning-700 mt-0.5">
+            {issType === 'ISS_PROPRIO'
               ? 'Adicione as guias de ISS a recolher (próprio)'
               : 'Adicione as guias de ISS retido na fonte'}
           </p>
@@ -280,7 +280,7 @@ export const ISSGuidesList = ({
           variant="outline"
           size="sm"
           onClick={addGuia}
-          className="gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-100"
+          className="gap-1.5 border-warning-300 text-warning-800 hover:bg-warning-100"
         >
           <Plus className="h-4 w-4" />
           Adicionar Guia
@@ -305,7 +305,7 @@ export const ISSGuidesList = ({
             size="sm"
             onClick={() => pdfInputRef.current?.click()}
             disabled={isProcessingPDF}
-            className="gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-100 bg-gradient-to-r from-amber-50 to-orange-50"
+            className="gap-1.5 border-warning-300 text-warning-800 hover:bg-warning-100 bg-warning-50"
           >
             {isProcessingPDF ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -321,7 +321,7 @@ export const ISSGuidesList = ({
           variant="outline"
           size="sm"
           onClick={() => setShowBulkPaste(!showBulkPaste)}
-          className="gap-1.5 border-amber-300 text-amber-800 hover:bg-amber-100"
+          className="gap-1.5 border-warning-300 text-warning-800 hover:bg-warning-100"
         >
           <Clipboard className="h-4 w-4" />
           Colar Linhas
@@ -329,9 +329,9 @@ export const ISSGuidesList = ({
       </div>
 
       {/* Dica sobre importação de PDF */}
-      <div className="flex items-start gap-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-        <Sparkles className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
-        <p className="text-xs text-blue-700">
+      <div className="flex items-start gap-2 p-2 bg-info-50 rounded-lg border border-info-200">
+        <Sparkles className="h-4 w-4 text-info-600 mt-0.5 flex-shrink-0" />
+        <p className="text-xs text-info-700">
           <strong>Dica:</strong> Use "Importar PDF" para extrair automaticamente os dados da guia. 
           Você pode editar os valores manualmente após a importação.
         </p>
@@ -339,9 +339,9 @@ export const ISSGuidesList = ({
 
       {/* Área de colagem em massa */}
       {showBulkPaste && (
-        <div className="p-3 bg-white rounded-lg border border-amber-200 space-y-3">
+        <div className="p-3 bg-white rounded-lg border border-warning-200 space-y-3">
           <label className="flex flex-col gap-1.5">
-            <span className="text-xs font-medium text-amber-800">
+            <span className="text-xs font-medium text-warning-800">
               Cole as linhas digitáveis (uma por linha):
             </span>
             <textarea
@@ -349,7 +349,7 @@ export const ISSGuidesList = ({
               onChange={(e) => setBulkPasteText(e.target.value)}
               rows={3}
               placeholder="83620000001242280000009057220240116769123456780&#10;83640000000892000000005722024012076912345678012"
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-mono shadow-sm focus:border-amber-400 focus:outline-none focus:ring-2 focus:ring-amber-200"
+              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-mono shadow-sm focus:border-neutral-400 focus:outline-none focus:ring-2 focus:ring-neutral-200"
             />
           </label>
           <div className="flex items-center gap-2">
@@ -358,7 +358,7 @@ export const ISSGuidesList = ({
               size="sm"
               onClick={processarColagemEmMassa}
               disabled={!bulkPasteText.trim()}
-              className="bg-amber-600 hover:bg-amber-700"
+              className="bg-japhub-gray-dark hover:bg-japhub-black"
             >
               Processar
             </Button>
@@ -379,53 +379,53 @@ export const ISSGuidesList = ({
 
       {/* Lista de guias */}
       {guias.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-amber-300 bg-white/50 p-6 text-center">
-          <p className="text-sm text-amber-700 mb-2">
+        <div className="rounded-lg border border-dashed border-neutral-300 bg-white/50 p-6 text-center">
+          <p className="text-sm text-neutral-600 mb-2">
             Nenhuma guia adicionada
           </p>
-          <p className="text-xs text-amber-600">
+          <p className="text-xs text-neutral-500">
             Clique em "Adicionar Guia" ou cole linhas digitáveis
           </p>
         </div>
       ) : (
         <div 
           ref={tableRef}
-          className="border border-amber-200 rounded-lg overflow-hidden bg-white shadow-sm"
+          className="border border-neutral-200 rounded-lg overflow-hidden bg-white shadow-sm"
         >
           <div className="overflow-x-auto max-h-[300px] overflow-y-auto">
             <table className="w-full border-collapse min-w-[600px]">
-              <thead className="bg-amber-100 sticky top-0 z-10 border-b border-amber-200">
+              <thead className="bg-japhub-gray-light sticky top-0 z-10 border-b border-neutral-200">
                 <tr>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-8">
+                  <th className="px-2 py-2 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider w-8">
                     #
                   </th>
                   {issType === 'ISS_PROPRIO' && (
-                    <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-20">
+                    <th className="px-2 py-2 text-center text-xs font-semibold text-neutral-700 uppercase tracking-wider w-20">
                       Tipo
                     </th>
                   )}
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-24">
+                  <th className="px-2 py-2 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider w-24">
                     Valor
                   </th>
-                  <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider w-28">
+                  <th className="px-2 py-2 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider w-28">
                     Vencimento
                   </th>
                   {expenseUnits.length > 0 && (
-                    <th className="px-2 py-2 text-left text-xs font-semibold text-amber-800 uppercase tracking-wider">
+                    <th className="px-2 py-2 text-left text-xs font-semibold text-neutral-700 uppercase tracking-wider">
                       Unidade
                     </th>
                   )}
-                  <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-12">
+                  <th className="px-2 py-2 text-center text-xs font-semibold text-neutral-700 uppercase tracking-wider w-12">
                     📎
                   </th>
                   <th className="px-2 py-2 w-8"></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-amber-100">
+              <tbody className="divide-y divide-neutral-100">
                 {guias.map((guia, index) => (
-                  <tr key={guia.id} className="hover:bg-amber-50 transition-colors">
+                  <tr key={guia.id} className="hover:bg-japhub-gray-light transition-colors">
                     <td className="px-2 py-1.5 align-middle">
-                      <span className="text-xs font-semibold text-amber-600">
+                      <span className="text-xs font-semibold text-neutral-500">
                         {index + 1}
                       </span>
                     </td>
@@ -438,7 +438,7 @@ export const ISSGuidesList = ({
                             onClick={() => updateGuia(guia.id, { pessoaTipo: 'PJ' })}
                             className={`flex items-center gap-1 px-2 py-1 rounded-l-lg text-xs font-medium transition-all ${
                               guia.pessoaTipo === 'PJ'
-                                ? 'bg-blue-500 text-white'
+                                ? 'bg-japhub-gray-dark text-white'
                                 : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
                             }`}
                             title="Pessoa Jurídica"
@@ -451,7 +451,7 @@ export const ISSGuidesList = ({
                             onClick={() => updateGuia(guia.id, { pessoaTipo: 'PF' })}
                             className={`flex items-center gap-1 px-2 py-1 rounded-r-lg text-xs font-medium transition-all ${
                               guia.pessoaTipo === 'PF'
-                                ? 'bg-purple-500 text-white'
+                                ? 'bg-neutral-600 text-white'
                                 : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
                             }`}
                             title="Pessoa Física"
@@ -466,7 +466,7 @@ export const ISSGuidesList = ({
                       <CurrencyInput
                         value={guia.valor}
                         onChange={(v) => updateGuia(guia.id, { valor: v || 0 })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-neutral-400 focus:outline-none"
                         placeholder="0,00"
                       />
                     </td>
@@ -475,7 +475,7 @@ export const ISSGuidesList = ({
                         type="date"
                         value={guia.vencimento}
                         onChange={(e) => updateGuia(guia.id, { vencimento: e.target.value })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-neutral-400 focus:outline-none"
                       />
                     </td>
                     {expenseUnits.length > 0 && (
@@ -483,7 +483,7 @@ export const ISSGuidesList = ({
                         <select
                           value={guia.expenseUnitId || ''}
                           onChange={(e) => updateGuia(guia.id, { expenseUnitId: e.target.value || undefined })}
-                          className="w-full rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                          className="w-full rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-neutral-400 focus:outline-none"
                         >
                           <option value="">Selecione...</option>
                           {expenseUnits.map(unit => (
@@ -501,8 +501,8 @@ export const ISSGuidesList = ({
                           <span className="text-xs text-success-700">{guia.anexos.length}</span>
                         </div>
                       ) : (
-                        <label className="cursor-pointer p-1 rounded hover:bg-amber-100 transition-colors inline-flex">
-                          <Upload className="h-3.5 w-3.5 text-amber-500" />
+                        <label className="cursor-pointer p-1 rounded hover:bg-neutral-200 transition-colors inline-flex">
+                          <Upload className="h-3.5 w-3.5 text-neutral-500" />
                           <input
                             type="file"
                             className="hidden"
@@ -536,19 +536,19 @@ export const ISSGuidesList = ({
 
       {/* Resumo */}
       {guias.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-gradient-to-r from-amber-100 to-orange-100 p-3 shadow-sm">
+        <div className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-3 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-amber-900">
+              <span className="text-sm font-semibold text-japhub-black">
                 Total das Guias
               </span>
-              <span className="text-xs font-medium text-amber-700 bg-white px-2 py-0.5 rounded-full border border-amber-200">
+              <span className="text-xs font-medium text-neutral-600 bg-white px-2 py-0.5 rounded-full border border-neutral-200">
                 {guias.length} {guias.length === 1 ? 'guia' : 'guias'}
               </span>
             </div>
             <div className="flex items-baseline gap-1">
-              <span className="text-sm font-medium text-amber-700">R$</span>
-              <span className="text-xl font-bold text-amber-900">
+              <span className="text-sm font-medium text-neutral-600">R$</span>
+              <span className="text-xl font-bold text-japhub-black">
                 {total.toLocaleString('pt-BR', {
                   minimumFractionDigits: 2,
                   maximumFractionDigits: 2,
