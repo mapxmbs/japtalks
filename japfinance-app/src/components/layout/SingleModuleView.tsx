@@ -2,7 +2,7 @@ import React from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CheckCircle2, FileText, ShieldCheck, CreditCard, Building2, Wallet, Clock, Receipt, Home, Lock } from 'lucide-react';
 import clsx from 'clsx';
-import { hubSidebarNavItemClass } from '@japhub/shared';
+import { DesignTokens, hubSidebarNavItemClass } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 
 const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
@@ -98,8 +98,10 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             <Icon className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
           </div>
           <div>
-            <h2 className="text-lg font-semibold text-japhub-text">{module.label}</h2>
-            <p className="text-xs text-japhub-gray-medium">
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-lg !text-japhub-text')}>
+              {module.label}
+            </h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>
               {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
@@ -134,14 +136,19 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 </div>
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <h2 className="font-semibold text-sm text-japhub-gray-medium">
+                    <h2 className={clsx(DesignTokens.typography.label, '!text-sm !text-japhub-gray-medium')}>
                       {route.label}
                     </h2>
                     <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                       Acesso Restrito
                     </span>
                   </div>
-                  <p className="text-xs leading-relaxed mt-0.5 text-japhub-gray-medium">
+                  <p
+                    className={clsx(
+                      DesignTokens.typography.bodySmall,
+                      '!text-xs !leading-relaxed mt-0.5 !text-japhub-gray-medium',
+                    )}
+                  >
                     {route.description}
                   </p>
                 </div>
@@ -177,23 +184,33 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 <RouteIcon className="h-5 w-5" strokeWidth={2} aria-hidden="true" />
               </div>
               <div className="flex-1 min-w-0">
-                <h2 className={clsx(
-                  'font-semibold text-sm transition-colors',
-                  isActive ? 'text-white' : 'text-japhub-text group-hover:text-japhub-text'
-                )}>
+                <h2
+                  className={clsx(
+                    DesignTokens.typography.label,
+                    '!text-sm transition-colors',
+                    isActive ? 'text-white' : 'text-japhub-text group-hover:text-japhub-text',
+                  )}
+                >
                   {route.label}
                 </h2>
-                <p className={clsx(
-                  'text-xs leading-relaxed mt-0.5 transition-colors',
-                  isActive 
-                    ? 'text-white/90' 
-                    : 'text-japhub-gray-medium group-hover:text-japhub-text'
-                )}>
+                <p
+                  className={clsx(
+                    DesignTokens.typography.bodySmall,
+                    '!text-xs !leading-relaxed mt-0.5 transition-colors',
+                    isActive
+                      ? 'text-white/90'
+                      : 'text-japhub-gray-medium group-hover:text-japhub-text',
+                  )}
+                >
                   {route.description}
                 </p>
               </div>
               {isActive && (
-                <CheckCircle2 className="h-4 w-4 text-white flex-shrink-0" aria-hidden="true" />
+                <CheckCircle2
+                  className="h-4 w-4 text-white flex-shrink-0"
+                  strokeWidth={2}
+                  aria-hidden="true"
+                />
               )}
             </div>
           </NavLink>

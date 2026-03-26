@@ -1,59 +1,30 @@
 import React, { useEffect, useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
-  Wallet,
-  Building2,
   Clock,
   AlertCircle,
+  AlertTriangle,
   DollarSign,
   TrendingUp,
   FileText,
   CheckCircle2,
   XCircle,
-  BarChart3,
-  Activity,
-  Calendar,
   Percent,
-  PieChart,
-  type LucideIcon,
+  CheckCircle,
+  Wallet,
+  Building2,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
 import { getDisplayStatus, getStatusStyle } from '../utils/status';
-import { DashboardMetrics, PaymentRequest } from '../services/types';
-import { TimelineData } from '../services/types';
+import { DashboardMetrics, PaymentRequest, TimelineData } from '../services/types';
 import { KPICard } from '../components/dashboard/KPICard';
-import { ChartSkeleton } from '../components/ui/ChartSkeleton';
 import { TimelineChart } from '../components/dashboard/TimelineChart';
-import {
-  PieChart as RechartsPieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  Tooltip as RechartsTooltip,
-} from 'recharts';
 import { format, startOfMonth, endOfMonth } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-
-const MODULE_ICONS: Record<string, LucideIcon> = {
-  jappay: Wallet,
-  'cost-centers': Building2,
-};
-
-const MODULE_DESCRIPTIONS: Record<string, string> = {
-  jappay: 'Fluxo integrado de contas a pagar, compliance e dashboard financeiro.',
-  'cost-centers': 'Visão do gestor por departamento, saldos e orçamentos.',
-};
-
-const MODULE_CARD_BG: Record<string, string> = {
-  jappay: 'bg-blue-200/95 backdrop-blur-sm',
-  'cost-centers': 'bg-violet-200/95 backdrop-blur-sm',
-};
-
-const CHART_COLORS = ['#202121', '#059669', '#2563EB', '#D97706', '#DC2626'];
 
 function getMonthRange() {
   const now = new Date();
@@ -76,9 +47,44 @@ function formatRelativeTime(dateStr: string) {
   return format(date, "dd/MM 'às' HH:mm", { locale: ptBR });
 }
 
+function getStatusIconConfig(status: string) {
+  if (status === 'PAID' || status === 'CLOSED') {
+    return { Icon: CheckCircle2, iconBg: 'bg-emerald-100', color: 'text-emerald-600' };
+  }
+  if (status === 'BUDGET_REJECTED' || status === 'COMPLIANCE_REJECTED' || status === 'CANCELED') {
+    return { Icon: XCircle, iconBg: 'bg-red-100', color: 'text-red-600' };
+  }
+  if (status === 'BUDGET_WARNING') {
+    return { Icon: AlertTriangle, iconBg: 'bg-amber-100', color: 'text-amber-600' };
+  }
+  return { Icon: FileText, iconBg: 'bg-zinc-100', color: 'text-zinc-600' };
+}
+
+const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
+
+const MODULE_SHORTCUTS = [
+  {
+    id: 'jappay',
+    label: 'JAPPay',
+    description: 'Solicitações, compliance e pagamentos',
+    to: '/jappay/dashboard',
+    icon: Wallet,
+    iconBg: 'bg-blue-100',
+    iconColor: 'text-blue-600',
+  },
+  {
+    id: 'cost-centers',
+    label: 'JAPBudget',
+    description: 'Orçamento, centros de custo e análises',
+    to: '/cost-centers',
+    icon: Building2,
+    iconBg: 'bg-emerald-100',
+    iconColor: 'text-emerald-600',
+  },
+];
+
 export const HomeDashboardPage: React.FC = () => {
-  const navigate = useNavigate();
-  const { filteredModules, getFirstAvailableRoute, isLoading: permissionsLoading } = useModuleSidebar();
+  const { filteredModules, isLoading: permissionsLoading } = useModuleSidebar();
 
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [timelineData, setTimelineData] = useState<TimelineData | null>(null);
@@ -93,6 +99,11 @@ export const HomeDashboardPage: React.FC = () => {
   );
   const hasJAPBudgetAccess = useMemo(
     () => filteredModules.some((m) => m.id === 'cost-centers'),
+    [filteredModules]
+  );
+
+  const availableShortcuts = useMemo(
+    () => MODULE_SHORTCUTS.filter((s) => filteredModules.some((m) => m.id === s.id)),
     [filteredModules]
   );
 
@@ -143,32 +154,28 @@ export const HomeDashboardPage: React.FC = () => {
     if (!hasJappayAccess) return;
     setLoadingActivity(true);
     japFinanceApi
-      .listRequests({
-        limit: 5,
-        sortBy: 'updatedAt',
-        sortOrder: 'desc',
-      })
-      .then((res) => {
-        setRecentRequests(res.data ?? []);
-      })
+      .listRequests({ limit: 5, sortBy: 'updatedAt', sortOrder: 'desc' })
+      .then((res) => setRecentRequests(res.data ?? []))
       .catch(() => setRecentRequests([]))
       .finally(() => setLoadingActivity(false));
   }, [hasJappayAccess]);
 
   const alerts = useMemo(() => {
-    const list: { id: string; message: string; variant: 'warning' | 'error' }[] = [];
+    const list: { id: string; title: string; description: string; variant: 'warning' | 'error' }[] = [];
     if (!metrics) return list;
     if (metrics.overdueCount > 0) {
       list.push({
         id: 'overdue',
-        message: `${metrics.overdueCount} conta(s) vencida(s)`,
+        title: `${metrics.overdueCount} conta(s) vencida(s)`,
+        description: 'Existem pagamentos com data de vencimento ultrapassada.',
         variant: 'error',
       });
     }
     if (metrics.amounts?.inApproval > 0) {
       list.push({
         id: 'pending-approval',
-        message: 'Pagamentos aguardando aprovação',
+        title: 'Pagamentos aguardando aprovação',
+        description: `${formatCurrencyBRL(metrics.amounts.inApproval)} em solicitações pendentes de revisão.`,
         variant: 'warning',
       });
     }
@@ -176,327 +183,239 @@ export const HomeDashboardPage: React.FC = () => {
     if (bm?.warningsCount && bm.warningsCount > 0) {
       list.push({
         id: 'budget-warning',
-        message: `${bm.warningsCount} centro(s) de custo com orçamento acima do recomendado`,
-        variant: 'warning',
-      });
-    }
-    if (bm?.topCostCenters?.some((c) => c.utilizationRate >= 90)) {
-      list.push({
-        id: 'budget-90',
-        message: 'Alguns departamentos acima de 90% do orçamento',
+        title: `${bm.warningsCount} centro(s) de custo acima do recomendado`,
+        description: 'Centros de custo com taxa de utilização elevada.',
         variant: 'warning',
       });
     }
     return list;
   }, [metrics]);
 
-  const statusChartData = useMemo(() => {
-    if (!metrics?.totalsByStatus?.length) return [];
-    return metrics.totalsByStatus
-      .filter((s) => s.count > 0)
-      .map((s) => ({ name: getStatusStyle(s.status).label, value: s.count }));
-  }, [metrics?.totalsByStatus]);
-
-
-  const handleModuleClick = (moduleId: string) => {
-    const module = filteredModules.find((m) => m.id === moduleId);
-    if (module) navigate(getFirstAvailableRoute(module));
-  };
-
   if (permissionsLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[280px] rounded-xl border border-zinc-200 bg-japhub-gray-light">
+      <div className="flex items-center justify-center min-h-[280px]">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
-          <p className="text-sm font-medium text-japhub-gray-medium">Carregando...</p>
+          <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>Carregando...</p>
         </div>
       </div>
     );
   }
 
-  if (filteredModules.length === 0) {
-    return (
-      <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-10 text-center">
-        <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-zinc-200 flex items-center justify-center mx-auto mb-4">
-          <Wallet className="w-7 h-7 text-japhub-gray-medium" />
-        </div>
-        <h2 className="text-xl font-bold text-japhub-text mb-2">Sem acesso aos módulos</h2>
-        <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
-          Entre em contato com o administrador do sistema.
-        </p>
-      </div>
-    );
-  }
+  const hasAnyAccess = hasJappayAccess || hasJAPBudgetAccess;
 
   return (
-    <div className="w-full min-w-0 space-y-8">
-      {/* SECTION 1 — Module cards */}
-      <section className="w-full min-w-0">
-        <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
-          Selecione um módulo
-        </h2>
-        <p className={clsx(DesignTokens.typography.bodySmall, 'mb-6 max-w-2xl')}>
-          Escolha o módulo que deseja acessar
-        </p>
-        <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4">
-          {filteredModules.map((module) => {
-            const Icon = MODULE_ICONS[module.id] || Wallet;
-            const description = MODULE_DESCRIPTIONS[module.id] || '';
-            const cardBg = MODULE_CARD_BG[module.id] ?? 'bg-slate-200/95 backdrop-blur-sm';
-            return (
-              <button
-                key={module.id}
-                type="button"
-                onClick={() => handleModuleClick(module.id)}
-                className={clsx(
-                  'relative flex min-h-[8rem] w-full min-w-0 flex-col items-start rounded-3xl border-0 p-6 text-left shadow-card transition-all duration-200',
-                  DesignTokens.animation.transition,
-                  'hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 focus-visible:ring-offset-2',
-                  cardBg
-                )}
-              >
-                <span className="absolute right-3 top-3 opacity-80" aria-hidden>
-                  <Icon className="h-5 w-5 text-zinc-700" strokeWidth={2} />
-                </span>
-                <p className={clsx(DesignTokens.typography.sectionSubtitle, 'pr-8')}>Módulo</p>
-                <p className="mt-1 text-2xl font-bold tracking-tight text-zinc-900">{module.label}</p>
-                <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-2 line-clamp-3')}>
-                  {description}
-                </p>
-              </button>
-            );
-          })}
-        </div>
-      </section>
-
-      {/* SECTION 2 — KPI cards: uma linha por módulo, grid 4 colunas em telas grandes */}
-      {(hasJappayAccess || hasJAPBudgetAccess) && (
-        <section className={clsx('w-full min-w-0', DesignTokens.spacing.section)}>
-          <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>Indicadores principais</h2>
-
-          {hasJappayAccess && (
-            <div className="w-full min-w-0">
-              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 text-zinc-500')}>JAPPay</h3>
-              <div className="grid w-full grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+    <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
+      {/* KPI cards */}
+      {hasAnyAccess && (
+        <section>
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {hasJappayAccess && (
+              <>
                 <KPICard
                   label="Contas vencidas"
                   value={loadingMetrics ? '—' : String(metrics?.overdueCount ?? 0)}
                   icon={AlertCircle}
                   variant={(metrics?.overdueCount ?? 0) > 0 ? 'error' : 'neutral'}
+                  bgClass="bg-red-200/95 backdrop-blur-sm"
                 />
                 <KPICard
                   label="A vencer em breve"
                   value={loadingMetrics ? '—' : String(metrics?.dueSoonCount ?? 0)}
                   icon={Clock}
-                  variant="neutral"
+                  bgClass="bg-amber-200/95 backdrop-blur-sm"
                 />
                 <KPICard
                   label="Total a pagar (mês)"
-                  value={
-                    loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)
-                  }
+                  value={loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
                   icon={DollarSign}
-                  variant="neutral"
+                  bgClass="bg-blue-200/95 backdrop-blur-sm"
                 />
-                <KPICard
-                  label="Em aprovação"
-                  value={
-                    loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.inApproval ?? 0)
-                  }
-                  icon={FileText}
-                  variant="neutral"
-                />
-              </div>
-            </div>
-          )}
-
-          {hasJAPBudgetAccess && metrics?.budgetMetrics && (
-            <div className="w-full min-w-0">
-              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3 text-zinc-500')}>JAPBudget</h3>
-              <div className="grid w-full grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
-                <KPICard
-                  label="Orçamento utilizado"
-                  value={
-                    loadingMetrics
-                      ? '—'
-                      : formatPercent(metrics.budgetMetrics.utilizationRate ?? 0)
-                  }
-                  icon={Percent}
-                  variant="neutral"
-                />
+              </>
+            )}
+            {hasJAPBudgetAccess && metrics?.budgetMetrics && (
+              <>
                 <KPICard
                   label="Saldo disponível"
-                  value={
-                    loadingMetrics
-                      ? '—'
-                      : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)
-                  }
+                  value={loadingMetrics ? '—' : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
                   icon={TrendingUp}
-                  variant="neutral"
+                  bgClass="bg-emerald-200/95 backdrop-blur-sm"
                 />
                 <KPICard
-                  label="Acima do orçamento"
-                  value={
-                    loadingMetrics
-                      ? '—'
-                      : String(metrics.budgetMetrics.warningsCount ?? 0)
-                  }
-                  icon={AlertCircle}
-                  variant={(metrics.budgetMetrics.warningsCount ?? 0) > 0 ? 'warning' : 'neutral'}
+                  label="Orçamento utilizado"
+                  value={loadingMetrics ? '—' : formatPercent(metrics.budgetMetrics.utilizationRate ?? 0)}
+                  icon={Percent}
+                  bgClass="bg-violet-200/95 backdrop-blur-sm"
                 />
-                <KPICard
-                  label="Previsão (mês)"
-                  value={
-                    loadingMetrics
-                      ? '—'
-                      : formatCurrencyBRL(metrics.budgetMetrics.usedBudget ?? 0)
-                  }
-                  icon={Calendar}
-                  variant="neutral"
-                />
-              </div>
-            </div>
-          )}
-        </section>
-      )}
-
-      {/* SECTION 3 — Charts: distribuição em grid, gráfico único ocupa largura total */}
-      {(hasJappayAccess || hasJAPBudgetAccess) && (
-        <section className="w-full min-w-0 space-y-6">
-          <h2 className="text-lg font-semibold text-japhub-text">Visão geral</h2>
-          <div className="grid w-full grid-cols-1 lg:grid-cols-2 gap-6">
-            {hasJappayAccess && (
-              <>
-                {loadingTimeline ? (
-                  <div className="lg:col-span-2">
-                    <ChartSkeleton height={320} />
-                  </div>
-                ) : (
-                  <div
-                    className={`rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0 ${
-                      statusChartData.length === 0 ? 'lg:col-span-2' : ''
-                    }`}
-                  >
-                    <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
-                      <BarChart3 className="h-5 w-5 text-japhub-gray-medium" />
-                      Pagamentos no mês
-                    </h3>
-                    <TimelineChart data={timelineData} isLoading={loadingTimeline} className="min-w-0" />
-                  </div>
-                )}
-                {statusChartData.length > 0 && (
-                  <div className="rounded-xl border border-zinc-200 bg-white p-4 sm:p-5 shadow-sm min-w-0">
-                    <h3 className="text-base font-medium text-japhub-text mb-4 flex items-center gap-2">
-                      <PieChart className="h-5 w-5 text-japhub-gray-medium" />
-                      Status das solicitações
-                    </h3>
-                    <ResponsiveContainer width="100%" height={280}>
-                      <RechartsPieChart>
-                        <Pie
-                          data={statusChartData}
-                          dataKey="value"
-                          nameKey="name"
-                          cx="50%"
-                          cy="50%"
-                          outerRadius={90}
-                          label={({ name, value }) => `${name}: ${value}`}
-                        >
-                          {statusChartData.map((_, i) => (
-                            <Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />
-                          ))}
-                        </Pie>
-                        <RechartsTooltip />
-                      </RechartsPieChart>
-                    </ResponsiveContainer>
-                  </div>
-                )}
               </>
             )}
           </div>
         </section>
       )}
 
-      {/* SECTION 4 — Recent activity */}
+      {/* Atalhos dos módulos */}
+      {availableShortcuts.length > 0 && (
+        <section>
+          <div className={`grid grid-cols-1 sm:grid-cols-2 gap-3`}>
+            {availableShortcuts.map((shortcut) => {
+              const ShortcutIcon = shortcut.icon;
+              return (
+                <Link
+                  key={shortcut.id}
+                  to={shortcut.to}
+                  className={clsx(
+                    'flex items-center gap-3.5 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5',
+                    'shadow-dashboard-card hover:shadow-dashboard-card-hover cursor-pointer',
+                    DesignTokens.animation.transitionSlow,
+                  )}
+                >
+                  <div className={clsx('flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center', shortcut.iconBg)}>
+                    <ShortcutIcon className={clsx('w-5 h-5', shortcut.iconColor)} strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>{shortcut.label}</p>
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{shortcut.description}</p>
+                  </div>
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Grid: Atividade recente | Alertas */}
       {hasJappayAccess && (
-        <section className="w-full min-w-0">
-          <h2 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
-            <Activity className="h-5 w-5 text-japhub-gray-medium" />
-            Atividade recente
-          </h2>
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
+        <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gapLarge} lg:gap-8`}>
+          {/* Atividade recente */}
+          <section className={containerClass}>
+            <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+              Atividade recente
+            </h2>
+
             {loadingActivity ? (
-              <div className="p-6 flex justify-center">
-                <LoadingSpinner size="sm" color="gray" />
+              <div className="space-y-3">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="flex items-start gap-3 rounded-3xl bg-white border border-zinc-200 p-3 animate-pulse">
+                    <div className="h-10 w-10 rounded-xl bg-zinc-200 flex-shrink-0" />
+                    <div className="flex-1 min-w-0">
+                      <div className="h-4 w-3/4 bg-zinc-200 rounded mb-2" />
+                      <div className="h-3 w-1/2 bg-zinc-200 rounded" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : recentRequests.length === 0 ? (
-              <p className="p-6 text-sm text-japhub-gray-medium">Nenhuma atividade recente.</p>
+              <div className="rounded-3xl border border-zinc-200 bg-zinc-50/50 p-6 text-center">
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-500')}>Nenhuma atividade recente.</p>
+              </div>
             ) : (
-              <ul className="divide-y divide-zinc-200">
+              <ul className="space-y-2">
                 {recentRequests.map((req) => {
                   const displayStatus = getDisplayStatus(req);
                   const statusInfo = getStatusStyle(displayStatus);
-                  const Icon =
-                    req.status === 'PAID' || req.status === 'CLOSED'
-                      ? CheckCircle2
-                      : req.status === 'BUDGET_REJECTED' || req.status === 'COMPLIANCE_REJECTED' || req.status === 'CANCELED'
-                        ? XCircle
-                        : FileText;
+                  const { Icon, iconBg, color } = getStatusIconConfig(req.status);
                   return (
-                    <li key={req.id} className="flex items-center gap-3 px-4 py-3 hover:bg-japhub-gray-light/50">
-                      <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-japhub-gray-light flex items-center justify-center">
-                        <Icon className="h-4 w-4 text-japhub-text" strokeWidth={2} />
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-sm font-medium text-japhub-text truncate">
-                          {statusInfo.label} — {req.supplierName || req.documentNumber || 'Solicitação'} —{' '}
-                          {formatCurrencyBRL(req.amount)}
-                        </p>
-                        <p className="text-xs text-japhub-gray-medium">
-                          {formatRelativeTime(req.updatedAt || req.createdAt)}
-                        </p>
+                    <li key={req.id}>
+                      <div className={clsx(
+                        'flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3.5',
+                        'shadow-dashboard-card',
+                        DesignTokens.animation.transitionSlow,
+                      )}>
+                        <div className={clsx('flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center', iconBg)}>
+                          <Icon className={clsx('h-5 w-5', color)} strokeWidth={2} />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={DesignTokens.typography.bodySmall}>
+                            <span className={clsx('font-semibold', DesignTokens.text.primary)}>
+                              {req.supplierName || req.documentNumber || 'Solicitação'}
+                            </span>
+                            {' '}
+                            <span className={DesignTokens.text.secondary}>{statusInfo.label}</span>
+                          </p>
+                          <div className="flex items-center gap-2 mt-0.5">
+                            <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold !text-zinc-900 tabular-nums')}>
+                              {formatCurrencyBRL(req.amount)}
+                            </span>
+                            <span className={clsx('text-xs', DesignTokens.text.tertiary)}>
+                              {formatRelativeTime(req.updatedAt || req.createdAt)}
+                            </span>
+                          </div>
+                        </div>
                       </div>
                     </li>
                   );
                 })}
               </ul>
             )}
-          </div>
-        </section>
+          </section>
+
+          {/* Alertas */}
+          <section className={containerClass}>
+            <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+              Alertas
+            </h2>
+
+            {alerts.length === 0 ? (
+              <div className="rounded-3xl border border-zinc-200 bg-zinc-50/50 p-6 text-center">
+                <div className="flex flex-col items-center gap-2">
+                  <div className="w-10 h-10 rounded-xl bg-emerald-100 flex items-center justify-center">
+                    <CheckCircle className="h-5 w-5 text-emerald-600" strokeWidth={2} />
+                  </div>
+                  <p className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>Nenhum alerta no momento</p>
+                  <p className={clsx('text-xs', DesignTokens.text.tertiary)}>Todas as contas e orçamentos estão em dia.</p>
+                </div>
+              </div>
+            ) : (
+              <ul className="space-y-2">
+                {alerts.map((a) => {
+                  const isError = a.variant === 'error';
+                  return (
+                    <li key={a.id}>
+                      <div className={clsx(
+                        'flex items-start gap-3 rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 border-l-4 p-3.5 shadow-dashboard-card',
+                        DesignTokens.animation.transitionSlow,
+                        isError ? 'border-l-red-500' : 'border-l-amber-500'
+                      )}>
+                        <div className={clsx(
+                          'flex-shrink-0 w-10 h-10 rounded-xl flex items-center justify-center',
+                          isError ? 'bg-red-100' : 'bg-amber-100'
+                        )}>
+                          <AlertTriangle
+                            className={clsx('h-5 w-5', isError ? 'text-red-600' : 'text-amber-600')}
+                            strokeWidth={2}
+                          />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>
+                            {a.title}
+                          </p>
+                          <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
+                            {a.description}
+                          </p>
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+        </div>
       )}
 
-      {/* SECTION 5 — Alerts */}
-      {alerts.length > 0 && (
-        <section className="w-full min-w-0">
-          <h2 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-warning-600" />
-            Alertas
+      {/* Gráfico full-width */}
+      {hasJappayAccess && (
+        <section className={containerClass}>
+          <h2 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+            Pagamentos no mês
           </h2>
-          <div className="rounded-xl border border-zinc-200 bg-white shadow-sm overflow-hidden">
-            <ul className="divide-y divide-zinc-200">
-              {alerts.map((a) => (
-                <li
-                  key={a.id}
-                  className={`flex items-center gap-3 px-4 py-3 ${
-                    a.variant === 'error' ? 'bg-error-50' : 'bg-warning-50'
-                  }`}
-                >
-                  <AlertCircle
-                    className={`h-5 w-5 flex-shrink-0 ${
-                      a.variant === 'error' ? 'text-error-600' : 'text-warning-600'
-                    }`}
-                    strokeWidth={2}
-                  />
-                  <p
-                    className={`text-sm font-medium ${
-                      a.variant === 'error' ? 'text-error-800' : 'text-warning-800'
-                    }`}
-                  >
-                    {a.message}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </div>
+          {loadingTimeline ? (
+            <div className="animate-pulse">
+              <div className="bg-zinc-200 rounded-xl" style={{ height: 350 }} />
+            </div>
+          ) : (
+            <TimelineChart data={timelineData} isLoading={loadingTimeline} className="min-w-0" />
+          )}
         </section>
       )}
     </div>

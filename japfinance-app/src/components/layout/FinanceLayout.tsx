@@ -13,8 +13,8 @@ interface FinanceLayoutProps {
 
 const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
   '/modules': {
-    title: 'Contas a Pagar',
-    subtitle: 'Escolha o módulo que deseja acessar',
+    title: 'Visão Geral',
+    subtitle: 'Panorama financeiro integrado',
   },
   '/': {
     title: 'Panorama Financeiro Integrado',
@@ -125,7 +125,7 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
           />
           <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
             <div className="main-container px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
-              <div className="mx-auto w-full max-w-6xl space-y-6 md:space-y-8">{children}</div>
+              <div className="mx-auto w-full max-w-[1440px] space-y-6 md:space-y-8">{children}</div>
             </div>
           </main>
           <HubArosFooter maskImageSrc={icons.arosPlus1975} />

@@ -13,6 +13,7 @@ import {
   Lock,
 } from 'lucide-react';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { Module } from '../../hooks/useModuleSidebar';
 
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
@@ -103,10 +104,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
           </div>
           <div className="flex-1 min-w-0 text-left">
             <div className="flex items-center gap-2">
-              <h3 className={clsx(
-                'font-semibold text-sm truncate',
-                hasActiveRoute ? 'text-japhub-text' : 'text-japhub-text'
-              )}>
+              <h3 className={clsx(DesignTokens.typography.label, '!text-sm truncate !text-japhub-text')}>
                 {module.label}
               </h3>
               {!moduleHasAccess && (
@@ -115,7 +113,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 </span>
               )}
             </div>
-            <p className="text-xs text-japhub-gray-medium truncate">
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium truncate')}>
               {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
@@ -124,8 +122,9 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
           className={clsx(
             'h-4 w-4 flex-shrink-0 transition-transform duration-200 ml-2',
             isExpanded && 'rotate-180',
-            'text-japhub-gray-medium'
+            'text-japhub-gray-medium',
           )}
+          strokeWidth={2}
           aria-hidden="true"
         />
       </button>
@@ -185,7 +184,11 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                 <span className="flex-1">{route.label}</span>
                 {isRouteActive && (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-japhub-text flex-shrink-0" aria-hidden="true" />
+                  <CheckCircle2
+                    className="h-3.5 w-3.5 text-japhub-text flex-shrink-0"
+                    strokeWidth={2}
+                    aria-hidden="true"
+                  />
                 )}
               </NavLink>
             );

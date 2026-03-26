@@ -45,15 +45,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={clsx(
-          'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 whitespace-nowrap',
-          // Focus ring color baseado na variante
-          variant === 'primary' || variant === 'secondary' || variant === 'ghost' || variant === 'outline'
-            ? 'focus-visible:ring-japhub-gray-medium'
-            : variant === 'success'
-            ? 'focus-visible:ring-success-400'
-            : variant === 'error'
-            ? 'focus-visible:ring-error-400'
-            : 'focus-visible:ring-info-400',
+          'inline-flex items-center justify-center gap-2 rounded-full font-semibold transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 whitespace-nowrap',
           styles[variant],
           sizes[size],
           isLoading && 'pointer-events-none',

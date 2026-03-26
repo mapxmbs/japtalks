@@ -37,7 +37,7 @@ export const ModuleSelectorPage: React.FC = () => {
       <div className="flex items-center justify-center min-h-[280px] bg-japhub-gray-light rounded-xl border border-zinc-200">
         <div className="flex flex-col items-center gap-3">
           <LoadingSpinner size="md" color="gray" />
-          <p className="text-sm font-medium text-japhub-gray-medium">
+          <p className={clsx(DesignTokens.typography.bodySmall, '!font-medium !text-japhub-gray-medium')}>
             Carregando módulos...
           </p>
         </div>
@@ -49,12 +49,12 @@ export const ModuleSelectorPage: React.FC = () => {
     return (
       <div className="rounded-xl border border-zinc-200 bg-[#ffffff] shadow-card p-8 sm:p-10 text-center">
         <div className="w-14 h-14 rounded-xl bg-japhub-gray-light border border-zinc-200 flex items-center justify-center mx-auto mb-4">
-          <Wallet className="w-7 h-7 text-japhub-gray-medium" />
+          <Wallet className="w-7 h-7 text-japhub-gray-medium" strokeWidth={2} />
         </div>
-        <h2 className="text-xl font-bold text-japhub-text mb-2">
+        <h2 className={clsx(DesignTokens.typography.pageTitle, '!text-japhub-text mb-2')}>
           Sem acesso aos módulos
         </h2>
-        <p className="text-sm text-japhub-gray-medium max-w-md mx-auto">
+        <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium max-w-md mx-auto')}>
           Você não tem permissão para acessar nenhum módulo. Entre em contato com o administrador do sistema.
         </p>
       </div>
@@ -85,7 +85,7 @@ export const ModuleSelectorPage: React.FC = () => {
                 className={clsx(
                   'relative flex min-h-[8rem] flex-col items-start rounded-3xl border-0 p-6 text-left shadow-card transition-all duration-200',
                   DesignTokens.animation.transition,
-                  'hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400/50 focus-visible:ring-offset-2',
+                  'hover:shadow-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
                   cardBg
                 )}
               >
