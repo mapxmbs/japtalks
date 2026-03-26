@@ -4,7 +4,7 @@ import path from 'path';
 
 export default defineConfig({
   plugins: [react()],
-  base: '/japstation/',
+  base: process.env.VERCEL ? '/' : '/japstation/',
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
