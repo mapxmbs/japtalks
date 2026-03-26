@@ -155,6 +155,11 @@ export class SubmissionValidator {
       const allFields = formSchema.fields;
 
       for (const field of allFields) {
+        // Pular campos de layout (não coletam dados)
+        if (field.type === 'header') {
+          continue;
+        }
+
         // Pular validação de campos autoIncrement (preenchidos pelo backend)
         if ((field as any).properties?.autoIncrement) {
           continue;

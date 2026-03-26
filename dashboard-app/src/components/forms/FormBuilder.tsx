@@ -202,6 +202,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
       datetime: { label: 'Data e Hora', placeholder: 'Selecione data e hora' },
       geolocation: { label: 'Geolocalização', placeholder: '' },
       repeater: { label: 'Pedido', placeholder: '' },
+      header: { label: 'Cabeçalho da Seção', placeholder: '' },
     };
 
     return defaults[fieldType] || { label: 'Novo Campo', placeholder: 'Digite aqui...' };
@@ -852,6 +853,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                   {activeId === 'datetime' && 'Data e Hora'}
                   {activeId === 'geolocation' && 'Localização'}
                   {activeId === 'address' && 'Endereço'}
+                  {activeId === 'header' && 'Cabeçalho'}
                 </div>
               )}
             </div>

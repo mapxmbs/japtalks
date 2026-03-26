@@ -7,7 +7,7 @@ export const FieldSchema = z.object({
     'text', 'email', 'number', 'radio', 'select', 'checkbox',
     'textarea', 'date', 'time', 'datetime', 'file', 'signature',
     'table', 'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj',
-    'geolocation', 'address', 'hidden', 'repeater'
+    'geolocation', 'address', 'hidden', 'repeater', 'header'
   ], {
     errorMap: () => ({ message: 'Tipo de campo inválido' })
   }),

@@ -890,6 +890,19 @@ export const FormField: React.FC<FormFieldProps> = ({
     }
   }
 
+  if (field.type === 'header') {
+    return (
+      <div className="pt-2 pb-1">
+        <h3 className="text-base font-bold text-japhub-text border-b-2 border-japhub-gray-dark/20 pb-2">
+          {field.label}
+        </h3>
+        {field.helpText && (
+          <p className="text-xs text-japhub-gray-medium mt-1.5 leading-relaxed">{field.helpText}</p>
+        )}
+      </div>
+    )
+  }
+
   return (
     <div className="space-y-3 form-field">
       <label

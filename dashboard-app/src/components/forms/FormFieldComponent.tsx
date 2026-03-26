@@ -24,7 +24,8 @@ import {
   Home,
   Repeat,
   Plus,
-  X
+  X,
+  Heading
 } from 'lucide-react';
 
 interface FormFieldComponentProps {
@@ -64,6 +65,7 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   geolocation: Navigation,
   address: Home,
   repeater: Repeat,
+  header: Heading,
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -284,6 +286,9 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
           </div>
         );
 
+      case 'header':
+        return null;
+
       case 'repeater': {
         const subFields = field.properties?.subFields || [];
         return (
@@ -346,6 +351,43 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
         );
     }
   };
+
+  if (field.type === 'header') {
+    return (
+      <div className="py-1">
+        {isEditingLabel ? (
+          <input
+            type="text"
+            value={editedLabel}
+            onChange={(e) => onLabelChange?.(e.target.value)}
+            onKeyDown={onKeyPress}
+            onBlur={onLabelSave}
+            className="w-full px-0 py-0.5 text-base font-bold text-japhub-text bg-transparent border-b-2 border-blue-500 focus:outline-none"
+            autoFocus
+            placeholder="Título da seção"
+          />
+        ) : (
+          <h3
+            className={`flex items-center gap-2 text-base font-bold text-japhub-text border-b-2 border-japhub-gray-dark/20 pb-2 ${
+              !isPreview ? 'cursor-pointer hover:text-japhub-text transition-colors select-none' : ''
+            }`}
+            onClick={(e) => {
+              if (!isPreview) {
+                e.stopPropagation();
+                onStartEditing?.();
+              }
+            }}
+          >
+            <Heading className="h-4 w-4 text-japhub-gray-dark flex-shrink-0" />
+            <span>{field.label}</span>
+          </h3>
+        )}
+        {field.properties?.helpText && (
+          <p className="text-xs text-gray-500 mt-1.5 leading-relaxed">{field.properties.helpText}</p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-1.5">

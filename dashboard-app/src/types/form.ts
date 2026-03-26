@@ -1,4 +1,4 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater' | 'header';
 
 export interface RepeaterSubField {
   id: string;

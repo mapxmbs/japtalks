@@ -29,7 +29,8 @@ import {
   CreditCard,
   Building2,
   Repeat,
-  GripVertical
+  GripVertical,
+  Heading
 } from 'lucide-react';
 import { RepeaterSubField } from '../../types/form';
 
@@ -105,7 +106,8 @@ const FieldIcon: React.FC<FieldIconProps> = ({ type, className = "h-4 w-4" }) =>
     cep: MapPin,
     cpf: CreditCard,
     cnpj: Building2,
-    repeater: Repeat
+    repeater: Repeat,
+    header: Heading,
   };
 
   const IconComponent = iconMap[type] || Type;
@@ -135,6 +137,7 @@ const fieldTypeLabels: Record<string, string> = {
   geolocation: 'Localização',
   address: 'Endereço',
   repeater: 'Repetidor',
+  header: 'Cabeçalho',
 };
 
 export const FieldProperties: React.FC<FieldPropertiesProps> = ({

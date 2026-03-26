@@ -21,7 +21,8 @@ export type FormFieldType =
   | 'geolocation'
   | 'address'
   | 'hidden'
-  | 'repeater';
+  | 'repeater'
+  | 'header';
 
 export interface RepeaterSubField {
   id: string;

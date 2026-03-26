@@ -25,7 +25,8 @@ import {
   Search,
   ChevronDown,
   GripVertical,
-  Repeat
+  Repeat,
+  Heading
 } from 'lucide-react';
 import { FormFieldType } from '../../types/form';
 
@@ -97,6 +98,13 @@ const DraggableField: React.FC<DraggableFieldProps> = ({ fieldType, onAddField }
 };
 
 const fieldCategories: FieldCategory[] = [
+  {
+    id: 'layout',
+    label: 'Layout',
+    fields: [
+      { type: 'header', label: 'Cabeçalho', icon: Heading, description: 'Título de seção para organizar campos' },
+    ]
+  },
   {
     id: 'basic',
     label: 'Básico',

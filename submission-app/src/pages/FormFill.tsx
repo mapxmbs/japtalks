@@ -172,14 +172,16 @@ export const FormFill: React.FC = () => {
     validation.validateFieldValue(fieldId, value)
   }
 
+  const inputFields = useMemo(() => visibleFields.filter(f => f.type !== 'header'), [visibleFields])
+
   const filledCount = useMemo(() => {
-    return visibleFields.filter(f => {
+    return inputFields.filter(f => {
       const v = formData[f.id]
       if (v === undefined || v === null || v === '') return false
       if (Array.isArray(v) && v.length === 0) return false
       return true
     }).length
-  }, [visibleFields, formData])
+  }, [inputFields, formData])
 
   const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
 
@@ -192,8 +194,8 @@ export const FormFill: React.FC = () => {
     })
   }, [requiredFields, formData])
 
-  const progress = visibleFields.length > 0 ? (filledCount / visibleFields.length) * 100 : 0
-  const canSubmit = visibleFields.length > 0 && allRequiredFilled && validation.isValid
+  const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0
+  const canSubmit = inputFields.length > 0 && allRequiredFilled && validation.isValid
 
   const handleSubmit = async () => {
     if (!form || !canSubmit) return
@@ -201,6 +203,7 @@ export const FormFill: React.FC = () => {
       setIsSubmitting(true)
       const processedSubmissionData: Record<string, any> = {}
       for (const field of visibleFields) {
+        if (field.type === 'header') continue
         if (field.properties?.autoIncrement) continue
         processedSubmissionData[field.id] = formData[field.id] ?? ''
       }
@@ -434,7 +437,7 @@ export const FormFill: React.FC = () => {
                   <p className="text-sm text-japhub-gray-dark mt-1">{form.description}</p>
                 )}
                 <p className="text-xs text-japhub-gray-medium mt-2 font-medium">
-                  {filledCount} de {visibleFields.length} campos preenchidos
+                  {filledCount} de {inputFields.length} campos preenchidos
                 </p>
               </div>
             </div>
