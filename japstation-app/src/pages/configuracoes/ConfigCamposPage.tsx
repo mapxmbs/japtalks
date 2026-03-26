@@ -1,14 +1,22 @@
 import React, { useState, useMemo } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Navigate } from 'react-router-dom';
+import { Plus, Trash2, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useConfig } from '@/context/ConfigContext';
 import { buildMockProjects } from '@/data/mockProjetos';
 import type { MockCustomField, CustomFieldScope, MemberRoleKey } from '@/data/mockConfiguracoes';
 import { MOCK_ROLES } from '@/data/mockConfiguracoes';
+import clsx from 'clsx';
+
+const CAMPO_FILTERS = [
+  { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
+  { id: 'permissao', label: 'Permissão', icon: Shield },
+] as const;
 
 const TYPE_LABELS: Record<MockCustomField['type'], string> = {
   text: 'Texto',
@@ -27,6 +35,8 @@ const SCOPE_LABELS: Record<CustomFieldScope, string> = {
 export function ConfigCamposPage() {
   const { user } = useAuthGuard();
   const { customFields, addCustomField, removeCustomField, addActivityLog } = useConfig();
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<string>('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MockCustomField | null>(null);
   const [form, setForm] = useState<{
@@ -148,48 +158,65 @@ export function ConfigCamposPage() {
     return `${f.projectIds.length} projetos`;
   };
 
+  const displayFields = useMemo(() => {
+    let list = [...customFields];
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter((f) => f.name.toLowerCase().includes(q));
+    }
+    if (activeFilter === 'az') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    } else if (activeFilter === 'permissao') {
+      list.sort((a, b) => a.canEdit.join(',').localeCompare(b.canEdit.join(','), 'pt-BR'));
+    }
+    return list;
+  }, [customFields, search, activeFilter]);
+
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-zinc-200 bg-white shadow-card overflow-hidden">
-        <div className="flex items-center justify-between gap-4 p-6 border-b border-zinc-200">
-          <button
-            type="button"
-            onClick={() => setShowAddModal(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-          >
-            <Plus className="h-4 w-4" />
-            Novo campo
-          </button>
-        </div>
+    <div className={DesignTokens.spacing.section}>
+      <PageToolbar
+        filters={[...CAMPO_FILTERS]}
+        activeFilter={activeFilter}
+        onFilterChange={(id) => setActiveFilter((prev) => (prev === id ? '' : id))}
+        searchPlaceholder="Buscar campo..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={true}
+        primaryActionLabel="Novo campo"
+        onPrimaryAction={() => setShowAddModal(true)}
+        primaryActionIcon={Plus}
+      />
+
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'overflow-hidden')}>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className={`w-full ${DesignTokens.typography.bodySmall}`}>
             <thead>
-              <tr className="border-b border-zinc-200 bg-zinc-50">
-                <th className="text-left py-3 px-4 font-medium text-zinc-700">Nome</th>
-                <th className="text-left py-3 px-4 font-medium text-zinc-700">Tipo</th>
-                <th className="text-left py-3 px-4 font-medium text-zinc-700">Obrigatório</th>
-                <th className="text-left py-3 px-4 font-medium text-zinc-700">Aplicado a</th>
-                <th className="text-left py-3 px-4 font-medium text-zinc-700">Quem vê / Quem edita</th>
-                <th className="text-right py-3 px-4 font-medium text-zinc-700">Ações</th>
+              <tr className={`border-0 ${DesignTokens.bg.tertiary}`}>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Nome</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Tipo</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Obrigatório</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Aplicado a</th>
+                <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Quem vê / Quem edita</th>
+                <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Ações</th>
               </tr>
             </thead>
             <tbody>
-              {customFields.map((f) => (
-                <tr key={f.id} className="border-b border-zinc-100 hover:bg-zinc-50/50">
-                  <td className="py-3 px-4 font-medium text-zinc-900">{f.name}</td>
-                  <td className="py-3 px-4 text-zinc-600">{TYPE_LABELS[f.type]}</td>
-                  <td className="py-3 px-4">{f.required ? 'Sim' : 'Não'}</td>
-                  <td className="py-3 px-4 text-zinc-600">{scopeLabel(f)}</td>
-                  <td className="py-3 px-4 text-zinc-600">
-                    <span className="text-xs">{f.canView.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+              {displayFields.map((f) => (
+                <tr key={f.id} className="border-0 hover:bg-zinc-50/80">
+                  <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{f.name}</td>
+                  <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{TYPE_LABELS[f.type]}</td>
+                  <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{f.required ? 'Sim' : 'Não'}</td>
+                  <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{scopeLabel(f)}</td>
+                  <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canView.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
                     <span className="text-zinc-400"> / </span>
-                    <span className="text-xs">{f.canEdit.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canEdit.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <button
                       type="button"
                       onClick={() => setDeleteTarget(f)}
-                      className="p-2 rounded-lg hover:bg-red-50 text-zinc-500 hover:text-red-600"
+                      className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
                       title="Excluir"
                     >
                       <Trash2 className="h-4 w-4" />
@@ -204,24 +231,24 @@ export function ConfigCamposPage() {
 
       {showAddModal && (
         <Modal open title="Novo campo customizado" onClose={() => setShowAddModal(false)}>
-          <form onSubmit={handleAdd} className="space-y-4 max-h-[70vh] overflow-y-auto">
+          <form onSubmit={handleAdd} className={clsx(DesignTokens.spacing.gap, 'max-h-[70vh] overflow-y-auto')}>
             <div>
-              <label className="block text-sm font-medium text-zinc-700">Nome</label>
+              <label className={clsx('block', DesignTokens.typography.label)}>{`Nome`}</label>
               <input
                 type="text"
                 value={form.name}
                 onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm"
+                className={clsx('mt-1 w-full px-3 py-2', DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.typography.body, DesignTokens.bg.primary)}
                 placeholder="Ex: Prioridade"
                 required
               />
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700">Tipo</label>
+              <label className={clsx('block', DesignTokens.typography.label)}>{`Tipo`}</label>
               <select
                 value={form.type}
                 onChange={(e) => setForm((f) => ({ ...f, type: e.target.value as MockCustomField['type'] }))}
-                className="mt-1 w-full rounded-xl border-2 border-zinc-300 px-3 py-2 text-sm bg-white"
+                className={clsx('mt-1 w-full px-3 py-2', DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.typography.body, DesignTokens.bg.primary)}
               >
                 {(Object.keys(TYPE_LABELS) as MockCustomField['type'][]).map((t) => (
                   <option key={t} value={t}>{TYPE_LABELS[t]}</option>
@@ -234,13 +261,13 @@ export function ConfigCamposPage() {
                 id="required"
                 checked={form.required}
                 onChange={(e) => setForm((f) => ({ ...f, required: e.target.checked }))}
-                className="rounded border-zinc-300"
+                className={clsx('rounded', DesignTokens.border.default)}
               />
-              <label htmlFor="required" className="text-sm font-medium text-zinc-700">Obrigatório</label>
+              <label htmlFor="required" className={DesignTokens.typography.label}>Obrigatório</label>
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-zinc-700">Aplicar a</label>
+              <label className={clsx('block', DesignTokens.typography.label)}>{`Aplicar a`}</label>
               <div className="mt-2 space-y-2">
                 {(Object.keys(SCOPE_LABELS) as CustomFieldScope[]).map((scope) => (
                   <label key={scope} className="flex items-center gap-2">
@@ -249,9 +276,9 @@ export function ConfigCamposPage() {
                       name="scope"
                       checked={form.scope === scope}
                       onChange={() => setForm((f) => ({ ...f, scope, projectIds: scope === 'todos' ? [] : f.projectIds }))}
-                      className="border-zinc-300"
+                      className={DesignTokens.border.default}
                     />
-                    <span className="text-sm text-zinc-800">{SCOPE_LABELS[scope]}</span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{SCOPE_LABELS[scope]}</span>
                   </label>
                 ))}
               </div>
@@ -259,20 +286,20 @@ export function ConfigCamposPage() {
 
             {(form.scope === 'um_projeto' || form.scope === 'varios') && (
               <div>
-                <label className="block text-sm font-medium text-zinc-700">
+                <label className={clsx('block', DesignTokens.typography.label)}>
                   {form.scope === 'um_projeto' ? 'Projeto' : 'Projetos'}
                 </label>
-                <div className="mt-2 max-h-40 overflow-y-auto space-y-1.5 border border-zinc-200 rounded-xl p-2">
+                <div className={clsx('mt-2 max-h-40 overflow-y-auto space-y-1.5 p-2', DesignTokens.border.default, DesignTokens.border.radius)}>
                   {projectOptions.map((p) => (
                     <label key={p.id} className="flex items-center gap-2">
                       <input
                         type="checkbox"
                         checked={form.projectIds.includes(p.id)}
                         onChange={() => toggleProject(p.id)}
-                        className="rounded border-zinc-300"
+                        className={clsx('rounded', DesignTokens.border.default)}
                       />
-                      <span className="text-sm text-zinc-800">{p.nome}</span>
-                      <span className="text-xs text-zinc-500">({p.codigoInterno})</span>
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{p.nome}</span>
+                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>({p.codigoInterno})</span>
                     </label>
                   ))}
                 </div>
@@ -280,7 +307,7 @@ export function ConfigCamposPage() {
             )}
 
             <div>
-              <label className="block text-sm font-medium text-zinc-700">Quem pode ver</label>
+              <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode ver`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
                 {MOCK_ROLES.map((r) => (
                   <label key={r.id} className="inline-flex items-center gap-1.5">
@@ -288,15 +315,15 @@ export function ConfigCamposPage() {
                       type="checkbox"
                       checked={form.canView.includes(r.key)}
                       onChange={() => toggleRole('canView', r.key)}
-                      className="rounded border-zinc-300"
+                      className={clsx('rounded', DesignTokens.border.default)}
                     />
-                    <span className="text-xs text-zinc-800">{r.name}</span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{r.name}</span>
                   </label>
                 ))}
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium text-zinc-700">Quem pode editar</label>
+              <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode editar`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
                 {MOCK_ROLES.map((r) => (
                   <label key={r.id} className="inline-flex items-center gap-1.5">
@@ -304,19 +331,19 @@ export function ConfigCamposPage() {
                       type="checkbox"
                       checked={form.canEdit.includes(r.key)}
                       onChange={() => toggleRole('canEdit', r.key)}
-                      className="rounded border-zinc-300"
+                      className={clsx('rounded', DesignTokens.border.default)}
                     />
-                    <span className="text-xs text-zinc-800">{r.name}</span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{r.name}</span>
                   </label>
                 ))}
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2 sticky bottom-0 bg-white">
-              <button type="button" onClick={() => setShowAddModal(false)} className="rounded-xl border-2 border-zinc-400 bg-zinc-100 px-4 py-2 text-sm font-medium text-japhub-text hover:bg-zinc-200">
+            <div className={clsx('flex justify-end pt-2 sticky bottom-0', DesignTokens.spacing.gapSmall, DesignTokens.bg.primary)}>
+              <button type="button" onClick={() => setShowAddModal(false)} className={DesignTokens.button.secondary}>
                 Cancelar
               </button>
-              <button type="submit" className="rounded-xl bg-japhub-text px-4 py-2 text-sm font-medium text-white hover:opacity-90">
+              <button type="submit" className={DesignTokens.button.primary}>
                 Adicionar
               </button>
             </div>

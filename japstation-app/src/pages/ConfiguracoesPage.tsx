@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
-import { Routes, Route, Link, useLocation } from 'react-router-dom';
-import { Users, Shield, Plug, User, ChevronRight, ListChecks } from 'lucide-react';
+import React, { useMemo, useState, useEffect, useRef } from 'react';
+import { Routes, Route, Link } from 'react-router-dom';
+import { Users, Shield, Plug, User, ChevronRight, ListChecks, Cake, Building2, Smile, X } from 'lucide-react';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
 import clsx from 'clsx';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import { ConfigMembrosPage } from '@/pages/configuracoes/ConfigMembrosPage';
 import { ConfigPermissoesPage } from '@/pages/configuracoes/ConfigPermissoesPage';
 import { ConfigIntegracoesPage } from '@/pages/configuracoes/ConfigIntegracoesPage';
@@ -133,18 +134,166 @@ function ConfigCard({ section, to }: { section: Section; to: string }) {
   );
 }
 
+interface PersonalInfo {
+  apelido: string;
+  dataAniversario: string;
+  dataInicioEmpresa: string;
+  status: string;
+}
+
+function usePersonalInfo(userId: string | undefined) {
+  const [info, setInfo] = useState<PersonalInfo | null>(null);
+
+  useEffect(() => {
+    if (!userId) return;
+    const mockData: Record<string, PersonalInfo> = {
+      '1': {
+        apelido: 'Admin',
+        dataAniversario: '1985-03-15',
+        dataInicioEmpresa: '2023-06-01',
+        status: 'Focado em entregar resultados de qualidade!',
+      },
+    };
+    setInfo(mockData[userId] || { apelido: '', dataAniversario: '', dataInicioEmpresa: '', status: '' });
+  }, [userId]);
+
+  return info;
+}
+
+function calculateTimeAtCompany(startDate: string): string {
+  if (!startDate) return '';
+  const start = new Date(startDate);
+  const now = new Date();
+  const diffDays = Math.floor(Math.abs(now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 30) return `${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}`;
+  if (diffDays < 365) {
+    const m = Math.floor(diffDays / 30);
+    return `${m} ${m === 1 ? 'mês' : 'meses'}`;
+  }
+  const y = Math.floor(diffDays / 365);
+  const rm = Math.floor((diffDays % 365) / 30);
+  return rm === 0
+    ? `${y} ${y === 1 ? 'ano' : 'anos'}`
+    : `${y} ${y === 1 ? 'ano' : 'anos'} e ${rm} ${rm === 1 ? 'mês' : 'meses'}`;
+}
+
+function ProfilePopover({ user, info, onClose }: { user: any; info: PersonalInfo | null; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) onClose();
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [onClose]);
+
+  const tempoEmpresa = info?.dataInicioEmpresa ? calculateTimeAtCompany(info.dataInicioEmpresa) : null;
+
+  return (
+    <div
+      ref={ref}
+      className={clsx(
+        'absolute right-0 top-full mt-2 z-50 w-80 rounded-2xl bg-white p-5 shadow-xl border border-zinc-100',
+        DesignTokens.animation.transition
+      )}
+    >
+      <div className="flex items-start justify-between mb-4">
+        <div className="flex items-center gap-3">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
+            <User className="h-5 w-5" strokeWidth={2} />
+          </div>
+          <div>
+            <p className={clsx(DesignTokens.typography.label, 'text-zinc-900')}>{user?.name || '—'}</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>{user?.email || '—'}</p>
+          </div>
+        </div>
+        <button type="button" onClick={onClose} className={DesignTokens.projectTab.iconBtn}>
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="space-y-3 border-t border-zinc-100 pt-4">
+        {info?.apelido && (
+          <div className="flex items-center gap-2.5">
+            <Smile className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={2} />
+            <div>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Apelido</p>
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-900')}>{info.apelido}</p>
+            </div>
+          </div>
+        )}
+        {info?.dataAniversario && (
+          <div className="flex items-center gap-2.5">
+            <Cake className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={2} />
+            <div>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Aniversário</p>
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-900')}>
+                {new Date(info.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
+              </p>
+            </div>
+          </div>
+        )}
+        {info?.dataInicioEmpresa && (
+          <div className="flex items-center gap-2.5">
+            <Building2 className="h-4 w-4 text-zinc-400 shrink-0" strokeWidth={2} />
+            <div>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Na empresa</p>
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-900')}>{tempoEmpresa}</p>
+            </div>
+          </div>
+        )}
+        {info?.status && (
+          <div className="flex items-start gap-2.5 pt-1 border-t border-zinc-50">
+            <Smile className="h-4 w-4 text-zinc-400 shrink-0 mt-0.5" strokeWidth={2} />
+            <div>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Status</p>
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-700 italic')}>"{info.status}"</p>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-4 pt-3 border-t border-zinc-100">
+        <Link
+          to="/configuracoes/perfil"
+          onClick={onClose}
+          className={clsx(DesignTokens.button.ghost, '!text-xs w-full justify-center')}
+        >
+          Editar perfil
+        </Link>
+      </div>
+    </div>
+  );
+}
+
 function ConfiguracoesHome() {
   const { user, isReady } = useAuthGuard();
   const isAdminOrGerente = useIsAdminOrGerente();
+  const personalInfo = usePersonalInfo(user?.id);
+  const [search, setSearch] = useState('');
+  const [showProfile, setShowProfile] = useState(false);
 
   const adminSections = isAdminOrGerente ? ADMIN_SECTIONS : [];
   const userSections = USER_SECTIONS;
 
+  const filteredAdmin = adminSections.filter(
+    (s) =>
+      !search ||
+      s.label.toLowerCase().includes(search.toLowerCase()) ||
+      s.desc.toLowerCase().includes(search.toLowerCase())
+  );
+  const filteredUser = userSections.filter(
+    (s) =>
+      !search ||
+      s.label.toLowerCase().includes(search.toLowerCase()) ||
+      s.desc.toLowerCase().includes(search.toLowerCase())
+  );
+
   if (!isReady) {
     return (
       <div className={clsx(DesignTokens.projectTab.card, 'space-y-6')}>
-        <Skeleton className="h-8 w-48 max-w-full rounded-lg" />
-        <Skeleton className="h-4 w-full max-w-xl rounded-lg" />
+        <Skeleton className="h-10 w-full rounded-lg" />
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           {[1, 2, 3, 4].map((i) => (
             <Skeleton key={i} className="h-28 rounded-2xl" />
@@ -155,77 +304,86 @@ function ConfiguracoesHome() {
   }
 
   return (
-    <div className={clsx(DesignTokens.projectTab.card, 'space-y-10 w-full')}>
-      {/* Título principal vem do header (Topbar); aqui só intro + usuário */}
-      <div className="flex flex-col gap-4 border-b border-zinc-100 pb-8 sm:flex-row sm:items-center sm:justify-between">
-        <p className={clsx(DesignTokens.typography.bodySecondary, 'max-w-3xl text-base leading-relaxed')}>
-          Central do JapStation: equipe, permissões, campos dos projetos e preferências da sua conta.
-        </p>
-        {user?.name && (
-          <div
-            className={clsx(
-              'shrink-0 rounded-xl border-0 bg-zinc-50 px-4 py-3 text-right shadow-sm sm:min-w-[220px]',
-              DesignTokens.typography.bodySmall
+    <div className="flex flex-1 flex-col w-full">
+      <PageToolbar
+        searchPlaceholder="Buscar configuração..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        rightActions={
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowProfile((v) => !v)}
+              className={clsx(
+                DesignTokens.projectTab.iconBtn,
+                showProfile && '!bg-zinc-900 !text-white'
+              )}
+              title="Meu perfil"
+              aria-label="Meu perfil"
+            >
+              <User className="h-4 w-4" strokeWidth={2} />
+            </button>
+            {showProfile && (
+              <ProfilePopover
+                user={user}
+                info={personalInfo}
+                onClose={() => setShowProfile(false)}
+              />
             )}
-          >
-            <p className="font-medium text-zinc-900">{user.name}</p>
-            <p className="truncate text-zinc-500">{user.email ?? '—'}</p>
           </div>
-        )}
-      </div>
+        }
+      />
 
-      {adminSections.length > 0 && (
-        <section aria-labelledby="config-admin-heading">
-          <h2
-            id="config-admin-heading"
-            className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4 text-zinc-500')}
-          >
-            Equipe e governança
-          </h2>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {adminSections.map((s) => (
-              <ConfigCard key={s.id} section={s} to={`/configuracoes/${s.path}`} />
-            ))}
-          </div>
-        </section>
-      )}
+      <div className="flex flex-1 items-center justify-center py-6">
+        <div className="w-full max-w-4xl space-y-10">
+          {filteredAdmin.length > 0 && (
+            <section aria-labelledby="config-admin-heading">
+              <h2
+                id="config-admin-heading"
+                className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4 text-zinc-500')}
+              >
+                Equipe e governança
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+                {filteredAdmin.map((s) => (
+                  <ConfigCard key={s.id} section={s} to={`/configuracoes/${s.path}`} />
+                ))}
+              </div>
+            </section>
+          )}
 
-      <section aria-labelledby="config-user-heading">
-        <h2
-          id="config-user-heading"
-          className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4 text-zinc-500')}
-        >
-          Sua conta
-        </h2>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {userSections.map((s) => (
-            <ConfigCard key={s.id} section={s} to={`/configuracoes/${s.path}`} />
-          ))}
+          {filteredUser.length > 0 && (
+            <section aria-labelledby="config-user-heading">
+              <h2
+                id="config-user-heading"
+                className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4 text-zinc-500')}
+              >
+                Sua conta
+              </h2>
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                {filteredUser.map((s) => (
+                  <ConfigCard key={s.id} section={s} to={`/configuracoes/${s.path}`} />
+                ))}
+              </div>
+            </section>
+          )}
+
+          {filteredAdmin.length === 0 && filteredUser.length === 0 && search && (
+            <div className="text-center py-12">
+              <p className={clsx(DesignTokens.typography.body, 'text-zinc-500')}>
+                Nenhuma configuração encontrada para "{search}"
+              </p>
+            </div>
+          )}
         </div>
-      </section>
+      </div>
     </div>
   );
 }
 
 export function ConfiguracoesPage() {
-  const location = useLocation();
-  const isHome = location.pathname.replace(/\/$/, '') === '/configuracoes';
-
   return (
-    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0', !isHome && 'pt-0')}>
-      {!isHome && (
-        <div className="mb-6">
-          <Link
-            to="/configuracoes"
-            className={clsx(
-              DesignTokens.typography.bodySmall,
-              'inline-flex items-center gap-1 font-medium text-zinc-600 hover:text-zinc-900'
-            )}
-          >
-            ← Voltar às configurações
-          </Link>
-        </div>
-      )}
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
       <Routes>
         <Route index element={<ConfiguracoesHome />} />
         <Route path="membros" element={<ConfigMembrosPage />} />

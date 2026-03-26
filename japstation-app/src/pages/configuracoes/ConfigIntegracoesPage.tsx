@@ -1,15 +1,23 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useMemo } from 'react';
+import { Plus, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import type { MockIntegration } from '@/data/mockConfiguracoes';
 import { MOCK_INTEGRATIONS as INITIAL_INTEGRATIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
+
+const INTEG_FILTERS = [
+  { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
+  { id: 'permissao', label: 'Status', icon: Shield },
+] as const;
 
 export function ConfigIntegracoesPage() {
   const [integrations, setIntegrations] = useState<MockIntegration[]>(() =>
     INITIAL_INTEGRATIONS.map((i) => ({ ...i }))
   );
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<string>('');
 
   const toggle = (id: string) => {
     setIntegrations((prev) =>
@@ -19,12 +27,40 @@ export function ConfigIntegracoesPage() {
     if (item) toast.success(item.enabled ? 'Integração desativada.' : 'Integração ativada.');
   };
 
+  const displayIntegrations = useMemo(() => {
+    let list = [...integrations];
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (i) => i.name.toLowerCase().includes(q) || i.description.toLowerCase().includes(q)
+      );
+    }
+    if (activeFilter === 'az') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    } else if (activeFilter === 'permissao') {
+      list.sort((a, b) => Number(b.enabled) - Number(a.enabled));
+    }
+    return list;
+  }, [integrations, search, activeFilter]);
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
+      <PageToolbar
+        filters={[...INTEG_FILTERS]}
+        activeFilter={activeFilter}
+        onFilterChange={(id) => setActiveFilter((prev) => (prev === id ? '' : id))}
+        searchPlaceholder="Buscar integração..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={true}
+        primaryActionLabel="Nova integração"
+        onPrimaryAction={() => toast('Funcionalidade em breve.')}
+        primaryActionIcon={Plus}
+      />
 
+      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
         <div className={`grid grid-cols-1 md:grid-cols-2 ${DesignTokens.spacing.gap}`}>
-        {integrations.map((i) => (
+        {displayIntegrations.map((i) => (
           <div
             key={i.id}
             className={`${DesignTokens.card.base} ${DesignTokens.card.paddingSmall} flex items-start justify-between ${DesignTokens.spacing.gap}`}

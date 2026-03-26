@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, LayoutGrid, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, Plus, CheckCircle2, MoreHorizontal, Search, ChevronDown, MessageSquare, Paperclip, FileText, Download, Upload, Filter, CheckCircle } from 'lucide-react';
+import { CheckSquare, ListTodo, LayoutGrid, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, Plus, CheckCircle2, MoreHorizontal, Search, ChevronDown, MessageSquare, Paperclip, FileText, Download, Upload, Filter, CheckCircle, Trash2, ArrowRightLeft, Check } from 'lucide-react';
 import clsx from 'clsx';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
@@ -370,6 +370,11 @@ export const TarefasPage = () => {
   const [showAddFileModal, setShowAddFileModal] = useState(false);
   const [fileInputRef, setFileInputRef] = useState<HTMLInputElement | null>(null);
   
+  // Estado de seleção em massa
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [showBulkStatusMenu, setShowBulkStatusMenu] = useState(false);
+  const bulkStatusRef = useRef<HTMLDivElement>(null);
+
   // Estados para filtros
   const [showFilterModal, setShowFilterModal] = useState(false);
   const [filters, setFilters] = useState<{
@@ -413,6 +418,7 @@ export const TarefasPage = () => {
 
   const setTabAndUrl = (id: TabId) => {
     setTab(id);
+    setSelectedIds(new Set());
     if (id === 'minhas') setSearchParams({});
     else setSearchParams({ view: id });
   };
@@ -544,6 +550,55 @@ export const TarefasPage = () => {
   
   const handleClearFilters = () => {
     setFilters({});
+  };
+
+  // Fechar menu de status ao clicar fora
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (bulkStatusRef.current && !bulkStatusRef.current.contains(event.target as Node)) {
+        setShowBulkStatusMenu(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Handlers de seleção
+  const handleToggleSelect = (taskId: string) => {
+    setSelectedIds(prev => {
+      const next = new Set(prev);
+      if (next.has(taskId)) next.delete(taskId);
+      else next.add(taskId);
+      return next;
+    });
+  };
+
+  const handleSelectAll = () => {
+    if (selectedIds.size === listToShow.length) {
+      setSelectedIds(new Set());
+    } else {
+      setSelectedIds(new Set(listToShow.map(t => t.id)));
+    }
+  };
+
+  const handleClearSelection = () => {
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkComplete = () => {
+    setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: 'CONCLUIDA' } : t));
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkDelete = () => {
+    setTasks(tasks.filter(t => !selectedIds.has(t.id)));
+    setSelectedIds(new Set());
+  };
+
+  const handleBulkStatusChange = (newStatus: string) => {
+    setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: newStatus } : t));
+    setSelectedIds(new Set());
+    setShowBulkStatusMenu(false);
   };
 
   // Handlers
@@ -757,6 +812,105 @@ export const TarefasPage = () => {
               </button>
             </div>
           </div>
+          {selectedIds.size > 0 && (
+            <div className={clsx(
+              'flex flex-wrap items-center justify-between gap-3 px-5 py-3 mb-4',
+              DesignTokens.border.radius,
+              DesignTokens.bg.tertiary,
+              DesignTokens.animation.transition,
+            )}>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
+                <button
+                  onClick={handleSelectAll}
+                  className={clsx(
+                    'w-5 h-5 flex-shrink-0', DesignTokens.border.radiusSmall, 'border-2 flex items-center justify-center',
+                    selectedIds.size === listToShow.length
+                      ? 'border-zinc-900 bg-zinc-900'
+                      : 'border-zinc-400 bg-white hover:border-zinc-600',
+                    DesignTokens.animation.transition,
+                  )}
+                >
+                  {selectedIds.size === listToShow.length && <Check className="w-3.5 h-3.5 text-white" />}
+                  {selectedIds.size > 0 && selectedIds.size < listToShow.length && (
+                    <div className="w-2 h-0.5 bg-zinc-400 rounded-full" />
+                  )}
+                </button>
+                <span className="text-sm font-semibold text-zinc-900">
+                  {selectedIds.size} {selectedIds.size === 1 ? 'tarefa selecionada' : 'tarefas selecionadas'}
+                </span>
+                <button
+                  onClick={handleClearSelection}
+                  className={clsx(DesignTokens.button.icon)}
+                  title="Limpar seleção"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className={clsx('flex items-center', DesignTokens.spacing.gapSmall)}>
+                <button
+                  onClick={handleBulkComplete}
+                  className={clsx(
+                    'inline-flex items-center gap-2 px-4 py-2 rounded-xl',
+                    'bg-emerald-600 text-white text-sm font-medium',
+                    'hover:bg-emerald-700 transition-colors shadow-sm',
+                  )}
+                >
+                  <CheckCircle2 className="w-4 h-4" />
+                  Concluir
+                </button>
+                <div ref={bulkStatusRef} className="relative">
+                  <button
+                    onClick={() => setShowBulkStatusMenu(!showBulkStatusMenu)}
+                    className={clsx(DesignTokens.button.secondary, 'text-sm')}
+                  >
+                    <ArrowRightLeft className="w-4 h-4" />
+                    Mudar Status
+                    <ChevronDown className={clsx('w-3.5 h-3.5 transition-transform', showBulkStatusMenu && 'rotate-180')} />
+                  </button>
+                  {showBulkStatusMenu && (
+                    <div className={clsx(
+                      'absolute right-0 top-full mt-2 z-50 w-52',
+                      DesignTokens.bg.primary, DesignTokens.border.radius,
+                      'shadow-xl overflow-hidden ring-1 ring-zinc-200',
+                    )}>
+                      <div className="py-1">
+                        {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
+                          <button
+                            key={key}
+                            onClick={() => handleBulkStatusChange(key)}
+                            className={clsx(
+                              'w-full px-4 py-2.5 text-left text-sm font-medium',
+                              'hover:bg-zinc-50 transition-colors',
+                              'flex items-center gap-2.5',
+                              'text-zinc-700',
+                            )}
+                          >
+                            <span className={clsx(
+                              'w-2.5 h-2.5 rounded-full flex-shrink-0',
+                              key === 'CONCLUIDA' && 'bg-emerald-500',
+                              key === 'EM_ANDAMENTO' && 'bg-blue-500',
+                              key === 'NAO_INICIADA' && 'bg-zinc-400',
+                              key === 'EM_REVISAO' && 'bg-amber-500',
+                              key === 'BLOQUEADA' && 'bg-red-500',
+                              key === 'CANCELADA' && 'bg-zinc-300',
+                            )} />
+                            {cfg.label}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <button
+                  onClick={handleBulkDelete}
+                  className={clsx(DesignTokens.button.danger, 'text-sm')}
+                >
+                  <Trash2 className="w-4 h-4" />
+                  Excluir
+                </button>
+              </div>
+            </div>
+          )}
           {listToShow.length === 0 ? (
             <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
               <div className={clsx("text-center", DesignTokens.text.tertiary)}>
@@ -800,18 +954,16 @@ export const TarefasPage = () => {
                     <button
                       onClick={(e) => {
                         e.stopPropagation();
-                        if (task.status !== 'CONCLUIDA') {
-                          handleMarkComplete(task.id);
-                        }
+                        handleToggleSelect(task.id);
                       }}
                       className={clsx(
                         'w-5 h-5 flex-shrink-0', DesignTokens.animation.transition, DesignTokens.border.radiusSmall, 'border-2 flex items-center justify-center',
-                        task.status === 'CONCLUIDA' 
-                          ? clsx(DesignTokens.text.success, 'border-emerald-600 bg-emerald-50') 
-                          : clsx(DesignTokens.text.muted, DesignTokens.border.default, 'hover:border-zinc-500')
+                        selectedIds.has(task.id)
+                          ? 'border-zinc-900 bg-zinc-900'
+                          : clsx(DesignTokens.text.muted, 'border-zinc-300 hover:border-zinc-500')
                       )}
                     >
-                      {task.status === 'CONCLUIDA' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                      {selectedIds.has(task.id) && <Check className="w-3.5 h-3.5 text-white" />}
                     </button>
                     <div 
                       className="min-w-0 flex-1 cursor-pointer"

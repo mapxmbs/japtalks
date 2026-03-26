@@ -1,12 +1,17 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Save } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Save, Plus, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import type { MockRole, PermissionKey } from '@/data/mockConfiguracoes';
 import { MOCK_ROLES as INITIAL_ROLES, PERMISSION_OPTIONS } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
+
+const PERM_FILTERS = [
+  { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
+  { id: 'permissao', label: 'Permissão', icon: Shield },
+] as const;
 
 /** Permissões gerais do módulo: apenas admin da plataforma e Head (Maira). Em produção: JWT + claims Supabase. */
 const HEAD_EMAILS = ['maira.dpi@japura.com.br', 'admin@japura.com.br'];
@@ -27,6 +32,8 @@ export function ConfigPermissoesPage() {
       return acc;
     }, {})
   );
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<string>('');
 
   const getDraft = (roleId: string): PermissionKey[] => draftPermissions[roleId] ?? roles.find((r) => r.id === roleId)?.permissions ?? [];
 
@@ -55,19 +62,48 @@ export function ConfigPermissoesPage() {
     return draft.some((p) => !setSaved.has(p)) || saved.some((p) => !draft.includes(p));
   };
 
+  const displayRoles = useMemo(() => {
+    let list = [...roles];
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (r) =>
+          r.name.toLowerCase().includes(q) ||
+          r.key.toLowerCase().includes(q)
+      );
+    }
+    if (activeFilter === 'az') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    } else if (activeFilter === 'permissao') {
+      list.sort((a, b) => getDraft(b.id).length - getDraft(a.id).length);
+    }
+    return list;
+  }, [roles, search, activeFilter, draftPermissions]);
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
-        <div className={`flex items-center ${DesignTokens.spacing.gapSmall} mb-6`}>
-          {!canEdit && (
-            <p className={`${DesignTokens.typography.body} ${DesignTokens.text.warning} bg-amber-50 ${DesignTokens.border.default} border-amber-200 ${DesignTokens.border.radius} px-3 py-2`}>
-              Acesso e edição restritos ao perfil Head.
-            </p>
-          )}
-        </div>
+      <PageToolbar
+        filters={[...PERM_FILTERS]}
+        activeFilter={activeFilter}
+        onFilterChange={(id) => setActiveFilter((prev) => (prev === id ? '' : id))}
+        searchPlaceholder="Buscar papel ou permissão..."
+        searchValue={search}
+        onSearchChange={setSearch}
+        showPrimaryAction={canEdit}
+        primaryActionLabel="Novo papel"
+        onPrimaryAction={() => toast('Funcionalidade em breve.')}
+        primaryActionIcon={Plus}
+      />
 
+      {!canEdit && (
+        <p className={`${DesignTokens.typography.body} ${DesignTokens.text.warning} bg-amber-50 ${DesignTokens.border.default} border-amber-200 ${DesignTokens.border.radius} px-3 py-2`}>
+          Acesso e edição restritos ao perfil Head.
+        </p>
+      )}
+
+      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
         <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gap}`}>
-        {roles.map((r) => {
+        {displayRoles.map((r) => {
           const draft = getDraft(r.id);
           const hasChange = hasDraftChange(r.id);
           return (
@@ -81,7 +117,9 @@ export function ConfigPermissoesPage() {
                   className={clsx(
                     DesignTokens.border.radiusSmall,
                     DesignTokens.bg.dark,
-                    'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                    'inline-flex px-2.5 py-1',
+                    DesignTokens.typography.bodySmall,
+                    'font-medium text-white'
                   )}
                 >
                   {r.key}
@@ -122,10 +160,8 @@ export function ConfigPermissoesPage() {
                       onClick={() => saveRole(r.id)}
                       disabled={!hasChange}
                       className={clsx(
-                        'inline-flex items-center justify-center gap-2 rounded-xl border-0 px-4 py-2.5 text-base font-medium shadow-sm transition-colors',
-                        hasChange
-                          ? 'bg-zinc-900 !text-white hover:bg-zinc-800 hover:!text-white [&_svg]:!text-white'
-                          : 'cursor-not-allowed bg-zinc-100 !text-zinc-400 hover:bg-zinc-100 [&_svg]:!text-zinc-400'
+                        DesignTokens.button.primary,
+                        'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:!text-zinc-400 disabled:hover:bg-zinc-100 disabled:[&_svg]:!text-zinc-400'
                       )}
                     >
                       <Save className="h-4 w-4 shrink-0" aria-hidden />

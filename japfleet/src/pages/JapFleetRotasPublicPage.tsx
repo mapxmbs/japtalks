@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { MapPin, Clock, CheckCircle, Circle, XCircle, Navigation, Truck, User, AlertCircle } from 'lucide-react';
+import { MapPin, Clock, CheckCircle, Circle, XCircle, Truck, User, AlertCircle } from 'lucide-react';
 import { routesApi } from '@/services/vehicleApi';
+import { icons } from '@/config/icons';
 import type { Route, RouteStop } from '@/types/vehicle';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -109,10 +110,10 @@ export function JapFleetRotasPublicPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f9fafb' }}>
-        <div style={{ textAlign: 'center', color: '#6b7280' }}>
-          <Navigation size={32} style={{ margin: '0 auto 12px', opacity: 0.5 }} />
-          <p>Carregando rota...</p>
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f4f5' }}>
+        <div style={{ textAlign: 'center' }}>
+          <img src={icons.logoJaphub} alt="" style={{ width: 56, height: 56, margin: '0 auto 16px', opacity: 0.9, animation: 'spin 1s linear infinite' }} />
+          <p style={{ fontSize: 14, fontWeight: 500, color: '#71717a' }}>Carregando...</p>
         </div>
       </div>
     );

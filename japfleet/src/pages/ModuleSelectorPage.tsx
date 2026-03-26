@@ -4,7 +4,8 @@ import type { LucideProps } from 'lucide-react';
 import { Car, Package, Ship, Truck } from 'lucide-react';
 import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
-import { DesignTokens, LoadingSpinner } from '@japhub/shared';
+import { DesignTokens } from '@japhub/shared';
+import { LoadingView } from '../components/ui/LoadingView';
 
 const MODULE_ICONS: Record<string, React.ComponentType<LucideProps>> = {
   japfleet: Car,
@@ -51,16 +52,7 @@ export const ModuleSelectorPage: React.FC = () => {
   };
 
   if (isLoading) {
-    return (
-      <div className="flex items-center justify-center min-h-[280px] bg-japhub-gray-light rounded-xl border border-gray-200">
-        <div className="flex flex-col items-center gap-3">
-          <LoadingSpinner size="md" color="gray" />
-          <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-gray-medium')}>
-            Carregando módulos...
-          </p>
-        </div>
-      </div>
-    );
+    return <LoadingView />;
   }
 
   if (filteredModules.length === 0) {
