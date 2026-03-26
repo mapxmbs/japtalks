@@ -898,7 +898,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                 ) : (
                   <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5">
                     <CheckCircle className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} />
-                    <p className={clsx(DesignTokens.typography.bodySmall, 'text-emerald-700')}>
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-emerald-700')}>
                       Um novo centro de custo será criado automaticamente para {yearFilter}.
                     </p>
                   </div>

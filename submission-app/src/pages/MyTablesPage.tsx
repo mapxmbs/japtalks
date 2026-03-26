@@ -234,7 +234,7 @@ export const MyTablesPage: React.FC = () => {
         {/* Error */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-3 text-red-600')}>{error}</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-3 !text-red-600')}>{error}</p>
             <button
               type="button"
               onClick={fetchTables}

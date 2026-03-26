@@ -73,7 +73,7 @@ export function MetricCardWithList({
           <div className={clsx('flex-shrink-0 w-12 h-1.5', DesignTokens.bg.tertiary, 'rounded-full overflow-hidden')}>
             <div className="h-full bg-orange-500 rounded-full" style={{ width: `${Math.min(item.capacidade ?? 0, 100)}%` }} />
           </div>
-          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-orange-700 flex-shrink-0 whitespace-nowrap ml-1')}>{item.capacidade}%</span>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium !text-orange-700 flex-shrink-0 whitespace-nowrap ml-1')}>{item.capacidade}%</span>
         </li>
       );
     }

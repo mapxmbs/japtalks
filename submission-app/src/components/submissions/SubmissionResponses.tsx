@@ -125,7 +125,7 @@ const FieldResponse: React.FC<{
           </div>
 
           {showValidation && validation && validation.message && (
-            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-1 flex items-center space-x-1 text-red-600')}>
+            <div className={clsx(DesignTokens.typography.bodySmall, 'mt-1 flex items-center space-x-1 !text-red-600')}>
               <AlertCircle className="w-3 h-3" />
               <span>{validation.message}</span>
             </div>

@@ -992,7 +992,7 @@ export const FormField: React.FC<FormFieldProps> = ({
       )}
       <div>{renderField()}</div>
       {error && (
-        <p className={clsx('form-error mt-1', DesignTokens.typography.bodySmall, 'text-red-600')}>{error}</p>
+        <p className={clsx('form-error mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{error}</p>
       )}
     </div>
   )

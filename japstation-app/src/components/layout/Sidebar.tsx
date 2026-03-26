@@ -295,7 +295,7 @@ export function Sidebar(_props: SidebarProps = {}) {
 
             {/* Rótulo de seção — padrão JAPForm */}
             {!collapsed && (
-              <p className={clsx(DesignTokens.spacing.px, 'pt-4 pb-1', DesignTokens.typography.bodySmall, 'font-medium text-white/60 uppercase tracking-wider')}>
+              <p className={clsx(DesignTokens.spacing.px, 'pt-4 pb-1', DesignTokens.typography.bodySmall, 'font-medium !text-white/60 uppercase tracking-wider')}>
                 JAPSTATION
               </p>
             )}

@@ -95,7 +95,7 @@ const SubmissionTable: React.FC<{
                 <div className="flex items-center">
                   <div className="flex-shrink-0 h-10 w-10">
                     <div className="h-10 w-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                      <span className={clsx(DesignTokens.typography.label, 'text-blue-600')}>
+                      <span className={clsx(DesignTokens.typography.label, '!text-blue-600')}>
                         {(submission.form?.title ?? `F${submission.formId}`).charAt(0).toUpperCase()}
                       </span>
                     </div>

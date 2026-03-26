@@ -323,8 +323,8 @@ export const FormFill: React.FC = () => {
             <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
               <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
               <div className="min-w-0 text-center">
-                <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate text-white')}>{form.title}</h1>
-                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate text-white/70')}>{form.sector?.name}</p>
+                <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector?.name}</p>
               </div>
             </div>
             <div className="w-9" />
@@ -375,15 +375,15 @@ export const FormFill: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
             <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
             <div className="min-w-0 text-center">
-              <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate text-white')}>{form.title}</h1>
+              <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
               {form.sector && (
-                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate text-white/70')}>{form.sector.name}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector.name}</p>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 w-20 justify-end">
             {isAuthenticated && (
-              <div className={clsx(DesignTokens.typography.bodySmall, 'text-white/90')}>
+              <div className={clsx(DesignTokens.typography.bodySmall, '!text-white/90')}>
                 {saveStatus === 'saving' && (
                   <div className="flex items-center gap-1.5 text-blue-200">
                     <Cloud className="w-4 h-4 animate-pulse" />
@@ -463,7 +463,7 @@ export const FormFill: React.FC = () => {
             <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
               <div className="flex gap-3">
                 <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed text-blue-800')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed !text-blue-800')}>
                   {form.formSchema.settings.sidebarDescription}
                 </p>
               </div>

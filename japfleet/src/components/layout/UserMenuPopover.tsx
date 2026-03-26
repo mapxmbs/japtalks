@@ -139,7 +139,7 @@ export const UserMenuPopover: React.FC<UserMenuPopoverProps> = ({
             <button
               type="button"
               onClick={onMarkAllRead}
-              className={clsx(DesignTokens.typography.label, 'text-blue-600 hover:underline')}
+              className={clsx(DesignTokens.typography.label, '!text-blue-600 hover:underline')}
             >
               Marcar todas como lidas
             </button>

@@ -672,12 +672,12 @@ export const Permissions: React.FC = () => {
                     {loadPermissionsError && (
                       <div className={clsx('flex items-start gap-2 bg-amber-50 border border-amber-200 px-2.5 py-1.5 mb-3', DesignTokens.border.radius)}>
                         <AlertCircle className="h-3.5 w-3.5 text-amber-600 mt-0.5 shrink-0" strokeWidth={2} />
-                        <p className={clsx(DesignTokens.typography.bodySmall, 'text-amber-700')}>{loadPermissionsError}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, '!text-amber-700')}>{loadPermissionsError}</p>
                       </div>
                     )}
 
                     {selectedUser.role === 'admin' && (
-                      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.border.radius, 'text-amber-700 bg-amber-50 px-2.5 py-1.5 mb-3')}>
+                      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.border.radius, '!text-amber-700 bg-amber-50 px-2.5 py-1.5 mb-3')}>
                         Usuários administradores têm acesso total; alterações aqui não afetam o que eles veem no app. Para testar permissões, use um usuário não-admin.
                       </p>
                     )}
@@ -889,7 +889,7 @@ export const Permissions: React.FC = () => {
                             <div className={clsx(DesignTokens.border.radius, 'border border-amber-200 bg-amber-50 p-3 flex items-start gap-2')}>
                               <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />
                               <div className="flex-1">
-                                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-amber-800')}>
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium !text-amber-800')}>
                                   {selectedModule === 'jappay' 
                                     ? 'JAPPay é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
                                     : 'Acesso ao módulo ativo, mas acesso ao app JAPFinance está desativado.'
@@ -898,7 +898,7 @@ export const Permissions: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleApp('japfinance')}
-                                  className={clsx(DesignTokens.typography.bodySmall, 'text-amber-700 underline mt-1')}
+                                  className={clsx(DesignTokens.typography.bodySmall, '!text-amber-700 underline mt-1')}
                                 >
                                   Ativar acesso ao app JAPFinance
                                 </button>
