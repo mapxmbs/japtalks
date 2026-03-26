@@ -317,7 +317,7 @@ export function TitulosPanel() {
               </thead>
               <tbody className="divide-y divide-gray-100">
                 {items.map((t) => (
-                  <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors">
+                  <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
                     <td className="px-3 py-2 text-xs font-medium text-japhub-black max-w-[160px] truncate" title={t.cliente?.nome ?? '—'}>
                       {t.cliente?.nome ?? '—'}
                     </td>
