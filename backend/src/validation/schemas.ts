@@ -64,7 +64,8 @@ export const FieldSchema = z.object({
     headerStyle: z.enum(['minimal', 'accent', 'card']).optional(),
     // Imagem estática de orientação (type display_image)
     imageUrl: z.string().max(2000).optional(),
-    imageAlt: z.string().max(500).optional()
+    imageAlt: z.string().max(500).optional(),
+    imageFileId: z.string().uuid().optional()
   }).optional(),
   conditionalLogic: z.object({
     fieldId: z.string(),

@@ -5,6 +5,7 @@ import { ESTADOS_BR, readActiveStates } from './states'
 import { SubmissionValidator } from '../services/submissionValidator'
 import { submissionStreamService } from '../services/submissionStreamService'
 import { AutoIncrementService } from '../services/autoIncrementService'
+import { FileService } from '../services/fileService'
 
 const router = express.Router()
 
@@ -116,6 +117,47 @@ router.get('/pinned-forms', async (_req, res) => {
   } catch (error) {
     logger.error('Erro ao buscar formulários fixados:', error)
     return res.status(500).json({ success: false, message: 'Erro interno do servidor' })
+  }
+})
+
+/**
+ * Imagem de orientação (campo display_image) — sem autenticação, apenas se o formulário
+ * estiver publicado e o campo referenciar o arquivo pelo id.
+ */
+router.get('/forms/:formId/instruction-image/:fieldId', async (req, res) => {
+  try {
+    const { formId, fieldId } = req.params
+    const form = await prisma.form.findFirst({
+      where: { id: formId, isPublished: true, isActive: true },
+      select: { id: true, formSchema: true },
+    })
+    if (!form) {
+      return res.status(404).json({ success: false, message: 'Formulário não encontrado' })
+    }
+    const fields = (form.formSchema as { fields?: unknown })?.fields
+    if (!Array.isArray(fields)) {
+      return res.status(404).json({ success: false, message: 'Campo não encontrado' })
+    }
+    const field = fields.find(
+      (f: { id?: string; type?: string }) => f?.id === fieldId && f?.type === 'display_image'
+    ) as { properties?: { imageFileId?: string } } | undefined
+    if (!field?.properties?.imageFileId || typeof field.properties.imageFileId !== 'string') {
+      return res.status(404).json({ success: false, message: 'Imagem não configurada' })
+    }
+    const file = await FileService.getFile(field.properties.imageFileId)
+    if (!file.mimeType?.toLowerCase().startsWith('image/')) {
+      return res.status(400).json({ success: false, message: 'Arquivo não é uma imagem' })
+    }
+    const buffer = await FileService.getFileBuffer(file.id)
+    res.setHeader('Content-Type', file.mimeType)
+    res.setHeader('Cache-Control', 'public, max-age=86400')
+    return res.send(buffer)
+  } catch (error: any) {
+    logger.error('Erro ao servir imagem de orientação:', error)
+    return res.status(404).json({
+      success: false,
+      message: error?.message || 'Imagem não encontrada',
+    })
   }
 })
 

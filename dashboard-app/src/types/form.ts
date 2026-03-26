@@ -102,6 +102,8 @@ export interface FormField {
     headerStyle?: FormHeaderStyle;
     /** URL da imagem de orientação (apenas type display_image) — https, http ou caminho absoluto /... */
     imageUrl?: string;
+    /** ID do arquivo no JAPHub após upload (preferido em relação à URL manual) */
+    imageFileId?: string;
     /** Texto alternativo da imagem (acessibilidade) */
     imageAlt?: string;
   };

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { FormField, FormHeaderStyle } from '../../types/form';
+import { filesApi } from '../../services/filesApi';
+import toast from 'react-hot-toast';
 import { 
   X, 
   Plus, 
@@ -18,6 +20,7 @@ import {
   CheckSquare,
   Circle,
   Upload,
+  Loader2,
   PenTool,
   Grid3X3,
   List,
@@ -141,6 +144,145 @@ const fieldTypeLabels: Record<string, string> = {
   repeater: 'Repetidor',
   header: 'Cabeçalho',
   display_image: 'Imagem de orientação',
+};
+
+const DisplayImageFieldProperties: React.FC<{
+  field: FormField;
+  handleUpdate: (updates: Partial<FormField>) => void;
+}> = ({ field, handleUpdate }) => {
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const clearImage = () => {
+    handleUpdate({
+      properties: {
+        ...field.properties,
+        imageFileId: undefined,
+        imageUrl: '',
+      },
+    });
+    toast.success('Imagem removida');
+  };
+
+  const onFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Selecione um arquivo de imagem (PNG, JPG, etc.)');
+      return;
+    }
+    setUploading(true);
+    try {
+      const data = await filesApi.uploadFile(file);
+      handleUpdate({
+        properties: {
+          ...field.properties,
+          imageFileId: data.id,
+          imageUrl: '',
+        },
+      });
+      toast.success('Imagem enviada. Ela aparecerá no formulário público após salvar.');
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Falha no upload';
+      toast.error(msg);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <div>
+        <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1.5">
+          Imagem enviada
+        </label>
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="sr-only"
+          onChange={onFileChange}
+        />
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            disabled={uploading}
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-japhub-gray-dark text-white hover:bg-japhub-black disabled:opacity-50"
+          >
+            {uploading ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <Upload className="h-3.5 w-3.5" />
+            )}
+            {uploading ? 'Enviando...' : field.properties?.imageFileId ? 'Trocar imagem' : 'Enviar imagem'}
+          </button>
+          {(field.properties?.imageFileId || (field.properties?.imageUrl || '').trim()) && (
+            <button
+              type="button"
+              onClick={clearImage}
+              disabled={uploading}
+              className="inline-flex items-center gap-1 px-3 py-2 rounded-lg text-xs font-medium border border-gray-200 text-japhub-text hover:bg-gray-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Remover
+            </button>
+          )}
+        </div>
+        {field.properties?.imageFileId ? (
+          <p className="text-[10px] text-japhub-gray-medium mt-1.5">
+            ID do arquivo: <span className="font-mono">{field.properties.imageFileId.slice(0, 8)}…</span> — exibida no formulário público via link seguro.
+          </p>
+        ) : (
+          <p className="text-[10px] text-japhub-gray-medium mt-1.5 leading-relaxed">
+            Envie um arquivo do seu computador (recomendado). Ou use um link externo abaixo.
+          </p>
+        )}
+      </div>
+
+      <div>
+        <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+          URL da imagem (opcional)
+        </label>
+        <input
+          type="url"
+          value={field.properties?.imageUrl || ''}
+          onChange={(e) =>
+            handleUpdate({
+              properties: {
+                ...field.properties,
+                imageUrl: e.target.value,
+                ...(e.target.value.trim() ? { imageFileId: undefined } : {}),
+              },
+            })
+          }
+          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 font-mono text-xs"
+          placeholder="https://… (se não usar upload)"
+        />
+        <p className="text-[10px] text-japhub-gray-medium mt-1 leading-relaxed">
+          Se preencher a URL, o upload acima é ignorado. Use HTTPS ou caminho /… no mesmo site.
+        </p>
+      </div>
+
+      <div>
+        <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
+          Texto alternativo (acessibilidade)
+        </label>
+        <input
+          type="text"
+          value={field.properties?.imageAlt || ''}
+          onChange={(e) =>
+            handleUpdate({
+              properties: { ...field.properties, imageAlt: e.target.value },
+            })
+          }
+          className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500"
+          placeholder="Descreva a imagem para leitores de tela"
+        />
+      </div>
+    </div>
+  );
 };
 
 export const FieldProperties: React.FC<FieldPropertiesProps> = ({
@@ -325,43 +467,7 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
               </div>
 
               {field.type === 'display_image' && (
-                <div className="space-y-3">
-                  <div>
-                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
-                      URL da imagem <span className="text-red-400">*</span>
-                    </label>
-                    <input
-                      type="url"
-                      value={field.properties?.imageUrl || ''}
-                      onChange={(e) =>
-                        handleUpdate({
-                          properties: { ...field.properties, imageUrl: e.target.value },
-                        })
-                      }
-                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500 font-mono text-xs"
-                      placeholder="https://exemplo.com/imagem.png"
-                    />
-                    <p className="text-[10px] text-japhub-gray-medium mt-1 leading-relaxed">
-                      Cole o link público da imagem (HTTPS, HTTP ou caminho /... no mesmo site).
-                    </p>
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-medium text-japhub-gray-medium mb-1">
-                      Texto alternativo (acessibilidade)
-                    </label>
-                    <input
-                      type="text"
-                      value={field.properties?.imageAlt || ''}
-                      onChange={(e) =>
-                        handleUpdate({
-                          properties: { ...field.properties, imageAlt: e.target.value },
-                        })
-                      }
-                      className="w-full px-2.5 py-1.5 text-sm border border-gray-200 rounded-md focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-500"
-                      placeholder="Descreva a imagem para leitores de tela"
-                    />
-                  </div>
-                </div>
+                <DisplayImageFieldProperties field={field} handleUpdate={handleUpdate} />
               )}
 
               {field.type === 'header' && (

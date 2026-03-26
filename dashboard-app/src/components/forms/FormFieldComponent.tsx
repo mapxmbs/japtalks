@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { FormField, FormHeaderStyle } from '../../types/form';
 import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl';
+import { filesApi } from '../../services/filesApi';
 import {
   Type,
   Mail,
@@ -75,6 +76,88 @@ const fieldIcons: Record<string, React.ComponentType<{ className?: string }>> = 
   repeater: Repeat,
   header: LayoutList,
   display_image: Image,
+};
+
+/** Prévia no builder: arquivo via URL assinada; URL manual direto */
+const DashboardDisplayImageBody: React.FC<{ field: FormField }> = ({ field }) => {
+  const fileId = field.properties?.imageFileId;
+  const manualRaw = (field.properties?.imageUrl || '').trim();
+  const [signedSrc, setSignedSrc] = useState<string | null>(null);
+  const [signedErr, setSignedErr] = useState(false);
+
+  useEffect(() => {
+    if (!fileId) {
+      setSignedSrc(null);
+      setSignedErr(false);
+      return;
+    }
+    let cancelled = false;
+    setSignedSrc(null);
+    setSignedErr(false);
+    filesApi
+      .getFileSignedUrl(fileId)
+      .then((url) => {
+        if (!cancelled) setSignedSrc(url);
+      })
+      .catch(() => {
+        if (!cancelled) setSignedErr(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [fileId]);
+
+  const manualOk = Boolean(manualRaw && isAllowedInstructionImageUrl(manualRaw));
+  const alt =
+    field.properties?.imageAlt?.trim() || field.label?.trim() || 'Imagem de orientação';
+
+  if (fileId) {
+    if (signedErr) {
+      return (
+        <div className="rounded-xl border-2 border-dashed border-amber-200 bg-amber-50/80 px-4 py-6 text-center text-sm text-amber-900">
+          Não foi possível carregar a prévia. Verifique o login ou tente a aba Visualizar.
+        </div>
+      );
+    }
+    if (!signedSrc) {
+      return (
+        <div className="rounded-xl border border-gray-200 bg-gray-50 px-4 py-8 text-center text-sm text-japhub-gray-medium">
+          Carregando prévia da imagem…
+        </div>
+      );
+    }
+    return (
+      <div className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
+        <img
+          src={signedSrc}
+          alt={alt}
+          className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    );
+  }
+
+  if (manualOk) {
+    return (
+      <div className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
+        <img
+          src={manualRaw}
+          alt={alt}
+          className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
+          loading="lazy"
+          decoding="async"
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-xl border-2 border-dashed border-gray-300 bg-gray-50/80 px-4 py-8 text-center text-sm text-japhub-gray-medium">
+      Envie uma imagem nas propriedades do campo ou informe uma URL válida.
+    </div>
+  );
 };
 
 export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
@@ -364,32 +447,12 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
   };
 
   if (field.type === 'display_image') {
-    const rawUrl = field.properties?.imageUrl || '';
-    const urlOk = isAllowedInstructionImageUrl(rawUrl);
-    const alt =
-      field.properties?.imageAlt?.trim() || field.label?.trim() || 'Imagem de orientação';
     return (
       <div className="space-y-2">
         {field.label?.trim() ? (
           <p className="text-sm font-semibold text-japhub-text">{field.label}</p>
         ) : null}
-        {urlOk ? (
-          <div className="rounded-xl border border-gray-200 overflow-hidden bg-gray-50">
-            <img
-              src={rawUrl.trim()}
-              alt={alt}
-              className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
-              loading="lazy"
-              decoding="async"
-            />
-          </div>
-        ) : (
-          <div className="rounded-xl border-2 border-dashed border-gray-300 bg-gray-50/80 px-4 py-8 text-center text-sm text-japhub-gray-medium">
-            {!rawUrl.trim()
-              ? 'Informe a URL da imagem nas propriedades do campo.'
-              : 'URL inválida. Use https://, http:// ou um caminho absoluto (/...).'}
-          </div>
-        )}
+        <DashboardDisplayImageBody field={field} />
         {field.properties?.helpText?.trim() ? (
           <p className="text-xs text-gray-600 leading-relaxed">{field.properties.helpText}</p>
         ) : null}

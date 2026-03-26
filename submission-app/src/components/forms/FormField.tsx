@@ -5,6 +5,7 @@ import { Star, Upload, PenTool, Loader2, X, CheckCircle, MapPin, Navigation, Plu
 import { RepeaterSubField } from '../../types/form'
 import { fileUploadService, UploadedFile } from '../../services/fileUploadService'
 import { isAllowedInstructionImageUrl } from '../../utils/safeImageUrl'
+import { getPublicInstructionImageSrc } from '../../utils/instructionImageUrl'
 import toast from 'react-hot-toast'
 import { SearchableSelect } from './SearchableSelect'
 
@@ -41,6 +42,8 @@ interface FormFieldProps {
   onChange: (value: any) => void
   error?: string | null
   onValidate?: (fieldId: string, value: any) => void
+  /** ID do formulário (necessário para exibir imagem enviada pelo builder) */
+  formId?: string
 }
 
 // Componente para campo de Geolocalização
@@ -385,7 +388,8 @@ export const FormField: React.FC<FormFieldProps> = ({
   value,
   onChange,
   error,
-  onValidate
+  onValidate,
+  formId,
 }) => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const newValue = field.type === 'checkbox' 
@@ -899,8 +903,12 @@ export const FormField: React.FC<FormFieldProps> = ({
   }
 
   if (field.type === 'display_image') {
-    const rawUrl = field.properties?.imageUrl || ''
-    const urlOk = isAllowedInstructionImageUrl(rawUrl)
+    const imageFileId = field.properties?.imageFileId
+    const rawUrl = (field.properties?.imageUrl || '').trim()
+    const manualOk = Boolean(rawUrl && isAllowedInstructionImageUrl(rawUrl))
+    const fromUpload =
+      imageFileId && formId ? getPublicInstructionImageSrc(formId, field.id) : null
+    const src = fromUpload || (manualOk ? rawUrl : null)
     const alt =
       field.properties?.imageAlt?.trim() ||
       field.label?.trim() ||
@@ -915,10 +923,10 @@ export const FormField: React.FC<FormFieldProps> = ({
         {field.label?.trim() ? (
           <p className="text-sm font-semibold text-japhub-text">{field.label}</p>
         ) : null}
-        {urlOk ? (
+        {src ? (
           <figure className="rounded-xl border-2 border-japhub-gray-medium/25 overflow-hidden bg-japhub-gray-light">
             <img
-              src={rawUrl.trim()}
+              src={src}
               alt={alt}
               className="w-full h-auto max-h-[min(70vh,560px)] object-contain mx-auto block"
               loading="lazy"
@@ -935,9 +943,13 @@ export const FormField: React.FC<FormFieldProps> = ({
             className="rounded-xl border-2 border-dashed border-japhub-gray-medium/35 bg-japhub-gray-light px-4 py-8 text-center text-sm text-japhub-gray-medium"
             role="status"
           >
-            {rawUrl.trim()
-              ? 'Não foi possível exibir esta imagem. Verifique se o link é público (https:// ou http://).'
-              : 'Imagem de orientação não configurada.'}
+            {imageFileId && !formId
+              ? 'Formulário sem identificador — não é possível exibir a imagem enviada.'
+              : imageFileId
+                ? 'Imagem ainda não disponível. Salve e publique o formulário com esta configuração.'
+                : rawUrl
+                  ? 'Não foi possível usar esta URL. Use https://, http:// ou caminho /…'
+                  : 'Imagem de orientação não configurada.'}
           </div>
         )}
       </div>

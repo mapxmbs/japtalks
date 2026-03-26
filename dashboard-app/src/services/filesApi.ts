@@ -80,6 +80,35 @@ async function getFileSignedUrl(fileId: string): Promise<string> {
   return json.data.url
 }
 
+export interface UploadedFilePayload {
+  id: string
+  filename: string
+  originalName: string
+  mimeType: string
+  size: number
+  path: string
+}
+
+async function uploadFile(file: File): Promise<UploadedFilePayload> {
+  const headers = await getAuthHeaders()
+  const auth = (headers as Record<string, string>)['Authorization']
+  if (!auth) {
+    throw new Error('Faça login para enviar arquivos')
+  }
+  const formData = new FormData()
+  formData.append('file', file)
+  const res = await fetch(`${API_BASE_URL}/files/upload`, {
+    method: 'POST',
+    headers: { Authorization: auth },
+    body: formData,
+  })
+  const json = await res.json().catch(() => ({}))
+  if (!res.ok || !json.success) {
+    throw new Error(json.message || `Erro no upload (${res.status})`)
+  }
+  return json.data as UploadedFilePayload
+}
+
 function triggerDownload(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')
@@ -101,6 +130,7 @@ export const filesApi = {
   downloadFileBlob,
   getFileThumbnailUrl,
   getFileSignedUrl,
+  uploadFile,
   triggerDownload,
   revokeAllBlobUrls,
 }

@@ -90,6 +90,7 @@ export interface FormField {
     headerStyle?: FormHeaderStyle;
     /** URL da imagem de orientação (type display_image) */
     imageUrl?: string;
+    imageFileId?: string;
     imageAlt?: string;
   };
   conditionalLogic?: {
