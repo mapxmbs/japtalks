@@ -163,7 +163,7 @@ export const UserCreateModal: React.FC<UserCreateModalProps> = ({
               id="isPendingGoogleAuth"
               checked={isPendingGoogleAuth}
               onChange={(e) => setIsPendingGoogleAuth(e.target.checked)}
-              className="mt-1 h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
+              className="mt-1 h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
             />
             <div className="flex-1">
               <label htmlFor="isPendingGoogleAuth" className="text-sm font-medium text-japhub-text cursor-pointer">

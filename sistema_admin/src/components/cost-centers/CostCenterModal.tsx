@@ -854,7 +854,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={skipCompliance}
                       onChange={(e) => setSkipCompliance(e.target.checked)}
-                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                     />
                     <span className={DesignTokens.typography.label}>
                       Pular etapa de Compliance
@@ -865,7 +865,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={hideExpenseUnit}
                       onChange={(e) => setHideExpenseUnit(e.target.checked)}
-                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                     />
                     <span className={DesignTokens.typography.label}>
                       Ocultar campo "Unidade da despesa"
@@ -876,7 +876,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={itemsAreSuppliers}
                       onChange={(e) => setItemsAreSuppliers(e.target.checked)}
-                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                     />
                     <span className={DesignTokens.typography.label}>
                       Itens são fornecedores (usado para centro de Importação)
@@ -887,7 +887,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={requiresCompanyOnly}
                       onChange={(e) => setRequiresCompanyOnly(e.target.checked)}
-                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                     />
                     <span className={DesignTokens.typography.label}>
                       Requer apenas seleção de Empresa (empresa editável, não dropdown)
@@ -972,7 +972,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.item || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, item: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -980,7 +980,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.code || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, code: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -988,7 +988,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.category || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, category: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -996,7 +996,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.company || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, company: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                                       />
                                     </td>
                                     <td className="px-4 py-2 text-right">
@@ -1341,7 +1341,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].item = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1353,7 +1353,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].code = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1365,7 +1365,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].category = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1377,7 +1377,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].company = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1440,7 +1440,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                     newItems[index].value = num;
                                     setReviewData({ ...reviewData, items: newItems });
                                   }}
-                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
+                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-zinc-300 rounded-lg focus:ring-2 focus-visible:ring-zinc-900/20"
                                   placeholder="0,00"
                                 />
                               </div>

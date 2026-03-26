@@ -123,7 +123,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.frontend}
                 onChange={(e) => setAppAccess({ ...appAccess, frontend: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">Frontend Administrativo</p>
@@ -136,7 +136,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.dashboard}
                 onChange={(e) => setAppAccess({ ...appAccess, dashboard: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">Dashboard</p>
@@ -149,7 +149,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.submission}
                 onChange={(e) => setAppAccess({ ...appAccess, submission: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">Submission App</p>
@@ -162,7 +162,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.japfinance}
                 onChange={(e) => setAppAccess({ ...appAccess, japfinance: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">JAPFinance</p>
@@ -175,7 +175,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.vehicle}
                 onChange={(e) => setAppAccess({ ...appAccess, vehicle: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">JAPLog</p>
@@ -188,7 +188,7 @@ export const UserPermissionsTab: React.FC<UserPermissionsTabProps> = ({ user, on
                 type="checkbox"
                 checked={appAccess.japstation}
                 onChange={(e) => setAppAccess({ ...appAccess, japstation: e.target.checked })}
-                className="w-5 h-5 text-japhub-gray-dark rounded focus:ring-2 focus:ring-japhub-gray-dark"
+                className="w-5 h-5 text-japhub-gray-dark rounded focus-visible:ring-2 focus-visible:ring-zinc-900/20"
               />
               <div className="flex-1">
                 <p className="font-medium text-japhub-text">JapStation</p>

@@ -35,7 +35,7 @@ export const ExpenseUnits: React.FC<ExpenseUnitsProps> = ({ leadingSlot }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedUnit, setSelectedUnit] = useState<ExpenseUnit | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const statusFilter = 'all';
   const [cardFilter, setCardFilter] = useState<'total' | 'active' | 'inactive'>('total');
 
   useEffect(() => {

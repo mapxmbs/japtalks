@@ -222,7 +222,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               <input
                 {...register('isActive')}
                 type="checkbox"
-                className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
               />
               <span className={DesignTokens.typography.label}>
                 Usuário ativo
@@ -239,7 +239,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               <input
                 {...register('changePassword')}
                 type="checkbox"
-                className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
               />
               <span className={DesignTokens.typography.label}>
                 Alterar senha

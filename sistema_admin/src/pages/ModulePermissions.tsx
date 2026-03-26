@@ -676,7 +676,7 @@ export const ModulePermissions: React.FC = () => {
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => handleToggleDepartment(dept.id)}
-                                className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                                className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                               />
                               <div className="flex-1">
                                 <p className={DesignTokens.typography.label}>{dept.name}</p>
@@ -717,7 +717,7 @@ export const ModulePermissions: React.FC = () => {
                           canViewAllSubscriptions: !(permission.canViewAllSubscriptions ?? false),
                         })
                       }
-                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                     />
                     <div>
                       <p className={DesignTokens.typography.label}>Pode ver todas as assinaturas</p>
@@ -752,7 +752,7 @@ export const ModulePermissions: React.FC = () => {
                                   type="checkbox"
                                   checked={isSelected}
                                   onChange={() => handleToggleSubscriptionDepartment(dept.id)}
-                                  className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                                  className="rounded border-zinc-300 text-japhub-gray-dark focus-visible:ring-zinc-900/20"
                                 />
                                 <div className="flex-1">
                                   <p className={DesignTokens.typography.label}>{dept.name}</p>

@@ -186,12 +186,6 @@ export const Users: React.FC = () => {
     }
   };
 
-  const total = users.length;
-  const regularUsers = users.filter((u) => u.role === 'user').length;
-  const admins = users.filter((u) => u.role === 'admin').length;
-  const active = users.filter((u) => u.isActive).length;
-  const inactive = users.filter((u) => !u.isActive).length;
-
   const pillShared = DesignTokens.projectTab.pill;
   const pillInactive = clsx(pillShared, DesignTokens.projectTab.pillInactive);
   const pillActive = clsx(pillShared, DesignTokens.projectTab.pillActive);
@@ -340,8 +334,8 @@ export const Users: React.FC = () => {
                       : 'bg-red-50 text-red-600 ring-red-200',
                   )}>
                     {user.isActive
-                      ? <><CheckCircle className="h-3 w-3" strokeWidth={2.5} /> Ativo</>
-                      : <><XCircle className="h-3 w-3" strokeWidth={2.5} /> Inativo</>
+                      ? <><CheckCircle className="h-3 w-3" strokeWidth={2} /> Ativo</>
+                      : <><XCircle className="h-3 w-3" strokeWidth={2} /> Inativo</>
                     }
                   </span>
                 </div>

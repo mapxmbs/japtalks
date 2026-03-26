@@ -289,7 +289,7 @@ export const FinanceGovernance: React.FC = () => {
                         )}
                       </div>
                       {!alert.isResolved && (
-                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2 flex-shrink-0')}>
+                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-shrink-0')}>
                           Resolver
                         </button>
                       )}
@@ -446,7 +446,7 @@ export const FinanceGovernance: React.FC = () => {
                       </div>
                       {request.status === 'PENDING' && (
                         <div className="flex gap-2 flex-shrink-0">
-                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2')}>Aprovar</button>
+                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1')}>Aprovar</button>
                           <button type="button" onClick={() => toast('Rejeição será implementada em breve', { icon: 'ℹ️' })} className={DesignTokens.button.danger}>Rejeitar</button>
                         </div>
                       )}

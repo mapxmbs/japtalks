@@ -72,7 +72,7 @@ export const Departments: React.FC<DepartmentsProps> = ({ leadingSlot }) => {
   const [selectedDepartment, setSelectedDepartment] = useState<Department | null>(null);
   const [selectedDepartmentForDetail, setSelectedDepartmentForDetail] = useState<Department | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState<string>('all');
+  const statusFilter = 'all';
   const [cardFilter, setCardFilter] = useState<'total' | 'active' | 'inactive'>('total');
   const currentYear = new Date().getFullYear();
 

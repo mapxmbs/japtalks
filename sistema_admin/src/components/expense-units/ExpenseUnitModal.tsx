@@ -178,7 +178,7 @@ export const ExpenseUnitModal: React.FC<ExpenseUnitModalProps> = ({
                   id="isActive"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
+                  className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
                 />
                 <label htmlFor="isActive" className="ml-2 block text-sm text-japhub-text">
                   Unidade ativa

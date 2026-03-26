@@ -21,12 +21,12 @@
 }
 
 .table-cell-hover:hover {
-  @apply bg-gray-50;
+  @apply bg-zinc-50;
 }
 
 /* Efeito de foco no input de edição */
 .table-cell-editing input {
-  @apply ring-2 ring-inset ring-gray-600 focus:ring-gray-600;
+  @apply ring-2 ring-inset ring-zinc-600 focus:ring-zinc-600;
 }
 
 /* Estilo para células em modo de edição */
@@ -37,7 +37,7 @@
 
 /* Transição suave para seleção */
 .table-row-selected {
-  @apply bg-gray-50 transition-colors duration-150;
+  @apply bg-zinc-50 transition-colors duration-150;
 }
 
 /* Efeito de arrastar para selecionar múltiplas células */

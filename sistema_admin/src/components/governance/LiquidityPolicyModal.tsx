@@ -309,7 +309,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
               <input
                 {...register('isActive')}
                 type="checkbox"
-                className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
                 disabled={isSubmitting}
               />
               <span className={DesignTokens.typography.label}>

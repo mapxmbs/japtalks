@@ -290,9 +290,6 @@ export const Permissions: React.FC = () => {
     });
   }, [users, searchTerm, userFilter]);
 
-  const totalUsers = users.length;
-  const totalAdmins = users.filter((u) => u.role === 'admin').length;
-  const totalRegularUsers = users.filter((u) => u.role === 'user').length;
   const usersSectionTitle =
     userFilter === 'admin' ? 'ADMINS' : userFilter === 'user' ? 'USUÁRIOS' : 'TODOS OS USUÁRIOS';
 
@@ -627,7 +624,7 @@ export const Permissions: React.FC = () => {
           <div className={clsx(DesignTokens.japhub.card.baseBordered, 'lg:col-span-2 p-4 min-w-0 overflow-hidden shadow-card')}>
             {!selectedUserId ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
-                <Users className="h-12 w-12 text-zinc-300 mb-3" strokeWidth={1.5} />
+                <Users className="h-12 w-12 text-zinc-300 mb-3" strokeWidth={2} />
                 <p className={DesignTokens.typography.bodySmall}>Selecione um usuário para visualizar e editar suas permissões.</p>
               </div>
             ) : isLoadingPermissions ? (
@@ -637,7 +634,7 @@ export const Permissions: React.FC = () => {
               </div>
             ) : !permissionDetails ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center gap-3">
-                <AlertCircle className="h-10 w-10 text-red-400" strokeWidth={1.5} />
+                <AlertCircle className="h-10 w-10 text-red-400" strokeWidth={2} />
                 <div>
                   <p className={DesignTokens.typography.label}>Erro ao carregar permissões</p>
                   {loadPermissionsError && (
@@ -1070,7 +1067,7 @@ export const Permissions: React.FC = () => {
                                           type="checkbox"
                                           checked={isSelected}
                                           onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                          className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                          className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                                         />
                                         <div className="flex-1">
                                           <p className={DesignTokens.typography.label}>{dept.name}</p>
@@ -1213,7 +1210,7 @@ export const Permissions: React.FC = () => {
                                                 type="checkbox"
                                                 checked={isSelected}
                                                 onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                                className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                                className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                                               />
                                               <div className="flex-1">
                                                 <p className={DesignTokens.typography.label}>{dept.name}</p>
@@ -1261,7 +1258,7 @@ export const Permissions: React.FC = () => {
                                         type="checkbox"
                                         checked={isSelected || false}
                                         onChange={() => handleToggleSector('jappay', sector)}
-                                        className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                        className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                                       />
                                       <div className="flex-1">
                                         <p className={DesignTokens.typography.label}>{sector}</p>
@@ -1306,7 +1303,7 @@ export const Permissions: React.FC = () => {
                                       : null,
                                   })
                                 }
-                                className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               />
                               <div>
                                 <p className={DesignTokens.typography.label}>Pode ver todas as assinaturas</p>
@@ -1340,7 +1337,7 @@ export const Permissions: React.FC = () => {
                                             type="checkbox"
                                             checked={isSelected || false}
                                             onChange={() => handleToggleSubscriptionDepartment(dept.id)}
-                                            className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                            className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                                           />
                                           <div className="flex-1">
                                             <p className={DesignTokens.typography.label}>{dept.name}</p>
