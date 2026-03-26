@@ -1027,7 +1027,7 @@ router.get('/dashboard/charts', async (_req: Request, res: Response) => {
             if (d >= startMonth && d <= endMonth) {
               const day = d.getDate();
               const i = Math.min(3, Math.floor((day - 1) / 7));
-              week[i] += Number(t.valor ?? 0);
+              week[i] = (week[i] ?? 0) + Number(t.valor ?? 0);
             }
           }
         }
