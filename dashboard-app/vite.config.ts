@@ -69,7 +69,7 @@ export default defineConfig(({ command }) => ({
       },
     },
     commonjsOptions: {
-      include: [/shared/, /node_modules/],
+      include: [/node_modules/],
       transformMixedEsModules: true,
     },
   },
