@@ -161,7 +161,7 @@ export const SubscriptionDetailsModal = ({
         }
       >
         <div className="flex items-center justify-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-info-600"></div>
         </div>
       </OverlayModal>
     );
@@ -206,35 +206,35 @@ export const SubscriptionDetailsModal = ({
       <div className="space-y-6">
         {/* Informações Principais */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-japhub-gray-light p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <Package className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-600">Serviço</span>
+              <Package className="w-4 h-4 text-neutral-600" />
+              <span className="text-sm font-medium text-neutral-600">Serviço</span>
             </div>
             <p className="text-lg font-semibold text-japhub-text">{subscription.serviceName}</p>
           </div>
 
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-japhub-gray-light p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <Building2 className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-600">Setor</span>
+              <Building2 className="w-4 h-4 text-neutral-600" />
+              <span className="text-sm font-medium text-neutral-600">Setor</span>
             </div>
             <p className="text-lg font-semibold text-japhub-text">{subscription.sector}</p>
           </div>
 
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-japhub-gray-light p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-600">Valor Mensal (BRL)</span>
+              <DollarSign className="w-4 h-4 text-neutral-600" />
+              <span className="text-sm font-medium text-neutral-600">Valor Mensal (BRL)</span>
             </div>
             <p className="text-lg font-semibold text-japhub-text">{formatCurrencyBRL(subscription.amount)}</p>
           </div>
 
           {subscription.amountUSD && (
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-japhub-gray-light p-4 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <Globe className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-600">Valor Mensal (USD)</span>
+                <Globe className="w-4 h-4 text-neutral-600" />
+                <span className="text-sm font-medium text-neutral-600">Valor Mensal (USD)</span>
               </div>
               <p className="text-lg font-semibold text-japhub-text">
                 ${Number(subscription.amountUSD).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -243,10 +243,10 @@ export const SubscriptionDetailsModal = ({
           )}
 
           {subscription.exchangeRate && (
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-japhub-gray-light p-4 rounded-lg">
               <div className="flex items-center gap-2 mb-2">
-                <TrendingUp className="w-4 h-4 text-gray-600" />
-                <span className="text-sm font-medium text-gray-600">Cotação USD/BRL</span>
+                <TrendingUp className="w-4 h-4 text-neutral-600" />
+                <span className="text-sm font-medium text-neutral-600">Cotação USD/BRL</span>
               </div>
               <p className="text-lg font-semibold text-japhub-text">
                 {Number(subscription.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
@@ -254,24 +254,24 @@ export const SubscriptionDetailsModal = ({
             </div>
           )}
 
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-japhub-gray-light p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
-              <Calendar className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-600">Dia de Vencimento</span>
+              <Calendar className="w-4 h-4 text-neutral-600" />
+              <span className="text-sm font-medium text-neutral-600">Dia de Vencimento</span>
             </div>
             <p className="text-lg font-semibold text-japhub-text">Dia {subscription.dueDay}</p>
           </div>
 
-          <div className="bg-gray-50 p-4 rounded-lg">
+          <div className="bg-japhub-gray-light p-4 rounded-lg">
             <div className="flex items-center gap-2 mb-2">
               {subscription.status === 'ACTIVE' ? (
-                <CheckCircle2 className="w-4 h-4 text-green-600" />
+                <CheckCircle2 className="w-4 h-4 text-success-600" />
               ) : (
-                <XCircle className="w-4 h-4 text-red-600" />
+                <XCircle className="w-4 h-4 text-error-600" />
               )}
-              <span className="text-sm font-medium text-gray-600">Status</span>
+              <span className="text-sm font-medium text-neutral-600">Status</span>
             </div>
-            <p className={`text-lg font-semibold ${subscription.status === 'ACTIVE' ? 'text-green-600' : 'text-red-600'}`}>
+            <p className={`text-lg font-semibold ${subscription.status === 'ACTIVE' ? 'text-success-600' : 'text-error-600'}`}>
               {subscription.status === 'ACTIVE' ? 'Ativa' : 'Cancelada'}
             </p>
           </div>
@@ -281,20 +281,20 @@ export const SubscriptionDetailsModal = ({
         <div className="border-t pt-4 space-y-3">
           {subscription.user && (
             <div className="flex items-start gap-3">
-              <User className="w-5 h-5 text-gray-400 mt-0.5" />
+              <User className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Criado por</p>
+                <p className="text-sm font-medium text-neutral-600">Criado por</p>
                 <p className="text-sm text-japhub-text">{subscription.user.name}</p>
-                <p className="text-xs text-gray-500">{subscription.user.email}</p>
+                <p className="text-xs text-neutral-500">{subscription.user.email}</p>
               </div>
             </div>
           )}
 
           {subscription.responsibleName && (
             <div className="flex items-start gap-3">
-              <User className="w-5 h-5 text-gray-400 mt-0.5" />
+              <User className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Responsável pela Assinatura</p>
+                <p className="text-sm font-medium text-neutral-600">Responsável pela Assinatura</p>
                 <p className="text-sm text-japhub-text">{subscription.responsibleName}</p>
               </div>
             </div>
@@ -302,9 +302,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.startDate && (
             <div className="flex items-start gap-3">
-              <Clock className="w-5 h-5 text-gray-400 mt-0.5" />
+              <Clock className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Data de Início</p>
+                <p className="text-sm font-medium text-neutral-600">Data de Início</p>
                 <p className="text-sm text-japhub-text">{formatDate(subscription.startDate)}</p>
               </div>
             </div>
@@ -312,9 +312,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.endDate && (
             <div className="flex items-start gap-3">
-              <XCircle className="w-5 h-5 text-gray-400 mt-0.5" />
+              <XCircle className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Data Final</p>
+                <p className="text-sm font-medium text-neutral-600">Data Final</p>
                 <p className="text-sm text-japhub-text">{formatDate(subscription.endDate)}</p>
               </div>
             </div>
@@ -322,9 +322,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.canceledAt && (
             <div className="flex items-start gap-3">
-              <XCircle className="w-5 h-5 text-red-400 mt-0.5" />
+              <XCircle className="w-5 h-5 text-error-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Cancelada em</p>
+                <p className="text-sm font-medium text-neutral-600">Cancelada em</p>
                 <p className="text-sm text-japhub-text">{formatDateTime(subscription.canceledAt)}</p>
               </div>
             </div>
@@ -332,9 +332,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.purpose && (
             <div className="flex items-start gap-3">
-              <FileText className="w-5 h-5 text-gray-400 mt-0.5" />
+              <FileText className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-gray-600 mb-1">Propósito</p>
+                <p className="text-sm font-medium text-neutral-600 mb-1">Propósito</p>
                 <p className="text-sm text-japhub-text whitespace-pre-wrap">{subscription.purpose}</p>
               </div>
             </div>
@@ -342,9 +342,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.card && (
             <div className="flex items-start gap-3">
-              <CreditCard className="w-5 h-5 text-gray-400 mt-0.5" />
+              <CreditCard className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div>
-                <p className="text-sm font-medium text-gray-600">Cartão</p>
+                <p className="text-sm font-medium text-neutral-600">Cartão</p>
                 <p className="text-sm text-japhub-text">{subscription.card.name} (**** {subscription.card.lastDigits})</p>
               </div>
             </div>
@@ -352,9 +352,9 @@ export const SubscriptionDetailsModal = ({
 
           {subscription.creationProof && (
             <div className="flex items-start gap-3">
-              <FileCheck className="w-5 h-5 text-gray-400 mt-0.5" />
+              <FileCheck className="w-5 h-5 text-neutral-400 mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm font-medium text-gray-600 mb-1">Comprovante de criação</p>
+                <p className="text-sm font-medium text-neutral-600 mb-1">Comprovante de criação</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm text-japhub-text">{subscription.creationProof.originalName}</span>
                   <Button
@@ -382,20 +382,20 @@ export const SubscriptionDetailsModal = ({
         {/* Registrar Renovação + Histórico de Renovações */}
         <div className="border-t pt-4">
           <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
-            <Calendar className="w-5 h-5 text-green-600" />
+            <Calendar className="w-5 h-5 text-success-600" />
             Renovações e Comprovantes
           </h3>
 
           {/* Cancelar assinatura (renovação é automática na data de vencimento) */}
           {subscription.status === 'ACTIVE' && (
-            <div className="mb-4 p-4 bg-gray-50 border border-gray-200 rounded-lg flex flex-wrap items-center gap-3">
-              <span className="text-sm font-medium text-gray-700">Não deseja mais renovar?</span>
+            <div className="mb-4 p-4 bg-japhub-gray-light border border-neutral-200 rounded-lg flex flex-wrap items-center gap-3">
+              <span className="text-sm font-medium text-neutral-700">Não deseja mais renovar?</span>
               <Button
                 type="button"
                 variant="outline"
                 onClick={handleCancelSubscription}
                 disabled={cancelLoading}
-                className="border-red-300 text-red-700 hover:bg-red-50"
+                className="border-error-300 text-error-700 hover:bg-error-50"
               >
                 {cancelLoading ? 'Cancelando...' : 'Não renovar (cancelar assinatura)'}
               </Button>
@@ -406,7 +406,7 @@ export const SubscriptionDetailsModal = ({
             <>
               {/* Gráfico de Barras para Renovações */}
               {renewalsChartData.length > 0 && (
-                <div className="mb-4 bg-gray-50 p-4 rounded-lg">
+                <div className="mb-4 bg-japhub-gray-light p-4 rounded-lg">
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={renewalsChartData} margin={{ top: 5, right: 20, left: 10, bottom: 60 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -435,7 +435,7 @@ export const SubscriptionDetailsModal = ({
                       <Legend />
                       <Bar 
                         dataKey="valorBRL" 
-                        fill="#10b981" 
+                        fill="var(--color-success-500, #10b981)"
                         name="Valor Pago (BRL)"
                         radius={[4, 4, 0, 0]}
                       />
@@ -446,15 +446,15 @@ export const SubscriptionDetailsModal = ({
               
               {/* Lista de Renovações com comprovantes */}
               <div className="space-y-3 max-h-[420px] overflow-y-auto">
-                <p className="text-sm font-medium text-gray-600">Comprovantes passados (por renovação)</p>
+                <p className="text-sm font-medium text-neutral-600">Comprovantes passados (por renovação)</p>
                 {subscription.renewals.map((renewal: SubscriptionRenewal) => (
-                  <div key={renewal.id} className="bg-gray-50 p-3 rounded-lg border border-gray-200">
+                  <div key={renewal.id} className="bg-japhub-gray-light p-3 rounded-lg border border-neutral-200">
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div>
                         <p className="text-sm font-medium text-japhub-text">
                           {formatDate(renewal.renewalDate)}
                         </p>
-                        <p className="text-sm text-gray-600">
+                        <p className="text-sm text-neutral-600">
                           {formatCurrencyBRL(renewal.amount)}
                           {renewal.amountUSD && (
                             <span className="ml-2">
@@ -463,29 +463,29 @@ export const SubscriptionDetailsModal = ({
                           )}
                         </p>
                         {renewal.exchangeRate && (
-                          <p className="text-xs text-gray-500">
+                          <p className="text-xs text-neutral-500">
                             Cotação: {Number(renewal.exchangeRate).toLocaleString('pt-BR', { minimumFractionDigits: 4, maximumFractionDigits: 4 })}
                           </p>
                         )}
                       </div>
                     </div>
                     {/* Comprovantes desta renovação */}
-                    <div className="mt-3 pt-3 border-t border-gray-200">
+                    <div className="mt-3 pt-3 border-t border-neutral-200">
                       {renewal.files && renewal.files.length > 0 ? (
                         <div className="space-y-2">
-                          <p className="text-xs font-medium text-gray-500 flex items-center gap-1">
+                          <p className="text-xs font-medium text-neutral-500 flex items-center gap-1">
                             <FileCheck className="w-3.5 h-3.5" />
                             Comprovante(s)
                           </p>
                           <ul className="space-y-1">
                             {renewal.files.map((file) => (
                               <li key={file.id} className="flex items-center gap-2 text-sm">
-                                <span className="text-gray-700 truncate flex-1">{file.originalName}</span>
+                                <span className="text-neutral-700 truncate flex-1">{file.originalName}</span>
                                 <button
                                   type="button"
                                   onClick={() => handleDownloadReceipt(file.id, file.originalName)}
                                   disabled={downloadingFileId === file.id || deletingFileId === file.id}
-                                  className="inline-flex items-center gap-1 text-green-600 hover:text-green-800 font-medium disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 text-success-600 hover:text-success-800 font-medium disabled:opacity-50"
                                 >
                                   {downloadingFileId === file.id ? (
                                     'Baixando...'
@@ -500,7 +500,7 @@ export const SubscriptionDetailsModal = ({
                                   type="button"
                                   onClick={() => handleDeleteReceipt(file.id, file.originalName)}
                                   disabled={deletingFileId === file.id || downloadingFileId === file.id}
-                                  className="inline-flex items-center gap-1 text-red-600 hover:text-red-800 font-medium disabled:opacity-50"
+                                  className="inline-flex items-center gap-1 text-error-600 hover:text-error-800 font-medium disabled:opacity-50"
                                   title="Excluir comprovante"
                                 >
                                   {deletingFileId === file.id ? (
@@ -530,7 +530,7 @@ export const SubscriptionDetailsModal = ({
                               type="button"
                               onClick={() => receiptInputRefs.current[renewal.id]?.click()}
                               disabled={uploadingReceiptRenewalId === renewal.id}
-                              className="inline-flex items-center gap-1 text-sm text-green-600 hover:text-green-800 font-medium disabled:opacity-50"
+                              className="inline-flex items-center gap-1 text-sm text-success-600 hover:text-success-800 font-medium disabled:opacity-50"
                             >
                               <PlusCircle className="w-4 h-4" />
                               {uploadingReceiptRenewalId === renewal.id ? 'Enviando...' : 'Adicionar outro comprovante'}
@@ -553,7 +553,7 @@ export const SubscriptionDetailsModal = ({
                             type="button"
                             onClick={() => receiptInputRefs.current[renewal.id]?.click()}
                             disabled={uploadingReceiptRenewalId === renewal.id}
-                            className="inline-flex items-center gap-1.5 text-sm text-green-600 hover:text-green-800 font-medium disabled:opacity-50"
+                            className="inline-flex items-center gap-1.5 text-sm text-success-600 hover:text-success-800 font-medium disabled:opacity-50"
                           >
                             <PlusCircle className="w-4 h-4" />
                             {uploadingReceiptRenewalId === renewal.id ? 'Enviando...' : 'Adicionar comprovante'}
@@ -572,10 +572,10 @@ export const SubscriptionDetailsModal = ({
         {(subscription.amountUSD || subscription.exchangeRate || hasExchangeRateHistory) && (
           <div className="border-t pt-4">
             <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
-              <TrendingUp className="w-5 h-5 text-blue-600" />
+              <TrendingUp className="w-5 h-5 text-info-600" />
               Cotação do Dólar (histórico registrado)
             </h3>
-            <div className="bg-gray-50 p-4 rounded-lg">
+            <div className="bg-japhub-gray-light p-4 rounded-lg">
               {/* Gráfico de Linha */}
               {showExchangeRateChart && (
                 <div className="mb-4">
@@ -612,9 +612,9 @@ export const SubscriptionDetailsModal = ({
                       <Line 
                         type="monotone" 
                         dataKey="cotacao" 
-                        stroke="#2563eb" 
+                        stroke="var(--color-info-600, #2563eb)"
                         strokeWidth={2}
-                        dot={{ fill: '#2563eb', r: 4 }}
+                        dot={{ fill: 'var(--color-info-600, #2563eb)', r: 4 }}
                         activeDot={{ r: 6 }}
                         name="Cotação USD/BRL"
                       />
@@ -626,11 +626,11 @@ export const SubscriptionDetailsModal = ({
               {/* Lista de valores (histórico registrado) */}
               <div className="space-y-2 max-h-64 overflow-y-auto">
                 {exchangeRateData.map((rate) => (
-                  <div key={rate.id} className="flex items-center justify-between py-2 border-b border-gray-200 last:border-0 bg-white px-3 rounded">
+                  <div key={rate.id} className="flex items-center justify-between py-2 border-b border-neutral-200 last:border-0 bg-white px-3 rounded">
                     <div>
                       <p className="text-sm font-medium text-japhub-text">{formatDate(rate.date)}</p>
                       {rate.source && (
-                        <p className="text-xs text-gray-500">Fonte: {rate.source}</p>
+                        <p className="text-xs text-neutral-500">Fonte: {rate.source}</p>
                       )}
                     </div>
                     <p className="text-sm font-semibold text-japhub-text">

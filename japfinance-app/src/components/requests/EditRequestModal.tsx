@@ -950,7 +950,7 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                 {/* Seletor de tipo ISS - aparece quando item é ISS genérico */}
                 {isISSGeneric && (
                   <div className="space-y-2">
-                    <label className="text-sm font-medium text-gray-700">Tipo de ISS</label>
+                    <label className="text-sm font-medium text-neutral-700">Tipo de ISS</label>
                     <div className="flex gap-2">
                       <button
                         type="button"
@@ -960,8 +960,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                         }}
                         className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
                           (!selectedISSType || selectedISSType === 'ISS_PROPRIO')
-                            ? 'border-amber-500 bg-amber-50 text-amber-800'
-                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            ? 'border-warning-500 bg-warning-50 text-warning-800'
+                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300'
                         }`}
                       >
                         🏢 ISS Próprio
@@ -974,8 +974,8 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                         }}
                         className={`flex-1 py-2.5 px-3 rounded-lg border-2 text-sm font-medium transition-all ${
                           selectedISSType === 'ISS_RETIDO'
-                            ? 'border-orange-500 bg-orange-50 text-orange-800'
-                            : 'border-gray-200 bg-white text-gray-600 hover:border-gray-300'
+                            ? 'border-warning-500 bg-warning-50 text-warning-800'
+                            : 'border-neutral-200 bg-white text-neutral-600 hover:border-neutral-300'
                         }`}
                       >
                         📄 ISS Retido
@@ -1000,11 +1000,11 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
             {/* Valor, Vencimento, Documento - ocultar valor e vencimento quando for ISS com guias */}
             {isISSItem && issGuias.length > 0 ? (
               <div className="grid gap-3">
-                <div className="rounded-lg border border-amber-200 bg-amber-50 p-3">
-                  <p className="text-sm font-semibold text-amber-900">
+                <div className="rounded-lg border border-warning-200 bg-warning-50 p-3">
+                  <p className="text-sm font-semibold text-warning-900">
                     Total: R$ {issGuias.reduce((sum, g) => sum + g.valor, 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-xs text-warning-700 mt-0.5">
                     {issGuias.length} {issGuias.length === 1 ? 'guia' : 'guias'} — valor e vencimento calculados automaticamente
                   </p>
                 </div>

@@ -232,7 +232,7 @@ export const SubscriptionFormModal = ({
       <form id="subscription-form" onSubmit={handleSubmit} className="space-y-4">
           {/* Nome do Serviço */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <Package className="w-4 h-4 inline mr-1" />
               Nome do Serviço
             </label>
@@ -241,7 +241,7 @@ export const SubscriptionFormModal = ({
               value={serviceName}
               onChange={(e) => setServiceName(e.target.value)}
               placeholder="Ex: Cursor AI, Spotify, Netflix"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
               required
             />
           </div>
@@ -261,17 +261,17 @@ export const SubscriptionFormModal = ({
                     setAmount(undefined);
                   }
                 }}
-                className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                className="w-4 h-4 text-info-600 border-neutral-300 rounded focus:ring-info-500"
               />
-              <Globe className="w-4 h-4 text-gray-600" />
-              <span className="text-sm font-medium text-gray-700">Assinatura em dólar ou empresa estrangeira</span>
+              <Globe className="w-4 h-4 text-neutral-600" />
+              <span className="text-sm font-medium text-neutral-700">Assinatura em dólar ou empresa estrangeira</span>
             </label>
           </div>
 
           {/* Valor Mensal (apenas quando NÃO for em dólar) */}
           {!isUSD && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-neutral-700 mb-2">
                 <DollarSign className="w-4 h-4 inline mr-1" />
                 Valor Mensal
               </label>
@@ -279,11 +279,11 @@ export const SubscriptionFormModal = ({
                 value={amount}
                 onChange={setAmount}
                 placeholder="0,00"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
                 required={!isUSD}
                 min={0.01}
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-neutral-500 mt-1">
                 Valor mensal da assinatura em reais
               </p>
             </div>
@@ -293,7 +293,7 @@ export const SubscriptionFormModal = ({
           {isUSD && (
             <>
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-neutral-700 mb-2">
                   <DollarSign className="w-4 h-4 inline mr-1" />
                   Valor em Dólar (USD)
                 </label>
@@ -301,17 +301,17 @@ export const SubscriptionFormModal = ({
                   value={amountUSD}
                   onChange={setAmountUSD}
                   placeholder="0,00"
-                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
                   min={0.01}
                 />
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-neutral-500 mt-1">
                   Valor mensal da assinatura em dólares
                 </p>
               </div>
 
               {/* Cotação do Dólar (tempo real via DolarApi) */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-neutral-700 mb-2">
                   <DollarSign className="w-4 h-4 inline mr-1" />
                   Cotação do Dólar (USD → BRL)
                 </label>
@@ -326,20 +326,20 @@ export const SubscriptionFormModal = ({
                       setExchangeRate(isNaN(value) ? undefined : value);
                     }}
                     placeholder="Ex: 5.2345"
-                    className="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="flex-1 px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
                   />
                   <button
                     type="button"
                     onClick={fetchExchangeRate}
                     disabled={exchangeRateLoading}
-                    className="px-3 py-2 rounded-lg border border-gray-300 bg-gray-50 hover:bg-gray-100 disabled:opacity-50 flex items-center gap-1 text-sm"
+                    className="px-3 py-2 rounded-lg border border-neutral-300 bg-japhub-gray-light hover:bg-neutral-100 disabled:opacity-50 flex items-center gap-1 text-sm"
                     title="Atualizar cotação em tempo real"
                   >
                     <RefreshCw className={`w-4 h-4 ${exchangeRateLoading ? 'animate-spin' : ''}`} />
                     {exchangeRateLoading ? '...' : 'Atualizar'}
                   </button>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-neutral-500 mt-1">
                   {exchangeRateFetchedAt
                     ? `Cotação em tempo real (atualizada em ${new Date(exchangeRateFetchedAt).toLocaleString('pt-BR')}). Você pode editar manualmente.`
                     : 'Cotação do dólar (preenchida automaticamente ou atualize).'}
@@ -350,7 +350,7 @@ export const SubscriptionFormModal = ({
 
           {/* Data de Início */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <Calendar className="w-4 h-4 inline mr-1" />
               Data de Início
             </label>
@@ -358,16 +358,16 @@ export const SubscriptionFormModal = ({
               type="date"
               value={startDate}
               onChange={(e) => setStartDate(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-neutral-500 mt-1">
               Data em que a assinatura foi iniciada
             </p>
           </div>
 
           {/* Propósito */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <FileText className="w-4 h-4 inline mr-1" />
               Propósito da Assinatura
             </label>
@@ -376,16 +376,16 @@ export const SubscriptionFormModal = ({
               onChange={(e) => setPurpose(e.target.value)}
               placeholder="Descreva o propósito e uso desta assinatura..."
               rows={3}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent resize-none"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent resize-none"
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-neutral-500 mt-1">
               Detalhe o propósito e como esta assinatura será utilizada
             </p>
           </div>
 
           {/* Dia do Vencimento */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <Calendar className="w-4 h-4 inline mr-1" />
               Dia do Vencimento
             </label>
@@ -401,24 +401,24 @@ export const SubscriptionFormModal = ({
                 }
               }}
               placeholder="1-31"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
               required
             />
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-neutral-500 mt-1">
               Dia do mês em que a cobrança é feita (1 a 31)
             </p>
           </div>
 
           {/* Setor */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <Building2 className="w-4 h-4 inline mr-1" />
               Setor
             </label>
             <select
               value={sector}
               onChange={(e) => setSector(e.target.value)}
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
               required
             >
               <option value="">Selecione um setor</option>
@@ -428,7 +428,7 @@ export const SubscriptionFormModal = ({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-neutral-500 mt-1">
               Setor responsável por esta assinatura
             </p>
           </div>
@@ -436,7 +436,7 @@ export const SubscriptionFormModal = ({
           {/* Comprovante (apenas na criação) */}
           {!subscription && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-neutral-700 mb-2">
                 <Paperclip className="w-4 h-4 inline mr-1" />
                 Comprovante (opcional)
               </label>
@@ -444,13 +444,13 @@ export const SubscriptionFormModal = ({
                 type="file"
                 accept=".pdf,image/*,.doc,.docx,.xls,.xlsx"
                 onChange={(e) => setComprovanteFile(e.target.files?.[0] ?? null)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent text-sm file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-neutral-500 mt-1">
                 PDF, imagem ou documento (máx. 10 MB). Comprovante da assinatura/contrato.
               </p>
               {comprovanteFile && (
-                <p className="text-xs text-green-600 mt-1">
+                <p className="text-xs text-success-600 mt-1">
                   Arquivo selecionado: {comprovanteFile.name}
                 </p>
               )}
@@ -459,13 +459,13 @@ export const SubscriptionFormModal = ({
 
           {/* Cartão */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <CreditCard className="w-4 h-4 inline mr-1" />
               Cartão
             </label>
             {activeCards.length === 0 ? (
-              <div className="p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
-                <p className="text-sm text-yellow-800">
+              <div className="p-4 bg-warning-50 border border-warning-200 rounded-lg">
+                <p className="text-sm text-warning-800">
                   Nenhum cartão ativo. Crie um cartão primeiro.
                 </p>
               </div>
@@ -473,7 +473,7 @@ export const SubscriptionFormModal = ({
               <select
                 value={cardId}
                 onChange={(e) => setCardId(e.target.value)}
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
                 required
               >
                 <option value="">Selecione um cartão</option>

@@ -114,7 +114,7 @@ export const CardFormModal = ({
               variant="outline"
               onClick={() => setShowDeleteConfirm(true)}
               disabled={isSubmitting || isDeleting}
-              className="text-red-600 border-red-300 hover:bg-red-50"
+              className="text-error-600 border-error-300 hover:bg-error-50"
             >
               <Trash2 className="w-4 h-4 mr-2" />
               Deletar Cartão
@@ -135,7 +135,7 @@ export const CardFormModal = ({
                 onClick={handleDelete}
                 disabled={isDeleting}
                 isLoading={isDeleting}
-                className="bg-red-600 hover:bg-red-700 text-white"
+                className="bg-error-600 hover:bg-error-700 text-white"
               >
                 <Trash2 className="w-4 h-4 mr-2" />
                 Confirmar Exclusão
@@ -166,16 +166,16 @@ export const CardFormModal = ({
     >
       {showDeleteConfirm ? (
         <div className="space-y-4">
-          <div className="flex items-start gap-3 p-4 bg-red-50 border border-red-200 rounded-lg">
-            <AlertTriangle className="w-5 h-5 text-red-600 mt-0.5 flex-shrink-0" />
+          <div className="flex items-start gap-3 p-4 bg-error-50 border border-error-200 rounded-lg">
+            <AlertTriangle className="w-5 h-5 text-error-600 mt-0.5 flex-shrink-0" />
             <div className="flex-1">
-              <h3 className="text-sm font-semibold text-red-900 mb-1">
+              <h3 className="text-sm font-semibold text-error-900 mb-1">
                 Confirmar Exclusão do Cartão
               </h3>
-              <p className="text-sm text-red-700">
+              <p className="text-sm text-error-700">
                 Tem certeza que deseja deletar o cartão <strong>{card?.name}</strong> (**** {card?.lastDigits})?
               </p>
-              <p className="text-xs text-red-600 mt-2">
+              <p className="text-xs text-error-600 mt-2">
                 ⚠️ Esta ação não pode ser desfeita. Se o cartão tiver assinaturas ativas, a exclusão será bloqueada.
               </p>
             </div>
@@ -185,7 +185,7 @@ export const CardFormModal = ({
         <form id="card-form" onSubmit={handleSubmit} className="space-y-4">
           {/* Nome do Cartão */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
+            <label className="block text-sm font-medium text-neutral-700 mb-2">
               <CreditCard className="w-4 h-4 inline mr-1" />
               Nome do Cartão
             </label>
@@ -194,7 +194,7 @@ export const CardFormModal = ({
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Ex: Nubank, Inter, Itaú"
-              className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+              className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
               required
             />
           </div>
@@ -202,7 +202,7 @@ export const CardFormModal = ({
           {/* Últimos 4 Dígitos */}
           {!card && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
+              <label className="block text-sm font-medium text-neutral-700 mb-2">
                 Últimos 4 Dígitos
               </label>
               <input
@@ -213,11 +213,11 @@ export const CardFormModal = ({
                   setLastDigits(value);
                 }}
                 placeholder="1234"
-                className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent"
                 required
                 maxLength={4}
               />
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-neutral-500 mt-1">
                 Apenas os últimos 4 dígitos do cartão
               </p>
             </div>
@@ -231,11 +231,11 @@ export const CardFormModal = ({
                   type="checkbox"
                   checked={isActive}
                   onChange={(e) => setIsActive(e.target.checked)}
-                  className="w-4 h-4 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
+                  className="w-4 h-4 text-info-600 border-neutral-300 rounded focus:ring-info-500"
                 />
-                <span className="text-sm font-medium text-gray-700">Cartão Ativo</span>
+                <span className="text-sm font-medium text-neutral-700">Cartão Ativo</span>
               </label>
-              <p className="text-xs text-gray-500 mt-1">
+              <p className="text-xs text-neutral-500 mt-1">
                 Cartões inativos não aparecem na lista de opções ao criar assinaturas
               </p>
             </div>

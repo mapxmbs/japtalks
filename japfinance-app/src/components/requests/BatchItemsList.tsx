@@ -219,7 +219,7 @@ export const BatchItemsList = ({
 
       {/* Total fixo no rodapé */}
       {items.length > 0 && (
-        <div className="rounded-lg border border-info-300 bg-gradient-to-r from-info-50 to-info-100 p-4 shadow-sm">
+        <div className="rounded-lg border border-info-300 bg-info-50 p-4 shadow-sm">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
               <span className="text-sm font-semibold text-info-900">
