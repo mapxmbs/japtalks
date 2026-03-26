@@ -99,8 +99,13 @@ export const FormBuilder: React.FC = () => {
 
   return (
     <DashboardLayout user={user} fullWidthContent>
-      <div className="min-h-screen flex flex-col bg-japhub-gray-light">
-        <main className="flex-1 min-h-0 p-1 sm:p-2">
+      {/*
+        Altura limitada ao viewport (footer + padding do layout), não min-h-screen:
+        evita scroll no main do dashboard — assim o painel de propriedades permanece visível
+        e só o canvas / painel rolam por dentro.
+      */}
+      <div className="flex flex-col min-h-0 h-[calc(100vh-7.5rem)] sm:h-[calc(100vh-8rem)] max-h-[calc(100vh-7.5rem)] sm:max-h-[calc(100vh-8rem)] bg-japhub-gray-light">
+        <main className="flex-1 min-h-0 flex flex-col p-1 sm:p-2 overflow-hidden">
           <div
             className={`flex flex-1 min-h-0 flex-col transition-[border-radius] ${
               isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''

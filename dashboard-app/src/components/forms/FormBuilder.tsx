@@ -651,10 +651,12 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({ initialForm, onSave, o
                 </div>
               </div>
 
-              {/* Painel de propriedades (tema claro) */}
-              <aside className={`flex flex-col flex-shrink-0 border-l border-gray-200 bg-white transition-all duration-300 ${
-                selectedField ? 'w-80' : 'w-0'
-              } overflow-hidden shadow-sm`}>
+              {/* Painel de propriedades: min-h-0 para o flex filho respeitar altura e rolar por dentro */}
+              <aside
+                className={`flex flex-col flex-shrink-0 border-l border-gray-200 bg-white transition-all duration-300 min-h-0 min-w-0 ${
+                  selectedField ? 'w-80' : 'w-0'
+                } overflow-hidden shadow-sm`}
+              >
                 {selectedField ? (
                   <FieldProperties
                     field={selectedField}
