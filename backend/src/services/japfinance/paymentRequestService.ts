@@ -4373,12 +4373,26 @@ export class JAPFinanceService {
         }
       }
 
+      if (input.status === PaymentRequestStatus.CANCELED) {
+        await tx.paymentSchedule.updateMany({
+          where: {
+            requestId,
+            status: { not: PaymentScheduleStatus.CANCELED }
+          },
+          data: {
+            status: PaymentScheduleStatus.CANCELED,
+            updatedAt: new Date()
+          }
+        });
+      }
+
       const updateData: any = {
           status: input.status
       };
       
       if (input.status === PaymentRequestStatus.CANCELED) {
         updateData.cancellationReason = input.notes ?? null;
+        updateData.lastPaidAt = null;
       } else {
         updateData.cancellationReason = null;
       }
