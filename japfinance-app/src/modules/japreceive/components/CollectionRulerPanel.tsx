@@ -117,10 +117,10 @@ const tipoSolicitacaoMap: Record<string, string> = {
   outros: 'Outros',
 };
 const statusReativaMap: Record<StatusReativa, { label: string; color: string }> = {
-  pendente: { label: 'Pendente', color: 'bg-yellow-100 text-yellow-800 border-yellow-200' },
-  atendido: { label: 'Atendido', color: 'bg-blue-100 text-blue-800 border-blue-200' },
-  resolvido: { label: 'Resolvido', color: 'bg-green-100 text-green-800 border-green-200' },
-  'fila-espera': { label: 'Fila de Espera', color: 'bg-orange-100 text-orange-800 border-orange-200' },
+  pendente: { label: 'Pendente', color: 'bg-warning-100 text-warning-800 border-warning-200' },
+  atendido: { label: 'Atendido', color: 'bg-info-100 text-info-800 border-info-200' },
+  resolvido: { label: 'Resolvido', color: 'bg-success-100 text-success-800 border-success-200' },
+  'fila-espera': { label: 'Fila de Espera', color: 'bg-warning-100 text-warning-800 border-warning-200' },
 };
 
 // Atribuir Títulos – cobradores e títulos (designer AtribuirTitulosInterface)
@@ -648,12 +648,12 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const getStatusColorHist = (status: string) => {
     const label = statusHistLabel(status);
     const colors: Record<string, string> = {
-      'Em Andamento': 'bg-blue-100 text-blue-800 border-blue-200',
-      'Pago': 'bg-green-100 text-green-800 border-green-200',
-      'Negativado': 'bg-red-100 text-red-800 border-red-200',
-      'Juridico': 'bg-purple-100 text-purple-800 border-purple-200',
-      'Jurídico': 'bg-purple-100 text-purple-800 border-purple-200',
-      'Aguardando': 'bg-yellow-100 text-yellow-800 border-yellow-200',
+      'Em Andamento': 'bg-info-100 text-info-800 border-info-200',
+      'Pago': 'bg-success-100 text-success-800 border-success-200',
+      'Negativado': 'bg-error-100 text-error-800 border-error-200',
+      'Juridico': 'bg-neutral-100 text-neutral-800 border-neutral-200',
+      'Jurídico': 'bg-neutral-100 text-neutral-800 border-neutral-200',
+      'Aguardando': 'bg-warning-100 text-warning-800 border-warning-200',
     };
     return colors[label] || colors[status] || 'bg-japhub-gray-light text-japhub-gray-medium border-japhub-gray-light';
   };
@@ -766,21 +766,23 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
 
   const getRegraColor = (regra: string) => {
     const colors: Record<string, string> = {
-      'D-7': 'bg-blue-100 text-blue-800 border-blue-200',
-      'D-3': 'bg-cyan-100 text-cyan-800 border-cyan-200',
-      'D-0': 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      'D+1': 'bg-orange-100 text-orange-800 border-orange-200',
-      'D+5': 'bg-red-100 text-red-800 border-red-200',
-      'D+10': 'bg-purple-100 text-purple-800 border-purple-200',
+      'D-7': 'bg-neutral-100 text-neutral-700 border-neutral-200',
+      'D-3': 'bg-neutral-100 text-neutral-600 border-neutral-200',
+      'D-0': 'bg-neutral-200 text-neutral-800 border-neutral-300',
+      'D+1': 'bg-neutral-200 text-neutral-700 border-neutral-300',
+      'D+3': 'bg-neutral-300 text-neutral-800 border-neutral-400',
+      'D+5': 'bg-neutral-300 text-neutral-800 border-neutral-400',
+      'D+7': 'bg-neutral-400 text-white border-neutral-500',
+      'D+10': 'bg-neutral-500 text-white border-neutral-600',
     };
     return colors[regra] || 'bg-japhub-gray-light text-japhub-gray-medium border-japhub-gray-light';
   };
 
   const getStatusColor = (status: string) => {
     const colors: Record<string, string> = {
-      Enviado: 'bg-green-100 text-green-800 border-green-200',
-      Pendente: 'bg-yellow-100 text-yellow-800 border-yellow-200',
-      Erro: 'bg-red-100 text-red-800 border-red-200',
+      Enviado: 'bg-success-100 text-success-800 border-success-200',
+      Pendente: 'bg-warning-100 text-warning-800 border-warning-200',
+      Erro: 'bg-error-100 text-error-800 border-error-200',
     };
     return colors[status] || 'bg-japhub-gray-light text-japhub-gray-medium border-japhub-gray-light';
   };
@@ -850,7 +852,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-green-600 mt-1">{cobrancasRealizadas}</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>
@@ -861,7 +863,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-xs sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-red-600 mt-1">{cobrancasPendentes}</p>
+              <p className="text-xl sm:text-2xl lg:text-3xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>
@@ -891,7 +893,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           <span className="hidden sm:inline">Ligações Reativas</span>
           <span className="sm:hidden">Ligações</span>
           {notificacoesReativas > 0 && (
-            <span className="ml-1 bg-red-600 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+            <span className="ml-1 bg-error-600 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
               {notificacoesReativas}
             </span>
           )}
@@ -930,7 +932,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           <span className="hidden sm:inline">Revisitas</span>
           <span className="sm:hidden">Revisitas</span>
           {revisitas.length > 0 && (
-            <span className="ml-1 bg-orange-500 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
+            <span className="ml-1 bg-warning-500 text-white text-xs font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
               {revisitas.length}
             </span>
           )}
@@ -940,7 +942,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       {/* Conteúdo: Cobranças Semanais – lista em cards (designer CobrancasList) */}
       {activeTab === 'cobrancas-semanais' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Títulos para Cobrança</h2>
             <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">
               {cobrancasSemanais.length > 0
@@ -950,7 +952,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           </div>
           <div className="space-y-3">
             {erroCobrancasSemanais && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                 {erroCobrancasSemanais}
               </div>
             )}
@@ -980,7 +982,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     <span className="inline-flex mt-1 rounded-full bg-japhub-gray-light px-2 py-0.5 text-xs text-japhub-gray-medium">{c.empresa}</span>
                     <p className="text-sm text-japhub-gray-medium mt-1">
                       Vencimento: {formatDateBR(c.vencimento)}
-                      <span className="text-red-600 font-medium ml-1">• {c.diasAtraso} dias em atraso</span>
+                      <span className="text-error-600 font-medium ml-1">• {c.diasAtraso} dias em atraso</span>
                     </p>
                   </div>
                 </div>
@@ -1005,7 +1007,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       {/* Conteúdo: Ligações Reativas – lista em cards (designer LigacoesReativasList) */}
       {activeTab === 'ligacoes-reativas' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
               <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Ligações Reativas</h2>
               <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Clientes que entraram em contato solicitando atendimento</p>
@@ -1017,7 +1019,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           </div>
           <div className="space-y-3">
             {erroLigacoes && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                 {erroLigacoes}
               </div>
             )}
@@ -1064,7 +1066,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       {/* Conteúdo: Régua Automática – interface completa do designer */}
       {activeTab === 'regua-automatica' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 shadow-sm">
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4 shadow-sm">
             <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Régua Automática de Cobrança</h2>
             <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">
               Visualização de títulos em cobrança automática (D-7 até D+10) via Marketing Cloud
@@ -1128,7 +1130,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
 
           <div className="space-y-3">
             {erroTitulos && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                 {erroTitulos}
               </div>
             )}
@@ -1153,18 +1155,18 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         {titulo.statusEnvio}
                       </span>
                       {titulo.situacaoTitulo === 'spc' && (
-                        <span className="inline-flex items-center gap-1 rounded-lg border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-medium text-red-800">
+                        <span className="inline-flex items-center gap-1 rounded-lg border border-error-300 bg-error-50 px-2 py-0.5 text-xs font-medium text-error-800">
                           <AlertTriangle className="size-3" />
                           SPC
                         </span>
                       )}
                       {titulo.canalEnvio === 'WhatsApp' ? (
-                        <div className="flex items-center gap-1 text-xs text-green-600">
+                        <div className="flex items-center gap-1 text-xs text-success-600">
                           <MessageCircle className="size-3" />
                           WhatsApp
                         </div>
                       ) : (
-                        <div className="flex items-center gap-1 text-xs text-blue-600">
+                        <div className="flex items-center gap-1 text-xs text-info-600">
                           <Mail className="size-3" />
                           Email
                         </div>
@@ -1203,7 +1205,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <p className="text-xs text-japhub-gray-medium">Títulos Total</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-green-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
+                <p className="text-2xl font-bold text-success-600">{titulosFiltrados.filter((t) => t.statusEnvio === 'Enviado').length}</p>
                 <p className="text-xs text-japhub-gray-medium">Enviados</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
@@ -1211,7 +1213,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <p className="text-xs text-japhub-gray-medium">Valor Total</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-blue-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
+                <p className="text-2xl font-bold text-info-600">{titulosFiltrados.filter((t) => t.canalEnvio === 'WhatsApp').length}</p>
                 <p className="text-xs text-japhub-gray-medium">Via WhatsApp</p>
               </div>
             </div>
@@ -1224,13 +1226,13 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
           {!cobradorSelecionado ? (
             <>
-              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
                 <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Atribuir Títulos aos Cobradores</h2>
                 <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Selecione um cobrador para atribuir títulos em lote</p>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {erroCobradores && (
-                  <div className="col-span-full rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <div className="col-span-full rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                     {erroCobradores}
                   </div>
                 )}
@@ -1264,7 +1266,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       </div>
                       <div className="flex justify-between">
                         <span className="text-japhub-gray-medium">Taxa Sucesso:</span>
-                        <span className="font-semibold text-green-600">{cob.taxaSucesso}%</span>
+                        <span className="font-semibold text-success-600">{cob.taxaSucesso}%</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-japhub-gray-medium">Recuperado:</span>
@@ -1281,7 +1283,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </>
           ) : (
             <>
-              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
                 <div className="flex items-center justify-between mb-2">
                   <div>
                     <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Atribuir Títulos para {cobradorSelecionado.nome}</h2>
@@ -1295,12 +1297,12 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               </div>
 
               {mensagemAtribuicaoSucesso && (
-                <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
+                <div className="mb-4 rounded-lg border border-success-200 bg-success-50 p-3 text-sm text-success-800">
                   {mensagemAtribuicaoSucesso}
                 </div>
               )}
               {erroAtribuicao && (
-                <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+                <div className="mb-4 rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-800">
                   {erroAtribuicao}
                 </div>
               )}
@@ -1372,7 +1374,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               {/* Lista de títulos */}
               <div className="space-y-3">
                 {erroTitulos && (
-                  <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                  <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                     {erroTitulos}
                   </div>
                 )}
@@ -1407,17 +1409,17 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-2">
                             <h3 className="font-semibold text-japhub-black">{titulo.cliente}</h3>
-                            <span className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium ${titulo.situacaoTitulo === 'spc' ? 'bg-red-100 text-red-800 border-red-200' : 'bg-green-100 text-green-800 border-green-200'}`}>
+                            <span className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium ${titulo.situacaoTitulo === 'spc' ? 'bg-error-100 text-error-800 border-error-200' : 'bg-success-100 text-success-800 border-success-200'}`}>
                               {titulo.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
                             </span>
-                            <span className="inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium bg-purple-100 text-purple-800 border-purple-200">
+                            <span className="inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-800 border-neutral-200">
                               {titulo.regraCobranca ?? '—'}
                             </span>
                           </div>
                           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
                             <div><span className="text-japhub-gray-medium">CPF/CNPJ: </span><span className="text-japhub-black font-medium">{titulo.doc ?? '—'}</span></div>
                             <div><span className="text-japhub-gray-medium">Valor: </span><span className="text-japhub-black font-semibold">{formatCurrency(titulo.valor)}</span></div>
-                            <div><span className="text-japhub-gray-medium">Dias Atraso: </span><span className="text-red-600 font-semibold">{titulo.diasAtraso} dias</span></div>
+                            <div><span className="text-japhub-gray-medium">Dias Atraso: </span><span className="text-error-600 font-semibold">{titulo.diasAtraso} dias</span></div>
                             <div><span className="text-japhub-gray-medium">Vencimento: </span><span className="text-japhub-black">{formatDateBR(titulo.vencimento)}</span></div>
                           </div>
                           <div className="text-xs text-japhub-gray-medium mt-2">
@@ -1438,7 +1440,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     <p className="text-xs text-japhub-gray-medium">Disponíveis</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-blue-600">{titulosSelecionados.length}</p>
+                    <p className="text-2xl font-bold text-info-600">{titulosSelecionados.length}</p>
                     <p className="text-xs text-japhub-gray-medium">Selecionados</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-3">
@@ -1448,7 +1450,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     <p className="text-xs text-japhub-gray-medium">Valor Selecionado</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-green-600">{titulosAtribuir.filter((t) => t.atribuido).length}</p>
+                    <p className="text-2xl font-bold text-success-600">{titulosAtribuir.filter((t) => t.atribuido).length}</p>
                     <p className="text-xs text-japhub-gray-medium">Já Atribuídos</p>
                   </div>
                 </div>
@@ -1461,7 +1463,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       {/* Conteúdo: Históricos – regras de negócio e interface (HistoricosInterface) */}
       {activeTab === 'historicos' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Histórico de Cobranças</h2>
             <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Visualize todos os títulos e histórico de ações de cada cobrador</p>
           </div>
@@ -1484,7 +1486,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <button
                   type="button"
                   onClick={() => setFiltrosHistOpen((v) => !v)}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-gray-50"
+                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-japhub-gray-light text-sm text-japhub-gray-dark hover:bg-japhub-gray-light"
                 >
                   {filtrosHistOpen ? 'Recolher' : 'Expandir'}
                   {filtrosHistOpen ? <ChevronUp className="size-3" /> : <ChevronDown className="size-3" />}
@@ -1577,7 +1579,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           {/* Lista de históricos em cards */}
           <div className="space-y-3">
             {erroHistoricos && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 mb-4">
+              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800 mb-4">
                 {erroHistoricos}
               </div>
             )}
@@ -1632,7 +1634,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     rowAriaLabel={`Histórico ${historico.cliente}`}
                   />
                 );
-                        </span>
               })
             )}
           </div>
@@ -1645,19 +1646,19 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <p className="text-xs text-japhub-gray-medium">Total</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-blue-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
+                <p className="text-2xl font-bold text-info-600">{historicosFiltrados.filter((h) => ['ABERTO', 'PARCIAL'].includes(String(h.statusCobranca))).length}</p>
                 <p className="text-xs text-japhub-gray-medium">Em Andamento</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-green-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
+                <p className="text-2xl font-bold text-success-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'PAGO').length}</p>
                 <p className="text-xs text-japhub-gray-medium">Pagos</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-red-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
+                <p className="text-2xl font-bold text-error-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'CANCELADO').length}</p>
                 <p className="text-xs text-japhub-gray-medium">Negativados</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
-                <p className="text-2xl font-bold text-purple-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
+                <p className="text-2xl font-bold text-neutral-600">{historicosFiltrados.filter((h) => String(h.statusCobranca) === 'RENEGOCIADO').length}</p>
                 <p className="text-xs text-japhub-gray-medium">Jurídico</p>
               </div>
               <div className="bg-japhub-gray-light rounded-lg p-3">
@@ -1672,13 +1673,13 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       {/* Conteúdo: Revisitas */}
       {activeTab === 'revisitas' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-gradient-to-r from-[#F0EFEE] to-white -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
+          <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
             <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Revisitas</h2>
             <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Títulos que saíram da carteira semanal e aguardam retomada de contato</p>
           </div>
           <div className="space-y-3">
             {erroRevisitas && (
-              <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+              <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
                 {erroRevisitas}
               </div>
             )}
@@ -1705,7 +1706,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         </div>
                         <div className="flex flex-col sm:flex-row sm:items-center gap-1 sm:gap-4 text-xs sm:text-sm text-japhub-gray-medium">
                           <span>Venc.: {new Date(r.vencimento).toLocaleDateString('pt-BR')}</span>
-                          <span className="text-orange-600">• {r.diasAtraso} dias em atraso</span>
+                          <span className="text-warning-600">• {r.diasAtraso} dias em atraso</span>
                           {r.estabelecimento && <span>• {r.estabelecimento}</span>}
                           {r.dataMovido && <span>• Movido: {new Date(r.dataMovido).toLocaleDateString('pt-BR')}</span>}
                         </div>
@@ -1734,7 +1735,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   <p className="text-xs text-japhub-gray-medium">Total em Revisita</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-3">
-                  <p className="text-2xl font-bold text-orange-600">
+                  <p className="text-2xl font-bold text-warning-600">
                     {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
                       revisitas.reduce((s, r) => s + r.valor, 0)
                     )}
@@ -1742,7 +1743,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   <p className="text-xs text-japhub-gray-medium">Valor Total</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-3">
-                  <p className="text-2xl font-bold text-red-600">
+                  <p className="text-2xl font-bold text-error-600">
                     {Math.round(revisitas.reduce((s, r) => s + r.diasAtraso, 0) / revisitas.length)}
                   </p>
                   <p className="text-xs text-japhub-gray-medium">Média de Dias Atraso</p>
@@ -1802,9 +1803,9 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div>
               <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><FileText className="size-4" /> Motivo do Contato</h3>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-                <p className="text-sm font-semibold text-blue-900 mb-2">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
-                <p className="text-sm text-blue-800">{ligacaoSelecionada.descricao}</p>
+              <div className="bg-info-50 border border-info-200 rounded-lg p-4">
+                <p className="text-sm font-semibold text-info-900 mb-2">{tipoSolicitacaoMap[ligacaoSelecionada.tipoSolicitacao] || ligacaoSelecionada.tipoSolicitacao}</p>
+                <p className="text-sm text-info-800">{ligacaoSelecionada.descricao}</p>
               </div>
             </div>
             <div className="border-t border-japhub-gray-light pt-4 space-y-3">
@@ -1817,8 +1818,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   <CheckCircle className="size-4 mr-2" /> Registrar
                 </Button>
               ) : (
-                <div className="p-4 bg-green-50 border border-green-200 rounded-lg text-center">
-                  <p className="text-sm font-medium text-green-800">
+                <div className="p-4 bg-success-50 border border-success-200 rounded-lg text-center">
+                  <p className="text-sm font-medium text-success-800">
                     Esta ligação já foi {ligacaoSelecionada.status === 'atendido' ? 'atendida' : 'resolvida'}
                   </p>
                 </div>
@@ -1907,17 +1908,17 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             {tipoResumo === 'semanais' && (
               <>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="bg-gradient-to-br from-blue-50 to-blue-100 border border-blue-200 rounded-lg p-4">
-                    <p className="text-xs text-blue-600 font-medium mb-1">Total de Títulos</p>
-                    <p className="text-2xl font-bold text-blue-900">{cobrancasSemanais.length}</p>
+                  <div className="bg-info-50 border border-info-200 rounded-lg p-4">
+                    <p className="text-xs text-info-600 font-medium mb-1">Total de Títulos</p>
+                    <p className="text-2xl font-bold text-info-900">{cobrancasSemanais.length}</p>
                   </div>
-                  <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-4">
-                    <p className="text-xs text-green-600 font-medium mb-1">Realizadas</p>
-                    <p className="text-2xl font-bold text-green-900">{cobrancasRealizadas}</p>
+                  <div className="bg-success-50 border border-success-200 rounded-lg p-4">
+                    <p className="text-xs text-success-600 font-medium mb-1">Realizadas</p>
+                    <p className="text-2xl font-bold text-success-900">{cobrancasRealizadas}</p>
                   </div>
-                  <div className="bg-gradient-to-br from-orange-50 to-orange-100 border border-orange-200 rounded-lg p-4">
-                    <p className="text-xs text-orange-600 font-medium mb-1">Pendentes</p>
-                    <p className="text-2xl font-bold text-orange-900">{cobrancasPendentes}</p>
+                  <div className="bg-warning-50 border border-warning-200 rounded-lg p-4">
+                    <p className="text-xs text-warning-600 font-medium mb-1">Pendentes</p>
+                    <p className="text-2xl font-bold text-warning-900">{cobrancasPendentes}</p>
                   </div>
                 </div>
                 <div>
@@ -1953,23 +1954,23 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             )}
             {tipoResumo === 'resgatar' && (
               <>
-                <div className="bg-gradient-to-br from-purple-50 to-purple-100 border border-purple-200 rounded-lg p-6">
+                <div className="bg-neutral-50 border border-neutral-200 rounded-lg p-6">
                   <div className="flex items-center justify-between mb-4">
                     <div>
-                      <p className="text-sm text-purple-600 font-medium mb-1">Meta Semanal</p>
-                      <p className="text-3xl font-bold text-purple-900">{formatCurrency(valorAResgatar)}</p>
+                      <p className="text-sm text-neutral-600 font-medium mb-1">Meta Semanal</p>
+                      <p className="text-3xl font-bold text-neutral-900">{formatCurrency(valorAResgatar)}</p>
                     </div>
-                    <DollarSign className="size-12 text-purple-400" />
+                    <DollarSign className="size-12 text-neutral-400" />
                   </div>
-                  <div className="border-t border-purple-200 my-4" />
+                  <div className="border-t border-neutral-200 my-4" />
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <p className="text-xs text-purple-600 font-medium mb-1">Recuperado</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(valorRecuperadoTotal)}</p>
+                      <p className="text-xs text-neutral-600 font-medium mb-1">Recuperado</p>
+                      <p className="text-xl font-bold text-neutral-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-purple-600 font-medium mb-1">Faltante</p>
-                      <p className="text-xl font-bold text-purple-900">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
+                      <p className="text-xs text-neutral-600 font-medium mb-1">Faltante</p>
+                      <p className="text-xl font-bold text-neutral-900">{formatCurrency(Math.max(valorAResgatar - valorRecuperadoTotal, 0))}</p>
                     </div>
                   </div>
                 </div>
@@ -1981,42 +1982,42 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <span className="font-semibold text-japhub-black">{(valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0).toFixed(1)}%</span>
                     </div>
                     <div className="h-3 bg-japhub-gray-light rounded-full overflow-hidden">
-                      <div className="h-full bg-purple-600 rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
+                      <div className="h-full bg-neutral-600 rounded-full transition-all" style={{ width: `${valorAResgatar > 0 ? (valorRecuperadoTotal / valorAResgatar) * 100 : 0}%` }} />
                     </div>
                   </div>
                 </div>
                 <div className="border-t border-japhub-gray-light pt-4">
                   <h3 className="font-semibold text-japhub-black mb-3">Valores por Status</h3>
                   <div className="space-y-3">
-                    <div className="flex items-center justify-between p-3 bg-green-50 border border-green-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-success-50 border border-success-200 rounded-lg">
                       <div className="flex items-center gap-3">
-                        <CheckCircle className="size-4 text-green-600" />
+                        <CheckCircle className="size-4 text-success-600" />
                         <div>
-                          <p className="font-medium text-green-900 text-sm">Recuperado</p>
-                          <p className="text-xs text-green-600">Cobranças com êxito</p>
+                          <p className="font-medium text-success-900 text-sm">Recuperado</p>
+                          <p className="text-xs text-success-600">Cobranças com êxito</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-green-900">{formatCurrency(valorRecuperadoTotal)}</p>
+                      <p className="font-semibold text-success-900">{formatCurrency(valorRecuperadoTotal)}</p>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-warning-50 border border-warning-200 rounded-lg">
                       <div className="flex items-center gap-3">
-                        <AlertCircle className="size-4 text-yellow-600" />
+                        <AlertCircle className="size-4 text-warning-600" />
                         <div>
-                          <p className="font-medium text-yellow-900 text-sm">Em Negociação</p>
-                          <p className="text-xs text-yellow-600">Promessas de pagamento</p>
+                          <p className="font-medium text-warning-900 text-sm">Em Negociação</p>
+                          <p className="text-xs text-warning-600">Promessas de pagamento</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-yellow-900">{formatCurrency(valorEmNegociacao)}</p>
+                      <p className="font-semibold text-warning-900">{formatCurrency(valorEmNegociacao)}</p>
                     </div>
-                    <div className="flex items-center justify-between p-3 bg-red-50 border border-red-200 rounded-lg">
+                    <div className="flex items-center justify-between p-3 bg-error-50 border border-error-200 rounded-lg">
                       <div className="flex items-center gap-3">
-                        <AlertCircle className="size-4 text-red-600" />
+                        <AlertCircle className="size-4 text-error-600" />
                         <div>
-                          <p className="font-medium text-red-900 text-sm">Pendente</p>
-                          <p className="text-xs text-red-600">Aguardando contato</p>
+                          <p className="font-medium text-error-900 text-sm">Pendente</p>
+                          <p className="text-xs text-error-600">Aguardando contato</p>
                         </div>
                       </div>
-                      <p className="font-semibold text-red-900">{formatCurrency(valorPendenteTotal)}</p>
+                      <p className="font-semibold text-error-900">{formatCurrency(valorPendenteTotal)}</p>
                     </div>
                   </div>
                 </div>
@@ -2024,13 +2025,13 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             )}
             {tipoResumo === 'realizadas' && (
               <>
-                <div className="bg-gradient-to-br from-green-50 to-green-100 border border-green-200 rounded-lg p-6">
+                <div className="bg-success-50 border border-success-200 rounded-lg p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-green-600 font-medium mb-1">Total de Cobranças Realizadas</p>
-                      <p className="text-[36px] font-bold text-green-900">{cobrancasRealizadas}</p>
+                      <p className="text-sm text-success-600 font-medium mb-1">Total de Cobranças Realizadas</p>
+                      <p className="text-[36px] font-bold text-success-900">{cobrancasRealizadas}</p>
                     </div>
-                    <CheckCircle className="size-12 text-green-400" />
+                    <CheckCircle className="size-12 text-success-400" />
                   </div>
                 </div>
                 <div>
@@ -2047,7 +2048,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         </div>
                         <div className="flex items-center gap-3">
                           <p className="font-semibold text-japhub-black text-sm">{formatCurrency(item.valor)}</p>
-                          <span className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-green-100 text-green-800 border-green-200' : 'bg-blue-100 text-blue-800 border-blue-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
+                          <span className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium ${statusHistLabel(item.statusCobranca) === 'Pago' ? 'bg-success-100 text-success-800 border-success-200' : 'bg-info-100 text-info-800 border-info-200'}`}>{statusHistLabel(item.statusCobranca)}</span>
                         </div>
                       </div>
                     ))}
@@ -2058,7 +2059,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                   <div className="grid grid-cols-2 gap-4">
                     <div className="border border-japhub-gray-light rounded-lg p-4">
                       <p className="text-xs text-japhub-gray-medium mb-1">Taxa de Sucesso</p>
-                      <p className="text-2xl font-bold text-green-600">{taxaSucessoReal}%</p>
+                      <p className="text-2xl font-bold text-success-600">{taxaSucessoReal}%</p>
                     </div>
                     <div className="border border-japhub-gray-light rounded-lg p-4">
                       <p className="text-xs text-japhub-gray-medium mb-1">Valor Médio</p>
@@ -2070,38 +2071,38 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             )}
             {tipoResumo === 'pendentes' && (
               <>
-                <div className="bg-gradient-to-br from-red-50 to-red-100 border border-red-200 rounded-lg p-6">
+                <div className="bg-error-50 border border-error-200 rounded-lg p-6">
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm text-red-600 font-medium mb-1">Total de Cobranças Pendentes</p>
-                      <p className="text-[36px] font-bold text-red-900">{cobrancasPendentes}</p>
+                      <p className="text-sm text-error-600 font-medium mb-1">Total de Cobranças Pendentes</p>
+                      <p className="text-[36px] font-bold text-error-900">{cobrancasPendentes}</p>
                     </div>
-                    <AlertCircle className="size-12 text-red-400" />
+                    <AlertCircle className="size-12 text-error-400" />
                   </div>
                 </div>
                 <div>
                   <h3 className="font-semibold text-japhub-black mb-3 flex items-center gap-2"><AlertCircle className="size-4" /> Urgência por Atraso</h3>
                   <div className="space-y-3">
-                    <div className="p-4 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                    <div className="p-4 bg-error-50 border-l-4 border-error-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-red-900">Crítico (&gt; 30 dias)</p>
-                        <span className="bg-red-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
+                        <p className="font-semibold text-error-900">Crítico (&gt; 30 dias)</p>
+                        <span className="bg-error-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaCritica.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-red-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-sm text-error-700">Valor total: {formatCurrency(urgenciaCritica.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
-                    <div className="p-4 bg-orange-50 border-l-4 border-orange-500 rounded-r-lg">
+                    <div className="p-4 bg-warning-50 border-l-4 border-warning-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-orange-900">Alto (15-30 dias)</p>
-                        <span className="bg-orange-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
+                        <p className="font-semibold text-warning-900">Alto (15-30 dias)</p>
+                        <span className="bg-warning-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaAlta.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-orange-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-sm text-warning-700">Valor total: {formatCurrency(urgenciaAlta.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
-                    <div className="p-4 bg-yellow-50 border-l-4 border-yellow-500 rounded-r-lg">
+                    <div className="p-4 bg-warning-50 border-l-4 border-warning-500 rounded-r-lg">
                       <div className="flex items-center justify-between mb-2">
-                        <p className="font-semibold text-yellow-900">Médio (7-14 dias)</p>
-                        <span className="bg-yellow-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
+                        <p className="font-semibold text-warning-900">Médio (7-14 dias)</p>
+                        <span className="bg-warning-600 text-white text-xs font-medium px-2 py-0.5 rounded">{urgenciaMedia.length} título(s)</span>
                       </div>
-                      <p className="text-sm text-yellow-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
+                      <p className="text-sm text-warning-700">Valor total: {formatCurrency(urgenciaMedia.reduce((s, c) => s + c.valor, 0))}</p>
                     </div>
                   </div>
                 </div>
@@ -2119,7 +2120,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         </div>
                         <div className="text-right">
                           <p className="font-semibold text-japhub-black text-sm">{formatCurrency(c.valor)}</p>
-                          <p className="text-xs text-red-600">{c.diasAtraso} dias</p>
+                          <p className="text-xs text-error-600">{c.diasAtraso} dias</p>
                         </div>
                       </div>
                     ))}
@@ -2150,9 +2151,9 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
                 <div className="flex-1 space-y-4">
                   {mostrarAlertaTelefone && (
-                    <div className="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg">
-                      <AlertCircle className="size-4 text-red-600 flex-shrink-0 mt-0.5" />
-                      <p className="text-sm text-red-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
+                    <div className="flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
+                      <AlertCircle className="size-4 text-error-600 flex-shrink-0 mt-0.5" />
+                      <p className="text-sm text-error-800">Número de telefone não encontrado no sistema. Por favor, digite o número manualmente.</p>
                     </div>
                   )}
                   <div className="flex flex-col sm:flex-row gap-3">
@@ -2234,7 +2235,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <div><span className="text-japhub-gray-medium">Cliente</span><p className="font-medium text-japhub-black">{cobrancaSelecionada.cliente}</p></div>
                       <div><span className="text-japhub-gray-medium">Empresa</span><p className="font-medium text-japhub-black">{cobrancaSelecionada.empresa}</p></div>
                       <div><span className="text-japhub-gray-medium">Valor</span><p className="font-medium text-japhub-black">{formatCurrency(cobrancaSelecionada.valor)}</p></div>
-                      <div><span className="text-japhub-gray-medium">Dias em Atraso</span><p className="font-medium text-red-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
+                      <div><span className="text-japhub-gray-medium">Dias em Atraso</span><p className="font-medium text-error-600">{cobrancaSelecionada.diasAtraso} dias</p></div>
                     </div>
                     <Button type="button" variant="outline" size="sm" onClick={() => setExibirMaisDetalhes(!exibirMaisDetalhes)} className="w-full mt-2 text-japhub-black hover:bg-japhub-gray-light border-japhub-gray-light">
                       {exibirMaisDetalhes ? <><ChevronUp className="size-4 mr-2" /> Exibir menos</> : <><ChevronDown className="size-4 mr-2" /> Exibir mais</>}
@@ -2244,7 +2245,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                           {cobrancaSelecionada.emissao && <div><span className="text-japhub-gray-medium">Emissão</span><p className="font-medium text-japhub-black">{formatDateBR(cobrancaSelecionada.emissao)}</p></div>}
                           <div><span className="text-japhub-gray-medium">Vencimento</span><p className="font-medium text-japhub-black">{formatDateBR(cobrancaSelecionada.vencimento)}</p></div>
-                          {cobrancaSelecionada.situacaoTitulo && <div><span className="text-japhub-gray-medium">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-red-600' : 'text-green-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
+                          {cobrancaSelecionada.situacaoTitulo && <div><span className="text-japhub-gray-medium">Situação</span><p className={`font-medium ${cobrancaSelecionada.situacaoTitulo === 'spc' ? 'text-error-600' : 'text-success-600'}`}>{cobrancaSelecionada.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}</p></div>}
                           {cobrancaSelecionada.estabelecimento && <div><span className="text-japhub-gray-medium">Estabelecimento</span><p className="font-medium text-japhub-black">{cobrancaSelecionada.estabelecimento}</p></div>}
                           {cobrancaSelecionada.doc && <div className="sm:col-span-2"><span className="text-japhub-gray-medium">CPF/CNPJ</span><p className="font-medium text-japhub-black">{cobrancaSelecionada.doc}</p></div>}
                         </div>
@@ -2422,7 +2423,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         ) : loadingHistoricoDetalhe ? (
           <p className="text-japhub-gray-medium py-8 text-center">Carregando detalhes...</p>
         ) : historicoDetalheErro ? (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+          <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
             {historicoDetalheErro}
           </div>
         ) : !historicoDetalheData ? (
@@ -2437,7 +2438,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Saldo</span><p className="font-semibold text-japhub-black">{formatCurrency(historicoDetalheData.saldo)}</p></div>
               <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Status</span><p className="font-semibold text-japhub-black">{historicoDetalheData.statusCobranca}</p></div>
               <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Vencimento</span><p className="font-semibold text-japhub-black">{formatDateBR(historicoDetalheData.vencimento)}</p></div>
-              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Dias em Atraso</span><p className="font-semibold text-red-600">{historicoDetalheData.diasAtraso} dias</p></div>
+              <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Dias em Atraso</span><p className="font-semibold text-error-600">{historicoDetalheData.diasAtraso} dias</p></div>
               <div className="rounded-lg bg-japhub-gray-light p-3"><span className="text-japhub-gray-medium">Empresa</span><p className="font-semibold text-japhub-black">{historicoDetalheData.empresa}</p></div>
             </div>
 
@@ -2452,7 +2453,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <div className="flex flex-wrap items-center gap-2 text-xs mb-1">
                         <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.canal}</span>
                         <span className="inline-flex rounded-full bg-japhub-gray-light px-2 py-0.5 text-japhub-gray-dark">{i.origem}</span>
-                        {i.providerId && <span className="inline-flex rounded-full bg-indigo-50 border border-indigo-100 px-2 py-0.5 text-indigo-700">providerId: {i.providerId}</span>}
+                        {i.providerId && <span className="inline-flex rounded-full bg-info-50 border border-info-100 px-2 py-0.5 text-info-700">providerId: {i.providerId}</span>}
                       </div>
                       <p className="text-sm text-japhub-black">{i.status}</p>
                       <p className="text-xs text-japhub-gray-medium mt-1">
