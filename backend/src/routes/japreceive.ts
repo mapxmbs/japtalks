@@ -31,7 +31,9 @@ import {
   upsertCobradorMeta,
 } from '../services/japreceive/cobradorResumoService';
 import { runReguaCarteiraSemanal } from '../services/japreceive/reguaJobs';
+import { getSerasaService } from '../services/japreceive/serasaService';
 import { z } from 'zod';
+import { metricsCache, withCache, invalidateCache } from '../utils/cache';
 
 /**
  * Rotas do módulo JAPReceive (Cobrança).
@@ -619,6 +621,46 @@ const sisproBaixaSchema = z.object({
   valorPago: z.number().optional(),
 });
 
+const serasaIncluirSchema = z.object({
+  tituloId: z.string().uuid(),
+});
+
+const serasaExcluirSchema = z.object({
+  tituloId: z.string().uuid(),
+  motivoExclusaoId: z.number().int().positive().optional(),
+});
+
+const serasaBuscaFoneticaSchema = z.discriminatedUnion('tipoPessoa', [
+  z.object({
+    tipoPessoa: z.literal('F'),
+    nomeConsumidor: z.string().min(2),
+    nomeMaeConsumidor: z.string().optional(),
+    dataNascimentoConsumidor: z.string().optional(),
+    nomeCidadeConsumidor: z.string().optional(),
+    siglaUfConsumidor: z.string().optional(),
+    cepOrigem: z.string().optional(),
+    codigoEstacaoConsultante: z.string().optional(),
+    idadeInicial: z.number().int().optional(),
+    idadeFinal: z.number().int().optional(),
+  }),
+  z.object({
+    tipoPessoa: z.literal('J'),
+    nomeEmpresa: z.string().min(2),
+    dataFundacaoEmpresa: z.string().optional(),
+    nomeCidadeEmpresa: z.string().optional(),
+    siglaUfEmpresa: z.string().optional(),
+    cepOrigem: z.string().optional(),
+    codigoEstacaoConsultante: z.string().optional(),
+  }),
+]);
+
+async function hasSerasaPermission(userId: string | undefined, role: string | undefined): Promise<boolean> {
+  if (!userId) return false;
+  if (role === 'admin') return true;
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  return Boolean(permission?.canAccessJapReceiveSerasa || permission?.canAccessJapReceiveAdmin);
+}
+
 // POST /api/japreceive/integrations/sispro/titulos/batch
 router.post('/integrations/sispro/titulos/batch', async (req: Request, res: Response) => {
   try {
@@ -672,57 +714,350 @@ router.post('/integrations/sispro/titulos/baixas', async (req: Request, res: Res
   }
 });
 
-// GET /api/japreceive/dashboard/stats — estatísticas para o dashboard admin (dados reais)
+// ========================
+// Integração Serasa / SPC
+// ========================
+
+// GET /api/japreceive/serasa/titulos
+router.get('/serasa/titulos', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para acessar Serasa/SPC' });
+      return;
+    }
+    const status = typeof req.query['status'] === 'string' ? req.query['status'] : undefined;
+    const clienteNome = typeof req.query['clienteNome'] === 'string' ? req.query['clienteNome'] : undefined;
+    const doc = typeof req.query['doc'] === 'string' ? req.query['doc'] : undefined;
+    const data = await getSerasaService().listarTitulosSerasa({
+      status: status === 'hibernacao' || status === 'negativado' || status === 'todos' ? status : undefined,
+      clienteNome,
+      doc,
+    });
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar títulos Serasa' });
+  }
+});
+
+// POST /api/japreceive/serasa/incluir
+router.post('/serasa/incluir', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para inclusão Serasa/SPC' });
+      return;
+    }
+    const parsed = serasaIncluirSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: 'Payload inválido', errors: parsed.error.flatten() });
+      return;
+    }
+    const data = await getSerasaService().incluirSpc(parsed.data.tituloId);
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao incluir no Serasa/SPC' });
+  }
+});
+
+// POST /api/japreceive/serasa/excluir
+router.post('/serasa/excluir', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para exclusão Serasa/SPC' });
+      return;
+    }
+    const parsed = serasaExcluirSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: 'Payload inválido', errors: parsed.error.flatten() });
+      return;
+    }
+    const data = await getSerasaService().excluirSpc(parsed.data.tituloId, parsed.data.motivoExclusaoId);
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir do Serasa/SPC' });
+  }
+});
+
+// GET /api/japreceive/serasa/naturezas
+router.get('/serasa/naturezas', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para Serasa/SPC' });
+      return;
+    }
+    const data = await getSerasaService().listarNaturezasInclusao();
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar naturezas de inclusão' });
+  }
+});
+
+// GET /api/japreceive/serasa/motivos-exclusao
+router.get('/serasa/motivos-exclusao', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para Serasa/SPC' });
+      return;
+    }
+    const data = await getSerasaService().listarMotivosExclusao();
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar motivos de exclusão' });
+  }
+});
+
+// GET /api/japreceive/serasa/tipos-devedor
+router.get('/serasa/tipos-devedor', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para Serasa/SPC' });
+      return;
+    }
+    const data = await getSerasaService().listarTiposDevedor();
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar tipos de devedor' });
+  }
+});
+
+// GET /api/japreceive/serasa/consulta/:documento
+router.get('/serasa/consulta/:documento', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para consulta Serasa/SPC' });
+      return;
+    }
+    const documento = String(req.params['documento'] ?? '').trim();
+    if (!documento) {
+      res.status(400).json({ success: false, message: 'documento é obrigatório' });
+      return;
+    }
+    const tipoPessoaRaw = typeof req.query['tipoPessoa'] === 'string' ? req.query['tipoPessoa'].toUpperCase() : undefined;
+    const tipoConsumidor = tipoPessoaRaw === 'F' || tipoPessoaRaw === 'J'
+      ? tipoPessoaRaw
+      : (documento.replace(/\D/g, '').length > 11 ? 'J' : 'F');
+    const codigoProduto =
+      typeof req.query['codigoProduto'] === 'string' && req.query['codigoProduto'].trim() !== ''
+        ? req.query['codigoProduto']
+        : (process.env['SERASA_SPC_CODIGO_PRODUTO'] ?? '305');
+
+    const data = await getSerasaService().consultarSpc({
+      codigoProduto,
+      tipoConsumidor,
+      documentoConsumidor: documento.replace(/\D/g, ''),
+    });
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao consultar Serasa/SPC' });
+  }
+});
+
+// POST /api/japreceive/serasa/busca-fonetica
+router.post('/serasa/busca-fonetica', async (req: Request, res: Response) => {
+  try {
+    const authReq = req as { user?: { id: string; role?: string } };
+    const canAccess = await hasSerasaPermission(authReq.user?.id, authReq.user?.role);
+    if (!canAccess) {
+      res.status(403).json({ success: false, message: 'Sem permissão para busca fonética Serasa/SPC' });
+      return;
+    }
+    const parsed = serasaBuscaFoneticaSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: 'Payload inválido', errors: parsed.error.flatten() });
+      return;
+    }
+    const service = getSerasaService();
+    const data =
+      parsed.data.tipoPessoa === 'F'
+        ? await service.buscaFoneticaPF(parsed.data)
+        : await service.buscaFoneticaPJ(parsed.data);
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro na busca fonética Serasa/SPC' });
+  }
+});
+
+// GET /api/japreceive/dashboard/stats — estatísticas para o dashboard admin (dados reais, cache 60s)
 router.get('/dashboard/stats', async (_req: Request, res: Response) => {
   try {
-    const now = new Date();
-    const [titulosAbertos, titulosPagosTotal, somaSaldoAberto, somaVencido, tarefasPendentes, ligacoesReativasPendentes, atribuicoesPendentes, atribuicoesAtivas] = await Promise.all([
-      prisma.japReceiveTitulo.count({ where: { saldo: { gt: 0 } } }),
-      prisma.japReceiveTitulo.count({ where: { saldo: { equals: 0 } } }),
-      prisma.japReceiveTitulo.aggregate({
-        where: { saldo: { gt: 0 } },
-        _sum: { saldo: true },
-      }).then((r) => Number(r._sum.saldo ?? 0)),
-      prisma.japReceiveTitulo.aggregate({
-        where: { saldo: { gt: 0 }, vencimento: { lt: now } },
-        _sum: { saldo: true },
-      }).then((r) => Number(r._sum.saldo ?? 0)),
-      prisma.japReceiveTarefaCobrador.count({ where: { status: 'PENDENTE' } }),
-      prisma.japReceiveLigacaoReativa.count({ where: { status: 'PENDENTE' } }),
-      prisma.japReceiveTituloAtribuicao.count({
-        where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
-      }),
-      prisma.japReceiveTituloAtribuicao.findMany({
-        where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
-        select: { titulo: { select: { saldo: true } } },
-      }),
-    ]);
-    const emCobrancaAtiva = atribuicoesAtivas.reduce((s, a) => {
-      const t = a.titulo;
-      if (!t || Number(t.saldo ?? 0) <= 0) return s;
-      return s + Number(t.saldo ?? 0);
-    }, 0);
+    const data = await withCache(metricsCache, 'japreceive:dashboard-stats', async () => {
+      const now = new Date();
+      const [
+        titulosAbertos,
+        titulosPagosTotal,
+        somaSaldoAberto,
+        somaVencido,
+        tarefasPendentes,
+        ligacoesReativasPendentes,
+        atribuicoesPendentes,
+        emCobrancaAtivaRaw,
+        serasaAgg,
+      ] = await Promise.all([
+        prisma.japReceiveTitulo.count({ where: { saldo: { gt: 0 } } }),
+        prisma.japReceiveTitulo.count({ where: { saldo: { equals: 0 } } }),
+        prisma.japReceiveTitulo.aggregate({
+          where: { saldo: { gt: 0 } },
+          _sum: { saldo: true },
+        }).then((r) => Number(r._sum.saldo ?? 0)),
+        prisma.japReceiveTitulo.aggregate({
+          where: { saldo: { gt: 0 }, vencimento: { lt: now } },
+          _sum: { saldo: true },
+        }).then((r) => Number(r._sum.saldo ?? 0)),
+        prisma.japReceiveTarefaCobrador.count({ where: { status: 'PENDENTE' } }),
+        prisma.japReceiveLigacaoReativa.count({ where: { status: 'PENDENTE' } }),
+        prisma.japReceiveTituloAtribuicao.count({
+          where: { statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] } },
+        }),
+        // Aggregate SUM direto no PostgreSQL em vez de findMany + reduce em JS
+        prisma.$queryRaw<[{ total: string }]>`
+          SELECT COALESCE(SUM(t.saldo), 0)::text AS total
+          FROM jap_receive_titulo_atribuicoes a
+          JOIN jap_receive_titulos t ON t.id = a.titulo_id
+          WHERE a.status_fila IN ('PENDENTE', 'EM_ATENDIMENTO')
+            AND t.saldo > 0
+        `.then((r) => Number(r[0]?.total ?? 0)),
+        // Match exato no statusRegua em vez de ILIKE (usa o índice existente)
+        prisma.$queryRaw<[{ total: string; negativados: string }]>`
+          SELECT
+            COALESCE(SUM(t.saldo), 0)::text AS total,
+            COUNT(*) FILTER (WHERE re.status_regua = 'NEGATIVADO_SERASA')::text AS negativados
+          FROM jap_receive_titulos t
+          JOIN jap_receive_titulo_regua_estado re ON re.titulo_id = t.id
+          WHERE t.saldo > 0
+            AND re.status_regua IN ('NEGATIVADO_SERASA', 'EM_HIBERNACAO_SERASA', 'RETIRADO_SERASA')
+        `.then((r) => ({
+          emSerasa: Number(r[0]?.total ?? 0),
+          totalNegativados: Number(r[0]?.negativados ?? 0),
+        })),
+      ]);
 
-    res.json({
-      success: true,
-      data: {
+      return {
         previsaoEntrada: somaSaldoAberto,
         totalVencido: somaVencido,
-        emCobrancaAtiva,
-        emSerasa: 0,
+        emCobrancaAtiva: emCobrancaAtivaRaw,
+        emSerasa: serasaAgg.emSerasa,
         emJuridicoValor: 0,
         totalTitulosAbertos: titulosAbertos,
         totalCobrancas: titulosAbertos + titulosPagosTotal,
         cobrancasPendentes: atribuicoesPendentes,
         tarefasPendentes,
-        totalNegativados: 0,
+        totalNegativados: serasaAgg.totalNegativados,
         totalJuridico: 0,
         totalTitulosPagos: titulosPagosTotal,
         ligacoesReativasPendentes,
-      },
-    });
+      };
+    }, { ttl: 60 });
+
+    res.json({ success: true, data });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar estatísticas' });
+  }
+});
+
+// GET /api/japreceive/dashboard/charts — dados pré-computados para gráficos (sem GoTo)
+router.get('/dashboard/charts', async (_req: Request, res: Response) => {
+  try {
+    const data = await withCache(metricsCache, 'japreceive:dashboard-charts', async () => {
+      const now = new Date();
+      const atribuicoes = await prisma.japReceiveTituloAtribuicao.findMany({
+        where: {
+          statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO', 'CONCLUIDA'] },
+          titulo: { vencimento: { gt: SOLUTI_CUTOFF } },
+        },
+        select: {
+          statusCobranca: true,
+          dataConclusao: true,
+          titulo: {
+            select: {
+              valor: true,
+              saldo: true,
+              vencimento: true,
+            },
+          },
+        },
+        take: 2000,
+      });
+
+      // Aging — buckets por dias de atraso
+      const buckets = { b0_30: 0, b31_60: 0, b61_90: 0, b90p: 0 };
+      for (const a of atribuicoes) {
+        const t = a.titulo;
+        if (!t) continue;
+        const valor = Number(t.valor ?? 0);
+        const diasAtraso = calcularDiasRelativos(t.vencimento);
+        if (diasAtraso <= 30) buckets.b0_30 += valor;
+        else if (diasAtraso <= 60) buckets.b31_60 += valor;
+        else if (diasAtraso <= 90) buckets.b61_90 += valor;
+        else buckets.b90p += valor;
+      }
+      const aging = [
+        { name: '0-30 dias', valor: buckets.b0_30 },
+        { name: '31-60 dias', valor: buckets.b31_60 },
+        { name: '61-90 dias', valor: buckets.b61_90 },
+        { name: '+90 dias', valor: buckets.b90p },
+      ];
+
+      // Recuperação do mês — valores pagos por semana
+      const startMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const endMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+      const week = [0, 0, 0, 0];
+      let totalAReceber = 0;
+      for (const a of atribuicoes) {
+        const t = a.titulo;
+        if (!t) continue;
+        totalAReceber += Number(t.saldo ?? 0);
+        const statusNorm = (a.statusCobranca ?? '').trim().toUpperCase();
+        if (['PAGO', 'PARCIAL'].includes(statusNorm)) {
+          const dataRef = a.dataConclusao ?? null;
+          if (dataRef) {
+            const d = new Date(dataRef);
+            if (d >= startMonth && d <= endMonth) {
+              const day = d.getDate();
+              const i = Math.min(3, Math.floor((day - 1) / 7));
+              week[i] += Number(t.valor ?? 0);
+            }
+          }
+        }
+      }
+      const previsto = totalAReceber > 0 ? totalAReceber / 4 : 0;
+      const recuperacao = [
+        { name: 'Sem 1', previsto, realizado: week[0] },
+        { name: 'Sem 2', previsto, realizado: week[1] },
+        { name: 'Sem 3', previsto, realizado: week[2] },
+        { name: 'Sem 4', previsto, realizado: week[3] },
+      ];
+
+      // Promessas cumpridas x quebradas
+      let cumpridas = 0;
+      let quebradas = 0;
+      for (const a of atribuicoes) {
+        const statusNorm = (a.statusCobranca ?? '').trim().toUpperCase();
+        if (['PAGO'].includes(statusNorm)) cumpridas++;
+        else if (['NEGATIVADO', 'JURIDICO', 'CANCELADO', 'RENEGOCIADO'].includes(statusNorm)) quebradas++;
+      }
+      const totalPromessas = cumpridas + quebradas;
+      const taxa = totalPromessas > 0 ? Math.round((cumpridas / totalPromessas) * 100) : 0;
+      const promessas = { cumpridas, quebradas, taxa };
+
+      return { aging, recuperacao, promessas };
+    }, { ttl: 60 });
+
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar dados dos gráficos' });
   }
 });
 
@@ -949,6 +1284,10 @@ router.post('/cobrancas/historico', async (req: Request, res: Response) => {
           : { statusFila: 'EM_ATENDIMENTO' },
       });
     });
+
+    // Invalidar caches do dashboard após alteração
+    invalidateCache(metricsCache, 'japreceive:dashboard');
+    invalidateCache(metricsCache, 'japreceive:cobradores');
 
     res.json({ success: true });
   } catch (e: any) {
@@ -2126,7 +2465,9 @@ router.get('/cobradores/resumo', async (req: Request, res: Response) => {
   try {
     const auth = await requireJapReceiveAdmin(req, res);
     if (!auth) return;
-    const data = await getResumoCobradores(prisma);
+    const data = await withCache(metricsCache, 'japreceive:cobradores-resumo', async () => {
+      return getResumoCobradores(prisma);
+    }, { ttl: 60 });
     res.json({ success: true, data });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar resumo de cobradores' });

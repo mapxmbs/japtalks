@@ -129,6 +129,13 @@ export interface JapReceiveDashboardStats {
   ligacoesReativasPendentes: number;
 }
 
+/** Dados pré-computados dos gráficos do dashboard admin */
+export interface JapReceiveDashboardCharts {
+  aging: { name: string; valor: number }[];
+  recuperacao: { name: string; previsto: number; realizado: number }[];
+  promessas: { cumpridas: number; quebradas: number; taxa: number };
+}
+
 /** Tarefa da régua para o cobrador (fila) */
 export interface JapReceiveTarefaItem {
   id: string;
@@ -302,4 +309,49 @@ export interface SoluteListPage<T = unknown> {
   page: number;
   query: T[];
   client: 'japura' | 'msm';
+}
+
+export interface JapReceiveSerasaTituloItem {
+  id: string;
+  cliente: string;
+  doc?: string;
+  valorOriginal: number;
+  saldoDevedor: number;
+  vencimento: string;
+  dataEntrada: string;
+  status: 'Em Hibernação' | 'Negativado' | 'Em Negociação' | 'Aguardando Retirada' | 'Retirado';
+  diasSerasa: number;
+  protocolo?: string;
+  temNegociacao: boolean;
+  observacoes?: string;
+}
+
+export interface JapReceiveSerasaNatureza {
+  id?: number;
+  nome?: string;
+}
+
+export interface JapReceiveSerasaMotivoExclusao {
+  id?: number;
+  descricaoMotivo?: string;
+}
+
+export interface JapReceiveSerasaTipoDevedor {
+  value?: string;
+  description?: string;
+}
+
+export interface JapReceiveSerasaResultadoConsulta {
+  restricao?: boolean;
+  data?: string;
+  protocolo?: { numero?: string; digito?: string };
+  operador?: { codigo?: string; nome?: string };
+  consumidor?: unknown;
+  spc?: unknown;
+  protesto?: unknown;
+  ccf?: unknown;
+  chequeLojista?: unknown;
+  scorePf?: unknown;
+  scorePj?: unknown;
+  raw: unknown;
 }
