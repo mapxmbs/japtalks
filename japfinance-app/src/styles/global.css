@@ -9,6 +9,15 @@
   color-scheme: light;
 }
 
+button {
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+}
+button:focus,
+button:focus-visible {
+  outline: none;
+}
+
 html {
   height: 100%;
   overflow: hidden;

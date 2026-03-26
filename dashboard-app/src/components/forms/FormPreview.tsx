@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
+import clsx from 'clsx';
 import { FormField } from '../../types/form';
 import { FormFieldComponent } from './FormFieldComponent';
 import { Eye, Smartphone, Monitor, Send } from 'lucide-react';
 import { useConditionalLogic } from '../../hooks/useConditionalLogic';
+import { DesignTokens } from '@japhub/shared';
 
 interface FormPreviewProps {
   title: string;
@@ -39,25 +41,29 @@ export const FormPreview: React.FC<FormPreviewProps> = ({
             </p>
           </div>
 
-          <div className="flex h-10 items-stretch overflow-hidden rounded-xl bg-zinc-200/60 shadow-sm px-1">
+          <div className={DesignTokens.projectTab.viewSegment}>
             <button
               onClick={() => setViewMode('desktop')}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 transition-colors rounded-lg text-sm font-medium ${
+              className={clsx(
+                DesignTokens.projectTab.viewSegmentBtn,
+                'gap-1.5',
                 viewMode === 'desktop'
-                  ? 'bg-zinc-900 text-white'
-                  : 'text-zinc-600 hover:bg-zinc-300/60'
-              }`}
+                  ? DesignTokens.projectTab.viewSegmentBtnActive
+                  : DesignTokens.projectTab.viewSegmentBtnIdle
+              )}
             >
               <Monitor className="h-4 w-4" />
               Desktop
             </button>
             <button
               onClick={() => setViewMode('mobile')}
-              className={`inline-flex items-center justify-center gap-1.5 px-3 transition-colors rounded-lg text-sm font-medium ${
+              className={clsx(
+                DesignTokens.projectTab.viewSegmentBtn,
+                'gap-1.5',
                 viewMode === 'mobile'
-                  ? 'bg-zinc-900 text-white'
-                  : 'text-zinc-600 hover:bg-zinc-300/60'
-              }`}
+                  ? DesignTokens.projectTab.viewSegmentBtnActive
+                  : DesignTokens.projectTab.viewSegmentBtnIdle
+              )}
             >
               <Smartphone className="h-4 w-4" />
               Mobile

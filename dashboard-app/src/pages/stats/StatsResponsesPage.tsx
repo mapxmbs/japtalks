@@ -4,9 +4,11 @@ import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { DashboardLayout } from '../../components/layout/DashboardLayout'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { PageTransition } from '../../components/ui'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
-import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType, DesignTokens } from '@japhub/shared'
+import clsx from 'clsx'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import {
   BarChart3,
@@ -219,6 +221,7 @@ export const StatsResponsesPage: React.FC = () => {
   }
 
   return (
+    <PageTransition>
     <DashboardLayout
       user={user}
       header={
@@ -237,7 +240,7 @@ export const StatsResponsesPage: React.FC = () => {
       <div className="mb-4 flex justify-end">
         <Link
           to="/"
-          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
+          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-zinc-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 w-fit"
           title="Voltar ao dashboard"
           aria-label="Voltar ao dashboard"
         >
@@ -248,13 +251,13 @@ export const StatsResponsesPage: React.FC = () => {
         <div className="space-y-6">
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="h-24 rounded-xl bg-gray-100 animate-pulse" />
+              <div key={i} className="h-24 rounded-xl bg-zinc-100 animate-pulse" />
             ))}
           </div>
-          <div className="h-48 rounded-xl bg-gray-100 animate-pulse" />
+          <div className="h-48 rounded-xl bg-zinc-100 animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-20 rounded-xl bg-gray-100 animate-pulse" />
+              <div key={i} className="h-20 rounded-xl bg-zinc-100 animate-pulse" />
             ))}
           </div>
         </div>
@@ -264,7 +267,7 @@ export const StatsResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToSectors}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos setores"
               aria-label="Voltar aos setores"
             >
@@ -273,24 +276,24 @@ export const StatsResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           </div>
-          <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className={DesignTokens.typography.sectionSubtitle}>
               Total de respostas neste setor
             </p>
-            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
               {selectedEntry.totalResponses.toLocaleString('pt-BR')}
             </p>
           </div>
           {selectedEntry.forms.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhum formulário com respostas neste setor.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhum formulário com respostas neste setor.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -306,14 +309,14 @@ export const StatsResponsesPage: React.FC = () => {
                     <Link
                       key={form.id}
                       to={`/forms/${form.id}/table`}
-                      className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                      className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-5 shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                     >
                       <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                         <FileText className="w-5 h-5 text-japhub-text" strokeWidth={2} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-japhub-text truncate">{form.title}</p>
-                        <p className="text-sm text-japhub-gray-medium">
+                        <p className={DesignTokens.typography.bodySmall}>
                           {count} resposta{count !== 1 ? 's' : ''}
                           {(form.stats?.pending ?? 0) > 0 && (
                             <span className="ml-1 text-amber-600">
@@ -335,28 +338,28 @@ export const StatsResponsesPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
               <ArrowLeft className="w-4 h-4" />
             </button>
           </div>
-          <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className={DesignTokens.typography.sectionSubtitle}>
               Respostas no estado: {selectedEstadoName}
             </p>
-            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
               {formsInSelectedEstado.reduce((acc, f) => acc + (f.stats?.total ?? f._count?.submissions ?? 0), 0).toLocaleString('pt-BR')}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-text mb-3">Por setor</h2>
-          <p className="text-sm text-japhub-gray-medium mb-4">
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por setor</h2>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
             Clique em um setor para ver os formulários e acessar as tabelas de respostas.
           </p>
           {sectorListInEstado.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhum setor com respostas neste estado.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhum setor com respostas neste estado.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -368,19 +371,19 @@ export const StatsResponsesPage: React.FC = () => {
                     setSelectedSectorId(item.id)
                     setView('forms')
                   }}
-                  className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                  className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <Building2 className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                    <h3 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                       {item.name}
                     </h3>
-                    <p className="mt-1 text-sm font-semibold text-japhub-text">
+                    <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                       {item.responseCount} resposta{item.responseCount !== 1 ? 's' : ''}
                     </p>
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
                       {item.formCount} formulário{item.formCount !== 1 ? 's' : ''}
                     </p>
                   </div>
@@ -394,78 +397,78 @@ export const StatsResponsesPage: React.FC = () => {
         <>
           {/* Dashboard de respostas: cards de métricas */}
           <section className="mb-8" aria-label="Métricas de respostas">
-            <h2 className="text-lg font-bold text-japhub-text mb-4">Resumo de respostas</h2>
+            <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-4')}>Resumo de respostas</h2>
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
                     <BarChart3 className="w-5 h-5 text-white" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Total
                     </p>
-                    <p className="text-xl font-bold text-japhub-text tabular-nums">
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
                       {dashboard.total.toLocaleString('pt-BR')}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0">
                     <Clock className="w-5 h-5 text-amber-700" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Pendentes
                     </p>
-                    <p className="text-xl font-bold text-japhub-text tabular-nums">
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
                       {dashboard.pending.toLocaleString('pt-BR')}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
                     <CheckCircle className="w-5 h-5 text-emerald-700" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Aprovadas
                     </p>
-                    <p className="text-xl font-bold text-japhub-text tabular-nums">
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
                       {dashboard.approved.toLocaleString('pt-BR')}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0">
                     <XCircle className="w-5 h-5 text-red-700" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Rejeitadas
                     </p>
-                    <p className="text-xl font-bold text-japhub-text tabular-nums">
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
                       {dashboard.rejected.toLocaleString('pt-BR')}
                     </p>
                   </div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gray-200 bg-white p-5 shadow-sm col-span-2 sm:col-span-1">
+              <div className="rounded-xl border border-zinc-200 bg-white p-5 shadow-sm col-span-2 sm:col-span-1">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <TrendingUp className="w-5 h-5 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Hoje
                     </p>
-                    <p className="text-xl font-bold text-japhub-text tabular-nums">
+                    <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
                       {dashboard.today.toLocaleString('pt-BR')}
                     </p>
                   </div>
@@ -476,16 +479,16 @@ export const StatsResponsesPage: React.FC = () => {
 
           {/* Por estado: mesma organização da tela Total de formulários */}
           <section aria-label="Respostas por estado">
-            <h2 className="text-lg font-bold text-japhub-text mb-3">Por estado</h2>
-            <p className="text-sm text-japhub-gray-medium mb-4">
+            <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por estado</h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
               Clique em um estado para ver os setores e depois os formulários.
             </p>
             {estadoList.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-                <p className="text-japhub-gray-medium">Nenhum formulário com respostas.</p>
+              <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+                <p className={DesignTokens.typography.bodySmall}>Nenhum formulário com respostas.</p>
                 <Link
-                  to="/forms"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline"
+                  to="/forms/manage"
+                  className={clsx(DesignTokens.typography.label, 'mt-4 inline-flex items-center gap-2 hover:underline')}
                 >
                   Ver formulários
                   <ChevronRight className="w-4 h-4" />
@@ -501,19 +504,19 @@ export const StatsResponsesPage: React.FC = () => {
                       setSelectedEstadoId(item.id)
                       setView('sectors')
                     }}
-                    className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                    className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   >
                     <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                       <MapPin className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                      <h3 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                         {item.name}
                       </h3>
-                      <p className="mt-1 text-sm font-semibold text-japhub-text">
+                      <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                         {item.responseCount.toLocaleString('pt-BR')} resposta{item.responseCount !== 1 ? 's' : ''}
                       </p>
-                      <p className="text-xs text-japhub-gray-medium mt-0.5">
+                      <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>
                         {item.formCount} formulário{item.formCount !== 1 ? 's' : ''}
                       </p>
                     </div>
@@ -528,5 +531,6 @@ export const StatsResponsesPage: React.FC = () => {
       <ErrorToast error={errorToast} onDismiss={dismissError} />
       </>
     </DashboardLayout>
+    </PageTransition>
   )
 }

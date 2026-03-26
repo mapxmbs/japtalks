@@ -55,7 +55,7 @@ function weekLabel(weekStr: string): string {
 }
 
 export const WellnessBooking: React.FC = () => {
-  const { user } = useAuth()
+  useAuth()
   const currentWeek = getISOWeekString(new Date())
   const [selectedWeek, setSelectedWeek] = useState(currentWeek)
   const [weekData, setWeekData] = useState<WeekSlotsResponse | null>(null)
@@ -115,7 +115,6 @@ export const WellnessBooking: React.FC = () => {
 
   return (
     <AppLayout
-      user={user}
       headerTitle="Espaço Bem Estar"
       headerSubtitle="Agende sua sessão de relaxamento ou fisioterapia"
     >

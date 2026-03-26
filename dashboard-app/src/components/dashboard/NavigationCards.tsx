@@ -20,8 +20,8 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Formulários — design system: card rounded-xl, shadow-sm, hover:shadow-md */}
       <div
-        className="rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
-        onClick={() => navigate('/forms')}
+        className="rounded-xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
+        onClick={() => navigate('/tables')}
       >
         <div className="p-6">
           <div className="flex items-center gap-4 mb-5">
@@ -29,7 +29,7 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
               <Table className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-japhub-text mb-1">
+              <h2 className="text-xl font-bold text-japhub-text mb-1">
                 Formulários
               </h2>
               <p className="text-sm text-japhub-gray-medium">
@@ -38,17 +38,17 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 mb-5">
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.totalForms}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Forms</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Forms</div>
             </div>
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.totalSubmissions}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Total</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Total</div>
             </div>
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.responsesToday}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Hoje</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Hoje</div>
             </div>
           </div>
           <button type="button" className="w-full flex items-center justify-center gap-2 py-3 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors duration-200">
@@ -60,7 +60,7 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
 
       {/* Inbox — mesmo padrão */}
       <div
-        className="rounded-xl bg-white border border-gray-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
+        className="rounded-xl bg-white border border-zinc-200 shadow-sm hover:shadow-md transition-all duration-200 cursor-pointer"
         onClick={() => navigate('/inbox')}
       >
         <div className="p-6">
@@ -69,7 +69,7 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
               <Inbox className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-japhub-text mb-1">
+              <h2 className="text-xl font-bold text-japhub-text mb-1">
                 Inbox
               </h2>
               <p className="text-sm text-japhub-gray-medium">
@@ -78,17 +78,17 @@ export const NavigationCards: React.FC<NavigationCardsProps> = ({ stats }) => {
             </div>
           </div>
           <div className="grid grid-cols-3 gap-2 mb-5">
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.pendingReviews}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Pend.</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Pend.</div>
             </div>
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.approvedRecent}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Aprov.</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Aprov.</div>
             </div>
-            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-gray-200">
+            <div className="bg-japhub-gray-light rounded-lg p-3 text-center border border-zinc-200">
               <div className="text-xl font-bold text-japhub-text tabular-nums">{stats.newToday}</div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-japhub-gray-medium">Novas</div>
+              <div className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-medium">Novas</div>
             </div>
           </div>
           <button type="button" className="w-full flex items-center justify-center gap-2 py-3 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors duration-200">

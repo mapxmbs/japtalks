@@ -25,7 +25,8 @@ import {
   Tag
 } from 'lucide-react';
 import { jotformService, JotFormForm, JotFormFormDetails, ImportResult, JotFormLabel } from '../../services/jotformService';
-import { Sidebar } from '../../components/dashboard/Sidebar';
+import { DashboardLayout } from '../../components/layout/DashboardLayout';
+import { PageHeader } from '../../components/layout/PageHeader';
 import { PageTransition } from '../../components/ui';
 import toast from 'react-hot-toast';
 
@@ -678,28 +679,17 @@ export const JotformMigration: React.FC = () => {
 
   return (
     <PageTransition>
-      <div className="min-h-screen bg-japhub-gray-light">
-        <div className="flex">
-          <Sidebar />
-          <div className="flex-1 flex flex-col min-w-0">
-            <main className="flex-1 overflow-y-auto">
-              <div className="p-6 lg:p-8 xl:p-10">
-                <div className="max-w-6xl mx-auto">
-            {/* Header */}
-            <div className="mb-8">
-              <button
-                onClick={() => navigate('/forms/manage')}
-                className="flex items-center justify-center p-2 rounded-lg text-japhub-gray-medium hover:text-japhub-black hover:bg-japhub-gray-light mb-4"
-                title="Voltar para Formulários"
-                aria-label="Voltar para Formulários"
-              >
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-              <h1 className="text-3xl font-bold text-japhub-black">Migração do JotForm</h1>
-              <p className="text-japhub-gray-medium mt-2">
-                Importe seus formulários do JotForm para o JAPFORM
-              </p>
-            </div>
+      <DashboardLayout
+        user={null}
+        header={
+          <PageHeader
+            variant="screen"
+            title="Migração do JotForm"
+            description="Importe seus formulários do JotForm para o JAPFORM"
+          />
+        }
+      >
+        <div className="max-w-5xl mx-auto space-y-6">
 
             {/* Progress Steps */}
             <div className="bg-white rounded-lg shadow-sm p-6 mb-6">
@@ -770,10 +760,10 @@ export const JotformMigration: React.FC = () => {
                         value={customDomain}
                         onChange={(e) => setCustomDomain(e.target.value)}
                         placeholder="suaempresa.jotform.com (opcional)"
-                        className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent"
+                        className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         disabled={isConnecting || isConnected}
                       />
-                      <p className="text-xs text-japhub-gray-medium mt-2">
+                      <p className="text-sm text-japhub-gray-medium mt-2">
                         Domínio da sua conta enterprise do JotForm (ex: suaempresa.jotform.com).
                         Deixe em branco para usar a API padrão.
                       </p>
@@ -787,7 +777,7 @@ export const JotformMigration: React.FC = () => {
                         {hasSavedApiKey && (
                           <button
                             onClick={clearSavedApiKey}
-                            className="text-xs text-red-600 hover:text-red-700 flex items-center"
+                            className="text-sm text-red-600 hover:text-red-700 flex items-center"
                             type="button"
                             disabled={isConnecting || isConnected}
                           >
@@ -802,7 +792,7 @@ export const JotformMigration: React.FC = () => {
                           value={apiKey}
                           onChange={(e) => setApiKey(e.target.value)}
                           placeholder="Cole sua API key aqui"
-                          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent pr-10"
+                          className="w-full px-4 py-2 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 pr-10"
                           disabled={isConnecting || isConnected}
                         />
                         {hasSavedApiKey && apiKey && localStorage.getItem(STORAGE_KEY_API_KEY) === apiKey && (
@@ -812,7 +802,7 @@ export const JotformMigration: React.FC = () => {
                         )}
                       </div>
                       <div className="mt-2 space-y-1">
-                        <p className="text-xs text-japhub-gray-medium">
+                        <p className="text-sm text-japhub-gray-medium">
                           Você pode encontrar sua API key em:{' '}
                           <a
                             href={`https://${customDomain || 'www.jotform.com'}/myaccount/api`}
@@ -823,7 +813,7 @@ export const JotformMigration: React.FC = () => {
                             JotForm Account Settings → API
                           </a>
                         </p>
-                        <label className="flex items-center text-xs text-japhub-gray-medium cursor-pointer">
+                        <label className="flex items-center text-sm text-japhub-gray-medium cursor-pointer">
                           <input
                             type="checkbox"
                             checked={saveApiKey}
@@ -837,7 +827,7 @@ export const JotformMigration: React.FC = () => {
                           </span>
                         </label>
                         {hasSavedApiKey && (
-                          <p className="text-xs text-green-600 flex items-center">
+                          <p className="text-sm text-green-600 flex items-center">
                             <CheckCircle2 className="w-3 h-3 mr-1" />
                             Chave de API salva encontrada e carregada automaticamente
                           </p>
@@ -886,7 +876,7 @@ export const JotformMigration: React.FC = () => {
                     {/* Botão para atualizar integrações de formulários já importados */}
                     {isConnected && (
                       <div className="mt-6 border-t border-gray-200 pt-6">
-                        <h3 className="text-lg font-semibold text-japhub-black mb-2">
+                        <h3 className="text-xl font-semibold text-japhub-black mb-2">
                           Atualizar Integrações
                         </h3>
                         <p className="text-sm text-japhub-gray-medium mb-4">
@@ -1018,7 +1008,7 @@ export const JotformMigration: React.FC = () => {
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
                         placeholder="Buscar formulário por título..."
-                        className="input-with-icon-left input-with-icon-right w-full py-2 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark text-sm bg-white text-japhub-black placeholder:text-japhub-gray-medium"
+                        className="input-with-icon-left input-with-icon-right w-full py-2 border-2 border-gray-300 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 text-sm bg-white text-japhub-black placeholder:text-japhub-gray-medium"
                       />
                       {searchQuery && (
                         <button
@@ -1032,7 +1022,7 @@ export const JotformMigration: React.FC = () => {
                     <select
                       value={statusFilter}
                       onChange={(e) => setStatusFilter(e.target.value as 'all' | 'ENABLED' | 'DISABLED')}
-                      className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent"
+                      className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                     >
                       <option value="all">Todos os status</option>
                       <option value="ENABLED">Ativos</option>
@@ -1042,7 +1032,7 @@ export const JotformMigration: React.FC = () => {
                       <select
                         value={labelFilter}
                         onChange={(e) => setLabelFilter(e.target.value)}
-                        className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent"
+                        className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                       >
                         <option value="all">Todas as etiquetas</option>
                         <option value="_none">Sem etiqueta</option>
@@ -1054,7 +1044,7 @@ export const JotformMigration: React.FC = () => {
                     <select
                       value={sortBy}
                       onChange={(e) => setSortBy(e.target.value as 'title' | 'date' | 'count')}
-                      className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-japhub-gray-dark focus:border-transparent"
+                      className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                     >
                       <option value="title">Ordenar por título</option>
                       <option value="date">Ordenar por data</option>
@@ -1140,7 +1130,7 @@ export const JotformMigration: React.FC = () => {
                                   <h3 className="font-semibold text-japhub-black truncate">{form.title}</h3>
                                 </div>
                                 <div className="mt-2 ml-7 flex flex-wrap gap-2">
-                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-xs font-medium ${
+                                  <span className={`inline-flex items-center px-2 py-0.5 rounded text-sm font-medium ${
                                     form.status === 'ENABLED'
                                       ? 'bg-green-100 text-green-700'
                                       : 'bg-japhub-gray-light text-japhub-gray-medium'
@@ -1148,14 +1138,14 @@ export const JotformMigration: React.FC = () => {
                                     {form.status === 'ENABLED' ? 'Ativo' : 'Inativo'}
                                   </span>
                                   {form.count !== undefined && form.count > 0 && (
-                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-xs bg-purple-100 text-purple-700">
+                                    <span className="inline-flex items-center px-2 py-0.5 rounded text-sm bg-purple-100 text-purple-700">
                                       {form.count} submissões
                                     </span>
                                   )}
                                   {form.labels && form.labels.length > 0 && form.labels.map(label => (
                                     <span
                                       key={label.id}
-                                      className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                      className="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium"
                                       style={{
                                         backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
                                         color: label.color || '#4B5563'
@@ -1181,7 +1171,7 @@ export const JotformMigration: React.FC = () => {
                                   </div>
                                 )}
                                 {form.updatedAt && (
-                                  <div className="mt-1.5 ml-7 text-xs text-gray-400">
+                                  <div className="mt-1.5 ml-7 text-sm text-gray-400">
                                     Atualizado em {new Date(form.updatedAt).toLocaleDateString('pt-BR')}
                                   </div>
                                 )}
@@ -1217,7 +1207,7 @@ export const JotformMigration: React.FC = () => {
 
                   {/* Opções de importação */}
                   <div className="bg-japhub-gray-light border border-gray-200 rounded-lg p-5 mb-6">
-                    <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-4">Opções de Importação</h3>
+                    <h3 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide mb-4">Opções de Importação</h3>
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                       <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
                         <input
@@ -1228,7 +1218,7 @@ export const JotformMigration: React.FC = () => {
                         />
                         <div>
                           <span className="text-sm font-medium text-japhub-gray-dark">Importar integrações</span>
-                          <p className="text-xs text-japhub-gray-medium mt-0.5">Webhooks N8N, email, Google Sheets</p>
+                          <p className="text-sm text-japhub-gray-medium mt-0.5">Webhooks N8N, email, Google Sheets</p>
                         </div>
                       </label>
                       <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
@@ -1240,7 +1230,7 @@ export const JotformMigration: React.FC = () => {
                         />
                         <div>
                           <span className="text-sm font-medium text-japhub-gray-dark">Lógica condicional</span>
-                          <p className="text-xs text-japhub-gray-medium mt-0.5">Regras de exibir/ocultar campos</p>
+                          <p className="text-sm text-japhub-gray-medium mt-0.5">Regras de exibir/ocultar campos</p>
                         </div>
                       </label>
                       <label className="flex items-start space-x-3 cursor-pointer p-3 rounded-lg hover:bg-white transition-colors">
@@ -1252,7 +1242,7 @@ export const JotformMigration: React.FC = () => {
                         />
                         <div>
                           <span className="text-sm font-medium text-japhub-gray-dark">Publicar automaticamente</span>
-                          <p className="text-xs text-japhub-gray-medium mt-0.5">Desative para importar como rascunho</p>
+                          <p className="text-sm text-japhub-gray-medium mt-0.5">Desative para importar como rascunho</p>
                         </div>
                       </label>
                     </div>
@@ -1292,14 +1282,14 @@ export const JotformMigration: React.FC = () => {
                                       </span>
                                     )}
                                     {Object.keys(details.conditionalLogic || {}).length > 0 && (
-                                      <span className="text-japhub-gray-dark text-xs font-medium">Com lógica condicional</span>
+                                      <span className="text-japhub-gray-dark text-sm font-medium">Com lógica condicional</span>
                                     )}
                                   </>
                                 )}
                                 {form?.labels && form.labels.length > 0 && form.labels.map(label => (
                                   <span
                                     key={label.id}
-                                    className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium"
+                                    className="inline-flex items-center px-2 py-0.5 rounded text-sm font-medium"
                                     style={{
                                       backgroundColor: label.color ? `${label.color}20` : '#F3F4F6',
                                       color: label.color || '#4B5563'
@@ -1332,7 +1322,7 @@ export const JotformMigration: React.FC = () => {
                               <div className="overflow-x-auto">
                                 <table className="w-full text-sm">
                                   <thead>
-                                    <tr className="text-left text-xs text-japhub-gray-medium uppercase tracking-wide">
+                                    <tr className="text-left text-sm text-japhub-gray-medium uppercase tracking-wide">
                                       <th className="pb-2 pr-4 font-medium">Campo</th>
                                       <th className="pb-2 pr-4 font-medium">Tipo</th>
                                       <th className="pb-2 font-medium">Obrigatório</th>
@@ -1347,8 +1337,8 @@ export const JotformMigration: React.FC = () => {
                                         </td>
                                         <td className="py-1.5">
                                           {q.required === 'Yes' || q.required === '1' || q.required === true
-                                            ? <span className="text-orange-600 text-xs font-medium">Sim</span>
-                                            : <span className="text-gray-400 text-xs">Não</span>
+                                            ? <span className="text-orange-600 text-sm font-medium">Sim</span>
+                                            : <span className="text-gray-400 text-sm">Não</span>
                                           }
                                         </td>
                                       </tr>
@@ -1356,7 +1346,7 @@ export const JotformMigration: React.FC = () => {
                                   </tbody>
                                 </table>
                                 {questionEntries.length > 25 && (
-                                  <p className="text-xs text-gray-400 mt-2">
+                                  <p className="text-sm text-gray-400 mt-2">
                                     Mostrando 25 de {questionEntries.length} campos
                                   </p>
                                 )}
@@ -1543,7 +1533,7 @@ export const JotformMigration: React.FC = () => {
                               {isSuccess && result.form?.id && (
                                 <div className="flex gap-2 ml-4 flex-shrink-0">
                                   <button
-                                    onClick={() => navigate(`/forms/edit/${result.form.id}`)}
+                                    onClick={() => navigate(`/forms/builder/${result.form.id}`)}
                                     className="text-sm text-japhub-gray-dark hover:text-japhub-gray-dark font-medium flex items-center px-3 py-1.5 border border-gray-200 rounded-lg hover:bg-japhub-gray-light transition-colors"
                                   >
                                     <ExternalLink className="w-3.5 h-3.5 mr-1" />
@@ -1613,12 +1603,8 @@ export const JotformMigration: React.FC = () => {
                 )}
               </div>
             </div>
-                </div>
-              </div>
-            </main>
-          </div>
         </div>
-      </div>
+      </DashboardLayout>
     </PageTransition>
   );
 };

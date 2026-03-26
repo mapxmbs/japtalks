@@ -96,7 +96,7 @@ const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId, onPreview }) =>
     return (
       <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-white border border-gray-100">
         <div className="w-4 h-4 rounded-full border-2 border-gray-200 border-t-transparent animate-spin" />
-        <span className="text-xs text-gray-400">Carregando...</span>
+        <span className="text-sm text-gray-400">Carregando...</span>
       </div>
     )
   }
@@ -126,7 +126,7 @@ const FileAttachment: React.FC<FileAttachmentProps> = ({ fileId, onPreview }) =>
           {meta?.originalName || fileId.slice(0, 20) + '...'}
         </p>
         {meta?.size != null && meta.size > 0 && (
-          <p className="text-[11px] text-gray-400">{formatSize(meta.size)}</p>
+          <p className="text-sm text-gray-400">{formatSize(meta.size)}</p>
         )}
       </div>
       <div className="flex items-center gap-1 flex-shrink-0">
@@ -229,7 +229,7 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
           {isPdf ? <FileText className="w-5 h-5 text-red-300 flex-shrink-0" /> : <ImageIcon className="w-5 h-5 text-blue-300 flex-shrink-0" />}
           <div className="min-w-0">
             <p className="text-sm font-medium truncate">{file.meta.originalName || file.meta.filename}</p>
-            <p className="text-xs text-white/60">
+            <p className="text-sm text-white/60">
               {formatSize(file.meta.size)}
               {allFiles.length > 1 && ` · ${currentIndex + 1} de ${allFiles.length}`}
             </p>
@@ -429,7 +429,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       return (
         <div className="flex flex-wrap gap-1.5">
           {value.map((v: string, i: number) => (
-            <span key={i} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+            <span key={i} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-100">
               {String(v)}
             </span>
           ))}
@@ -445,7 +445,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
             return (
               <div className="flex flex-wrap gap-1.5">
                 {arr.map((v: string, i: number) => (
-                  <span key={i} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-50 text-blue-700 border border-blue-100">
+                  <span key={i} className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-blue-50 text-blue-700 border border-blue-100">
                     {String(v)}
                   </span>
                 ))}
@@ -461,7 +461,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       const cc = col.colorConfig?.[String(value)]
       if (cc) {
         return (
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold" style={{ backgroundColor: cc.background, color: cc.text }}>
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold" style={{ backgroundColor: cc.background, color: cc.text }}>
             {String(value)}
           </span>
         )
@@ -472,7 +472,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       const sc = STATUS_CONFIG[String(value)]
       if (sc) {
         return (
-          <span className={`inline-flex items-center gap-1.5 text-xs font-semibold px-2.5 py-0.5 rounded-full border ${sc.bg} ${sc.cls}`}>
+          <span className={`inline-flex items-center gap-1.5 text-sm font-semibold px-2.5 py-0.5 rounded-full border ${sc.bg} ${sc.cls}`}>
             {sc.icon} {sc.label}
           </span>
         )
@@ -518,7 +518,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <thead>
                 <tr className="bg-japhub-gray-light">
                   {keys.map((key) => (
-                    <th key={key} className="px-3 py-2 text-left text-[10px] font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
+                    <th key={key} className="px-3 py-2 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide border-b border-gray-200">
                       {sfLabelMap[key] || key}
                     </th>
                   ))}
@@ -541,7 +541,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       }
     }
 
-    if (typeof value === 'object') return <span className="text-sm text-japhub-text font-mono text-xs break-all">{JSON.stringify(value)}</span>
+    if (typeof value === 'object') return <span className="text-sm text-japhub-text font-mono break-all">{JSON.stringify(value)}</span>
 
     const strVal = String(value)
     if (strVal.length > 200) {
@@ -576,7 +576,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
             </div>
             <div className="min-w-0">
               <h2 className="text-base font-semibold text-japhub-text">{formTitle || 'Detalhes da Submissão'}</h2>
-              <p className="text-[12px] text-gray-400 font-mono truncate">#{row.id.slice(0, 8)}</p>
+              <p className="text-sm text-gray-400 font-mono truncate">#{row.id.slice(0, 8)}</p>
             </div>
           </div>
 
@@ -605,16 +605,16 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
             <div className="flex items-start gap-2.5">
               <User className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div className="min-w-0">
-                <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Enviado por</p>
+                <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Enviado por</p>
                 <p className="text-sm font-medium text-japhub-text truncate">{submitter}</p>
-                {submitterEmail && <p className="text-[12px] text-gray-400 truncate">{submitterEmail}</p>}
+                {submitterEmail && <p className="text-sm text-gray-400 truncate">{submitterEmail}</p>}
               </div>
             </div>
 
             <div className="flex items-start gap-2.5">
               <Calendar className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
               <div>
-                <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Data</p>
+                <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Data</p>
                 <p className="text-sm text-japhub-text">{formatDate(submittedAt)}</p>
               </div>
             </div>
@@ -623,7 +623,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               <div className="flex items-start gap-2.5">
                 <Shield className="w-4 h-4 text-gray-400 mt-0.5 flex-shrink-0" />
                 <div>
-                  <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Status</p>
+                  <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-0.5">Status</p>
                   <span className={`inline-flex items-center gap-1.5 text-sm font-medium px-2.5 py-0.5 rounded-full border ${statusConfig.bg} ${statusConfig.cls}`}>
                     {statusConfig.icon}
                     {statusConfig.label}
@@ -636,7 +636,7 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
 
         {/* Data fields */}
         <div className="flex-1 overflow-y-auto px-6 py-4">
-          <p className="text-[11px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">
+          <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">
             Respostas
           </p>
 
@@ -650,10 +650,10 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
               return (
                 <div key={col.id} className="rounded-xl border border-gray-100 overflow-hidden">
                   <div className="flex items-center gap-2 px-4 py-2.5 bg-japhub-gray-light/70 border-b border-gray-100">
-                    <span className="text-[11px] font-bold text-japhub-gray-medium tabular-nums w-5">{idx + 1}</span>
-                    <span className="text-[13px] font-semibold text-japhub-text">{col.label}</span>
+                    <span className="text-sm font-bold text-japhub-gray-medium tabular-nums w-5">{idx + 1}</span>
+                    <span className="text-sm font-semibold text-japhub-text">{col.label}</span>
                     {hasAttachment && (
-                      <span className="ml-auto flex items-center gap-1 text-[11px] text-blue-500">
+                      <span className="ml-auto flex items-center gap-1 text-sm text-blue-500">
                         <Paperclip className="w-3 h-3" />
                         {fileIds.length} anexo{fileIds.length > 1 ? 's' : ''}
                       </span>

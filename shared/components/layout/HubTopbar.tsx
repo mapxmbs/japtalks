@@ -1,4 +1,5 @@
 import { memo, useState, useRef, useEffect, type ReactNode } from 'react';
+import ReactDOM from 'react-dom';
 import { Search, User, LogOut, X } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '../../designTokens';
@@ -32,18 +33,31 @@ export const HubTopbar = memo<HubTopbarProps>(
     const [searchValue, setSearchValue] = useState('');
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [showSearch, setShowSearch] = useState(false);
+    const [profilePos, setProfilePos] = useState({ top: 0, right: 0 });
     const profileMenuRef = useRef<HTMLDivElement>(null);
+    const profileBtnRef = useRef<HTMLButtonElement>(null);
+    const profilePanelRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
+      if (!showProfileMenu) return;
       const handleClickOutside = (event: MouseEvent) => {
-        if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        const t = event.target as Node;
+        if (
+          profileBtnRef.current && !profileBtnRef.current.contains(t) &&
+          profilePanelRef.current && !profilePanelRef.current.contains(t)
+        ) {
           setShowProfileMenu(false);
         }
       };
-      if (showProfileMenu) {
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showProfileMenu]);
+
+    useEffect(() => {
+      if (showProfileMenu && profileBtnRef.current) {
+        const rect = profileBtnRef.current.getBoundingClientRect();
+        setProfilePos({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
       }
     }, [showProfileMenu]);
 
@@ -154,8 +168,9 @@ export const HubTopbar = memo<HubTopbarProps>(
           ) : null}
 
           {user ? (
-            <div className="relative" ref={profileMenuRef}>
+            <div ref={profileMenuRef}>
               <button
+                ref={profileBtnRef}
                 type="button"
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 className={clsx(
@@ -167,7 +182,6 @@ export const HubTopbar = memo<HubTopbarProps>(
                 aria-label="Menu do usuário"
                 title={user.name || user.email || 'Usuário'}
               >
-                {/* Círculo no filho: evita Preflight/CSS global anularem fundo do <button> */}
                 <span
                   className="hub-topbar-profile-avatar flex h-8 w-8 items-center justify-center rounded-full"
                   style={{ backgroundColor: '#202121' }}
@@ -181,13 +195,15 @@ export const HubTopbar = memo<HubTopbarProps>(
                 </span>
               </button>
 
-              {showProfileMenu ? (
+              {showProfileMenu ? ReactDOM.createPortal(
                 <div
+                  ref={profilePanelRef}
                   className={clsx(
-                    'absolute right-0 z-50 mt-2 w-56 border-0 py-1 shadow-lg',
+                    'fixed w-56 border-0 py-1 shadow-2xl',
                     DesignTokens.bg.primary,
                     DesignTokens.border.radiusSmall,
                   )}
+                  style={{ top: profilePos.top, right: profilePos.right, zIndex: 9999 }}
                 >
                   {user.name ? (
                     <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'bg-zinc-50/80')}>
@@ -230,7 +246,8 @@ export const HubTopbar = memo<HubTopbarProps>(
                     <LogOut className="h-5 w-5" strokeWidth={2} />
                     <span>Sair</span>
                   </button>
-                </div>
+                </div>,
+                document.body
               ) : null}
             </div>
           ) : null}

@@ -16,8 +16,8 @@ export const DesignTokens = {
     cardTitle: 'text-xl font-semibold text-zinc-900',
 
     // Nível 3: Subtítulos (terceiro maior)
-    sidebarHeaderSubtitle: 'text-xs font-semibold uppercase tracking-widest',
-    mainHeaderSubtitle: 'text-xs font-semibold uppercase tracking-widest',
+    sidebarHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
+    mainHeaderSubtitle: 'text-sm font-semibold uppercase tracking-widest',
     pageSubtitle: 'text-sm font-semibold text-zinc-600',
     sectionSubtitle: 'text-sm font-semibold text-zinc-600 uppercase tracking-wide',
     cardSubtitle: 'text-sm text-zinc-600',
@@ -29,7 +29,7 @@ export const DesignTokens = {
     label: 'text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
-    value: 'text-3xl font-bold text-zinc-900',
+    value: 'text-2xl font-bold text-zinc-900',
     valueSmall: 'text-xl font-semibold text-zinc-900',
   },
 
@@ -129,18 +129,18 @@ export const DesignTokens = {
       primary:
         'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-base font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm',
       secondary:
-        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-gray-200',
+        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-zinc-200',
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
-      baseBordered: 'bg-white rounded-xl border border-gray-200 shadow-sm transition-all duration-200',
-      sectionLabel: 'text-xs font-semibold uppercase tracking-widest text-japhub-gray-medium',
+      baseBordered: 'bg-white rounded-xl border border-zinc-200 shadow-sm transition-all duration-200',
+      sectionLabel: 'text-sm font-semibold uppercase tracking-widest text-japhub-gray-medium',
     },
     form: {
       control:
-        'w-full rounded-xl px-3 py-2.5 border border-gray-200 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-xl px-3 py-2.5 border border-zinc-200 bg-white text-japhub-gray-dark placeholder:text-japhub-gray-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
       controlWithIcon:
-        'w-full rounded-xl border border-gray-200 bg-white py-2.5 pr-3 text-sm text-japhub-gray-dark placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
+        'w-full rounded-xl border border-zinc-200 bg-white py-2.5 pr-3 text-sm text-japhub-gray-dark placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-0',
     },
   },
 
@@ -165,7 +165,7 @@ export const DesignTokens = {
 
   // Animações
   animation: {
-    transition: 'transition-all duration-200',
+    transition: 'transition-[background-color,color,box-shadow,transform] duration-200',
     transitionSlow: 'transition-all duration-300',
     hover: 'hover:shadow-lg hover:scale-[1.02]',
   },
@@ -176,17 +176,17 @@ export const DesignTokens = {
     item: 'flex items-center gap-2',
     value: 'font-bold text-zinc-900',
     label: 'text-zinc-600 font-medium',
-    badge: 'inline-flex items-center justify-center w-5 h-5 rounded-full text-xs font-bold',
+    badge: 'inline-flex items-center justify-center w-5 h-5 rounded-full text-sm font-bold',
     separator: 'text-zinc-400',
   },
 
   /** Bloco único da Visão Geral (progresso, datas, resumo, escopo) */
   projectOverview: {
-    eyebrow: 'text-xs font-semibold uppercase tracking-wider text-zinc-500',
+    eyebrow: 'text-sm font-semibold uppercase tracking-wider text-zinc-500',
     sectionDivider: 'pt-4 mt-2',
     dateCell:
       'rounded-xl border-0 bg-zinc-100/90 px-3 py-2 min-h-[2.75rem] flex flex-col justify-center shadow-sm',
-    dateLabel: 'text-xs font-medium text-zinc-500',
+    dateLabel: 'text-sm font-medium text-zinc-500',
     dateValue: 'text-sm font-medium text-zinc-900 mt-0.5 tabular-nums',
     statGrid: 'grid grid-cols-2 lg:grid-cols-4 gap-2.5 w-full',
     statCard:
@@ -196,7 +196,7 @@ export const DesignTokens = {
       'flex items-start gap-2.5 rounded-xl border-0 bg-zinc-50 px-3 py-3 shadow-sm hover:shadow-md transition-all duration-200',
     statIconWrap: 'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg',
     statValue: 'text-base font-semibold tabular-nums text-zinc-900 leading-tight',
-    statLabel: 'text-xs text-zinc-500 mt-0.5',
+    statLabel: 'text-sm text-zinc-500 mt-0.5',
     emptyScope: 'rounded-xl border-0 bg-zinc-100/60 px-4 py-6 text-center shadow-inner shadow-zinc-950/5',
   },
 
@@ -209,17 +209,17 @@ export const DesignTokens = {
     toolbarWrap: 'w-full space-y-3 pb-4',
     pillsScroll: 'overflow-x-auto -mx-1 px-1 pb-1',
     pillsRow: 'flex items-center gap-2 min-w-max',
-    pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-all duration-200 text-sm font-medium',
+    pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-[background-color,color,box-shadow,transform] duration-200 text-sm font-medium active:scale-[0.98] outline-none ring-0',
     pillActive: 'bg-zinc-900 text-white shadow-md',
-    pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70',
+    pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md',
     controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
     searchWrap: 'relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md',
     iconBtn:
-      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-all duration-200 hover:bg-zinc-200/80 hover:shadow-md',
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:
-      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-all duration-200 hover:bg-zinc-800 hover:shadow-md',
+      'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-800 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 shadow-sm px-1',
-    viewSegmentBtn: 'inline-flex items-center justify-center px-2.5 transition-colors rounded-lg',
+    viewSegmentBtn: 'inline-flex items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
     viewSegmentBtnActive: 'bg-zinc-900 text-white',
     viewSegmentBtnIdle: 'text-zinc-600 hover:bg-zinc-200/60',
   },

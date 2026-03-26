@@ -114,6 +114,7 @@ export const ModuleSidebar = ({ user }: ModuleSidebarProps) => {
               onNavigate={handleCloseSidebar}
               isCollapsed={collapsed}
               onToggleCollapse={toggleCollapsed}
+              isLoading={sidebarData.isLoading}
             />
           </div>
         </div>

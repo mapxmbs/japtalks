@@ -35,7 +35,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       try {
-        // Verificar se há parâmetros de autenticação na URL
         const urlParams = new URLSearchParams(window.location.search);
         const authParam = urlParams.get('auth');
         
@@ -45,7 +44,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           let urlRefreshToken: string | null = null;
           try {
             const decoded = decodeURIComponent(authParam);
-            // Suporte a payload em base64 (auth-app envia JSON em base64 para evitar & no user)
             if (/^[A-Za-z0-9+/=]+$/.test(decoded) && decoded.length > 50) {
               try {
                 const payload = JSON.parse(decodeURIComponent(escape(atob(decoded))));
@@ -53,7 +51,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
                 urlUser = typeof payload.user === 'string' ? payload.user : (payload.user ? JSON.stringify(payload.user) : null);
                 urlRefreshToken = payload.refreshToken ?? null;
               } catch {
-                // Não é base64 JSON, continuar com parse antigo
+                // Not base64 JSON, continue with legacy parse
               }
             }
             if (!urlToken || !urlUser) {
@@ -70,16 +68,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           }
           
           if (urlToken && urlUser) {
-            // Salvar no localStorage local
             localStorage.setItem('japhub_token', urlToken);
             localStorage.setItem('japhub_user', urlUser);
             
-            // Salvar refresh token se existir
             if (urlRefreshToken) {
               localStorage.setItem('japhub_refresh_token', urlRefreshToken);
             }
             
-            // Limpar URL (remover parâmetros)
             window.history.replaceState({}, document.title, window.location.pathname);
           }
         }
@@ -87,7 +82,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const token = localStorage.getItem('japhub_token');
         const userStr = localStorage.getItem('japhub_user');
         
-        // Sem token - redirecionar para login único
         if (!token || !userStr) {
           redirectTo.loginWithRedirect(window.location.href);
           return;
@@ -113,7 +107,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           }
         }
         
-        // Verificar acesso ao frontend administrativo
         const response = await axios.get(
           apiUrl.permissions.userApps(userData.id),
           { headers: { Authorization: `Bearer ${activeToken}` } }
@@ -125,7 +118,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           return;
         }
 
-        // Converter dados do backend para formato do frontend
         const frontendUser: User = {
           id: userData.id,
           email: userData.email,
@@ -139,16 +131,14 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         setUser(frontendUser);
 
-        // Configurar timeout de sessão (fallback de segurança)
         const timeout = setTimeout(() => {
           logout();
         }, 8 * 60 * 60 * 1000);
         setSessionTimeout(timeout);
       } catch (error: any) {
-        console.error('Erro ao verificar autenticação:', error);
+        console.error('[AuthContext] Erro ao verificar autenticação:', error);
         
         if (error.response?.status === 401) {
-          // Token inválido - redirecionar para login
           clearAuth();
           redirectTo.loginWithRedirect(window.location.href);
         } else {
@@ -209,7 +199,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const login = async (_email: string, _password: string) => {
-    // Login agora é feito via Auth-App (Login Único)
     redirectTo.loginWithRedirect(window.location.href);
   };
 
@@ -217,13 +206,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     clearAuth();
     setUser(null);
 
-    // Limpar timeout de sessão
     if (sessionTimeout) {
       clearTimeout(sessionTimeout);
       setSessionTimeout(null);
     }
 
-    // Redirecionar para a home inicial (seletor de apps), não para a tela de login
     redirectTo.apps('admin');
   };
 

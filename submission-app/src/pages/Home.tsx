@@ -22,7 +22,7 @@ import { InteractiveMap } from '../components/map/InteractiveMap'
 import { Loading } from '../components/layout/Loading'
 import { getSectorIcon } from '../utils/sectorIcons'
 
-const LOADING_MAX_MS = 3500
+const LOADING_MAX_MS = 1000
 
 const BLOCKED_SECTOR_PATTERN = /bem[\s\-]*estar/i
 

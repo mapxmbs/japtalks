@@ -192,17 +192,9 @@ export const Users: React.FC = () => {
   const active = users.filter((u) => u.isActive).length;
   const inactive = users.filter((u) => !u.isActive).length;
 
-  const pillShared = clsx(
-    'flex-shrink-0 h-10 inline-flex items-center',
-    DesignTokens.spacing.gapSmall,
-    'px-3',
-    DesignTokens.border.radiusSmall,
-    'text-sm font-medium',
-    DesignTokens.animation.transition,
-  );
-
-  const pillInactive = clsx(pillShared, DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70');
-  const pillActive = clsx(pillShared, 'bg-zinc-900 shadow-md');
+  const pillShared = DesignTokens.projectTab.pill;
+  const pillInactive = clsx(pillShared, DesignTokens.projectTab.pillInactive);
+  const pillActive = clsx(pillShared, DesignTokens.projectTab.pillActive);
 
 
   if (isLoading) {
@@ -214,11 +206,11 @@ export const Users: React.FC = () => {
   }
 
   const filterOptions: PageToolbarProps['filters'] = [
-    { id: 'total', label: 'Total', icon: UsersIcon as any, badge: total },
-    { id: 'users', label: 'Usuários', icon: UsersIcon as any, badge: regularUsers },
-    { id: 'admins', label: 'Admins', icon: Shield as any, badge: admins },
-    { id: 'active', label: 'Ativos', icon: UserCheck as any, badge: active },
-    { id: 'inactive', label: 'Inativos', icon: UserX as any, badge: inactive },
+    { id: 'total', label: 'Total', icon: UsersIcon as any },
+    { id: 'users', label: 'Usuários', icon: UsersIcon as any },
+    { id: 'admins', label: 'Admins', icon: Shield as any },
+    { id: 'active', label: 'Ativos', icon: UserCheck as any },
+    { id: 'inactive', label: 'Inativos', icon: UserX as any },
   ];
 
   const handleExport = () => {
@@ -265,12 +257,11 @@ export const Users: React.FC = () => {
                   type="button"
                   onClick={() => setSortBy((prev) => prev === 'az' ? 'za' : 'az')}
                   className={isAlpha ? pillActive : pillInactive}
-                  style={isAlpha ? { color: '#ffffff' } : undefined}
                   title={sortBy === 'az' ? 'Nome A–Z (clique para Z–A)' : sortBy === 'za' ? 'Nome Z–A (clique para A–Z)' : 'Ordenar por nome'}
                 >
                   {sortBy === 'za'
-                    ? <ArrowUpZA className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isAlpha ? { color: '#ffffff' } : undefined} />
-                    : <ArrowDownAZ className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isAlpha ? { color: '#ffffff' } : undefined} />
+                    ? <ArrowUpZA className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
+                    : <ArrowDownAZ className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
                   }
                   <span>{sortBy === 'za' ? 'Z–A' : 'A–Z'}</span>
                 </button>
@@ -283,10 +274,9 @@ export const Users: React.FC = () => {
                   type="button"
                   onClick={() => setSortBy((prev) => prev === 'newest' ? 'oldest' : 'newest')}
                   className={isDate ? pillActive : pillInactive}
-                  style={isDate ? { color: '#ffffff' } : undefined}
                   title={sortBy === 'newest' ? 'Mais recente (clique para mais antigo)' : 'Mais antigo (clique para mais recente)'}
                 >
-                  <CalendarClock className="h-4 w-4 flex-shrink-0" strokeWidth={2} style={isDate ? { color: '#ffffff' } : undefined} />
+                  <CalendarClock className="h-4 w-4 flex-shrink-0" strokeWidth={2} />
                   <span>{sortBy === 'oldest' ? 'Mais antigo' : 'Mais recente'}</span>
                 </button>
               );
@@ -299,7 +289,7 @@ export const Users: React.FC = () => {
         }
       />
 
-      <section className="overflow-hidden rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70">
+      <section className={clsx('overflow-hidden', DesignTokens.japhub.card.baseBordered)}>
         {filteredUsers.length > 0 ? (
           <ul className="divide-y divide-zinc-200/60">
             {filteredUsers.map((user) => (
@@ -312,7 +302,7 @@ export const Users: React.FC = () => {
                 )}
               >
                 <div className={clsx(
-                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold',
+                  'flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold',
                   user.role === 'admin' ? 'bg-zinc-800 text-white' : 'bg-zinc-200 text-zinc-600',
                 )}>
                   {user?.name?.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase() || '?'}
@@ -322,7 +312,8 @@ export const Users: React.FC = () => {
                   <div className="flex items-center gap-2">
                     <p className="text-sm font-semibold text-zinc-900 truncate">{user?.name || 'N/A'}</p>
                     <span className={clsx(
-                      'inline-flex shrink-0 items-center px-2 py-0.5 text-[11px] font-semibold rounded-md ring-1 ring-inset',
+                      'inline-flex shrink-0 items-center px-2 py-0.5 font-semibold rounded-md ring-1 ring-inset',
+                      DesignTokens.typography.bodySmall,
                       user.role === 'admin'
                         ? 'bg-zinc-800 text-white ring-zinc-700'
                         : (user.role as string) === 'manager'
@@ -332,7 +323,7 @@ export const Users: React.FC = () => {
                       {getRoleLabel(user.role)}
                     </span>
                   </div>
-                  <p className="text-xs text-zinc-400 truncate mt-0.5">{user?.email || 'N/A'}</p>
+                  <p className="text-sm text-zinc-400 truncate mt-0.5">{user?.email || 'N/A'}</p>
                 </div>
 
                 <div className="hidden sm:flex items-center gap-3 shrink-0 text-sm text-zinc-500">
@@ -342,7 +333,8 @@ export const Users: React.FC = () => {
                     </span>
                   )}
                   <span className={clsx(
-                    'inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-md ring-1 ring-inset',
+                    'inline-flex items-center gap-1 px-2 py-0.5 font-semibold rounded-md ring-1 ring-inset',
+                    DesignTokens.typography.bodySmall,
                     user.isActive
                       ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
                       : 'bg-red-50 text-red-600 ring-red-200',
@@ -355,24 +347,24 @@ export const Users: React.FC = () => {
                 </div>
 
                 <div className="hidden lg:flex flex-col items-end shrink-0 text-right min-w-[100px]">
-                  <span className="text-xs font-medium text-zinc-500">
+                  <span className="text-sm font-medium text-zinc-500">
                     {user.lastLoginAt
                       ? new Date(user.lastLoginAt).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })
                       : 'Nunca'}
                   </span>
-                  <span className="text-[11px] text-zinc-400 mt-0.5">
+                  <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400 mt-0.5')}>
                     Criado {new Date(user.createdAt).toLocaleDateString('pt-BR')}
                   </span>
                 </div>
 
-                <div className="flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100 transition-all duration-200">
-                  <button type="button" onClick={() => { setSelectedUser(user); setIsEditModalOpen(true); }} className="p-1.5 rounded-lg hover:bg-zinc-200/70 text-zinc-400 hover:text-zinc-600 transition-colors" title="Editar">
+                <div className={clsx('flex items-center gap-0.5 shrink-0 opacity-0 group-hover:opacity-100', DesignTokens.animation.transition)}>
+                  <button type="button" onClick={() => { setSelectedUser(user); setIsEditModalOpen(true); }} className={clsx('p-1.5 rounded-lg hover:bg-zinc-200/70 text-zinc-400 hover:text-zinc-600', DesignTokens.animation.transition)} title="Editar">
                     <Edit className="h-4 w-4" strokeWidth={2} />
                   </button>
-                  <button type="button" onClick={() => handleToggleStatus(user.id)} className={clsx('p-1.5 rounded-lg transition-colors', user.isActive ? 'text-zinc-400 hover:text-red-500 hover:bg-red-50' : 'text-zinc-400 hover:text-emerald-500 hover:bg-emerald-50')} title={user.isActive ? 'Desativar' : 'Ativar'}>
+                  <button type="button" onClick={() => handleToggleStatus(user.id)} className={clsx('p-1.5 rounded-lg', DesignTokens.animation.transition, user.isActive ? 'text-zinc-400 hover:text-red-500 hover:bg-red-50' : 'text-zinc-400 hover:text-emerald-500 hover:bg-emerald-50')} title={user.isActive ? 'Desativar' : 'Ativar'}>
                     {user.isActive ? <XCircle className="h-4 w-4" strokeWidth={2} /> : <CheckCircle className="h-4 w-4" strokeWidth={2} />}
                   </button>
-                  <button type="button" onClick={() => handleDeleteUser(user.id)} className="p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50 transition-colors" title="Excluir">
+                  <button type="button" onClick={() => handleDeleteUser(user.id)} className={clsx('p-1.5 rounded-lg text-zinc-400 hover:text-red-500 hover:bg-red-50', DesignTokens.animation.transition)} title="Excluir">
                     <Trash2 className="h-4 w-4" strokeWidth={2} />
                   </button>
                 </div>
@@ -384,8 +376,8 @@ export const Users: React.FC = () => {
             <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-zinc-800 mb-3">
               <UsersIcon className="h-5 w-5 text-white" strokeWidth={2} />
             </div>
-            <h3 className="text-sm font-semibold text-zinc-900 mb-1">Nenhum usuário encontrado</h3>
-            <p className="text-sm text-zinc-400 mb-4 max-w-xs mx-auto">
+            <h3 className={clsx(DesignTokens.typography.label, 'mb-1')}>Nenhum usuário encontrado</h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4 max-w-xs mx-auto')}>
               {searchTerm || cardFilter !== 'total'
                 ? 'Tente ajustar os filtros ou clique em "Total" para ver todos.'
                 : 'Comece criando um novo usuário.'}

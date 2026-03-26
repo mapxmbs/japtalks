@@ -762,13 +762,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
     </div>
   );
 
-  /** Pills alinhados à PageToolbar / tabs do projeto (h-10, text-sm) */
-  const screenActionBarPill = clsx(
-    'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap',
-    DesignTokens.border.radiusSmall,
-    DesignTokens.animation.transition,
-    'text-sm font-medium'
-  );
+  const screenActionBarPill = DesignTokens.projectTab.pill;
 
   const renderTarefasScreenActions = () => (
     <div className="w-full space-y-3 pb-4" role="toolbar" aria-label="Ações e filtros de tarefas">
@@ -801,8 +795,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'todas'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <Layers
@@ -823,8 +817,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'minhas'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <CheckSquare
@@ -845,8 +839,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'criadas'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <User
@@ -867,8 +861,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'vencidas'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <AlertCircle
@@ -899,8 +893,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'delegadas-para'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <Send
@@ -921,8 +915,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               screenActionBarPill,
               'flex-shrink-0',
               activeFilterTab === 'delegadas-por'
-                ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive
             )}
           >
             <List
@@ -959,10 +953,10 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               type="button"
               onClick={() => setShowFilterDropdown(!showFilterDropdown)}
               className={clsx(
-                'inline-flex items-center gap-2 h-10 px-3 rounded-xl border-0 text-sm transition-colors',
+                DesignTokens.projectTab.pill,
                 hasActiveFilters
-                  ? 'bg-zinc-900 text-white shadow-md'
-                  : 'bg-zinc-100 text-zinc-800 hover:bg-zinc-200/80'
+                  ? DesignTokens.projectTab.pillActive
+                  : DesignTokens.projectTab.pillInactive
               )}
             >
               <Filter className="h-4 w-4" />
@@ -1079,13 +1073,13 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
           </div>
 
           {/* Visualização List/Grid */}
-          <div className="flex h-10 items-stretch rounded-xl border-0 bg-zinc-100 overflow-hidden shadow-sm">
+          <div className={DesignTokens.projectTab.viewSegment}>
             <button
               type="button"
               onClick={() => setView('lista')}
               className={clsx(
-                'px-2.5 transition-colors inline-flex items-center justify-center',
-                view === 'lista' ? 'bg-zinc-900 text-white' : 'bg-transparent text-zinc-600 hover:bg-zinc-200/60'
+                DesignTokens.projectTab.viewSegmentBtn,
+                view === 'lista' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle
               )}
               title="Lista"
               aria-label="Visualização em lista"
@@ -1096,8 +1090,8 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
               type="button"
               onClick={() => setView('board')}
               className={clsx(
-                'px-2.5 transition-colors inline-flex items-center justify-center',
-                view === 'board' ? 'bg-zinc-900 text-white' : 'bg-transparent text-zinc-600 hover:bg-zinc-200/60'
+                DesignTokens.projectTab.viewSegmentBtn,
+                view === 'board' ? DesignTokens.projectTab.viewSegmentBtnActive : DesignTokens.projectTab.viewSegmentBtnIdle
               )}
               title="Board"
               aria-label="Visualização em board"
@@ -1110,10 +1104,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className={clsx(
-              'h-10 w-10 flex items-center justify-center rounded-xl border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900 transition-colors shadow-sm',
-              DesignTokens.animation.transition
-            )}
+            className={DesignTokens.projectTab.iconBtn}
             title={isExpanded ? 'Minimizar' : 'Expandir'}
           >
             {isExpanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
@@ -1124,10 +1115,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
             <button
               type="button"
               onClick={onShowHistory}
-              className={clsx(
-                'h-10 w-10 flex items-center justify-center rounded-xl border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 hover:text-zinc-900 transition-colors shadow-sm',
-                DesignTokens.animation.transition
-              )}
+                className={DesignTokens.projectTab.iconBtn}
               title="Ver histórico de alterações"
             >
               <History className="h-4 w-4" />

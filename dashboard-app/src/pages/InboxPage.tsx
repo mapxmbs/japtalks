@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react'
+import ReactDOM from 'react-dom'
 import { useVirtualizer } from '@tanstack/react-virtual'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
@@ -6,9 +7,11 @@ import { usePermissions } from '../contexts/PermissionContext'
 import { InboxItem } from '../components/inbox/InboxItem'
 import { SubmissionDetails } from '../components/inbox/SubmissionDetails'
 import { ApprovalModal, ApprovalModalMode } from '../components/inbox/ApprovalModal'
-import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType, redirectTo } from '@japhub/shared'
+import { LoadingSpinner, ErrorToast, useErrorToast, ApiError, ErrorType, redirectTo, DesignTokens, PageToolbar } from '@japhub/shared'
+import clsx from 'clsx'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
 import { PageHeader } from '../components/layout/PageHeader'
+import { PageTransition } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { dashboardApi } from '../services/dashboardApi'
 import { requiresApproval } from '../utils/approvalHelpers'
@@ -16,17 +19,15 @@ import { useSubmissionStream } from '../hooks/useSubmissionStream'
 import { toast } from 'react-hot-toast'
 import {
   Inbox,
-  Search,
   CheckCircle,
   XCircle,
   RefreshCw,
   ChevronDown,
   Star,
   MailOpen,
-  SlidersHorizontal,
   Eye,
-  Maximize2,
-  Minimize2,
+  Clock,
+  ArrowUpDown,
 } from 'lucide-react'
 
 type FilterStatus = 'pending' | 'all' | 'approved' | 'rejected' | 'starred'
@@ -55,13 +56,13 @@ export const InboxPage: React.FC = () => {
   const [filterFormId, setFilterFormId] = useState<string>(formId || 'all')
   const [sortBy, setSortBy] = useState<SortBy>('recent')
   const [showSortDropdown, setShowSortDropdown] = useState(false)
+  const [sortDropdownPos, setSortDropdownPos] = useState({ top: 0, right: 0 })
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
 
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
   const [starredIds, setStarredIds] = useState<Set<string>>(new Set())
 
   const [mobileDetailOpen, setMobileDetailOpen] = useState(false)
-  const [isFullscreen, setIsFullscreen] = useState(false)
 
   // Paginação
   const PAGE_SIZE = 50
@@ -79,8 +80,8 @@ export const InboxPage: React.FC = () => {
   const [isApproving, setIsApproving] = useState(false)
 
   const saveSelectionTimeoutRef = useRef<NodeJS.Timeout | null>(null)
-  const sortDropdownRef = useRef<HTMLDivElement>(null)
-  // Ref para dar acesso à lista filtrada dentro de callbacks sem criar dependência circular
+  const sortDropdownRef = useRef<HTMLButtonElement>(null)
+  const sortMenuRef = useRef<HTMLDivElement>(null)
   const filteredSubmissionsRef = useRef<FormSubmission[]>([])
 
   useEffect(() => {
@@ -110,14 +111,26 @@ export const InboxPage: React.FC = () => {
   }, [])
 
   useEffect(() => {
+    if (!showSortDropdown) return
     const handleClickOutside = (e: MouseEvent) => {
-      if (sortDropdownRef.current && !sortDropdownRef.current.contains(e.target as Node)) {
+      const target = e.target as Node
+      if (
+        sortDropdownRef.current && !sortDropdownRef.current.contains(target) &&
+        sortMenuRef.current && !sortMenuRef.current.contains(target)
+      ) {
         setShowSortDropdown(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
     return () => document.removeEventListener('mousedown', handleClickOutside)
-  }, [])
+  }, [showSortDropdown])
+
+  useEffect(() => {
+    if (showSortDropdown && sortDropdownRef.current) {
+      const rect = sortDropdownRef.current.getBoundingClientRect()
+      setSortDropdownPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right })
+    }
+  }, [showSortDropdown])
 
   const filterSubmissions = (raw: FormSubmission[]) =>
     raw.filter(
@@ -447,8 +460,7 @@ export const InboxPage: React.FC = () => {
 
   const sortLabel = sortBy === 'recent' ? 'Mais recentes' : sortBy === 'oldest' ? 'Mais antigos' : 'Por nome'
 
-  // Espaço fixo entre a linha "21 envios" / "Mais recentes" e o primeiro card (evita estrutura antiga de padding)
-  const LIST_TOP_SPACING = 40
+  const LIST_TOP_SPACING = 16
 
   // Virtualização: renderiza apenas os itens visíveis na viewport
   const virtualizer = useVirtualizer({
@@ -458,6 +470,25 @@ export const InboxPage: React.FC = () => {
     overscan: 8,
   })
 
+  const toolbarFilters = useMemo(() => {
+    const filters: { id: string; label: string; icon: any }[] = [
+      { id: 'all', label: `Todos (${stats.total})`, icon: Inbox },
+    ]
+    if (stats.hasApprovalWorkflow) {
+      filters.push({ id: 'pending', label: `Pendentes (${stats.pending})`, icon: Clock })
+    }
+    if (stats.hasApprovalWorkflow && stats.approved > 0) {
+      filters.push({ id: 'approved', label: `Aprovados (${stats.approved})`, icon: CheckCircle })
+    }
+    if (stats.hasApprovalWorkflow && stats.rejected > 0) {
+      filters.push({ id: 'rejected', label: `Rejeitados (${stats.rejected})`, icon: XCircle })
+    }
+    if (stats.starred > 0) {
+      filters.push({ id: 'starred', label: `Favoritos (${stats.starred})`, icon: Star })
+    }
+    return filters
+  }, [stats])
+
   const inboxHeader = (
     <PageHeader
       variant="screen"
@@ -466,8 +497,9 @@ export const InboxPage: React.FC = () => {
     />
   )
 
-  if (authLoading) {
+  if (authLoading || isLoading) {
     return (
+      <PageTransition>
       <DashboardLayout
         user={user ?? null}
         fullWidthContent
@@ -475,284 +507,227 @@ export const InboxPage: React.FC = () => {
           <PageHeader variant="screen" title="Inbox" description="Envios pendentes de aprovação" />
         }
       >
-        <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
+        <div className="flex flex-1 items-center justify-center py-24">
           <LoadingSpinner />
         </div>
       </DashboardLayout>
+      </PageTransition>
     )
   }
 
-  if (isLoading) {
-    return (
-      <DashboardLayout
-        user={user ?? null}
-        fullWidthContent
-        header={
-          <PageHeader variant="screen" title="Inbox" description="Envios pendentes de aprovação" />
-        }
+  const sortDropdownCustomAction = (
+    <div className="flex-shrink-0">
+      <button
+        ref={sortDropdownRef}
+        type="button"
+        onClick={() => setShowSortDropdown(!showSortDropdown)}
+        className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
       >
-        <div className="min-h-screen flex items-center justify-center bg-japhub-gray-light">
-          <LoadingSpinner />
-        </div>
-      </DashboardLayout>
-    )
-  }
+        <ArrowUpDown className="w-4 h-4 text-zinc-600" />
+        <span className="hidden sm:inline">{sortLabel}</span>
+        <ChevronDown className="w-3 h-3 text-zinc-600" />
+      </button>
+      {showSortDropdown && ReactDOM.createPortal(
+        <div
+          ref={sortMenuRef}
+          className="fixed bg-white rounded-xl shadow-2xl py-1.5 min-w-[180px]"
+          style={{ top: sortDropdownPos.top, right: sortDropdownPos.right, zIndex: 9999 }}
+        >
+          {([
+            { value: 'recent' as SortBy, label: 'Mais recentes' },
+            { value: 'oldest' as SortBy, label: 'Mais antigos' },
+            { value: 'submitter' as SortBy, label: 'Por nome' },
+          ]).map((opt) => (
+            <button
+              key={opt.value}
+              type="button"
+              onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
+              className={clsx(
+                'w-full text-left px-4 py-2 text-sm',
+                sortBy === opt.value
+                  ? 'bg-zinc-900 text-white font-semibold'
+                  : 'text-zinc-900 hover:bg-zinc-50'
+              )}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>,
+        document.body
+      )}
+    </div>
+  )
 
   return (
+    <PageTransition>
     <DashboardLayout user={user} fullWidthContent header={inboxHeader}>
-      <div className="min-h-screen flex flex-col bg-japhub-gray-light">
-      <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2">
-        <div
-          className={`flex flex-1 min-h-0 flex-col transition-[border-radius] ${
-            isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
-          }`}
-        >
-          <div className="flex flex-1 min-h-0 flex-col rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-xl">
-            {/* Barra superior: Todos + Mais recentes à esquerda, expandir à direita */}
-            <div className="flex-shrink-0 flex items-center justify-between gap-2 h-11 px-3 border-b border-gray-200 bg-gray-50/80">
-              <div className="flex items-center gap-2 min-w-0">
-                <FilterChip dark={false} active={filterStatus === 'all'} onClick={() => setFilterStatus('all')} count={stats.total}>
-                  Todos
-                </FilterChip>
-                <div className="relative" ref={sortDropdownRef}>
-                  <button
-                    onClick={() => setShowSortDropdown(!showSortDropdown)}
-                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-semibold bg-white border border-gray-200 text-japhub-text hover:bg-gray-50 transition-colors"
-                  >
-                    <SlidersHorizontal className="w-3.5 h-3.5" />
-                    <span>{sortLabel}</span>
-                    <ChevronDown className="w-3.5 h-3.5" />
+      <PageToolbar
+        filters={toolbarFilters}
+        activeFilter={filterStatus}
+        onFilterChange={(id) => setFilterStatus(id as FilterStatus)}
+        customActions={sortDropdownCustomAction}
+        searchPlaceholder="Pesquisar por nome, email ou formulário..."
+        searchValue={searchInput}
+        onSearchChange={setSearchInput}
+      />
+
+      <div className="flex flex-1 min-h-0 flex-col mt-2">
+        <div className="flex flex-1 min-h-0 rounded-2xl border border-gray-200 overflow-hidden bg-white shadow-xl">
+          {/* Painel esquerdo — lista de submissoes */}
+          <div
+            className={clsx(
+              'w-full lg:w-[380px] xl:w-[420px] flex flex-col flex-shrink-0 border-r border-gray-200',
+              mobileDetailOpen ? 'hidden lg:flex' : 'flex'
+            )}
+          >
+            <div className="flex items-center justify-between px-4 py-3 border-b border-gray-100 flex-shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="text-sm font-semibold text-zinc-900">
+                  {filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}
+                </span>
+                {stats.unread > 0 && (
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-bold bg-zinc-900 text-white">
+                    {stats.unread} nova{stats.unread > 1 ? 's' : ''}
+                  </span>
+                )}
+              </div>
+              {stats.unread > 0 && (
+                <button
+                  type="button"
+                  onClick={handleMarkAllRead}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive, '!h-8 !px-2.5 !text-xs')}
+                >
+                  <MailOpen className="w-3.5 h-3.5" />
+                  Marcar lidas
+                </button>
+              )}
+            </div>
+
+            {selectedIds.size > 0 && (
+              <div className="px-4 py-2 bg-zinc-50 border-b border-gray-100 flex items-center justify-between flex-shrink-0 flex-wrap gap-y-1">
+                <div className="flex items-center gap-2 text-sm">
+                  <button type="button" onClick={handleSelectAll} className="font-semibold text-zinc-900 hover:underline">
+                    {selectedIds.size === filteredAndSortedSubmissions.length ? 'Desmarcar' : 'Selecionar todos'}
                   </button>
-                  {showSortDropdown && (
-                    <div className="absolute left-0 top-full mt-1 bg-white border border-gray-200 rounded-xl shadow-lg py-1 z-50 min-w-[180px]">
-                      {[
-                        { value: 'recent' as SortBy, label: 'Mais recentes' },
-                        { value: 'oldest' as SortBy, label: 'Mais antigos' },
-                        { value: 'submitter' as SortBy, label: 'Por nome' },
-                      ].map((opt) => (
-                        <button
-                          key={opt.value}
-                          onClick={() => { setSortBy(opt.value); setShowSortDropdown(false) }}
-                          className={`w-full text-left px-4 py-2.5 text-sm transition-colors rounded-lg mx-1 ${
-                            sortBy === opt.value ? 'bg-japhub-gray-dark text-white font-semibold' : 'text-japhub-gray-dark hover:bg-japhub-gray-light'
-                          }`}
-                        >
-                          {opt.label}
-                        </button>
-                      ))}
+                  <span className="text-zinc-500">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => handleOpenApproval('bulk-approve')}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, '!h-8 !px-3')}
+                  >
+                    <CheckCircle className="w-3.5 h-3.5" />
+                    Aprovar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => handleOpenApproval('bulk-reject')}
+                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg text-sm font-medium bg-red-600 text-white hover:bg-red-700 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 active:scale-[0.98] outline-none ring-0"
+                  >
+                    <XCircle className="w-3.5 h-3.5" />
+                    Rejeitar
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div ref={listContainerRef} className="flex-1 overflow-y-auto main-scroll-clean bg-zinc-50/30 px-4 lg:px-5">
+              {filteredAndSortedSubmissions.length === 0 ? (
+                <div className="mt-8 p-8 bg-white rounded-xl shadow-sm text-center">
+                  <div className="w-14 h-14 rounded-xl bg-zinc-100 flex items-center justify-center mx-auto mb-4">
+                    <Inbox className="w-7 h-7 text-zinc-900" strokeWidth={2} />
+                  </div>
+                  <p className="text-base font-semibold text-zinc-900 mb-1">Nenhuma submissão</p>
+                  <p className="text-sm text-zinc-500">
+                    {searchTerm ? 'Tente outros termos de busca' : 'Ainda não há envios para exibir'}
+                  </p>
+                </div>
+              ) : (
+                <div
+                  style={{
+                    height: virtualizer.getTotalSize() + LIST_TOP_SPACING,
+                    position: 'relative',
+                  }}
+                >
+                  {virtualizer.getVirtualItems().map((virtualItem) => {
+                    const submission = filteredAndSortedSubmissions[virtualItem.index]
+                    return (
+                      <div
+                        key={virtualItem.key}
+                        data-index={virtualItem.index}
+                        ref={virtualizer.measureElement}
+                        className="pb-3"
+                        style={{
+                          position: 'absolute',
+                          top: virtualItem.start + LIST_TOP_SPACING,
+                          left: 0,
+                          width: '100%',
+                        }}
+                      >
+                        <InboxItem
+                          submission={submission}
+                          isSelected={selectedIds.has(submission.id)}
+                          onSelect={handleToggleSelect}
+                          onToggleStar={handleToggleStar}
+                          isStarred={starredIds.has(submission.id)}
+                          isActive={selectedSubmission?.id === submission.id}
+                          onClick={() => handleViewSubmission(submission)}
+                          alternateRow={virtualItem.index % 2 === 1}
+                        />
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+
+              {hasNextPage && (
+                <div ref={sentinelRef} className="py-4 flex justify-center">
+                  {isLoadingMore && (
+                    <div className="flex items-center gap-2 text-sm text-zinc-900">
+                      <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                      Carregando mais...
                     </div>
                   )}
                 </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setIsFullscreen((v) => !v)}
-                className="p-1.5 rounded-lg text-japhub-gray-dark hover:bg-gray-200 transition-colors flex-shrink-0"
-                title={isFullscreen ? 'Sair da tela cheia' : 'Ampliar (tela cheia)'}
-                aria-label={isFullscreen ? 'Sair da tela cheia' : 'Ampliar tela'}
-              >
-                {isFullscreen ? (
-                  <Minimize2 className="w-4 h-4" strokeWidth={2} />
-                ) : (
-                  <Maximize2 className="w-4 h-4" strokeWidth={2} />
-                )}
-              </button>
-            </div>
-            <div className="flex flex-1 flex min-h-0">
-        <div
-          className={`
-            w-full lg:w-[380px] xl:w-[420px] flex flex-col flex-shrink-0 bg-transparent border-r border-gray-200
-            ${mobileDetailOpen ? 'hidden lg:flex' : 'flex'}
-          `}
-        >
-          <div className="p-2 lg:px-3 space-y-1.5 flex-shrink-0 border-b border-gray-200 bg-white min-h-[96px] flex flex-col">
-            <div className="flex flex-wrap items-center gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
-              {stats.unread > 0 && (
-                <button
-                  onClick={handleMarkAllRead}
-                  className="inline-flex items-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold bg-japhub-gray-dark text-white hover:opacity-90 transition-opacity whitespace-nowrap"
-                >
-                  <MailOpen className="w-3.5 h-3.5" />
-                  Marcar lidas ({stats.unread})
-                </button>
-              )}
-              {stats.hasApprovalWorkflow && (
-                <FilterChip dark={false} active={filterStatus === 'pending'} onClick={() => setFilterStatus('pending')} count={stats.pending} accentColor="#F59E0B">
-                  Pendentes
-                </FilterChip>
-              )}
-              {stats.hasApprovalWorkflow && stats.approved > 0 && (
-                <FilterChip dark={false} active={filterStatus === 'approved'} onClick={() => setFilterStatus('approved')} count={stats.approved} accentColor="#059669">
-                  Aprovados
-                </FilterChip>
-              )}
-              {stats.hasApprovalWorkflow && stats.rejected > 0 && (
-                <FilterChip dark={false} active={filterStatus === 'rejected'} onClick={() => setFilterStatus('rejected')} count={stats.rejected} accentColor="#DC2626">
-                  Rejeitados
-                </FilterChip>
-              )}
-              {stats.starred > 0 && (
-                <FilterChip
-                  dark={false}
-                  active={filterStatus === 'starred'}
-                  onClick={() => setFilterStatus('starred')}
-                  count={stats.starred}
-                  accentColor="#F59E0B"
-                  icon={<Star className="w-3 h-3" style={{ fill: filterStatus === 'starred' ? '#F59E0B' : 'none' }} />}
-                >
-                  Favoritos
-                </FilterChip>
               )}
             </div>
+          </div>
 
-            <div className="relative">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-japhub-gray-medium pointer-events-none" aria-hidden />
-              <input
-                type="text"
-                placeholder="Pesquisar por nome, email ou formulário..."
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                className="block w-full h-8 pl-8 pr-2.5 rounded-md border border-gray-200 bg-gray-50 text-sm text-japhub-gray-dark placeholder:text-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300"
+          {/* Painel direito — detalhes da submissao */}
+          <div
+            className={clsx(
+              'flex-1 flex flex-col min-w-0',
+              mobileDetailOpen ? 'flex' : 'hidden lg:flex'
+            )}
+          >
+            {selectedSubmission ? (
+              <SubmissionDetails
+                submission={selectedSubmission}
+                currentUserEmail={user?.email}
+                onApprove={(id) => handleOpenApproval('approve', id)}
+                onReject={(id) => handleOpenApproval('reject', id)}
+                onBack={() => { setMobileDetailOpen(false); setSelectedSubmission(null) }}
+                showBackButton={mobileDetailOpen}
               />
-            </div>
-
-            <div className="flex items-center gap-1.5 text-sm">
-              <span className="font-semibold text-japhub-text">{filteredAndSortedSubmissions.length} envio{filteredAndSortedSubmissions.length !== 1 ? 's' : ''}</span>
-              {stats.unread > 0 && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold bg-amber-100 text-amber-800">
-                  {stats.unread} nova{stats.unread > 1 ? 's' : ''}
-                </span>
-              )}
-            </div>
-          </div>
-
-          {selectedIds.size > 0 && (
-            <div className="px-4 py-2.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center gap-2 text-sm">
-                <button onClick={handleSelectAll} className="font-semibold text-japhub-gray-dark hover:underline">
-                  {selectedIds.size === filteredAndSortedSubmissions.length ? 'Desmarcar' : 'Selecionar todos'}
-                </button>
-                <span className="text-japhub-gray-dark">{selectedIds.size} selecionado{selectedIds.size > 1 ? 's' : ''}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  onClick={() => handleOpenApproval('bulk-approve')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-success-600 text-white hover:bg-success-700"
-                >
-                  <CheckCircle className="w-3.5 h-3.5" />
-                  Aprovar
-                </button>
-                <button
-                  onClick={() => handleOpenApproval('bulk-reject')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-red-600 text-white hover:bg-red-700"
-                >
-                  <XCircle className="w-3.5 h-3.5" />
-                  Rejeitar
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div ref={listContainerRef} className="flex-1 overflow-y-auto main-scroll-clean bg-gray-50/50 px-6">
-            {filteredAndSortedSubmissions.length === 0 ? (
-              <div className="mx-4 mt-6 p-8 bg-gray-100 rounded-xl border border-gray-200 text-center">
-                <div className="w-12 h-12 rounded-xl bg-gray-200 flex items-center justify-center mx-auto mb-4">
-                  <Inbox className="w-6 h-6 text-japhub-gray-dark" strokeWidth={2} />
-                </div>
-                <p className="text-base font-semibold text-japhub-gray-dark mb-1">Nenhuma submissão</p>
-                <p className="text-sm text-japhub-gray-medium">
-                  {searchTerm ? 'Tente outros termos de busca' : 'Ainda não há envios para exibir'}
-                </p>
-              </div>
             ) : (
-              <div
-                style={{
-                  height: virtualizer.getTotalSize() + LIST_TOP_SPACING,
-                  position: 'relative',
-                }}
-              >
-                {virtualizer.getVirtualItems().map((virtualItem) => {
-                  const submission = filteredAndSortedSubmissions[virtualItem.index]
-                  return (
-                    <div
-                      key={virtualItem.key}
-                      data-index={virtualItem.index}
-                      ref={virtualizer.measureElement}
-                      className="pb-3"
-                      style={{
-                        position: 'absolute',
-                        top: virtualItem.start + LIST_TOP_SPACING,
-                        left: 0,
-                        width: '100%',
-                      }}
-                    >
-                      <InboxItem
-                        submission={submission}
-                        isSelected={selectedIds.has(submission.id)}
-                        onSelect={handleToggleSelect}
-                        onToggleStar={handleToggleStar}
-                        isStarred={starredIds.has(submission.id)}
-                        isActive={selectedSubmission?.id === submission.id}
-                        onClick={() => handleViewSubmission(submission)}
-                        alternateRow={virtualItem.index % 2 === 1}
-                      />
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-
-            {/* Sentinel para scroll infinito */}
-            {hasNextPage && (
-              <div ref={sentinelRef} className="py-4 flex justify-center">
-                {isLoadingMore && (
-                  <div className="flex items-center gap-2 text-xs text-japhub-gray-dark">
-                    <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                    Carregando mais...
+              <div className="flex-1 flex items-center justify-center p-8 bg-zinc-50/30">
+                <div className="text-center max-w-sm bg-white rounded-xl p-8 shadow-sm">
+                  <div className="w-14 h-14 rounded-xl bg-zinc-100 flex items-center justify-center mx-auto mb-4">
+                    <Eye className="w-7 h-7 text-zinc-900" strokeWidth={2} />
                   </div>
-                )}
+                  <h3 className="text-base font-semibold text-zinc-900 mb-1">
+                    Selecione uma submissão
+                  </h3>
+                  <p className="text-sm text-zinc-500">
+                    Escolha um envio da lista para visualizar os detalhes completos
+                  </p>
+                </div>
               </div>
             )}
           </div>
         </div>
-
-        <div
-          className={`
-            flex-1 flex flex-col min-w-0 bg-transparent
-            ${mobileDetailOpen ? 'flex' : 'hidden lg:flex'}
-          `}
-        >
-          <div className="flex-1 flex flex-col min-w-0">
-          {selectedSubmission ? (
-            <SubmissionDetails
-              submission={selectedSubmission}
-              currentUserEmail={user?.email}
-              onApprove={(id) => handleOpenApproval('approve', id)}
-              onReject={(id) => handleOpenApproval('reject', id)}
-              onBack={() => { setMobileDetailOpen(false); setSelectedSubmission(null) }}
-              showBackButton={mobileDetailOpen}
-            />
-          ) : (
-            <div className="flex-1 flex items-center justify-center p-8 bg-gray-50/50">
-              <div className="text-center max-w-sm bg-gray-100 rounded-xl border border-gray-200 p-8 shadow-sm">
-                <div className="w-14 h-14 rounded-xl bg-gray-200 flex items-center justify-center mx-auto mb-4">
-                  <Eye className="w-7 h-7 text-japhub-gray-dark" strokeWidth={2} />
-                </div>
-                <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">
-                  Selecione uma submissão
-                </h3>
-                <p className="text-sm text-japhub-gray-medium">
-                  Escolha um envio da lista para visualizar os detalhes completos
-                </p>
-              </div>
-            </div>
-          )}
-          </div>
-        </div>
-            </div>
-          </div>
-        </div>
-      </main>
+      </div>
 
       <ErrorToast error={errorToast} onDismiss={dismissError} />
 
@@ -769,59 +744,8 @@ export const InboxPage: React.FC = () => {
         onClose={() => !isApproving && setApprovalModal(null)}
         isLoading={isApproving}
       />
-      </div>
     </DashboardLayout>
+    </PageTransition>
   )
 }
 
-/* ── Reusable Components ─────────────────────────────────── */
-
-function FilterChip({
-  active,
-  onClick,
-  children,
-  count,
-  accentColor,
-  icon,
-  dark,
-}: {
-  active: boolean
-  onClick: () => void
-  children: React.ReactNode
-  count: number
-  accentColor?: string
-  icon?: React.ReactNode
-  dark?: boolean
-}) {
-  return (
-    <button
-      onClick={onClick}
-      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all duration-200 ${
-        dark
-          ? active
-            ? 'bg-white text-japhub-gray-dark'
-            : 'bg-white/20 border border-white/30 text-white hover:bg-white/30'
-          : active
-          ? 'bg-japhub-gray-dark text-white'
-          : 'bg-white border border-gray-200 text-japhub-gray-dark hover:border-japhub-gray-dark hover:bg-japhub-gray-light'
-      }`}
-    >
-      {icon}
-      {children}
-      <span
-        className={`px-1.5 py-0.5 rounded text-xs font-bold leading-none ${
-          dark
-            ? active
-              ? 'bg-japhub-gray-dark/15 text-japhub-gray-dark'
-              : 'bg-white/20 text-white'
-            : active
-            ? 'bg-white/25 text-white'
-            : 'bg-japhub-gray-dark/10 text-japhub-gray-dark'
-        }`}
-        style={active && accentColor && !dark ? { backgroundColor: accentColor } : active && accentColor && dark ? { backgroundColor: accentColor } : undefined}
-      >
-        {count}
-      </span>
-    </button>
-  )
-}

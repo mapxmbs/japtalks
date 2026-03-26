@@ -382,11 +382,10 @@ export const TimePage = () => {
                     type="button"
                     onClick={() => setWorkloadPeriod(p.id as 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
                     className={clsx(
-                      'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 rounded-lg',
-                      'text-sm font-medium transition-all duration-200',
+                      DesignTokens.projectTab.pill,
                       isActive
-                        ? clsx('bg-[#1C1C1C]', DesignTokens.text.white, 'shadow-md')
-                        : clsx('bg-white border border-zinc-200', DesignTokens.text.primary, 'shadow-sm hover:shadow-md')
+                        ? DesignTokens.projectTab.pillActive
+                        : DesignTokens.projectTab.pillInactive
                     )}
                   >
                     <span className="truncate">{p.label}</span>

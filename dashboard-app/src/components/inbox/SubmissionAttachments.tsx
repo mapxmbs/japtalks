@@ -165,10 +165,10 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
     <div>
       <div className="flex items-center gap-2 mb-3">
         <span className="text-gray-400"><Paperclip className="w-3.5 h-3.5" /></span>
-        <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+        <h3 className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
           Anexos
         </h3>
-        <span className="text-[10px] text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded-full font-medium">
+        <span className="text-sm text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded-full font-medium">
           {attachments.length}
         </span>
       </div>
@@ -204,10 +204,10 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
               </p>
               <div className="flex items-center gap-2 mt-0.5">
                 {att.meta?.size && (
-                  <span className="text-[11px] text-gray-400">{formatFileSize(att.meta.size)}</span>
+                  <span className="text-sm text-gray-400">{formatFileSize(att.meta.size)}</span>
                 )}
                 {getFileExtension(att.meta?.originalName) && (
-                  <span className="text-[10px] text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded font-medium">
+                  <span className="text-sm text-gray-400 bg-japhub-gray-light px-1.5 py-0.5 rounded font-medium">
                     {getFileExtension(att.meta?.originalName)}
                   </span>
                 )}
@@ -245,7 +245,7 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             {att.meta && (
               <button
                 onClick={() => handleDownload(att)}
-                className="flex-shrink-0 sm:hidden px-2.5 py-1 text-xs font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-md transition-colors"
+                className="flex-shrink-0 sm:hidden px-2.5 py-1 text-sm font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-md transition-colors"
                 disabled={downloading.has(att.fileId)}
               >
                 {downloading.has(att.fileId) ? 'Baixando...' : 'Baixar'}

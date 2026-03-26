@@ -167,7 +167,7 @@ export const FinanceGovernance: React.FC = () => {
       case 'info':
         return 'bg-japhub-gray-light text-japhub-text border-japhub-gray-dark/20';
       default:
-        return 'bg-gray-100 text-japhub-text border-gray-200';
+        return 'bg-zinc-100 text-japhub-text border-zinc-200';
     }
   };
 
@@ -180,7 +180,7 @@ export const FinanceGovernance: React.FC = () => {
       case 'PENDING':
         return 'bg-warning-100 text-warning-800';
       default:
-        return 'bg-gray-100 text-japhub-text';
+        return 'bg-zinc-100 text-japhub-text';
     }
   };
 
@@ -276,12 +276,12 @@ export const FinanceGovernance: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <span className={clsx('px-2 py-0.5 text-xs font-semibold', DesignTokens.border.radiusSmall, getSeverityColor(alert.severity))}>{alert.severity.toUpperCase()}</span>
-                          <span className="text-xs text-japhub-gray-medium">{alert.alertType.replace('_', ' ')}</span>
+                          <span className={clsx('px-2 py-0.5 text-sm font-semibold', DesignTokens.border.radiusSmall, getSeverityColor(alert.severity))}>{alert.severity.toUpperCase()}</span>
+                          <span className="text-sm text-japhub-gray-medium">{alert.alertType.replace('_', ' ')}</span>
                         </div>
                         <p className={DesignTokens.typography.label}>{alert.message}</p>
                         {(alert.costCenter || alert.department) && (
-                          <p className="text-xs text-japhub-gray-medium mt-1">
+                          <p className="text-sm text-japhub-gray-medium mt-1">
                             {alert.costCenter && `Centro: ${alert.costCenter.code}`}
                             {alert.costCenter && alert.department && ' · '}
                             {alert.department && `Depto: ${alert.department.name}`}
@@ -289,7 +289,7 @@ export const FinanceGovernance: React.FC = () => {
                         )}
                       </div>
                       {!alert.isResolved && (
-                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className="rounded-xl bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2 flex-shrink-0">
+                        <button type="button" onClick={() => handleResolveAlert(alert.id)} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2 flex-shrink-0')}>
                           Resolver
                         </button>
                       )}
@@ -317,7 +317,7 @@ export const FinanceGovernance: React.FC = () => {
               </div>
             ) : (
               <div className={clsx(DesignTokens.japhub.card.base, 'overflow-hidden min-w-0')}>
-                <table className="w-full table-fixed divide-y divide-gray-200">
+                <table className="w-full table-fixed divide-y divide-zinc-200">
                   <thead className="bg-japhub-gray-dark border-b-2 border-japhub-gray-dark">
                     <tr>
                       <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Data</th>
@@ -327,7 +327,7 @@ export const FinanceGovernance: React.FC = () => {
                       <th className={clsx(DesignTokens.typography.sectionSubtitle, '!text-white px-3 py-2.5 text-left')}>Justificativa</th>
                     </tr>
                   </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
+                  <tbody className="bg-white divide-y divide-zinc-200">
                     {auditLogs.map((log) => (
                       <tr key={log.id} className={clsx('hover:bg-japhub-gray-light/50', DesignTokens.animation.transition)}>
                         <td className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium px-3 py-2.5')}>{new Date(log.createdAt).toLocaleString('pt-BR')}</td>
@@ -379,7 +379,7 @@ export const FinanceGovernance: React.FC = () => {
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
                           <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-base')}>{policy.name}</h3>
-                          <span className={clsx('px-2 py-0.5 text-xs font-medium', DesignTokens.border.radiusSmall, policy.isActive ? 'bg-success-100 text-success-800' : 'bg-gray-100 text-japhub-text')}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
+                          <span className={clsx('px-2 py-0.5 text-sm font-medium', DesignTokens.border.radiusSmall, policy.isActive ? 'bg-success-100 text-success-800' : 'bg-zinc-100 text-japhub-text')}>{policy.isActive ? 'Ativa' : 'Inativa'}</span>
                         </div>
                         {policy.description && <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium mb-2')}>{policy.description}</p>}
                         <div className="grid grid-cols-2 gap-4 mt-3">
@@ -397,7 +397,7 @@ export const FinanceGovernance: React.FC = () => {
                           )}
                         </div>
                         {(policy.priorityRules || policy.autoApprovalRules) && (
-                          <p className="text-xs text-japhub-gray-medium mt-3 pt-3 border-t border-gray-200">
+                          <p className="text-sm text-japhub-gray-medium mt-3 pt-3 border-t border-zinc-200">
                             {policy.priorityRules && '✓ Regras de prioridade'}
                             {policy.priorityRules && policy.autoApprovalRules && ' · '}
                             {policy.autoApprovalRules && '✓ Aprovação automática'}
@@ -437,16 +437,16 @@ export const FinanceGovernance: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-2 flex-wrap">
-                          <span className={clsx('px-2 py-0.5 text-xs font-semibold', DesignTokens.border.radiusSmall, getStatusColor(request.status))}>{request.status}</span>
+                          <span className={clsx('px-2 py-0.5 text-sm font-semibold', DesignTokens.border.radiusSmall, getStatusColor(request.status))}>{request.status}</span>
                           <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>{request.requestType.replace(/_/g, ' ')}</span>
                         </div>
                         <p className={clsx(DesignTokens.typography.label, 'mb-1')}>Solicitado por: {request.requester.name}</p>
                         {request.justification && <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>{request.justification}</p>}
-                        <p className="text-xs text-japhub-gray-medium mt-2">{new Date(request.createdAt).toLocaleString('pt-BR')}</p>
+                        <p className="text-sm text-japhub-gray-medium mt-2">{new Date(request.createdAt).toLocaleString('pt-BR')}</p>
                       </div>
                       {request.status === 'PENDING' && (
                         <div className="flex gap-2 flex-shrink-0">
-                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className="rounded-xl bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2">Aprovar</button>
+                          <button type="button" onClick={() => toast('Aprovação será implementada em breve', { icon: 'ℹ️' })} className={clsx(DesignTokens.border.radius, 'bg-success-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-success-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-success-500 focus-visible:ring-offset-2')}>Aprovar</button>
                           <button type="button" onClick={() => toast('Rejeição será implementada em breve', { icon: 'ℹ️' })} className={DesignTokens.button.danger}>Rejeitar</button>
                         </div>
                       )}

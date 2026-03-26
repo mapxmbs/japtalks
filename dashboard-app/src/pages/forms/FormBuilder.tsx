@@ -7,6 +7,7 @@ import { formService } from '../../services/formService';
 import { useAuth } from '../../contexts/AuthContext';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { PageHeader } from '../../components/layout/PageHeader';
+import { PageTransition } from '../../components/ui';
 import toast from 'react-hot-toast';
 import {
   Save,
@@ -98,6 +99,7 @@ export const FormBuilder: React.FC = () => {
 
   if (loading) {
     return (
+      <PageTransition>
       <DashboardLayout
         user={user}
         fullWidthContent
@@ -109,11 +111,13 @@ export const FormBuilder: React.FC = () => {
           <LoadingSpinner />
         </div>
       </DashboardLayout>
+      </PageTransition>
     );
   }
 
   if (error) {
     return (
+      <PageTransition>
       <DashboardLayout
         user={user}
         fullWidthContent
@@ -134,10 +138,12 @@ export const FormBuilder: React.FC = () => {
           </div>
         </div>
       </DashboardLayout>
+      </PageTransition>
     );
   }
 
   return (
+    <PageTransition>
     <DashboardLayout
       user={user}
       fullWidthContent
@@ -159,9 +165,7 @@ export const FormBuilder: React.FC = () => {
               setActiveTab(id as ActiveTab);
             }
           }}
-          searchPlaceholder="Buscar campo..."
-          searchValue=""
-          onSearchChange={() => {}}
+          
         />
         <main className="flex-1 min-h-0 p-1 sm:p-2">
           <div
@@ -186,6 +190,7 @@ export const FormBuilder: React.FC = () => {
         </main>
       </div>
     </DashboardLayout>
+    </PageTransition>
   );
 };
 

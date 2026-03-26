@@ -14,6 +14,7 @@ import {
   Layers,
   LayoutGrid,
   ArrowLeft,
+  Table2,
 } from 'lucide-react'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { Permission } from '../../types/permissions'
@@ -40,6 +41,7 @@ const NAV_ITEMS: NavDef[] = [
   { label: 'Setores', to: '/forms/sectors', icon: Building2, permission: 'view_responses' },
   { label: 'Estados', to: '/forms/states', icon: MapPin, permission: 'view_responses' },
   { label: 'Construtor de Layout', to: '/forms/layout-builder', icon: Layers, permission: 'view_responses' },
+  { label: 'Tabelas', to: '/tables', icon: Table2, permission: 'view_responses' },
   { label: 'Inbox', to: '/inbox', icon: Inbox, permission: 'approve_submissions' },
   { label: 'Sistemas de Aprovação', to: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
 ]
@@ -121,7 +123,7 @@ export const Sidebar: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="rounded-xl border border-gray-200 bg-[#ffffff] p-3 shadow-card transition-colors hover:bg-japhub-gray-light"
+          className="rounded-xl border border-zinc-200 bg-[#ffffff] p-3 shadow-card transition-colors hover:bg-japhub-gray-light"
           aria-label="Abrir menu"
         >
           <Menu className="h-5 w-5 text-japhub-text" />

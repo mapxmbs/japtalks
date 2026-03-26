@@ -80,7 +80,7 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
           <div>
             <h3 className="text-base font-semibold text-japhub-text">{config.title}</h3>
             {!isBulk && submissionName && (
-              <p className="text-xs text-japhub-gray-medium mt-0.5">{submissionName}</p>
+              <p className="text-sm text-japhub-gray-medium mt-0.5">{submissionName}</p>
             )}
           </div>
         </div>
@@ -91,7 +91,7 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
         {mode === 'bulk-reject' && (
           <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2.5 mb-4">
             <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-            <p className="text-xs text-amber-700 leading-relaxed">
+            <p className="text-sm text-amber-700 leading-relaxed">
               Apenas submissões com aprovação configurada serão afetadas. Esta ação não pode ser desfeita.
             </p>
           </div>
@@ -99,7 +99,7 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
 
         {/* Comment textarea */}
         <div className="mb-5">
-          <label className="block text-xs font-semibold text-japhub-text mb-1.5">
+          <label className="block text-sm font-semibold text-japhub-text mb-1.5">
             {config.inputLabel}
             {!isApprove && <span className="text-red-500 ml-0.5">*</span>}
           </label>
@@ -109,14 +109,14 @@ export const ApprovalModal: React.FC<ApprovalModalProps> = ({
             onBlur={() => setTouched(true)}
             placeholder={config.inputPlaceholder}
             rows={3}
-            className={`w-full px-3 py-2.5 bg-japhub-gray-light border rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 resize-none transition-all ${
+            className={`w-full px-3 py-2.5 bg-japhub-gray-light border rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 resize-none transition-all ${
               !isApprove && touched && !comment.trim() ? 'border-red-300 bg-red-50' : 'border-gray-200'
             }`}
             autoFocus={!isApprove}
             disabled={isLoading}
           />
           {!isApprove && touched && !comment.trim() && (
-            <p className="text-xs text-red-600 mt-1">Informe o motivo da rejeição.</p>
+            <p className="text-sm text-red-600 mt-1">Informe o motivo da rejeição.</p>
           )}
         </div>
 

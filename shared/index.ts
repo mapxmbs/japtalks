@@ -52,6 +52,21 @@ export type { HubArosFooterProps } from './components/layout/HubArosFooter';
 export { PageToolbar } from './components/layout/PageToolbar';
 export type { PageToolbarProps, PageToolbarFilterOption, PageToolbarViewOption } from './components/layout/PageToolbar';
 
+// ===== TIPOS DE APROVAÇÃO =====
+export type {
+  ApprovalWorkflowSettings,
+  Approver,
+  ApprovalAction,
+  ApprovalStatus,
+  FormWithApproval,
+  SubmissionWithApproval,
+  ConfigureApprovalRequest,
+  ProcessApprovalRequest,
+  ApprovalConfigResponse,
+  ApprovalProcessResponse,
+  ApprovalStats,
+} from './types/Approval';
+
 // ===== UTILITÁRIOS ESSENCIAIS =====
 export * from './utils/config';
 export * from './utils/auth';

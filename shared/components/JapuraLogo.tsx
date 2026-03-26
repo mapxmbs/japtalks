@@ -20,7 +20,7 @@ export const JapuraLogo: React.FC<JapuraLogoProps> = ({
   const textSizes = {
     sm: 'text-sm',
     md: 'text-base',
-    lg: 'text-lg'
+    lg: 'text-xl'
   }
 
   return (
@@ -63,7 +63,7 @@ export const JapuraLogo: React.FC<JapuraLogoProps> = ({
           <div className={`${textSizes[size]} font-bold text-black leading-none`}>
             PNEUS
           </div>
-          <div className="text-xs text-gray-500 font-normal">
+          <div className="text-sm text-gray-500 font-normal">
             Desde 1973
           </div>
         </div>

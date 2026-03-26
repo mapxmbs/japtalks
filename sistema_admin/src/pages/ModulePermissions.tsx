@@ -332,9 +332,8 @@ export const ModulePermissions: React.FC = () => {
       />
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Lista de Usuários */}
         <div className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
-          <div className="border-b border-gray-200 p-4">
+          <div className="border-b border-zinc-200 p-4">
             <div className="flex items-center gap-2 mb-3">
               <UsersIcon className="h-4 w-4 text-japhub-gray-medium" />
               <h2 className={DesignTokens.japhub.card.sectionLabel}>Usuários</h2>
@@ -359,7 +358,7 @@ export const ModulePermissions: React.FC = () => {
                 </p>
               </div>
             ) : (
-              <ul className="divide-y divide-gray-200">
+              <ul className="divide-y divide-zinc-200">
                 {filteredUsers.map((user) => {
                   const isActive = selectedUserId === user.id;
                   return (
@@ -380,28 +379,24 @@ export const ModulePermissions: React.FC = () => {
                             <p className={clsx('font-medium', isActive ? 'text-white' : 'text-japhub-black')}>
                               {user.name}
                             </p>
-                            <p className={clsx('text-xs', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
+                            <p className={clsx('text-sm', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
                               {user.email}
                             </p>
                           </div>
                           <span
                             className={clsx(
-                              'inline-flex items-center px-2 py-0.5 text-xs font-medium',
+                              'inline-flex items-center px-2 py-0.5 text-sm font-medium',
                               DesignTokens.border.radiusSmall,
-                              user.isActive
-                                ? isActive
-                                  ? 'bg-white/20 text-white'
-                                  : 'bg-green-100 text-green-800'
-                                : isActive
+                              isActive
                                 ? 'bg-white/20 text-white'
-                                : 'bg-red-100 text-red-800'
+                                : 'bg-zinc-100 text-zinc-800'
                             )}
                           >
                             {user.isActive ? 'Ativo' : 'Inativo'}
                           </span>
                         </div>
                         {user.department && (
-                          <p className={clsx('mt-1 text-xs', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
+                          <p className={clsx('mt-1 text-sm', isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
                             {user.department}
                           </p>
                         )}
@@ -414,7 +409,6 @@ export const ModulePermissions: React.FC = () => {
           </div>
         </div>
 
-        {/* Configuração de Permissões */}
         <div className={clsx('lg:col-span-2', DesignTokens.japhub.card.baseBordered, DesignTokens.card.padding)}>
           {!selectedUserId ? (
             <div className="flex h-full min-h-[320px] flex-col items-center justify-center text-center text-japhub-gray-medium">
@@ -432,7 +426,6 @@ export const ModulePermissions: React.FC = () => {
             </div>
           ) : (
             <div className="space-y-8">
-              {/* Seletor de Módulo */}
               <section>
                 <h3 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
                   Módulo
@@ -442,45 +435,42 @@ export const ModulePermissions: React.FC = () => {
                     type="button"
                     onClick={() => setSelectedModule('japfinance')}
                     className={clsx(
-                      'flex items-center gap-3 border p-4',
-                      DesignTokens.border.radius,
+                      'flex items-center gap-3 p-4',
                       DesignTokens.animation.transition,
                       selectedModule === 'japfinance'
-                        ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? clsx(DesignTokens.border.radius, DesignTokens.bg.dark, 'text-white border border-zinc-900')
+                        : DesignTokens.japhub.card.baseBordered
                     )}
                   >
                     <Building2 className="h-5 w-5" />
                     <div className="text-left">
                       <p className="font-medium">JAPBudget</p>
-                      <p className="text-xs opacity-75">Gestão de orçamento</p>
+                      <p className="text-sm opacity-75">Gestão de orçamento</p>
                     </div>
                   </button>
                   <button
                     type="button"
                     onClick={() => setSelectedModule('jappay')}
                     className={clsx(
-                      'flex items-center gap-3 border p-4',
-                      DesignTokens.border.radius,
+                      'flex items-center gap-3 p-4',
                       DesignTokens.animation.transition,
                       selectedModule === 'jappay'
-                        ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white'
-                        : 'border-gray-200 hover:border-gray-300'
+                        ? clsx(DesignTokens.border.radius, DesignTokens.bg.dark, 'text-white border border-zinc-900')
+                        : DesignTokens.japhub.card.baseBordered
                     )}
                   >
                     <Wallet className="h-5 w-5" />
                     <div className="text-left">
                       <p className="font-medium">JAPPay</p>
-                      <p className="text-xs opacity-75">Pagamentos</p>
+                      <p className="text-sm opacity-75">Pagamentos</p>
                     </div>
                   </button>
                 </div>
               </section>
 
-              {/* Informações do Usuário */}
               {selectedUser && (
                 <section>
-                  <div className={clsx(DesignTokens.border.radius, 'border border-gray-200 bg-gray-50 p-4')}>
+                  <div className={clsx(DesignTokens.border.radius, 'border border-zinc-200 bg-zinc-50 p-4')}>
                     <div className="flex items-center justify-between">
                       <div>
                         <p className={DesignTokens.typography.label}>{selectedUser.name}</p>
@@ -493,7 +483,7 @@ export const ModulePermissions: React.FC = () => {
                       </div>
                       {permission && permission.id && (
                         <span className={clsx(
-                          'inline-flex items-center px-3 py-1 text-xs font-medium bg-green-100 text-green-800',
+                          'inline-flex items-center px-3 py-1 text-sm font-medium bg-zinc-100 text-zinc-800',
                           DesignTokens.border.radiusSmall
                         )}>
                           Permissões Configuradas
@@ -501,37 +491,37 @@ export const ModulePermissions: React.FC = () => {
                       )}
                     </div>
                     {permission && permission.id && (
-                      <div className="mt-4 pt-4 border-t border-gray-200">
+                      <div className="mt-4 pt-4 border-t border-zinc-200">
                         <p className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>
                           Resumo das Permissões Atuais
                         </p>
                         <div className="flex flex-wrap gap-2">
                           {permission.canAccess && (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-blue-100 text-blue-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               ✓ Acesso ao Módulo
                             </span>
                           )}
                           {permission.canCreateRequests && (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-green-100 text-green-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               ✓ Criar Solicitações
                             </span>
                           )}
                           {permission.canApprove && (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-purple-100 text-purple-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               ✓ Aprovar
                             </span>
                           )}
                           {permission.canExecutePayments && (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-orange-100 text-orange-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               ✓ Executar Pagamentos
                             </span>
                           )}
                           {permission.canViewAllCostCenters ? (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-indigo-100 text-indigo-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               ✓ Ver Todos os Centros
                             </span>
                           ) : permission.departmentIds && permission.departmentIds.length > 0 ? (
-                            <span className={clsx('inline-flex items-center px-2 py-1 text-xs bg-gray-100 text-gray-800', DesignTokens.border.radiusSmall)}>
+                            <span className={clsx('inline-flex items-center px-2 py-1 text-sm bg-zinc-100 text-zinc-800', DesignTokens.border.radiusSmall)}>
                               {permission.departmentIds.length} Departamento(s)
                             </span>
                           ) : null}
@@ -542,7 +532,6 @@ export const ModulePermissions: React.FC = () => {
                 </section>
               )}
 
-              {/* Permissões Básicas */}
               <section>
                 <div className="flex items-center justify-between mb-3">
                   <h3 className={DesignTokens.japhub.card.sectionLabel}>
@@ -580,7 +569,7 @@ export const ModulePermissions: React.FC = () => {
                           DesignTokens.animation.transition,
                           isEnabled
                             ? 'border-japhub-gray-dark bg-japhub-gray-dark/5'
-                            : 'border-gray-200 hover:border-gray-300',
+                            : 'border-zinc-200 hover:border-zinc-300',
                           isDisabled && 'opacity-75'
                         )}
                       >
@@ -597,7 +586,7 @@ export const ModulePermissions: React.FC = () => {
                             DesignTokens.animation.transition,
                             isEnabled
                               ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white'
-                              : 'border-gray-300 text-japhub-gray-medium hover:border-gray-400',
+                              : 'border-zinc-300 text-japhub-gray-dark hover:border-zinc-400',
                             isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'
                           )}
                         >
@@ -613,7 +602,6 @@ export const ModulePermissions: React.FC = () => {
                 </div>
               </section>
 
-              {/* Visualização de Centros de Custo */}
               <section>
                 <h3 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
                   Visualização de Centros de Custo
@@ -625,7 +613,7 @@ export const ModulePermissions: React.FC = () => {
                     DesignTokens.animation.transition,
                     permission.canViewAllCostCenters
                       ? 'border-japhub-gray-dark bg-japhub-gray-dark/5'
-                      : 'border-gray-200 hover:border-gray-300'
+                      : 'border-zinc-200 hover:border-zinc-300'
                   )}
                 >
                   <div>
@@ -646,7 +634,7 @@ export const ModulePermissions: React.FC = () => {
                       DesignTokens.animation.transition,
                       permission.canViewAllCostCenters
                         ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white'
-                        : 'border-gray-300 text-japhub-gray-medium hover:border-gray-400'
+                        : 'border-zinc-300 text-japhub-gray-dark hover:border-zinc-400'
                     )}
                   >
                     {permission.canViewAllCostCenters ? (
@@ -658,7 +646,7 @@ export const ModulePermissions: React.FC = () => {
                 </label>
 
                 {!permission.canViewAllCostCenters && (
-                  <div className={clsx('mt-4 border border-gray-200 p-4', DesignTokens.border.radius)}>
+                  <div className={clsx('mt-4 border border-zinc-200 p-4', DesignTokens.border.radius)}>
                     <p className={clsx(DesignTokens.typography.label, 'mb-3')}>
                       Departamentos Permitidos
                     </p>
@@ -681,14 +669,14 @@ export const ModulePermissions: React.FC = () => {
                                 DesignTokens.animation.transition,
                                 isSelected
                                   ? 'border-japhub-gray-dark bg-japhub-gray-dark/5'
-                                  : 'border-gray-200 hover:border-gray-300'
+                                  : 'border-zinc-200 hover:border-zinc-300'
                               )}
                             >
                               <input
                                 type="checkbox"
                                 checked={isSelected}
                                 onChange={() => handleToggleDepartment(dept.id)}
-                                className="rounded border-gray-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                                className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                               />
                               <div className="flex-1">
                                 <p className={DesignTokens.typography.label}>{dept.name}</p>
@@ -705,7 +693,6 @@ export const ModulePermissions: React.FC = () => {
                 )}
               </section>
 
-              {/* Gestão de Assinaturas – visibilidade por departamento (apenas JAPPay) */}
               {selectedModule === 'jappay' && (
                 <section className="space-y-4">
                   <h3 className={DesignTokens.japhub.card.sectionLabel}>
@@ -717,7 +704,7 @@ export const ModulePermissions: React.FC = () => {
                   </p>
 
                   <label className={clsx(
-                    'flex items-center gap-3 border border-gray-200 p-3 cursor-pointer hover:border-gray-300',
+                    'flex items-center gap-3 border border-zinc-200 p-3 cursor-pointer hover:border-zinc-300',
                     DesignTokens.border.radius,
                     DesignTokens.animation.transition
                   )}>
@@ -730,7 +717,7 @@ export const ModulePermissions: React.FC = () => {
                           canViewAllSubscriptions: !(permission.canViewAllSubscriptions ?? false),
                         })
                       }
-                      className="rounded border-gray-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                     />
                     <div>
                       <p className={DesignTokens.typography.label}>Pode ver todas as assinaturas</p>
@@ -743,7 +730,7 @@ export const ModulePermissions: React.FC = () => {
                       <p className={clsx(DesignTokens.typography.bodySmall, 'mb-2')}>
                         Conceder acesso a departamentos adicionais (além dos que é gestor/membro):
                       </p>
-                      <div className={clsx('max-h-64 overflow-y-auto space-y-2 border border-gray-200 p-4', DesignTokens.border.radius)}>
+                      <div className={clsx('max-h-64 overflow-y-auto space-y-2 border border-zinc-200 p-4', DesignTokens.border.radius)}>
                         {departments.length === 0 ? (
                           <p className={DesignTokens.typography.bodySmall}>Nenhum departamento cadastrado.</p>
                         ) : (
@@ -758,14 +745,14 @@ export const ModulePermissions: React.FC = () => {
                                   DesignTokens.animation.transition,
                                   isSelected
                                     ? 'border-japhub-gray-dark bg-japhub-gray-dark/5'
-                                    : 'border-gray-200 hover:border-gray-300'
+                                    : 'border-zinc-200 hover:border-zinc-300'
                                 )}
                               >
                                 <input
                                   type="checkbox"
                                   checked={isSelected}
                                   onChange={() => handleToggleSubscriptionDepartment(dept.id)}
-                                  className="rounded border-gray-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                                  className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                                 />
                                 <div className="flex-1">
                                   <p className={DesignTokens.typography.label}>{dept.name}</p>

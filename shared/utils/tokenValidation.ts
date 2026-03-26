@@ -13,47 +13,29 @@ export const ensureValidToken = async (): Promise<string | null> => {
   const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
   const refreshToken = localStorage.getItem(STORAGE_KEYS.REFRESH_TOKEN);
   
-  console.log('🔍 [ensureValidToken] Verificando tokens:', {
-    hasToken: !!token,
-    hasRefreshToken: !!refreshToken,
-    tokenLength: token?.length,
-    refreshTokenLength: refreshToken?.length
-  });
-  
   if (!token) {
-    console.warn('⚠️ [ensureValidToken] Token não encontrado');
     return null;
   }
   
-  // Se token ainda válido, retornar
   if (!isTokenExpired(token)) {
-    console.log('✅ [ensureValidToken] Token ainda válido');
     return token;
   }
   
-  console.log('🔄 [ensureValidToken] Token expirado, tentando renovar...');
-  
   if (!refreshToken) {
-    console.error('❌ [ensureValidToken] Refresh token não encontrado');
     return null;
   }
   
-  // Se já está renovando, aguardar
   if (refreshing && refreshPromise) {
-    console.log('⏳ [ensureValidToken] Aguardando renovação em andamento...');
     return await refreshPromise;
   }
   
-  // Iniciar renovação
   refreshing = true;
   refreshPromise = refreshAccessToken(refreshToken);
   
   try {
     const newToken = await refreshPromise;
-    console.log('✅ [ensureValidToken] Token renovado com sucesso');
     return newToken;
   } catch (error) {
-    console.error('❌ [ensureValidToken] Erro ao renovar token:', error);
     return null;
   } finally {
     refreshing = false;
@@ -67,49 +49,25 @@ export const ensureValidToken = async (): Promise<string | null> => {
  * @returns Novo access token
  */
 const refreshAccessToken = async (refreshToken: string): Promise<string> => {
-  try {
-    console.log('🔄 [refreshAccessToken] Iniciando renovação de token...');
-    
-    const response = await fetch(apiUrl.auth.refresh(), {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ refreshToken })
-    });
-    
-    console.log('📡 [refreshAccessToken] Resposta do servidor:', {
-      status: response.status,
-      statusText: response.statusText,
-      ok: response.ok
-    });
-    
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('❌ [refreshAccessToken] Erro na resposta:', errorText);
-      throw new Error(`Failed to refresh token: ${response.status} ${response.statusText}`);
-    }
-    
-    const data = await response.json();
-    console.log('📊 [refreshAccessToken] Dados recebidos:', {
-      success: data.success,
-      hasAccessToken: !!data.accessToken,
-      accessTokenLength: data.accessToken?.length
-    });
-    
-    if (!data.success || !data.accessToken) {
-      console.error('❌ [refreshAccessToken] Resposta inválida:', data);
-      throw new Error('Invalid refresh response');
-    }
-    
-    // Atualizar token no localStorage
-    localStorage.setItem(STORAGE_KEYS.TOKEN, data.accessToken);
-    
-    console.log('✅ [refreshAccessToken] Token renovado e salvo no localStorage');
-    
-    return data.accessToken;
-  } catch (error) {
-    console.error('❌ [refreshAccessToken] Erro ao renovar token:', error);
-    throw error;
+  const response = await fetch(apiUrl.auth.refresh(), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken })
+  });
+  
+  if (!response.ok) {
+    throw new Error(`Failed to refresh token: ${response.status} ${response.statusText}`);
   }
+  
+  const data = await response.json();
+  
+  if (!data.success || !data.accessToken) {
+    throw new Error('Invalid refresh response');
+  }
+  
+  localStorage.setItem(STORAGE_KEYS.TOKEN, data.accessToken);
+  
+  return data.accessToken;
 };
 
 /**
@@ -173,5 +131,3 @@ export const setupVisibilityRefresh = (
   document.addEventListener('visibilitychange', handleVisibilityChange);
   return () => document.removeEventListener('visibilitychange', handleVisibilityChange);
 };
-
-

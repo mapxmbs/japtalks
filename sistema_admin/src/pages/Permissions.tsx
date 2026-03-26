@@ -8,7 +8,6 @@ import {
   Building2,
   Wallet,
   AlertCircle,
-  Search,
   RotateCcw,
   Users,
 } from 'lucide-react';
@@ -16,7 +15,7 @@ import axios from 'axios';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { User } from '../types/user';
-import { LoadingSpinner } from '@japhub/shared';
+import { DesignTokens, LoadingSpinner, PageToolbar } from '@japhub/shared';
 import { API_BASE_URL, buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
 
 interface AppAccess {
@@ -103,6 +102,7 @@ export const Permissions: React.FC = () => {
   const [loadPermissionsError, setLoadPermissionsError] = useState<string | null>(null);
   
   const [searchTerm, setSearchTerm] = useState('');
+  const [userFilter, setUserFilter] = useState<'all' | 'admin' | 'user'>('all');
   const [selectedModule, setSelectedModule] = useState<'japfinance' | 'jappay'>('japfinance');
   
   const [isAppsExpanded, setIsAppsExpanded] = useState(true);
@@ -281,12 +281,20 @@ export const Permissions: React.FC = () => {
 
   const filteredUsers = useMemo(() => {
     const normalized = searchTerm.toLowerCase();
-    return users.filter((user) =>
-      [user.name, user.email, user.department]
+    return users.filter((user) => {
+      const matchesFilter = userFilter === 'all' || user.role === userFilter;
+      const matchesSearch = [user.name, user.email, user.department]
         .filter(Boolean)
-        .some((value) => value!.toLowerCase().includes(normalized))
-    );
-  }, [users, searchTerm]);
+        .some((value) => value!.toLowerCase().includes(normalized));
+      return matchesFilter && matchesSearch;
+    });
+  }, [users, searchTerm, userFilter]);
+
+  const totalUsers = users.length;
+  const totalAdmins = users.filter((u) => u.role === 'admin').length;
+  const totalRegularUsers = users.filter((u) => u.role === 'user').length;
+  const usersSectionTitle =
+    userFilter === 'admin' ? 'ADMINS' : userFilter === 'user' ? 'USUÁRIOS' : 'TODOS OS USUÁRIOS';
 
   const selectedUser = useMemo(() => {
     return users.find((u) => u.id === selectedUserId);
@@ -502,39 +510,52 @@ export const Permissions: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 w-full min-w-0">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0')}>
+      <PageToolbar
+        filters={[
+          { id: 'all', label: 'Todos os usuários', icon: Users as any },
+          { id: 'admin', label: 'Admins', icon: Building2 as any },
+          { id: 'user', label: 'Usuários', icon: Wallet as any },
+        ]}
+        activeFilter={userFilter}
+        onFilterChange={(id) => setUserFilter(id as typeof userFilter)}
+        searchPlaceholder="Buscar por nome, e-mail ou departamento..."
+        searchValue={searchTerm}
+        onSearchChange={setSearchTerm}
+        customActions={
+          <button
+            type="button"
+            onClick={() => {
+              setUserFilter('all');
+              setSearchTerm('');
+            }}
+            className={clsx(DesignTokens.japhub.button.secondary, 'h-10 !px-3')}
+            title="Limpar filtros"
+          >
+            <RotateCcw className="h-4 w-4" strokeWidth={2} />
+          </button>
+        }
+      />
+      <div className={clsx('grid grid-cols-1 lg:grid-cols-3', DesignTokens.spacing.gap)}>
           {/* Lista de Usuários */}
-          <div className="rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70 overflow-hidden">
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden')}>
             <div className="border-b border-zinc-200/60 p-3">
-              <h2 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">
-                USUÁRIOS
+              <h2 className={clsx(DesignTokens.typography.pageSubtitle, DesignTokens.japhub.text.primary)}>
+                {usersSectionTitle}
               </h2>
-              <div className="relative">
-                <span className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-2.5 text-zinc-400">
-                  <Search className="h-4 w-4" strokeWidth={2} />
-                </span>
-                <input
-                  type="text"
-                  placeholder="Buscar por nome, e-mail ou departamento"
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full rounded-xl border-0 bg-zinc-100 py-2.5 pl-9 pr-3 text-sm text-zinc-900 placeholder:text-zinc-400 transition-colors focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70 focus:ring-offset-0"
-                />
-              </div>
             </div>
             <div className="max-h-[520px] overflow-y-auto min-w-0">
               {isLoadingUsers ? (
                 <div className="flex flex-col items-center justify-center py-12">
                   <LoadingSpinner size="md" color="gray" />
-                  <p className="text-sm font-medium text-zinc-700 mt-2">Carregando</p>
+                  <p className={clsx(DesignTokens.typography.label, 'mt-2')}>Carregando</p>
                 </div>
               ) : filteredUsers.length === 0 ? (
                 <div className="p-6 text-center">
-                  <p className="text-sm text-zinc-600">Nenhum usuário encontrado para o filtro informado.</p>
+                  <p className={DesignTokens.typography.bodySmall}>Nenhum usuário encontrado para o filtro informado.</p>
                 </div>
               ) : (
-                <ul className="divide-y divide-zinc-200/60">
+                <ul className="space-y-1 p-2">
                   {filteredUsers.map((user) => {
                     const isActive = selectedUserId === user.id;
                     return (
@@ -543,7 +564,9 @@ export const Permissions: React.FC = () => {
                           type="button"
                           onClick={() => setSelectedUserId(user.id)}
                           className={clsx(
-                            'w-full px-4 py-2.5 text-left text-sm focus:outline-none transition-all duration-200',
+                            'w-full px-4 py-2.5 text-left focus:outline-none',
+                            DesignTokens.border.radius,
+                            DesignTokens.animation.transition,
                             isActive
                               ? 'bg-zinc-800 text-white'
                               : 'hover:bg-zinc-100/60 text-zinc-900'
@@ -552,22 +575,23 @@ export const Permissions: React.FC = () => {
                           <div className="flex items-center gap-3">
                             <span
                               className={clsx(
-                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold',
+                                'flex h-8 w-8 shrink-0 items-center justify-center rounded-full',
+                                DesignTokens.typography.label,
                                 isActive
-                                  ? 'bg-white/20 text-white'
-                                  : 'bg-zinc-200 text-zinc-600'
+                                  ? 'bg-white/20 !text-white'
+                                  : 'bg-zinc-200'
                               )}
                             >
                               {getInitials(user.name)}
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center justify-between gap-2">
-                                <p className={clsx('text-sm font-medium truncate', isActive ? 'text-white' : 'text-zinc-900')}>
+                                <p className={clsx(DesignTokens.typography.label, 'truncate', isActive && '!text-white')}>
                                   {user.name}
                                 </p>
                                 <span
                                   className={clsx(
-                                    'flex-shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium',
+                                    'flex-shrink-0 inline-flex items-center rounded-full px-2 py-0.5 text-sm font-medium',
                                     user.isActive
                                       ? isActive
                                         ? 'bg-white/20 text-white'
@@ -580,11 +604,11 @@ export const Permissions: React.FC = () => {
                                   {user.isActive ? 'Ativo' : 'Inativo'}
                                 </span>
                               </div>
-                              <p className={clsx('text-xs truncate', isActive ? 'text-white/80' : 'text-zinc-400')}>
+                              <p className={clsx(DesignTokens.typography.bodySmall, 'truncate', isActive && '!text-white/80')}>
                                 {user.email}
                               </p>
                               {user.department && (
-                                <p className={clsx('text-xs truncate mt-0.5', isActive ? 'text-white/70' : 'text-zinc-400')}>
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate mt-0.5', isActive && '!text-white/70')}>
                                   {user.department}
                                 </p>
                               )}
@@ -600,30 +624,30 @@ export const Permissions: React.FC = () => {
           </div>
 
           {/* Área de Configuração */}
-          <div className="lg:col-span-2 rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70 p-4 min-w-0 overflow-hidden">
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, 'lg:col-span-2 p-4 min-w-0 overflow-hidden shadow-card')}>
             {!selectedUserId ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center">
                 <Users className="h-12 w-12 text-zinc-300 mb-3" strokeWidth={1.5} />
-                <p className="text-sm text-zinc-400">Selecione um usuário para visualizar e editar suas permissões.</p>
+                <p className={DesignTokens.typography.bodySmall}>Selecione um usuário para visualizar e editar suas permissões.</p>
               </div>
             ) : isLoadingPermissions ? (
               <div className="flex flex-col items-center justify-center min-h-[360px]">
                 <LoadingSpinner size="md" color="gray" />
-                <p className="text-sm font-medium text-zinc-700 mt-2">Carregando permissões</p>
+                <p className={clsx(DesignTokens.typography.label, 'mt-2')}>Carregando permissões</p>
               </div>
             ) : !permissionDetails ? (
               <div className="flex h-full min-h-[360px] flex-col items-center justify-center text-center gap-3">
                 <AlertCircle className="h-10 w-10 text-red-400" strokeWidth={1.5} />
                 <div>
-                  <p className="text-sm font-medium text-zinc-700">Erro ao carregar permissões</p>
+                  <p className={DesignTokens.typography.label}>Erro ao carregar permissões</p>
                   {loadPermissionsError && (
-                    <p className="text-xs text-zinc-400 mt-1">{loadPermissionsError}</p>
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>{loadPermissionsError}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => loadPermissions()}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium text-zinc-600 bg-zinc-100 hover:bg-zinc-200 transition-colors"
+                  className={clsx(DesignTokens.japhub.button.secondary, 'h-10 !px-3 !py-0')}
                 >
                   <RotateCcw className="h-3.5 w-3.5" strokeWidth={2} />
                   Tentar novamente
@@ -633,14 +657,15 @@ export const Permissions: React.FC = () => {
               <div className="space-y-4">
                 {/* Resumo Rápido */}
                 {summary && selectedUser && permissionDetails && (
-                  <div className="rounded-xl bg-white ring-1 ring-zinc-200/70 p-4">
+                  <div className="px-1 py-1">
                     <div className="flex items-center justify-between gap-3 mb-3">
                       <div className="min-w-0">
-                        <p className="text-sm font-semibold text-zinc-900 truncate">{selectedUser.name}</p>
-                        <p className="text-xs text-zinc-400 truncate">{selectedUser.email}</p>
+                        <p className={clsx(DesignTokens.typography.cardTitle, 'truncate')}>{selectedUser.name}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'truncate')}>{selectedUser.email}</p>
                       </div>
                       <span className={clsx(
-                        'flex-shrink-0 inline-flex items-center px-2.5 py-0.5 text-xs font-medium rounded-lg',
+                        'flex-shrink-0 inline-flex items-center px-2.5 py-0.5 text-sm font-medium',
+                        DesignTokens.border.radiusSmall,
                         selectedUser.role === 'admin' ? 'bg-zinc-800 text-white' : 'bg-emerald-100 text-emerald-800'
                       )}>
                         {selectedUser.role === 'admin' ? 'Administrador' : 'Usuário'}
@@ -648,21 +673,21 @@ export const Permissions: React.FC = () => {
                     </div>
 
                     {loadPermissionsError && (
-                      <div className="flex items-start gap-2 rounded-xl bg-amber-50 border border-amber-200 px-2.5 py-1.5 mb-3">
+                      <div className={clsx('flex items-start gap-2 bg-amber-50 border border-amber-200 px-2.5 py-1.5 mb-3', DesignTokens.border.radius)}>
                         <AlertCircle className="h-3.5 w-3.5 text-amber-600 mt-0.5 shrink-0" strokeWidth={2} />
-                        <p className="text-xs text-amber-700">{loadPermissionsError}</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'text-amber-700')}>{loadPermissionsError}</p>
                       </div>
                     )}
 
                     {selectedUser.role === 'admin' && (
-                      <p className="text-xs text-amber-700 bg-amber-50 rounded-xl px-2.5 py-1.5 mb-3">
+                      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.border.radius, 'text-amber-700 bg-amber-50 px-2.5 py-1.5 mb-3')}>
                         Usuários administradores têm acesso total; alterações aqui não afetam o que eles veem no app. Para testar permissões, use um usuário não-admin.
                       </p>
                     )}
 
                     <div className="space-y-3">
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">
+                        <p className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>
                           Aplicativos com Acesso ({summary.appsCount}/{Object.keys(permissionDetails.apps).length})
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -670,7 +695,7 @@ export const Permissions: React.FC = () => {
                             hasAccess && (
                               <span
                                 key={appName}
-                                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium text-white bg-zinc-800"
+                                className={clsx(DesignTokens.typography.bodySmall, 'inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 !text-white bg-zinc-800')}
                               >
                                 <Check className="h-3 w-3" strokeWidth={2} />
                                 {getAppName(appName)}
@@ -678,45 +703,45 @@ export const Permissions: React.FC = () => {
                             )
                           ))}
                           {summary.appsCount === 0 && (
-                            <span className="text-xs text-zinc-400 italic">Nenhum aplicativo configurado</span>
+                            <span className={clsx(DesignTokens.typography.bodySmall, 'italic')}>Nenhum aplicativo configurado</span>
                           )}
                         </div>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Módulos do JAPFinance</p>
+                        <p className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Módulos do JAPFinance</p>
                         <div className="grid grid-cols-2 gap-2">
-                          <div className={clsx('rounded-xl p-3 ring-1', summary.japfinanceActive ? 'ring-emerald-500 bg-emerald-50' : 'ring-zinc-200/70 bg-white')}>
+                          <div className={clsx(DesignTokens.border.radius, 'p-3 ring-1 shadow-sm', summary.japfinanceActive ? 'ring-emerald-500 bg-emerald-50 shadow-md' : 'ring-zinc-300 bg-zinc-100')}>
                             <div className="flex items-center justify-between mb-1">
-                              <p className="text-xs font-medium text-zinc-900">JAPBudget</p>
+                              <p className={DesignTokens.typography.label}>JAPBudget</p>
                               {summary.japfinanceActive ? <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} /> : <X className="h-3.5 w-3.5 text-zinc-400" strokeWidth={2} />}
                             </div>
                             {summary.japfinanceActive && modulePermissions.japfinance && (
-                              <p className="text-xs text-zinc-400">
+                              <p className={DesignTokens.typography.bodySmall}>
                                 {modulePermissions.japfinance.canViewAllCostCenters ? 'Acesso total' : `${modulePermissions.japfinance.departmentIds?.length || 0} departamento(s)`}
                               </p>
                             )}
                           </div>
-                          <div className={clsx('rounded-xl p-3 ring-1', summary.jappayActive ? 'ring-emerald-500 bg-emerald-50' : 'ring-zinc-200/70 bg-white')}>
+                          <div className={clsx(DesignTokens.border.radius, 'p-3 ring-1 shadow-sm', summary.jappayActive ? 'ring-emerald-500 bg-emerald-50 shadow-md' : 'ring-zinc-300 bg-zinc-100')}>
                             <div className="flex items-center justify-between mb-1">
-                              <p className="text-xs font-medium text-zinc-900">JAPPay</p>
+                              <p className={DesignTokens.typography.label}>JAPPay</p>
                               {summary.jappayActive ? <Check className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} /> : <X className="h-3.5 w-3.5 text-zinc-400" strokeWidth={2} />}
                             </div>
                             {summary.jappayActive && modulePermissions.jappay && (
                               <div className="flex flex-wrap gap-1 mt-1">
-                                {modulePermissions.jappay.canCreateRequests && <span className="text-xs text-zinc-400">Criar</span>}
-                                {modulePermissions.jappay.canApprove && <span className="text-xs text-zinc-400">Aprovar</span>}
-                                {modulePermissions.jappay.canExecutePayments && <span className="text-xs text-zinc-400">Executar</span>}
+                                {modulePermissions.jappay.canCreateRequests && <span className={DesignTokens.typography.bodySmall}>Criar</span>}
+                                {modulePermissions.jappay.canApprove && <span className={DesignTokens.typography.bodySmall}>Aprovar</span>}
+                                {modulePermissions.jappay.canExecutePayments && <span className={DesignTokens.typography.bodySmall}>Executar</span>}
                               </div>
                             )}
                           </div>
                         </div>
                       </div>
                       <div>
-                        <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">Formulários do JAPForm Interno</p>
-                        <div className="rounded-xl bg-zinc-50 ring-1 ring-zinc-200/70 p-3">
-                          <p className="text-sm font-bold text-zinc-900">{summary.formsCount} formulário(s) com acesso</p>
+                        <p className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>Formulários do JAPForm Interno</p>
+                        <div className={clsx(DesignTokens.border.radius, 'bg-white ring-1 ring-zinc-300 shadow-sm p-3')}>
+                          <p className={DesignTokens.typography.label}>{summary.formsCount} formulário(s) com acesso</p>
                           {summary.formsCount > 0 && (
-                            <p className="text-xs text-zinc-400 mt-1">
+                            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
                               {permissionDetails.apps.dashboard ? 'Acesso ao JAPForm Interno ativo' : 'Acesso ao JAPForm Interno necessário'}
                             </p>
                           )}
@@ -727,17 +752,17 @@ export const Permissions: React.FC = () => {
                 )}
 
                 {/* 1. Acesso aos Aplicativos */}
-                <section className="rounded-xl bg-white ring-1 ring-zinc-200/70 overflow-hidden">
+                <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden shadow-card-strong')}>
                   <button
                     type="button"
                     onClick={() => setIsAppsExpanded(!isAppsExpanded)}
-                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-zinc-50 transition-all duration-200 focus:outline-none"
+                    className={clsx('w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-zinc-50 focus:outline-none', DesignTokens.animation.transition)}
                   >
                     <div className="flex items-center gap-3">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                      <h3 className={DesignTokens.typography.label}>
                         1. Acesso aos Aplicativos
                       </h3>
-                      <span className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
+                      <span className={clsx(DesignTokens.typography.bodySmall, 'inline-flex items-center rounded-full bg-zinc-200 px-2.5 py-0.5')}>
                         {summary?.appsCount || 0}/{Object.keys(permissionDetails?.apps || {}).length}
                       </span>
                     </div>
@@ -751,15 +776,17 @@ export const Permissions: React.FC = () => {
                           <label
                             key={appName}
                             className={clsx(
-                              'flex items-center justify-between rounded-xl p-4 ring-1 transition-all duration-200 cursor-pointer',
-                              hasAccess ? 'ring-zinc-800 bg-zinc-800/5' : 'ring-zinc-200/70 hover:ring-zinc-300'
+                              'flex items-center justify-between p-4 ring-1 shadow-sm cursor-pointer',
+                              DesignTokens.border.radius,
+                              DesignTokens.animation.transition,
+                              hasAccess ? 'ring-zinc-800 bg-zinc-800/5 shadow-md' : 'ring-zinc-300 bg-white hover:ring-zinc-400 hover:shadow-md'
                             )}
                           >
                             <div>
-                              <p className="text-sm font-medium text-zinc-700">
+                              <p className={DesignTokens.typography.label}>
                                 {getAppName(appName)}
                               </p>
-                              <p className="text-xs text-zinc-400">
+                              <p className={DesignTokens.typography.bodySmall}>
                                 {hasAccess ? 'Acesso concedido' : 'Acesso negado'}
                               </p>
                             </div>
@@ -767,8 +794,12 @@ export const Permissions: React.FC = () => {
                               type="button"
                               onClick={() => handleToggleApp(appName as keyof AppAccess)}
                               className={clsx(
-                                'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
-                                hasAccess ? 'bg-zinc-800 text-white' : 'ring-1 ring-zinc-300 text-zinc-400 hover:ring-zinc-400'
+                                'flex h-10 w-10 items-center justify-center',
+                                DesignTokens.border.radius,
+                                DesignTokens.animation.transition,
+                                hasAccess
+                                  ? 'bg-japhub-gray-dark text-white shadow-md'
+                                  : 'bg-white ring-1 ring-zinc-300 text-zinc-600 shadow-sm hover:bg-zinc-50 hover:ring-zinc-400'
                               )}
                             >
                               {hasAccess ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
@@ -781,17 +812,17 @@ export const Permissions: React.FC = () => {
                 </section>
 
                 {/* 2. Módulos Financeiros */}
-                <section className="rounded-xl bg-white ring-1 ring-zinc-200/70 overflow-hidden">
+                <section className={clsx(DesignTokens.japhub.card.baseBordered, 'overflow-hidden shadow-card-strong')}>
                   <button
                     type="button"
                     onClick={() => setIsModulesExpanded(!isModulesExpanded)}
-                    className="w-full flex items-center justify-between px-4 py-3 hover:bg-zinc-50 transition-all duration-200 focus:outline-none"
+                    className={clsx('w-full flex items-center justify-between px-4 py-3 bg-white hover:bg-zinc-50 focus:outline-none', DesignTokens.animation.transition)}
                   >
                     <div className="flex items-center gap-3">
-                      <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                      <h3 className={DesignTokens.typography.label}>
                         2. Módulos Financeiros
                       </h3>
-                      <span className="inline-flex items-center rounded-full bg-zinc-100 px-2.5 py-0.5 text-xs font-medium text-zinc-600">
+                      <span className={clsx(DesignTokens.typography.bodySmall, 'inline-flex items-center rounded-full bg-zinc-200 px-2.5 py-0.5')}>
                         {summary?.japfinanceActive || summary?.jappayActive ? 'Configurado' : 'Não configurado'}
                       </span>
                     </div>
@@ -806,7 +837,7 @@ export const Permissions: React.FC = () => {
                     <div className="border-t border-zinc-200/60 p-4 space-y-6">
                       {/* Seletor de Módulo */}
                       <div className="space-y-3">
-                        <p className="text-xs font-medium text-zinc-400">
+                        <p className={DesignTokens.typography.bodySmall}>
                           Selecione o módulo para configurar permissões:
                         </p>
                         <div className="grid grid-cols-2 gap-4">
@@ -814,32 +845,40 @@ export const Permissions: React.FC = () => {
                             type="button"
                             onClick={() => setSelectedModule('japfinance')}
                             className={clsx(
-                              'flex items-center gap-3 rounded-xl p-4 ring-1 transition-all duration-200',
-                              selectedModule === 'japfinance' ? 'ring-zinc-800 bg-zinc-800 text-white' : 'ring-zinc-200/70 hover:ring-zinc-300'
+                              'flex items-center gap-3 p-4 ring-1 shadow-sm',
+                              DesignTokens.border.radius,
+                              DesignTokens.animation.transition,
+                              selectedModule === 'japfinance'
+                                ? 'ring-zinc-800 bg-zinc-800 text-white shadow-md'
+                                : 'ring-zinc-200/70 bg-white hover:ring-zinc-300 hover:shadow-md'
                             )}
                           >
                             <Building2 className="h-5 w-5" />
                             <div className="text-left">
-                              <p className="text-sm font-medium">JAPBudget</p>
-                              <p className="text-xs opacity-75">Gestão de orçamento</p>
+                              <p className={clsx(DesignTokens.typography.label, selectedModule === 'japfinance' && '!text-white')}>JAPBudget</p>
+                              <p className={clsx(DesignTokens.typography.bodySmall, selectedModule === 'japfinance' && '!text-white/80')}>Gestão de orçamento</p>
                             </div>
                           </button>
                           <button
                             type="button"
                             onClick={() => setSelectedModule('jappay')}
                             className={clsx(
-                              'flex items-center gap-3 rounded-xl p-4 ring-1 transition-all duration-200',
-                              selectedModule === 'jappay' ? 'ring-zinc-800 bg-zinc-800 text-white' : 'ring-zinc-200/70 hover:ring-zinc-300'
+                              'flex items-center gap-3 p-4 ring-1 shadow-sm',
+                              DesignTokens.border.radius,
+                              DesignTokens.animation.transition,
+                              selectedModule === 'jappay'
+                                ? 'ring-zinc-800 bg-zinc-800 text-white shadow-md'
+                                : 'ring-zinc-200/70 bg-white hover:ring-zinc-300 hover:shadow-md'
                             )}
                           >
                             <Wallet className="h-5 w-5" />
                             <div className="text-left">
-                              <p className="text-sm font-medium">JAPPay</p>
-                              <p className="text-xs opacity-75">Pagamentos</p>
+                              <p className={clsx(DesignTokens.typography.label, selectedModule === 'jappay' && '!text-white')}>JAPPay</p>
+                              <p className={clsx(DesignTokens.typography.bodySmall, selectedModule === 'jappay' && '!text-white/80')}>Pagamentos</p>
                             </div>
                           </button>
                         </div>
-                        <p className="text-xs text-zinc-400 italic">
+                        <p className={clsx(DesignTokens.typography.bodySmall, 'italic')}>
                           JAPBudget e JAPPay são módulos independentes dentro do JAPFinance.
                         </p>
                       </div>
@@ -850,10 +889,10 @@ export const Permissions: React.FC = () => {
                           {/* Validação: Avisar se módulo ativo sem acesso ao app */}
                           {modulePermissions[selectedModule]?.canAccess && 
                            !permissionDetails.apps.japfinance && (
-                            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 flex items-start gap-2">
+                            <div className={clsx(DesignTokens.border.radius, 'border border-amber-200 bg-amber-50 p-3 flex items-start gap-2')}>
                               <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5" />
                               <div className="flex-1">
-                                <p className="text-xs font-medium text-amber-800">
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-amber-800')}>
                                   {selectedModule === 'jappay' 
                                     ? 'JAPPay é um módulo do JAPFinance. É necessário ter acesso ao app JAPFinance primeiro.'
                                     : 'Acesso ao módulo ativo, mas acesso ao app JAPFinance está desativado.'
@@ -862,7 +901,7 @@ export const Permissions: React.FC = () => {
                                 <button
                                   type="button"
                                   onClick={() => handleToggleApp('japfinance')}
-                                  className="text-xs text-amber-700 underline mt-1"
+                                  className={clsx(DesignTokens.typography.bodySmall, 'text-amber-700 underline mt-1')}
                                 >
                                   Ativar acesso ao app JAPFinance
                                 </button>
@@ -875,15 +914,17 @@ export const Permissions: React.FC = () => {
                             {/* Acesso ao Módulo */}
                             <label
                               className={clsx(
-                                'flex items-center justify-between rounded-xl p-4 ring-1 transition-all duration-200 cursor-pointer',
+                                'flex items-center justify-between p-4 ring-1 shadow-sm cursor-pointer',
+                                DesignTokens.border.radius,
+                                DesignTokens.animation.transition,
                                 modulePermissions[selectedModule]!.canAccess
-                                  ? 'ring-zinc-800 bg-zinc-800/5'
-                                  : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                  ? 'ring-zinc-800 bg-zinc-800/5 shadow-md'
+                                  : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                               )}
                             >
                               <div>
-                                <p className="text-sm font-medium text-zinc-700">Acesso ao Módulo</p>
-                                <p className="text-xs text-zinc-400">Permite acesso ao módulo</p>
+                                <p className={DesignTokens.typography.label}>Acesso ao Módulo</p>
+                                <p className={DesignTokens.typography.bodySmall}>Permite acesso ao módulo</p>
                               </div>
                               <button
                                 type="button"
@@ -891,10 +932,12 @@ export const Permissions: React.FC = () => {
                                   handleToggleModulePermission(selectedModule, 'canAccess')
                                 }
                                 className={clsx(
-                                  'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
+                                  'flex h-10 w-10 items-center justify-center',
+                                  DesignTokens.border.radius,
+                                  DesignTokens.animation.transition,
                                   modulePermissions[selectedModule]!.canAccess
-                                    ? 'bg-zinc-800 text-white'
-                                    : 'ring-1 ring-zinc-300 text-zinc-400 hover:ring-zinc-400'
+                                    ? 'bg-japhub-gray-dark text-white shadow-md'
+                                    : 'bg-zinc-100 text-zinc-500 shadow-sm hover:bg-zinc-200'
                                 )}
                               >
                                 {modulePermissions[selectedModule]!.canAccess ? (
@@ -908,10 +951,10 @@ export const Permissions: React.FC = () => {
                             {/* Permissões específicas do JAPPay (Pagamentos) */}
                             {selectedModule === 'jappay' && (
                               <div>
-                                <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-3">
+                                <h4 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
                                   Permissões por Rota
                                 </h4>
-                                <p className="text-xs text-zinc-400 mb-4">
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
                                   Controle de acesso específico para cada página do módulo JAPPay. As permissões funcionais (criar, aprovar, executar) são inferidas automaticamente a partir do acesso às rotas.
                                 </p>
                                   {[
@@ -958,15 +1001,15 @@ export const Permissions: React.FC = () => {
                                     <label
                                       key={key}
                                       className={clsx(
-                                        'flex items-center justify-between rounded-xl p-4 ring-1 transition-all duration-200 mb-3 cursor-pointer',
-                                        isEnabled
-                                          ? 'ring-zinc-800 bg-zinc-800/5'
-                                          : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                        'flex items-center justify-between p-4 ring-1 shadow-sm mb-3 cursor-pointer',
+                                        DesignTokens.border.radius,
+                                        DesignTokens.animation.transition,
+                                        isEnabled ? 'ring-zinc-800 bg-zinc-800/5 shadow-md' : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                       )}
                                     >
                                       <div>
-                                        <p className="text-sm font-medium text-zinc-700">{label}</p>
-                                        <p className="text-xs text-zinc-400">{description}</p>
+                                        <p className={DesignTokens.typography.label}>{label}</p>
+                                        <p className={DesignTokens.typography.bodySmall}>{description}</p>
                                       </div>
                                       <button
                                         type="button"
@@ -974,10 +1017,10 @@ export const Permissions: React.FC = () => {
                                           handleToggleModulePermission(selectedModule, key as keyof ModulePermission)
                                         }
                                         className={clsx(
-                                          'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
-                                          isEnabled
-                                            ? 'bg-zinc-800 text-white'
-                                            : 'ring-1 ring-zinc-300 text-zinc-400 hover:ring-zinc-400'
+                                          'flex h-10 w-10 items-center justify-center',
+                                          DesignTokens.border.radius,
+                                          DesignTokens.animation.transition,
+                                          isEnabled ? 'bg-japhub-gray-dark text-white shadow-md' : 'bg-zinc-100 text-zinc-500 shadow-sm hover:bg-zinc-200'
                                         )}
                                       >
                                         {isEnabled ? <Check className="h-4 w-4" strokeWidth={2} /> : <X className="h-4 w-4" strokeWidth={2} />}
@@ -993,10 +1036,10 @@ export const Permissions: React.FC = () => {
                           {selectedModule === 'japfinance' ? (
                             <div>
                               <div className="mb-3">
-                                <p className="text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-2">
+                                <p className={clsx(DesignTokens.typography.pageSubtitle, 'mb-2')}>
                                   Departamentos Permitidos
                                 </p>
-                                <p className="text-xs text-zinc-400 mb-4">
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
                                   Selecione os departamentos que o usuário pode visualizar. Cada departamento possui um centro de custo associado.
                                 </p>
                               </div>
@@ -1005,9 +1048,9 @@ export const Permissions: React.FC = () => {
                                   <LoadingSpinner size="sm" color="gray" />
                                 </div>
                               ) : departments.length === 0 ? (
-                                <p className="text-sm text-zinc-400">Nenhum departamento cadastrado.</p>
+                                <p className={DesignTokens.typography.bodySmall}>Nenhum departamento cadastrado.</p>
                               ) : (
-                                <div className="max-h-48 overflow-y-auto space-y-2">
+                                <div className={clsx('max-h-56 overflow-y-auto space-y-2 bg-white p-2 ring-1 ring-zinc-200/70', DesignTokens.border.radius)}>
                                   {departments.map((dept) => {
                                     const isSelected =
                                       modulePermissions[selectedModule]!.departmentIds?.includes(dept.id) || false;
@@ -1015,22 +1058,24 @@ export const Permissions: React.FC = () => {
                                       <label
                                         key={dept.id}
                                         className={clsx(
-                                          'flex items-center gap-3 rounded-xl p-3 ring-1 cursor-pointer transition-all duration-200',
+                                          'flex items-center gap-3 bg-white p-3.5 ring-1 shadow-sm cursor-pointer',
+                                          DesignTokens.border.radius,
+                                          DesignTokens.animation.transition,
                                           isSelected
-                                            ? 'ring-zinc-800 bg-zinc-800/5'
-                                            : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                            ? 'ring-japhub-gray-dark/70 bg-japhub-gray-dark/5 shadow-md'
+                                            : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                         )}
                                       >
                                         <input
                                           type="checkbox"
                                           checked={isSelected}
                                           onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                          className="rounded border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                          className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
                                         />
                                         <div className="flex-1">
-                                          <p className="text-sm font-medium text-zinc-700">{dept.name}</p>
+                                          <p className={DesignTokens.typography.label}>{dept.name}</p>
                                           {dept.description && (
-                                            <p className="text-xs text-zinc-400">{dept.description}</p>
+                                            <p className={DesignTokens.typography.bodySmall}>{dept.description}</p>
                                           )}
                                         </div>
                                       </label>
@@ -1045,15 +1090,17 @@ export const Permissions: React.FC = () => {
                               <div className="mb-4">
                                 <label
                                   className={clsx(
-                                    'flex items-center justify-between rounded-xl p-4 ring-1 transition-all duration-200 cursor-pointer',
+                                    'flex items-center justify-between p-4 ring-1 shadow-sm cursor-pointer',
+                                    DesignTokens.border.radius,
+                                    DesignTokens.animation.transition,
                                     modulePermissions[selectedModule]!.canViewAllRequests
-                                      ? 'ring-zinc-800 bg-zinc-800/5'
-                                      : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                      ? 'ring-zinc-800 bg-zinc-800/5 shadow-md'
+                                      : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                   )}
                                 >
                                   <div>
-                                    <p className="text-sm font-medium text-zinc-700">Ver Todas as Solicitações</p>
-                                    <p className="text-xs text-zinc-400">
+                                    <p className={DesignTokens.typography.label}>Ver Todas as Solicitações</p>
+                                    <p className={DesignTokens.typography.bodySmall}>
                                       {(() => {
                                         const canViewAllRequests = modulePermissions[selectedModule]!.canViewAllRequests;
                                         const canViewAllCostCenters = modulePermissions[selectedModule]!.canViewAllCostCenters;
@@ -1074,10 +1121,12 @@ export const Permissions: React.FC = () => {
                                       handleToggleModulePermission(selectedModule, 'canViewAllRequests')
                                     }
                                     className={clsx(
-                                      'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
+                                      'flex h-10 w-10 items-center justify-center',
+                                      DesignTokens.border.radius,
+                                      DesignTokens.animation.transition,
                                       modulePermissions[selectedModule]!.canViewAllRequests
-                                        ? 'bg-zinc-800 text-white'
-                                        : 'ring-1 ring-zinc-300 text-zinc-400 hover:ring-zinc-400'
+                                        ? 'bg-japhub-gray-dark text-white shadow-md'
+                                        : 'bg-zinc-100 text-zinc-500 shadow-sm hover:bg-zinc-200'
                                     )}
                                   >
                                     {modulePermissions[selectedModule]!.canViewAllRequests ? (
@@ -1093,15 +1142,17 @@ export const Permissions: React.FC = () => {
                               <div>
                                 <label
                                   className={clsx(
-                                    'flex items-center justify-between rounded-xl p-4 ring-1 transition-all duration-200 cursor-pointer',
+                                    'flex items-center justify-between p-4 ring-1 shadow-sm cursor-pointer',
+                                    DesignTokens.border.radius,
+                                    DesignTokens.animation.transition,
                                     modulePermissions[selectedModule]!.canViewAllCostCenters
-                                      ? 'ring-zinc-800 bg-zinc-800/5'
-                                      : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                      ? 'ring-zinc-800 bg-zinc-800/5 shadow-md'
+                                      : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                   )}
                                 >
                                   <div>
-                                    <p className="text-sm font-medium text-zinc-700">Ver Todos os Centros de Custo</p>
-                                    <p className="text-xs text-zinc-400">
+                                    <p className={DesignTokens.typography.label}>Ver Todos os Centros de Custo</p>
+                                    <p className={DesignTokens.typography.bodySmall}>
                                       {modulePermissions[selectedModule]!.canViewAllCostCenters
                                         ? 'Pode visualizar todos os departamentos e centros de custo'
                                         : 'Apenas departamentos específicos'}
@@ -1113,10 +1164,12 @@ export const Permissions: React.FC = () => {
                                       handleToggleModulePermission(selectedModule, 'canViewAllCostCenters')
                                     }
                                     className={clsx(
-                                      'flex h-10 w-10 items-center justify-center rounded-full transition-all duration-200',
+                                      'flex h-10 w-10 items-center justify-center',
+                                      DesignTokens.border.radius,
+                                      DesignTokens.animation.transition,
                                       modulePermissions[selectedModule]!.canViewAllCostCenters
-                                        ? 'bg-zinc-800 text-white'
-                                        : 'ring-1 ring-zinc-300 text-zinc-400 hover:ring-zinc-400'
+                                        ? 'bg-japhub-gray-dark text-white shadow-md'
+                                        : 'bg-zinc-100 text-zinc-500 shadow-sm hover:bg-zinc-200'
                                     )}
                                   >
                                     {modulePermissions[selectedModule]!.canViewAllCostCenters ? (
@@ -1129,8 +1182,8 @@ export const Permissions: React.FC = () => {
 
                                 {/* Seleção de Departamentos */}
                                 {!modulePermissions[selectedModule]!.canViewAllCostCenters && (
-                                  <div className="mt-4 rounded-xl ring-1 ring-zinc-200/70 p-4">
-                                    <p className="text-sm font-medium text-zinc-700 mb-3">
+                                  <div className={clsx(DesignTokens.japhub.card.baseBordered, 'mt-4 p-4')}>
+                                    <p className={clsx(DesignTokens.typography.pageSubtitle, 'mb-3')}>
                                       Departamentos Permitidos ({modulePermissions[selectedModule]!.departmentIds?.length || 0})
                                     </p>
                                     {isLoadingDepartments ? (
@@ -1138,9 +1191,9 @@ export const Permissions: React.FC = () => {
                                         <LoadingSpinner size="sm" color="gray" />
                                       </div>
                                     ) : departments.length === 0 ? (
-                                      <p className="text-sm text-zinc-400">Nenhum departamento cadastrado.</p>
+                                      <p className={DesignTokens.typography.bodySmall}>Nenhum departamento cadastrado.</p>
                                     ) : (
-                                      <div className="max-h-48 overflow-y-auto space-y-2">
+                                      <div className={clsx('max-h-56 overflow-y-auto space-y-2 bg-white p-2 ring-1 ring-zinc-200/70', DesignTokens.border.radius)}>
                                         {departments.map((dept) => {
                                           const isSelected =
                                             modulePermissions[selectedModule]!.departmentIds?.includes(dept.id) || false;
@@ -1148,22 +1201,24 @@ export const Permissions: React.FC = () => {
                                             <label
                                               key={dept.id}
                                               className={clsx(
-                                                'flex items-center gap-3 rounded-xl p-3 ring-1 cursor-pointer transition-all duration-200',
+                                                'flex items-center gap-3 bg-white p-3.5 ring-1 shadow-sm cursor-pointer',
+                                                DesignTokens.border.radius,
+                                                DesignTokens.animation.transition,
                                                 isSelected
-                                                  ? 'ring-zinc-800 bg-zinc-800/5'
-                                                  : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                                  ? 'ring-japhub-gray-dark/70 bg-japhub-gray-dark/5 shadow-md'
+                                                  : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                               )}
                                             >
                                               <input
                                                 type="checkbox"
                                                 checked={isSelected}
                                                 onChange={() => handleToggleDepartment(selectedModule, dept.id)}
-                                                className="rounded border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                                className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
                                               />
                                               <div className="flex-1">
-                                                <p className="text-sm font-medium text-zinc-700">{dept.name}</p>
+                                                <p className={DesignTokens.typography.label}>{dept.name}</p>
                                                 {dept.description && (
-                                                  <p className="text-xs text-zinc-400">{dept.description}</p>
+                                                  <p className={DesignTokens.typography.bodySmall}>{dept.description}</p>
                                                 )}
                                               </div>
                                             </label>
@@ -1180,21 +1235,23 @@ export const Permissions: React.FC = () => {
                           {/* Setores Permitidos para Assinaturas (apenas JAPPay) */}
                           {selectedModule === 'jappay' && modulePermissions.jappay?.canAccessSubscriptions && (
                             <div className="mt-6 space-y-3">
-                              <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                              <h4 className={DesignTokens.japhub.card.sectionLabel}>
                                 Setores Permitidos para Assinaturas
                               </h4>
-                              <p className="text-xs text-zinc-400">
+                              <p className={DesignTokens.typography.bodySmall}>
                                 Selecione os setores que o usuário pode visualizar nas assinaturas. 
                                 Deixe vazio para permitir ver todos os setores.
                               </p>
-                              <div className="max-h-64 overflow-y-auto space-y-2 rounded-xl ring-1 ring-zinc-200/70 p-4">
+                              <div className={clsx('max-h-64 overflow-y-auto space-y-2 ring-1 ring-zinc-200/70 p-4', DesignTokens.border.radius)}>
                                 {ALLOWED_SECTORS.map((sector) => {
                                   const isSelected = modulePermissions.jappay?.allowedSectors?.includes(sector);
                                   return (
                                     <label
                                       key={sector}
                                       className={clsx(
-                                        'flex items-center gap-3 rounded-xl p-3 ring-1 cursor-pointer transition-all duration-200',
+                                        'flex items-center gap-3 p-3 ring-1 cursor-pointer',
+                                        DesignTokens.border.radius,
+                                        DesignTokens.animation.transition,
                                         isSelected
                                           ? 'ring-zinc-800 bg-zinc-800/5'
                                           : 'ring-zinc-200/70 hover:ring-zinc-300'
@@ -1204,17 +1261,17 @@ export const Permissions: React.FC = () => {
                                         type="checkbox"
                                         checked={isSelected || false}
                                         onChange={() => handleToggleSector('jappay', sector)}
-                                        className="rounded border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                        className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
                                       />
                                       <div className="flex-1">
-                                        <p className="text-sm font-medium text-zinc-700">{sector}</p>
+                                        <p className={DesignTokens.typography.label}>{sector}</p>
                                       </div>
                                     </label>
                                   );
                                 })}
                               </div>
                               {(!modulePermissions.jappay.allowedSectors || modulePermissions.jappay.allowedSectors.length === 0) && (
-                                <p className="mt-2 text-xs text-zinc-400 italic">
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2 italic')}>
                                   Nenhum setor selecionado = pode ver todos os setores
                                 </p>
                               )}
@@ -1223,14 +1280,18 @@ export const Permissions: React.FC = () => {
 
                           {/* Gestão de Assinaturas – Visibilidade por departamento */}
                           <div className="mt-6 space-y-3">
-                            <h4 className="text-xs font-semibold uppercase tracking-wider text-zinc-400">
+                            <h4 className={DesignTokens.typography.pageSubtitle}>
                               Gestão de Assinaturas – Visibilidade por departamento
                             </h4>
-                            <p className="text-xs text-zinc-400">
+                            <p className={DesignTokens.typography.bodySmall}>
                               O usuário sempre vê assinaturas dos departamentos em que é <strong>gestor</strong> ou <strong>membro</strong>.
                               Para ver todas ou outros departamentos, use as opções abaixo.
                             </p>
-                            <label className="flex items-center gap-3 rounded-xl ring-1 ring-zinc-200/70 p-3 cursor-pointer hover:ring-zinc-300 transition-all duration-200">
+                            <label className={clsx(
+                              'flex items-center gap-3 bg-white p-3.5 ring-1 ring-zinc-200/70 shadow-sm cursor-pointer hover:ring-zinc-300 hover:shadow-md',
+                              DesignTokens.border.radius,
+                              DesignTokens.animation.transition
+                            )}>
                               <input
                                 type="checkbox"
                                 checked={modulePermissions.jappay?.canViewAllSubscriptions ?? false}
@@ -1245,21 +1306,21 @@ export const Permissions: React.FC = () => {
                                       : null,
                                   })
                                 }
-                                className="rounded border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                className="rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
                               />
                               <div>
-                                <p className="text-sm font-medium text-zinc-700">Pode ver todas as assinaturas</p>
-                                <p className="text-xs text-zinc-400">Ignora filtro por departamento (como admin)</p>
+                                <p className={DesignTokens.typography.label}>Pode ver todas as assinaturas</p>
+                                <p className={DesignTokens.typography.bodySmall}>Ignora filtro por departamento (como admin)</p>
                               </div>
                             </label>
                             {!(modulePermissions.jappay?.canViewAllSubscriptions ?? false) && (
                               <div>
-                                <p className="text-xs text-zinc-400 mb-2">
+                                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-2')}>
                                   Conceder acesso a departamentos adicionais (além dos que é gestor/membro):
                                 </p>
-                                <div className="max-h-64 overflow-y-auto space-y-2 rounded-xl ring-1 ring-zinc-200/70 p-4">
+                                <div className={clsx('max-h-56 overflow-y-auto space-y-2 bg-white p-2 ring-1 ring-zinc-200/70', DesignTokens.border.radius)}>
                                   {departments.length === 0 ? (
-                                    <p className="text-xs text-zinc-400">Nenhum departamento cadastrado.</p>
+                                    <p className={DesignTokens.typography.bodySmall}>Nenhum departamento cadastrado.</p>
                                   ) : (
                                     departments.map((dept) => {
                                       const isSelected = modulePermissions.jappay?.allowedDepartmentIds?.includes(dept.id);
@@ -1267,20 +1328,24 @@ export const Permissions: React.FC = () => {
                                         <label
                                           key={dept.id}
                                           className={clsx(
-                                            'flex items-center gap-3 rounded-xl p-3 ring-1 cursor-pointer transition-all duration-200',
-                                            isSelected ? 'ring-zinc-800 bg-zinc-800/5' : 'ring-zinc-200/70 hover:ring-zinc-300'
+                                            'flex items-center gap-3 bg-white p-3.5 ring-1 shadow-sm cursor-pointer',
+                                            DesignTokens.border.radius,
+                                            DesignTokens.animation.transition,
+                                            isSelected
+                                              ? 'ring-japhub-gray-dark/70 bg-japhub-gray-dark/5 shadow-md'
+                                              : 'ring-zinc-200/70 hover:ring-zinc-300 hover:shadow-md'
                                           )}
                                         >
                                           <input
                                             type="checkbox"
                                             checked={isSelected || false}
                                             onChange={() => handleToggleSubscriptionDepartment(dept.id)}
-                                            className="rounded border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
+                                            className="h-4 w-4 rounded-lg border-zinc-300 text-zinc-900 accent-zinc-800 focus:ring-2 focus:ring-zinc-800 focus:ring-offset-0"
                                           />
                                           <div className="flex-1">
-                                            <p className="text-sm font-medium text-zinc-700">{dept.name}</p>
+                                            <p className={DesignTokens.typography.label}>{dept.name}</p>
                                             {dept.description && (
-                                              <p className="text-xs text-zinc-400">{dept.description}</p>
+                                              <p className={DesignTokens.typography.bodySmall}>{dept.description}</p>
                                             )}
                                           </div>
                                         </label>
@@ -1303,7 +1368,7 @@ export const Permissions: React.FC = () => {
                   type="button"
                   onClick={handleSave}
                   disabled={!selectedUserId || !permissionDetails || isSaving}
-                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
+                  className={clsx(DesignTokens.japhub.button.primary, 'w-full disabled:opacity-50 disabled:cursor-not-allowed')}
                 >
                   {isSaving ? (
                     <LoadingSpinner size="sm" color="gray" />

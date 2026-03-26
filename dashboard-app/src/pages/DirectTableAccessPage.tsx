@@ -885,7 +885,7 @@ export const DirectTableAccessPage: React.FC = () => {
             <LogIn className="w-4.5 h-4.5" />
             Fazer login com Google
           </button>
-          <p className="text-[11px] text-gray-400 mt-5 flex items-center justify-center gap-1">
+          <p className="text-sm text-gray-400 mt-5 flex items-center justify-center gap-1">
             <Shield className="w-3 h-3" />
             Acesso seguro via permissão direta
           </p>
@@ -921,7 +921,7 @@ export const DirectTableAccessPage: React.FC = () => {
               <AlertTriangle className="w-8 h-8 text-red-500" />
             )}
           </div>
-          <h2 className="text-lg font-bold text-japhub-black mb-2">
+          <h2 className="text-base font-bold text-japhub-black mb-2">
             {isDenied ? 'Acesso negado' : 'Erro ao carregar'}
           </h2>
           <p className="text-sm text-japhub-gray-medium mb-6 leading-relaxed">{error}</p>

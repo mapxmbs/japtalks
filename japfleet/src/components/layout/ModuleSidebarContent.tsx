@@ -25,6 +25,7 @@ interface ModuleSidebarContentProps {
   onNavigate?: () => void;
   isCollapsed?: boolean;
   onToggleCollapse?: () => void;
+  isLoading?: boolean;
 }
 
 export const ModuleSidebarContent = ({
@@ -34,6 +35,7 @@ export const ModuleSidebarContent = ({
   onNavigate,
   isCollapsed = false,
   onToggleCollapse,
+  isLoading = false,
 }: ModuleSidebarContentProps) => {
   const [expandedModules, setExpandedModules] = useState<Record<string, boolean>>(() => ({
     ...(currentModule?.id ? { [currentModule.id]: true } : {}),
@@ -78,6 +80,12 @@ export const ModuleSidebarContent = ({
           )}
         >
           {!isCollapsed && <p className={hubSidebarNavSectionLabelClass(false)}>JAPLog</p>}
+          {isLoading && !isCollapsed && (
+            <div className="space-y-2 py-2">
+              <div className="h-11 rounded-xl bg-white/10 animate-pulse" />
+              <div className="h-11 rounded-xl bg-white/10 animate-pulse" />
+            </div>
+          )}
           {filteredModules.map((module) => {
             const Icon = MODULE_SIDEBAR_ICONS[module.id] || Car;
             const isActive = currentModule?.id === module.id;

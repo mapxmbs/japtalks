@@ -2,11 +2,12 @@ import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
 import { usePermissions } from '../contexts/PermissionContext'
-import { Sidebar } from '../components/dashboard/Sidebar'
+import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
 import { SubmissionCard } from '../components/approval/SubmissionCard'
 import { SubmissionFilters } from '../components/approval/SubmissionFilters'
 import { ErrorToast, useErrorToast, redirectTo } from '@japhub/shared'
-import { ListSkeleton } from '../components/ui'
+import { PageTransition, ListSkeleton } from '../components/ui'
 import { FormSubmission } from '../types/form'
 import { approvalApi } from '../services/approvalApi'
 import { CheckCircle, Clock, XCircle, FileText, Loader2 } from 'lucide-react'
@@ -96,30 +97,27 @@ export const ApprovalDashboard: React.FC = () => {
   }), [submissions])
 
   return (
-    <div className="h-screen flex overflow-hidden bg-japhub-gray-light">
-      {/* ── Sidebar ─────────────────────────────────── */}
-      <Sidebar />
-
-      {/* ── Área principal (dois painéis) ──────────── */}
-      <div className="flex flex-1 min-w-0 overflow-hidden">
-
-        {/* ── Painel Esquerdo: Informações e Filtros ── */}
-        <aside className="w-80 xl:w-96 flex-shrink-0 border-r border-gray-200 bg-white overflow-y-auto flex flex-col">
-          <div className="p-6 space-y-6">
-            {/* Título */}
-            <div>
-              <h1 className="text-2xl font-bold text-japhub-black">Aprovações</h1>
-              <p className="mt-1 text-sm text-japhub-gray-medium">Revise e aprove os envios pendentes.</p>
-            </div>
-
-            {/* Cards de contagem */}
+    <PageTransition>
+      <DashboardLayout
+        user={null}
+        fullWidthContent
+        header={
+          <PageHeader
+            variant="screen"
+            title="Aprovações"
+            description="Revise e aprove os envios pendentes"
+          />
+        }
+      >
+        <div className="flex gap-6 min-h-[calc(100vh-14rem)]">
+          <aside className="w-72 xl:w-80 flex-shrink-0 space-y-5">
             <div className="grid grid-cols-1 gap-3">
               <div className="flex items-center gap-3 p-3 rounded-xl bg-amber-50 border border-amber-100">
                 <div className="w-9 h-9 rounded-lg bg-amber-100 flex items-center justify-center flex-shrink-0">
-                  <Clock className="w-4 h-4 text-amber-600" />
+                  <Clock className="w-4 h-4 text-amber-600" strokeWidth={2} />
                 </div>
                 <div>
-                  <p className="text-xs text-amber-700 font-medium">Pendentes</p>
+                  <p className="text-sm text-amber-700 font-medium">Pendentes</p>
                   <p className="text-xl font-bold text-amber-900 leading-tight">
                     {isLoading ? '—' : total}
                   </p>
@@ -128,10 +126,10 @@ export const ApprovalDashboard: React.FC = () => {
 
               <div className="flex items-center gap-3 p-3 rounded-xl bg-emerald-50 border border-emerald-100">
                 <div className="w-9 h-9 rounded-lg bg-emerald-100 flex items-center justify-center flex-shrink-0">
-                  <CheckCircle className="w-4 h-4 text-emerald-600" />
+                  <CheckCircle className="w-4 h-4 text-emerald-600" strokeWidth={2} />
                 </div>
                 <div>
-                  <p className="text-xs text-emerald-700 font-medium">Aprovadas (carregadas)</p>
+                  <p className="text-sm text-emerald-700 font-medium">Aprovadas</p>
                   <p className="text-xl font-bold text-emerald-900 leading-tight">
                     {isLoading ? '—' : counts.approved}
                   </p>
@@ -140,78 +138,74 @@ export const ApprovalDashboard: React.FC = () => {
 
               <div className="flex items-center gap-3 p-3 rounded-xl bg-red-50 border border-red-100">
                 <div className="w-9 h-9 rounded-lg bg-red-100 flex items-center justify-center flex-shrink-0">
-                  <XCircle className="w-4 h-4 text-red-600" />
+                  <XCircle className="w-4 h-4 text-red-600" strokeWidth={2} />
                 </div>
                 <div>
-                  <p className="text-xs text-red-700 font-medium">Rejeitadas (carregadas)</p>
+                  <p className="text-sm text-red-700 font-medium">Rejeitadas</p>
                   <p className="text-xl font-bold text-red-900 leading-tight">
                     {isLoading ? '—' : counts.rejected}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3 p-3 rounded-xl bg-blue-50 border border-blue-100">
-                <div className="w-9 h-9 rounded-lg bg-blue-100 flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-4 h-4 text-japhub-gray-dark" />
+              <div className="flex items-center gap-3 p-3 rounded-xl bg-zinc-50 border border-zinc-200">
+                <div className="w-9 h-9 rounded-lg bg-zinc-100 flex items-center justify-center flex-shrink-0">
+                  <FileText className="w-4 h-4 text-zinc-600" strokeWidth={2} />
                 </div>
                 <div>
-                  <p className="text-xs text-japhub-gray-dark font-medium">Exibindo</p>
-                  <p className="text-xl font-bold text-blue-900 leading-tight">
+                  <p className="text-sm text-zinc-700 font-medium">Exibindo</p>
+                  <p className="text-xl font-bold text-zinc-900 leading-tight">
                     {isLoading ? '—' : `${submissions.length} / ${total}`}
                   </p>
                 </div>
               </div>
             </div>
 
-            {/* Filtros */}
             <div>
-              <h2 className="text-sm font-semibold text-japhub-gray-dark mb-3">Filtros</h2>
+              <h2 className="text-sm font-semibold text-zinc-700 mb-3">Filtros</h2>
               <SubmissionFilters filters={filters} onFiltersChange={setFilters} />
             </div>
-          </div>
-        </aside>
+          </aside>
 
-        {/* ── Painel Direito: Cards com scroll próprio ─ */}
-        <div ref={cardsScrollRef} className="flex-1 overflow-y-auto">
-          <div className="p-6 space-y-4 max-w-3xl mx-auto">
-            {isLoading ? (
-              <ListSkeleton items={5} />
-            ) : submissions.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-20 text-center">
-                <div className="w-16 h-16 rounded-2xl bg-japhub-gray-light flex items-center justify-center mb-4">
-                  <FileText className="w-7 h-7 text-gray-400" />
-                </div>
-                <h3 className="text-base font-semibold text-japhub-gray-dark mb-1">Nenhuma submissão</h3>
-                <p className="text-sm text-gray-400">Não há envios com os filtros selecionados.</p>
-              </div>
-            ) : (
-              <>
-                {submissions.map((submission) => (
-                  <SubmissionCard
-                    key={submission.id}
-                    submission={submission}
-                    onApproval={handleApproval}
-                  />
-                ))}
-
-                {/* Sentinel para scroll infinito dentro do painel de cards */}
-                {hasNextPage && (
-                  <div ref={sentinelRef} className="py-6 flex justify-center">
-                    {isLoadingMore && (
-                      <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        Carregando mais...
-                      </div>
-                    )}
+          <div ref={cardsScrollRef} className="flex-1 min-w-0">
+            <div className="space-y-4 max-w-3xl">
+              {isLoading ? (
+                <ListSkeleton items={5} />
+              ) : submissions.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-20 text-center">
+                  <div className="w-16 h-16 rounded-2xl bg-zinc-100 flex items-center justify-center mb-4">
+                    <FileText className="w-7 h-7 text-zinc-400" strokeWidth={2} />
                   </div>
-                )}
-              </>
-            )}
+                  <h3 className="text-base font-semibold text-zinc-900 mb-1">Nenhuma submissão</h3>
+                  <p className="text-sm text-zinc-500">Não há envios com os filtros selecionados.</p>
+                </div>
+              ) : (
+                <>
+                  {submissions.map((submission) => (
+                    <SubmissionCard
+                      key={submission.id}
+                      submission={submission}
+                      onApproval={handleApproval}
+                    />
+                  ))}
+
+                  {hasNextPage && (
+                    <div ref={sentinelRef} className="py-6 flex justify-center">
+                      {isLoadingMore && (
+                        <div className="flex items-center gap-2 text-sm text-zinc-500">
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          Carregando mais...
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
           </div>
         </div>
-      </div>
-
+      </DashboardLayout>
       <ErrorToast error={errorToast} onDismiss={dismissError} />
-    </div>
+    </PageTransition>
   )
 }

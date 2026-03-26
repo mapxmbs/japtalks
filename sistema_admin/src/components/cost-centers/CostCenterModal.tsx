@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import clsx from 'clsx';
 import {
   X,
   Building2,
@@ -17,6 +18,7 @@ import {
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { API_BASE_URL, getAuthHeaders, buildApiUrl } from '../../utils/apiConfig';
+import { DesignTokens } from '@japhub/shared';
 
 interface CostCenter {
   id: string;
@@ -623,26 +625,20 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
   // Função removida - não está sendo usada
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        />
-
-        <div className={`inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle ${isEditMode ? 'sm:max-w-4xl' : 'sm:max-w-2xl'} sm:w-full`}>
+    <div className={DesignTokens.modal.overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={clsx(DesignTokens.modal.container, isEditMode ? '!max-w-4xl' : '!max-w-2xl')} onClick={(e) => e.stopPropagation()}>
           {/* Header */}
-          <div className="bg-white px-6 py-4 border-b border-gray-200">
+          <div className={clsx(DesignTokens.modal.header, 'border-b border-zinc-200/70')}>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-100 rounded-lg">
-                  <Building2 className="h-5 w-5 text-primary-600" />
+                <div className={clsx('p-2 bg-zinc-100', DesignTokens.border.radiusSmall)}>
+                  <Building2 className="h-5 w-5 text-japhub-gray-dark" />
                 </div>
                 <div>
-                  <h3 className="text-lg font-medium text-japhub-text">
+                  <h3 className={DesignTokens.typography.modalTitle}>
                     {isEditMode ? 'Centro de Custo' : 'Novo Centro de Custo'}
                   </h3>
-                  <p className="text-sm text-gray-500">
+                  <p className={DesignTokens.typography.bodySmall}>
                     {isEditMode 
                       ? 'Edite as configurações especiais do centro de custo' 
                       : 'Dados básicos; valores são geridos via upload + revisão.'}
@@ -651,7 +647,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               </div>
               <button
                 onClick={onClose}
-                className="text-gray-400 hover:text-gray-500 transition-colors"
+                className={DesignTokens.button.icon}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -660,28 +656,26 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
 
           {/* Form */}
           <form onSubmit={handleSubmit}>
-            <div className="bg-white px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
+            <div className={clsx(DesignTokens.modal.body, 'space-y-4 max-h-[70vh]')}>
               {/* Campos Básicos - Read-only em modo edição */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Código */}
                 <div>
                   <label
                     htmlFor="code"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                    className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                   >
                     Código <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
                     <input
                       type="text"
                       id="code"
                       value={code}
                       onChange={(e) => !isEditMode && setCode(e.target.value.toUpperCase())}
                       disabled={isEditMode}
-                      className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                        errors.code ? 'border-red-300' : 'border-gray-300'
-                      } ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                      className={clsx(DesignTokens.japhub.form.control, 'pl-10', errors.code && '!border-red-300', isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                       placeholder="Ex: CC-001"
                     />
                   </div>
@@ -694,7 +688,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 <div>
                   <label
                     htmlFor="budgetYear"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                    className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                   >
                     Ano do Orçamento <span className="text-red-500">*</span>
                   </label>
@@ -706,7 +700,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                     disabled={isEditMode}
                     min="2000"
                     max="2100"
-                    className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                    className={clsx(DesignTokens.japhub.form.control, isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                   />
                 </div>
               </div>
@@ -715,7 +709,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               <div>
                 <label
                   htmlFor="description"
-                  className="block text-sm font-medium text-gray-700 mb-1"
+                  className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                 >
                   Descrição
                 </label>
@@ -725,7 +719,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   onChange={(e) => !isEditMode && setDescription(e.target.value)}
                   disabled={isEditMode}
                   rows={2}
-                  className={`w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                  className={clsx(DesignTokens.japhub.form.control, isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                   placeholder="Descreva o propósito do centro de custo..."
                 />
               </div>
@@ -734,20 +728,18 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               <div>
                 <label
                   htmlFor="department"
-                  className="block text-sm font-medium text-gray-700 mb-1"
+                  className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                 >
                   Departamento <span className="text-red-500">*</span>
                 </label>
                 <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                  <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
                   <select
                     id="department"
                     value={departmentId}
                     onChange={(e) => !isEditMode && setDepartmentId(e.target.value)}
                     disabled={isEditMode}
-                    className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                      errors.departmentId ? 'border-red-300' : 'border-gray-300'
-                    } ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                    className={clsx(DesignTokens.japhub.form.control, 'pl-10', errors.departmentId && '!border-red-300', isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                   >
                     <option value="">Selecione um departamento</option>
                     {departments.map((dept) => (
@@ -767,12 +759,12 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 <div>
                   <label
                     htmlFor="budgetTotal"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                    className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                   >
                     Orçamento Total (R$) <span className="text-red-500">*</span>
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
                     <input
                       type="text"
                       id="budgetTotal"
@@ -787,9 +779,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                         }
                       }}
                       disabled={isEditMode}
-                      className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                        errors.budgetTotal ? 'border-red-300' : 'border-gray-300'
-                      } ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                      className={clsx(DesignTokens.japhub.form.control, 'pl-10', errors.budgetTotal && '!border-red-300', isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                       placeholder="0.00"
                     />
                   </div>
@@ -802,28 +792,26 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 <div>
                   <label
                     htmlFor="tolerancePercentage"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                    className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                   >
                     Tolerância (%)
                   </label>
                   <div className="relative">
-                    <Percent className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <Percent className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
                     <input
                       type="text"
                       id="tolerancePercentage"
                       value={tolerancePercentage}
                       onChange={(e) => !isEditMode && setTolerancePercentage(e.target.value.replace(/[^\d,.-]/g, ''))}
                       disabled={isEditMode}
-                      className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                        errors.tolerancePercentage ? 'border-red-300' : 'border-gray-300'
-                      } ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                      className={clsx(DesignTokens.japhub.form.control, 'pl-10', errors.tolerancePercentage && '!border-red-300', isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                       placeholder="0.85 (para 85%)"
                     />
                   </div>
                   {errors.tolerancePercentage && (
                     <p className="mt-1 text-sm text-red-600">{errors.tolerancePercentage}</p>
                   )}
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-sm text-zinc-500">
                     Valor entre 0 e 1. Ex: 0.85 = 85% de tolerância
                   </p>
                 </div>
@@ -833,7 +821,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               <div>
                 <label
                   htmlFor="priority"
-                  className="block text-sm font-medium text-gray-700 mb-1"
+                  className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
                 >
                   Prioridade
                 </label>
@@ -844,23 +832,21 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   onChange={(e) => !isEditMode && setPriority(e.target.value)}
                   disabled={isEditMode}
                   min="1"
-                  className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                    errors.priority ? 'border-red-300' : 'border-gray-300'
-                  } ${isEditMode ? 'bg-gray-50 text-gray-500 cursor-not-allowed' : ''}`}
+                  className={clsx(DesignTokens.japhub.form.control, errors.priority && '!border-red-300', isEditMode && 'bg-zinc-50 text-zinc-500 cursor-not-allowed')}
                   placeholder="1 (maior prioridade)"
                 />
                 {errors.priority && (
                   <p className="mt-1 text-sm text-red-600">{errors.priority}</p>
                 )}
-                <p className="mt-1 text-xs text-gray-500">
+                <p className="mt-1 text-sm text-zinc-500">
                   Número inteiro. Quanto menor, maior a prioridade.
                 </p>
               </div>
 
               {/* Configurações Especiais */}
-              <div className="border-t border-gray-200 pt-4 mt-4">
-                <h4 className="text-sm font-medium text-gray-700 mb-3">
-                  ⚙️ Configurações Especiais
+              <div className="border-t border-zinc-200 pt-4 mt-4">
+                <h4 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
+                  Configurações Especiais
                 </h4>
                 <div className="space-y-3">
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -868,9 +854,9 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={skipCompliance}
                       onChange={(e) => setSkipCompliance(e.target.checked)}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                     />
-                    <span className="text-sm text-gray-700">
+                    <span className={DesignTokens.typography.label}>
                       Pular etapa de Compliance
                     </span>
                   </label>
@@ -879,9 +865,9 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={hideExpenseUnit}
                       onChange={(e) => setHideExpenseUnit(e.target.checked)}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                     />
-                    <span className="text-sm text-gray-700">
+                    <span className={DesignTokens.typography.label}>
                       Ocultar campo "Unidade da despesa"
                     </span>
                   </label>
@@ -890,9 +876,9 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={itemsAreSuppliers}
                       onChange={(e) => setItemsAreSuppliers(e.target.checked)}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                     />
-                    <span className="text-sm text-gray-700">
+                    <span className={DesignTokens.typography.label}>
                       Itens são fornecedores (usado para centro de Importação)
                     </span>
                   </label>
@@ -901,14 +887,14 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="checkbox"
                       checked={requiresCompanyOnly}
                       onChange={(e) => setRequiresCompanyOnly(e.target.checked)}
-                      className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                      className="rounded border-zinc-300 text-japhub-gray-dark focus:ring-japhub-gray-dark"
                     />
-                    <span className="text-sm text-gray-700">
+                    <span className={DesignTokens.typography.label}>
                       Requer apenas seleção de Empresa (empresa editável, não dropdown)
                     </span>
                   </label>
                 </div>
-                <p className="mt-2 text-xs text-gray-500">
+                <p className="mt-2 text-sm text-zinc-500">
                   Essas configurações definem comportamentos especiais para este centro de custo.
                   Para centros normais, deixe todas desmarcadas.
                   {isEditMode && ' Você pode editar essas configurações a qualquer momento.'}
@@ -917,11 +903,11 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
 
               {/* Seção de Itens - Apenas em modo edição */}
               {isEditMode && (
-                <div className="border-t border-gray-200 pt-4 mt-4">
+                <div className="border-t border-zinc-200 pt-4 mt-4">
                   <div className="flex items-center justify-between mb-4">
                     <div className="flex items-center gap-2">
-                      <FileSpreadsheet className="h-5 w-5 text-primary-600" />
-                      <h4 className="text-sm font-medium text-gray-700">
+                      <FileSpreadsheet className="h-5 w-5 text-japhub-gray-dark" />
+                      <h4 className={DesignTokens.japhub.card.sectionLabel}>
                         Itens do Centro de Custo ({expenseItems.length})
                       </h4>
                     </div>
@@ -929,7 +915,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       type="button"
                       onClick={loadExpenseItems}
                       disabled={loadingItems}
-                      className="text-sm text-primary-600 hover:text-primary-700 flex items-center gap-1"
+                      className="text-sm text-japhub-gray-dark hover:text-japhub-gray-dark flex items-center gap-1"
                     >
                       {loadingItems ? (
                         <Loader2 className="h-4 w-4 animate-spin" />
@@ -941,44 +927,44 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
 
                   {loadingItems ? (
                     <div className="text-center py-8">
-                      <Loader2 className="h-8 w-8 animate-spin text-primary-600 mx-auto mb-2" />
-                      <p className="text-sm text-gray-500">Carregando itens...</p>
+                      <Loader2 className="h-8 w-8 animate-spin text-japhub-gray-dark mx-auto mb-2" />
+                      <p className="text-sm text-zinc-500">Carregando itens...</p>
                     </div>
                   ) : expenseItems.length === 0 ? (
-                    <div className="text-center py-8 bg-blue-50 rounded-lg border border-blue-200">
-                      <FileSpreadsheet className="h-12 w-12 text-blue-400 mx-auto mb-3" />
-                      <p className="text-sm font-medium text-blue-900 mb-1">Nenhum item encontrado</p>
-                      <p className="text-xs text-blue-700 mb-3">
+                    <div className={clsx('text-center py-8 bg-zinc-50 border border-zinc-200', DesignTokens.border.radiusSmall)}>
+                      <FileSpreadsheet className="h-12 w-12 text-zinc-400 mx-auto mb-3" />
+                      <p className="text-sm font-medium text-zinc-900 mb-1">Nenhum item encontrado</p>
+                      <p className="text-sm text-zinc-700 mb-3">
                         Este centro de custo ainda não possui itens cadastrados no banco de dados.
                       </p>
-                      <div className="bg-white rounded-lg p-3 border border-blue-200 text-left">
-                        <p className="text-xs font-medium text-blue-900 mb-2">Para adicionar itens:</p>
-                        <ol className="text-xs text-blue-700 space-y-1 list-decimal list-inside">
+                      <div className="bg-white rounded-lg p-3 border border-zinc-200 text-left">
+                        <p className="text-sm font-medium text-zinc-900 mb-2">Para adicionar itens:</p>
+                        <ol className="text-sm text-zinc-700 space-y-1 list-decimal list-inside">
                           <li>Faça upload de uma planilha Excel (.xlsx ou .xls)</li>
                           <li>A planilha deve conter as colunas: <strong>ITEM</strong>, <strong>CÓDIGO</strong>, <strong>CATEGORIA</strong>, <strong>EMPRESA</strong></li>
                           <li>Após o upload, os itens serão processados e aparecerão aqui</li>
                         </ol>
                       </div>
-                      <p className="text-xs text-blue-600 mt-3">
+                      <p className="text-sm text-zinc-600 mt-3">
                         Centro de custo: <strong>{code}</strong> (ID: {costCenter?.id?.substring(0, 8)}...)
                       </p>
                     </div>
                   ) : (
-                    <div className="border border-gray-200 rounded-lg overflow-hidden">
+                    <div className="border border-zinc-200 rounded-lg overflow-hidden">
                       <div className="overflow-x-auto max-h-96">
-                        <table className="min-w-full divide-y divide-gray-200">
-                          <thead className="bg-gray-50 sticky top-0">
+                        <table className="min-w-full divide-y divide-zinc-200">
+                          <thead className="bg-zinc-50 sticky top-0">
                             <tr>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Item</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Código</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Categoria</th>
-                              <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Empresa</th>
-                              <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase">Ações</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase">Item</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase">Código</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase">Categoria</th>
+                              <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase">Empresa</th>
+                              <th className="px-4 py-3 text-right text-sm font-medium text-zinc-500 uppercase">Ações</th>
                             </tr>
                           </thead>
-                          <tbody className="bg-white divide-y divide-gray-200">
+                          <tbody className="bg-white divide-y divide-zinc-200">
                             {expenseItems.map((item) => (
-                              <tr key={item.id} className="hover:bg-gray-50">
+                              <tr key={item.id} className="hover:bg-zinc-50">
                                 {editingItemId === item.id ? (
                                   <>
                                     <td className="px-4 py-2">
@@ -986,7 +972,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.item || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, item: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -994,7 +980,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.code || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, code: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -1002,7 +988,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.category || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, category: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                                       />
                                     </td>
                                     <td className="px-4 py-2">
@@ -1010,7 +996,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         type="text"
                                         value={editedItem?.company || ''}
                                         onChange={(e) => setEditedItem({ ...editedItem, company: e.target.value })}
-                                        className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500"
+                                        className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                                       />
                                     </td>
                                     <td className="px-4 py-2 text-right">
@@ -1027,7 +1013,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         <button
                                           type="button"
                                           onClick={handleCancelEditItem}
-                                          className="text-gray-600 hover:text-gray-700 p-1"
+                                          className="text-zinc-600 hover:text-zinc-700 p-1"
                                           title="Cancelar"
                                         >
                                           <X className="h-4 w-4" />
@@ -1046,7 +1032,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                         <button
                                           type="button"
                                           onClick={() => handleStartEditItem(item)}
-                                          className="text-primary-600 hover:text-primary-700 p-1"
+                                          className="text-japhub-gray-dark hover:text-japhub-gray-dark p-1"
                                           title="Editar"
                                         >
                                           <Edit className="h-4 w-4" />
@@ -1071,8 +1057,8 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                     </div>
                   )}
 
-                  <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                    <p className="text-xs text-blue-800">
+                  <div className={clsx('mt-4 p-3 bg-zinc-50 border border-zinc-200', DesignTokens.border.radiusSmall)}>
+                    <p className="text-sm text-zinc-800">
                       <strong>Nota:</strong> As edições feitas aqui são temporárias. Para salvar permanentemente, faça upload de uma nova planilha com os dados atualizados.
                     </p>
                   </div>
@@ -1080,14 +1066,14 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               )}
 
               {/* Upload de Planilha de Itens */}
-              <div className="border-t border-gray-200 pt-4 mt-4">
+              <div className="border-t border-zinc-200 pt-4 mt-4">
                 <div className="flex items-center gap-2 mb-3">
-                  <FileSpreadsheet className="h-5 w-5 text-primary-600" />
-                  <label className="block text-sm font-medium text-gray-700">
+                  <FileSpreadsheet className="h-5 w-5 text-japhub-gray-dark" />
+                  <label className={clsx(DesignTokens.typography.label, 'block')}>
                     Planilha de Itens {!isEditMode ? '(opcional)' : ''}
                   </label>
                 </div>
-                <p className="text-sm text-gray-500 mb-4">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
                   {isEditMode 
                     ? 'Faça upload de uma nova planilha Excel (.xlsx) para atualizar os itens do centro de custo.'
                     : 'Selecione uma planilha Excel (.xlsx) para fazer upload dos itens após criar o centro de custo. A planilha deve conter as colunas: ITEM, CÓDIGO, CATEGORIA, EMPRESA.'}
@@ -1099,12 +1085,12 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                       htmlFor="spreadsheet-file"
                       className="flex-1 cursor-pointer"
                     >
-                      <div className="border-2 border-dashed border-gray-300 rounded-lg p-4 hover:border-primary-400 transition-colors text-center">
-                        <Upload className="h-6 w-6 text-gray-400 mx-auto mb-2" />
-                        <p className="text-sm text-gray-600">
+                      <div className="border-2 border-dashed border-zinc-300 rounded-lg p-4 hover:border-zinc-400 transition-colors text-center">
+                        <Upload className="h-6 w-6 text-zinc-400 mx-auto mb-2" />
+                        <p className="text-sm text-zinc-600">
                           {selectedFile ? selectedFile.name : 'Clique para selecionar arquivo Excel'}
                         </p>
-                        <p className="text-xs text-gray-400 mt-1">
+                        <p className="text-sm text-zinc-400 mt-1">
                           Apenas .xlsx ou .xls (máx. 10MB)
                         </p>
                       </div>
@@ -1120,8 +1106,8 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   </div>
 
                   {selectedFile && !isEditMode && (
-                    <div className="p-3 bg-blue-50 border border-blue-200 rounded-lg">
-                      <p className="text-sm text-blue-800 flex items-center gap-2">
+                    <div className={clsx('p-3 bg-zinc-50 border border-zinc-200', DesignTokens.border.radiusSmall)}>
+                      <p className="text-sm text-zinc-800 flex items-center gap-2">
                         <CheckCircle className="h-4 w-4" />
                         Arquivo selecionado. O upload será feito automaticamente após criar o centro de custo.
                       </p>
@@ -1138,7 +1124,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                         handleFileUpload();
                       }}
                       disabled={uploadingFile || !selectedFile}
-                      className="w-full px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                      className={clsx(DesignTokens.japhub.button.primary, 'w-full disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2')}
                     >
                       {uploadingFile ? (
                         <>
@@ -1177,7 +1163,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                             {uploadResult.message}
                           </p>
                           {uploadResult.success && uploadResult.processedItems !== undefined && (
-                            <p className="text-xs text-green-700 mt-1">
+                            <p className="text-sm text-green-700 mt-1">
                               {uploadResult.processedItems} item(ns) processado(s) com sucesso.
                               {uploadResult.errors && uploadResult.errors.length > 0 && (
                                 <span className="block mt-1">
@@ -1188,8 +1174,8 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                           )}
                           {uploadResult.errors && uploadResult.errors.length > 0 && (
                             <div className="mt-2 max-h-32 overflow-y-auto">
-                              <p className="text-xs font-medium text-red-700 mb-1">Erros encontrados:</p>
-                              <ul className="text-xs text-red-600 space-y-1">
+                              <p className="text-sm font-medium text-red-700 mb-1">Erros encontrados:</p>
+                              <ul className="text-sm text-red-600 space-y-1">
                                 {uploadResult.errors.slice(0, 5).map((error: { row: number; error: string }, idx: number) => (
                                   <li key={idx}>
                                     Linha {error.row}: {error.error}
@@ -1212,18 +1198,18 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
             </div>
 
             {/* Footer */}
-            <div className="bg-gray-50 px-6 py-4 flex items-center justify-end gap-3 border-t border-gray-200">
+            <div className={DesignTokens.modal.footer}>
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+                className={DesignTokens.japhub.button.secondary}
               >
                 {isEditMode ? 'Fechar' : 'Cancelar'}
               </button>
               {isEditMode ? (
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors flex items-center gap-2"
+                  className={clsx(DesignTokens.japhub.button.primary, 'flex items-center gap-2')}
                 >
                   <Save className="h-4 w-4" />
                   Salvar Configurações
@@ -1231,30 +1217,21 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
               ) : (
                 <button
                   type="submit"
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
+                  className={DesignTokens.japhub.button.primary}
                 >
                   Criar Centro de Custo
                 </button>
               )}
             </div>
           </form>
-        </div>
       </div>
 
       {/* Modal de Revisão da Planilha - Renderizado via Portal */}
       {isMounted && showReviewModal && reviewData && typeof window !== 'undefined' && document.body && createPortal(
         <div 
           data-review-modal="true"
-          className="fixed inset-0 z-[9999] overflow-y-auto" 
-          style={{ 
-            zIndex: 9999,
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)'
-          }}
+          className={DesignTokens.modal.overlay}
+          style={{ zIndex: 9999 }}
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setShowReviewModal(false);
@@ -1262,51 +1239,43 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
             }
           }}
         >
-          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-            <div
-              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-              onClick={() => {
-                setShowReviewModal(false);
-                setReviewData(null);
-              }}
-            />
-            <div 
-              className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full"
-              style={{ position: 'relative', zIndex: 10000 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="bg-white px-6 py-4 border-b border-gray-200">
+          <div 
+            className={clsx(DesignTokens.modal.container, '!max-w-6xl')}
+            style={{ position: 'relative', zIndex: 10000 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+              <div className={clsx(DesignTokens.modal.header, 'border-b border-zinc-200/70')}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary-100 rounded-lg">
-                      <FileSpreadsheet className="h-5 w-5 text-primary-600" />
+                    <div className={clsx('p-2 bg-zinc-100', DesignTokens.border.radiusSmall)}>
+                      <FileSpreadsheet className="h-5 w-5 text-japhub-gray-dark" />
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium text-japhub-text">
+                      <h3 className={DesignTokens.typography.modalTitle}>
                         Revisar Planilha
                       </h3>
-                      <p className="text-sm text-gray-500">
+                      <p className={DesignTokens.typography.bodySmall}>
                         Revise e edite os dados antes de confirmar
                       </p>
                     </div>
                   </div>
                   <button
                     onClick={() => setShowReviewModal(false)}
-                    className="text-gray-400 hover:text-gray-500 transition-colors"
+                    className={DesignTokens.button.icon}
                   >
                     <X className="h-5 w-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="bg-white px-6 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
+              <div className={clsx(DesignTokens.modal.body, 'space-y-6 max-h-[70vh]')}>
                 {/* Orçamento Total - Calculado automaticamente */}
-                <div className="border-b border-gray-200 pb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
+                <div className="border-b border-zinc-200 pb-4">
+                  <label className={clsx(DesignTokens.typography.label, 'block mb-2')}>
                     Orçamento Total (R$) - Calculado automaticamente
                   </label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
+                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
                     <input
                       type="text"
                       readOnly
@@ -1314,11 +1283,11 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                         minimumFractionDigits: 2,
                         maximumFractionDigits: 2,
                       })}
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
+                      className={clsx(DesignTokens.japhub.form.control, 'pl-10 bg-zinc-50 cursor-not-allowed')}
                       placeholder="0,00"
                     />
                   </div>
-                  <p className="mt-1 text-xs text-gray-500">
+                  <p className="mt-1 text-sm text-zinc-500">
                     Orçamento atual do centro de custo: R$ {reviewData.currentBudgetTotal.toLocaleString('pt-BR', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
@@ -1329,40 +1298,40 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 {/* Lista de Itens Editáveis */}
                 <div>
                   <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-sm font-medium text-gray-700">
+                    <h4 className={DesignTokens.japhub.card.sectionLabel}>
                       Itens ({reviewData.items.length})
                     </h4>
                     {reviewData.processing.errors && reviewData.processing.errors.length > 0 && (
-                      <div className="text-xs text-red-600">
+                      <div className="text-sm text-red-600">
                         {reviewData.processing.errors.length} erro(s) encontrado(s)
                       </div>
                     )}
                   </div>
 
                   <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50">
+                    <table className="min-w-full divide-y divide-zinc-200">
+                      <thead className="bg-zinc-50">
                         <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase tracking-wider">
                             Item
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase tracking-wider">
                             Código
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase tracking-wider">
                             Categoria
                           </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-left text-sm font-medium text-zinc-500 uppercase tracking-wider">
                             Empresa
                           </th>
-                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                          <th className="px-4 py-3 text-right text-sm font-medium text-zinc-500 uppercase tracking-wider">
                             Valor (R$)
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
+                      <tbody className="bg-white divide-y divide-zinc-200">
                         {reviewData.items.map((item, index) => (
-                          <tr key={index} className="hover:bg-gray-50">
+                          <tr key={index} className="hover:bg-zinc-50">
                             <td className="px-4 py-2">
                               <input
                                 type="text"
@@ -1372,7 +1341,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].item = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1384,7 +1353,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].code = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1396,7 +1365,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].category = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                               />
                             </td>
                             <td className="px-4 py-2">
@@ -1408,12 +1377,12 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                   newItems[index].company = e.target.value;
                                   setReviewData({ ...reviewData, items: newItems });
                                 }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                className="w-full px-2 py-1 text-sm border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                               />
                             </td>
                             <td className="px-4 py-2">
                               <div className="relative">
-                                <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-gray-400" />
+                                <DollarSign className="absolute left-2 top-1/2 transform -translate-y-1/2 h-3 w-3 text-zinc-400" />
                                 <input
                                   type="text"
                                   value={
@@ -1471,7 +1440,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                                     newItems[index].value = num;
                                     setReviewData({ ...reviewData, items: newItems });
                                   }}
-                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                                  className="w-full pl-7 pr-2 py-1 text-sm text-right border border-zinc-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark"
                                   placeholder="0,00"
                                 />
                               </div>
@@ -1485,7 +1454,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   {reviewData.processing.errors && reviewData.processing.errors.length > 0 && (
                     <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
                       <h5 className="text-sm font-medium text-red-800 mb-2">Erros encontrados:</h5>
-                      <ul className="text-xs text-red-700 space-y-1">
+                      <ul className="text-sm text-red-700 space-y-1">
                         {reviewData.processing.errors.map((error: any, idx: number) => (
                           <li key={idx}>
                             Linha {error.row}: {error.error}
@@ -1497,14 +1466,14 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                 </div>
               </div>
 
-              <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-3">
+              <div className={DesignTokens.modal.footer}>
                 <button
                   type="button"
                   onClick={() => {
                     setShowReviewModal(false);
                     setReviewData(null);
                   }}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                  className={DesignTokens.japhub.button.secondary}
                 >
                   Cancelar
                 </button>
@@ -1512,7 +1481,7 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   type="button"
                   onClick={handleConfirmUpload}
                   disabled={uploadingFile}
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
+                  className={clsx(DesignTokens.japhub.button.primary, 'disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2')}
                 >
                   {uploadingFile ? (
                     <>
@@ -1527,7 +1496,6 @@ export const CostCenterModal: React.FC<CostCenterModalProps> = ({
                   )}
                 </button>
               </div>
-            </div>
           </div>
         </div>,
         document.body

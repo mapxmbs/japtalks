@@ -195,7 +195,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
             </div>
             <div>
               <h2 className="text-base font-semibold text-japhub-text">Compartilhar tabela</h2>
-              <p className="text-[12px] text-gray-400">Gerencie links e permissões de acesso</p>
+              <p className="text-sm text-gray-400">Gerencie links e permissões de acesso</p>
             </div>
           </div>
           <button
@@ -224,7 +224,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
               {t.icon}
               {t.label}
               {t.count > 0 && (
-                <span className={`text-[10px] font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 ${
+                <span className={`text-sm font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1 ${
                   tab === t.key ? 'bg-japhub-gray-dark text-white' : 'bg-gray-200 text-japhub-gray-medium'
                 }`}>
                   {t.count}
@@ -262,10 +262,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
             <div className="space-y-5">
               {/* Create */}
               <div className="bg-japhub-gray-light rounded-xl p-4 border border-gray-100">
-                <p className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Novo link de compartilhamento</p>
+                <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Novo link de compartilhamento</p>
                 <div className="flex gap-2">
                   <select
-                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all"
+                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 bg-white transition-all"
                     value={newLinkRole}
                     onChange={(e) => setNewLinkRole(e.target.value)}
                   >
@@ -294,7 +294,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                     <Link2 className="w-6 h-6 text-gray-400" />
                   </div>
                   <p className="text-sm text-japhub-gray-medium font-medium">Nenhum link criado</p>
-                  <p className="text-[12px] text-gray-400">Crie um link acima para compartilhar esta tabela</p>
+                  <p className="text-sm text-gray-400">Crie um link acima para compartilhar esta tabela</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -305,7 +305,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
 
                     const copyOrExpired =
                       copiedId === link.id ? (
-                        <span className="text-[11px] text-emerald-600 flex items-center gap-1 font-medium px-2 py-1 bg-emerald-50 rounded-lg">
+                        <span className="text-sm text-emerald-600 flex items-center gap-1 font-medium px-2 py-1 bg-emerald-50 rounded-lg">
                           <Check className="w-3 h-3" />
                           Copiado!
                         </span>
@@ -325,7 +325,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                         </button>
                       ) : isActive && !sessionToken ? (
                         <span
-                          className="text-[10px] text-gray-400 italic px-2 py-1"
+                          className="text-sm text-gray-400 italic px-2 py-1"
                           title="Token disponível apenas no momento da criação. Crie um novo link para compartilhar."
                         >
                           Token expirado da sessão
@@ -346,16 +346,16 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${roleInfo.bg} ${roleInfo.color}`}>
+                            <span className={`text-sm font-semibold px-2 py-0.5 rounded-full ${roleInfo.bg} ${roleInfo.color}`}>
                               {roleInfo.label}
                             </span>
                             {!isActive && (
-                              <span className="text-[11px] font-medium text-red-500 bg-red-50 px-2 py-0.5 rounded-full">
+                              <span className="text-sm font-medium text-red-500 bg-red-50 px-2 py-0.5 rounded-full">
                                 {link.revokedAt ? 'Revogado' : 'Expirado'}
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-gray-400 mt-1">
+                          <p className="text-sm text-gray-400 mt-1">
                             Por {link.createdByName} · {new Date(link.createdAt).toLocaleDateString('pt-BR')}
                           </p>
                         </div>
@@ -382,36 +382,38 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
             <div className="space-y-5">
               {/* Grant */}
               <div className="bg-japhub-gray-light rounded-xl p-4 border border-gray-100">
-                <p className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Conceder acesso</p>
-                <div className="flex gap-2">
+                <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3">Conceder acesso</p>
+                <div className="flex flex-col sm:flex-row gap-2">
                   <input
                     type="email"
-                    className="flex-1 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all placeholder:text-gray-400"
+                    className="flex-1 min-w-0 px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 bg-white transition-all placeholder:text-gray-400"
                     placeholder="email@japura.com.br"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') handleGrantAccess() }}
                   />
-                  <select
-                    className="px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 bg-white transition-all"
-                    value={newRole}
-                    onChange={(e) => setNewRole(e.target.value)}
-                  >
-                    <option value="viewer">Viewer</option>
-                    <option value="editor">Editor</option>
-                    <option value="admin">Admin</option>
-                  </select>
-                  <button
-                    className="flex items-center gap-2 px-4 py-2.5 text-sm bg-japhub-gray-dark text-white rounded-lg hover:bg-black active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50"
-                    onClick={handleGrantAccess}
-                    disabled={granting || !newEmail.trim()}
-                  >
-                    {granting ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <UserPlus className="w-4 h-4" />
-                    )}
-                  </button>
+                  <div className="flex gap-2">
+                    <select
+                      className="flex-1 sm:flex-none px-3.5 py-2.5 text-sm border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 bg-white transition-all"
+                      value={newRole}
+                      onChange={(e) => setNewRole(e.target.value)}
+                    >
+                      <option value="viewer">Viewer</option>
+                      <option value="editor">Editor</option>
+                      <option value="admin">Admin</option>
+                    </select>
+                    <button
+                      className="flex items-center gap-2 px-4 py-2.5 text-sm bg-japhub-gray-dark text-white rounded-lg hover:bg-black active:bg-blue-800 font-medium transition-all shadow-sm shadow-blue-200 disabled:opacity-50 flex-shrink-0"
+                      onClick={handleGrantAccess}
+                      disabled={granting || !newEmail.trim()}
+                    >
+                      {granting ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <UserPlus className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
               </div>
 
@@ -422,7 +424,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                     <Users className="w-6 h-6 text-gray-400" />
                   </div>
                   <p className="text-sm text-japhub-gray-medium font-medium">Nenhum acesso concedido</p>
-                  <p className="text-[12px] text-gray-400">Adicione pessoas acima para compartilhar o acesso</p>
+                  <p className="text-sm text-gray-400">Adicione pessoas acima para compartilhar o acesso</p>
                 </div>
               ) : (
                 <div className="space-y-2">
@@ -445,12 +447,12 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
                         {/* User info */}
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-japhub-text truncate">{entry.userName}</p>
-                          <p className="text-[11px] text-gray-400 truncate">{entry.userEmail}</p>
+                          <p className="text-sm text-gray-400 truncate">{entry.userEmail}</p>
                         </div>
 
                         {/* Role select */}
                         <select
-                          className={`text-[12px] font-medium px-2.5 py-1.5 border rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 transition-all cursor-pointer ${roleInfo.bg} ${roleInfo.color} border-transparent`}
+                          className={`text-sm font-medium px-2.5 py-1.5 border rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 transition-all cursor-pointer ${roleInfo.bg} ${roleInfo.color} border-transparent`}
                           value={entry.role}
                           onChange={(e) => handleUpdateRole(entry.userId, e.target.value)}
                         >
@@ -478,7 +480,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ formId, isOpen, onClose 
 
         {/* Footer info */}
         <div className="px-6 py-3 border-t border-gray-100 bg-japhub-gray-light/50">
-          <p className="text-[11px] text-gray-400 flex items-center gap-1.5">
+          <p className="text-sm text-gray-400 flex items-center gap-1.5">
             <Shield className="w-3 h-3" />
             Apenas usuários autenticados com @japura.com.br podem acessar
           </p>

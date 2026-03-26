@@ -90,6 +90,8 @@ model User {
   japTasksRevisadoPor        JapTask[]                 @relation("JapTaskRevisadoPor")
   // Wellness
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
+  // Setores
+  sectorMembers              SectorMember[]            @relation("UserSectorMembers")
 
   @@map("users")
 }
@@ -105,9 +107,24 @@ model Sector {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  forms Form[] @relation("FormSector")
+  forms   Form[]         @relation("FormSector")
+  members SectorMember[]
 
   @@map("sectors")
+}
+
+model SectorMember {
+  id        String   @id @default(uuid())
+  sectorId  String   @map("sector_id")
+  userId    String   @map("user_id")
+  role      String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  sector Sector @relation(fields: [sectorId], references: [id], onDelete: Cascade)
+  user   User   @relation("UserSectorMembers", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([sectorId, userId])
+  @@map("sector_members")
 }
 
 model Form {

@@ -629,7 +629,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                         <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 flex-shrink-0" />
                         <div>
                           <p className="text-sm font-medium text-zinc-900">Aprovação Ativada</p>
-                          <p className="text-xs text-zinc-500 mt-0.5">
+                          <p className="text-sm text-zinc-500 mt-0.5">
                             Submissões requerem aprovação antes de serem finalizadas
                           </p>
                         </div>
@@ -637,7 +637,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                       
                       <div className="grid grid-cols-3 gap-3">
                         <div className="p-3 bg-zinc-50 rounded-xl">
-                          <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">Tipo</p>
+                          <p className="text-sm font-semibold text-zinc-500 uppercase tracking-wider mb-1">Tipo</p>
                           <p className="text-sm font-semibold text-zinc-900">
                             {approvalWorkflow.approvalType === 'single' && 'Simples'}
                             {approvalWorkflow.approvalType === 'multiple' && 'Múltipla'}
@@ -645,13 +645,13 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                           </p>
                         </div>
                         <div className="p-3 bg-zinc-50 rounded-xl">
-                          <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">Aprovadores</p>
+                          <p className="text-sm font-semibold text-zinc-500 uppercase tracking-wider mb-1">Aprovadores</p>
                           <p className="text-sm font-semibold text-zinc-900">
                             {approvalWorkflow.approvers?.length || 0}
                           </p>
                         </div>
                         <div className="p-3 bg-zinc-50 rounded-xl">
-                          <p className="text-[10px] font-semibold text-zinc-500 uppercase tracking-wider mb-1">Auto-aprovação</p>
+                          <p className="text-sm font-semibold text-zinc-500 uppercase tracking-wider mb-1">Auto-aprovação</p>
                           <p className="text-sm font-semibold text-zinc-900">
                             {approvalWorkflow.allowSelfApproval ? 'Sim' : 'Não'}
                           </p>
@@ -663,7 +663,7 @@ export const FormBuilder: React.FC<FormBuilderProps> = ({
                       <AlertCircle className="h-4 w-4 text-zinc-400 mt-0.5 flex-shrink-0" />
                       <div>
                         <p className="text-sm font-medium text-zinc-700">Aprovação Desativada</p>
-                        <p className="text-xs text-zinc-500 mt-0.5">
+                        <p className="text-sm text-zinc-500 mt-0.5">
                           Submissões são finalizadas automaticamente
                         </p>
                       </div>

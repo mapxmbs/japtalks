@@ -1,6 +1,7 @@
 import clsx from 'clsx';
 import { LogOut, Search, User, X } from 'lucide-react';
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import ReactDOM from 'react-dom';
 import { DesignTokens } from '../../designTokens';
 import { clearAuth } from '../../utils/auth';
 import { redirectTo } from '../../utils/config';
@@ -27,18 +28,31 @@ export const HubShellTopbar = memo<HubShellTopbarProps>(
     const [searchValue, setSearchValue] = useState('');
     const [showProfileMenu, setShowProfileMenu] = useState(false);
     const [showSearch, setShowSearch] = useState(false);
+    const [profilePos, setProfilePos] = useState({ top: 0, right: 0 });
     const profileMenuRef = useRef<HTMLDivElement>(null);
+    const profileBtnRef = useRef<HTMLButtonElement>(null);
+    const profilePanelRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
 
     useEffect(() => {
+      if (!showProfileMenu) return;
       const handleClickOutside = (event: MouseEvent) => {
-        if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        const t = event.target as Node;
+        if (
+          profileBtnRef.current && !profileBtnRef.current.contains(t) &&
+          profilePanelRef.current && !profilePanelRef.current.contains(t)
+        ) {
           setShowProfileMenu(false);
         }
       };
-      if (showProfileMenu) {
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
+      document.addEventListener('mousedown', handleClickOutside);
+      return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showProfileMenu]);
+
+    useEffect(() => {
+      if (showProfileMenu && profileBtnRef.current) {
+        const rect = profileBtnRef.current.getBoundingClientRect();
+        setProfilePos({ top: rect.bottom + 8, right: window.innerWidth - rect.right });
       }
     }, [showProfileMenu]);
 
@@ -145,8 +159,9 @@ export const HubShellTopbar = memo<HubShellTopbarProps>(
           ) : null}
 
           {user ? (
-            <div className="relative" ref={profileMenuRef}>
+            <div ref={profileMenuRef}>
               <button
+                ref={profileBtnRef}
                 type="button"
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 className={clsx(
@@ -162,13 +177,15 @@ export const HubShellTopbar = memo<HubShellTopbarProps>(
                 <User className="h-5 w-5" strokeWidth={2} />
               </button>
 
-              {showProfileMenu ? (
+              {showProfileMenu ? ReactDOM.createPortal(
                 <div
+                  ref={profilePanelRef}
                   className={clsx(
-                    'absolute right-0 z-50 mt-2 w-56 border-0 py-1 shadow-lg',
+                    'fixed w-56 border-0 py-1 shadow-2xl',
                     DesignTokens.bg.primary,
                     DesignTokens.border.radiusSmall,
                   )}
+                  style={{ top: profilePos.top, right: profilePos.right, zIndex: 9999 }}
                 >
                   {user.name ? (
                     <div className={clsx(DesignTokens.spacing.pxMedium, DesignTokens.spacing.py, 'bg-zinc-50/80')}>
@@ -205,7 +222,8 @@ export const HubShellTopbar = memo<HubShellTopbarProps>(
                     <LogOut className="h-5 w-5" strokeWidth={2} />
                     <span>Sair</span>
                   </button>
-                </div>
+                </div>,
+                document.body
               ) : null}
             </div>
           ) : null}

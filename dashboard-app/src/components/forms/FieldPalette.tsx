@@ -87,7 +87,7 @@ const DraggableField: React.FC<DraggableFieldProps> = ({ fieldType, onAddField }
         <span className="block text-sm font-semibold text-japhub-text truncate">
           {fieldType.label}
         </span>
-        <span className="block text-xs text-japhub-gray-medium truncate mt-0.5">
+        <span className="block text-sm text-japhub-gray-medium truncate mt-0.5">
           {fieldType.description}
         </span>
       </div>
@@ -192,7 +192,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Buscar campo..."
-            className="block w-full h-10 pl-10 pr-9 rounded-lg border border-zinc-200 bg-zinc-50 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-zinc-300"
+            className="block w-full h-10 pl-10 pr-9 rounded-lg border border-zinc-200 bg-zinc-50 text-sm text-japhub-text placeholder:text-japhub-gray-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
           />
           {searchQuery && (
             <button
@@ -210,7 +210,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
       <div className="flex-1 overflow-y-auto main-scroll-clean px-3 py-4 space-y-4">
         {filteredFields !== null ? (
           <div>
-            <p className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3 px-1">
+            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider mb-3 px-1">
               {filteredFields.length} resultado{filteredFields.length !== 1 ? 's' : ''}
             </p>
             {filteredFields.length > 0 ? (
@@ -222,10 +222,10 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
             ) : (
               <div className="py-8 text-center">
                 <div className="w-12 h-12 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center mx-auto mb-3">
-                  <Search className="h-6 w-6 text-japhub-gray-medium" strokeWidth={1.75} />
+                  <Search className="h-6 w-6 text-japhub-gray-medium" strokeWidth={2} />
                 </div>
                 <p className="text-sm font-medium text-japhub-text">Nenhum campo encontrado</p>
-                <p className="text-xs text-japhub-gray-medium mt-1">Tente outro termo na busca</p>
+                <p className="text-sm text-japhub-gray-medium mt-1">Tente outro termo na busca</p>
               </div>
             )}
           </div>
@@ -239,7 +239,7 @@ export const FieldPalette: React.FC<FieldPaletteProps> = ({ onAddField }) => {
                     onClick={() => toggleCategory(category.id)}
                     className="flex items-center justify-between w-full px-2 py-2 rounded-lg text-japhub-gray-medium hover:bg-zinc-100 hover:text-japhub-text transition-colors"
                   >
-                    <span className="text-[11px] font-bold text-japhub-text uppercase tracking-widest">
+                    <span className="text-sm font-bold text-japhub-text uppercase tracking-widest">
                       {category.label}
                     </span>
                     <ChevronDown

@@ -30,19 +30,19 @@ const VehiclePermissionsAdminPage = lazy(() => import('./pages/VehiclePermission
 /** Redireciona para a primeira rota acessível ou mostra o Resumo */
 const JapFleetEntryRedirect: React.FC<{ user: any }> = ({ user }) => {
   const { permissions, loading } = usePermissionContext();
-  if (loading) return null;
 
-  // Se tem acesso ao dashboard, renderiza o Resumo
+  if (loading) {
+    return <LoadingView message="Carregando..." />;
+  }
+
   if (permissions?.canViewDashboard) {
-    const ResumoPage = lazy(() => import('./pages/JapFleetResumoPage').then((m) => ({ default: m.JapFleetResumoPage })));
     return (
       <Suspense fallback={<LoadingView message="Carregando..." />}>
-        <ResumoPage user={user} />
+        <JapFleetResumoPage user={user} />
       </Suspense>
     );
   }
 
-  // Procura a primeira rota acessível (pula /japfleet que é o próprio Resumo)
   if (permissions) {
     for (const route of BASE_JAPFLEET_ROUTES) {
       if (route.to === '/japfleet') continue;

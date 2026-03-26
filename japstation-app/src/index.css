@@ -5,6 +5,14 @@
 @tailwind utilities;
 
 @layer base {
+  button {
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  button:focus,
+  button:focus-visible {
+    outline: none;
+  }
   html { height: 100%; scroll-behavior: smooth; }
   body {
     @apply bg-japhub-gray-light text-japhub-text font-sans antialiased;

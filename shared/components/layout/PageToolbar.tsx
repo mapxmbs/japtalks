@@ -104,12 +104,12 @@ export function PageToolbar({
     <div className="flex w-full min-w-0 items-center gap-2 pb-1">
       <div
         className={clsx(
-          'flex min-h-10 min-w-0 flex-1 flex-nowrap items-center overflow-x-auto overflow-y-hidden',
+          'flex min-h-10 min-w-0 flex-1 flex-wrap items-center',
           DesignTokens.spacing.gapSmall
         )}
         style={{ scrollbarWidth: 'thin' }}
       >
-        {hasLeading && <div className="flex flex-shrink-0 items-center">{leadingSlot}</div>}
+        {hasLeading && leadingSlot}
         {filters.length > 0 && (
           <>
             {filters.map((f, i) => {
@@ -121,34 +121,18 @@ export function PageToolbar({
                   type="button"
                   onClick={() => onFilterChange?.(f.id)}
                   className={clsx(
-                    'flex-shrink-0 h-10 inline-flex items-center', DesignTokens.spacing.gapSmall, 'px-3', DesignTokens.border.radiusSmall,
-                    'text-sm font-medium',
-                    DesignTokens.animation.transition,
+                    DesignTokens.projectTab.pill,
                     isActive
-                      ? 'bg-zinc-900 shadow-md'
-                      : clsx(DesignTokens.bg.secondary, 'border-0', DesignTokens.text.primary, 'shadow-sm hover:bg-zinc-200/70')
+                      ? DesignTokens.projectTab.pillActive
+                      : DesignTokens.projectTab.pillInactive
                   )}
-                  style={isActive ? { color: '#ffffff' } : undefined}
                 >
                   {FilterIcon && (
                     <FilterIcon
-                      className="w-4 h-4 flex-shrink-0"
-                      style={isActive ? { color: '#ffffff' } : undefined}
+                      className={clsx('w-4 h-4 flex-shrink-0', isActive ? 'text-white' : 'text-zinc-600')}
                     />
                   )}
-                  <span className="truncate" style={isActive ? { color: '#ffffff' } : undefined}>{f.label}</span>
-                  {f.badge !== undefined && f.badge > 0 && (
-                    <span
-                      className={clsx(
-                        'min-w-[18px] h-[18px] px-1.5 rounded-full inline-flex items-center justify-center',
-                        'text-xs font-semibold leading-none',
-                        isActive ? 'bg-white/30' : 'bg-zinc-200'
-                      )}
-                      style={isActive ? { color: '#ffffff' } : { color: '#3f3f46' }}
-                    >
-                      {f.badge}
-                    </span>
-                  )}
+                  <span className={clsx('truncate', isActive ? 'text-white' : 'text-zinc-900')}>{f.label}</span>
                 </button>
               );
             })}
@@ -160,13 +144,8 @@ export function PageToolbar({
         {views.length > 0 && (
           <div
             className={clsx(
-              'flex-shrink-0 flex items-center',
-              DesignTokens.border.radiusSmall,
-              DesignTokens.bg.secondary,
-              'border-0',
-              'shadow-sm',
-              'px-1',
-              barClass
+              'flex-shrink-0',
+              DesignTokens.projectTab.viewSegment
             )}
           >
             {views.map((v) => {
@@ -178,12 +157,11 @@ export function PageToolbar({
                   type="button"
                   onClick={() => onViewChange?.(v.id)}
                   className={clsx(
-                    'inline-flex items-center justify-center h-8 w-8',
-                    DesignTokens.border.radiusSmall,
-                    DesignTokens.animation.transition,
+                    DesignTokens.projectTab.viewSegmentBtn,
+                    'h-8 w-8',
                     isActive
-                      ? clsx(DesignTokens.bg.dark, DesignTokens.text.white)
-                      : clsx(DesignTokens.text.secondary, 'hover:bg-zinc-50')
+                      ? DesignTokens.projectTab.viewSegmentBtnActive
+                      : DesignTokens.projectTab.viewSegmentBtnIdle
                   )}
                   title={v.label}
                   aria-label={v.label}
@@ -199,15 +177,7 @@ export function PageToolbar({
           <button
             type="button"
             onClick={onPrimaryAction}
-            className={clsx(
-              'flex-shrink-0 h-10 w-10 flex items-center justify-center',
-              DesignTokens.border.radiusSmall,
-              DesignTokens.bg.dark,
-              DesignTokens.text.white,
-              'shadow-sm hover:shadow-md',
-              DesignTokens.animation.transition,
-              barClass
-            )}
+            className={DesignTokens.projectTab.iconBtnPrimary}
             title={primaryActionLabel}
             aria-label={primaryActionLabel}
           >
@@ -231,16 +201,7 @@ export function PageToolbar({
                 <button
                   type="button"
                   onClick={() => setIsSearchOpen(true)}
-                  className={clsx(
-                    'flex-shrink-0 h-10 w-10 flex items-center justify-center',
-                    DesignTokens.border.radiusSmall,
-                    DesignTokens.bg.secondary,
-                    'border-0',
-                    'shadow-sm hover:shadow-md',
-                    DesignTokens.text.secondary,
-                    'hover:bg-zinc-200/70',
-                    DesignTokens.animation.transition
-                  )}
+                  className={DesignTokens.projectTab.iconBtn}
                   title={searchPlaceholder}
                   aria-label={searchPlaceholder}
                 >

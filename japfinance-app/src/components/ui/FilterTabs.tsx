@@ -1,4 +1,4 @@
-import { memo, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
 import clsx from 'clsx';
 import { DesignTokens } from '@japhub/shared';
 
@@ -18,15 +18,6 @@ interface FilterTabsProps {
   variant?: 'default' | 'minimal';
 }
 
-/* Identidade Japurá: abas ativas em cinza escuro; variantes ignoradas para padrão único */
-const variantMap: Record<NonNullable<FilterTab['variant']>, { bg: string; text: string; border: string }> = {
-  neutral: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
-  success: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
-  info: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
-  warning: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
-  danger: { bg: '#202121', text: '#FFFFFF', border: '#202121' },
-};
-
 export const FilterTabs = ({
   tabs,
   activeTab,
@@ -44,7 +35,7 @@ export const FilterTabs = ({
 
     setIsChanging(true);
     onChange(tabId);
-    
+
     setTimeout(() => {
       setIsChanging(false);
     }, 300);
@@ -55,7 +46,6 @@ export const FilterTabs = ({
       <div className={clsx('flex gap-2', className)}>
         {tabs.map((tab) => {
           const isActive = tab.id === activeTab;
-          const colors = tab.variant ? variantMap[tab.variant] : variantMap.neutral;
 
           return (
             <button
@@ -64,24 +54,18 @@ export const FilterTabs = ({
               onClick={() => handleChange(tab.id)}
               disabled={isChanging}
               className={clsx(
-                'rounded-full px-2.5 py-1 transition-colors whitespace-nowrap',
-                DesignTokens.typography.label,
-                DesignTokens.animation.transition,
-                'border border-neutral-200 bg-white shadow-sm',
-                stretch && 'flex-1',
-                !isActive && 'text-japhub-gray-medium hover:border-gray-300 hover:text-japhub-text',
+                'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-full transition-all duration-200 text-sm font-medium active:scale-[0.98]',
+                stretch && 'flex-1 justify-center',
+                isActive
+                  ? 'bg-zinc-900 text-white shadow-md'
+                  : 'border border-neutral-200 bg-white text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md',
                 isChanging && 'opacity-50 cursor-wait',
               )}
-              style={
-                isActive
-                  ? { backgroundColor: colors.bg, color: colors.text, borderColor: colors.border }
-                  : undefined
-              }
             >
               <span className="inline-flex items-center justify-center gap-1">
                 {tab.label}
                 {typeof tab.count !== 'undefined' && tab.count !== null && (
-                  <span className={clsx(DesignTokens.typography.bodySmall, isActive ? 'text-white/80' : 'text-japhub-gray-medium')}>
+                  <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                     ({tab.count.toLocaleString('pt-BR')})
                   </span>
                 )}
@@ -93,18 +77,16 @@ export const FilterTabs = ({
     );
   }
 
-  // Default variant — padrão sistema: bordas arredondadas e sombra
   return (
     <div
       className={clsx(
-        'inline-flex w-full rounded-2xl border border-gray-200 bg-white p-1 shadow-md',
+        'inline-flex w-full rounded-2xl border border-gray-200 bg-white p-1 shadow-sm',
         className,
       )}
       role="tablist"
     >
       {tabs.map((tab) => {
         const isActive = tab.id === activeTab;
-        const colors = tab.variant ? variantMap[tab.variant] : variantMap.neutral;
 
         return (
           <button
@@ -115,24 +97,18 @@ export const FilterTabs = ({
             onClick={() => handleChange(tab.id)}
             disabled={isChanging}
             className={clsx(
-              'relative flex-1 rounded-xl px-3 py-2 whitespace-nowrap',
-              DesignTokens.typography.label,
-              DesignTokens.animation.transition,
-              'text-center select-none',
-              !isActive && 'text-neutral-500 hover:text-neutral-700 hover:bg-gray-50',
-              isActive && 'shadow-md',
+              DesignTokens.projectTab.pill,
+              'flex-1 justify-center',
+              isActive
+                ? DesignTokens.projectTab.pillActive
+                : DesignTokens.projectTab.pillInactive,
               isChanging && 'opacity-50 cursor-wait',
             )}
-            style={
-              isActive
-                ? { backgroundColor: colors.bg, color: colors.text }
-                : undefined
-            }
           >
             <span className="inline-flex items-center justify-center gap-1">
               {tab.label}
               {typeof tab.count !== 'undefined' && tab.count !== null && (
-                <span className={clsx('text-xs', isActive ? 'opacity-75' : 'text-neutral-400')}>
+                <span className={clsx('text-xs font-bold', isActive ? 'text-white/80' : 'text-zinc-500')}>
                   {tab.count.toLocaleString('pt-BR')}
                 </span>
               )}

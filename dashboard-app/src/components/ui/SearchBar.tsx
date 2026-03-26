@@ -1,23 +1,15 @@
 import React from 'react'
 import { Search, X } from 'lucide-react'
+import clsx from 'clsx'
 
 interface SearchBarProps {
-  /** Valor atual da busca */
   value: string
-  /** Callback chamado quando o valor muda */
   onChange: (value: string) => void
-  /** Texto do placeholder */
   placeholder?: string
-  /** Callback chamado ao limpar a busca */
   onClear?: () => void
-  /** Classe CSS adicional */
   className?: string
 }
 
-/**
- * SearchBar - Barra de busca do Design System JapHub.
- * Padding à esquerda (input-with-icon-left) evita conflito da lupa com o texto.
- */
 export const SearchBar: React.FC<SearchBarProps> = ({
   value,
   onChange,
@@ -31,9 +23,9 @@ export const SearchBar: React.FC<SearchBarProps> = ({
   }
 
   return (
-    <div className={`relative ${className}`}>
+    <div className={clsx('relative', className)}>
       <Search
-        className="absolute left-4 top-1/2 -translate-y-1/2 h-5 w-5 text-japhub-gray-dark pointer-events-none z-10"
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400"
         strokeWidth={2}
         aria-hidden
       />
@@ -42,20 +34,24 @@ export const SearchBar: React.FC<SearchBarProps> = ({
         placeholder={placeholder}
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="input input-with-icon-left block w-full pr-11 py-3 rounded-xl text-sm font-medium border-2 border-gray-200 focus:border-japhub-gray-dark focus:ring-2 focus:ring-japhub-gray-dark/20"
+        className={clsx(
+          'w-full rounded-xl pl-10 pr-10 py-2.5 text-sm font-medium',
+          'border border-zinc-200 bg-white text-japhub-gray-dark',
+          'placeholder:text-japhub-gray-medium',
+          'transition-colors duration-200',
+          'focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
+        )}
       />
       {value && (
         <button
           type="button"
           onClick={handleClear}
-          className="absolute inset-y-0 right-0 pr-3 flex items-center text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light rounded-lg transition-colors z-10"
+          className="absolute inset-y-0 right-0 pr-3 flex items-center text-zinc-400 hover:text-zinc-900 transition-colors"
           aria-label="Limpar busca"
         >
-          <X className="h-5 w-5" />
+          <X className="h-4 w-4" />
         </button>
       )}
     </div>
   )
 }
-
-

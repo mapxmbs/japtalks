@@ -3,6 +3,8 @@ import { useForm } from 'react-hook-form';
 import { X, Settings, DollarSign, Clock, FileText, CheckCircle } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { API_BASE_URL, getAuthHeaders } from '../../utils/apiConfig';
 
 interface LiquidityPolicy {
@@ -87,7 +89,6 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
 
   const handleFormSubmit = async (data: LiquidityPolicyFormData) => {
     try {
-      // Parse JSON fields
       let priorityRules: any = null;
       let autoApprovalRules: any = null;
 
@@ -119,7 +120,6 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
       };
 
       if (isEditMode && policy) {
-        // Update - inclui isActive
         payload.isActive = data.isActive;
         await axios.put(
           `${API_BASE_URL}/governance/liquidity-policies/${policy.id}`,
@@ -128,7 +128,6 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
         );
         toast.success('Política atualizada com sucesso');
       } else {
-        // Create - não inclui isActive (será true por padrão no banco)
         await axios.post(
           `${API_BASE_URL}/governance/liquidity-policies`,
           payload,
@@ -149,34 +148,31 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg w-full max-w-2xl max-h-[90vh] overflow-y-auto">
-        {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+    <div className={DesignTokens.modal.overlay}>
+      <div className={clsx(DesignTokens.modal.container, '!max-w-2xl')}>
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
           <div className="flex items-center space-x-2">
-            <Settings className="h-5 w-5 text-primary-600" />
-            <h3 className="text-lg font-semibold text-japhub-text">
+            <Settings className="h-5 w-5 text-japhub-gray-dark" />
+            <h3 className={DesignTokens.typography.modalTitle}>
               {isEditMode ? 'Editar Política de Liquidez' : 'Nova Política de Liquidez'}
             </h3>
           </div>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className={DesignTokens.button.icon}
             disabled={isSubmitting}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
-        {/* Form */}
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="p-6 space-y-4">
-          {/* Nome */}
+        <form onSubmit={handleSubmit(handleFormSubmit)} className={clsx(DesignTokens.modal.body, 'space-y-4')}>
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="name" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Nome da Política *
             </label>
             <div className="relative">
-              <Settings className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Settings className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('name', {
                   required: 'Nome é obrigatório',
@@ -186,7 +182,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
                   }
                 })}
                 type="text"
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 placeholder="Ex: Política Conservadora"
                 disabled={isSubmitting}
               />
@@ -196,29 +192,26 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
             )}
           </div>
 
-          {/* Descrição */}
           <div>
-            <label htmlFor="description" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="description" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Descrição
             </label>
             <textarea
               {...register('description')}
               rows={3}
-              className="input input-md w-full"
+              className={DesignTokens.japhub.form.control}
               placeholder="Descreva o propósito e critérios desta política..."
               disabled={isSubmitting}
             />
           </div>
 
-          {/* Grid: Reserva Mínima e Atraso Máximo */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Reserva Mínima de Caixa */}
             <div>
-              <label htmlFor="minCashReserve" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="minCashReserve" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
                 Reserva Mínima de Caixa (R$)
               </label>
               <div className="relative">
-                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
                 <input
                   {...register('minCashReserve', {
                     min: {
@@ -230,7 +223,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
                   type="number"
                   step="0.01"
                   min="0"
-                  className="pl-10 input input-md w-full"
+                  className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                   placeholder="0.00"
                   disabled={isSubmitting}
                 />
@@ -238,18 +231,17 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
               {errors.minCashReserve && (
                 <p className="mt-1 text-sm text-red-600">{errors.minCashReserve.message}</p>
               )}
-              <p className="mt-1 text-xs text-gray-500">
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
                 Valor mínimo que deve permanecer no caixa
               </p>
             </div>
 
-            {/* Atraso Máximo de Pagamento */}
             <div>
-              <label htmlFor="maxPaymentDelay" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="maxPaymentDelay" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
                 Atraso Máximo de Pagamento (dias)
               </label>
               <div className="relative">
-                <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
                 <input
                   {...register('maxPaymentDelay', {
                     min: {
@@ -260,7 +252,7 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
                   })}
                   type="number"
                   min="0"
-                  className="pl-10 input input-md w-full"
+                  className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                   placeholder="30"
                   disabled={isSubmitting}
                 />
@@ -268,74 +260,70 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
               {errors.maxPaymentDelay && (
                 <p className="mt-1 text-sm text-red-600">{errors.maxPaymentDelay.message}</p>
               )}
-              <p className="mt-1 text-xs text-gray-500">
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
                 Prazo máximo (em dias) para adiar um pagamento
               </p>
             </div>
           </div>
 
-          {/* Regras de Prioridade */}
           <div>
-            <label htmlFor="priorityRules" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="priorityRules" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Regras de Prioridade (JSON)
             </label>
             <div className="relative">
-              <FileText className="absolute left-3 top-3 text-gray-400 h-4 w-4" />
+              <FileText className="absolute left-3 top-3 text-zinc-400 h-4 w-4" />
               <textarea
                 {...register('priorityRules')}
                 rows={6}
-                className="pl-10 input input-md w-full font-mono text-sm"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10 font-mono')}
                 placeholder='{"criteria": "discount_percentage", "minDiscount": 5, "priority": "high"}'
                 disabled={isSubmitting}
               />
             </div>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
               JSON opcional para definir critérios de priorização de pagamentos
             </p>
           </div>
 
-          {/* Regras de Aprovação Automática */}
           <div>
-            <label htmlFor="autoApprovalRules" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="autoApprovalRules" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Regras de Aprovação Automática (JSON)
             </label>
             <div className="relative">
-              <CheckCircle className="absolute left-3 top-3 text-gray-400 h-4 w-4" />
+              <CheckCircle className="absolute left-3 top-3 text-zinc-400 h-4 w-4" />
               <textarea
                 {...register('autoApprovalRules')}
                 rows={6}
-                className="pl-10 input input-md w-full font-mono text-sm"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10 font-mono')}
                 placeholder='{"maxAmount": 10000, "requiresBudgetCheck": true, "allowedSuppliers": []}'
                 disabled={isSubmitting}
               />
             </div>
-            <p className="mt-1 text-xs text-gray-500">
+            <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
               JSON opcional para definir critérios de aprovação automática
             </p>
           </div>
 
-          {/* Status */}
           <div>
             <label className="flex items-center space-x-3">
               <input
                 {...register('isActive')}
                 type="checkbox"
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus:ring-japhub-gray-dark border-zinc-300 rounded"
                 disabled={isSubmitting}
               />
-              <span className="text-sm font-medium text-gray-700">
+              <span className={DesignTokens.typography.label}>
                 Política ativa
               </span>
             </label>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
               Apenas políticas ativas são aplicadas pelo sistema
             </p>
           </div>
 
-          {/* Informações de ajuda */}
-          <div className="bg-blue-50 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-blue-900 mb-2">💡 Dicas:</h4>
-            <ul className="text-xs text-blue-800 space-y-1">
+          <div className={clsx('p-4 bg-zinc-50', DesignTokens.border.radiusSmall)}>
+            <h4 className={clsx(DesignTokens.typography.label, 'mb-2')}>Dicas:</h4>
+            <ul className={clsx(DesignTokens.typography.bodySmall, 'space-y-1')}>
               <li><strong>Reserva Mínima:</strong> Protege o caixa da empresa (ex: R$ 500.000)</li>
               <li><strong>Atraso Máximo:</strong> Define prazo limite para pagamentos (ex: 30 dias)</li>
               <li><strong>Regras de Prioridade:</strong> Use JSON para priorizar pagamentos com desconto, fornecedores críticos, etc.</li>
@@ -343,19 +331,18 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
             </ul>
           </div>
 
-          {/* Actions */}
-          <div className="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+          <div className={clsx(DesignTokens.modal.footer, '!bg-transparent !border-0 !px-0')}>
             <button
               type="button"
               onClick={handleClose}
-              className="btn btn-outline btn-md"
+              className={DesignTokens.japhub.button.secondary}
               disabled={isSubmitting}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="btn btn-primary btn-md"
+              className={DesignTokens.japhub.button.primary}
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Salvando...' : isEditMode ? 'Salvar Alterações' : 'Criar Política'}
@@ -366,4 +353,3 @@ export const LiquidityPolicyModal: React.FC<LiquidityPolicyModalProps> = ({
     </div>
   );
 };
-

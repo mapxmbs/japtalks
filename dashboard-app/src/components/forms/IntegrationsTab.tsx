@@ -147,14 +147,14 @@ export const IntegrationsTab: React.FC<IntegrationsTabProps> = ({ formId, formFi
               <div className="flex-1">
                 <div className="flex items-center gap-2 mb-2">
                   <MessageSquare className="h-5 w-5 text-purple-600" />
-                  <h3 className="text-lg font-semibold text-purple-900">Autorize o Slack (Uma vez apenas)</h3>
+                  <h3 className="text-xl font-semibold text-purple-900">Autorize o Slack (Uma vez apenas)</h3>
                 </div>
                 <p className="text-sm text-purple-700 mb-3">
                   Para usar integrações Slack OAuth, você precisa autorizar o app do JAPFORM no seu workspace do Slack. 
                   Esta autorização é feita apenas uma vez e será aplicada a todos os formulários.
                 </p>
                 {slackTeamName && (
-                  <p className="text-xs text-purple-600 mb-3">
+                  <p className="text-sm text-purple-600 mb-3">
                     Workspace: <strong>{slackTeamName}</strong>
                   </p>
                 )}
@@ -329,8 +329,8 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-2">
-              <h3 className="text-lg font-semibold text-japhub-black">{getTypeName(integration.type)}</h3>
-              <span className={`px-2 py-1 text-xs font-medium rounded-full ${
+              <h3 className="text-xl font-semibold text-japhub-black">{getTypeName(integration.type)}</h3>
+              <span className={`px-2 py-1 text-sm font-medium rounded-full ${
                 integration.isActive
                   ? 'bg-green-100 text-green-700'
                   : 'bg-japhub-gray-light text-japhub-gray-medium'
@@ -701,7 +701,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                     type="checkbox"
                     checked={config.events?.includes(event) || false}
                     onChange={() => toggleEvent(event)}
-                    className="rounded border-zinc-200 text-japhub-gray-dark focus:ring-japhub-gray-dark"
+                    className="rounded border-zinc-200 text-japhub-gray-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                   <span className="text-sm text-japhub-gray-dark capitalize">{event}</span>
                 </label>
@@ -722,7 +722,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   setConfig({ ...config, recipients: emails });
                 }}
                 placeholder="email1@exemplo.com, email2@exemplo.com"
-                className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                 rows={3}
               />
             </div>
@@ -739,7 +739,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                   value={config.webhookUrl || ''}
                   onChange={(e) => setConfig({ ...config, webhookUrl: e.target.value })}
                   placeholder="https://seu-n8n.com/webhook/..."
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                   required
                 />
               </div>
@@ -750,7 +750,7 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
                 <select
                   value={config.method || 'POST'}
                   onChange={(e) => setConfig({ ...config, method: e.target.value })}
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                 >
                   <option value="POST">POST</option>
                   <option value="PUT">PUT</option>
@@ -792,14 +792,14 @@ const IntegrationConfigForm: React.FC<IntegrationConfigFormProps> = ({
 @usuario
 C1234567890
 U9876543210"
-                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400 font-mono text-sm"
+                  className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 font-mono text-sm"
                   rows={4}
                 />
                 <div className="mt-2 space-y-1">
-                  <p className="text-xs text-japhub-gray-medium">
+                  <p className="text-sm text-japhub-gray-medium">
                     <strong>Formato:</strong> Um destinatário por linha. Você pode enviar para múltiplos canais e/ou usuários.
                   </p>
-                  <div className="text-xs text-japhub-gray-medium space-y-0.5">
+                  <div className="text-sm text-japhub-gray-medium space-y-0.5">
                     <p>• <strong>Canais:</strong> <code className="bg-japhub-gray-light px-1 rounded">#geral</code> ou <code className="bg-japhub-gray-light px-1 rounded">C1234567890</code></p>
                     <p>• <strong>Usuários (DMs):</strong> <code className="bg-japhub-gray-light px-1 rounded">@usuario</code> ou <code className="bg-japhub-gray-light px-1 rounded">U9876543210</code></p>
                     <p className="mt-1 text-japhub-gray-medium">
@@ -807,7 +807,7 @@ U9876543210"
                     </p>
                   </div>
                   <div className="mt-2 bg-yellow-50 border border-yellow-200 rounded p-2">
-                    <p className="text-xs text-yellow-800">
+                    <p className="text-sm text-yellow-800">
                       <strong>⚠ Canais privados:</strong> Para enviar mensagens em canais privados, o bot do JAPFORM precisa ser convidado para o canal. No Slack, abra o canal privado e digite <code className="bg-yellow-100 px-1 rounded">/invite @JAPFORM</code>. Recomendamos usar o ID do canal (ex: <code className="bg-yellow-100 px-1 rounded">C1234567890</code>) ao invés do nome.
                     </p>
                   </div>
@@ -854,7 +854,7 @@ U9876543210"
                                 });
                               }
                             }}
-                            className="w-4 h-4 text-japhub-gray-dark border-zinc-200 rounded focus:ring-japhub-gray-dark"
+                            className="w-4 h-4 text-japhub-gray-dark border-zinc-200 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                           />
                           <span className="text-sm text-japhub-gray-dark">
                             {field.label || field.name || `Campo ${field.type}`}
@@ -873,7 +873,7 @@ U9876543210"
                             selectedFields: allFieldIds
                           });
                         }}
-                        className="text-xs text-japhub-gray-dark hover:text-zinc-800 mr-4"
+                        className="text-sm text-japhub-gray-dark hover:text-zinc-800 mr-4"
                       >
                         Selecionar Todos
                       </button>
@@ -885,14 +885,14 @@ U9876543210"
                             selectedFields: []
                           });
                         }}
-                        className="text-xs text-japhub-gray-medium hover:text-japhub-black"
+                        className="text-sm text-japhub-gray-medium hover:text-japhub-black"
                       >
                         Desmarcar Todos
                       </button>
                     </div>
                   </div>
                 )}
-                <p className="mt-2 text-xs text-japhub-gray-medium">
+                <p className="mt-2 text-sm text-japhub-gray-medium">
                   Selecione quais campos do formulário serão incluídos na mensagem do Slack. Se nenhum campo for selecionado, todos os campos serão incluídos.
                 </p>
               </div>
@@ -917,10 +917,10 @@ U9876543210"
                     value={config.folderId || ''}
                     onChange={(e) => setConfig({ ...config, folderId: e.target.value })}
                     placeholder="1ABC123..."
-                    className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                    className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                     required
                   />
-                  <p className="mt-1 text-xs text-japhub-gray-medium">
+                  <p className="mt-1 text-sm text-japhub-gray-medium">
                     ID da pasta onde os arquivos serão salvos. Obtenha da URL da pasta no Google Drive.
                   </p>
                 </div>
@@ -936,10 +936,10 @@ U9876543210"
                       value={config.spreadsheetId || ''}
                       onChange={(e) => setConfig({ ...config, spreadsheetId: e.target.value })}
                       placeholder="1ABC123..."
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                       required
                     />
-                    <p className="mt-1 text-xs text-japhub-gray-medium">
+                    <p className="mt-1 text-sm text-japhub-gray-medium">
                       ID da planilha. Obtenha da URL da planilha no Google Sheets.
                     </p>
                   </div>
@@ -952,7 +952,7 @@ U9876543210"
                       value={config.sheetName || ''}
                       onChange={(e) => setConfig({ ...config, sheetName: e.target.value })}
                       placeholder="Sheet1"
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                     />
                   </div>
                 </>
@@ -978,7 +978,7 @@ U9876543210"
                     }`}
                   >
                     <h4 className="font-semibold text-japhub-black text-sm">Calendário do Respondente</h4>
-                    <p className="text-xs text-japhub-gray-medium mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Cria evento no Google Calendar de quem preencheu o formulário, usando os campos de data do formulário.
                     </p>
                   </button>
@@ -992,7 +992,7 @@ U9876543210"
                     }`}
                   >
                     <h4 className="font-semibold text-japhub-black text-sm">Calendário do Admin</h4>
-                    <p className="text-xs text-japhub-gray-medium mt-1">
+                    <p className="text-sm text-japhub-gray-medium mt-1">
                       Notificação no seu calendário quando alguém submeter o formulário. Requer OAuth.
                     </p>
                   </button>
@@ -1030,7 +1030,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, startDateField: e.target.value }
                           })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                           required
                         >
                           <option value="">Selecione o campo de data início</option>
@@ -1053,7 +1053,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, endDateField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         >
                           <option value="">Sem campo de fim (usar duração padrão)</option>
                           {formFields.map((field) => (
@@ -1076,7 +1076,7 @@ U9876543210"
                             max={480}
                             value={config.defaultDuration || 60}
                             onChange={(e) => setConfig({ ...config, defaultDuration: parseInt(e.target.value) || 60 })}
-                            className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                            className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                           />
                         </div>
                       )}
@@ -1092,7 +1092,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, titleField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         >
                           <option value="">Usar título automático (nome do formulário)</option>
                           {formFields.map((field) => (
@@ -1114,7 +1114,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, descriptionField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         >
                           <option value="">Usar descrição automática</option>
                           {formFields.map((field) => (
@@ -1136,7 +1136,7 @@ U9876543210"
                             ...config,
                             fieldMapping: { ...config.fieldMapping, locationField: e.target.value || undefined }
                           })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         >
                           <option value="">Sem localização</option>
                           {formFields.map((field) => (
@@ -1155,7 +1155,7 @@ U9876543210"
                         <select
                           value={config.timeZone || 'America/Sao_Paulo'}
                           onChange={(e) => setConfig({ ...config, timeZone: e.target.value })}
-                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                          className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                         >
                           <option value="America/Sao_Paulo">Brasília (GMT-3)</option>
                           <option value="America/Manaus">Manaus (GMT-4)</option>
@@ -1188,10 +1188,10 @@ U9876543210"
                       value={config.calendarId || ''}
                       onChange={(e) => setConfig({ ...config, calendarId: e.target.value })}
                       placeholder="primary ou email do calendário"
-                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-zinc-400"
+                      className="w-full px-3 py-2 border border-zinc-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400"
                       required
                     />
-                    <p className="mt-1 text-xs text-japhub-gray-medium">
+                    <p className="mt-1 text-sm text-japhub-gray-medium">
                       Use "primary" para o calendário principal ou o email do calendário compartilhado.
                     </p>
                   </div>

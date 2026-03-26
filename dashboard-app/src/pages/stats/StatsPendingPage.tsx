@@ -4,10 +4,12 @@ import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
 import { DashboardLayout } from '../../components/layout/DashboardLayout'
 import { PageHeader } from '../../components/layout/PageHeader'
+import { PageTransition } from '../../components/ui'
 import { dashboardApi } from '../../services/dashboardApi'
 import { sectorService, Sector } from '../../services/sectorService'
 import { FormSubmission } from '../../types/form'
-import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType } from '@japhub/shared'
+import { ErrorToast, useErrorToast, redirectTo, ApiError, ErrorType, DesignTokens } from '@japhub/shared'
+import clsx from 'clsx'
 import { ESTADOS_BR, SEM_ESTADO_ID } from '../../constants/estados'
 import {
   Clock,
@@ -169,6 +171,7 @@ export const StatsPendingPage: React.FC = () => {
   }
 
   return (
+    <PageTransition>
     <DashboardLayout
       user={user}
       header={
@@ -187,7 +190,7 @@ export const StatsPendingPage: React.FC = () => {
       <div className="mb-4 flex flex-wrap items-center justify-end gap-3">
         <Link
           to="/"
-          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-gray-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 w-fit"
+          className="inline-flex items-center justify-center p-2.5 rounded-xl border border-zinc-200 bg-white text-japhub-text shadow-sm transition-colors hover:bg-japhub-gray-light hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 w-fit"
           title="Voltar ao dashboard"
           aria-label="Voltar ao dashboard"
         >
@@ -195,7 +198,7 @@ export const StatsPendingPage: React.FC = () => {
         </Link>
         <Link
           to="/inbox"
-          className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+          className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         >
           <Inbox className="w-4 h-4" strokeWidth={2} />
           Abrir Inbox
@@ -203,10 +206,10 @@ export const StatsPendingPage: React.FC = () => {
       </div>
       {isLoading ? (
         <div className="space-y-6">
-          <div className="h-24 rounded-xl bg-gray-100 animate-pulse" />
+          <div className="h-24 rounded-xl bg-zinc-100 animate-pulse" />
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <div key={i} className="h-20 rounded-xl bg-gray-100 animate-pulse" />
+              <div key={i} className="h-20 rounded-xl bg-zinc-100 animate-pulse" />
             ))}
           </div>
         </div>
@@ -216,7 +219,7 @@ export const StatsPendingPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToSectors}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos setores"
               aria-label="Voltar aos setores"
             >
@@ -225,7 +228,7 @@ export const StatsPendingPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-gray-medium hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
@@ -233,30 +236,30 @@ export const StatsPendingPage: React.FC = () => {
             </button>
             <Link
               to="/inbox"
-              className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-2 text-sm font-semibold text-white hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-3 py-2 text-sm font-semibold text-white hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             >
               <Inbox className="w-4 h-4" />
               Abrir Inbox
             </Link>
           </div>
-          <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className={DesignTokens.typography.sectionSubtitle}>
               Pendentes neste setor
             </p>
-            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
               {selectedEntry.submissions.length}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-text mb-3">Revisar submissões</h2>
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Revisar submissões</h2>
           {selectedEntry.submissions.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhuma pendente neste setor.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhuma pendente neste setor.</p>
             </div>
           ) : (
             <ul className="space-y-2">
               {selectedEntry.submissions.map((s) => (
                 <li key={s.id}>
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+                  <div className="flex flex-col sm:flex-row sm:items-center gap-3 rounded-xl border border-zinc-200 bg-white p-4 shadow-sm">
                     <div className="flex min-w-0 flex-1 items-center gap-4">
                       <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                         <FileText className="w-5 h-5 text-japhub-text" strokeWidth={2} />
@@ -265,7 +268,7 @@ export const StatsPendingPage: React.FC = () => {
                         <p className="font-semibold text-japhub-text truncate">
                           {s.form?.title ?? `Formulário ${s.formId}`}
                         </p>
-                        <p className="text-sm text-japhub-gray-medium">
+                        <p className={DesignTokens.typography.bodySmall}>
                           Enviado por {s.submitter?.name ?? s.submittedBy}
                         </p>
                       </div>
@@ -273,14 +276,14 @@ export const StatsPendingPage: React.FC = () => {
                     <div className="flex items-center gap-2 flex-shrink-0">
                       <Link
                         to={`/forms/${s.formId}/inbox`}
-                        className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                        className="inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       >
                         <CheckCircle className="w-4 h-4" strokeWidth={2} />
                         Revisar no Inbox
                       </Link>
                       <Link
                         to={`/forms/${s.formId}/table`}
-                        className="inline-flex items-center gap-2 rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                        className="inline-flex items-center gap-2 rounded-lg border border-zinc-200 bg-white px-4 py-2 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                       >
                         Ver tabela
                         <ChevronRight className="w-4 h-4" />
@@ -298,7 +301,7 @@ export const StatsPendingPage: React.FC = () => {
             <button
               type="button"
               onClick={handleBackToEstados}
-              className="inline-flex items-center justify-center p-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center justify-center p-2 rounded-lg border border-zinc-200 bg-white text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
               title="Voltar aos estados"
               aria-label="Voltar aos estados"
             >
@@ -306,27 +309,27 @@ export const StatsPendingPage: React.FC = () => {
             </button>
             <Link
               to="/inbox"
-              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-japhub-gray-dark/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             >
               <Inbox className="w-4 h-4" strokeWidth={2} />
               Abrir Inbox
             </Link>
           </div>
-          <div className="mb-6 rounded-xl border border-gray-200 bg-white p-4">
-            <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+          <div className="mb-6 rounded-xl border border-zinc-200 bg-white p-4">
+            <p className={DesignTokens.typography.sectionSubtitle}>
               Pendentes no estado: {selectedEstadoName}
             </p>
-            <p className="text-2xl font-bold text-japhub-text tabular-nums mt-0.5">
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
               {pendingInSelectedEstado.length}
             </p>
           </div>
-          <h2 className="text-lg font-bold text-japhub-text mb-3">Por setor</h2>
-          <p className="text-sm text-japhub-gray-medium mb-4">
+          <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por setor</h2>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
             Selecione um setor para ver as pendentes e acessar o Inbox do formulário.
           </p>
           {sectorListInEstado.length === 0 ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-              <p className="text-japhub-gray-medium">Nenhuma pendente neste estado.</p>
+            <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+              <p className={DesignTokens.typography.bodySmall}>Nenhuma pendente neste estado.</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -338,16 +341,16 @@ export const StatsPendingPage: React.FC = () => {
                     setSelectedSectorId(item.id)
                     setView('list')
                   }}
-                  className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                  className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 >
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <Building2 className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div className="min-w-0 flex-1">
-                    <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                    <h3 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                       {item.name}
                     </h3>
-                    <p className="mt-1 text-sm font-semibold text-japhub-text">
+                    <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                       {item.count} pendente{item.count !== 1 ? 's' : ''}
                     </p>
                   </div>
@@ -361,23 +364,23 @@ export const StatsPendingPage: React.FC = () => {
         <>
           {/* Dashboard: total aguardando revisão */}
           <section className="mb-8" aria-label="Resumo de pendentes">
-            <h2 className="text-lg font-bold text-japhub-text mb-4">Resumo</h2>
-            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-4')}>Resumo</h2>
+            <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
                   <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                     <Clock className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">
+                    <p className={DesignTokens.typography.sectionSubtitle}>
                       Aguardando revisão
                     </p>
-                    <p className="text-3xl font-bold text-japhub-text tabular-nums mt-0.5">
+                    <p className={clsx(DesignTokens.typography.value, 'tabular-nums mt-0.5')}>
                       {pending.length}
                     </p>
                   </div>
                 </div>
-                <p className="text-sm text-japhub-gray-medium max-w-md">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'max-w-md')}>
                   Clique em um setor para ver as submissões pendentes e use &quot;Revisar no Inbox&quot; para aprovar ou rejeitar.
                 </p>
               </div>
@@ -386,16 +389,16 @@ export const StatsPendingPage: React.FC = () => {
 
           {/* Por estado: mesma organização da tela Total de formulários */}
           <section aria-label="Pendentes por estado">
-            <h2 className="text-lg font-bold text-japhub-text mb-3">Por estado</h2>
-            <p className="text-sm text-japhub-gray-medium mb-4">
+            <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-3')}>Por estado</h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
               Clique em um estado para ver os setores e depois as submissões pendentes.
             </p>
             {estadoList.length === 0 ? (
-              <div className="rounded-xl border border-gray-200 bg-white p-10 text-center">
-                <p className="text-japhub-gray-medium">Nenhuma submissão pendente no momento.</p>
+              <div className="rounded-xl border border-zinc-200 bg-white p-10 text-center">
+                <p className={DesignTokens.typography.bodySmall}>Nenhuma submissão pendente no momento.</p>
                 <Link
                   to="/inbox"
-                  className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline"
+                  className={clsx(DesignTokens.typography.label, 'mt-4 inline-flex items-center gap-2 hover:underline')}
                 >
                   Ir para o Inbox
                   <ChevronRight className="w-4 h-4" />
@@ -411,16 +414,16 @@ export const StatsPendingPage: React.FC = () => {
                       setSelectedEstadoId(item.id)
                       setView('sectors')
                     }}
-                    className="group flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2"
+                    className="group flex items-center gap-4 rounded-xl border border-zinc-200 bg-white p-6 text-left shadow-sm transition-all duration-200 hover:shadow-md hover:border-japhub-gray-dark/20 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   >
                     <div className="w-12 h-12 rounded-xl bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
                       <MapPin className="w-6 h-6 text-japhub-text" strokeWidth={2} />
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-lg font-bold text-japhub-text tracking-tight truncate">
+                      <h3 className={clsx(DesignTokens.typography.cardTitle, 'tracking-tight truncate')}>
                         {item.name}
                       </h3>
-                      <p className="mt-1 text-sm font-semibold text-japhub-text">
+                      <p className={clsx(DesignTokens.typography.label, 'mt-1')}>
                         {item.count} pendente{item.count !== 1 ? 's' : ''}
                       </p>
                     </div>
@@ -433,7 +436,10 @@ export const StatsPendingPage: React.FC = () => {
           <div className="mt-6">
             <Link
               to="/inbox"
-              className="inline-flex items-center gap-2 text-sm font-semibold text-japhub-text hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark focus-visible:ring-offset-2 rounded"
+              className={clsx(
+                DesignTokens.typography.label,
+                'inline-flex items-center gap-2 hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded'
+              )}
             >
               Ver todas no Inbox
               <ChevronRight className="w-4 h-4" />
@@ -444,5 +450,6 @@ export const StatsPendingPage: React.FC = () => {
       <ErrorToast error={errorToast} onDismiss={dismissError} />
       </>
     </DashboardLayout>
+    </PageTransition>
   )
 }

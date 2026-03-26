@@ -9,7 +9,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ArrowLeft,
-  Building2,
+  Wallet,
 } from 'lucide-react';
 import { useSidebar } from '../../contexts/SidebarContext';
 import clsx from 'clsx';
@@ -32,13 +32,7 @@ const ADMIN_MENU_ITEMS = [
 
   { name: 'Permissões', href: '/permissions', icon: Shield },
 
-  { name: 'Departamentos', href: '/departments', icon: Building2 },
-
-  { name: 'Unidades de Despesa', href: '/expense-units', icon: Building2 },
-
-  { name: 'Centros de Custo', href: '/cost-centers', icon: Building2 },
-
-  { name: 'Governança', href: '/finance-governance', icon: Shield },
+  { name: 'Controle Financeiro', href: '/financial-control', icon: Wallet },
 
   { name: 'Configurações', href: '/settings', icon: Settings },
 
@@ -88,7 +82,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
           onClick={() => onToggle(!isOpen)}
 
-          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          className={clsx("p-3 bg-white border border-zinc-200 shadow-card hover:bg-japhub-gray-light transition-colors", DesignTokens.border.radius)}
 
           aria-label="Abrir menu"
 
@@ -122,11 +116,9 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
         <div
 
-          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-sidebar shadow-xl"
+          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-gray-dark border-r border-white/[0.12] shadow-xl"
 
           style={{
-            borderRight: '1px solid rgba(255,255,255,0.12)',
-            backgroundColor: '#202121',
             overflow: 'visible',
           }}
 
@@ -242,7 +234,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
                   title={collapsed ? 'Voltar' : undefined}
                   style={{ minHeight: '40px' }}
                 >
-                  <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                  <div className={clsx("w-8 h-8 bg-white/20 flex items-center justify-center flex-shrink-0", DesignTokens.border.radiusSmall)}>
                     <ArrowLeft className="w-5 h-5" strokeWidth={2} />
                   </div>
                   {!collapsed && <span className="truncate">Voltar</span>}
@@ -264,7 +256,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
               >
 
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
+                <div className={clsx("w-8 h-8 bg-white/20 flex items-center justify-center flex-shrink-0", DesignTokens.border.radiusSmall)}>
 
                   {collapsed ? <ChevronRight className="w-5 h-5" /> : <ChevronLeft className="w-5 h-5" />}
 

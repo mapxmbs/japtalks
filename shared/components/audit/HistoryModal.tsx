@@ -295,7 +295,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                             </>
                           )}
                         </div>
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <div className="flex items-center gap-1 text-sm text-gray-500">
                           <Calendar className="w-3 h-3" />
                           {formatDate(entry.timestamp)}
                         </div>
@@ -306,7 +306,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                         <div className="mt-3 space-y-2">
                           {entry.oldValue !== undefined && (
                             <div className="flex items-start gap-2">
-                              <span className="text-xs font-medium text-red-600 mt-0.5">Antes:</span>
+                              <span className="text-sm font-medium text-red-600 mt-0.5">Antes:</span>
                               <div className="flex-1 px-3 py-2 bg-red-50 border border-red-200 rounded text-sm text-gray-800 font-mono">
                                 {formatValue(entry.oldValue)}
                               </div>
@@ -314,7 +314,7 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                           )}
                           {entry.newValue !== undefined && (
                             <div className="flex items-start gap-2">
-                              <span className="text-xs font-medium text-green-600 mt-0.5">Depois:</span>
+                              <span className="text-sm font-medium text-green-600 mt-0.5">Depois:</span>
                               <div className="flex-1 px-3 py-2 bg-green-50 border border-green-200 rounded text-sm text-gray-800 font-mono">
                                 {formatValue(entry.newValue)}
                               </div>
@@ -326,8 +326,8 @@ export const HistoryModal: React.FC<HistoryModalProps> = ({
                       {/* Metadata */}
                       {entry.metadata && Object.keys(entry.metadata).length > 0 && (
                         <div className="mt-3 pt-3 border-t border-gray-100">
-                          <p className="text-xs font-medium text-gray-500 mb-1">Informações adicionais:</p>
-                          <pre className="text-xs text-gray-600 bg-gray-50 p-2 rounded overflow-x-auto">
+                          <p className="text-sm font-medium text-gray-500 mb-1">Informações adicionais:</p>
+                          <pre className="text-sm text-gray-600 bg-gray-50 p-2 rounded overflow-x-auto">
                             {JSON.stringify(entry.metadata, null, 2)}
                           </pre>
                         </div>

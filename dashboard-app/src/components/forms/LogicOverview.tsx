@@ -326,7 +326,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                       <div className="flex-1 min-w-0">
                         {/* SE */}
                         <div className="flex items-center gap-1.5 flex-wrap text-sm">
-                          <span className="font-semibold text-japhub-gray-medium uppercase text-[10px] tracking-wider">Se</span>
+                          <span className="font-semibold text-japhub-gray-medium uppercase text-sm tracking-wider">Se</span>
                           {condition.rules.map((rule, ri) => {
                             const ruleIssues = getRuleIssues(rule);
                             const needsValue = rule.operator !== 'is_empty' && rule.operator !== 'is_not_empty';
@@ -334,11 +334,11 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                             return (
                               <React.Fragment key={rule.id}>
                                 {ri > 0 && (
-                                  <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-[10px] font-bold">
+                                  <span className="px-1.5 py-0.5 bg-amber-100 text-amber-700 rounded text-sm font-bold">
                                     {logicLabel}
                                   </span>
                                 )}
-                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs ${
+                                <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm ${
                                   ruleIssues.length > 0 
                                     ? 'bg-amber-50 text-amber-800 border border-amber-200' 
                                     : 'bg-zinc-50 text-zinc-800'
@@ -357,7 +357,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
 
                         {/* ENTÃO */}
                         <div className="flex items-center gap-1.5 flex-wrap text-sm mt-2">
-                          <span className="font-semibold text-japhub-gray-medium uppercase text-[10px] tracking-wider">Então</span>
+                          <span className="font-semibold text-japhub-gray-medium uppercase text-sm tracking-wider">Então</span>
                           {condition.actions.map((action, ai) => {
                             const actionIssues = getActionIssues(action);
                             const isHide = action.type === 'hide';
@@ -365,7 +365,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                             return (
                               <span 
                                 key={ai} 
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs ${
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm ${
                                   actionIssues.length > 0
                                     ? 'bg-amber-50 text-amber-800 border border-amber-200'
                                     : isHide 
@@ -420,7 +420,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                       <div className="px-4 pb-4 pt-0">
                         <div className="border-t border-zinc-100 pt-3 space-y-2">
                           {hasIssues && (
-                            <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-xs">
+                            <div className="flex items-start gap-2 p-2.5 bg-amber-50 border border-amber-200 rounded-lg text-sm">
                               <AlertTriangle className="h-3.5 w-3.5 text-amber-600 mt-0.5 flex-shrink-0" />
                               <div>
                                 <span className="font-semibold text-amber-800">Problemas:</span>
@@ -432,7 +432,7 @@ export const LogicOverview: React.FC<LogicOverviewProps> = ({ fields, onUpdateFi
                               </div>
                             </div>
                           )}
-                          <div className="text-xs text-japhub-gray-medium space-y-1">
+                          <div className="text-sm text-japhub-gray-medium space-y-1">
                             <p>
                               <span className="font-medium text-japhub-text">Lógica:</span>{' '}
                               {condition.logic === 'AND' ? 'Todas as condições verdadeiras' : 'Pelo menos uma verdadeira'}

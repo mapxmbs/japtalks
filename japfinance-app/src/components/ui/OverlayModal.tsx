@@ -33,30 +33,22 @@ export const OverlayModal = ({
       }
     };
 
-    // Salvar a posição de scroll atual
-    const scrollY = window.scrollY;
-    
-    // Bloquear scroll do body e manter posição
-    document.body.style.position = 'fixed';
-    document.body.style.top = `-${scrollY}px`;
-    document.body.style.width = '100%';
+    const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
+
+    // Bloqueia o scroll sem reposicionar o body para evitar "faixa" sem overlay no topo
     document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
     
     document.addEventListener('keydown', handler);
 
     return () => {
-      // Restaurar scroll do body
-      document.body.style.position = '';
-      document.body.style.top = '';
-      document.body.style.width = '';
-      document.body.style.overflow = '';
-      
+      document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
       document.removeEventListener('keydown', handler);
-      
-      // Restaurar posição de scroll após um pequeno delay para garantir que os estilos foram removidos
-      requestAnimationFrame(() => {
-        window.scrollTo(0, scrollY);
-      });
     };
   }, [isOpen, onClose]);
 

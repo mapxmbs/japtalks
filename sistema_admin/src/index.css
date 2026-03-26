@@ -55,6 +55,15 @@
   * {
     @apply border-gray-200;
   }
+
+  button {
+    -webkit-tap-highlight-color: transparent;
+    outline: none;
+  }
+  button:focus,
+  button:focus-visible {
+    outline: none;
+  }
   
   body {
     @apply text-japhub-text font-sans text-base;
@@ -145,7 +154,7 @@
   }
   
   .btn-sm {
-    @apply text-xs;
+    @apply text-sm;
     height: 2rem;
     padding-left: 0.75rem;
     padding-right: 0.75rem;

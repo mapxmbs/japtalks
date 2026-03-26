@@ -68,9 +68,9 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
       <div className="flex items-center justify-between mb-2">
         <div className="flex items-center gap-2">
           <Filter className="w-3.5 h-3.5 text-japhub-gray-medium" />
-          <span className="text-[12px] font-semibold text-japhub-gray-medium uppercase tracking-wider">Filtros</span>
+          <span className="text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">Filtros</span>
           {filters.length > 0 && (
-            <span className="text-[10px] font-bold bg-blue-100 text-japhub-text px-1.5 py-0.5 rounded-full">
+            <span className="text-sm font-bold bg-blue-100 text-japhub-text px-1.5 py-0.5 rounded-full">
               {filters.length}
             </span>
           )}
@@ -78,7 +78,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
         <div className="flex items-center gap-1.5">
           {filters.length > 0 && (
             <button
-              className="text-[11px] text-red-500 hover:text-red-700 font-medium px-2 py-1 rounded hover:bg-red-50 transition-colors"
+              className="text-sm text-red-500 hover:text-red-700 font-medium px-2 py-1 rounded hover:bg-red-50 transition-colors"
               onClick={clearAll}
             >
               Limpar tudo
@@ -104,7 +104,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
             : col?.type === 'date' || col?.type === 'datetime' ? 'date'
             : col?.type === 'time' ? 'time'
             : 'text'
-          const inputCls = 'px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400'
+          const inputCls = 'px-2.5 py-1.5 text-sm border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 focus:bg-white transition-all placeholder:text-gray-400'
 
           const prevFilter = idx > 0 ? filters[idx - 1] : null
           const isSameColumnAsPrev = prevFilter != null && prevFilter.columnId === filter.columnId
@@ -114,7 +114,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
             <React.Fragment key={`${filter.columnId}-${filter.operator}-${idx}`}>
               {idx > 0 && (
                 <div className="flex items-center gap-2 py-0.5 pl-2">
-                  <span className={`text-[11px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded ${
+                  <span className={`text-sm font-semibold uppercase tracking-wider px-2 py-0.5 rounded ${
                     isSameColumnAsPrev
                       ? 'text-blue-600 bg-blue-50'
                       : 'text-amber-600 bg-amber-50'
@@ -127,7 +127,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
               <div className="flex items-center gap-2 flex-wrap py-0.5">
               {/* Coluna */}
               <select
-                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all min-w-[130px]"
+                className="px-2.5 py-1.5 text-sm border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 focus:bg-white transition-all min-w-[130px]"
                 value={filter.columnId}
                 onChange={(e) => updateFilter(idx, { columnId: e.target.value })}
               >
@@ -138,7 +138,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
               {/* Operador */}
               <select
-                className="px-2.5 py-1.5 text-[13px] border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all min-w-[120px]"
+                className="px-2.5 py-1.5 text-sm border border-gray-200 rounded-lg bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 focus:bg-white transition-all min-w-[120px]"
                 value={filter.operator}
                 onChange={(e) => {
                   const op = e.target.value as FilterOperator
@@ -165,7 +165,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
                       value={filter.value}
                       onChange={(e) => updateFilter(idx, { value: e.target.value })}
                     />
-                    <span className="text-[11px] text-gray-400 flex-shrink-0">e</span>
+                    <span className="text-sm text-gray-400 flex-shrink-0">e</span>
                     <input
                       type={inputType}
                       className={`flex-1 min-w-[80px] max-w-[140px] ${inputCls}`}
@@ -229,7 +229,7 @@ const FilterPanelInner: React.FC<FilterPanelProps> = ({
 
       {/* Adicionar filtro */}
       <button
-        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-[13px] text-japhub-text hover:bg-japhub-gray-light rounded-lg font-medium transition-colors"
+        className="flex items-center gap-1.5 mt-2 px-3 py-1.5 text-sm text-japhub-text hover:bg-japhub-gray-light rounded-lg font-medium transition-colors"
         onClick={addFilter}
       >
         <Plus className="w-3.5 h-3.5" />

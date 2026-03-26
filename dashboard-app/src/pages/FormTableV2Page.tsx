@@ -1,13 +1,36 @@
 /**
- * FormTableV2Page - Página principal da tabela V2 dentro do dashboard-app.
+ * FormTableV2Page – Página principal da tabela V2 dentro do dashboard-app.
  * Rota: /forms/:formId/table
  * Integra: grid, toolbar, filtros, detalhes, approve/reject, export CSV, share.
  */
 
 import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import ReactDOM from 'react-dom'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useAuth } from '../contexts/AuthContext'
-import { ArrowLeft, AlertTriangle, RefreshCw } from 'lucide-react'
+import {
+  ArrowLeft,
+  AlertTriangle,
+  Maximize2,
+  Minimize2,
+  RotateCcw,
+  Filter,
+  Layers,
+  Plus,
+  Trash2,
+  CheckCircle,
+  XCircle,
+  X,
+  Download,
+  Eye,
+  EyeOff,
+  ArrowUpDown,
+  AlignJustify,
+  Inbox,
+  ChevronDown,
+  Share2,
+} from 'lucide-react'
+import clsx from 'clsx'
 import toast from 'react-hot-toast'
 import type {
   TableColumn,
@@ -17,10 +40,9 @@ import type {
   TableView,
   TableRole,
 } from '@japhub/shared'
-import { hasMinRole, LoadingSpinner, redirectTo } from '@japhub/shared'
+import { hasMinRole, LoadingSpinner, redirectTo, DesignTokens, PageToolbar } from '@japhub/shared'
 import { tableV2Api, type TableMeta } from '../services/tableV2Api'
 import { DataGridV2, type DataGridV2Handle } from '../components/table-v2/DataGridV2'
-import { GridToolbar } from '../components/table-v2/GridToolbar'
 import { GridPropertiesPanel } from '../components/table-v2/GridPropertiesPanel'
 import { ColumnHeaderMenu } from '../components/table-v2/ColumnHeaderMenu'
 import { GridContextMenu } from '../components/table-v2/GridContextMenu'
@@ -32,12 +54,14 @@ import { useTableViews } from '../components/table-v2/hooks/useTableViews'
 import { useSubmissionStream, type SubmissionEvent } from '../hooks/useSubmissionStream'
 import { useProgressiveRows } from '../hooks/useProgressiveRows'
 import { DashboardLayout } from '../components/layout/DashboardLayout'
+import { PageHeader } from '../components/layout/PageHeader'
+import { PageTransition } from '../components/ui'
 
-const ROLE_BADGE: Record<string, { label: string; cls: string }> = {
-  admin: { label: 'Admin', cls: 'bg-amber-50 text-amber-700 border-amber-200' },
-  editor: { label: 'Editor', cls: 'bg-blue-50 text-japhub-text border-gray-200' },
-  viewer: { label: 'Leitura', cls: 'bg-japhub-gray-light text-japhub-gray-medium border-gray-200' },
-}
+const ROW_HEIGHT_PRESETS = [
+  { label: 'Compacto', value: 28 },
+  { label: 'Padrão', value: 36 },
+  { label: 'Espaçoso', value: 52 },
+]
 
 export const FormTableV2Page: React.FC = () => {
   const { formId } = useParams<{ formId: string }>()
@@ -91,8 +115,20 @@ export const FormTableV2Page: React.FC = () => {
   // Detail modal
   const [detailRowId, setDetailRowId] = useState<string | null>(null)
 
-  // Tela cheia por padrão ao entrar na tabela
-  const [isFullscreen, setIsFullscreen] = useState(true)
+  // Dropdown states (migrated from GridToolbar)
+  const [showViews, setShowViews] = useState(false)
+  const [showColumns, setShowColumns] = useState(false)
+  const [showRowHeight, setShowRowHeight] = useState(false)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [viewsPos, setViewsPos] = useState({ top: 0, left: 0 })
+  const [columnsPos, setColumnsPos] = useState({ top: 0, right: 0 })
+  const [rowHeightPos, setRowHeightPos] = useState({ top: 0, left: 0 })
+  const viewsBtnRef = useRef<HTMLButtonElement>(null)
+  const viewsMenuRef = useRef<HTMLDivElement>(null)
+  const columnsBtnRef = useRef<HTMLButtonElement>(null)
+  const columnsMenuRef = useRef<HTMLDivElement>(null)
+  const rowHeightBtnRef = useRef<HTMLButtonElement>(null)
+  const rowHeightMenuRef = useRef<HTMLDivElement>(null)
 
   // Context menu
   const [contextMenu, setContextMenu] = useState<{
@@ -114,7 +150,6 @@ export const FormTableV2Page: React.FC = () => {
   })
 
   const userRole: TableRole = (meta?.userRole as TableRole) || 'viewer'
-  const roleBadge = ROLE_BADGE[userRole] || ROLE_BADGE.viewer
   const canEdit = hasMinRole(userRole, 'editor')
 
   // Stats
@@ -163,7 +198,7 @@ export const FormTableV2Page: React.FC = () => {
     } catch (err: any) {
       setError(err.message || 'Erro ao carregar dados')
       if (err.message?.includes('não encontrado') || err.message?.includes('404')) {
-        navigate('/forms')
+        navigate('/forms/manage')
       }
     } finally {
       setIsLoading(false)
@@ -890,7 +925,7 @@ export const FormTableV2Page: React.FC = () => {
 
   const handleCloseColumnMenu = useCallback(() => setColumnMenu(null), [])
 
-  const handleNavForms = useCallback(() => navigate('/forms'), [navigate])
+  const handleNavForms = useCallback(() => navigate('/forms/manage'), [navigate])
   const handleNavInbox = useCallback(
     () => navigate(`/forms/${formId}/inbox`),
     [navigate, formId]
@@ -901,34 +936,367 @@ export const FormTableV2Page: React.FC = () => {
     [userRole, handleOpenAddColumn]
   )
 
+  const isAdmin = hasMinRole(userRole, 'admin')
+  const isEditor = hasMinRole(userRole, 'editor')
+  const hiddenCount = columns?.filter((c) => !c.visible && (!c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status')).length || 0
+  const hasBulk = selectedRowIds.size > 0 && isEditor
+
+  useEffect(() => {
+    if (!isFullscreen) return
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsFullscreen(false)
+    }
+    window.addEventListener('keydown', handleEsc)
+    return () => window.removeEventListener('keydown', handleEsc)
+  }, [isFullscreen])
+
+  // Dropdown click-outside handler
+  useEffect(() => {
+    if (!showViews && !showColumns && !showRowHeight) return
+    const handleClick = (e: MouseEvent) => {
+      const t = e.target as Node
+      if (showViews && viewsBtnRef.current && !viewsBtnRef.current.contains(t) && viewsMenuRef.current && !viewsMenuRef.current.contains(t)) setShowViews(false)
+      if (showColumns && columnsBtnRef.current && !columnsBtnRef.current.contains(t) && columnsMenuRef.current && !columnsMenuRef.current.contains(t)) setShowColumns(false)
+      if (showRowHeight && rowHeightBtnRef.current && !rowHeightBtnRef.current.contains(t) && rowHeightMenuRef.current && !rowHeightMenuRef.current.contains(t)) setShowRowHeight(false)
+    }
+    document.addEventListener('mousedown', handleClick)
+    return () => document.removeEventListener('mousedown', handleClick)
+  }, [showViews, showColumns, showRowHeight])
+
+  useEffect(() => {
+    if (showViews && viewsBtnRef.current) {
+      const rect = viewsBtnRef.current.getBoundingClientRect()
+      setViewsPos({
+        top: Math.min(rect.bottom + 8, window.innerHeight - 260),
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - 240)),
+      })
+    }
+  }, [showViews])
+
+  useEffect(() => {
+    if (showColumns && columnsBtnRef.current) {
+      const rect = columnsBtnRef.current.getBoundingClientRect()
+      setColumnsPos({
+        top: Math.min(rect.bottom + 8, window.innerHeight - 300),
+        right: Math.max(8, window.innerWidth - rect.right),
+      })
+    }
+  }, [showColumns])
+
+  useEffect(() => {
+    if (showRowHeight && rowHeightBtnRef.current) {
+      const rect = rowHeightBtnRef.current.getBoundingClientRect()
+      setRowHeightPos({
+        top: Math.min(rect.bottom + 8, window.innerHeight - 160),
+        left: Math.max(8, Math.min(rect.left, window.innerWidth - 190)),
+      })
+    }
+  }, [showRowHeight])
+
+  // Stats description for the header
+  const statsDescription = useMemo(() => {
+    const parts: string[] = [`${stats.total} registro${stats.total !== 1 ? 's' : ''}`]
+    if (meta?.requiresApproval) {
+      if (stats.pending > 0) parts.push(`${stats.pending} pendente${stats.pending !== 1 ? 's' : ''}`)
+      if (stats.approved > 0) parts.push(`${stats.approved} aprovado${stats.approved !== 1 ? 's' : ''}`)
+      if (stats.rejected > 0) parts.push(`${stats.rejected} rejeitado${stats.rejected !== 1 ? 's' : ''}`)
+    }
+    return parts.join(' · ')
+  }, [stats, meta?.requiresApproval])
+
+  // PageHeader for DashboardLayout header slot
+  const tableHeader = useMemo(() => (
+    <PageHeader
+      variant="screen"
+      title={meta?.title || 'Tabela'}
+      description={statsDescription}
+    />
+  ), [meta?.title, statsDescription])
+
+  // ============================================================================
+  // Toolbar JSX: customActions (left tools) + rightActions (right tools)
+  // ============================================================================
+
+  const toolbarCustomActions = useMemo(() => (
+    <div className="flex items-center gap-2 flex-shrink-0 flex-wrap gap-y-1">
+      {/* Filter toggle */}
+      <button
+        type="button"
+        onClick={handleToggleFilters}
+        className={clsx(
+          DesignTokens.projectTab.pill,
+          filters.length > 0 ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
+        )}
+      >
+        <Filter className="w-4 h-4" />
+        <span>Filtrar</span>
+        {filters.length > 0 && (
+          <span className="bg-white text-zinc-900 text-xs font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+            {filters.length}
+          </span>
+        )}
+      </button>
+
+      {/* Sort indicator */}
+      {sorts.length > 0 && (
+        <button
+          type="button"
+          onClick={handleClearSorts}
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive)}
+        >
+          <ArrowUpDown className="w-4 h-4" />
+          <span>Ordenado</span>
+          {sorts.length > 1 && (
+            <span className="bg-white text-zinc-900 text-xs font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+              {sorts.length}
+            </span>
+          )}
+          <X className="w-3 h-3 opacity-70" />
+        </button>
+      )}
+
+      {/* Views dropdown */}
+      <div className="hidden sm:block">
+        <button
+          ref={viewsBtnRef}
+          type="button"
+          onClick={() => setShowViews(!showViews)}
+          className={clsx(
+            DesignTokens.projectTab.pill,
+            activeViewId ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
+          )}
+        >
+          <Layers className="w-4 h-4" />
+          <span className="hidden md:inline">Views</span>
+          <ChevronDown className="w-3 h-3 opacity-60" />
+        </button>
+        {showViews && ReactDOM.createPortal(
+          <div ref={viewsMenuRef} className="fixed w-56 bg-white rounded-xl shadow-2xl overflow-hidden" style={{ top: viewsPos.top, left: viewsPos.left, zIndex: 9999 }}>
+            <div className="p-1.5 max-h-48 overflow-y-auto">
+              {views.length === 0 ? (
+                <p className="text-sm text-zinc-400 px-3 py-3 text-center">Nenhuma view salva</p>
+              ) : (
+                views.map((v) => (
+                  <button
+                    key={v.id}
+                    className={clsx(
+                      'w-full text-left px-3 py-2 text-sm rounded-lg transition-colors',
+                      activeViewId === v.id ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-900 hover:bg-zinc-50'
+                    )}
+                    onClick={() => { handleApplyView(v); setShowViews(false) }}
+                  >
+                    {v.name}
+                  </button>
+                ))
+              )}
+            </div>
+            <div className="border-t border-gray-100 p-1.5 flex flex-col gap-0.5">
+              {activeViewId && (
+                <button
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm text-amber-600 rounded-lg hover:bg-amber-50 font-medium transition-colors"
+                  onClick={() => { handleResetView(); setShowViews(false) }}
+                >
+                  <X className="w-3.5 h-3.5" />
+                  Desselecionar view
+                </button>
+              )}
+              <button
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm text-zinc-900 rounded-lg hover:bg-zinc-50 font-medium transition-colors"
+                onClick={() => { handleSaveView(); setShowViews(false) }}
+              >
+                <Plus className="w-3.5 h-3.5" />
+                Salvar view atual
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
+      </div>
+
+      {/* Row height dropdown */}
+      <div className="hidden md:block">
+        <button
+          ref={rowHeightBtnRef}
+          type="button"
+          onClick={() => setShowRowHeight(!showRowHeight)}
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+          title="Altura das linhas"
+        >
+          <AlignJustify className="w-4 h-4" />
+          <ChevronDown className="w-3 h-3 opacity-60" />
+        </button>
+        {showRowHeight && ReactDOM.createPortal(
+          <div ref={rowHeightMenuRef} className="fixed w-44 bg-white rounded-xl shadow-2xl p-1.5" style={{ top: rowHeightPos.top, left: rowHeightPos.left, zIndex: 9999 }}>
+            {ROW_HEIGHT_PRESETS.map((p) => (
+              <button
+                key={p.value}
+                className={clsx(
+                  'w-full flex items-center justify-between px-3 py-2 text-sm rounded-lg transition-colors',
+                  rowHeight === p.value ? 'bg-zinc-900 text-white font-semibold' : 'text-zinc-900 hover:bg-zinc-50'
+                )}
+                onClick={() => { setRowHeight(p.value); setShowRowHeight(false) }}
+              >
+                <span>{p.label}</span>
+                <span className={clsx('text-sm tabular-nums', rowHeight === p.value ? 'text-zinc-300' : 'text-zinc-400')}>{p.value}px</span>
+              </button>
+            ))}
+          </div>,
+          document.body
+        )}
+      </div>
+
+      {/* Columns visibility */}
+      <div>
+        <button
+          ref={columnsBtnRef}
+          type="button"
+          onClick={() => setShowColumns(!showColumns)}
+          className={clsx(
+            DesignTokens.projectTab.pill,
+            hiddenCount > 0 ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
+          )}
+        >
+          <Eye className="w-4 h-4" />
+          <span className="hidden sm:inline">Colunas</span>
+          {hiddenCount > 0 && (
+            <span className="bg-white text-zinc-900 text-xs font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+              {hiddenCount}
+            </span>
+          )}
+        </button>
+        {showColumns && ReactDOM.createPortal(
+          <div ref={columnsMenuRef} className="fixed w-64 bg-white rounded-xl shadow-2xl overflow-hidden" style={{ top: columnsPos.top, right: columnsPos.right, zIndex: 9999 }}>
+            <div className="px-3 py-2.5 border-b border-gray-100">
+              <p className="text-sm font-semibold text-zinc-900 uppercase tracking-wider">Visibilidade de colunas</p>
+            </div>
+            <div className="max-h-64 overflow-y-auto p-1.5">
+              {columns.filter((c) => !c.isSystem || c.id === '_submitter' || c.id === '_submittedAt' || c.id === '_status').map((col) => (
+                <button
+                  key={col.id}
+                  className={clsx(
+                    'w-full flex items-center gap-2.5 px-3 py-2 text-sm rounded-lg transition-colors',
+                    col.visible ? 'text-zinc-900 hover:bg-zinc-50' : 'text-zinc-400 hover:bg-zinc-50'
+                  )}
+                  onClick={() => handleToggleColumnVisibility(col.id)}
+                >
+                  {col.visible ? (
+                    <Eye className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                  ) : (
+                    <EyeOff className="w-4 h-4 text-zinc-300 flex-shrink-0" />
+                  )}
+                  <span className={clsx('flex-1 text-left truncate', !col.visible && 'line-through')}>{col.label}</span>
+                  {col.isSystem && (
+                    <span className="text-xs text-zinc-400 bg-zinc-100 px-1.5 py-0.5 rounded font-medium flex-shrink-0">sistema</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          </div>,
+          document.body
+        )}
+      </div>
+
+      {/* Add column */}
+      {isAdmin && handleAddColumnForRole && (
+        <button
+          type="button"
+          onClick={handleAddColumnForRole}
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+        >
+          <Plus className="w-4 h-4" />
+          <span className="hidden sm:inline">Coluna</span>
+        </button>
+      )}
+
+      {/* Export CSV */}
+      <button
+        type="button"
+        onClick={handleExportCSV}
+        className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+        title="Baixar tudo como CSV"
+      >
+        <Download className="w-4 h-4" />
+        <span className="hidden sm:inline">Baixar</span>
+      </button>
+
+      {/* Share */}
+      {isAdmin && (
+        <button
+          type="button"
+          onClick={handleOpenShare}
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+        >
+          <Share2 className="w-4 h-4" />
+          <span className="hidden sm:inline">Compartilhar</span>
+        </button>
+      )}
+
+      {/* Fullscreen toggle */}
+      <button
+        type="button"
+        onClick={() => setIsFullscreen((f) => !f)}
+        className={DesignTokens.projectTab.iconBtn}
+        title={isFullscreen ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}
+      >
+        {isFullscreen ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+      </button>
+
+      {/* Inbox link */}
+      {formId && meta?.requiresApproval && stats.pending > 0 && (
+        <button
+          type="button"
+          onClick={handleNavInbox}
+          className={clsx(DesignTokens.projectTab.pill, 'bg-amber-50 text-amber-700 shadow-sm hover:bg-amber-100 hover:shadow-md')}
+        >
+          <Inbox className="w-4 h-4" />
+          <span className="hidden sm:inline">Inbox</span>
+          <span className="bg-amber-500 text-white text-xs font-bold min-w-[18px] h-[18px] rounded-full flex items-center justify-center px-1">
+            {stats.pending}
+          </span>
+        </button>
+      )}
+    </div>
+  ), [handleToggleFilters, filters.length, sorts.length, handleClearSorts, activeViewId, showViews, viewsPos, views, handleApplyView, handleResetView, handleSaveView, showRowHeight, rowHeightPos, rowHeight, showColumns, columnsPos, columns, hiddenCount, handleToggleColumnVisibility, isAdmin, handleAddColumnForRole, handleExportCSV, handleOpenShare, isFullscreen, formId, meta?.requiresApproval, stats.pending, handleNavInbox])
+
   // ============================================================================
   // Render - Loading
   // ============================================================================
 
   if (isLoading) {
     return (
-      <DashboardLayout user={user} fullWidthContent>
-        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+      <PageTransition>
+      <DashboardLayout
+        user={user}
+        fullWidthContent
+        header={<PageHeader variant="screen" title="Tabela" description="Carregando..." />}
+      >
+        <div className="flex flex-1 items-center justify-center py-24">
           <LoadingSpinner />
         </div>
       </DashboardLayout>
+      </PageTransition>
     )
   }
 
   if (error) {
     return (
-      <DashboardLayout user={user} fullWidthContent>
-        <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl shadow-xl shadow-gray-200/50 p-8 max-w-md w-full text-center border border-gray-100">
+      <PageTransition>
+      <DashboardLayout
+        user={user}
+        fullWidthContent
+        header={<PageHeader variant="screen" title="Tabela" description="Erro ao carregar dados" />}
+      >
+        <div className="flex flex-1 items-center justify-center py-24">
+          <div className="bg-white rounded-2xl shadow-xl p-8 max-w-md w-full text-center border-0">
             <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
               <AlertTriangle className="w-8 h-8 text-red-500" />
             </div>
-            <h2 className="text-lg font-semibold text-japhub-text mb-2">Erro ao carregar</h2>
-            <p className="text-sm text-japhub-gray-medium mb-6">{error}</p>
+            <h2 className="text-xl font-semibold text-zinc-900 mb-2">Erro ao carregar</h2>
+            <p className="text-sm text-zinc-500 mb-6">{error}</p>
             <div className="flex items-center justify-center gap-3">
               <button
                 onClick={handleNavForms}
-                className="inline-flex items-center justify-center p-2.5 text-japhub-text bg-japhub-gray-light rounded-lg hover:bg-gray-200 transition-colors"
+                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Voltar"
                 aria-label="Voltar"
               >
@@ -936,15 +1304,16 @@ export const FormTableV2Page: React.FC = () => {
               </button>
               <button
                 onClick={loadData}
-                className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200"
+                className={DesignTokens.button.primary}
               >
-                <RefreshCw className="w-4 h-4" />
+                <RotateCcw className="w-4 h-4" />
                 Tentar novamente
               </button>
             </div>
           </div>
         </div>
       </DashboardLayout>
+      </PageTransition>
     )
   }
 
@@ -952,197 +1321,216 @@ export const FormTableV2Page: React.FC = () => {
   // Render - Main
   // ============================================================================
 
-  return (
-    <DashboardLayout user={user} fullWidthContent>
-      <div className="h-screen flex flex-col bg-japhub-gray-light overflow-hidden">
-        <main className="flex flex-1 min-h-0 bg-japhub-gray-light p-1 sm:p-2 overflow-hidden">
-          <div
-            className={`flex flex-1 min-h-0 flex-col transition-[border-radius] overflow-hidden ${
-              isFullscreen ? 'fixed inset-0 z-50 p-1 sm:p-2 bg-japhub-gray-light' : ''
-            }`}
+  const tableContent = (
+    <div
+      className={clsx(
+        'flex flex-col',
+        isFullscreen
+          ? 'fixed inset-0 z-50 bg-white p-4 sm:p-6'
+          : 'flex-1 min-h-0'
+      )}
+    >
+      <PageToolbar
+        customActions={toolbarCustomActions}
+        searchPlaceholder="Pesquisar na tabela..."
+        searchValue={searchInput}
+        onSearchChange={handleSearchChange}
+      />
+
+      {/* Bulk actions bar */}
+      {hasBulk && (
+        <div className="flex items-center gap-2 py-2 flex-wrap gap-y-1">
+          <span className="text-sm font-semibold text-zinc-900 tabular-nums">
+            {selectedRowIds.size} selecionado{selectedRowIds.size !== 1 ? 's' : ''}
+          </span>
+          <div className="w-px h-5 bg-zinc-200" />
+          {meta?.requiresApproval && (
+            <>
+              <button
+                type="button"
+                onClick={handleBulkApprove}
+                className={clsx(DesignTokens.projectTab.pill, 'bg-emerald-50 text-emerald-700 shadow-sm hover:bg-emerald-100 hover:shadow-md')}
+              >
+                <CheckCircle className="w-4 h-4" />
+                Aprovar
+              </button>
+              <button
+                type="button"
+                onClick={handleBulkReject}
+                className={clsx(DesignTokens.projectTab.pill, 'bg-red-50 text-red-600 shadow-sm hover:bg-red-100 hover:shadow-md')}
+              >
+                <XCircle className="w-4 h-4" />
+                Rejeitar
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={handleBulkDelete}
+            className={clsx(DesignTokens.projectTab.pill, 'bg-red-50 text-red-600 shadow-sm hover:bg-red-100 hover:shadow-md')}
           >
-            {/* Container único escuro (mesmo princípio do Inbox) */}
-            <div className="flex flex-1 min-h-0 flex-col rounded-2xl border-2 border-japhub-gray-dark overflow-hidden bg-japhub-gray-dark shadow-sm min-w-0">
-              <GridToolbar
-                title={meta?.title || 'Tabela'}
-                onNavigateBack={handleNavForms}
-                stats={stats}
-                requiresApproval={meta?.requiresApproval}
-                roleBadge={roleBadge}
-                onNavigateInbox={formId ? handleNavInbox : undefined}
-                searchText={searchInput}
-                onSearchChange={handleSearchChange}
-                userRole={userRole}
-                selectionCount={selectedRowIds.size}
-                views={views}
-                activeViewId={activeViewId}
-                onApplyView={handleApplyView}
-                onResetView={handleResetView}
-                onSaveView={handleSaveView}
-                onOpenShare={handleOpenShare}
-                onBulkApprove={meta?.requiresApproval ? handleBulkApprove : undefined}
-                onBulkReject={meta?.requiresApproval ? handleBulkReject : undefined}
-                onBulkDelete={handleBulkDelete}
-                filterCount={filters.length}
-                onToggleFilters={handleToggleFilters}
-                onRefresh={loadData}
-                onExportCSV={handleExportCSV}
+            <Trash2 className="w-4 h-4" />
+            Excluir
+          </button>
+        </div>
+      )}
+
+      <div className="flex flex-1 min-h-0 flex-col mt-2">
+        <div className={clsx(
+          'flex flex-col flex-1 min-h-0 overflow-hidden bg-white',
+          isFullscreen
+            ? 'rounded-xl border border-zinc-200 shadow-md'
+            : 'rounded-2xl border border-gray-200 shadow-xl'
+        )}>
+          {/* Filter panel */}
+          {showFilters && (
+            <FilterPanel
+              columns={columns}
+              filters={filters}
+              onFiltersChange={setFilters}
+              onClose={handleCloseFilters}
+            />
+          )}
+
+          {/* Main content: grid + properties panel */}
+          <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden">
+            <div className="flex-1 min-w-0 min-h-0 overflow-hidden">
+              <DataGridV2
+                ref={gridRef}
                 columns={columns}
-                onToggleColumnVisibility={handleToggleColumnVisibility}
-                onAddColumn={handleAddColumnForRole}
-                sortCount={sorts.length}
-                onClearSorts={handleClearSorts}
-                rowHeight={rowHeight}
-                onRowHeightChange={setRowHeight}
-                embedded
-                isFullscreen={isFullscreen}
-                onToggleFullscreen={() => setIsFullscreen((v) => !v)}
-              />
-
-              {/* Filter panel */}
-              {showFilters && (
-                <FilterPanel
-                  columns={columns}
-                  filters={filters}
-                  onFiltersChange={setFilters}
-                  onClose={handleCloseFilters}
-                />
-              )}
-
-              {/* Main content: grid + painel de propriedades */}
-              <div className="flex-1 flex min-h-0 min-w-0 overflow-hidden">
-                <div className="flex-1 min-w-0 min-h-0 overflow-hidden p-2 sm:p-3">
-                  <DataGridV2
-                    ref={gridRef}
-                    columns={columns}
-                    rows={rows}
-                    userRole={userRole}
-                    config={{ rowHeight }}
-                    onCellChange={handleCellChange}
-                    onInsertRow={handleInsertRow}
-                    onContextMenu={handleContextMenu}
-                    onColumnSelect={handleOpenColumnMenu}
-                    onColumnResize={handleColumnResize}
-                    onColumnReorder={handleColumnReorder}
-                    onSelectionChange={setSelectedRowIds}
-                    onRowClick={setDetailRowId}
-                    searchText={searchText}
-                    filters={filters}
-                    sorts={sorts}
-                    onSortsChange={setSorts}
-                    overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu || !!detailRowId}
-                    isLoadingMore={isLoadingMoreRows}
-                    totalServerCount={totalCount}
-                    isFullyLoaded={isFullyLoaded}
-                  />
-                </div>
-
-                {/* Properties panel (aberto via "Editar Preferências" no dropdown) */}
-                {selectedColumn && (
-                  <GridPropertiesPanel
-                    column={selectedColumn}
-                    userRole={userRole}
-                    onClose={handleCloseSelectedColumn}
-                    onUpdateColumn={handleColumnUpdate}
-                    onDeleteColumn={handleDeleteColumn}
-                  />
-                )}
-              </div>
-
-              {/* Column header dropdown menu */}
-              {columnMenu && columnMenuTarget && (
-                <ColumnHeaderMenu
-                  column={columnMenuTarget}
-                  anchorRect={columnMenu.anchorRect}
-                  userRole={userRole}
-                  isFirstColumn={columns.filter((c) => c.visible)[0]?.id === columnMenuTarget.id}
-                  isLastColumn={columns.filter((c) => c.visible).at(-1)?.id === columnMenuTarget.id}
-                  onClose={handleCloseColumnMenu}
-                  onSortAsc={handleSortColumnAsc}
-                  onSortDesc={handleSortColumnDesc}
-                  onMoveLeft={handleMoveColumnLeft}
-                  onMoveRight={handleMoveColumnRight}
-                  onPin={handlePinColumn}
-                  onUnpin={handleUnpinColumn}
-                  onHide={handleHideColumn}
-                  onRename={handleRenameColumn}
-                  onOpenProperties={handleEditColumnFromMenu}
-                  onDelete={handleDeleteColumn}
-                />
-              )}
-
-              {/* Context menu */}
-              {contextMenu && (
-                <GridContextMenu
-                  x={contextMenu.x}
-                  y={contextMenu.y}
-                  target={contextMenu.target}
-                  userRole={userRole}
-                  onClose={handleCloseContextMenu}
-                  onCopy={handleGridCopy}
-                  onPaste={handleGridPaste}
-                  onClear={handleGridClear}
-                  onInsertRowBelow={handleInsertRow}
-                  onDeleteRow={canEdit ? handleDeleteRow : undefined}
-                  onHideColumn={handleHideColumn}
-                  onPinColumn={handlePinColumn}
-                  onUnpinColumn={handleUnpinColumn}
-                  onEditColumn={handleEditColumnFromMenu}
-                  onSortColumn={handleSortColumn}
-                  onMoveColumnLeft={handleMoveColumnLeft}
-                  onMoveColumnRight={handleMoveColumnRight}
-                  onViewRow={setDetailRowId}
-                  onDownloadRowPdf={handleDownloadRowPdf}
-                  isPinned={
-                    contextMenu.target.columnId
-                      ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
-                      : false
-                  }
-                  isFirstColumn={
-                    contextMenu.target.columnId
-                      ? columns.filter((c) => c.visible)[0]?.id === contextMenu.target.columnId
-                      : false
-                  }
-                  isLastColumn={
-                    contextMenu.target.columnId
-                      ? columns.filter((c) => c.visible).at(-1)?.id === contextMenu.target.columnId
-                      : false
-                  }
-                />
-              )}
-
-              {/* Submission detail modal */}
-              <SubmissionDetailModal
-                isOpen={!!detailRowId}
-                onClose={handleCloseDetailRow}
-                row={detailRow}
-                columns={columns}
+                rows={rows}
                 userRole={userRole}
-                requiresApproval={meta?.requiresApproval ?? false}
-                formTitle={meta?.title}
-                onApprove={handleApprove}
-                onReject={handleReject}
-              />
-
-              {/* Share modal */}
-              {formId && (
-                <ShareModal
-                  formId={formId}
-                  isOpen={showShare}
-                  onClose={handleCloseShare}
-                />
-              )}
-
-              {/* Add column modal */}
-              <AddColumnModal
-                isOpen={showAddColumn}
-                onClose={handleCloseAddColumn}
-                onAdd={handleAddColumn}
+                config={{ rowHeight }}
+                onCellChange={handleCellChange}
+                onInsertRow={handleInsertRow}
+                onContextMenu={handleContextMenu}
+                onColumnSelect={handleOpenColumnMenu}
+                onColumnResize={handleColumnResize}
+                onColumnReorder={handleColumnReorder}
+                onSelectionChange={setSelectedRowIds}
+                onRowClick={setDetailRowId}
+                searchText={searchText}
+                filters={filters}
+                sorts={sorts}
+                onSortsChange={setSorts}
+                overlayActive={showFilters || showShare || showAddColumn || !!selectedColumnId || !!contextMenu || !!columnMenu || !!detailRowId}
+                isLoadingMore={isLoadingMoreRows}
+                totalServerCount={totalCount}
+                isFullyLoaded={isFullyLoaded}
               />
             </div>
+
+            {selectedColumn && (
+              <GridPropertiesPanel
+                column={selectedColumn}
+                userRole={userRole}
+                onClose={handleCloseSelectedColumn}
+                onUpdateColumn={handleColumnUpdate}
+                onDeleteColumn={handleDeleteColumn}
+              />
+            )}
           </div>
-        </main>
+        </div>
       </div>
+    </div>
+  )
+
+  return (
+    <PageTransition>
+    <DashboardLayout user={user} fullWidthContent header={tableHeader}>
+      {isFullscreen ? ReactDOM.createPortal(tableContent, document.body) : tableContent}
+
+      {/* Column header dropdown menu */}
+      {columnMenu && columnMenuTarget && (
+        <ColumnHeaderMenu
+          column={columnMenuTarget}
+          anchorRect={columnMenu.anchorRect}
+          userRole={userRole}
+          isFirstColumn={columns.filter((c) => c.visible)[0]?.id === columnMenuTarget.id}
+          isLastColumn={columns.filter((c) => c.visible).at(-1)?.id === columnMenuTarget.id}
+          onClose={handleCloseColumnMenu}
+          onSortAsc={handleSortColumnAsc}
+          onSortDesc={handleSortColumnDesc}
+          onMoveLeft={handleMoveColumnLeft}
+          onMoveRight={handleMoveColumnRight}
+          onPin={handlePinColumn}
+          onUnpin={handleUnpinColumn}
+          onHide={handleHideColumn}
+          onRename={handleRenameColumn}
+          onOpenProperties={handleEditColumnFromMenu}
+          onDelete={handleDeleteColumn}
+        />
+      )}
+
+      {/* Context menu */}
+      {contextMenu && (
+        <GridContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          target={contextMenu.target}
+          userRole={userRole}
+          onClose={handleCloseContextMenu}
+          onCopy={handleGridCopy}
+          onPaste={handleGridPaste}
+          onClear={handleGridClear}
+          onInsertRowBelow={handleInsertRow}
+          onDeleteRow={canEdit ? handleDeleteRow : undefined}
+          onHideColumn={handleHideColumn}
+          onPinColumn={handlePinColumn}
+          onUnpinColumn={handleUnpinColumn}
+          onEditColumn={handleEditColumnFromMenu}
+          onSortColumn={handleSortColumn}
+          onMoveColumnLeft={handleMoveColumnLeft}
+          onMoveColumnRight={handleMoveColumnRight}
+          onViewRow={setDetailRowId}
+          onDownloadRowPdf={handleDownloadRowPdf}
+          isPinned={
+            contextMenu.target.columnId
+              ? columns.find((c) => c.id === contextMenu.target.columnId)?.pinned
+              : false
+          }
+          isFirstColumn={
+            contextMenu.target.columnId
+              ? columns.filter((c) => c.visible)[0]?.id === contextMenu.target.columnId
+              : false
+          }
+          isLastColumn={
+            contextMenu.target.columnId
+              ? columns.filter((c) => c.visible).at(-1)?.id === contextMenu.target.columnId
+              : false
+          }
+        />
+      )}
+
+      {/* Submission detail modal */}
+      <SubmissionDetailModal
+        isOpen={!!detailRowId}
+        onClose={handleCloseDetailRow}
+        row={detailRow}
+        columns={columns}
+        userRole={userRole}
+        requiresApproval={meta?.requiresApproval ?? false}
+        formTitle={meta?.title}
+        onApprove={handleApprove}
+        onReject={handleReject}
+      />
+
+      {/* Share modal */}
+      {formId && (
+        <ShareModal
+          formId={formId}
+          isOpen={showShare}
+          onClose={handleCloseShare}
+        />
+      )}
+
+      {/* Add column modal */}
+      <AddColumnModal
+        isOpen={showAddColumn}
+        onClose={handleCloseAddColumn}
+        onAdd={handleAddColumn}
+      />
     </DashboardLayout>
+    </PageTransition>
   )
 }

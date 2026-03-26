@@ -11,7 +11,8 @@ import {
   MoreVertical
 } from 'lucide-react'
 import { FormSubmission } from '../../types/form'
-import { mapSubmissionDataToLabels } from '@japhub/shared'
+import clsx from 'clsx'
+import { DesignTokens, mapSubmissionDataToLabels } from '@japhub/shared'
 import { format } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 
@@ -87,7 +88,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
             <div className="w-10 h-10 rounded-xl bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
               <FileText className="w-5 h-5 text-white" strokeWidth={2} />
             </div>
-            <h3 className="text-lg font-bold text-japhub-text tracking-tight">
+            <h3 className="text-base font-bold text-japhub-text tracking-tight">
               {submission.form?.title || 'N/A'}
             </h3>
             <span className={`badge ${getStatusColor(submission.status)}`}>
@@ -183,7 +184,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
             <button
               onClick={() => handleApproval(true)}
               disabled={isApproving}
-              className="btn btn-success flex items-center space-x-2"
+              className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}
             >
               <CheckCircle className="w-4 h-4" />
               <span>Aprovar</span>
@@ -191,7 +192,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
             <button
               onClick={() => handleApproval(false)}
               disabled={isApproving}
-              className="btn btn-danger flex items-center space-x-2"
+              className={clsx(DesignTokens.button.danger, 'disabled:opacity-50')}
             >
               <XCircle className="w-4 h-4" />
               <span>Rejeitar</span>
@@ -210,7 +211,7 @@ const SubmissionCardComponent: React.FC<SubmissionCardProps> = ({
       {/* Badge de aprovação configurada */}
       {requiresApproval && submission.status === 'pending' && (
         <div className="mt-2">
-          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-100 text-purple-800">
+          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-purple-100 text-purple-800">
             <CheckCircle className="w-3 h-3 mr-1" />
             Requer Aprovação
           </span>
