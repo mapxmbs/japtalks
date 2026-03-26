@@ -240,7 +240,7 @@ export const DateRangePicker = ({
         <div className="space-y-4">
           {/* Presets */}
           <div>
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2">
               Períodos Rápidos
             </div>
             <div className="grid grid-cols-2 gap-2">
@@ -251,7 +251,7 @@ export const DateRangePicker = ({
                   className={clsx(
                     "px-3 py-2 text-sm rounded-lg border transition-all",
                     preset === p.id
-                      ? 'border-blue-500 bg-blue-50 text-blue-700 font-medium shadow-sm ring-1 ring-blue-200'
+                      ? 'border-info-500 bg-info-50 text-info-700 font-medium shadow-sm ring-1 ring-info-200'
                       : 'border-neutral-200 hover:border-neutral-300 hover:bg-neutral-50 text-neutral-700'
                   )}
                   aria-pressed={preset === p.id}
@@ -264,27 +264,27 @@ export const DateRangePicker = ({
 
           {/* Custom Range */}
           <div className="border-t border-neutral-200 pt-4">
-            <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-2">
+            <div className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide mb-2">
               Período Personalizado
             </div>
             <div className="space-y-2">
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Inicial</label>
+                <label className="block text-xs text-japhub-gray-medium mb-1">Data Inicial</label>
                 <input
                   type="date"
                   value={customRange.startDate}
                   onChange={(e) => setCustomRange({ ...customRange, startDate: e.target.value })}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-info-500 focus:outline-none focus:ring-2 focus:ring-info-200"
                 />
               </div>
               <div>
-                <label className="block text-xs text-neutral-600 mb-1">Data Final</label>
+                <label className="block text-xs text-japhub-gray-medium mb-1">Data Final</label>
                 <input
                   type="date"
                   value={customRange.endDate}
                   onChange={(e) => setCustomRange({ ...customRange, endDate: e.target.value })}
                   min={customRange.startDate || undefined}
-                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                  className="w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:border-info-500 focus:outline-none focus:ring-2 focus:ring-info-200"
                 />
               </div>
               <div className="flex gap-2 pt-2">
@@ -326,7 +326,7 @@ export const DateRangePicker = ({
           aria-expanded={showDuePicker}
           aria-haspopup="true"
         >
-          <Calendar className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+          <Calendar className="h-4 w-4 text-japhub-gray-medium" aria-hidden="true" />
           <span className="text-neutral-700">
             Vencimento: <span className="font-medium">{formatDateRange(dueDateRange)}</span>
           </span>
@@ -360,7 +360,7 @@ export const DateRangePicker = ({
           aria-expanded={showCreatedPicker}
           aria-haspopup="true"
         >
-          <Calendar className="h-4 w-4 text-neutral-500" aria-hidden="true" />
+          <Calendar className="h-4 w-4 text-japhub-gray-medium" aria-hidden="true" />
           <span className="text-neutral-700">
             Criação: <span className="font-medium">{formatDateRange(createdDateRange)}</span>
           </span>
