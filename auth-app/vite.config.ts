@@ -23,7 +23,7 @@ export default defineConfig({
   build: {
     commonjsOptions: {
       transformMixedEsModules: true,
-      include: [/shared/, /node_modules/],
+      include: [/node_modules/],
     },
     rollupOptions: {
       external: [],

@@ -70,7 +70,7 @@ export default defineConfig(({ command }) => ({
     outDir: 'dist',
     sourcemap: 'hidden',
     commonjsOptions: {
-      include: [/shared/, /node_modules/],
+      include: [/node_modules/],
       transformMixedEsModules: true,
     },
   },
