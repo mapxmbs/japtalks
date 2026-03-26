@@ -73,7 +73,12 @@ export const FormFill: React.FC = () => {
     return conditionalLogic.visibleFields
   }, [form, conditionalLogic.visibleFields])
 
-  const validation = useFormValidation(visibleFields)
+  const inputVisibleFields = useMemo(
+    () => visibleFields.filter((f) => f.type !== 'header' && f.type !== 'display_image'),
+    [visibleFields]
+  )
+
+  const validation = useFormValidation(inputVisibleFields)
 
   const saveDraft = useCallback(async (data: Record<string, any>) => {
     if (!form || !isAuthenticated) return
@@ -172,10 +177,7 @@ export const FormFill: React.FC = () => {
     validation.validateFieldValue(fieldId, value)
   }
 
-  const inputFields = useMemo(
-    () => visibleFields.filter(f => f.type !== 'header' && f.type !== 'display_image'),
-    [visibleFields]
-  )
+  const inputFields = inputVisibleFields
 
   const filledCount = useMemo(() => {
     return inputFields.filter(f => {
@@ -186,7 +188,10 @@ export const FormFill: React.FC = () => {
     }).length
   }, [inputFields, formData])
 
-  const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
+  const requiredFields = useMemo(
+    () => inputVisibleFields.filter((f) => f.required),
+    [inputVisibleFields]
+  )
 
   const allRequiredFilled = useMemo(() => {
     return requiredFields.every(f => {
