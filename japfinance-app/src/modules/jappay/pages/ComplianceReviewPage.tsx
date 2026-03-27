@@ -2,7 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet, Calendar, Pencil, Check, X } from 'lucide-react';
+import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet, Calendar, Pencil, Check, X, Filter } from 'lucide-react';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { formatDateLocal } from '../../../utils/transformers';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
@@ -20,9 +22,8 @@ import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { MetricCard } from '../../../components/ui/MetricCard';
-import { FilterTabs, FilterTab } from '../../../components/ui/FilterTabs';
+import type { FilterTab } from '../../../components/ui/FilterTabs';
 import { CardPagination } from '../../../components/ui/CardPagination';
-import { SearchBar } from '../../../components/ui/SearchBar';
 import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { getComplianceStatusStyle } from '../../../utils/status';
@@ -380,52 +381,47 @@ export const ComplianceReviewPage = () => {
 
   return (
     <div className="space-y-6">
-      <section className="space-y-4 rounded-xl border border-gray-200 bg-white shadow-md p-4 sm:p-5">
-        <div className="flex flex-wrap items-center gap-4">
-          <FilterTabs
-            tabs={complianceTabsWithCounts}
-            activeTab={tabFilter}
-            onChange={(id) => setTabFilter(id as ComplianceTabKey)}
-            className="flex-1 min-w-[200px]"
-          />
-          <SearchBar
-            value={searchTerm}
-            onChange={setSearchTerm}
-            placeholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
-            className="flex-1 min-w-[200px]"
-          />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              variant="secondary"
-              size="sm"
+      <PageToolbar
+        filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+        activeFilter={tabFilter}
+        onFilterChange={(id) => setTabFilter(id as ComplianceTabKey)}
+        onSearchChange={setSearchTerm}
+        searchValue={searchTerm}
+        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
+        rightActions={
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
               onClick={() => setShowAdvancedFilters(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Filtros avançados"
             >
-              Filtros
-            </Button>
-            <Button
-              variant="primary"
-              size="sm"
+              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+            </button>
+            <button
+              type="button"
               onClick={() => setShowReportGenerator(true)}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Gerar relatório"
             >
-              <FileSpreadsheet className="h-4 w-4" />
-              <span className="ml-2 hidden sm:inline">Relatório</span>
-            </Button>
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <span className="hidden sm:inline">Relatório</span>
+            </button>
           </div>
-          <AdvancedFilters
-            filters={advancedFilters}
-            onApply={(filters) => {
-              setAdvancedFilters(filters);
-              setShowAdvancedFilters(false);
-            }}
-            onClear={() => {
-              setAdvancedFilters({});
-            }}
-            isOpen={showAdvancedFilters}
-            onClose={() => setShowAdvancedFilters(false)}
-          />
-        </div>
-      </section>
+        }
+      />
+      <AdvancedFilters
+        filters={advancedFilters}
+        onApply={(filters) => {
+          setAdvancedFilters(filters);
+          setShowAdvancedFilters(false);
+        }}
+        onClear={() => {
+          setAdvancedFilters({});
+        }}
+        isOpen={showAdvancedFilters}
+        onClose={() => setShowAdvancedFilters(false)}
+      />
 
       <section className="grid gap-4 md:grid-cols-3">
         <MetricCard
@@ -462,7 +458,7 @@ export const ComplianceReviewPage = () => {
     <>
       {/* Loading indicator quando troca de página */}
       {isLoading && requests.length > 0 && (
-        <div className="flex items-center justify-center py-3 text-sm text-gray-500 bg-gray-50 rounded-lg border border-gray-200">
+        <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
           <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -531,7 +527,7 @@ export const ComplianceReviewPage = () => {
       >
         {selectedRequest && (
           <form className="space-y-4">
-            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 text-sm">
+            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4 text-sm">
               <p className="text-japhub-gray-medium">
                 CNPJ: <span className="font-semibold text-japhub-text">{selectedRequest.supplierCnpj ?? 'Não informado'}</span>
               </p>
@@ -541,7 +537,7 @@ export const ComplianceReviewPage = () => {
             </div>
 
             {/* Seção de Data de Vencimento - Editável pelo analista de compliance */}
-            <div className="rounded-xl border border-gray-200 bg-japhub-gray-light p-4 space-y-3">
+            <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4 space-y-3">
               <div className="flex items-center gap-2 text-sm font-semibold text-japhub-text">
                 <Calendar className="h-4 w-4" />
                 Data de Vencimento
@@ -556,7 +552,7 @@ export const ComplianceReviewPage = () => {
                         type="date"
                         value={editedDueDate}
                         onChange={(e) => setEditedDueDate(e.target.value)}
-                        className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 flex-1"
+                        className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-1"
                       />
                       <button
                         type="button"
@@ -615,7 +611,7 @@ export const ComplianceReviewPage = () => {
                     const isPaid = !!inst.paidAt;
 
                     return (
-                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-gray-200 bg-white'} px-3 py-2`}>
+                      <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-zinc-200 bg-white'} px-3 py-2`}>
                         <span className="text-xs font-semibold text-neutral-500 min-w-[60px]">
                           {inst.installmentNumber}ª parcela
                         </span>
@@ -633,7 +629,7 @@ export const ComplianceReviewPage = () => {
                                 newMap.set(instKey, e.target.value);
                                 setInstallmentDueDates(newMap);
                               }}
-                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200 flex-1"
+                              className="rounded-xl border border-blue-300 bg-white px-3 py-1 text-xs text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 flex-1"
                             />
                             <button
                               type="button"
@@ -688,7 +684,7 @@ export const ComplianceReviewPage = () => {
               <label className="flex flex-col gap-1 text-sm">
                 Resultado
                 <select
-                  className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   {...register('status')}
                 >
                   <option value="APPROVED">Aprovado</option>
@@ -696,7 +692,7 @@ export const ComplianceReviewPage = () => {
                   <option value="PENDING">Pendente</option>
                 </select>
               </label>
-              <div className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
+              <div className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-xs font-semibold uppercase tracking-[0.2em] text-japhub-gray-medium">
                 {getComplianceStatusStyle(selectedStatus as PaymentComplianceStatus).label}
               </div>
             </div>
@@ -743,7 +739,7 @@ export const ComplianceReviewPage = () => {
               Observações
               <textarea
                 rows={4}
-                className="rounded-2xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-2xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 placeholder="Inclua orientações, pendências ou motivos da reprovação."
                 {...register('notes')}
               />

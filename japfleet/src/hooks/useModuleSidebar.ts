@@ -118,14 +118,15 @@ export const useModuleSidebar = (opts: UseModuleSidebarOptions = {}) => {
 
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
+    if (permsLoading) return [];
     const withPerms = applyPermissions(currentModule.routes, permissions);
-    // Filter out routes with no access unless we're still loading (show all while loading)
-    return permsLoading ? withPerms : withPerms.filter((r) => r.hasAccess !== false);
+    return withPerms.filter((r) => r.hasAccess !== false);
   }, [currentModule, permissions, permsLoading]);
 
   const getModuleRoutes = (module: Module) => {
+    if (permsLoading) return [];
     const withPerms = applyPermissions(module.routes, permissions);
-    return permsLoading ? withPerms : withPerms.filter((r) => r.hasAccess !== false);
+    return withPerms.filter((r) => r.hasAccess !== false);
   };
 
   return {

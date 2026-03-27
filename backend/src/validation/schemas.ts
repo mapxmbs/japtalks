@@ -7,7 +7,7 @@ export const FieldSchema = z.object({
     'text', 'email', 'number', 'radio', 'select', 'checkbox',
     'textarea', 'date', 'time', 'datetime', 'file', 'signature',
     'table', 'rating', 'url', 'phone', 'cep', 'cpf', 'cnpj',
-    'geolocation', 'address', 'hidden', 'repeater'
+    'geolocation', 'address', 'hidden', 'repeater', 'header', 'display_image'
   ], {
     errorMap: () => ({ message: 'Tipo de campo inválido' })
   }),
@@ -56,7 +56,16 @@ export const FieldSchema = z.object({
       width: z.string().optional()
     })).optional(),
     minRows: z.number().optional(),
-    maxRows: z.number().optional()
+    maxRows: z.number().optional(),
+    // Auto-increment
+    autoIncrement: z.boolean().optional(),
+    autoIncrementStartFrom: z.number().optional(),
+    // Cabeçalho de seção (type header)
+    headerStyle: z.enum(['minimal', 'accent', 'card']).optional(),
+    // Imagem estática de orientação (type display_image)
+    imageUrl: z.string().max(2000).optional(),
+    imageAlt: z.string().max(500).optional(),
+    imageFileId: z.string().uuid().optional()
   }).optional(),
   conditionalLogic: z.object({
     fieldId: z.string(),

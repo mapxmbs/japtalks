@@ -8,7 +8,8 @@ import { useFormValidation } from '../hooks/useFormValidation'
 import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
-import { redirectTo, ApiError } from '@japhub/shared'
+import clsx from 'clsx'
+import { DesignTokens, redirectTo, ApiError } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -73,7 +74,12 @@ export const FormFill: React.FC = () => {
     return conditionalLogic.visibleFields
   }, [form, conditionalLogic.visibleFields])
 
-  const validation = useFormValidation(visibleFields)
+  const inputVisibleFields = useMemo(
+    () => visibleFields.filter((f) => f.type !== 'header' && f.type !== 'display_image'),
+    [visibleFields]
+  )
+
+  const validation = useFormValidation(inputVisibleFields)
 
   const saveDraft = useCallback(async (data: Record<string, any>) => {
     if (!form || !isAuthenticated) return
@@ -113,8 +119,26 @@ export const FormFill: React.FC = () => {
           redirectTo.login()
           return
         }
-        // Não preencher campos com rascunho automaticamente: formulário deve abrir sempre vazio
-        // até que o usuário clique e selecione. Rascunho continua sendo salvo em background.
+
+        // Buscar valores dos campos autoIncrement
+        const autoIncrementFields = formDataRes.formSchema.fields.filter(
+          (f) => f.properties?.autoIncrement
+        )
+        if (autoIncrementFields.length > 0) {
+          const autoValues: Record<string, any> = {}
+          await Promise.all(
+            autoIncrementFields.map(async (f) => {
+              const nextNum = await formApi.getNextSequence(formDataRes.id, f.id)
+              if (nextNum !== null) {
+                autoValues[f.id] = String(nextNum)
+              }
+            })
+          )
+          if (Object.keys(autoValues).length > 0) {
+            setFormData((prev) => ({ ...prev, ...autoValues }))
+          }
+        }
+
         if (isAuthenticated) {
           try {
             const draft = await formApi.getDraft(id)
@@ -154,16 +178,21 @@ export const FormFill: React.FC = () => {
     validation.validateFieldValue(fieldId, value)
   }
 
+  const inputFields = inputVisibleFields
+
   const filledCount = useMemo(() => {
-    return visibleFields.filter(f => {
+    return inputFields.filter(f => {
       const v = formData[f.id]
       if (v === undefined || v === null || v === '') return false
       if (Array.isArray(v) && v.length === 0) return false
       return true
     }).length
-  }, [visibleFields, formData])
+  }, [inputFields, formData])
 
-  const requiredFields = useMemo(() => visibleFields.filter(f => f.required), [visibleFields])
+  const requiredFields = useMemo(
+    () => inputVisibleFields.filter((f) => f.required),
+    [inputVisibleFields]
+  )
 
   const allRequiredFilled = useMemo(() => {
     return requiredFields.every(f => {
@@ -174,8 +203,8 @@ export const FormFill: React.FC = () => {
     })
   }, [requiredFields, formData])
 
-  const progress = visibleFields.length > 0 ? (filledCount / visibleFields.length) * 100 : 0
-  const canSubmit = visibleFields.length > 0 && allRequiredFilled && validation.isValid
+  const progress = inputFields.length > 0 ? (filledCount / inputFields.length) * 100 : 0
+  const canSubmit = inputFields.length > 0 && allRequiredFilled && validation.isValid
 
   const handleSubmit = async () => {
     if (!form || !canSubmit) return
@@ -183,6 +212,8 @@ export const FormFill: React.FC = () => {
       setIsSubmitting(true)
       const processedSubmissionData: Record<string, any> = {}
       for (const field of visibleFields) {
+        if (field.type === 'header' || field.type === 'display_image') continue
+        if (field.properties?.autoIncrement) continue
         processedSubmissionData[field.id] = formData[field.id] ?? ''
       }
       Object.keys(processedSubmissionData).forEach(key => {
@@ -242,7 +273,9 @@ export const FormFill: React.FC = () => {
       <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
         <div className="text-center">
           <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
-          <p className="text-japhub-gray-dark text-sm font-medium">Carregando</p>
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+            Carregando
+          </p>
         </div>
       </div>
     )
@@ -256,14 +289,19 @@ export const FormFill: React.FC = () => {
           <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-6 border border-red-100">
             <AlertCircle className="w-8 h-8 text-accent-error" />
           </div>
-          <h1 className="text-xl font-semibold text-japhub-black mb-2">Formulário não encontrado</h1>
-          <p className="text-sm text-japhub-gray-medium mb-8">
+          <h1 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary, 'mb-2')}>
+            Formulário não encontrado
+          </h1>
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8')}>
             O formulário solicitado não existe ou não está mais disponível.
           </p>
           <button
             type="button"
             onClick={handleBack}
-            className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+            className={clsx(
+              DesignTokens.typography.label,
+              'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
+            )}
           >
             <Home className="w-4 h-4" />
             Voltar para Formulários
@@ -293,8 +331,8 @@ export const FormFill: React.FC = () => {
             <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
               <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
               <div className="min-w-0 text-center">
-                <h1 className="text-sm font-semibold truncate">{form.title}</h1>
-                <p className="text-xs text-white/70 truncate">{form.sector?.name}</p>
+                <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector?.name}</p>
               </div>
             </div>
             <div className="w-9" />
@@ -305,14 +343,19 @@ export const FormFill: React.FC = () => {
             <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
               <AlertCircle className="w-8 h-8 text-amber-500" />
             </div>
-            <h2 className="text-xl font-bold text-japhub-black mb-3">Espaço Bem Estar</h2>
-            <p className="text-sm text-japhub-gray-medium leading-relaxed mb-8">
-              Este formulário está em manutenção. Em breve estará disponível novamente.
+            <h2 className={clsx(DesignTokens.typography.pageTitle, DesignTokens.japhub.text.primary, 'mb-3')}>
+              Formulário em migração
+            </h2>
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8 leading-relaxed')}>
+              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
             </p>
             <button
               type="button"
               onClick={handleBack}
-              className="inline-flex items-center gap-2 bg-japhub-gray-dark text-white px-5 py-2.5 rounded-lg text-sm font-medium hover:bg-black transition-colors"
+              className={clsx(
+                DesignTokens.typography.label,
+                'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
+              )}
             >
               <Home className="w-4 h-4" />
               Voltar
@@ -340,15 +383,15 @@ export const FormFill: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
             <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
             <div className="min-w-0 text-center">
-              <h1 className="text-sm font-semibold truncate">{form.title}</h1>
+              <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
               {form.sector && (
-                <p className="text-xs text-white/70 truncate">{form.sector.name}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector.name}</p>
               )}
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0 w-20 justify-end">
             {isAuthenticated && (
-              <div className="text-xs text-white/90">
+              <div className={clsx(DesignTokens.typography.bodySmall, '!text-white/90')}>
                 {saveStatus === 'saving' && (
                   <div className="flex items-center gap-1.5 text-blue-200">
                     <Cloud className="w-4 h-4 animate-pulse" />
@@ -410,12 +453,14 @@ export const FormFill: React.FC = () => {
                 aria-hidden
               />
               <div className="min-w-0 flex-1">
-                <h2 className="text-base font-semibold text-japhub-black">{form.title}</h2>
+                <h2 className={clsx(DesignTokens.typography.sectionTitle, DesignTokens.japhub.text.primary)}>{form.title}</h2>
                 {form.description && (
-                  <p className="text-sm text-japhub-gray-dark mt-1">{form.description}</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'mt-1')}>
+                    {form.description}
+                  </p>
                 )}
-                <p className="text-xs text-japhub-gray-medium mt-2 font-medium">
-                  {filledCount} de {visibleFields.length} campos preenchidos
+                <p className={clsx(DesignTokens.typography.label, DesignTokens.japhub.text.secondary, 'mt-2')}>
+                  {filledCount} de {inputFields.length} campos preenchidos
                 </p>
               </div>
             </div>
@@ -426,26 +471,60 @@ export const FormFill: React.FC = () => {
             <div className="px-4 py-3 sm:px-6 sm:py-4 bg-blue-50 border-b-2 border-blue-100">
               <div className="flex gap-3">
                 <Info className="w-5 h-5 text-blue-600 shrink-0 mt-0.5" />
-                <p className="text-sm text-blue-800 leading-relaxed">
+                <p className={clsx(DesignTokens.typography.bodySmall, 'leading-relaxed !text-blue-800')}>
                   {form.formSchema.settings.sidebarDescription}
                 </p>
               </div>
             </div>
           )}
 
-          {/* Campos — fundo branco, divisores visíveis para hierarquia */}
-          <div className="divide-y divide-japhub-gray-medium/25">
-            {visibleFields.map((field) => (
-              <div key={field.id} className="px-4 py-4 sm:px-6 sm:py-5 form-field bg-japhub-white">
-                <FormField
-                  field={field}
-                  value={formData[field.id] ?? ''}
-                  onChange={(value) => handleFieldChange(field.id, value)}
-                  error={validation.getError(field.id)}
-                  onValidate={handleFieldValidate}
-                />
-              </div>
-            ))}
+          {/* Campos — divisor só entre blocos de pergunta; após cabeçalho sem linha; nova seção com faixa superior forte */}
+          <div>
+            {visibleFields.map((field, index) => {
+              const prev = index > 0 ? visibleFields[index - 1] : null;
+              const isHeader = field.type === 'header';
+              const parts = ['px-4', 'sm:px-6', 'form-field', 'bg-japhub-white'];
+              if (index > 0 && isHeader) {
+                parts.push(
+                  'border-t-[3px]',
+                  'border-japhub-gray-dark',
+                  'pt-6',
+                  'pb-3',
+                  'sm:pb-4'
+                );
+              } else if (index === 0 && isHeader) {
+                parts.push('pt-3', 'pb-2');
+              } else if (
+                index > 0 &&
+                !isHeader &&
+                (prev?.type === 'header' || prev?.type === 'display_image')
+              ) {
+                parts.push('pt-5', 'pb-4', 'sm:pb-5');
+              } else if (index > 0 && !isHeader && prev?.type !== 'header') {
+                parts.push(
+                  'border-t',
+                  'border-japhub-gray-medium/25',
+                  'pt-4',
+                  'pb-4',
+                  'sm:pt-5',
+                  'sm:pb-5'
+                );
+              } else {
+                parts.push('py-4', 'sm:py-5');
+              }
+              return (
+                <div key={field.id} className={parts.join(' ')}>
+                  <FormField
+                    field={field}
+                    formId={form.id}
+                    value={formData[field.id] ?? ''}
+                    onChange={(value) => handleFieldChange(field.id, value)}
+                    error={validation.getError(field.id)}
+                    onValidate={handleFieldValidate}
+                  />
+                </div>
+              );
+            })}
           </div>
         </div>
 
@@ -458,8 +537,8 @@ export const FormFill: React.FC = () => {
             <div className="flex items-center gap-3">
               <img src={icons.circuloJapurabilidade} alt="" className="w-8 h-8 shrink-0 opacity-80" aria-hidden />
               <div>
-                <h3 className="text-sm font-semibold text-japhub-black">Revisar e enviar</h3>
-                <p className="text-xs text-japhub-gray-medium mt-0.5">
+                <h3 className={clsx(DesignTokens.typography.pageSubtitle, DesignTokens.japhub.text.primary)}>Revisar e enviar</h3>
+                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mt-0.5')}>
                   Confira as informações e envie o formulário.
                 </p>
               </div>
@@ -467,7 +546,7 @@ export const FormFill: React.FC = () => {
           </div>
           <div className="px-4 py-4 sm:px-6 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4">
             {!canSubmit && !allRequiredFilled && (
-              <p className="text-sm text-japhub-gray-medium">
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
                 Preencha os campos obrigatórios (*) para habilitar o envio.
               </p>
             )}
@@ -476,7 +555,10 @@ export const FormFill: React.FC = () => {
                 type="button"
                 onClick={handleSubmit}
                 disabled={!canSubmit || isSubmitting}
-                className="inline-flex items-center justify-center gap-2 px-6 py-3 sm:py-2.5 rounded-lg text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black transition-colors disabled:opacity-50 disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium min-h-[48px] sm:min-h-[44px] w-full sm:w-auto touch-manipulation"
+                className={clsx(
+                  DesignTokens.typography.label,
+                  'inline-flex min-h-[48px] w-full touch-manipulation items-center justify-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 font-semibold text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:!bg-japhub-gray-medium disabled:opacity-50 sm:min-h-[44px] sm:w-auto sm:py-2.5',
+                )}
               >
                 {isSubmitting ? (
                   <>

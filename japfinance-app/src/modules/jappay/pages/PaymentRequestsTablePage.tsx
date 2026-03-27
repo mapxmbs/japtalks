@@ -848,7 +848,7 @@ export const PaymentRequestsTablePage = () => {
     <TablePageLayout user={user} title="Solicitações de Pagamento">
       <div className="flex h-full flex-col">
         {/* Toolbar compacta */}
-        <div className="border-b border-gray-200 bg-white px-4 py-2">
+        <div className="border-b border-zinc-200 bg-white px-4 py-2">
           <div className="flex items-center justify-between gap-4">
             <div className="flex-1">
               <TableToolbar
@@ -891,7 +891,7 @@ export const PaymentRequestsTablePage = () => {
         </div>
 
         {/* Filtros ativos e ações em massa */}
-        <div className="border-b border-gray-200 bg-white px-4 py-1.5">
+        <div className="border-b border-zinc-200 bg-white px-4 py-1.5">
           <ActiveFiltersChips
             filters={advancedFilters}
             onRemoveFilter={(key) => {

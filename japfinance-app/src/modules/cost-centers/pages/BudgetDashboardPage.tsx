@@ -15,6 +15,8 @@ import { costCentersApi } from '../../../services/japFinanceApi';
 import { japBudgetApi, type BudgetSummaryResponse, type BudgetPeriod } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { DesignTokens } from '@japhub/shared';
+import clsx from 'clsx';
 
 const PERIOD_OPTIONS: { value: BudgetPeriod; label: string }[] = [
   { value: 'month', label: 'Mês' },
@@ -84,10 +86,10 @@ export const BudgetDashboardPage = () => {
       <div className="space-y-6">
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm animate-pulse h-32" />
+            <div key={i} className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm animate-pulse h-32" />
           ))}
         </section>
-        <div className="rounded-2xl border border-gray-200 bg-white p-8 shadow-md animate-pulse h-64" />
+        <div className="rounded-2xl border border-zinc-200 bg-white p-8 shadow-md animate-pulse h-64" />
       </div>
     );
   }
@@ -95,16 +97,16 @@ export const BudgetDashboardPage = () => {
   return (
     <div className="space-y-6">
       {/* Filtros — padrão Japurá */}
-      <section className="rounded-2xl border border-gray-200 bg-white p-4 shadow-md">
+      <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-md">
         <div className="flex flex-wrap items-center gap-4">
           <div className="flex items-center gap-2">
             <Calendar className="h-5 w-5 text-japhub-gray-medium" />
-            <span className="text-sm font-medium text-japhub-text">Período</span>
+            <span className={clsx(DesignTokens.typography.label, '!text-japhub-text')}>Período</span>
           </div>
           <select
             value={period}
             onChange={(e) => setPeriod(e.target.value as BudgetPeriod)}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
           >
             {PERIOD_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -113,7 +115,7 @@ export const BudgetDashboardPage = () => {
           <select
             value={year}
             onChange={(e) => setYear(Number(e.target.value))}
-            className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+            className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
           >
             {[year, year - 1, year - 2].map((y) => (
               <option key={y} value={y}>{y}</option>
@@ -123,7 +125,7 @@ export const BudgetDashboardPage = () => {
             <select
               value={month}
               onChange={(e) => setMonth(Number(e.target.value))}
-              className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+              className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             >
               {Array.from({ length: 12 }, (_, i) => i + 1).map((m) => (
                 <option key={m} value={m}>
@@ -141,7 +143,7 @@ export const BudgetDashboardPage = () => {
                   const v = e.target.value;
                   setSelectedCostCenterIds(v ? [v] : []);
                 }}
-                className="rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none min-w-[180px]"
+                className="rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text focus:border-japhub-gray-dark focus:outline-none min-w-[180px]"
               >
                 <option value="">Todos os centros</option>
                 {costCenterList.map((cc) => (
@@ -187,8 +189,14 @@ export const BudgetDashboardPage = () => {
 
       {/* Barras por centro de custo */}
       {byCostCenter.length > 0 && (
-        <section className="rounded-2xl border border-gray-200 bg-white p-6 shadow-md">
-          <h3 className="text-lg font-semibold text-japhub-text mb-4 flex items-center gap-2">
+        <section className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-md">
+          <h3
+            className={clsx(
+              DesignTokens.typography.sectionTitle,
+              '!text-japhub-text',
+              'mb-4 flex items-center gap-2',
+            )}
+          >
             <BarChart3 className="h-5 w-5 text-japhub-gray-medium" />
             Por centro de custo
           </h3>
@@ -199,10 +207,14 @@ export const BudgetDashboardPage = () => {
               return (
                 <div key={row.costCenterId} className="flex flex-col gap-1">
                   <div className="flex justify-between text-sm">
-                    <span className="font-medium text-japhub-text">{row.costCenterName || row.costCenterCode}</span>
-                    <span className="text-japhub-gray-medium">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-text')}>
+                      {row.costCenterName || row.costCenterCode}
+                    </span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+                      {formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}
+                    </span>
                   </div>
-                  <div className="h-2 rounded-full bg-gray-200 overflow-hidden">
+                  <div className="h-2 rounded-full bg-zinc-200 overflow-hidden">
                     <div className={`h-full rounded-full transition-all ${statusBar}`} style={{ width: `${Math.min(pct, 100)}%` }} />
                   </div>
                 </div>
@@ -214,56 +226,74 @@ export const BudgetDashboardPage = () => {
 
       {/* Gráfico placeholder + link para departamentos */}
       <section className="grid gap-6 lg:grid-cols-2">
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-md">
-          <h3 className="text-lg font-semibold text-japhub-text mb-4">Evolução mensal</h3>
-          <div className="h-64 flex items-center justify-center rounded-xl bg-japhub-gray-light border border-gray-200">
-            <p className="text-sm text-japhub-gray-medium">Gráfico orçado vs. realizado (backend)</p>
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-md">
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-4')}>
+            Evolução mensal
+          </h3>
+          <div className="h-64 flex items-center justify-center rounded-xl bg-japhub-gray-light border border-zinc-200">
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+              Gráfico orçado vs. realizado (backend)
+            </p>
           </div>
         </div>
-        <div className="rounded-2xl border border-gray-200 bg-white p-6 shadow-md">
-          <h3 className="text-lg font-semibold text-japhub-text mb-4">Acesso rápido</h3>
+        <div className="rounded-2xl border border-zinc-200 bg-white p-6 shadow-md">
+          <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-4')}>
+            Acesso rápido
+          </h3>
           <div className="space-y-2">
             <Link
               to="/cost-centers/departments"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-gray-300 transition-all"
+              className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-zinc-300 transition-all"
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-xl p-2.5 bg-japhub-gray-light">
                   <Building2 className="h-5 w-5 text-japhub-text" />
                 </div>
                 <div>
-                  <p className="font-medium text-japhub-text">Departamentos</p>
-                  <p className="text-sm text-japhub-gray-medium">Visão por setor e centro de custo</p>
+                  <p className={clsx(DesignTokens.typography.cardTitle, '!text-base !font-medium !text-japhub-text')}>
+                    Departamentos
+                  </p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, '!text-japhub-gray-medium')}>
+                    Visão por setor e centro de custo
+                  </p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-japhub-gray-medium" />
             </Link>
             <Link
               to="/cost-centers/lines"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-gray-300 transition-all"
+              className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-zinc-300 transition-all"
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-xl p-2.5 bg-japhub-gray-light">
                   <BarChart3 className="h-5 w-5 text-japhub-text" />
                 </div>
                 <div>
-                  <p className="font-medium text-japhub-text">Orçado vs. Item</p>
-                  <p className="text-sm text-japhub-gray-medium">Detalhe por item e categoria</p>
+                  <p className={clsx(DesignTokens.typography.cardTitle, '!text-base !font-medium !text-japhub-text')}>
+                    Orçado vs. Item
+                  </p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, '!text-japhub-gray-medium')}>
+                    Detalhe por item e categoria
+                  </p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-japhub-gray-medium" />
             </Link>
             <Link
               to="/cost-centers/alerts"
-              className="flex items-center justify-between rounded-xl border border-gray-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-gray-300 transition-all"
+              className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white p-4 shadow-sm hover:shadow-md hover:border-zinc-300 transition-all"
             >
               <div className="flex items-center gap-3">
                 <div className="rounded-xl p-2.5 bg-japhub-gray-light">
                   <AlertTriangle className="h-5 w-5 text-japhub-text" />
                 </div>
                 <div>
-                  <p className="font-medium text-japhub-text">Alertas</p>
-                  <p className="text-sm text-japhub-gray-medium">Estouro, sem orçamento, inativo</p>
+                  <p className={clsx(DesignTokens.typography.cardTitle, '!text-base !font-medium !text-japhub-text')}>
+                    Alertas
+                  </p>
+                  <p className={clsx(DesignTokens.typography.cardSubtitle, '!text-japhub-gray-medium')}>
+                    Estouro, sem orçamento, inativo
+                  </p>
                 </div>
               </div>
               <ChevronRight className="h-5 w-5 text-japhub-gray-medium" />

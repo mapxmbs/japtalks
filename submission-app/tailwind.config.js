@@ -3,6 +3,8 @@ export default {
   content: [
     "./public/index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "../shared/designTokens.ts",
+    "../shared/components/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {

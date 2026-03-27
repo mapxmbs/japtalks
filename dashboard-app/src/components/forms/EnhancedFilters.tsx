@@ -104,7 +104,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <Filter className="h-5 w-5 text-japhub-text" />
             </div>
             <div>
-              <h3 className="text-lg font-semibold text-japhub-text">Filtros Inteligentes</h3>
+              <h3 className="text-base font-semibold text-japhub-text">Filtros Inteligentes</h3>
               <p className="text-sm text-japhub-gray-medium">
                 {hasActiveFilters 
                   ? `${filterStats.filtered} de ${filterStats.total} formulários encontrados`
@@ -116,7 +116,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
           <div className="flex items-center space-x-2">
             {hasActiveFilters && (
               <div className="flex items-center space-x-2">
-                <span className="px-2 py-1 bg-blue-100 text-blue-800 text-xs font-medium rounded-full">
+                <span className="px-2 py-1 bg-blue-100 text-blue-800 text-sm font-medium rounded-full">
                   {getActiveFilterCount()} ativo{getActiveFilterCount() !== 1 ? 's' : ''}
                 </span>
                 <button
@@ -160,7 +160,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
                 value={filters.search}
                 onChange={(e) => handleFilterChange('search', e.target.value)}
                 placeholder="Digite título, descrição ou campos do formulário..."
-                className="input-with-icon-left w-full pr-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-japhub-gray-dark transition-all duration-200 text-sm bg-white text-japhub-text placeholder:text-japhub-gray-medium"
+                className="input-with-icon-left w-full pr-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm bg-white text-japhub-text placeholder:text-japhub-gray-medium"
               />
               {filters.search && (
                 <button
@@ -184,7 +184,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <select
                 value={filters.status}
                 onChange={(e) => handleFilterChange('status', e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
               >
                 <option value="all">Todos os status</option>
                 <option value="published">Publicados</option>
@@ -201,7 +201,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <select
                 value={filters.creator}
                 onChange={(e) => handleFilterChange('creator', e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
               >
                 <option value="">Todos os criadores</option>
                 {creators.map((creator) => (
@@ -221,7 +221,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
               <select
                 value={filters.sector}
                 onChange={(e) => handleFilterChange('sector', e.target.value)}
-                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
               >
                 <option value="">Todos os setores</option>
                 {sectors.map((sector) => (
@@ -242,7 +242,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
                 <select
                   value={filters.sortBy}
                   onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-                  className="flex-1 px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                  className="flex-1 px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
                 >
                   <option value="title">Título</option>
                   <option value="createdAt">Data de criação</option>
@@ -251,7 +251,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
                 </select>
                 <button
                   onClick={toggleSortOrder}
-                  className="px-3 py-2.5 border border-gray-200 rounded-lg hover:bg-japhub-gray-light focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200"
+                  className="px-3 py-2.5 border border-gray-200 rounded-lg hover:bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200"
                   title={`Ordenar ${filters.sortOrder === 'asc' ? 'decrescente' : 'crescente'}`}
                 >
                   {getSortIcon()}
@@ -272,7 +272,7 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
                 <ChevronDown className="h-4 w-4" />
               )}
               <span>Filtros Avançados</span>
-              <span className="px-2 py-0.5 bg-japhub-gray-light text-japhub-gray-medium text-xs rounded-full">
+              <span className="px-2 py-0.5 bg-japhub-gray-light text-japhub-gray-medium text-sm rounded-full">
                 Opcional
               </span>
             </button>
@@ -287,21 +287,21 @@ export const EnhancedFilters: React.FC<EnhancedFiltersProps> = ({
                   </label>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-japhub-gray-medium mb-1">Data inicial</label>
+                      <label className="block text-sm text-japhub-gray-medium mb-1">Data inicial</label>
                       <input
                         type="date"
                         value={filters.dateRange.start}
                         onChange={(e) => handleDateRangeChange('start', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs text-japhub-gray-medium mb-1">Data final</label>
+                      <label className="block text-sm text-japhub-gray-medium mb-1">Data final</label>
                       <input
                         type="date"
                         value={filters.dateRange.end}
                         onChange={(e) => handleDateRangeChange('end', e.target.value)}
-                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:ring-2 focus:ring-japhub-gray-dark focus:border-blue-500 transition-all duration-200 text-sm"
+                        className="w-full px-3 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all duration-200 text-sm"
                       />
                     </div>
                   </div>

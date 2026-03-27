@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import clsx from 'clsx';
 import { Wallet, AlertTriangle, CalendarClock, CheckCircle2, AlertCircle } from 'lucide-react';
+import { DesignTokens } from '@japhub/shared';
 import { Pie, PieChart, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 import { japFinanceApi } from '../../../services/japFinanceApi';
 import { DashboardMetrics } from '../../../services/types';
@@ -67,7 +69,7 @@ export const JAPPayDashboardPage = () => {
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm animate-pulse"
+            className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm animate-pulse"
           />
         ))}
       </div>
@@ -129,19 +131,19 @@ export const JAPPayDashboardPage = () => {
               <AlertCircle className="h-6 w-6 text-orange-600" />
             </div>
             <div>
-              <h4 className="text-sm font-semibold text-orange-800">Despesas não previstas</h4>
-              <p className="text-2xl font-bold text-orange-700">{formatCurrencyBRL(metrics.unplannedExpenses.totalAmount)}</p>
-              <p className="text-xs text-orange-600">{metrics.unplannedExpenses.count} solicitação(ões) não prevista(s) no orçamento</p>
+              <h4 className={clsx(DesignTokens.typography.label, 'font-semibold', '!text-orange-800')}>Despesas não previstas</h4>
+              <p className={clsx(DesignTokens.typography.value, '!text-orange-700')}>{formatCurrencyBRL(metrics.unplannedExpenses.totalAmount)}</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-orange-600')}>{metrics.unplannedExpenses.count} solicitação(ões) não prevista(s) no orçamento</p>
             </div>
           </div>
         </section>
       )}
 
       <section className="grid gap-4 lg:grid-cols-2">
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="text-xl font-semibold text-japhub-text text-center mb-2">Distribuição por tipo</h3>
-            <p className="text-sm text-japhub-gray-medium text-center mb-4">
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'text-center mb-2')}>Distribuição por tipo</h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'text-center mb-4')}>
               Proporção entre pagamentos internos e fornecedores.
             </p>
             <Button variant="secondary" size="sm" onClick={() => toast.success('Exportação em andamento...')}>
@@ -184,21 +186,21 @@ export const JAPPayDashboardPage = () => {
           </div>
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-zinc-200 bg-white p-6 shadow-sm">
           <div className="flex flex-col items-center justify-center mb-6">
-            <h3 className="text-xl font-semibold text-japhub-text text-center">Status do fluxo</h3>
-            <p className="text-sm text-japhub-gray-medium text-center mt-2">Monitore a evolução de cada etapa da jornada de pagamento.</p>
+            <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'text-center')}>Status do fluxo</h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'text-center mt-2')}>Monitore a evolução de cada etapa da jornada de pagamento.</p>
           </div>
           <div className="mt-6 grid gap-4">
             {requestStatusData.map((item) => (
               <div
                 key={item.status}
-                className="flex items-center justify-between rounded-xl border border-gray-200 bg-white px-5 py-3 shadow-sm"
+                className="flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-5 py-3 shadow-sm"
               >
                 <div className="flex flex-col gap-1">
                   <StatusBadge value={item.status} withDescription />
                 </div>
-                <span className="text-lg font-semibold text-japhub-text">{item.count}</span>
+                <span className={clsx(DesignTokens.typography.valueSmall, '!text-lg', '!text-japhub-text')}>{item.count}</span>
               </div>
             ))}
           </div>

@@ -15,6 +15,8 @@ import {
   Area,
   AreaChart
 } from 'recharts'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { FormSubmission } from '../../types/form'
 import { reportsApi } from '../../services/reportsApi'
 import { ChartData, TimeSeriesData } from '../../types/dashboard'
@@ -94,25 +96,40 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
     <div className="space-y-6">
       {/* Controles */}
       <div className="flex items-center justify-between">
-        <h2 className="text-lg font-medium text-japhub-text">
+        <h2 className="text-xl font-medium text-japhub-text">
           Análises e Gráficos
         </h2>
         <div className="flex items-center space-x-2">
           <button
             onClick={() => setActiveChart('status')}
-            className={`btn btn-sm ${activeChart === 'status' ? 'btn-primary' : 'btn-outline'}`}
+            className={clsx(
+              activeChart === 'status'
+                ? DesignTokens.button.primary
+                : DesignTokens.button.secondary,
+              'text-sm px-3 py-1.5'
+            )}
           >
             Por Status
           </button>
           <button
             onClick={() => setActiveChart('department')}
-            className={`btn btn-sm ${activeChart === 'department' ? 'btn-primary' : 'btn-outline'}`}
+            className={clsx(
+              activeChart === 'department'
+                ? DesignTokens.button.primary
+                : DesignTokens.button.secondary,
+              'text-sm px-3 py-1.5'
+            )}
           >
             Por Setor
           </button>
           <button
             onClick={() => setActiveChart('timeline')}
-            className={`btn btn-sm ${activeChart === 'timeline' ? 'btn-primary' : 'btn-outline'}`}
+            className={clsx(
+              activeChart === 'timeline'
+                ? DesignTokens.button.primary
+                : DesignTokens.button.secondary,
+              'text-sm px-3 py-1.5'
+            )}
           >
             Timeline
           </button>
@@ -123,7 +140,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Gráfico de Status */}
         {activeChart === 'status' && (
           <div className="card p-6">
-            <h3 className="text-lg font-medium text-japhub-text mb-4">
+            <h3 className="text-xl font-medium text-japhub-text mb-4">
               Submissões por Status
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -151,7 +168,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Gráfico de Setores */}
         {activeChart === 'department' && (
           <div className="card p-6">
-            <h3 className="text-lg font-medium text-japhub-text mb-4">
+            <h3 className="text-xl font-medium text-japhub-text mb-4">
               Submissões por Setor
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -169,7 +186,7 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
         {/* Timeline */}
         {activeChart === 'timeline' && (
           <div className="card p-6 col-span-1 lg:col-span-2">
-            <h3 className="text-lg font-medium text-japhub-text mb-4">
+            <h3 className="text-xl font-medium text-japhub-text mb-4">
               Submissões ao Longo do Tempo
             </h3>
             <ResponsiveContainer width="100%" height={300}>
@@ -192,38 +209,38 @@ export const Charts: React.FC<ChartsProps> = ({ submissions }) => {
 
         {/* Resumo Estatístico */}
         <div className="card p-6">
-          <h3 className="text-lg font-medium text-japhub-text mb-4">
+          <h3 className="text-xl font-medium text-japhub-text mb-4">
             Resumo Estatístico
           </h3>
           <div className="space-y-4">
             <div className="flex justify-between items-center">
               <span className="text-sm text-japhub-gray-medium">Total de Submissões</span>
-              <span className="text-lg font-semibold text-japhub-text">
+              <span className="text-xl font-semibold text-japhub-text">
                 {submissions.length}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-japhub-gray-medium">Aprovadas</span>
-              <span className="text-lg font-semibold text-green-600">
+              <span className="text-xl font-semibold text-green-600">
                 {submissions.filter(s => s.status === 'approved').length}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-japhub-gray-medium">Pendentes</span>
-              <span className="text-lg font-semibold text-yellow-600">
+              <span className="text-xl font-semibold text-yellow-600">
                 {submissions.filter(s => s.status === 'pending').length}
               </span>
             </div>
             <div className="flex justify-between items-center">
               <span className="text-sm text-japhub-gray-medium">Rejeitadas</span>
-              <span className="text-lg font-semibold text-red-600">
+              <span className="text-xl font-semibold text-red-600">
                 {submissions.filter(s => s.status === 'rejected').length}
               </span>
             </div>
             <div className="pt-4 border-t border-gray-200">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-japhub-gray-medium">Taxa de Aprovação</span>
-                <span className="text-lg font-semibold text-primary-600">
+                <span className="text-xl font-semibold text-primary-600">
                   {submissions.length > 0 
                     ? ((submissions.filter(s => s.status === 'approved').length / submissions.length) * 100).toFixed(1)
                     : 0}%

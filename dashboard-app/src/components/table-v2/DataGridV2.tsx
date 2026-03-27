@@ -263,7 +263,7 @@ const FilePopover = React.memo<{
                 {f.originalName || f.id.slice(0, 16) + '...'}
               </p>
               {f.size != null && f.size > 0 && (
-                <p className="text-[11px] text-gray-400">{formatFileSize(f.size)}</p>
+                <p className="text-sm text-gray-400">{formatFileSize(f.size)}</p>
               )}
             </div>
 
@@ -376,7 +376,7 @@ const FileCellDisplay = React.memo<FileCellDisplayProps>(({ value, rowId, column
   }, [showPopover])
 
   if (fileIds.length === 0) {
-    return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+    return <span className="text-japhub-gray-medium text-sm select-none">—</span>
   }
 
   return (
@@ -408,7 +408,7 @@ const FileCellDisplay = React.memo<FileCellDisplayProps>(({ value, rowId, column
           </div>
         ))}
         {thumbnails.length > 4 && (
-          <span className="text-[10px] text-gray-400 font-medium">+{thumbnails.length - 4}</span>
+          <span className="text-sm text-gray-400 font-medium">+{thumbnails.length - 4}</span>
         )}
       </div>
 
@@ -442,13 +442,13 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   if (value == null || value === '') {
     if (isSelectLike) {
       return (
-        <span className="inline-flex items-center gap-0.5 text-[12px] text-japhub-gray-medium select-none">
+        <span className="inline-flex items-center gap-0.5 text-sm text-japhub-gray-medium select-none">
           Selecionar
           <ChevronDown className="w-3 h-3" />
         </span>
       )
     }
-    return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+    return <span className="text-japhub-gray-medium text-sm select-none">—</span>
   }
 
   if (col.type === 'status') {
@@ -461,14 +461,14 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
           {s.label}
         </span>
       )
     }
     return (
-      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+      <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold whitespace-nowrap"
         style={{ backgroundColor: s.bg, color: s.text }}>
         {s.label}
       </span>
@@ -477,32 +477,32 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
 
   if (col.type === 'date') {
     const d = new Date(String(value))
-    if (isNaN(d.getTime())) return <span className="text-[13px] text-japhub-gray-medium">{String(value)}</span>
+    if (isNaN(d.getTime())) return <span className="text-sm text-japhub-gray-medium">{String(value)}</span>
     const formatted = d.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', year: 'numeric' })
-    return <span className="text-[13px] text-japhub-gray-medium tabular-nums">{formatted}</span>
+    return <span className="text-sm text-japhub-gray-medium tabular-nums">{formatted}</span>
   }
 
   if (col.type === 'datetime') {
     const d = new Date(String(value))
-    if (isNaN(d.getTime())) return <span className="text-[13px] text-japhub-gray-medium">{String(value)}</span>
+    if (isNaN(d.getTime())) return <span className="text-sm text-japhub-gray-medium">{String(value)}</span>
     const formatted = d.toLocaleDateString('pt-BR', { month: 'short', day: 'numeric', year: 'numeric' })
-    return <span className="text-[13px] text-japhub-gray-medium tabular-nums">{formatted}</span>
+    return <span className="text-sm text-japhub-gray-medium tabular-nums">{formatted}</span>
   }
 
   if (col.type === 'time') {
-    return <span className="text-[13px] text-japhub-text tabular-nums">{String(value)}</span>
+    return <span className="text-sm text-japhub-text tabular-nums">{String(value)}</span>
   }
 
   if (col.type === 'geolocation') {
     if (typeof value === 'object' && value !== null && (value.lat != null || value.lng != null)) {
       return (
-        <span className="text-[13px] text-japhub-text tabular-nums flex items-center gap-1">
+        <span className="text-sm text-japhub-text tabular-nums flex items-center gap-1">
           <MapPin className="w-3 h-3 text-gray-400 flex-shrink-0" />
           {Number(value.lat).toFixed(5)}, {Number(value.lng).toFixed(5)}
         </span>
       )
     }
-    return <span className="text-[13px] text-japhub-text">{String(value)}</span>
+    return <span className="text-sm text-japhub-text">{String(value)}</span>
   }
 
   if (col.type === 'checkbox') {
@@ -520,23 +520,23 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
               ? { backgroundColor: col.colorConfig[v].background, color: col.colorConfig[v].text }
               : { backgroundColor: auto.background, color: auto.text }
             return (
-              <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold ${isExpanded ? '' : 'truncate max-w-[140px]'} whitespace-nowrap`} style={style}>
+              <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold ${isExpanded ? '' : 'truncate max-w-[140px]'} whitespace-nowrap`} style={style}>
                 {String(v)}
               </span>
             )
           })}
           {remaining > 0 && (
-            <span className="text-[10px] text-japhub-gray-medium font-medium whitespace-nowrap flex-shrink-0">+{remaining}</span>
+            <span className="text-sm text-japhub-gray-medium font-medium whitespace-nowrap flex-shrink-0">+{remaining}</span>
           )}
         </div>
       )
     }
     if (arr && Array.isArray(arr) && arr.length === 0) {
-      return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+      return <span className="text-japhub-gray-medium text-sm select-none">—</span>
     }
     if (col.options && col.options.length > 0 && (value == null || value === '' || value === false || value === 'false')) {
       return (
-        <span className="inline-flex items-center gap-0.5 text-[12px] text-japhub-gray-medium select-none">
+        <span className="inline-flex items-center gap-0.5 text-sm text-japhub-gray-medium select-none">
           Selecionar
           <ChevronDown className="w-3 h-3" />
         </span>
@@ -556,7 +556,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     if (col.colorConfig?.[String(value)]) {
       const cc = col.colorConfig[String(value)]
       return (
-        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold whitespace-nowrap"
           style={{ backgroundColor: cc.background, color: cc.text }}>
           {String(value)}
         </span>
@@ -567,7 +567,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
       const auto = OPTION_COLORS[optIdx % OPTION_COLORS.length]
       return (
         <span
-          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap"
+          className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold whitespace-nowrap"
           style={{ backgroundColor: auto.background, color: auto.text }}
         >
           {String(value)}
@@ -588,12 +588,12 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
     if (repeaterRows) {
       const nonEmpty = repeaterRows.filter(r => Object.values(r).some(v => v != null && v !== ''))
       const count = nonEmpty.length
-      if (count === 0) return <span className="text-japhub-gray-medium text-[13px] select-none">—</span>
+      if (count === 0) return <span className="text-japhub-gray-medium text-sm select-none">—</span>
       const firstRow = nonEmpty[0]
       const firstValues = Object.values(firstRow).filter(v => v != null && v !== '')
       const preview = firstValues.slice(0, 3).join(' · ')
       return (
-        <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`} title={`${count} ${count === 1 ? 'item' : 'itens'}`}>
+        <span className={`text-sm text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`} title={`${count} ${count === 1 ? 'item' : 'itens'}`}>
           {count === 1 ? preview : `${preview} (+${count - 1})`}
         </span>
       )
@@ -601,7 +601,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
   }
 
   return (
-    <span className={`text-[13px] text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
+    <span className={`text-sm text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
       {typeof value === 'object' ? JSON.stringify(value) : String(value)}
     </span>
   )
@@ -676,7 +676,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
       <span
         ref={triggerRef}
         data-select-editor
-        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold cursor-pointer"
+        className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-sm font-semibold cursor-pointer"
         style={{ backgroundColor: triggerStyle.background, color: triggerStyle.color }}
       >
         {editValue || 'Selecionar'}
@@ -692,7 +692,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
         >
           {/* Limpar valor */}
           <button
-            className="w-full flex items-center px-3 py-1.5 text-[12px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
+            className="w-full flex items-center px-3 py-1.5 text-sm text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
             onClick={() => { onDirectChange(rowId, col.key, ''); onCancel() }}
           >
             — Limpar
@@ -709,7 +709,7 @@ const SelectEditor = React.memo<SelectEditorProps>(({ col, rowId, editValue, onD
                 onClick={() => { onDirectChange(rowId, col.key, opt); onCancel() }}
               >
                 <span
-                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold"
+                  className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-semibold"
                   style={{ backgroundColor: s.background, color: s.color }}
                 >
                   {opt}
@@ -793,7 +793,7 @@ const MultiCheckboxEditor = React.memo<MultiCheckboxEditorProps>(({ col, rowId, 
       <span
         ref={triggerRef}
         data-multi-checkbox-editor
-        className="inline-flex items-center gap-1 text-[12px] text-japhub-text cursor-pointer select-none"
+        className="inline-flex items-center gap-1 text-sm text-japhub-text cursor-pointer select-none"
       >
         {selected.length > 0 ? (
           <>
@@ -814,7 +814,7 @@ const MultiCheckboxEditor = React.memo<MultiCheckboxEditorProps>(({ col, rowId, 
           style={{ top: dropdownPos.top, left: dropdownPos.left, minWidth: Math.max(dropdownPos.width, 240) }}
         >
           <button
-            className="w-full flex items-center px-3 py-1.5 text-[12px] text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
+            className="w-full flex items-center px-3 py-1.5 text-sm text-japhub-gray-dark hover:bg-japhub-gray-light rounded-lg transition-colors"
             onClick={clearAll}
           >
             — Limpar tudo
@@ -842,7 +842,7 @@ const MultiCheckboxEditor = React.memo<MultiCheckboxEditorProps>(({ col, rowId, 
                   )}
                 </div>
                 <span
-                  className="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold truncate"
+                  className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold truncate"
                   style={style}
                 >
                   {opt}
@@ -1013,7 +1013,7 @@ const CellEditor = React.memo<CellEditorProps>(({
         <input type="checkbox" autoFocus
           checked={editValue === 'true'}
           onChange={(e) => { onDirectChange(rowId, col.key, e.target.checked); onCancel() }}
-          className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer focus:ring-japhub-gray-dark focus:ring-offset-0"
+          className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         />
       </div>
     )
@@ -1029,7 +1029,7 @@ const CellEditor = React.memo<CellEditorProps>(({
     <input
       autoFocus
       type={inputType}
-      className="w-full h-full px-2 border-0 outline-none bg-white text-[13px] text-japhub-text rounded"
+      className="w-full h-full px-2 border-0 outline-none bg-white text-sm text-japhub-text rounded"
       value={displayValue}
       onChange={(e) => setEditValue(e.target.value)}
       onBlur={onCommit}
@@ -1129,7 +1129,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
               className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer accent-blue-600"
             />
           ) : (
-            <span className="tabular-nums text-[11px] text-japhub-gray-medium select-none">
+            <span className="tabular-nums text-sm text-japhub-gray-medium select-none">
               {rowIndex + 1}
             </span>
           )}
@@ -1213,7 +1213,7 @@ const VirtualRow = React.memo<VirtualRowProps>(({
             {...(isTextExpandable ? { 'data-cell-container': '' } : {})}
             className={`flex-shrink-0 flex items-center px-2 relative ${cellCursor} transition-colors duration-75
               ${isFillTarget || (isSelected && !isOnlyOneFocused) ? 'bg-blue-50' : ''}
-              ${isOnlyOneFocused ? 'ring-2 ring-blue-500 ring-inset z-10 bg-white' : ''}
+              ${isOnlyOneFocused ? 'ring-2 ring-zinc-900/20 ring-inset z-10 bg-white' : ''}
               ${!isSelected && !isFillTarget ? 'border-b border-gray-200' : ''}
               ${!isSelected && !isFillTarget && ci < visibleColumns.length - 1 ? 'border-r border-gray-200' : ''}
               ${isSelected && !borders.bottom ? 'border-b border-gray-200' : ''}
@@ -1896,7 +1896,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-blue-50 to-indigo-100 flex items-center justify-center mb-5 shadow-sm">
             <Table2 className="w-8 h-8 text-blue-500" />
           </div>
-          <h3 className="text-lg font-semibold text-japhub-text mb-1.5">Nenhum dado ainda</h3>
+          <h3 className="text-xl font-semibold text-japhub-text mb-1.5">Nenhum dado ainda</h3>
           <p className="text-sm text-gray-400 mb-6 text-center max-w-xs">
             Esta tabela ainda não possui submissões. Quando houver dados, eles aparecerão aqui.
           </p>
@@ -2155,7 +2155,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
           {isLoadingMore && totalServerCount != null && totalServerCount > 0 && (
             <span className="flex items-center gap-2 text-blue-600">
               <div className="w-3 h-3 rounded-full border-2 border-blue-300 border-t-blue-600 animate-spin" />
-              <span className="tabular-nums text-xs">
+              <span className="tabular-nums text-sm">
                 Carregando... {rows.length}/{totalServerCount}
               </span>
               <div className="w-20 h-1.5 bg-gray-200 rounded-full overflow-hidden">
@@ -2167,7 +2167,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
             </span>
           )}
           {!isFullyLoaded && !isLoadingMore && rows.length > 0 && totalServerCount != null && rows.length < totalServerCount && (
-            <span className="text-xs text-amber-600 tabular-nums">
+            <span className="text-sm text-amber-600 tabular-nums">
               Dados parciais ({rows.length}/{totalServerCount})
             </span>
           )}
@@ -2183,7 +2183,7 @@ export const DataGridV2 = forwardRef<DataGridV2Handle, DataGridV2Props>(({
             </span>
           )}
           {pinnedExceedsViewport && (
-            <span className="text-xs text-amber-600 flex items-center gap-1" title="Desafixe algumas colunas ou expanda a janela para melhorar o scroll horizontal">
+            <span className="text-sm text-amber-600 flex items-center gap-1" title="Desafixe algumas colunas ou expanda a janela para melhorar o scroll horizontal">
               <span className="w-1 h-1 rounded-full bg-amber-500" />
               Colunas fixadas excedem a tela — desafixe ou expanda a janela
             </span>

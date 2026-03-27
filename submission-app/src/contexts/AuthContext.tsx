@@ -88,7 +88,6 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         }
         
         if (isTokenExpired(token)) {
-          console.log('⏰ [AuthContext] Token expirado, tentando renovar...')
           try {
             const newToken = await ensureValidToken()
             if (!newToken) {

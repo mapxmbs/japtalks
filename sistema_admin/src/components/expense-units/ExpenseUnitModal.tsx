@@ -1,5 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import clsx from 'clsx';
 import { X, Building2, Hash, FileText } from 'lucide-react';
+import { DesignTokens } from '@japhub/shared';
 
 interface ExpenseUnit {
   id: string;
@@ -73,154 +75,135 @@ export const ExpenseUnitModal: React.FC<ExpenseUnitModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto">
-      <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-        {/* Overlay */}
-        <div
-          className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-          onClick={onClose}
-        />
-
-        {/* Modal */}
-        <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
-          {/* Header */}
-          <div className="bg-white px-6 py-4 border-b border-gray-200">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="p-2 bg-primary-100 rounded-lg">
-                  <Building2 className="h-5 w-5 text-primary-600" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-medium text-japhub-text">
-                    {unit ? 'Editar Unidade de Despesa' : 'Nova Unidade de Despesa'}
-                  </h3>
-                  <p className="text-sm text-gray-500">
-                    {unit
-                      ? 'Atualize as informações da unidade'
-                      : 'Preencha os dados para criar uma nova unidade'}
-                  </p>
-                </div>
+    <div className={DesignTokens.modal.overlay} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className={clsx(DesignTokens.modal.container, '!max-w-lg')} onClick={(e) => e.stopPropagation()}>
+        <div className={clsx(DesignTokens.modal.header, 'border-b border-zinc-200/70')}>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className={clsx('p-2 bg-zinc-100', DesignTokens.border.radiusSmall)}>
+                <Building2 className="h-5 w-5 text-japhub-gray-dark" />
               </div>
-              <button
-                onClick={onClose}
-                className="text-gray-400 hover:text-gray-500 transition-colors"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-          </div>
-
-          {/* Form */}
-          <form onSubmit={handleSubmit}>
-            <div className="bg-white px-6 py-4 space-y-4">
-              {/* Nome */}
               <div>
-                <label
-                  htmlFor="name"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Nome <span className="text-red-500">*</span>
-                </label>
-                <div className="relative">
-                  <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    id="name"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    className={`w-full pl-10 pr-3 py-2 border rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                      errors.name ? 'border-red-300' : 'border-gray-300'
-                    }`}
-                    placeholder="Ex: Japurá Matriz"
-                  />
-                </div>
-                {errors.name && (
-                  <p className="mt-1 text-sm text-red-600">{errors.name}</p>
-                )}
-              </div>
-
-              {/* Código */}
-              <div>
-                <label
-                  htmlFor="code"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Código
-                </label>
-                <div className="relative">
-                  <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                  <input
-                    type="text"
-                    id="code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value.toUpperCase())}
-                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    placeholder="Ex: JM"
-                  />
-                </div>
-                <p className="mt-1 text-xs text-gray-500">
-                  Código opcional para identificação rápida
+                <h3 className={DesignTokens.typography.modalTitle}>
+                  {unit ? 'Editar Unidade de Despesa' : 'Nova Unidade de Despesa'}
+                </h3>
+                <p className={DesignTokens.typography.bodySmall}>
+                  {unit
+                    ? 'Atualize as informações da unidade'
+                    : 'Preencha os dados para criar uma nova unidade'}
                 </p>
               </div>
+            </div>
+            <button
+              onClick={onClose}
+              className={DesignTokens.button.icon}
+            >
+              <X className="h-5 w-5" />
+            </button>
+          </div>
+        </div>
 
-              {/* Descrição */}
-              <div>
-                <label
-                  htmlFor="description"
-                  className="block text-sm font-medium text-gray-700 mb-1"
-                >
-                  Descrição
-                </label>
-                <div className="relative">
-                  <FileText className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
-                  <textarea
-                    id="description"
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    rows={3}
-                    className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                    placeholder="Descreva a unidade de despesa..."
-                  />
-                </div>
+        <form onSubmit={handleSubmit}>
+          <div className={clsx(DesignTokens.modal.body, 'space-y-4')}>
+            <div>
+              <label
+                htmlFor="name"
+                className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
+              >
+                Nome <span className="text-red-500">*</span>
+              </label>
+              <div className="relative">
+                <Building2 className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="text"
+                  id="name"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={clsx(DesignTokens.japhub.form.control, 'pl-10', errors.name && '!border-red-300')}
+                  placeholder="Ex: Japurá Matriz"
+                />
               </div>
-
-              {/* Status - Apenas ao editar */}
-              {unit && (
-                <div className="flex items-center">
-                  <input
-                    type="checkbox"
-                    id="isActive"
-                    checked={isActive}
-                    onChange={(e) => setIsActive(e.target.checked)}
-                    className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
-                  />
-                  <label htmlFor="isActive" className="ml-2 block text-sm text-japhub-text">
-                    Unidade ativa
-                  </label>
-                </div>
+              {errors.name && (
+                <p className="mt-1 text-sm text-red-600">{errors.name}</p>
               )}
             </div>
 
-            {/* Footer */}
-            <div className="bg-gray-50 px-6 py-4 flex items-center justify-end gap-3 border-t border-gray-200">
-              <button
-                type="button"
-                onClick={onClose}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            <div>
+              <label
+                htmlFor="code"
+                className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
               >
-                Cancelar
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
-              >
-                {unit ? 'Salvar Alterações' : 'Criar Unidade'}
-              </button>
+                Código
+              </label>
+              <div className="relative">
+                <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                <input
+                  type="text"
+                  id="code"
+                  value={code}
+                  onChange={(e) => setCode(e.target.value.toUpperCase())}
+                  className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
+                  placeholder="Ex: JM"
+                />
+              </div>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>
+                Código opcional para identificação rápida
+              </p>
             </div>
-          </form>
-        </div>
+
+            <div>
+              <label
+                htmlFor="description"
+                className={clsx(DesignTokens.typography.label, 'block mb-1.5')}
+              >
+                Descrição
+              </label>
+              <div className="relative">
+                <FileText className="absolute left-3 top-3 h-4 w-4 text-zinc-400" />
+                <textarea
+                  id="description"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  rows={3}
+                  className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
+                  placeholder="Descreva a unidade de despesa..."
+                />
+              </div>
+            </div>
+
+            {unit && (
+              <div className="flex items-center">
+                <input
+                  type="checkbox"
+                  id="isActive"
+                  checked={isActive}
+                  onChange={(e) => setIsActive(e.target.checked)}
+                  className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
+                />
+                <label htmlFor="isActive" className="ml-2 block text-sm text-japhub-text">
+                  Unidade ativa
+                </label>
+              </div>
+            )}
+          </div>
+
+          <div className={DesignTokens.modal.footer}>
+            <button
+              type="button"
+              onClick={onClose}
+              className={DesignTokens.japhub.button.secondary}
+            >
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className={DesignTokens.japhub.button.primary}
+            >
+              {unit ? 'Salvar Alterações' : 'Criar Unidade'}
+            </button>
+          </div>
+        </form>
       </div>
     </div>
   );
 };
-

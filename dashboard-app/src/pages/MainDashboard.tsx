@@ -59,21 +59,22 @@ export const MainDashboard: React.FC = () => {
   return (
     <PageTransition>
       <DashboardLayout user={user} fullHeight header={dashboardHeader}>
+        <div className="flex flex-col justify-center" style={{ minHeight: 'calc(100vh - 14rem)' }}>
         <div className="space-y-8">
           {isLoading ? (
             <>
               {/* Hero Section Skeleton — padrão JAPForm */}
               <div className="flex flex-wrap items-center gap-5 mb-8">
                 <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gray-200 animate-pulse flex-shrink-0" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-zinc-200 animate-pulse flex-shrink-0" />
                   <div className="space-y-2">
-                    <div className="h-8 w-48 bg-gray-200 rounded-lg animate-pulse" />
-                    <div className="h-5 w-64 bg-gray-200 rounded animate-pulse" />
+                    <div className="h-8 w-48 bg-zinc-200 rounded-lg animate-pulse" />
+                    <div className="h-5 w-64 bg-zinc-200 rounded animate-pulse" />
                   </div>
                 </div>
                 <div className="flex gap-4">
-                  <div className="h-20 w-[120px] bg-gray-200 rounded-lg animate-pulse" />
-                  <div className="h-20 w-[120px] bg-gray-200 rounded-lg animate-pulse" />
+                  <div className="h-20 w-[120px] bg-zinc-200 rounded-lg animate-pulse" />
+                  <div className="h-20 w-[120px] bg-zinc-200 rounded-lg animate-pulse" />
                 </div>
               </div>
 
@@ -83,10 +84,10 @@ export const MainDashboard: React.FC = () => {
               {/* Navigation Cards Skeleton */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <div className="card p-8">
-                  <div className="h-64 bg-gray-200 rounded-2xl animate-pulse" />
+                  <div className="h-64 bg-zinc-200 rounded-2xl animate-pulse" />
                 </div>
                 <div className="card p-8">
-                  <div className="h-64 bg-gray-200 rounded-2xl animate-pulse" />
+                  <div className="h-64 bg-zinc-200 rounded-2xl animate-pulse" />
                 </div>
               </div>
             </>
@@ -96,6 +97,7 @@ export const MainDashboard: React.FC = () => {
               <NavigationCards stats={stats} />
             </>
           )}
+        </div>
         </div>
       </DashboardLayout>
       <ErrorToast error={errorToast} onDismiss={dismissError} />

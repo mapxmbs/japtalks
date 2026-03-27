@@ -321,7 +321,7 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
           </div>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:text-japhub-text focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-2 active:scale-95"
+            className="rounded-lg p-1.5 text-japhub-gray-medium transition-all duration-200 hover:bg-japhub-gray-light hover:text-japhub-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 active:scale-95"
             aria-label="Fechar notificações"
           >
             <X className="h-4 w-4" strokeWidth={2} aria-hidden="true" />

@@ -1,80 +1,129 @@
 /**
  * Proxy único JAPHub - tudo na mesma URL (porta 5175)
  * Roteia: / -> auth (5177), /admin -> sistema_admin (3000), /dashboard -> 5173, etc.
+ * Usa 127.0.0.1 em vez de localhost para evitar problemas de resolução no Windows.
+ *
+ * maxHeaderSize: SSO via ?auth= (base64 + tokens) pode passar de 16KB — padrão do Node quebra o request.
  */
+const http = require('http');
 const express = require('express');
 const { createProxyMiddleware } = require('http-proxy-middleware');
 
 const app = express();
 const PORT = 5175;
+const HOST = '127.0.0.1';
+/** ~256KB — request-line + query ?auth= com JWT + refresh + user JSON */
+const MAX_HTTP_HEADER_SIZE = 262144;
+
+function proxyErrorHandler(serviceName, port, hint) {
+  return (err, req, res) => {
+    console.error(`[proxy ${req.path} -> ${port}]`, err.code || err.message);
+    if (res.writableEnded || res.headersSent) return;
+    res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(
+      `<pre>Proxy 5175: ${serviceName} (localhost:${port}) não está respondendo.\n\n` +
+      `Rode o script unificado: <strong> .\\start-unified.ps1 </strong>\n\n` +
+      (hint ? `${hint}\n\n` : '') +
+      `Ou inicie manualmente:\ncd sistema_admin && npm start   (para /admin)\ncd submission-app && npm run dev   (para /submission JAPForm)\ncd japfinance-app && npm run dev   (para /japfinance)</pre>`
+    );
+  };
+}
 
 // Ordem importa: rotas mais específicas primeiro
+// SSO PRIMEIRO: ?auth= na raiz deve ir para /admin (sistema_admin consome), não para auth-app (5177)
+app.use((req, res, next) => {
+  if (req.method !== 'GET') return next();
+  const pathNorm = (req.path || '/').replace(/\/$/, '') || '/';
+  if (pathNorm !== '/') return next();
+  const authQ = req.query.auth;
+  if (typeof authQ !== 'string' || !authQ) return next();
+  const q = req.originalUrl.indexOf('?');
+  const search = q >= 0 ? req.originalUrl.slice(q) : '';
+  return res.redirect(302, `/admin${search}`);
+});
+
 // API Backend
 app.use('/api', createProxyMiddleware({
-  target: 'http://localhost:3001',
+  target: `http://${HOST}:3001`,
   changeOrigin: true,
 }));
 
 // WebSocket do CRA (sistema_admin) — path /sockjs-node quando acessando pelo proxy
 app.use('/sockjs-node', createProxyMiddleware({
-  target: 'http://localhost:3000',
+  target: `http://${HOST}:3000`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('sistema_admin', 3000, ''),
 }));
 // Admin do Sistema (sistema_admin): assets em /admin/static; documento em /admin com rewrite para /
 app.use('/admin/static', createProxyMiddleware({
-  target: 'http://localhost:3000',
+  target: `http://${HOST}:3000`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('sistema_admin', 3000, ''),
 }));
 app.use('/admin', createProxyMiddleware({
-  target: 'http://localhost:3000',
+  target: `http://${HOST}:3000`,
   changeOrigin: true,
   pathRewrite: { '^/admin': '' },
   ws: true,
+  onError: proxyErrorHandler('Admin do Sistema (sistema_admin)', 3000, 'Certifique-se de que o sistema_admin está rodando na porta 3000.'),
 }));
 
 // Dashboard (JAPForm Interno) - manter path para evitar loop de redirect (Vite base /dashboard/)
 app.use('/dashboard', createProxyMiddleware({
-  target: 'http://localhost:5173',
+  target: `http://${HOST}:5173`,
   changeOrigin: true,
   ws: true,
 }));
 
-// Submission (JAPForm) - manter path; /submission/icons -> 5174/icons para assets (mapa, etc.)
+// Submission (JAPForm) — repassar /submission/icons/ intacto: o Vite (5174) só expõe ícones neste path
+// (middleware serve-icons-under-base). pathRewrite ^/submission -> /icons quebrava logos, mapa e mask do footer.
 app.use('/submission/icons', createProxyMiddleware({
-  target: 'http://localhost:5174',
+  target: `http://${HOST}:5174`,
   changeOrigin: true,
-  pathRewrite: { '^/submission': '' },
+  onError: proxyErrorHandler('JAPForm (submission-app)', 5174, 'Rode: cd submission-app && npm run dev (porta 5174).'),
 }));
 app.use('/submission', createProxyMiddleware({
-  target: 'http://localhost:5174',
+  target: `http://${HOST}:5174`,
   changeOrigin: true,
   ws: true,
+  proxyTimeout: 120000,
+  onError: proxyErrorHandler('JAPForm (submission-app)', 5174, 'Rode: cd submission-app && npm run dev (porta 5174).'),
 }));
 
 // JAPFinance - manter path
 app.use('/japfinance', createProxyMiddleware({
-  target: 'http://localhost:5176',
+  target: `http://${HOST}:5176`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('JAPFinance (japfinance-app)', 5176, 'Certifique-se de que o japfinance-app está rodando na porta 5176.'),
 }));
 
 // JAPLog / japfleet - base /japfleet/ em 5178 (igual japfinance)
 app.use('/japfleet', createProxyMiddleware({
-  target: 'http://localhost:5178',
+  target: `http://${HOST}:5178`,
+  changeOrigin: true,
+  ws: true,
+}));
+
+// JapStation - gestão de projetos (5179, base /japstation/)
+app.use('/japstation', createProxyMiddleware({
+  target: `http://${HOST}:5179`,
   changeOrigin: true,
   ws: true,
 }));
 
 // Auth-app (login + seletor de apps) - por último para pegar /
 app.use('/', createProxyMiddleware({
-  target: 'http://localhost:5177',
+  target: `http://${HOST}:5177`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('auth-app', 5177, 'O auth-app é necessário para login e seletor de módulos.'),
 }));
 
-app.listen(PORT, () => {
+const server = http.createServer({ maxHeaderSize: MAX_HTTP_HEADER_SIZE }, app);
+server.listen(PORT, () => {
   console.log(`\n✅ Proxy JAPHub rodando em http://localhost:${PORT}`);
   console.log('   Login e módulos: use sempre esta URL.\n');
 });

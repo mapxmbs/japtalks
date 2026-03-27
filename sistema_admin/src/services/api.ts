@@ -103,7 +103,7 @@ class ApiService {
               }
               localStorage.removeItem('japhub_token');
               localStorage.removeItem('japhub_refresh_token');
-              redirectTo.login();
+              redirectTo.loginWithRedirect(window.location.href);
               toast.error(apiError.userMessage);
               break;
             case 403:

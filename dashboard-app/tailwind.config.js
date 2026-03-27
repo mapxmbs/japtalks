@@ -15,6 +15,8 @@ export default {
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
     "./node_modules/@japhub/ui/dist/**/*.js",
+    "../shared/designTokens.ts",
+    "../shared/components/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     extend: {
@@ -26,6 +28,12 @@ export default {
           'gray-medium': '#827f7f', // Cinza médio - texto secundário, bordas
           'gray-light': '#F0EFEE',  // Cinza suave - background geral
           white: '#FFFFFF',         // Branco - cards, contraste
+          // Aliases semânticos JapStation (mesmos hex — classes text-japhub-text, bg-japhub-bg, etc.)
+          text: '#202121',
+          bg: '#F0EFEE',
+          'section-label': '#6B7280',
+          'card-bg': '#FFFFFF',
+          'sidebar-active': '#3A3A3A',
         },
         // Contextual Accents (5% of design)
         accent: {

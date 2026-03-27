@@ -243,7 +243,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setLocalFilters({ ...localFilters, dueStart: e.target.value || undefined });
                       setSelectedDuePeriod(null);
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -256,7 +256,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setSelectedDuePeriod(null);
                     }}
                     min={localFilters.dueStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -316,7 +316,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setLocalFilters({ ...localFilters, createdStart: e.target.value || undefined });
                       setSelectedCreatedPeriod(null);
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -329,7 +329,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setSelectedCreatedPeriod(null);
                     }}
                     min={localFilters.createdStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -389,7 +389,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setLocalFilters({ ...localFilters, paidStart: e.target.value || undefined });
                       setSelectedPaidPeriod(null);
                     }}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-sm">
@@ -402,7 +402,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                       setSelectedPaidPeriod(null);
                     }}
                     min={localFilters.paidStart || undefined}
-                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                    className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   />
                 </label>
               </div>
@@ -424,7 +424,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                     ...localFilters, 
                     amountMin: value 
                   })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   placeholder="0,00"
                   min={0}
                 />
@@ -437,7 +437,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                     ...localFilters, 
                     amountMax: value 
                   })}
-                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                  className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                   placeholder="0,00"
                   min={0}
                 />
@@ -457,7 +457,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                 type="text"
                 value={localFilters.costCenter || ''}
                 onChange={(e) => setLocalFilters({ ...localFilters, costCenter: e.target.value || undefined })}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 placeholder="Ex: TI-INFRA, MKT-CAMPANHAS"
               />
             </label>
@@ -475,7 +475,7 @@ export const AdvancedFilters = ({ filters, onApply, onClear, isOpen, onClose }: 
                 type="text"
                 value={localFilters.supplierName || ''}
                 onChange={(e) => setLocalFilters({ ...localFilters, supplierName: e.target.value || undefined })}
-                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus:outline-none focus:ring-2 focus:ring-info-200"
+                className="rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 placeholder="Razão social"
               />
             </label>

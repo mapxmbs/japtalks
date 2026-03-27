@@ -1,26 +1,21 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { Clock, Menu, FileText, Table2, Megaphone } from 'lucide-react'
+import clsx from 'clsx'
 import {
-  Clock,
-  Menu,
-  LayoutGrid,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Table2,
-  LogOut,
-  Megaphone,
-} from 'lucide-react'
-import { useAuth } from '../../contexts/AuthContext'
-import { User } from '../../types/auth'
-import { redirectTo } from '@japhub/shared'
+  redirectTo,
+  DesignTokens,
+  HubSidebarBrandPanel,
+  HubShellSidebarFooter,
+  hubSidebarNavSectionLabelClass,
+  hubSidebarNavItemClass,
+} from '@japhub/shared'
 import { icons } from '../../config/icons'
 import { useGetWithConfig } from '../../hooks/useApiWithConfig'
 
 const SIDEBAR_COLLAPSED_KEY = 'japhub-submission-sidebar-collapsed'
 
 interface SidebarProps {
-  user: User | null
   /** Controla abertura no mobile (quando fornecido, o layout controla; senão usa estado interno). */
   isOpen?: boolean
   onToggle?: (open: boolean) => void
@@ -31,14 +26,12 @@ interface PinnedForm {
   title: string
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, onToggle }) => {
-  const { logout } = useAuth()
+export const Sidebar: React.FC<SidebarProps> = ({ isOpen: controlledOpen, onToggle }) => {
   const location = useLocation()
   const [internalOpen, setInternalOpen] = useState(false)
   const { data: pinnedForms } = useGetWithConfig<PinnedForm[]>('/public/pinned-forms', { immediate: true })
   const isMobileMenuOpen = controlledOpen !== undefined ? controlledOpen : internalOpen
   const setMobileMenuOpen = onToggle ?? setInternalOpen
-  const [logoError, setLogoError] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true'
@@ -65,8 +58,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
       {onToggle == null && (
         <div className="lg:hidden fixed top-4 left-4 z-50">
           <button
+            type="button"
             onClick={() => setMobileMenuOpen(!isMobileMenuOpen)}
-            className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+            className={clsx(
+              'p-3 hover:bg-japhub-gray-light',
+              DesignTokens.japhub.card.baseBordered,
+              DesignTokens.animation.transition,
+            )}
             aria-label="Abrir menu"
           >
             <Menu className="w-5 h-5 text-japhub-text" />
@@ -82,10 +80,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
           ${collapsed ? 'w-[4.5rem]' : 'w-72'}
         `}
       >
-        <div className="relative flex flex-col h-full min-h-0 bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)', backgroundColor: '#202121' }}>
+        <div
+          className="relative flex flex-col h-full min-h-0 w-full flex-shrink-0 bg-japhub-sidebar shadow-xl"
+          style={{
+            borderRight: '1px solid rgba(255,255,255,0.12)',
+            backgroundColor: '#202121',
+            overflow: 'visible',
+          }}
+        >
           {/* Textura Japurabilidade no fundo cinza da sidebar */}
           <div
-            className="absolute inset-0 pointer-events-none"
+            className="absolute inset-0 pointer-events-none z-0"
+            aria-hidden
             style={{
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
               backgroundRepeat: 'repeat',
@@ -94,98 +100,52 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
             }}
           />
           <div className="relative z-10 flex flex-col h-full min-h-0">
-          {/* Logo + nome do módulo — mesma altura do header (linha divisória alinhada como Sistema Admin) */}
-          <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
-            <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
-              <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
-                {logoError ? (
-                  <span className="text-white font-bold text-lg leading-none">J</span>
-                ) : (
-                  <img
-                    src={icons.logoJaphub}
-                    alt="JAPForm"
-                    className="w-full h-full object-contain object-center"
-                    onError={() => setLogoError(true)}
-                  />
-                )}
-              </div>
-              {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
-                    JAPForm
-                  </h1>
-                  <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
-                    Formulários
-                  </p>
-                </div>
-              )}
-            </div>
-            <button
-              onClick={handleReturnToApps}
-              className={`mt-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
-              title="Ver todos os aplicativos"
-            >
-              <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-              {!collapsed && <span className="truncate">Todos os Apps</span>}
-            </button>
-          </div>
+          <HubSidebarBrandPanel
+            collapsed={collapsed}
+            brandLogoSrc={icons.logoJaphub}
+            brandLogoAlt="JAPForm"
+            title="JAPForm"
+            subtitle="Formulários"
+            onReturnToApps={handleReturnToApps}
+          />
 
-          {/* Área rolável: Formulários + Histórico (JAPForm) */}
-          <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
-            {!collapsed && (
-              <p className="px-3 py-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
-                JAPForm
-              </p>
+          <nav
+            className={clsx(
+              'sidebar-nav-scroll flex-1 min-h-0 space-y-0.5 overflow-x-hidden overflow-y-auto',
+              DesignTokens.spacing.py,
+              DesignTokens.spacing.pxSmall
             )}
+          >
+            {!collapsed && <p className={hubSidebarNavSectionLabelClass(false)}>JAPForm</p>}
             <Link
               to="/"
               onClick={() => setMobileMenuOpen(false)}
-              className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-                ${collapsed ? 'justify-center' : ''}
-                ${location.pathname === '/'
-                  ? 'bg-white/20 text-white'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
-              `}
+              className={hubSidebarNavItemClass({ collapsed, active: location.pathname === '/' })}
             >
-              <FileText className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+              <FileText className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Formulários</span>}
             </Link>
             <Link
               to="/history"
               onClick={() => setMobileMenuOpen(false)}
-              className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-                ${collapsed ? 'justify-center' : ''}
-                ${location.pathname === '/history'
-                  ? 'bg-white/20 text-white'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
-              `}
+              className={hubSidebarNavItemClass({ collapsed, active: location.pathname === '/history' })}
             >
-              <Clock className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+              <Clock className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Histórico</span>}
             </Link>
             <Link
               to="/my-tables"
               onClick={() => setMobileMenuOpen(false)}
-              className={`
-                flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-                ${collapsed ? 'justify-center' : ''}
-                ${location.pathname === '/my-tables'
-                  ? 'bg-white/20 text-white'
-                  : 'text-white/85 hover:bg-white/10 hover:text-white'}
-              `}
+              className={hubSidebarNavItemClass({ collapsed, active: location.pathname === '/my-tables' })}
             >
-              <Table2 className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+              <Table2 className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Minhas Tabelas</span>}
             </Link>
 
             {pinnedForms && pinnedForms.length > 0 && (
               <>
                 {!collapsed && (
-                  <p className="px-3 pt-4 pb-1.5 text-[10px] font-semibold text-white/50 uppercase tracking-widest">
-                    Canais
-                  </p>
+                  <p className={clsx(hubSidebarNavSectionLabelClass(false), 'pt-2')}>Canais</p>
                 )}
                 {collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
                 {pinnedForms.map((form) => (
@@ -193,16 +153,13 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
                     key={form.id}
                     to={`/form/${form.id}`}
                     onClick={() => setMobileMenuOpen(false)}
-                    className={`
-                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors
-                      ${collapsed ? 'justify-center' : ''}
-                      ${location.pathname === `/form/${form.id}`
-                        ? 'bg-white/20 text-white'
-                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
-                    `}
+                    className={hubSidebarNavItemClass({
+                      collapsed,
+                      active: location.pathname === `/form/${form.id}`,
+                    })}
                     title={collapsed ? form.title : undefined}
                   >
-                    <Megaphone className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
+                    <Megaphone className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
                     {!collapsed && <span className="truncate">{form.title}</span>}
                   </Link>
                 ))}
@@ -210,58 +167,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ user, isOpen: controlledOpen, 
             )}
           </nav>
 
-          {/* Rodapé fixo: usuário + Sair + Recolher — padrão: Sair acima de Recolher */}
-          <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
-            {user && (
-              <div
-                className={`
-                  flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90
-                  ${collapsed ? 'justify-center' : ''}
-                `}
-              >
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
-                  {user.name.charAt(0).toUpperCase()}
-                </div>
-                {!collapsed && (
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{user.name}</p>
-                    <p className="text-[11px] text-white/50 truncate">{user.email}</p>
-                  </div>
-                )}
-              </div>
-            )}
-            <button
-              type="button"
-              onClick={() => logout()}
-              className={`
-                w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors
-                ${collapsed ? 'justify-center' : ''}
-              `}
-              title={collapsed ? 'Sair' : undefined}
-            >
-              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                <LogOut className="w-4 h-4" strokeWidth={2} />
-              </div>
-              {!collapsed && <span className="truncate">Sair</span>}
-            </button>
-            <button
-              onClick={toggleCollapsed}
-              aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-              className={`
-                w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors
-                ${collapsed ? 'justify-center' : ''}
-              `}
-            >
-              <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                {collapsed ? (
-                  <ChevronRight className="w-4 h-4" />
-                ) : (
-                  <ChevronLeft className="w-4 h-4" />
-                )}
-              </div>
-              {!collapsed && <span>Recolher</span>}
-            </button>
-          </div>
+          <HubShellSidebarFooter
+            collapsed={collapsed}
+            showBackButton={false}
+            onToggleCollapsed={toggleCollapsed}
+          />
           </div>
         </div>
       </aside>

@@ -1,19 +1,40 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
 import {
-  Users as UsersIcon,
-  Shield,
-  Settings,
   Activity,
-  UserCheck,
-  UserX,
-  RefreshCw,
+  TrendingUp,
+  CalendarDays,
 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
+import {
+  Chart as ChartJS,
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  ArcElement,
+  BarElement,
+  Tooltip,
+  Legend,
+  Filler,
+} from 'chart.js';
+import { Bar, Doughnut, Line } from 'react-chartjs-2';
 import { User } from '../types/user';
 import { buildApiUrl, getAuthHeaders } from '../utils/apiConfig';
-import { icons } from '../config/icons';
+
+ChartJS.register(
+  CategoryScale,
+  LinearScale,
+  PointElement,
+  LineElement,
+  ArcElement,
+  BarElement,
+  Tooltip,
+  Legend,
+  Filler
+);
 
 interface Stats {
   total: number;
@@ -23,11 +44,42 @@ interface Stats {
   managers: number;
 }
 
-export const Dashboard: React.FC = () => {
-  const [, setUsers] = useState<User[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+type ModuleUsageKey = 'users' | 'permissions' | 'settings';
 
+const MODULE_USAGE_STORAGE_KEY = 'admin_dashboard_module_usage_v1';
+
+const defaultModuleUsage = (): Record<ModuleUsageKey, number> => ({
+  users: 0,
+  permissions: 0,
+  settings: 0,
+});
+
+const readModuleUsage = (): Record<ModuleUsageKey, number> => {
+  if (typeof window === 'undefined') {
+    return defaultModuleUsage();
+  }
+
+  try {
+    const raw = localStorage.getItem(MODULE_USAGE_STORAGE_KEY);
+    if (!raw) {
+      return defaultModuleUsage();
+    }
+
+    const parsed = JSON.parse(raw);
+    return {
+      users: Number(parsed?.users) || 0,
+      permissions: Number(parsed?.permissions) || 0,
+      settings: Number(parsed?.settings) || 0,
+    };
+  } catch {
+    return defaultModuleUsage();
+  }
+};
+
+export const Dashboard: React.FC = () => {
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [moduleUsage] = useState<Record<ModuleUsageKey, number>>(() => readModuleUsage());
   const computeStats = (items: User[]): Stats => {
     const total = items.length;
     const active = items.filter((user) => user.isActive).length;
@@ -40,14 +92,9 @@ export const Dashboard: React.FC = () => {
 
   const [stats, setStats] = useState<Stats>(() => computeStats([]));
 
-  const loadUsers = async (showLoading = true) => {
+  const loadUsers = async () => {
     try {
-      if (showLoading) {
-        setIsLoading(true);
-      } else {
-        setIsRefreshing(true);
-      }
-
+      setIsLoading(true);
       const response = await axios.get(buildApiUrl('/users'), {
         headers: getAuthHeaders(),
         timeout: 15000,
@@ -67,11 +114,7 @@ export const Dashboard: React.FC = () => {
         : (error.response?.data?.message || 'Erro ao carregar usuários');
       toast.error(msg, { duration: isNetwork ? 8000 : 5000 });
     } finally {
-      if (showLoading) {
-        setIsLoading(false);
-      } else {
-        setIsRefreshing(false);
-      }
+      setIsLoading(false);
     }
   };
 
@@ -79,133 +122,274 @@ export const Dashboard: React.FC = () => {
     loadUsers();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const quickActions = [
-    { title: 'Gerenciar Usuários', description: 'Criar, editar e desativar contas no ecossistema JAPHub.', icon: UsersIcon, to: '/users' },
-    { title: 'Configurar Permissões', description: 'Defina acesso aos aplicativos e módulos disponíveis.', icon: Shield, to: '/permissions' },
-    { title: 'Preferências do Sistema', description: 'Ajuste identidade visual, notificações e políticas.', icon: Settings, to: '/settings' },
-  ];
+  const dailyLoginLabels = Array.from({ length: 14 }, (_, index) => {
+    const date = new Date();
+    date.setDate(date.getDate() - (13 - index));
+    return date.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+  });
+
+  const dailyLoginsMap = dailyLoginLabels.reduce<Record<string, number>>((acc, label) => {
+    acc[label] = 0;
+    return acc;
+  }, {});
+
+  users.forEach((user) => {
+    if (!user.lastLoginAt) return;
+    const loginDate = new Date(user.lastLoginAt);
+    if (Number.isNaN(loginDate.getTime())) return;
+    const label = loginDate.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' });
+    if (label in dailyLoginsMap) {
+      dailyLoginsMap[label] += 1;
+    }
+  });
+
+  const dailyLogins = dailyLoginLabels.map((label) => dailyLoginsMap[label] || 0);
+
+  const weekdayOrder = [1, 2, 3, 4, 5, 6, 0];
+  const weekdayLabelByIndex = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab'];
+  const weekdayMovementMap = weekdayOrder.reduce<Record<number, number>>((acc, dayIndex) => {
+    acc[dayIndex] = 0;
+    return acc;
+  }, {});
+
+  users.forEach((user) => {
+    if (!user.lastLoginAt) return;
+    const loginDate = new Date(user.lastLoginAt);
+    if (Number.isNaN(loginDate.getTime())) return;
+    weekdayMovementMap[loginDate.getDay()] = (weekdayMovementMap[loginDate.getDay()] || 0) + 1;
+  });
+
+  const weekdayLabels = weekdayOrder.map((dayIndex) => weekdayLabelByIndex[dayIndex]);
+  const weekdayMovement = weekdayOrder.map((dayIndex) => weekdayMovementMap[dayIndex] || 0);
+
+  const moduleLabels = ['Usuários', 'Permissões', 'Configurações'];
+  const moduleMovement = [moduleUsage.users, moduleUsage.permissions, moduleUsage.settings];
+
+  const peakDayIndex = weekdayMovement.findIndex((value) => value === Math.max(...weekdayMovement, 0));
+  const peakDayLabel = peakDayIndex >= 0 ? weekdayLabels[peakDayIndex] : 'N/A';
+  const peakDayValue = peakDayIndex >= 0 ? weekdayMovement[peakDayIndex] : 0;
+
+  const mostAccessedModuleIndex = moduleMovement.findIndex((value) => value === Math.max(...moduleMovement, 0));
+  const mostAccessedModule = mostAccessedModuleIndex >= 0 ? moduleLabels[mostAccessedModuleIndex] : 'Sem dados';
+
+  const usersWithRecentLogin = users.filter((user) => {
+    if (!user.lastLoginAt) return false;
+    const loginDate = new Date(user.lastLoginAt);
+    if (Number.isNaN(loginDate.getTime())) return false;
+    const diffDays = (Date.now() - loginDate.getTime()) / (1000 * 60 * 60 * 24);
+    return diffDays <= 30;
+  }).length;
 
   if (isLoading) {
     return (
-      <div className="flex flex-1 items-center justify-center bg-japhub-gray-light min-h-screen">
-        <div className="text-center">
-          <img src={icons.logoJaphub} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin object-contain" aria-hidden />
-          <p className="text-japhub-text text-sm font-medium">Carregando</p>
-        </div>
+      <div className="flex flex-1 items-center justify-center min-h-[60vh]">
+        <LoadingSpinner />
       </div>
     );
   }
 
   return (
-    <div className="min-h-full bg-japhub-gray-light">
-      <div className="max-w-7xl mx-auto px-6 pt-0 pb-8">
-        <section className="mb-8">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-4">
-            <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-dark">
-              Indicadores principais
-            </h2>
-            <button
-              onClick={() => loadUsers(false)}
-              disabled={isRefreshing}
-              className="inline-flex items-center gap-2 rounded-xl bg-japhub-gray-dark px-4 py-2 text-sm font-medium text-white shadow-card hover:opacity-90 disabled:opacity-50 transition-colors self-start sm:self-center"
-            >
-              <RefreshCw className={`h-4 w-4 ${isRefreshing ? 'animate-spin' : ''}`} strokeWidth={2} />
-              Atualizar métricas
-            </button>
-          </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-dark">Total de usuários</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.total}</p>
-                </div>
-                <div className="rounded-xl bg-japhub-gray-dark p-3">
-                  <UsersIcon className="h-6 w-6 text-white" strokeWidth={2} />
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Usuários ativos</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.active}</p>
-                </div>
-                <div className="rounded-xl bg-japhub-gray-dark p-3">
-                  <UserCheck className="h-6 w-6 text-white" strokeWidth={2} />
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Usuários inativos</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.inactive}</p>
-                </div>
-                <div className="rounded-xl bg-japhub-gray-dark p-3">
-                  <UserX className="h-6 w-6 text-white" strokeWidth={2} />
-                </div>
-              </div>
-            </div>
-            <div className="rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Admins & gestores</p>
-                  <p className="mt-2 text-3xl font-bold text-japhub-text">{stats.admins}</p>
-                </div>
-                <div className="rounded-xl bg-japhub-gray-dark p-3">
-                  <Shield className="h-6 w-6 text-white" strokeWidth={2} />
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
+    <div className={clsx(DesignTokens.spacing.section, 'w-full min-w-0 space-y-5')}>
+      <section>
+        <h2 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-3')}>
+          Inteligência administrativa
+        </h2>
 
-        <section className="mb-8">
-          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-medium mb-4">
-            Atalhos operacionais
-          </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {quickActions.map((action) => {
-              const Icon = action.icon;
-              return (
-                <Link
-                  key={action.title}
-                  to={action.to}
-                  className="group flex h-full flex-col justify-between rounded-2xl border border-gray-200 bg-[#ffffff] p-6 shadow-card hover:border-japhub-gray-dark/30 hover:shadow-md transition-all"
-                >
-                  <div>
-                    <div className="inline-flex items-center justify-center rounded-xl w-10 h-10 bg-japhub-gray-dark p-3">
-                      <Icon className="h-5 w-5 text-white" strokeWidth={2} />
-                    </div>
-                    <h3 className="mt-4 text-lg font-bold text-japhub-text">{action.title}</h3>
-                    <p className="mt-2 text-sm text-japhub-gray-medium leading-relaxed">{action.description}</p>
-                  </div>
-                  <div className="mt-6 inline-flex items-center text-sm font-semibold text-japhub-text group-hover:underline">
-                    Acessar
-                    <Activity className="ml-2 h-4 w-4" strokeWidth={2} />
-                  </div>
-                </Link>
-              );
-            })}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <div className="flex items-start justify-between">
+              <div>
+                <p className={DesignTokens.typography.sectionSubtitle}>
+                  Logins recentes (30 dias)
+                </p>
+                <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{usersWithRecentLogin}</p>
+              </div>
+              <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-dark p-2.5')}>
+                <TrendingUp className="h-5 w-5 text-white" strokeWidth={2} />
+              </div>
+            </div>
           </div>
-        </section>
 
-        <section>
-          <h2 className="text-[10px] font-semibold uppercase tracking-widest text-japhub-gray-dark mb-4">
-            Última sincronização
-          </h2>
-          <div className="rounded-2xl border border-dashed border-gray-200 bg-[#ffffff] p-6 text-sm text-japhub-gray-medium shadow-card">
-            <p>
-              Dados atualizados a partir do endpoint <code className="rounded bg-japhub-gray-dark/15 px-1.5 py-0.5 text-japhub-text">/api/users</code>.
-              As métricas refletem o número de contas ativas no ecossistema JAPHub.
-            </p>
-            <p className="mt-2">
-              Utilize os atalhos acima para ajustar permissões ou configurações. Todas as operações exigem perfil de administrador.
-            </p>
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <div className="flex items-start justify-between">
+              <div>
+                <p className={DesignTokens.typography.sectionSubtitle}>
+                  Dia com maior movimento
+                </p>
+                <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{peakDayLabel}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
+                  {peakDayValue} logins registrados
+                </p>
+              </div>
+              <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-dark p-2.5')}>
+                <CalendarDays className="h-5 w-5 text-white" strokeWidth={2} />
+              </div>
+            </div>
           </div>
-        </section>
-      </div>
+
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <div className="flex items-start justify-between">
+              <div>
+                <p className={DesignTokens.typography.sectionSubtitle}>
+                  Módulo mais acessado
+                </p>
+                <p className={clsx(DesignTokens.typography.valueSmall, 'mt-1')}>{mostAccessedModule}</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
+                  Baseado em cliques do painel
+                </p>
+              </div>
+              <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-dark p-2.5')}>
+                <Activity className="h-5 w-5 text-white" strokeWidth={2} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 xl:grid-cols-2 gap-3 mt-4">
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <h3 className={DesignTokens.typography.cardTitle}>
+              Usuários ativos vs inativos
+            </h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 mb-3')}>
+              Distribuição atual da base de usuários.
+            </p>
+            <div className="h-52">
+              <Doughnut
+                data={{
+                  labels: ['Ativos', 'Inativos'],
+                  datasets: [
+                    {
+                      data: [stats.active, stats.inactive],
+                      backgroundColor: ['#111827', '#d1d5db'],
+                      borderWidth: 0,
+                    },
+                  ],
+                }}
+                options={{
+                  maintainAspectRatio: false,
+                  plugins: {
+                    legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 11 } } },
+                  },
+                }}
+              />
+            </div>
+          </div>
+
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <h3 className={DesignTokens.typography.cardTitle}>
+              Tendência de logins (14 dias)
+            </h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 mb-3')}>
+              Quantidade de usuários com último acesso por dia.
+            </p>
+            <div className="h-52">
+              <Line
+                data={{
+                  labels: dailyLoginLabels,
+                  datasets: [
+                    {
+                      label: 'Logins',
+                      data: dailyLogins,
+                      borderColor: '#111827',
+                      backgroundColor: 'rgba(17,24,39,0.15)',
+                      pointRadius: 2.5,
+                      tension: 0.3,
+                      fill: true,
+                    },
+                  ],
+                }}
+                options={{
+                  maintainAspectRatio: false,
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      ticks: { precision: 0, font: { size: 11 } },
+                    },
+                    x: { ticks: { maxRotation: 0, autoSkip: true, maxTicksLimit: 7, font: { size: 10 } } },
+                  },
+                  plugins: {
+                    legend: { display: false },
+                  },
+                }}
+              />
+            </div>
+          </div>
+
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <h3 className={DesignTokens.typography.cardTitle}>
+              Dias de maior peso
+            </h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 mb-3')}>
+              Padrão de movimento por dia da semana.
+            </p>
+            <div className="h-52">
+              <Bar
+                data={{
+                  labels: weekdayLabels,
+                  datasets: [
+                    {
+                      label: 'Movimento',
+                      data: weekdayMovement,
+                      backgroundColor: '#1f2937',
+                      borderRadius: 6,
+                    },
+                  ],
+                }}
+                options={{
+                  maintainAspectRatio: false,
+                  scales: {
+                    y: {
+                      beginAtZero: true,
+                      ticks: { precision: 0, font: { size: 11 } },
+                    },
+                    x: { ticks: { font: { size: 10 } } },
+                  },
+                  plugins: {
+                    legend: { display: false },
+                  },
+                }}
+              />
+            </div>
+          </div>
+
+          <div className={clsx(DesignTokens.japhub.card.base, DesignTokens.card.paddingSmall)}>
+            <h3 className={DesignTokens.typography.cardTitle}>
+              Módulos mais acessados
+            </h3>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1 mb-3')}>
+              Telemetria local dos atalhos desta tela.
+            </p>
+            <div className="h-52">
+              <Bar
+                data={{
+                  labels: moduleLabels,
+                  datasets: [
+                    {
+                      label: 'Acessos',
+                      data: moduleMovement,
+                      backgroundColor: ['#111827', '#374151', '#6b7280'],
+                      borderRadius: 6,
+                    },
+                  ],
+                }}
+                options={{
+                  indexAxis: 'y',
+                  maintainAspectRatio: false,
+                  scales: {
+                    x: {
+                      beginAtZero: true,
+                      ticks: { precision: 0, font: { size: 11 } },
+                    },
+                  },
+                  plugins: {
+                    legend: { display: false },
+                  },
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   );
 };

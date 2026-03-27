@@ -19,7 +19,7 @@ const router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024, // 10MB
+    fileSize: 50 * 1024 * 1024, // 50MB (suporte a vídeos)
   },
 });
 
@@ -352,6 +352,45 @@ router.get('/:id/download', async (req: AuthenticatedRequest, res: Response) => 
     return res.status(404).json({
       success: false,
       message: error.message || 'Arquivo não encontrado',
+    });
+  }
+});
+
+// GET /api/files/:id/thumbnail — WebP leve para grades e listas (cache no Storage/disco)
+router.get('/:id/thumbnail', async (req: AuthenticatedRequest, res: Response) => {
+  try {
+    const { id } = req.params;
+    if (!id) {
+      return res.status(400).json({
+        success: false,
+        message: 'ID do arquivo é obrigatório',
+      });
+    }
+
+    const buffer = await FileService.getImageThumbnailWebp(id);
+
+    res.setHeader('Content-Type', 'image/webp');
+    res.setHeader('Cache-Control', 'private, max-age=604800');
+    res.setHeader('Content-Length', String(buffer.length));
+
+    return res.send(buffer);
+  } catch (error: any) {
+    const msg = error?.message || '';
+
+    if (msg === 'Arquivo não é imagem' || msg === 'Formato de imagem não suportado para miniatura') {
+      return res.status(404).json({ success: false, message: msg });
+    }
+    if (msg === 'Arquivo não encontrado' || msg.includes('não encontrado no Supabase') || msg.includes('Arquivo físico não encontrado')) {
+      return res.status(404).json({ success: false, message: 'Arquivo não encontrado' });
+    }
+    if (msg === 'Não foi possível gerar miniatura desta imagem') {
+      return res.status(422).json({ success: false, message: msg });
+    }
+
+    logger.error('Erro ao servir thumbnail:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Erro interno ao gerar miniatura',
     });
   }
 });

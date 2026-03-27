@@ -24,7 +24,6 @@ import {
   ArrowLeft,
   Shield,
   Table2,
-  SlidersHorizontal,
   Calendar,
   MessageSquare,
   Send,
@@ -329,7 +328,7 @@ export const DirectInboxPage: React.FC = () => {
             <LogIn className="w-4.5 h-4.5" />
             Fazer login com Google
           </button>
-          <p className="text-[11px] text-gray-400 mt-5 flex items-center justify-center gap-1">
+          <p className="text-sm text-gray-400 mt-5 flex items-center justify-center gap-1">
             <Shield className="w-3 h-3" />
             Acesso seguro via permissão direta
           </p>
@@ -358,7 +357,7 @@ export const DirectInboxPage: React.FC = () => {
           <div className="w-16 h-16 rounded-2xl bg-red-50 flex items-center justify-center mx-auto mb-5">
             {isDenied ? <ShieldAlert className="w-8 h-8 text-red-500" /> : <AlertTriangle className="w-8 h-8 text-red-500" />}
           </div>
-          <h2 className="text-lg font-bold text-japhub-black mb-2">{isDenied ? 'Acesso negado' : 'Erro ao carregar'}</h2>
+          <h2 className="text-xl font-bold text-japhub-black mb-2">{isDenied ? 'Acesso negado' : 'Erro ao carregar'}</h2>
           <p className="text-sm text-japhub-gray-medium mb-6 leading-relaxed">{error}</p>
           <button onClick={loadData} className="inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors shadow-sm shadow-blue-200">
             <RefreshCw className="w-4 h-4" />
@@ -371,7 +370,10 @@ export const DirectInboxPage: React.FC = () => {
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="flex h-screen overflow-hidden bg-japhub-gray-light lg:[--header-height:120px]" style={{ ['--header-height' as string]: '120px' }}>
+    <div
+      className="flex h-screen overflow-hidden bg-japhub-gray-light"
+      style={{ ['--sidebar-brand-height' as string]: '160px' }}
+    >
       <DirectSidebar defaultCollapsed />
       <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
       {/* Header */}
@@ -387,13 +389,13 @@ export const DirectInboxPage: React.FC = () => {
               </h1>
             </div>
             {inbox?.isApprover && (
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1.5 flex-shrink-0">
+              <span className="text-sm font-semibold px-2.5 py-1 rounded-full border bg-emerald-50 text-emerald-700 border-emerald-200 flex items-center gap-1.5 flex-shrink-0">
                 <CheckCircle className="w-3 h-3" />
                 Aprovador
               </span>
             )}
             {!inbox?.isApprover && (
-              <span className="text-[11px] font-semibold px-2.5 py-1 rounded-full border bg-japhub-gray-light text-japhub-gray-medium border-gray-200 flex items-center gap-1.5 flex-shrink-0">
+              <span className="text-sm font-semibold px-2.5 py-1 rounded-full border bg-japhub-gray-light text-japhub-gray-medium border-gray-200 flex items-center gap-1.5 flex-shrink-0">
                 <Eye className="w-3 h-3" />
                 Visualização
               </span>
@@ -402,12 +404,12 @@ export const DirectInboxPage: React.FC = () => {
           <div className="flex items-center gap-3 flex-shrink-0">
             <Link
               to={`/table/${formId}`}
-              className="inline-flex items-center gap-1.5 text-[12px] font-medium text-gray-500 hover:text-japhub-gray-dark transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-gray-500 hover:text-japhub-gray-dark transition-colors"
             >
               <Table2 className="w-3.5 h-3.5" />
               Ver Tabela
             </Link>
-            <div className="flex items-center gap-2 text-[11px] text-gray-400">
+            <div className="flex items-center gap-2 text-sm text-gray-400">
               <Shield className="w-3 h-3" />
               <span className="hidden sm:inline">{user?.name || user?.email || ''}</span>
             </div>
@@ -437,10 +439,10 @@ export const DirectInboxPage: React.FC = () => {
                 placeholder="Pesquisar por nome, email..."
                 value={searchInput}
                 onChange={(e) => handleSearchChange(e.target.value)}
-                className="w-full pl-8 pr-3 h-8 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300 placeholder:text-gray-400"
+                className="w-full pl-8 pr-3 h-8 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 placeholder:text-gray-400"
               />
             </div>
-            <p className="text-[12px] text-gray-500 font-medium">{filteredSubmissions.length} envio{filteredSubmissions.length !== 1 ? 's' : ''}</p>
+            <p className="text-sm text-gray-500 font-medium">{filteredSubmissions.length} envio{filteredSubmissions.length !== 1 ? 's' : ''}</p>
           </div>
 
           {/* List */}
@@ -451,7 +453,7 @@ export const DirectInboxPage: React.FC = () => {
                   <Inbox className="w-6 h-6 text-gray-400" />
                 </div>
                 <p className="text-sm font-medium text-gray-500">Nenhuma submissão</p>
-                <p className="text-[12px] text-gray-400 mt-1">{searchText ? 'Tente outros termos' : 'Ainda não há envios'}</p>
+                <p className="text-sm text-gray-400 mt-1">{searchText ? 'Tente outros termos' : 'Ainda não há envios'}</p>
               </div>
             ) : (
               filteredSubmissions.map((sub) => {
@@ -466,23 +468,23 @@ export const DirectInboxPage: React.FC = () => {
                     className={`w-full text-left px-4 py-3 border-b border-gray-100 transition-colors hover:bg-gray-50 ${isActive ? 'bg-blue-50/60 border-l-2 border-l-blue-500' : ''}`}
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 text-white text-[11px] font-bold">
+                      <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center flex-shrink-0 text-white text-sm font-bold">
                         {getInitials(name)}
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-sm font-semibold text-japhub-text truncate">{name}</p>
                           {statusCfg && (
-                            <span className={`inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${statusCfg.cls}`}>
+                            <span className={`inline-flex items-center gap-1 text-sm font-semibold px-1.5 py-0.5 rounded-full border ${statusCfg.cls}`}>
                               {statusCfg.icon}
                               {statusCfg.label}
                             </span>
                           )}
                         </div>
                         {sub.submitter?.email && sub.submitter.email !== name && (
-                          <p className="text-[11px] text-gray-400 truncate">{sub.submitter.email}</p>
+                          <p className="text-sm text-gray-400 truncate">{sub.submitter.email}</p>
                         )}
-                        <p className="text-[11px] text-gray-400 mt-0.5 flex items-center gap-1">
+                        <p className="text-sm text-gray-400 mt-0.5 flex items-center gap-1">
                           <Calendar className="w-3 h-3" />
                           {formatDate(sub.submittedAt)}
                         </p>
@@ -509,12 +511,12 @@ export const DirectInboxPage: React.FC = () => {
                     <p className="text-sm font-semibold text-japhub-text truncate">
                       {selectedSubmission.submitter?.name || selectedSubmission.submitter?.email || 'Anônimo'}
                     </p>
-                    <p className="text-[11px] text-gray-400">{formatDate(selectedSubmission.submittedAt)}</p>
+                    <p className="text-sm text-gray-400">{formatDate(selectedSubmission.submittedAt)}</p>
                   </div>
                   {inbox?.requiresApproval && (() => {
                     const cfg = STATUS_CONFIG[selectedSubmission.status] || STATUS_CONFIG.pending
                     return (
-                      <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${cfg.cls}`}>
+                      <span className={`inline-flex items-center gap-1 text-sm font-semibold px-2 py-0.5 rounded-full border ${cfg.cls}`}>
                         {cfg.icon} {cfg.label}
                       </span>
                     )
@@ -533,7 +535,7 @@ export const DirectInboxPage: React.FC = () => {
                     <MessageSquare className="w-4 h-4" />
                     Comentar
                     {comments.length > 0 && (
-                      <span className="ml-0.5 bg-blue-600 text-white text-[10px] font-bold rounded-full w-5 h-5 flex items-center justify-center">
+                      <span className="ml-0.5 bg-blue-600 text-white text-sm font-bold rounded-full w-5 h-5 flex items-center justify-center">
                         {comments.length}
                       </span>
                     )}
@@ -569,7 +571,7 @@ export const DirectInboxPage: React.FC = () => {
                     <div className="max-w-2xl mx-auto space-y-4">
                       {dataFields.map(({ fieldId, label, value }) => (
                         <div key={fieldId} className="bg-white rounded-xl border border-gray-200 px-4 py-3">
-                          <p className="text-[11px] font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
+                          <p className="text-sm font-semibold text-gray-400 uppercase tracking-wide mb-1">{label}</p>
                           <p className="text-sm text-japhub-text break-words whitespace-pre-wrap">
                             {typeof value === 'object' ? JSON.stringify(value, null, 2) : String(value ?? '-')}
                           </p>
@@ -585,9 +587,9 @@ export const DirectInboxPage: React.FC = () => {
                         <div>
                           <div className="flex items-center gap-2 mb-3">
                             <span className="text-japhub-gray-medium"><MessageSquare className="w-3.5 h-3.5" /></span>
-                            <h3 className="text-xs font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
+                            <h3 className="text-sm font-semibold uppercase tracking-wider text-japhub-gray-dark">Comentários</h3>
                             {comments.length > 0 && (
-                              <span className="text-[10px] font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
+                              <span className="text-sm font-bold text-blue-600 bg-blue-50 border border-blue-100 rounded-full px-2 py-0.5 leading-none">
                                 {comments.length}
                               </span>
                             )}
@@ -600,13 +602,13 @@ export const DirectInboxPage: React.FC = () => {
                                   const avatarColor = getAvatarColor(c.user.name || 'U')
                                   return (
                                     <div key={c.id} className="px-4 py-3 flex items-start gap-3 hover:bg-gray-50/50 transition-colors">
-                                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-[10px] flex-shrink-0 mt-0.5 ${avatarColor}`}>
+                                      <div className={`w-7 h-7 rounded-full flex items-center justify-center text-white font-semibold text-sm flex-shrink-0 mt-0.5 ${avatarColor}`}>
                                         {getInitials(c.user.name || 'U')}
                                       </div>
                                       <div className="flex-1 min-w-0">
                                         <div className="flex items-center gap-2">
-                                          <span className="text-xs font-semibold text-japhub-text">{c.user.name}</span>
-                                          <span className="text-[10px] text-gray-400">
+                                          <span className="text-sm font-semibold text-japhub-text">{c.user.name}</span>
+                                          <span className="text-sm text-gray-400">
                                             {formatDate(c.createdAt)}
                                           </span>
                                         </div>
@@ -623,8 +625,8 @@ export const DirectInboxPage: React.FC = () => {
                                 <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mx-auto mb-2.5">
                                   <MessageSquare className="w-5 h-5 text-gray-300" />
                                 </div>
-                                <p className="text-xs text-gray-400">Nenhum comentário ainda</p>
-                                <p className="text-[10px] text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
+                                <p className="text-sm text-gray-400">Nenhum comentário ainda</p>
+                                <p className="text-sm text-gray-300 mt-0.5">Clique em "Comentar" para iniciar</p>
                               </div>
                             )}
 
@@ -636,7 +638,7 @@ export const DirectInboxPage: React.FC = () => {
                                     onChange={(e) => setCommentText(e.target.value)}
                                     placeholder="Escreva um comentário..."
                                     rows={2}
-                                    className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500/20 focus:border-blue-400 resize-none transition-all"
+                                    className="flex-1 px-3 py-2 bg-white border border-gray-200 rounded-lg text-sm text-japhub-text placeholder-gray-400 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 resize-none transition-all"
                                     disabled={isSendingComment}
                                     onKeyDown={(e) => {
                                       if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) handleSendComment()
@@ -655,7 +657,7 @@ export const DirectInboxPage: React.FC = () => {
                                     )}
                                   </button>
                                 </div>
-                                <p className="text-[10px] text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
+                                <p className="text-sm text-gray-400 mt-1.5 ml-1">Ctrl+Enter para enviar</p>
                               </div>
                             )}
                           </div>
@@ -664,7 +666,7 @@ export const DirectInboxPage: React.FC = () => {
 
                       {selectedSubmission.comments && (
                         <div className="bg-amber-50 rounded-xl border border-amber-200 px-4 py-3">
-                          <p className="text-[11px] font-semibold text-amber-600 uppercase tracking-wide mb-1">Observação da aprovação</p>
+                          <p className="text-sm font-semibold text-amber-600 uppercase tracking-wide mb-1">Observação da aprovação</p>
                           <p className="text-sm text-amber-800 whitespace-pre-wrap">{selectedSubmission.comments}</p>
                         </div>
                       )}
@@ -710,14 +712,14 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[12px] font-semibold whitespace-nowrap transition-all ${
+      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-sm font-semibold whitespace-nowrap transition-all ${
         active
           ? 'bg-japhub-gray-dark text-white'
           : 'bg-white border border-gray-200 text-japhub-gray-dark hover:border-gray-300'
       }`}
     >
       {children}
-      <span className={`px-1.5 py-0.5 rounded text-[11px] font-bold leading-none ${active ? 'bg-white/25 text-white' : 'bg-japhub-gray-dark/10 text-japhub-gray-dark'}`}>
+      <span className={`px-1.5 py-0.5 rounded text-sm font-bold leading-none ${active ? 'bg-white/25 text-white' : 'bg-japhub-gray-dark/10 text-japhub-gray-dark'}`}>
         {count}
       </span>
     </button>

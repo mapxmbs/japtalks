@@ -114,7 +114,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
     disabled?: boolean
   }> = ({ icon, label, shortcut, onClick, destructive, disabled }) => (
     <button
-      className={`w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left rounded-md transition-colors duration-100 ${
+      className={`w-full flex items-center gap-2.5 px-3 py-2 text-sm text-left rounded-md transition-colors duration-100 ${
         disabled
           ? 'text-gray-300 cursor-not-allowed'
           : destructive
@@ -132,7 +132,7 @@ export const GridContextMenu: React.FC<GridContextMenuProps> = ({
       <span className="flex-shrink-0 w-4 h-4 flex items-center justify-center">{icon}</span>
       <span className="flex-1">{label}</span>
       {shortcut && (
-        <span className="text-[11px] text-gray-400 font-mono">{shortcut}</span>
+        <span className="text-sm text-gray-400 font-mono">{shortcut}</span>
       )}
     </button>
   )

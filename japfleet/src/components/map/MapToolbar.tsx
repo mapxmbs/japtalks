@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
+import clsx from 'clsx';
 import { Vehicle } from '@/types/vehicle';
 import { LocationItem } from './MapVehicleCard';
 import { Search, MapPin, RefreshCw, ChevronDown } from 'lucide-react';
 import { vehicleApi } from '@/services/vehicleApi';
+import { DesignTokens } from '@japhub/shared';
 import toast from 'react-hot-toast';
 
 interface MapToolbarProps {
@@ -167,7 +169,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
           type="button"
           onClick={handleSendMyLocation}
           disabled={isSendingLocation || !testVehicleId}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-japhub-gray-dark text-white hover:bg-japhub-black disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillActive, 'disabled:opacity-50 disabled:cursor-not-allowed')}
         >
           <MapPin className="w-4 h-4" />
           {isSendingLocation ? 'Obtendo...' : 'Enviar localização'}
@@ -176,7 +178,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
           <button
             type="button"
             onClick={() => onRefreshLocations()}
-            className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium text-japhub-gray-medium bg-japhub-gray-light border border-gray-200 hover:bg-gray-200/80 transition-colors"
+            className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
             title="Atualizar localizações"
           >
             <RefreshCw className="w-4 h-4" />
@@ -190,7 +192,7 @@ export const MapToolbar: React.FC<MapToolbarProps> = ({
         <button
           type="button"
           onClick={() => setVehiclesOpen((o) => !o)}
-          className="flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-japhub-gray-light border border-gray-200 hover:bg-gray-200/80 text-japhub-text"
+          className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
         >
           Veículos ({filteredVehicles.length})
           <ChevronDown className={`w-4 h-4 transition-transform ${vehiclesOpen ? 'rotate-180' : ''}`} />

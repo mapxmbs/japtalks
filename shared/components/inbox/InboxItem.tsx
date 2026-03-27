@@ -128,7 +128,7 @@ export const InboxItem: React.FC<InboxItemProps> = ({
     const Icon = config.icon
 
     return (
-      <span className={`inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold border ${config.className}`}>
+      <span className={`inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border ${config.className}`}>
         <Icon className="w-3.5 h-3.5 mr-1.5" />
         {config.label}
       </span>
@@ -177,7 +177,7 @@ export const InboxItem: React.FC<InboxItemProps> = ({
                 </h3>
                 {getStatusBadge()}
                 {isNew && (
-                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-blue-600 text-white">
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold bg-blue-600 text-white">
                     Nova
                   </span>
                 )}
@@ -200,7 +200,7 @@ export const InboxItem: React.FC<InboxItemProps> = ({
               {submission.form?.title || 'Formulário'}
             </div>
 
-            <div className="flex items-center gap-3 text-xs text-gray-500">
+            <div className="flex items-center gap-3 text-sm text-gray-500">
               <span>{submission.submitter?.email || 'N/A'}</span>
               <span>•</span>
               <div className="flex items-center gap-1">
@@ -234,7 +234,7 @@ export const InboxItem: React.FC<InboxItemProps> = ({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {mapSubmissionDataToLabels(submission.submissionData, submission.form).map(({ fieldId, label, value }) => (
                 <div key={fieldId} className="bg-gray-50 rounded-lg p-3">
-                  <dt className="text-xs font-medium text-gray-600 mb-1">{label}</dt>
+                  <dt className="text-sm font-medium text-gray-600 mb-1">{label}</dt>
                   <dd className="text-sm text-japhub-text">{String(value)}</dd>
                 </div>
               ))}

@@ -1,5 +1,7 @@
 import { ReactNode } from 'react';
+import clsx from 'clsx';
 import { ChevronDown, ChevronUp } from 'lucide-react';
+import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../services/types';
 import { formatCurrencyBRL, formatDateLocal } from '../../utils/transformers';
 import { getDisplayStatus } from '../../utils/status';
@@ -44,36 +46,38 @@ export function CollapsibleRequestCard({
       : null;
 
   return (
-    <div className="rounded-2xl border border-gray-200 bg-white shadow-md overflow-hidden">
+    <div className="rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden">
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-gray-50/80 transition-colors rounded-2xl"
+        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
         aria-expanded={expanded}
       >
         <div className="flex items-center gap-3 flex-wrap min-w-0">
           <StatusBadge value={displayStatus} />
           {dateLabel && (
-            <span className="text-sm text-japhub-gray-medium">{dateLabel}</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+              {dateLabel}
+            </span>
           )}
-          <span className="text-sm font-semibold text-japhub-text">
+          <span className={clsx(DesignTokens.typography.label, '!text-sm !text-japhub-text !font-semibold')}>
             {formatCurrencyBRL(amount)}
           </span>
-          <span className="text-sm text-japhub-gray-medium truncate">
+          <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium truncate')}>
             {label}
           </span>
         </div>
         <span className="flex-shrink-0 text-japhub-gray-medium">
           {expanded ? (
-            <ChevronUp className="h-5 w-5" />
+            <ChevronUp className="h-5 w-5" strokeWidth={2} />
           ) : (
-            <ChevronDown className="h-5 w-5" />
+            <ChevronDown className="h-5 w-5" strokeWidth={2} />
           )}
         </span>
       </button>
 
       {expanded && (
-        <div className="border-t border-gray-100 px-0">
+        <div className="border-t border-zinc-100 px-0">
           {children}
         </div>
       )}

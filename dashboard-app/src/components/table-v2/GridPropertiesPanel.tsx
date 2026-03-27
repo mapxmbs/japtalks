@@ -93,7 +93,7 @@ const ColorDot: React.FC<{ selected: ColorPreset; onChange: (c: ColorPreset) => 
         type="button"
         onClick={() => setOpen(v => !v)}
         title="Escolher cor"
-        className="w-5 h-5 rounded-full border-2 border-white shadow hover:scale-110 transition-transform focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-blue-400"
+        className="w-5 h-5 rounded-full border-2 border-white shadow hover:scale-110 transition-transform focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:ring-zinc-900/20"
         style={{ backgroundColor: selected.background, borderColor: selected.border }}
       />
       {open && pos && createPortal(
@@ -102,7 +102,7 @@ const ColorDot: React.FC<{ selected: ColorPreset; onChange: (c: ColorPreset) => 
           className="fixed bg-white rounded-xl shadow-2xl border border-gray-100 p-2 w-[144px]"
           style={{ top: pos.top, left: pos.left, zIndex: 10003 }}
         >
-          <p className="text-[10px] font-semibold text-gray-400 uppercase tracking-wider mb-1.5 px-1">Cor</p>
+          <p className="text-sm font-semibold text-gray-400 uppercase tracking-wider mb-1.5 px-1">Cor</p>
           <div className="grid grid-cols-5 gap-1.5">
             {COLOR_PRESETS.map((c) => (
               <button
@@ -111,7 +111,7 @@ const ColorDot: React.FC<{ selected: ColorPreset; onChange: (c: ColorPreset) => 
                 title={c.label}
                 onClick={() => { onChange(c); setOpen(false) }}
                 className={`w-6 h-6 rounded-full border-2 hover:scale-110 transition-transform focus:outline-none ${
-                  selected.background === c.background ? 'ring-2 ring-offset-1 ring-blue-500' : 'border-transparent'
+                  selected.background === c.background ? 'ring-2 ring-offset-1 ring-zinc-900/20' : 'border-transparent'
                 }`}
                 style={{ backgroundColor: c.background, borderColor: c.border }}
               />
@@ -333,7 +333,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   onKeyDown={(e) => { if (e.key === 'Enter') { handleSaveLabel(); labelRef.current?.blur() } }}
                   disabled={!isAdmin || column.isSystem}
                   placeholder="Nome da coluna"
-                  className="w-full text-[15px] font-semibold text-japhub-text bg-transparent border-0 p-0 pr-5 focus:outline-none focus:ring-0 placeholder:text-gray-400 disabled:cursor-default truncate"
+                  className="w-full text-base font-semibold text-japhub-text bg-transparent border-0 p-0 pr-5 focus:outline-none focus:ring-0 placeholder:text-gray-400 disabled:cursor-default truncate"
                 />
                 {isAdmin && !column.isSystem && (
                   <Pencil className="absolute right-0 top-0.5 w-3 h-3 text-gray-300 group-hover:text-gray-400 transition-colors pointer-events-none" />
@@ -351,11 +351,11 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
               {/* Type + origin */}
               <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-[11px] font-semibold rounded-full ${meta.pill}`}>
+                <span className={`inline-flex items-center gap-1 px-2 py-0.5 text-sm font-semibold rounded-full ${meta.pill}`}>
                   {meta.icon}
                   {meta.label}
                 </span>
-                <span className="text-[11px] text-gray-400">{origin}</span>
+                <span className="text-sm text-gray-400">{origin}</span>
               </div>
             </div>
 
@@ -386,12 +386,12 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
         {/* ── Aparência ── */}
         <section className="px-4 py-3 border-t border-gray-100">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-3">Aparência</p>
+          <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-3">Aparência</p>
 
           {/* Width slider */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] text-japhub-text">Largura</span>
+              <span className="text-sm text-japhub-text">Largura</span>
               <div className="flex items-center gap-1">
                 <input
                   type="number"
@@ -400,9 +400,9 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   onChange={(e) => setWidth(Number(e.target.value))}
                   onBlur={(e) => handleSaveWidth(Number(e.target.value))}
                   onKeyDown={(e) => { if (e.key === 'Enter') handleSaveWidth(width) }}
-                  className="w-16 text-right text-[13px] font-medium text-japhub-text bg-japhub-gray-light border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
+                  className="w-16 text-right text-sm font-medium text-japhub-text bg-japhub-gray-light border border-gray-200 rounded-lg px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all"
                 />
-                <span className="text-[11px] text-gray-400">px</span>
+                <span className="text-sm text-gray-400">px</span>
               </div>
             </div>
             <input
@@ -413,7 +413,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               onMouseUp={(e) => handleSaveWidth(Number((e.target as HTMLInputElement).value))}
               className="w-full h-1.5 rounded-full accent-blue-600 cursor-pointer"
             />
-            <div className="flex justify-between text-[10px] text-gray-300">
+            <div className="flex justify-between text-sm text-gray-300">
               <span>50</span><span>600px</span>
             </div>
           </div>
@@ -421,7 +421,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
 
         {/* ── Configurações ── */}
         <section className="px-4 py-3 border-t border-gray-100">
-          <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2">Configurações</p>
+          <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-2">Configurações</p>
 
           <div className="space-y-0.5">
             {/* Visível */}
@@ -432,8 +432,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   : <EyeOff className="w-4 h-4 text-gray-400 flex-shrink-0" />
                 }
                 <div>
-                  <p className="text-[13px] text-japhub-text font-medium">Visível</p>
-                  <p className="text-[11px] text-gray-400 leading-tight">Exibir na tabela</p>
+                  <p className="text-sm text-japhub-text font-medium">Visível</p>
+                  <p className="text-sm text-gray-400 leading-tight">Exibir na tabela</p>
                 </div>
               </div>
               <Toggle checked={column.visible} onChange={() => onUpdateColumn(column.id, { visible: !column.visible })} />
@@ -444,8 +444,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <div className="flex items-center gap-2.5 min-w-0">
                 <Pin className={`w-4 h-4 flex-shrink-0 ${column.pinned ? 'text-blue-500' : 'text-gray-400'}`} />
                 <div>
-                  <p className={`text-[13px] font-medium ${column.pinned ? 'text-japhub-text' : 'text-japhub-text'}`}>Fixar</p>
-                  <p className="text-[11px] text-gray-400 leading-tight">Sempre visível ao rolar</p>
+                  <p className={`text-sm font-medium ${column.pinned ? 'text-japhub-text' : 'text-japhub-text'}`}>Fixar</p>
+                  <p className="text-sm text-gray-400 leading-tight">Sempre visível ao rolar</p>
                 </div>
               </div>
               <Toggle checked={column.pinned} onChange={() => onUpdateColumn(column.id, { pinned: !column.pinned })} />
@@ -456,8 +456,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <div className="flex items-center gap-2.5 min-w-0">
                 <Pencil className={`w-4 h-4 flex-shrink-0 ${column.editable ? 'text-japhub-gray-medium' : 'text-gray-300'}`} />
                 <div>
-                  <p className={`text-[13px] font-medium ${column.editable ? 'text-japhub-text' : 'text-japhub-gray-medium'}`}>Editável</p>
-                  <p className="text-[11px] text-gray-400 leading-tight">
+                  <p className={`text-sm font-medium ${column.editable ? 'text-japhub-text' : 'text-japhub-gray-medium'}`}>Editável</p>
+                  <p className="text-sm text-gray-400 leading-tight">
                     {column.isSystem ? 'Somente leitura (sistema)' : 'Permitir edição de células'}
                   </p>
                 </div>
@@ -475,9 +475,9 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
         {hasOptions && (
           <section className="px-4 py-3 border-t border-gray-100">
             <div className="flex items-center justify-between mb-2.5">
-              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Opções</p>
+              <p className="text-sm font-bold text-gray-400 uppercase tracking-widest">Opções</p>
               {optionsDirty && (
-                <span className="text-[10px] font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
+                <span className="text-sm font-semibold text-amber-600 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-full">
                   Não salvo
                 </span>
               )}
@@ -494,7 +494,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                     onChange={(e) => updateOptionLabel(opt.id, e.target.value)}
                     placeholder={`Opção ${idx + 1}`}
                     disabled={!canEditOptions}
-                    className="flex-1 min-w-0 text-[13px] font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 disabled:cursor-default placeholder:text-gray-400 placeholder:font-normal"
+                    className="flex-1 min-w-0 text-sm font-medium px-2.5 py-1.5 rounded-lg border transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 disabled:cursor-default placeholder:text-gray-400 placeholder:font-normal"
                     style={opt.label ? {
                       backgroundColor: opt.color.background,
                       borderColor: opt.color.border,
@@ -525,7 +525,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
               <button
                 type="button"
                 onClick={addOption}
-                className="mt-2.5 flex items-center gap-1.5 text-[13px] text-japhub-text hover:text-japhub-text font-medium px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors w-full"
+                className="mt-2.5 flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-text font-medium px-2 py-1.5 rounded-lg hover:bg-japhub-gray-light transition-colors w-full"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Adicionar opção
@@ -537,7 +537,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleSaveOptions}
-                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-[13px] font-semibold text-white bg-japhub-gray-dark hover:bg-black rounded-lg transition-colors shadow-sm shadow-blue-200"
+                  className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 text-sm font-semibold text-white bg-japhub-gray-dark hover:bg-black rounded-lg transition-colors shadow-sm shadow-blue-200"
                 >
                   <Check className="w-3.5 h-3.5" />
                   Salvar
@@ -545,7 +545,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 <button
                   type="button"
                   onClick={handleDiscardOptions}
-                  className="px-3 py-2 text-[13px] font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-lg transition-colors"
+                  className="px-3 py-2 text-sm font-medium text-japhub-gray-medium bg-japhub-gray-light hover:bg-gray-200 rounded-lg transition-colors"
                 >
                   Desfazer
                 </button>
@@ -557,8 +557,8 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
         {/* ── Valor padrão (apenas colunas customizadas) ── */}
         {column.isCustom && isEditor && (
           <section className="px-4 py-3 border-t border-gray-100">
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Valor padrão</p>
-            <p className="text-[11px] text-gray-400 mb-2 leading-snug">
+            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest mb-2.5">Valor padrão</p>
+            <p className="text-sm text-gray-400 mb-2 leading-snug">
               Células novas serão preenchidas automaticamente com este valor.
             </p>
 
@@ -569,7 +569,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                   setDefaultValue(e.target.value)
                   onUpdateColumn(column.id, { defaultValue: e.target.value || undefined } as any)
                 }}
-                className="w-full text-[13px] font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all"
+                className="w-full text-sm font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all"
               >
                 <option value="">Nenhum</option>
                 {options.filter(o => o.label.trim()).map((o) => (
@@ -584,7 +584,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
                 onBlur={() => onUpdateColumn(column.id, { defaultValue: defaultValue || undefined } as any)}
                 onKeyDown={(e) => { if (e.key === 'Enter') onUpdateColumn(column.id, { defaultValue: defaultValue || undefined } as any) }}
                 placeholder="Sem valor padrão"
-                className="w-full text-[13px] font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 transition-all placeholder:text-gray-400 placeholder:font-normal"
+                className="w-full text-sm font-medium px-3 py-2 rounded-lg border border-gray-200 bg-japhub-gray-light focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 focus-visible:border-zinc-400 transition-all placeholder:text-gray-400 placeholder:font-normal"
               />
             )}
           </section>
@@ -597,7 +597,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             onClick={() => setShowMeta(v => !v)}
             className="flex items-center justify-between w-full group"
           >
-            <p className="text-[10px] font-bold text-gray-400 uppercase tracking-widest group-hover:text-japhub-gray-medium transition-colors">
+            <p className="text-sm font-bold text-gray-400 uppercase tracking-widest group-hover:text-japhub-gray-medium transition-colors">
               Metadados
             </p>
             <ChevronRight className={`w-3.5 h-3.5 text-gray-300 group-hover:text-gray-400 transition-all ${showMeta ? 'rotate-90' : ''}`} />
@@ -606,16 +606,16 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
           {showMeta && (
             <div className="mt-2.5 space-y-2">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-gray-400 flex-shrink-0">ID</span>
-                <span className="font-mono text-[11px] text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded truncate">{column.id}</span>
+                <span className="text-sm text-gray-400 flex-shrink-0">ID</span>
+                <span className="font-mono text-sm text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded truncate">{column.id}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-gray-400 flex-shrink-0">Key</span>
-                <span className="font-mono text-[11px] text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded">{column.key}</span>
+                <span className="text-sm text-gray-400 flex-shrink-0">Key</span>
+                <span className="font-mono text-sm text-japhub-gray-medium bg-japhub-gray-light border border-gray-100 px-2 py-0.5 rounded">{column.key}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-gray-400 flex-shrink-0">Sortável</span>
-                <span className={`text-[11px] font-medium px-2 py-0.5 rounded ${column.sortable ? 'text-emerald-700 bg-emerald-50' : 'text-gray-400 bg-japhub-gray-light'}`}>
+                <span className="text-sm text-gray-400 flex-shrink-0">Sortável</span>
+                <span className={`text-sm font-medium px-2 py-0.5 rounded ${column.sortable ? 'text-emerald-700 bg-emerald-50' : 'text-gray-400 bg-japhub-gray-light'}`}>
                   {column.sortable ? 'Sim' : 'Não'}
                 </span>
               </div>
@@ -623,7 +623,7 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
           )}
 
           {column.isSystem && (
-            <div className="mt-3 flex items-start gap-2 text-[12px] text-amber-700 bg-amber-50 border border-amber-100 px-3 py-2.5 rounded-lg">
+            <div className="mt-3 flex items-start gap-2 text-sm text-amber-700 bg-amber-50 border border-amber-100 px-3 py-2.5 rounded-lg">
               <span className="leading-snug">Coluna de sistema — não pode ser removida ou ter o tipo alterado.</span>
             </div>
           )}
@@ -639,31 +639,31 @@ const GridPropertiesPanelInner: React.FC<GridPropertiesPanelProps> = ({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-medium text-red-500 rounded-lg hover:bg-red-50 transition-colors"
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium text-red-500 rounded-lg hover:bg-red-50 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" />
               Excluir coluna
             </button>
           ) : (
             <div className="bg-red-50 border border-red-100 rounded-lg p-3 space-y-2">
-              <p className="text-[12px] text-red-700 font-medium text-center">
+              <p className="text-sm text-red-700 font-medium text-center">
                 Excluir "{column.label}"?
               </p>
-              <p className="text-[11px] text-red-500 text-center leading-snug">
+              <p className="text-sm text-red-500 text-center leading-snug">
                 Esta ação não pode ser desfeita.
               </p>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(false)}
-                  className="flex-1 px-3 py-1.5 text-[12px] font-medium text-japhub-text bg-white border border-gray-200 rounded-lg hover:bg-japhub-gray-light transition-colors"
+                  className="flex-1 px-3 py-1.5 text-sm font-medium text-japhub-text bg-white border border-gray-200 rounded-lg hover:bg-japhub-gray-light transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="button"
                   onClick={() => { onDeleteColumn(column.id); onClose() }}
-                  className="flex-1 px-3 py-1.5 text-[12px] font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
+                  className="flex-1 px-3 py-1.5 text-sm font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition-colors"
                 >
                   Excluir
                 </button>

@@ -2,20 +2,9 @@
  * Serviço para upload de arquivos no submission-app
  */
 
-// Função auxiliar para garantir que o baseURL sempre termine com /api
-const getApiBaseURL = (): string => {
-  const envURL = import.meta.env.VITE_API_BASE_URL;
-  
-  if (envURL) {
-    return envURL.endsWith('/api') 
-      ? envURL 
-      : `${envURL.replace(/\/$/, '')}/api`;
-  }
-  
-  return 'http://localhost:3001/api';
-};
+import { getSubmissionApiBaseURL } from '../utils/apiBaseUrl'
 
-const API_BASE_URL = getApiBaseURL();
+const API_BASE_URL = getSubmissionApiBaseURL()
 
 export interface UploadedFile {
   id: string;

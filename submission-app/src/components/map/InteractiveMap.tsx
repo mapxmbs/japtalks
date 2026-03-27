@@ -1,4 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 import { icons } from '../../config/icons'
 
 /** Posições das bolinhas em % da área do mapa (Norte do Brasil), para ficarem em cima de cada estado */
@@ -59,9 +61,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       />
       <div className="relative z-10 inline-block min-w-0 w-full" style={{ minHeight: '260px' }}>
         {imgError ? (
-          <div className="flex flex-col items-center justify-center w-full min-h-[260px] text-japhub-gray-medium text-sm p-6 text-center">
+          <div
+            className={clsx(
+              DesignTokens.typography.bodySmall,
+              'flex min-h-[260px] w-full flex-col items-center justify-center p-6 text-center text-japhub-gray-medium',
+            )}
+          >
             <p className="mb-2">Mapa não carregou. Use os cards acima para selecionar o estado.</p>
-            <p className="text-xs">No mapa, cada sigla indica o estado; clique nela para selecionar.</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+              No mapa, cada sigla indica o estado; clique nela para selecionar.
+            </p>
           </div>
         ) : (
           <>
@@ -87,7 +96,10 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                       onClick={() => onSelectState(state.id)}
                       title={`${state.name} (${state.id}) — Clique para selecionar`}
                       aria-label={`Selecionar ${state.name} (${state.id})`}
-                      className="absolute flex items-center justify-center w-[6%] min-w-[26px] max-w-[32px] aspect-square rounded-full cursor-pointer transform -translate-x-1/2 -translate-y-1/2 transition-all duration-200 border font-semibold text-[10px] leading-none tracking-tight text-japhub-text hover:scale-110 focus:outline-none focus:ring-2 focus:ring-offset-1 focus:ring-japhub-gray-dark/40"
+                      className={clsx(
+                        DesignTokens.typography.mainHeaderSubtitle,
+                        'absolute flex aspect-square w-[6%] min-w-[26px] max-w-[32px] -translate-x-1/2 -translate-y-1/2 transform cursor-pointer items-center justify-center rounded-full border font-semibold !normal-case leading-none tracking-tight text-japhub-text transition-all duration-200 hover:scale-110 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/40 focus:ring-offset-1',
+                      )}
                       style={{
                         left: pos.left,
                         top: pos.top,

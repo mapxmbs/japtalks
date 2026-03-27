@@ -8,7 +8,8 @@ import React, { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import { Loading } from '../components/layout/Loading'
-import { redirectTo, APP_CONFIG, buildAuthenticatedUrl } from '@japhub/shared'
+import clsx from 'clsx'
+import { DesignTokens, redirectTo, APP_CONFIG, buildAuthenticatedUrl } from '@japhub/shared'
 import {
   Table2,
   Eye,
@@ -67,19 +68,27 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <Table2 className="w-5 h-5 text-white" />
         </div>
         <div className="flex-1 min-w-0">
-          <h3 className="text-sm font-semibold text-japhub-text truncate">
+          <h3 className={clsx(DesignTokens.typography.pageSubtitle, DesignTokens.japhub.text.primary, 'truncate')}>
             {entry.title}
           </h3>
           {entry.description && (
-            <p className="text-[12px] text-gray-400 truncate mt-0.5">{entry.description}</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 truncate text-gray-500')}>
+              {entry.description}
+            </p>
           )}
           <div className="flex items-center gap-2 mt-1.5">
-            <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${role.cls}`}>
+            <span
+              className={clsx(
+                DesignTokens.typography.label,
+                'inline-flex items-center gap-1 rounded-full border px-2 py-0.5',
+                role.cls,
+              )}
+            >
               {role.icon}
               {role.label}
             </span>
             {entry.grantedAt && (
-              <span className="text-[11px] text-gray-400">
+              <span className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>
                 {new Date(entry.grantedAt).toLocaleDateString('pt-BR')}
               </span>
             )}
@@ -89,13 +98,13 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getInboxUrl(entry.formId)}
             onClick={openWithAuth(getInboxUrl(entry.formId))}
-            className="relative inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-gray-500 bg-gray-50 border border-gray-200 rounded-lg hover:bg-gray-100 hover:text-japhub-gray-dark transition-colors"
+            className="relative inline-flex items-center gap-1.5 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm font-medium text-gray-600 transition-colors hover:bg-gray-100 hover:text-japhub-gray-dark"
             title="Inbox"
           >
             <Inbox className="w-3.5 h-3.5" />
             Inbox
             {(entry.pendingCount ?? 0) > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] flex items-center justify-center px-1 text-[10px] font-bold text-white bg-amber-500 rounded-full">
+              <span className="absolute -right-1.5 -top-1.5 flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-amber-500 px-1 text-xs font-bold text-white">
                 {entry.pendingCount}
               </span>
             )}
@@ -103,7 +112,7 @@ const TableCard: React.FC<{ entry: TableEntry }> = ({ entry }) => {
           <a
             href={getTableUrl(entry.formId)}
             onClick={openWithAuth(getTableUrl(entry.formId))}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-[12px] font-medium text-white bg-japhub-gray-dark rounded-lg hover:bg-black transition-colors"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-japhub-gray-dark px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-black"
             title="Abrir tabela"
           >
             <ExternalLink className="w-3.5 h-3.5" />
@@ -173,7 +182,10 @@ export const MyTablesPage: React.FC = () => {
   const filteredCount = filteredOwned.length + filteredShared.length
 
   return (
-    <AppLayout user={user} headerTitle="Minhas Tabelas" headerSubtitle={`${totalCount} tabela${totalCount !== 1 ? 's' : ''} disponíve${totalCount !== 1 ? 'is' : 'l'}`}>
+    <AppLayout
+      headerTitle="Minhas Tabelas"
+      headerSubtitle={`${totalCount} tabela${totalCount !== 1 ? 's' : ''} disponíve${totalCount !== 1 ? 'is' : 'l'}`}
+    >
       <div className="space-y-6">
         {/* Busca + Refresh */}
         <div className="flex items-center gap-3">
@@ -184,7 +196,10 @@ export const MyTablesPage: React.FC = () => {
               placeholder="Buscar tabelas..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 text-sm bg-white border border-gray-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-gray-300 transition-all placeholder:text-gray-400"
+              className={clsx(
+                DesignTokens.typography.body,
+                'w-full rounded-xl border border-gray-200 bg-white py-2.5 pl-10 pr-4 transition-all placeholder:text-gray-400 focus:border-gray-300 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20',
+              )}
             />
           </div>
           <button
@@ -201,17 +216,21 @@ export const MyTablesPage: React.FC = () => {
         {loading && !data && (
           <div className="flex flex-col items-center justify-center py-16 gap-3">
             <RefreshCw className="w-6 h-6 text-blue-500 animate-spin" />
-            <p className="text-sm text-gray-400">Carregando tabelas...</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>Carregando tabelas...</p>
           </div>
         )}
 
         {/* Error */}
         {error && (
           <div className="bg-red-50 border border-red-200 rounded-2xl p-6 text-center">
-            <p className="text-sm text-red-600 mb-3">{error}</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mb-3 !text-red-600')}>{error}</p>
             <button
+              type="button"
               onClick={fetchTables}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-white bg-red-500 rounded-lg hover:bg-red-600 transition-colors"
+              className={clsx(
+                DesignTokens.typography.label,
+                'inline-flex items-center gap-2 rounded-lg bg-red-500 px-4 py-2 font-medium text-white transition-colors hover:bg-red-600',
+              )}
             >
               <RefreshCw className="w-4 h-4" />
               Tentar novamente
@@ -225,8 +244,10 @@ export const MyTablesPage: React.FC = () => {
             <div className="w-16 h-16 rounded-2xl bg-gray-100 flex items-center justify-center">
               <Inbox className="w-8 h-8 text-gray-400" />
             </div>
-            <p className="text-sm font-medium text-gray-500">Nenhuma tabela disponível</p>
-            <p className="text-[12px] text-gray-400">Quando alguém compartilhar uma tabela com você, ela aparecerá aqui.</p>
+            <p className={clsx(DesignTokens.typography.body, 'font-medium text-gray-600')}>Nenhuma tabela disponível</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'max-w-sm text-center text-gray-500')}>
+              Quando alguém compartilhar uma tabela com você, ela aparecerá aqui.
+            </p>
           </div>
         )}
 
@@ -234,14 +255,16 @@ export const MyTablesPage: React.FC = () => {
         {data && totalCount > 0 && filteredCount === 0 && search.trim() && (
           <div className="flex flex-col items-center justify-center py-12 gap-2">
             <Search className="w-6 h-6 text-gray-400" />
-            <p className="text-sm text-gray-500">Nenhuma tabela corresponde a "{search}"</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-600')}>
+              Nenhuma tabela corresponde a &quot;{search}&quot;
+            </p>
           </div>
         )}
 
         {/* Owned tables */}
         {filteredOwned.length > 0 && (
           <section>
-            <h2 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-1">
+            <h2 className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'mb-3 px-1 text-gray-500')}>
               Criadas por mim
             </h2>
             <div className="space-y-2">
@@ -255,7 +278,7 @@ export const MyTablesPage: React.FC = () => {
         {/* Shared tables */}
         {filteredShared.length > 0 && (
           <section>
-            <h2 className="text-[11px] font-bold text-gray-400 uppercase tracking-widest mb-3 px-1">
+            <h2 className={clsx(DesignTokens.typography.mainHeaderSubtitle, 'mb-3 px-1 text-gray-500')}>
               Compartilhadas comigo
             </h2>
             <div className="space-y-2">

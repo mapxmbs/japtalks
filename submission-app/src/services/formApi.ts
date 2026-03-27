@@ -1,23 +1,9 @@
 import { Form, FormSubmission } from '../types/form'
 import { ApiClient, ErrorHandler, ApiError } from '@japhub/shared'
 import { getMockFormById, MOCK_FORM_IDS } from '../data/mockData'
+import { getSubmissionApiBaseURL } from '../utils/apiBaseUrl'
 
-// Função auxiliar para garantir que o baseURL sempre termine com /api
-const getApiBaseURL = (): string => {
-  const envURL = import.meta.env.VITE_API_BASE_URL;
-  
-  if (envURL) {
-    // Se a variável de ambiente existe, garantir que termine com /api
-    return envURL.endsWith('/api') 
-      ? envURL 
-      : `${envURL.replace(/\/$/, '')}/api`;
-  }
-  
-  // Fallback padrão com /api
-  return 'http://localhost:3001/api';
-};
-
-const API_BASE_URL = getApiBaseURL()
+const API_BASE_URL = getSubmissionApiBaseURL()
 
 class FormApiService {
   private apiClient: ApiClient
@@ -151,6 +137,20 @@ class FormApiService {
       const apiError = this.errorHandler.handle(error, '/public/sectors')
       console.error('Erro ao buscar setores:', apiError)
       throw apiError
+    }
+  }
+
+  // ===== AUTO-INCREMENT =====
+
+  async getNextSequence(formId: string, fieldId: string): Promise<number | null> {
+    try {
+      const response = await this.apiClient.get<{ nextNumber: number }>(
+        `/public/forms/${formId}/next-sequence/${fieldId}`
+      )
+      return response?.nextNumber ?? null
+    } catch (error) {
+      console.error('Erro ao buscar próximo número sequencial:', error)
+      return null
     }
   }
 

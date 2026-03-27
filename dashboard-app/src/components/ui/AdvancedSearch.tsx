@@ -1,5 +1,7 @@
 import React, { useState } from 'react'
 import { Search, Filter, X, Calendar, User, FileText } from 'lucide-react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 
 export interface SearchFilters {
   query: string
@@ -99,7 +101,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
           <Search className="w-5 h-5 text-japhub-gray-medium" />
-          <h3 className="text-lg font-medium text-japhub-text">
+          <h3 className="text-xl font-medium text-japhub-text">
             Busca Avançada
           </h3>
           {hasActiveFilters && (
@@ -112,7 +114,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           {hasActiveFilters && (
             <button
               onClick={handleClear}
-              className="btn btn-ghost text-sm flex items-center space-x-1"
+              className={clsx(DesignTokens.button.ghost, 'text-sm')}
             >
               <X className="w-4 h-4" />
               <span>Limpar</span>
@@ -120,7 +122,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           )}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="btn btn-outline text-sm flex items-center space-x-1"
+            className={clsx(DesignTokens.button.secondary, 'text-sm')}
           >
             <Filter className="w-4 h-4" />
             <span>{isExpanded ? 'Recolher' : 'Expandir'}</span>
@@ -144,7 +146,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
         <button
           onClick={handleSearch}
           disabled={isLoading}
-          className="btn btn-primary flex items-center space-x-2"
+          className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}
         >
           <Search className="w-4 h-4" />
           <span>{isLoading ? 'Buscando...' : 'Buscar'}</span>
@@ -237,7 +239,7 @@ export const AdvancedSearch: React.FC<AdvancedSearchProps> = ({
           <button
             key={index}
             onClick={filter.onClick}
-            className="btn btn-sm btn-outline"
+            className={clsx(DesignTokens.button.secondary, 'text-sm px-3 py-1.5')}
           >
             {filter.label}
           </button>

@@ -1,18 +1,14 @@
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom'
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom'
 import { GoogleOAuthProvider } from '@react-oauth/google'
 import { Toaster } from 'react-hot-toast'
 import { useEffect, useRef, useState } from 'react'
 import { APP_CONFIG } from '@japhub/shared'
 import { Login } from './pages/Login'
 import { AppSelector } from './pages/AppSelector'
+import { RootGateway } from './pages/RootGateway'
 import { TransitionOverlay } from './components/layout/TransitionOverlay'
 
 const TRANSITION_MIN_MS = 500
-
-function SmartRedirect() {
-  const hasSession = !!localStorage.getItem('japhub_token') && !!localStorage.getItem('japhub_user')
-  return <Navigate to={hasSession ? '/apps' : '/login'} replace />
-}
 
 function AppRoutes() {
   const location = useLocation()
@@ -33,8 +29,8 @@ function AppRoutes() {
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/apps" element={<AppSelector />} />
-        <Route path="/" element={<SmartRedirect />} />
-        <Route path="*" element={<SmartRedirect />} />
+        <Route path="/" element={<RootGateway />} />
+        <Route path="*" element={<RootGateway />} />
       </Routes>
       {showTransition && <TransitionOverlay />}
     </>

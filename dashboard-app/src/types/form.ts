@@ -1,4 +1,4 @@
-export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater';
+export type FormFieldType = 'text' | 'email' | 'number' | 'date' | 'time' | 'datetime' | 'select' | 'textarea' | 'file' | 'signature' | 'table' | 'checkbox' | 'radio' | 'rating' | 'url' | 'phone' | 'cep' | 'cpf' | 'cnpj' | 'geolocation' | 'address' | 'repeater' | 'header' | 'display_image';
 
 export interface RepeaterSubField {
   id: string;
@@ -11,6 +11,9 @@ export interface RepeaterSubField {
 }
 
 export type MaskType = 'cpf' | 'cnpj' | 'cep' | 'phone' | 'date' | 'time' | 'currency' | 'none';
+
+/** Aparência do cabeçalho de seção (campo type header) */
+export type FormHeaderStyle = 'minimal' | 'accent' | 'card';
 
 export interface FormField {
   id: string;
@@ -92,6 +95,17 @@ export interface FormField {
     subFields?: RepeaterSubField[];
     minRows?: number;
     maxRows?: number;
+    // Auto-increment
+    autoIncrement?: boolean;
+    autoIncrementStartFrom?: number;
+    /** Aparência do cabeçalho de seção (apenas type header) */
+    headerStyle?: FormHeaderStyle;
+    /** URL da imagem de orientação (apenas type display_image) — https, http ou caminho absoluto /... */
+    imageUrl?: string;
+    /** ID do arquivo no JAPHub após upload (preferido em relação à URL manual) */
+    imageFileId?: string;
+    /** Texto alternativo da imagem (acessibilidade) */
+    imageAlt?: string;
   };
 }
 

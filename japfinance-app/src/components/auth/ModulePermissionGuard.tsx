@@ -251,7 +251,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     : isLoadingJappay;
 
   if (isLoading) {
-    return <LoadingView message="Verificando permissões..." />;
+    return <LoadingView />;
   }
 
   // Se requer acesso geral ao módulo

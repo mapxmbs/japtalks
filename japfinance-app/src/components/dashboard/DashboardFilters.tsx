@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Filter, X, ChevronDown } from 'lucide-react';
+import { X, ChevronDown } from 'lucide-react';
 import { DashboardFilters as DashboardFiltersType } from '../../services/types';
 import { PaymentRequestType, PaymentRequestStatus } from '../../services/types';
 import { costCentersApi } from '../../services/japFinanceApi';
 import { getStatusStyle } from '../../utils/status';
 import { DateRangeFilter, PeriodOption, DateRange, getPeriodDates } from '../filters/DateRangeFilter';
+import { DesignTokens } from '@japhub/shared';
 import clsx from 'clsx';
 
 interface DashboardFiltersProps {
@@ -202,18 +203,14 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
   const hasDateFilters = selectedPeriod !== 'last30days' || dateRange.startDate || dateRange.endDate;
   const hasAnyFilters = hasActiveFilters || hasDateFilters;
 
+  const inputClass = 'w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-zinc-900 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:bg-zinc-50 disabled:cursor-not-allowed';
+
+  const chipClass = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-zinc-100 text-zinc-700 text-xs font-medium';
+
   return (
-    <div className="rounded-xl border border-gray-200 bg-white shadow-sm p-6">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-        <div className="flex items-center gap-3">
-          <div className="rounded-xl bg-japhub-gray-dark p-2.5 text-white flex items-center justify-center">
-            <Filter className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-japhub-text">Filtros</h3>
-            <p className="text-sm text-japhub-gray-medium">Filtre as métricas por período e critérios específicos.</p>
-          </div>
-        </div>
+    <div className="rounded-3xl bg-white shadow-dashboard-container p-5 lg:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
+        <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Filtros</p>
         <div className="flex items-center gap-2">
           {hasAnyFilters && (
             <button
@@ -223,49 +220,43 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                 onPeriodChange('last30days');
                 onDateRangeChange(getPeriodDates('last30days'));
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+              className={clsx(DesignTokens.button.ghost, '!text-sm !px-2.5 !py-1.5')}
             >
-              <X className="h-4 w-4" />
-              Limpar todos
+              <X className="h-3.5 w-3.5" strokeWidth={2} />
+              Limpar
             </button>
           )}
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+            className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
           >
-            <span>{isExpanded ? 'Ocultar' : 'Mostrar'} filtros</span>
-            <ChevronDown className={clsx('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} />
+            <span className="hidden sm:inline">{isExpanded ? 'Ocultar' : 'Mostrar'} filtros</span>
+            <ChevronDown className={clsx('h-4 w-4 transition-transform', isExpanded && 'rotate-180')} strokeWidth={2} />
           </button>
         </div>
       </div>
 
-      {/* Filtro de Período - Sempre visível */}
-      <div className="mb-4 pb-4 border-b border-gray-200">
-        <DateRangeFilter
-          selectedPeriod={selectedPeriod}
-          dateRange={dateRange}
-          onPeriodChange={onPeriodChange}
-          onDateRangeChange={onDateRangeChange}
-        />
-      </div>
+      <DateRangeFilter
+        selectedPeriod={selectedPeriod}
+        dateRange={dateRange}
+        onPeriodChange={onPeriodChange}
+        onDateRangeChange={onDateRangeChange}
+      />
 
       {isExpanded && (
-        <div className="space-y-6 pt-4">
-          {/* Filtro por Tipo */}
+        <div className="space-y-4 pt-4 mt-4 border-t border-zinc-100">
           <div>
-            <label className="block text-sm font-medium text-japhub-text mb-3">Tipo de Solicitação</label>
-            <div className="flex flex-wrap gap-2">
+            <label className={clsx(DesignTokens.typography.label, 'block mb-2')}>Tipo de Solicitação</label>
+            <div className="flex flex-wrap gap-1.5">
               {(Object.keys(REQUEST_TYPE_LABELS) as PaymentRequestType[]).map((type) => (
                 <button
                   key={type}
                   type="button"
                   onClick={() => toggleType(type)}
                   className={clsx(
-                    'px-4 py-2 rounded-xl text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2',
-                    selectedTypes.includes(type)
-                      ? 'bg-japhub-gray-dark text-white'
-                      : 'bg-gray-100 text-japhub-text border border-transparent hover:bg-gray-200'
+                    DesignTokens.projectTab.pill,
+                    selectedTypes.includes(type) ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
                   )}
                 >
                   {REQUEST_TYPE_LABELS[type]}
@@ -274,10 +265,9 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </div>
           </div>
 
-          {/* Filtro por Status */}
           <div>
-            <label className="block text-sm font-medium text-japhub-text mb-3">Status</label>
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 max-h-48 overflow-y-auto">
+            <label className={clsx(DesignTokens.typography.label, 'block mb-2')}>Status</label>
+            <div className="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto">
               {allStatuses.map((status) => {
                 const statusStyle = getStatusStyle(status);
                 const isSelected = selectedStatuses.includes(status);
@@ -287,10 +277,8 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                     type="button"
                     onClick={() => toggleStatus(status)}
                     className={clsx(
-                      'px-3 py-2 rounded-xl border text-sm font-medium transition-colors text-left focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2',
-                      isSelected
-                        ? 'border-japhub-gray-dark bg-japhub-gray-dark/10 text-japhub-text'
-                        : 'bg-white border-gray-200 text-japhub-gray-medium hover:bg-japhub-gray-light'
+                      DesignTokens.projectTab.pill,
+                      isSelected ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
                     )}
                   >
                     {statusStyle.label}
@@ -300,18 +288,17 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </div>
           </div>
 
-          {/* Filtro por Departamento */}
           {canViewAllCostCenters && (
             <div>
-              <label className="block text-sm font-medium text-japhub-text mb-2">Departamento</label>
+              <label className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>Departamento</label>
               <select
                 value={selectedDepartmentId}
                 onChange={(e) => {
                   setSelectedDepartmentId(e.target.value);
-                  setSelectedCostCenter(''); // Reset centro de custo quando departamento muda
+                  setSelectedCostCenter('');
                 }}
                 disabled={isLoadingDepartments}
-                className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                className={inputClass}
               >
                 <option value="">Todos os departamentos</option>
                 {departments.map((dept) => (
@@ -323,14 +310,13 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </div>
           )}
 
-          {/* Filtro por Centro de Custo */}
           <div>
-            <label className="block text-sm font-medium text-japhub-text mb-2">Centro de Custo</label>
+            <label className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>Centro de Custo</label>
             <select
               value={selectedCostCenter}
               onChange={(e) => setSelectedCostCenter(e.target.value)}
               disabled={isLoadingCostCenters || (!selectedDepartmentId && !canViewAllCostCenters)}
-              className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 disabled:bg-neutral-50 disabled:cursor-not-allowed"
+              className={inputClass}
             >
               <option value="">
                 {!selectedDepartmentId && !canViewAllCostCenters
@@ -345,12 +331,11 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
             </select>
           </div>
 
-          {/* Filtro por Valor */}
           <div>
-            <label className="block text-sm font-medium text-japhub-text mb-2">Valor (R$)</label>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <label className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>Valor (R$)</label>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               <div>
-                <label className="block text-xs text-japhub-gray-medium mb-1">Valor mínimo</label>
+                <label className={clsx(DesignTokens.typography.bodySmall, 'block mb-1')}>Valor mínimo</label>
                 <input
                   type="number"
                   value={amountMin || ''}
@@ -358,11 +343,11 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   placeholder="0,00"
                   min="0"
                   step="0.01"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className={inputClass}
                 />
               </div>
               <div>
-                <label className="block text-xs text-japhub-gray-medium mb-1">Valor máximo</label>
+                <label className={clsx(DesignTokens.typography.bodySmall, 'block mb-1')}>Valor máximo</label>
                 <input
                   type="number"
                   value={amountMax || ''}
@@ -370,25 +355,24 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   placeholder="Sem limite"
                   min="0"
                   step="0.01"
-                  className="w-full rounded-xl border border-gray-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20"
+                  className={inputClass}
                 />
               </div>
             </div>
           </div>
 
-          {/* Botões de Ação — padrão Japurá */}
-          <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
+          <div className="flex justify-end gap-2 pt-3 border-t border-zinc-100">
             <button
               type="button"
               onClick={() => setIsExpanded(false)}
-              className="px-4 py-2.5 rounded-xl border border-gray-200 bg-white text-sm font-medium text-japhub-text hover:bg-japhub-gray-light focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+              className={clsx(DesignTokens.button.secondary, '!text-sm')}
             >
               Cancelar
             </button>
             <button
               type="button"
               onClick={handleApply}
-              className="px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-sm font-medium hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark focus:ring-offset-2"
+              className={clsx(DesignTokens.button.primary, '!text-sm')}
             >
               Aplicar Filtros
             </button>
@@ -396,11 +380,10 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
         </div>
       )}
 
-      {/* Chips de filtros ativos — padrão Japurá */}
       {hasAnyFilters && !isExpanded && (
-        <div className="flex flex-wrap gap-2 mt-4 pt-4 border-t border-gray-200">
+        <div className="flex flex-wrap gap-1.5 mt-3 pt-3 border-t border-zinc-100">
           {hasDateFilters && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
+            <span className={chipClass}>
               Período: {selectedPeriod === 'custom' && dateRange.startDate && dateRange.endDate
                 ? `${new Date(dateRange.startDate).toLocaleDateString('pt-BR')} - ${new Date(dateRange.endDate).toLocaleDateString('pt-BR')}`
                 : PERIOD_LABELS[selectedPeriod]}
@@ -410,42 +393,42 @@ export const DashboardFilters: React.FC<DashboardFiltersProps> = ({
                   onPeriodChange('last30days');
                   onDateRangeChange(getPeriodDates('last30days'));
                 }}
-                className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5"
+                className="hover:text-zinc-900 focus:outline-none rounded p-0.5"
                 aria-label="Remover filtro de período"
               >
-                <X className="h-3 w-3" />
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             </span>
           )}
           {selectedTypes.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
+            <span className={chipClass}>
               Tipo: {selectedTypes.map(t => REQUEST_TYPE_LABELS[t]).join(', ')}
-              <button type="button" onClick={() => { setSelectedTypes([]); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
-                <X className="h-3 w-3" />
+              <button type="button" onClick={() => { setSelectedTypes([]); handleApply(); }} className="hover:text-zinc-900 focus:outline-none rounded p-0.5">
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             </span>
           )}
           {selectedStatuses.length > 0 && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
+            <span className={chipClass}>
               Status: {selectedStatuses.length} selecionado{selectedStatuses.length > 1 ? 's' : ''}
-              <button type="button" onClick={() => { setSelectedStatuses([]); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
-                <X className="h-3 w-3" />
+              <button type="button" onClick={() => { setSelectedStatuses([]); handleApply(); }} className="hover:text-zinc-900 focus:outline-none rounded p-0.5">
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             </span>
           )}
           {selectedCostCenter && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
+            <span className={chipClass}>
               Centro: {selectedCostCenter}
-              <button type="button" onClick={() => { setSelectedCostCenter(''); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
-                <X className="h-3 w-3" />
+              <button type="button" onClick={() => { setSelectedCostCenter(''); handleApply(); }} className="hover:text-zinc-900 focus:outline-none rounded p-0.5">
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             </span>
           )}
           {(amountMin !== undefined || amountMax !== undefined) && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gray-100 text-japhub-text text-xs font-medium border border-gray-200">
+            <span className={chipClass}>
               Valor: {amountMin !== undefined ? `R$ ${amountMin.toFixed(2)}` : '0'} - {amountMax !== undefined ? `R$ ${amountMax.toFixed(2)}` : '∞'}
-              <button type="button" onClick={() => { setAmountMin(undefined); setAmountMax(undefined); handleApply(); }} className="hover:text-japhub-gray-medium focus:outline-none rounded p-0.5">
-                <X className="h-3 w-3" />
+              <button type="button" onClick={() => { setAmountMin(undefined); setAmountMax(undefined); handleApply(); }} className="hover:text-zinc-900 focus:outline-none rounded p-0.5">
+                <X className="h-3 w-3" strokeWidth={2} />
               </button>
             </span>
           )}

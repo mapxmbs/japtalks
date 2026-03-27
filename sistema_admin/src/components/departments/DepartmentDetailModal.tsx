@@ -3,8 +3,10 @@ import { createPortal } from 'react-dom';
 import { X, Plus, Edit, Trash2, Upload, FileSpreadsheet, DollarSign, Building2, Calendar, CheckCircle, AlertCircle, Save, Loader2 } from 'lucide-react';
 import axios from 'axios';
 import toast from 'react-hot-toast';
+import clsx from 'clsx';
 import { API_BASE_URL, getAuthHeaders } from '../../utils/apiConfig';
 import { CostCenterModal } from '../cost-centers/CostCenterModal';
+import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 
 interface Department {
   id: string;
@@ -122,7 +124,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
   // Debug: Monitorar mudanças no estado do modal de revisão
   useEffect(() => {
-    console.log('🔍 Estado do modal de revisão de itens:', {
+    console.log('Estado do modal de revisão de itens:', {
       showItemsReviewModal,
       hasItemsReviewData: !!itemsReviewData,
       itemsCount: itemsReviewData?.items?.length || 0,
@@ -187,10 +189,10 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
   };
 
   const handleFileSelect = (costCenterId: string, event: React.ChangeEvent<HTMLInputElement>) => {
-    console.log('📁 handleFileSelect chamado!', { costCenterId, hasFile: !!event.target.files?.[0] });
+    console.log('handleFileSelect chamado', { costCenterId, hasFile: !!event.target.files?.[0] });
     const file = event.target.files?.[0];
     if (file) {
-      console.log('📄 Arquivo selecionado:', file.name, file.size);
+      console.log('Arquivo selecionado:', file.name, file.size);
       const validExtensions = ['.xlsx', '.xls'];
       const fileExtension = file.name.substring(file.name.lastIndexOf('.')).toLowerCase();
       
@@ -204,15 +206,15 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         return;
       }
 
-      console.log('✅ Arquivo válido, chamando handleFileUpload...');
+      console.log('Arquivo válido, chamando handleFileUpload...');
       handleFileUpload(costCenterId, file);
     } else {
-      console.log('❌ Nenhum arquivo selecionado');
+      console.log('Nenhum arquivo selecionado');
     }
   };
 
   const handleFileUpload = async (costCenterId: string, file: File) => {
-    console.log('🔵 handleFileUpload chamado no DepartmentDetailModal!', { costCenterId, fileName: file.name });
+    console.log('handleFileUpload chamado', { costCenterId, fileName: file.name });
     setUploadingFile(costCenterId);
     setUploadResult(null);
 
@@ -221,7 +223,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       formData.append('file', file);
 
       const previewUrl = `${API_BASE_URL}/cost-centers/cost-centers/${costCenterId}/spreadsheet/preview`;
-      console.log('📤 Enviando para preview:', previewUrl);
+      console.log('Enviando para preview:', previewUrl);
 
       // Fazer preview primeiro (sem salvar)
       const previewResponse = await axios.post(
@@ -235,15 +237,15 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         }
       );
 
-      console.log('📥 Resposta do preview:', previewResponse.data);
+      console.log('Resposta do preview:', previewResponse.data);
 
       if (previewResponse.data.success) {
         const processing = previewResponse.data.data?.processing || {};
         const costCenterData = previewResponse.data.data?.costCenter || {};
         
-        console.log('📦 Processing:', processing);
-        console.log('🏢 CostCenter:', costCenterData);
-        console.log('📁 Items:', processing.items);
+        console.log('Processing:', processing);
+        console.log('CostCenter:', costCenterData);
+        console.log('Items:', processing.items);
         
         // Encontrar o centro de custo para obter departmentId e budgetYear
         const costCenter = costCenters.find(cc => cc.id === costCenterId);
@@ -279,22 +281,21 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           fileId: previewResponse.data.data?.fileId,
         };
         
-        console.log('🎯 Setando itemsReviewData:', reviewDataToSet);
+        console.log('Setando itemsReviewData:', reviewDataToSet);
         setItemsReviewData(reviewDataToSet);
         setShowItemsReviewModal(true);
-        console.log('✅ showItemsReviewModal setado para TRUE');
         setUploadingFile(null);
         
-        toast.success(`✅ ${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
+        toast.success(`${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
           duration: 3000,
         });
       } else {
-        console.error('❌ Preview não foi bem-sucedido:', previewResponse.data);
+        console.error('Preview falhou:', previewResponse.data);
         throw new Error(previewResponse.data.message || 'Erro ao processar planilha');
       }
     } catch (error: any) {
-      console.error('❌ Erro ao fazer preview da planilha:', error);
-      console.error('❌ Erro completo:', {
+      console.error('Erro ao fazer preview da planilha:', error);
+      console.error('Erro completo:', {
         message: error.message,
         response: error.response?.data,
         status: error.response?.status,
@@ -320,7 +321,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       return;
     }
 
-    console.log('✅ Confirmando upload de itens...', itemsReviewData);
+    console.log('Confirmando upload de itens...', itemsReviewData);
 
     // Se tem costCenterId, usar rota de commit do centro de custo existente
     if (itemsReviewData.costCenterId) {
@@ -432,7 +433,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
   // Upload de itens com criação automática de centro de custo - AGORA COM PREVIEW
   const handleItemsUpload = async () => {
-    console.log('🔵 handleItemsUpload chamado (botão do topo)!');
+    console.log('handleItemsUpload chamado');
     if (!budgetUploadFile) {
       toast.error('Selecione um arquivo de itens');
       return;
@@ -447,7 +448,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       
       if (existingCostCenter) {
         // Se existe, usar a rota de preview do centro de custo existente
-        console.log('📋 Centro de custo existente encontrado:', existingCostCenter.id);
+        console.log('Centro de custo existente encontrado:', existingCostCenter.id);
         const formData = new FormData();
         formData.append('file', budgetUploadFile);
 
@@ -485,13 +486,12 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
             fileId: previewResponse.data.data?.fileId,
           };
           
-          console.log('🎯 Setando itemsReviewData (centro existente):', reviewDataToSet);
+          console.log('Setando itemsReviewData (centro existente):', reviewDataToSet);
           setItemsReviewData(reviewDataToSet);
           setShowItemsReviewModal(true);
-          console.log('✅ showItemsReviewModal setado para TRUE');
           setIsUploadingBudget(false);
           
-          toast.success(`✅ ${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
+          toast.success(`${processing.items?.length || 0} itens processados! Revise os dados antes de confirmar.`, {
             duration: 3000,
           });
           return;
@@ -499,14 +499,14 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       }
 
       // Se não existe centro de custo, processar a planilha para preview
-      console.log('📋 Nenhum centro de custo existente, processando planilha...');
+      console.log('Nenhum centro de custo existente, processando planilha...');
       const formData = new FormData();
       formData.append('file', budgetUploadFile);
       formData.append('departmentId', department.id);
       formData.append('budgetYear', String(yearFilter));
       
       // Usar a rota de preview de departamento (que processa mas não salva)
-      console.log('📤 Enviando para preview de departamento...');
+      console.log('Enviando para preview de departamento...');
       const previewResponse = await axios.post(
         `${API_BASE_URL}/cost-centers/upload-spreadsheet/preview`,
         formData,
@@ -518,13 +518,13 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         }
       );
 
-      console.log('📥 Resposta do preview de departamento:', previewResponse.data);
+      console.log('Resposta do preview de departamento:', previewResponse.data);
 
       if (previewResponse.data.success) {
         const data = previewResponse.data.data || {};
         const items = data.items || [];
         
-        console.log('📦 Items recebidos:', items);
+        console.log('Items recebidos:', items);
         
         // Calcular orçamento total dos itens (se houver valores)
         const budgetTotal = data.totals?.annual || 0;
@@ -540,7 +540,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           monthlyValues: Array.isArray(it.monthlyValues) ? it.monthlyValues.map((v: any) => Number(v) || 0) : Array(12).fill(0),
         }));
         
-        console.log('✅ Items mapeados:', mappedItems);
+        console.log('Items mapeados:', mappedItems);
         
         const reviewDataToSet = {
           departmentId: department.id,
@@ -555,21 +555,20 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           file: budgetUploadFile,
         };
         
-        console.log('🎯 Setando itemsReviewData:', reviewDataToSet);
+        console.log('Setando itemsReviewData:', reviewDataToSet);
         setItemsReviewData(reviewDataToSet);
         setShowItemsReviewModal(true);
-        console.log('✅ showItemsReviewModal setado para TRUE');
         setIsUploadingBudget(false);
         
-        toast.success(`✅ ${items.length} itens processados! Revise os dados antes de confirmar.`, {
+        toast.success(`${items.length} itens processados! Revise os dados antes de confirmar.`, {
           duration: 3000,
         });
       } else {
-        console.error('❌ Preview não foi bem-sucedido:', previewResponse.data);
+        console.error('Preview não foi bem-sucedido:', previewResponse.data);
         throw new Error(previewResponse.data.message || 'Erro ao processar planilha');
       }
     } catch (error: any) {
-      console.error('❌ Erro ao fazer preview:', error);
+      console.error('Erro ao fazer preview:', error);
       const errorMessage = error.response?.data?.message || error.message || 'Erro ao processar planilha';
       setBudgetUploadResult({
         success: false,
@@ -823,39 +822,43 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
     }
   };
 
-  return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+  if (!isMounted || typeof document === 'undefined') {
+    return null;
+  }
+
+  return createPortal(
+    <div className={DesignTokens.modal.overlay}>
+      <div className={clsx(DesignTokens.modal.container, 'max-w-6xl')}>
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
           <div>
-            <h2 className="text-2xl font-bold text-japhub-text flex items-center gap-2">
-              <Building2 className="h-6 w-6 text-primary-600" />
+            <h2 className={clsx(DesignTokens.typography.pageTitle, 'flex items-center gap-2')}>
+              <Building2 className="h-5 w-5 text-japhub-gray-dark" />
               {department.name}
             </h2>
             {department.description && (
-              <p className="text-sm text-gray-500 mt-1">{department.description}</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>{department.description}</p>
             )}
-            <p className="text-sm text-gray-400 mt-2">Gerenciar Centros de Custo</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2')}>Gerenciar Centros de Custo</p>
           </div>
           <button
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100"
+            className={DesignTokens.button.icon}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Filters */}
-        <div className="p-4 border-b border-gray-200 bg-gray-50 flex items-center justify-between">
+        <div className="px-6 py-4 border-b border-zinc-200/70 bg-zinc-50/70 flex items-center justify-between">
           <div className="flex items-center gap-4">
-            <label className="text-sm font-medium text-gray-700 flex items-center gap-2">
+            <label className={clsx(DesignTokens.typography.label, 'flex items-center gap-2')}>
               <Calendar className="h-4 w-4" />
               Ano Orçamentário:
               <select
                 value={yearFilter}
                 onChange={(e) => setYearFilter(Number(e.target.value))}
-                className="ml-2 px-3 py-1.5 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                className={clsx(DesignTokens.japhub.form.control, 'ml-2 !h-10 !w-auto')}
               >
                 {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 2 + i).map((year) => (
                   <option key={year} value={year}>
@@ -868,7 +871,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
           <div className="flex items-center gap-3">
             <button
               onClick={handleCreate}
-              className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 flex items-center gap-2"
+              className={clsx(DesignTokens.japhub.button.primary, 'h-10')}
             >
               <Plus className="h-4 w-4" />
               Novo Centro de Custo
@@ -877,61 +880,78 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         </div>
 
         {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
-          <div className="bg-white border border-gray-200 rounded-lg p-4 mb-6">
-            <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
-              <div>
-                <p className="text-sm font-semibold text-japhub-text">📋 Upload de Itens do Centro de Custo</p>
-                <p className="text-xs text-gray-500 mt-1">
+        <div className={clsx(DesignTokens.modal.body, 'space-y-6')}>
+          <div className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4')}>
+            <div className="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4">
+              <div className="space-y-1.5">
+                <p className={clsx(DesignTokens.typography.label, '!text-japhub-black')}>Upload de Itens do Centro de Custo</p>
+                <p className={clsx(DesignTokens.typography.bodySmall)}>
                   Cadastra os itens na tabela expense_items. Planilha deve conter: <strong>ITEM, CÓDIGO, CATEGORIA, EMPRESA</strong>
                 </p>
                 {costCenters.length > 0 ? (
-                  <p className="text-xs text-blue-600 mt-1">
-                    ℹ️ Já existe {costCenters.length} centro(s) de custo para {yearFilter}. O upload atualizará os itens.
-                  </p>
+                  <div className="inline-flex items-center gap-1.5 rounded-lg bg-zinc-50 px-2.5 py-1.5">
+                    <AlertCircle className="h-3.5 w-3.5 text-zinc-600" strokeWidth={2} />
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-700')}>
+                      Já existe {costCenters.length} centro(s) de custo para {yearFilter}. O upload atualizará os itens.
+                    </p>
+                  </div>
                 ) : (
-                  <p className="text-xs text-green-600 mt-1">
-                    ✨ Um novo centro de custo será criado automaticamente para {yearFilter} e os itens serão adicionados.
-                  </p>
+                  <div className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 px-2.5 py-1.5">
+                    <CheckCircle className="h-3.5 w-3.5 text-emerald-600" strokeWidth={2} />
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-emerald-700')}>
+                      Um novo centro de custo será criado automaticamente para {yearFilter}.
+                    </p>
+                  </div>
                 )}
               </div>
-              <div className="flex flex-col md:flex-row items-start md:items-center gap-3">
-                <input
-                  type="file"
-                  accept=".xlsx,.xls"
-                  onChange={handleBudgetFileSelect}
-                  disabled={isUploadingBudget}
-                  className="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100"
-                />
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2">
+                  <input
+                    id="department-budget-upload-file"
+                    type="file"
+                    accept=".xlsx,.xls"
+                    onChange={handleBudgetFileSelect}
+                    disabled={isUploadingBudget}
+                    className="hidden"
+                  />
+                  <label
+                    htmlFor="department-budget-upload-file"
+                    className={clsx(DesignTokens.japhub.button.secondary, 'h-10 !px-3 cursor-pointer')}
+                  >
+                    <FileSpreadsheet className="h-4 w-4" strokeWidth={2} />
+                    Escolher arquivo
+                  </label>
+                  <span className={clsx(DesignTokens.typography.bodySmall, 'max-w-[220px] truncate')}>
+                    {budgetUploadFile ? budgetUploadFile.name : 'Nenhum arquivo selecionado'}
+                  </span>
+                </div>
                 <button
                   onClick={handleItemsUpload}
                   disabled={isUploadingBudget || !budgetUploadFile}
-                  className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium whitespace-nowrap"
+                  className={clsx(DesignTokens.japhub.button.primary, 'h-10 whitespace-nowrap disabled:opacity-50 disabled:cursor-not-allowed')}
                 >
-                  {isUploadingBudget ? '⏳ Enviando...' : '📤 Enviar Planilha'}
+                  {isUploadingBudget ? 'Enviando...' : 'Enviar Planilha'}
                 </button>
               </div>
             </div>
-            {budgetUploadFile && (
-              <p className="text-xs text-gray-500 mt-2">Arquivo selecionado: {budgetUploadFile.name}</p>
-            )}
             {budgetUploadResult && (
-              <div
-                className={`mt-3 p-3 rounded-lg border text-sm ${
-                  budgetUploadResult.success ? 'bg-green-50 border-green-200 text-green-800' : 'bg-red-50 border-red-200 text-red-800'
-                }`}
-              >
-                {budgetUploadResult.message}
+              <div className={clsx(
+                'mt-3 p-3 rounded-xl ring-1',
+                budgetUploadResult.success ? 'bg-emerald-50 ring-emerald-200' : 'bg-red-50 ring-red-200'
+              )}>
+                <p className={clsx(DesignTokens.typography.label, budgetUploadResult.success ? '!text-emerald-800' : '!text-red-800')}>
+                  {budgetUploadResult.message}
+                </p>
                 {budgetUploadResult.success && (
-                  <span className="ml-2 text-xs text-gray-600">
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-emerald-600 mt-0.5')}>
                     {budgetUploadResult.created ?? 0} criado(s), {budgetUploadResult.updated ?? 0} atualizado(s)
-                  </span>
+                  </p>
                 )}
                 {budgetUploadResult.errors && budgetUploadResult.errors.length > 0 && (
-                  <div className="text-xs text-red-700 mt-1">
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-red-700 mt-1')}>
                     {budgetUploadResult.errors.slice(0, 3).join('; ')}
                     {budgetUploadResult.errors.length > 3 && ' ...'}
-                  </div>
+                  </p>
                 )}
               </div>
             )}
@@ -939,61 +959,63 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
 
           {isLoading ? (
             <div className="text-center py-12">
-              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
-              <p className="mt-4 text-gray-500">Carregando centros de custo...</p>
+              <div className="mx-auto w-fit">
+                <LoadingSpinner />
+              </div>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mt-4')}>Carregando centros de custo...</p>
             </div>
           ) : costCenters.length === 0 ? (
             <div className="text-center py-12">
-              <DollarSign className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-japhub-text mb-2">
+              <DollarSign className="h-12 w-12 text-zinc-400 mx-auto mb-4" />
+              <h3 className={clsx(DesignTokens.typography.cardTitle, 'mb-2')}>
                 Nenhum centro de custo cadastrado
               </h3>
-              <p className="text-sm text-gray-500 mb-4">
+              <p className={clsx(DesignTokens.typography.bodySmall, 'mb-4')}>
                 Utilize o upload para criar o centro de custo deste departamento.
               </p>
             </div>
           ) : (
-            <div className="grid gap-4">
+            <div className="grid gap-3">
               {costCenters.map((costCenter) => {
                 const balance = costCenter.balances?.[0];
                 return (
                   <div
                     key={costCenter.id}
-                    className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow"
+                    className={clsx(DesignTokens.japhub.card.baseBordered, 'p-4 hover:shadow-md')}
                   >
                     <div className="flex items-start justify-between">
-                      <div className="flex-1">
-                        <div className="flex items-center gap-3 mb-2">
-                          <DollarSign className="h-5 w-5 text-primary-600" />
-                          <h3 className="text-lg font-semibold text-japhub-text">{costCenter.code}</h3>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center gap-2.5">
+                          <DollarSign className="h-4 w-4 shrink-0 text-zinc-500" />
+                          <span className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>{costCenter.code}</span>
                           {costCenter.description && (
-                            <span className="text-sm text-gray-500">- {costCenter.description}</span>
+                            <span className={DesignTokens.typography.bodySmall}>- {costCenter.description}</span>
                           )}
                         </div>
 
                         {balance && (
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-4">
+                          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-3 pl-6.5">
                             <div>
-                              <p className="text-xs text-gray-500">Orçamento Total</p>
-                              <p className="text-sm font-medium text-japhub-text">
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Orçamento Total</p>
+                              <p className={clsx(DesignTokens.typography.label, '!text-zinc-900 mt-0.5')}>
                                 R$ {balance.budgetTotal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                               </p>
                             </div>
                             <div>
-                              <p className="text-xs text-gray-500">Comprometido</p>
-                              <p className="text-sm font-medium text-yellow-600">
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Comprometido</p>
+                              <p className={clsx(DesignTokens.typography.label, '!text-yellow-600 mt-0.5')}>
                                 R$ {balance.budgetCommitted.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                               </p>
                             </div>
                             <div>
-                              <p className="text-xs text-gray-500">Gasto</p>
-                              <p className="text-sm font-medium text-red-600">
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Gasto</p>
+                              <p className={clsx(DesignTokens.typography.label, '!text-red-600 mt-0.5')}>
                                 R$ {balance.budgetSpent.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                               </p>
                             </div>
                             <div>
-                              <p className="text-xs text-gray-500">Disponível</p>
-                              <p className="text-sm font-medium text-green-600">
+                              <p className={DesignTokens.japhub.card.sectionLabel}>Disponível</p>
+                              <p className={clsx(DesignTokens.typography.label, '!text-emerald-600 mt-0.5')}>
                                 R$ {balance.budgetAvailable.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                               </p>
                             </div>
@@ -1001,29 +1023,28 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                         )}
 
                         {uploadResult && uploadResult.processedItems !== undefined && (
-                          <div className={`mt-4 p-3 rounded-lg flex items-start gap-2 ${
-                            uploadResult.success ? 'bg-green-50 border border-green-200' : 'bg-red-50 border border-red-200'
-                          }`}>
+                          <div className={clsx(
+                            'mt-3 p-3 rounded-xl flex items-start gap-2',
+                            uploadResult.success ? 'bg-emerald-50 ring-1 ring-emerald-200' : 'bg-red-50 ring-1 ring-red-200'
+                          )}>
                             {uploadResult.success ? (
-                              <CheckCircle className="h-5 w-5 text-green-600 mt-0.5" />
+                              <CheckCircle className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
                             ) : (
-                              <AlertCircle className="h-5 w-5 text-red-600 mt-0.5" />
+                              <AlertCircle className="h-4 w-4 text-red-600 mt-0.5 shrink-0" />
                             )}
-                            <div className="flex-1">
-                              <p className={`text-sm font-medium ${
-                                uploadResult.success ? 'text-green-800' : 'text-red-800'
-                              }`}>
+                            <div className="flex-1 min-w-0">
+                              <p className={clsx(DesignTokens.typography.label, uploadResult.success ? '!text-emerald-800' : '!text-red-800')}>
                                 {uploadResult.message}
                               </p>
                               {uploadResult.success && uploadResult.processedItems > 0 && (
-                                <p className="text-xs text-green-600 mt-1">
+                                <p className={clsx(DesignTokens.typography.bodySmall, '!text-emerald-600 mt-0.5')}>
                                   {uploadResult.processedItems} itens processados com sucesso
                                 </p>
                               )}
                               {uploadResult.errors && uploadResult.errors.length > 0 && (
-                                <div className="mt-2">
-                                  <p className="text-xs text-red-600 font-medium">Erros encontrados:</p>
-                                  <ul className="text-xs text-red-600 mt-1 list-disc list-inside">
+                                <div className="mt-1.5">
+                                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-red-700 !font-medium')}>Erros encontrados:</p>
+                                  <ul className={clsx(DesignTokens.typography.bodySmall, '!text-red-600 mt-0.5 list-disc list-inside')}>
                                     {uploadResult.errors.slice(0, 3).map((error, idx) => (
                                       <li key={idx}>Linha {error.row}: {error.error}</li>
                                     ))}
@@ -1038,7 +1059,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                         )}
                       </div>
 
-                      <div className="flex items-center gap-2 ml-4">
+                      <div className="flex items-center gap-1 ml-4">
                         <div className="relative">
                           <input
                             ref={(el) => (fileInputRefs.current[costCenter.id] = el)}
@@ -1051,15 +1072,15 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                           />
                           <label
                             htmlFor={`file-input-${costCenter.id}`}
-                            className={`p-2 rounded-lg cursor-pointer ${
-                              uploadingFile === costCenter.id
-                                ? 'text-gray-400 cursor-not-allowed'
-                                : 'text-blue-600 hover:text-blue-900 hover:bg-blue-50'
-                            }`}
+                            className={clsx(
+                              DesignTokens.button.icon,
+                              'cursor-pointer',
+                              uploadingFile === costCenter.id && 'opacity-50 cursor-not-allowed'
+                            )}
                             title="Upload Planilha de Itens"
                           >
                             {uploadingFile === costCenter.id ? (
-                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-blue-600"></div>
+                              <Loader2 className="h-4 w-4 animate-spin" />
                             ) : (
                               <Upload className="h-4 w-4" />
                             )}
@@ -1067,14 +1088,14 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                         </div>
                         <button
                           onClick={() => handleEdit(costCenter)}
-                          className="p-2 text-primary-600 hover:text-primary-900 hover:bg-primary-50 rounded-lg"
+                          className={DesignTokens.button.icon}
                           title="Editar"
                         >
                           <Edit className="h-4 w-4" />
                         </button>
                         <button
                           onClick={() => handleDelete(costCenter)}
-                          className="p-2 text-red-600 hover:text-red-900 hover:bg-red-50 rounded-lg"
+                          className={clsx(DesignTokens.button.icon, '!text-red-600 hover:!bg-red-50 hover:!text-red-700')}
                           title="Excluir"
                         >
                           <Trash2 className="h-4 w-4" />
@@ -1103,106 +1124,96 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       )}
 
       {reviewData && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-6xl w-full max-h-[90vh] overflow-hidden flex flex-col">
+        <div className={DesignTokens.modal.overlay}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-6xl')}>
             {(() => {
               const missingCodes = reviewData.items.filter((it) => !it.code?.trim()).length;
               const hasErrors = missingCodes > 0 || (reviewData.errors?.length || 0) > 0;
               return (
                 hasErrors && (
-                  <div className="bg-yellow-50 border-b border-yellow-200 text-yellow-800 text-sm px-4 py-2 flex items-start gap-2">
-                    <AlertCircle className="h-4 w-4 mt-0.5" />
-                    <div className="space-y-1">
+                  <div className="bg-amber-50 ring-1 ring-amber-200 px-4 py-2.5 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-amber-600 mt-0.5 shrink-0" />
+                    <div className="space-y-0.5">
                       {missingCodes > 0 && (
-                        <p>{missingCodes} linha(s) sem código. Preencha os códigos antes de salvar.</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, '!text-amber-800')}>{missingCodes} linha(s) sem código. Preencha os códigos antes de salvar.</p>
                       )}
                       {(reviewData.errors || []).slice(0, 3).map((err, idx) => (
-                        <p key={idx}>Linha {err.row}: {err.message}</p>
+                        <p key={idx} className={clsx(DesignTokens.typography.bodySmall, '!text-amber-800')}>Linha {err.row}: {err.message}</p>
                       ))}
                       {(reviewData.errors || []).length > 3 && (
-                        <p>... e mais {(reviewData.errors || []).length - 3} aviso(s)</p>
+                        <p className={clsx(DesignTokens.typography.bodySmall, '!text-amber-800')}>... e mais {(reviewData.errors || []).length - 3} aviso(s)</p>
                       )}
                     </div>
                   </div>
                 )
               );
             })()}
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+            <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
               <div>
-                <h3 className="text-xl font-semibold text-japhub-text">Revisar centro de custo</h3>
-                <p className="text-sm text-gray-500">
+                <h3 className={DesignTokens.typography.pageTitle}>Revisar centro de custo</h3>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
                   Departamento: {department.name} · Ano: {reviewData.budgetYear} {reviewData.filename && `· Arquivo: ${reviewData.filename}`}
                 </p>
               </div>
-              <button
-                onClick={() => setReviewData(null)}
-                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100"
-              >
-                <X className="h-5 w-5" />
+              <button onClick={() => setReviewData(null)} className={DesignTokens.button.icon}>
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-auto p-4 space-y-4">
-              <div className="flex flex-wrap gap-4 text-sm text-gray-700">
-                <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-                  <p className="text-xs text-gray-500">Itens</p>
-                  <p className="font-semibold">{reviewData.items.length}</p>
+            <div className={clsx(DesignTokens.modal.body, 'space-y-4')}>
+              <div className="flex flex-wrap gap-3">
+                <div className={clsx(DesignTokens.japhub.card.baseBordered, 'px-3 py-2')}>
+                  <p className={DesignTokens.japhub.card.sectionLabel}>Itens</p>
+                  <p className={clsx(DesignTokens.typography.label, '!text-zinc-900 mt-0.5')}>{reviewData.items.length}</p>
                 </div>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-                  <p className="text-xs text-gray-500">Total anual</p>
-                  <p className="font-semibold">R$ {reviewData.totals.annual.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                <div className={clsx(DesignTokens.japhub.card.baseBordered, 'px-3 py-2')}>
+                  <p className={DesignTokens.japhub.card.sectionLabel}>Total anual</p>
+                  <p className={clsx(DesignTokens.typography.label, '!text-zinc-900 mt-0.5')}>R$ {reviewData.totals.annual.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
-                <div className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
-                  <p className="text-xs text-gray-500">Totais mensais</p>
-                  <div className="grid grid-cols-3 md:grid-cols-6 gap-2 mt-1 text-xs">
+                <div className={clsx(DesignTokens.japhub.card.baseBordered, 'px-3 py-2')}>
+                  <p className={DesignTokens.japhub.card.sectionLabel}>Totais mensais</p>
+                  <div className="grid grid-cols-3 md:grid-cols-6 gap-x-4 gap-y-0.5 mt-1">
                     {reviewData.totals.monthly.map((v, idx) => (
-                      <div key={idx} className="flex justify-between">
-                        <span className="text-gray-500">{monthLabels[idx]}:</span>
-                        <span className="font-medium">R$ {Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0 })}</span>
+                      <div key={idx} className="flex justify-between gap-1.5">
+                        <span className={DesignTokens.typography.bodySmall}>{monthLabels[idx]}:</span>
+                        <span className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>R$ {Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 0 })}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </div>
 
-              <div className="border border-gray-200 rounded-lg overflow-x-auto max-h-[60vh]">
-                <table className="min-w-[1200px] w-full text-sm border-collapse">
-                  <thead className="bg-gray-50 sticky top-0 z-10 border-b border-gray-200">
+              <div className="rounded-xl ring-1 ring-zinc-200 overflow-x-auto max-h-[60vh]">
+                <table className="min-w-[1200px] w-full border-collapse">
+                  <thead className="bg-zinc-50 sticky top-0 z-10">
                     <tr>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-64 border-r border-gray-200">Item</th>
-                      <th className="px-4 py-3 text-left text-xs font-semibold text-gray-600 w-48 border-r border-gray-200">Código</th>
+                      <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-left w-64 border-r border-zinc-100')}>Item</th>
+                      <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-left w-48 border-r border-zinc-100')}>Código</th>
                       {monthLabels.map((m, idx) => (
-                        <th key={idx} className="px-3 py-3 text-right text-xs font-semibold text-gray-600 w-24 border-r border-gray-200">{m}</th>
+                        <th key={idx} className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-3 py-3 text-right w-24 border-r border-zinc-100')}>{m}</th>
                       ))}
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-28 border-r border-gray-200">Total</th>
-                      <th className="px-4 py-3 text-right text-xs font-semibold text-gray-600 w-24">Editar</th>
+                      <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-right w-28 border-r border-zinc-100')}>Total</th>
+                      <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-right w-24')}>Editar</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-gray-200">
+                  <tbody className="divide-y divide-zinc-100">
                     {reviewData.items.map((item, idx) => (
-                      <tr
-                        key={idx}
-                        className={idx % 2 === 0 ? 'bg-white' : 'bg-gray-50'}
-                      >
-                        <td className="px-4 py-2 text-sm text-japhub-text whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100">{item.item}</td>
-                        <td className={`px-4 py-2 text-sm whitespace-nowrap overflow-hidden text-ellipsis border-r border-gray-100 ${!item.code?.trim() ? 'text-red-600 font-medium' : 'text-japhub-text'}`}>
+                      <tr key={idx} className={clsx(idx % 2 === 0 ? 'bg-white' : 'bg-zinc-50/50', 'hover:bg-zinc-50')}>
+                        <td className={clsx(DesignTokens.typography.bodySmall, 'px-4 py-2.5 !text-zinc-900 whitespace-nowrap overflow-hidden text-ellipsis border-r border-zinc-50')}>{item.item}</td>
+                        <td className={clsx(DesignTokens.typography.bodySmall, 'px-4 py-2.5 whitespace-nowrap overflow-hidden text-ellipsis border-r border-zinc-50', !item.code?.trim() ? '!text-red-600 !font-medium' : '!text-zinc-900')}>
                           {item.code || '—'}
                         </td>
                         {monthLabels.map((_, mIdx) => (
-                          <td key={mIdx} className="px-3 py-2 text-right text-gray-700 border-r border-gray-100">
+                          <td key={mIdx} className={clsx(DesignTokens.typography.bodySmall, 'px-3 py-2.5 text-right !text-zinc-700 border-r border-zinc-50 tabular-nums')}>
                             {Number(item.monthlyValues?.[mIdx] || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })}
                           </td>
                         ))}
-                        <td className="px-4 py-2 text-right font-semibold text-japhub-text">
+                        <td className={clsx(DesignTokens.typography.label, 'px-4 py-2.5 text-right !text-zinc-900 tabular-nums')}>
                           {Number(item.totalAnual || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', minimumFractionDigits: 0 })}
                         </td>
-                        <td className="px-4 py-2 text-right">
-                          <button
-                            type="button"
-                            className="text-primary-600 hover:text-primary-800 text-xs font-medium"
-                            onClick={() => setEditingIndex(idx)}
-                          >
-                            Editar
+                        <td className="px-4 py-2.5 text-right">
+                          <button type="button" className={DesignTokens.button.ghost} onClick={() => setEditingIndex(idx)}>
+                            <Edit className="h-3.5 w-3.5" /> Editar
                           </button>
                         </td>
                       </tr>
@@ -1212,10 +1223,10 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
               </div>
             </div>
 
-            <div className="p-4 border-t border-gray-200 flex items-center justify-end gap-3">
+            <div className={clsx(DesignTokens.modal.footer)}>
               <button
                 onClick={() => setReviewData(null)}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+                className={DesignTokens.button.secondary}
                 disabled={isCommittingBudget}
               >
                 Cancelar
@@ -1223,7 +1234,7 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
               <button
                 onClick={handleCommitBudget}
                 disabled={isCommittingBudget || reviewData.items.some((it) => !it.code?.trim())}
-                className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className={clsx(DesignTokens.button.primary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
               >
                 {isCommittingBudget ? 'Salvando...' : 'Salvar e aplicar'}
               </button>
@@ -1233,41 +1244,39 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
       )}
 
       {editingIndex !== null && reviewData && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[90vh] overflow-auto flex flex-col">
-            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+        <div className={DesignTokens.modal.overlay}>
+          <div className={clsx(DesignTokens.modal.container, 'max-w-4xl')}>
+            <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
               <div>
-                <h3 className="text-lg font-semibold text-japhub-text">Editar item</h3>
-                <p className="text-xs text-gray-500">Linha {editingIndex + 1} · Departamento: {department.name} · Ano: {reviewData.budgetYear}</p>
+                <h3 className={DesignTokens.typography.pageTitle}>Editar item</h3>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>Linha {editingIndex + 1} · Departamento: {department.name} · Ano: {reviewData.budgetYear}</p>
               </div>
-              <button
-                onClick={() => setEditingIndex(null)}
-                className="text-gray-400 hover:text-gray-600 p-2 rounded-lg hover:bg-gray-100"
-              >
-                <X className="h-5 w-5" />
+              <button onClick={() => setEditingIndex(null)} className={DesignTokens.button.icon}>
+                <X className="h-4 w-4" />
               </button>
             </div>
 
             {reviewData.items[editingIndex] && (
-              <div className="p-4 space-y-4">
-                <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div className={clsx(DesignTokens.modal.body, 'space-y-4')}>
+                <div className="flex flex-col md:flex-row md:items-end gap-3">
                   <div className="flex-1">
-                    <label className="text-xs text-gray-500">Item</label>
+                    <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Item</label>
                     <input
                       value={reviewData.items[editingIndex].item}
                       onChange={(e) => handleReviewFieldChange(editingIndex, 'item', e.target.value)}
-                      className="w-full border border-gray-300 rounded-lg px-4 py-2.5 text-base text-japhub-text bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      className={DesignTokens.japhub.form.control}
                       placeholder="Nome do item"
                     />
                   </div>
                   <div className="w-full md:w-64">
-                    <label className="text-xs text-gray-500">Código</label>
+                    <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>Código</label>
                     <input
                       value={reviewData.items[editingIndex].code}
                       onChange={(e) => handleReviewFieldChange(editingIndex, 'code', e.target.value)}
-                      className={`w-full border rounded-lg px-4 py-2.5 text-base text-japhub-text bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 ${
-                        !reviewData.items[editingIndex].code?.trim() ? 'border-red-400 bg-red-50' : 'border-gray-300'
-                      }`}
+                      className={clsx(
+                        DesignTokens.japhub.form.control,
+                        !reviewData.items[editingIndex].code?.trim() && '!border-red-400 !bg-red-50'
+                      )}
                       placeholder="Código do plano de contas"
                       inputMode="text"
                     />
@@ -1277,26 +1286,22 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                   {monthLabels.map((m, mIdx) => (
                     <div key={mIdx} className="flex flex-col">
-                      <span className="text-xs text-gray-500 mb-1">{m}</span>
+                      <span className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-1')}>{m}</span>
                       <input
                         type="number"
                         value={Number(reviewData.items[editingIndex].monthlyValues?.[mIdx] || 0)}
                         onChange={(e) => handleReviewMonthlyChange(editingIndex, mIdx, e.target.value)}
-                        className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm text-right focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                        className={clsx(DesignTokens.japhub.form.control, 'text-right')}
                       />
                     </div>
                   ))}
                 </div>
 
-                <div className="flex items-center justify-between text-sm text-gray-700">
-                  <div className="font-semibold">
+                <div className="flex items-center justify-between pt-2">
+                  <p className={clsx(DesignTokens.typography.label, '!text-zinc-900')}>
                     Total anual: R$ {Number(reviewData.items[editingIndex].totalAnual || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setEditingIndex(null)}
-                    className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm"
-                  >
+                  </p>
+                  <button type="button" onClick={() => setEditingIndex(null)} className={DesignTokens.button.primary}>
                     Concluir edição
                   </button>
                 </div>
@@ -1306,19 +1311,9 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
         </div>
       )}
 
-      {/* Modal de Revisão de Itens - Renderizado via Portal */}
       {isMounted && showItemsReviewModal && itemsReviewData && typeof window !== 'undefined' && document.body && createPortal(
-        <div 
-          className="fixed inset-0 z-[9999] overflow-y-auto" 
-          style={{ 
-            zIndex: 9999,
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)'
-          }}
+        <div
+          className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-sm flex items-center justify-center p-4"
           onClick={(e) => {
             if (e.target === e.currentTarget) {
               setShowItemsReviewModal(false);
@@ -1326,219 +1321,185 @@ export const DepartmentDetailModal: React.FC<DepartmentDetailModalProps> = ({
             }
           }}
         >
-          <div className="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:block sm:p-0">
-            <div
-              className="fixed inset-0 transition-opacity bg-gray-500 bg-opacity-75"
-              onClick={() => {
-                setShowItemsReviewModal(false);
-                setItemsReviewData(null);
-              }}
-            />
-            <div 
-              className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-6xl sm:w-full"
-              style={{ position: 'relative', zIndex: 10000 }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="bg-white px-6 py-4 border-b border-gray-200">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="p-2 bg-primary-100 rounded-lg">
-                      <FileSpreadsheet className="h-5 w-5 text-primary-600" />
-                    </div>
-                    <div>
-                      <h3 className="text-lg font-medium text-japhub-text">
-                        Revisar Planilha de Itens
-                      </h3>
-                      <p className="text-sm text-gray-500">
-                        Revise e edite os dados antes de confirmar
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    onClick={() => {
-                      setShowItemsReviewModal(false);
-                      setItemsReviewData(null);
-                    }}
-                    className="text-gray-400 hover:text-gray-500 transition-colors"
-                  >
-                    <X className="h-5 w-5" />
-                  </button>
+          <div
+            className={clsx(DesignTokens.modal.container, 'max-w-6xl')}
+            style={{ zIndex: 10000 }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
+              <div className="flex items-center gap-3">
+                <div className="p-2 bg-zinc-100 rounded-xl">
+                  <FileSpreadsheet className="h-4 w-4 text-zinc-600" />
+                </div>
+                <div>
+                  <h3 className={DesignTokens.typography.pageTitle}>Revisar Planilha de Itens</h3>
+                  <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>Revise e edite os dados antes de confirmar</p>
                 </div>
               </div>
+              <button
+                onClick={() => { setShowItemsReviewModal(false); setItemsReviewData(null); }}
+                className={DesignTokens.button.icon}
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
 
-              <div className="bg-white px-6 py-4 space-y-6 max-h-[70vh] overflow-y-auto">
-                {/* Orçamento Total - Calculado automaticamente */}
-                <div className="border-b border-gray-200 pb-4">
-                  <label className="block text-sm font-medium text-gray-700 mb-2">
-                    Orçamento Total (R$) - Calculado automaticamente
-                  </label>
-                  <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-gray-400" />
-                    <input
-                      type="text"
-                      readOnly
-                      value={itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0).toLocaleString('pt-BR', {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2,
-                      })}
-                      className="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg bg-gray-50 cursor-not-allowed"
-                      placeholder="0,00"
-                    />
-                  </div>
-                  <p className="mt-1 text-xs text-gray-500">
-                    Orçamento atual do centro de custo: R$ {itemsReviewData.currentBudgetTotal.toLocaleString('pt-BR', {
+            <div className={clsx(DesignTokens.modal.body, 'space-y-5')}>
+              <div className="border-b border-zinc-200/70 pb-4">
+                <label className={clsx(DesignTokens.typography.label, 'mb-1.5 block')}>
+                  Orçamento Total (R$) - Calculado automaticamente
+                </label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="text"
+                    readOnly
+                    value={itemsReviewData.items.reduce((sum, item) => sum + (item.value || 0), 0).toLocaleString('pt-BR', {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })}
-                  </p>
+                    className={clsx(DesignTokens.japhub.form.control, '!pl-10 !bg-zinc-50 cursor-not-allowed')}
+                    placeholder="0,00"
+                  />
                 </div>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1.5')}>
+                  Orçamento atual do centro de custo: R$ {itemsReviewData.currentBudgetTotal.toLocaleString('pt-BR', {
+                    minimumFractionDigits: 2,
+                    maximumFractionDigits: 2,
+                  })}
+                </p>
+              </div>
 
-                {/* Lista de Itens Editáveis */}
-                <div>
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="text-sm font-medium text-gray-700">
-                      Itens ({itemsReviewData.items.length})
-                    </h4>
-                    {itemsReviewData.processing.errors && itemsReviewData.processing.errors.length > 0 && (
-                      <div className="text-xs text-red-600">
-                        {itemsReviewData.processing.errors.length} erro(s) encontrado(s)
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="overflow-x-auto">
-                    <table className="min-w-full divide-y divide-gray-200">
-                      <thead className="bg-gray-50 sticky top-0 z-10">
-                        <tr>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[200px]">
-                            Item
-                          </th>
-                          <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[120px]">
-                            Código
-                          </th>
-                          {monthLabels.map((m) => (
-                            <th key={m} className="px-2 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[80px]">
-                              {m}
-                            </th>
-                          ))}
-                          <th className="px-4 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider min-w-[100px] bg-gray-100">
-                            Total
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody className="bg-white divide-y divide-gray-200">
-                        {itemsReviewData.items.map((item, index) => (
-                          <tr key={index} className={index % 2 === 0 ? 'bg-white' : 'bg-gray-50'}>
-                            <td className="px-4 py-2">
-                              <input
-                                type="text"
-                                value={item.item}
-                                onChange={(e) => {
-                                  const newItems = [...itemsReviewData.items];
-                                  newItems[index].item = e.target.value;
-                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
-                                }}
-                                className="w-full px-2 py-1 text-sm border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                              />
-                            </td>
-                            <td className="px-4 py-2">
-                              <input
-                                type="text"
-                                value={item.code}
-                                onChange={(e) => {
-                                  const newItems = [...itemsReviewData.items];
-                                  newItems[index].code = e.target.value;
-                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
-                                }}
-                                className={`w-full px-2 py-1 text-sm border rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent ${
-                                  !item.code?.trim() ? 'border-red-400 bg-red-50' : 'border-gray-300'
-                                }`}
-                              />
-                            </td>
-                            {monthLabels.map((_, mIdx) => (
-                              <td key={mIdx} className="px-1 py-1">
-                                <input
-                                  type="number"
-                                  value={item.monthlyValues?.[mIdx] || 0}
-                                  onChange={(e) => {
-                                    const newItems = [...itemsReviewData.items];
-                                    const monthlyValues = [...(newItems[index].monthlyValues || Array(12).fill(0))];
-                                    monthlyValues[mIdx] = Number(e.target.value) || 0;
-                                    newItems[index].monthlyValues = monthlyValues;
-                                    // Recalcular o total anual
-                                    newItems[index].value = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0);
-                                    setItemsReviewData({ ...itemsReviewData, items: newItems });
-                                  }}
-                                  className="w-full px-1 py-1 text-xs text-right border border-gray-300 rounded focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-                                  style={{ minWidth: '70px' }}
-                                />
-                              </td>
-                            ))}
-                            <td className="px-2 py-2 text-right font-semibold text-japhub-text bg-gray-100 whitespace-nowrap">
-                              {Number(item.value || 0).toLocaleString('pt-BR', { 
-                                style: 'currency', 
-                                currency: 'BRL', 
-                                minimumFractionDigits: 0,
-                                maximumFractionDigits: 0,
-                              })}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
+              <div>
+                <div className="flex items-center justify-between mb-3">
+                  <p className={DesignTokens.typography.label}>Itens ({itemsReviewData.items.length})</p>
                   {itemsReviewData.processing.errors && itemsReviewData.processing.errors.length > 0 && (
-                    <div className="mt-4 p-3 bg-red-50 border border-red-200 rounded-lg">
-                      <h5 className="text-sm font-medium text-red-800 mb-2">Erros encontrados:</h5>
-                      <ul className="text-xs text-red-700 space-y-1">
-                        {itemsReviewData.processing.errors.map((error: any, idx: number) => (
-                          <li key={idx}>
-                            Linha {error.row}: {error.error}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-red-600')}>
+                      {itemsReviewData.processing.errors.length} erro(s) encontrado(s)
+                    </p>
                   )}
                 </div>
-              </div>
 
-              <div className="bg-gray-50 px-6 py-4 border-t border-gray-200 flex items-center justify-end gap-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowItemsReviewModal(false);
-                    setItemsReviewData(null);
-                  }}
-                  className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="button"
-                  onClick={handleConfirmItemsUpload}
-                  disabled={uploadingFile === itemsReviewData.costCenterId || isUploadingBudget}
-                  className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
-                >
-                  {(uploadingFile === itemsReviewData.costCenterId || isUploadingBudget) ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      Salvando...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4" />
-                      Confirmar e Salvar
-                    </>
-                  )}
-                </button>
+                <div className="rounded-xl ring-1 ring-zinc-200 overflow-x-auto">
+                  <table className="min-w-full border-collapse">
+                    <thead className="bg-zinc-50 sticky top-0 z-10">
+                      <tr>
+                        <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-left min-w-[200px]')}>Item</th>
+                        <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-left min-w-[120px]')}>Código</th>
+                        {monthLabels.map((m) => (
+                          <th key={m} className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-2 py-3 text-right min-w-[80px]')}>{m}</th>
+                        ))}
+                        <th className={clsx(DesignTokens.japhub.card.sectionLabel, 'px-4 py-3 text-right min-w-[100px] bg-zinc-100/80')}>Total</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-zinc-100">
+                      {itemsReviewData.items.map((item, index) => (
+                        <tr key={index} className={clsx(index % 2 === 0 ? 'bg-white' : 'bg-zinc-50/50', 'hover:bg-zinc-50')}>
+                          <td className="px-3 py-1.5">
+                            <input
+                              type="text"
+                              value={item.item}
+                              onChange={(e) => {
+                                const newItems = [...itemsReviewData.items];
+                                newItems[index].item = e.target.value;
+                                setItemsReviewData({ ...itemsReviewData, items: newItems });
+                              }}
+                              className={clsx(DesignTokens.form.controlSm)}
+                            />
+                          </td>
+                          <td className="px-3 py-1.5">
+                            <input
+                              type="text"
+                              value={item.code}
+                              onChange={(e) => {
+                                const newItems = [...itemsReviewData.items];
+                                newItems[index].code = e.target.value;
+                                setItemsReviewData({ ...itemsReviewData, items: newItems });
+                              }}
+                              className={clsx(
+                                DesignTokens.form.controlSm,
+                                !item.code?.trim() && '!border !border-red-400 !bg-red-50'
+                              )}
+                            />
+                          </td>
+                          {monthLabels.map((_, mIdx) => (
+                            <td key={mIdx} className="px-1 py-1.5">
+                              <input
+                                type="number"
+                                value={item.monthlyValues?.[mIdx] || 0}
+                                onChange={(e) => {
+                                  const newItems = [...itemsReviewData.items];
+                                  const monthlyValues = [...(newItems[index].monthlyValues || Array(12).fill(0))];
+                                  monthlyValues[mIdx] = Number(e.target.value) || 0;
+                                  newItems[index].monthlyValues = monthlyValues;
+                                  newItems[index].value = monthlyValues.reduce((sum, v) => sum + (Number(v) || 0), 0);
+                                  setItemsReviewData({ ...itemsReviewData, items: newItems });
+                                }}
+                                className={clsx(DesignTokens.form.controlSm, 'text-right tabular-nums')}
+                                style={{ minWidth: '70px' }}
+                              />
+                            </td>
+                          ))}
+                          <td className={clsx(DesignTokens.typography.label, 'px-3 py-2 text-right !text-zinc-900 bg-zinc-50/80 whitespace-nowrap tabular-nums')}>
+                            {Number(item.value || 0).toLocaleString('pt-BR', {
+                              style: 'currency',
+                              currency: 'BRL',
+                              minimumFractionDigits: 0,
+                              maximumFractionDigits: 0,
+                            })}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                {itemsReviewData.processing.errors && itemsReviewData.processing.errors.length > 0 && (
+                  <div className="mt-3 p-3 bg-red-50 rounded-xl ring-1 ring-red-200">
+                    <p className={clsx(DesignTokens.typography.label, '!text-red-800 mb-1.5')}>Erros encontrados:</p>
+                    <ul className={clsx(DesignTokens.typography.bodySmall, '!text-red-700 space-y-0.5')}>
+                      {itemsReviewData.processing.errors.map((error: any, idx: number) => (
+                        <li key={idx}>Linha {error.row}: {error.error}</li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
               </div>
+            </div>
+
+            <div className={DesignTokens.modal.footer}>
+              <button
+                type="button"
+                onClick={() => { setShowItemsReviewModal(false); setItemsReviewData(null); }}
+                className={DesignTokens.button.secondary}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmItemsUpload}
+                disabled={uploadingFile === itemsReviewData.costCenterId || isUploadingBudget}
+                className={clsx(DesignTokens.button.primary, 'disabled:opacity-50 disabled:cursor-not-allowed')}
+              >
+                {(uploadingFile === itemsReviewData.costCenterId || isUploadingBudget) ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="h-4 w-4" />
+                    Confirmar e Salvar
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>,
         document.body
       )}
-    </div>
+    </div>,
+    document.body
   );
 };
 

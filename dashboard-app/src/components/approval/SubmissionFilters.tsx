@@ -1,5 +1,7 @@
 import React, { useRef, useCallback } from 'react'
 import { Search, Filter, Calendar, User, X } from 'lucide-react'
+import clsx from 'clsx'
+import { DesignTokens } from '@japhub/shared'
 
 interface SubmissionFiltersProps {
   filters: {
@@ -90,7 +92,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center space-x-2">
           <Filter className="w-5 h-5 text-japhub-gray-medium" />
-          <h3 className="text-lg font-medium text-japhub-text">
+          <h3 className="text-xl font-medium text-japhub-text">
             Filtros
           </h3>
           {hasActiveFilters && (
@@ -104,7 +106,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           {hasActiveFilters && (
             <button
               onClick={clearFilters}
-              className="btn btn-ghost text-sm flex items-center space-x-1"
+              className={clsx(DesignTokens.button.ghost, 'text-sm')}
             >
               <X className="w-4 h-4" />
               <span>Limpar</span>
@@ -112,7 +114,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
           )}
           <button
             onClick={() => setIsExpanded(!isExpanded)}
-            className="btn btn-outline text-sm flex items-center space-x-1"
+            className={clsx(DesignTokens.button.secondary, 'text-sm')}
           >
             <Filter className="w-4 h-4" />
             <span>{isExpanded ? 'Recolher' : 'Expandir'}</span>
@@ -189,19 +191,34 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
         <span className="text-sm text-japhub-gray-medium">Filtros rápidos:</span>
         <button
           onClick={() => handleFilterChange('status', 'pending')}
-          className={`btn btn-sm ${filters.status === 'pending' ? 'btn-primary' : 'btn-outline'}`}
+          className={clsx(
+            filters.status === 'pending'
+              ? DesignTokens.button.primary
+              : DesignTokens.button.secondary,
+            'text-sm px-3 py-1.5'
+          )}
         >
           Pendentes
         </button>
         <button
           onClick={() => handleFilterChange('status', 'approved')}
-          className={`btn btn-sm ${filters.status === 'approved' ? 'btn-success' : 'btn-outline'}`}
+          className={clsx(
+            filters.status === 'approved'
+              ? DesignTokens.button.primary
+              : DesignTokens.button.secondary,
+            'text-sm px-3 py-1.5'
+          )}
         >
           Aprovadas
         </button>
         <button
           onClick={() => handleFilterChange('status', 'rejected')}
-          className={`btn btn-sm ${filters.status === 'rejected' ? 'btn-danger' : 'btn-outline'}`}
+          className={clsx(
+            filters.status === 'rejected'
+              ? DesignTokens.button.danger
+              : DesignTokens.button.secondary,
+            'text-sm px-3 py-1.5'
+          )}
         >
           Rejeitadas
         </button>
@@ -211,7 +228,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
             handleDateRangeChange('start', today)
             handleDateRangeChange('end', today)
           }}
-          className="btn btn-sm btn-outline"
+          className={clsx(DesignTokens.button.secondary, 'text-sm px-3 py-1.5')}
         >
           Hoje
         </button>
@@ -222,7 +239,7 @@ export const SubmissionFilters: React.FC<SubmissionFiltersProps> = ({
             handleDateRangeChange('start', weekAgo.toISOString().split('T')[0])
             handleDateRangeChange('end', today.toISOString().split('T')[0])
           }}
-          className="btn btn-sm btn-outline"
+          className={clsx(DesignTokens.button.secondary, 'text-sm px-3 py-1.5')}
         >
           Última semana
         </button>

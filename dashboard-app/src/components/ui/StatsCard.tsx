@@ -89,7 +89,7 @@ export const StatsCard: React.FC<StatsCardProps> = ({
           {trend && trendValue && !compact && (
             <motion.div
               className={`
-                flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border
+                flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-sm font-semibold border
                 ${trend === 'up'
                   ? 'bg-success-50 text-success-700 border-success-200'
                   : 'bg-danger-50 text-danger-600 border-danger-200'
@@ -110,12 +110,12 @@ export const StatsCard: React.FC<StatsCardProps> = ({
         </div>
 
         <div className={compact ? 'mb-1' : 'mb-2'}>
-          <p className={`text-japhub-text font-bold tracking-tight tabular-nums leading-tight ${compact ? 'text-xl' : 'text-display-sm'}`}>
+          <p className={`text-japhub-text font-bold tracking-tight tabular-nums leading-tight ${compact ? 'text-xl' : 'text-xl'}`}>
             {typeof value === 'number' ? value.toLocaleString('pt-BR') : value}
           </p>
         </div>
         <div className="flex items-center justify-between">
-          <p className={`font-semibold uppercase tracking-wide ${compact ? 'text-[10px] text-japhub-gray-dark' : 'text-xs text-japhub-gray-medium'}`}>
+          <p className={`font-semibold uppercase tracking-wide ${compact ? 'text-sm text-japhub-gray-dark' : 'text-sm text-japhub-gray-medium'}`}>
             {label}
           </p>
           <span className={config.accent}>

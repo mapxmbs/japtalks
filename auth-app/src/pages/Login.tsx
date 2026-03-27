@@ -4,7 +4,7 @@ import { GoogleLogin } from '@react-oauth/google'
 import { Mail, Lock, Loader2, ArrowRight, Eye, EyeOff } from 'lucide-react'
 import axios from 'axios'
 import toast from 'react-hot-toast'
-import { apiUrl, isTokenExpired, clearAuth } from '@japhub/shared'
+import { apiUrl, isTokenExpired, clearAuth, normalizeUnifiedSsoReturnUrl } from '@japhub/shared'
 import { icons } from '../config/icons'
 
 export const Login: React.FC = () => {
@@ -25,7 +25,7 @@ export const Login: React.FC = () => {
       ...(refreshToken ? { refreshToken } : {})
     })
     const authParam = btoa(unescape(encodeURIComponent(payload)))
-    const url = new URL(targetUrl)
+    const url = new URL(normalizeUnifiedSsoReturnUrl(targetUrl))
     url.searchParams.set('auth', authParam)
     return url.toString()
   }

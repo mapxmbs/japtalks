@@ -1,61 +1,53 @@
-import React, { useState } from 'react'
-import { Sidebar } from './Sidebar'
-import { AppHeader } from './AppHeader'
-import { User } from '../../types/auth'
-import { icons } from '../../config/icons'
+import React, { useState } from 'react';
 
-const SLOGAN_TEXT = 'Tradição que guia, inovação que acelera'
+import { HubArosFooter } from '@japhub/shared';
 
-/** Footer padrão (slogan) — mesmo padrão sistema_admin / dashboard-app. */
-const SloganFooter: React.FC = () => {
-  const [imgError, setImgError] = useState(false)
-  return (
-    <footer className="flex-shrink-0 border-t bg-japhub-gray-light px-4 sm:px-6 lg:px-8 xl:px-10 py-2 sm:py-3 shadow-[0_-2px_8px_rgba(0,0,0,0.04)]" style={{ borderTopWidth: '1px', borderTopColor: 'rgba(32, 33, 33, 0.2)' }}>
-      <div className="max-w-screen-2xl mx-auto flex justify-center">
-        {imgError ? (
-          <p className="text-sm font-medium text-japhub-gray-medium tracking-wide">{SLOGAN_TEXT}</p>
-        ) : (
-          <img
-            src={icons.sloganHorizontal}
-            alt={SLOGAN_TEXT}
-            className="h-8 sm:h-11 w-auto max-w-[240px] sm:max-w-[300px] object-contain object-center opacity-90"
-            loading="lazy"
-            onError={() => setImgError(true)}
-          />
-        )}
-      </div>
-    </footer>
-  )
-}
+import { Sidebar } from './Sidebar';
+
+import { AppHeader } from './AppHeader';
+
+import { icons } from '../../config/icons';
 
 export interface AppLayoutProps {
-  user: User | null
-  children: React.ReactNode
-  /** Título do header (se omitido, usa "Olá, {nome}"). */
-  headerTitle?: string
-  /** Subtítulo do header (ex.: "Formulários disponíveis"). */
-  headerSubtitle?: string
+  children: React.ReactNode;
+  headerTitle?: string;
+  headerSubtitle?: string;
 }
 
 /**
- * Layout padrão (como Sistema Admin): Sidebar + main (Header + conteúdo) + Footer.
- * Usado em Home e Histórico; Login/FormFill/Success ficam full page.
+ * Layout padrão JAPHub: sidebar + topbar fixos; só o miolo rola; rodapé Aros sempre visível (igual JAPFinance).
  */
-export const AppLayout: React.FC<AppLayoutProps> = ({ user, children, headerTitle, headerSubtitle }) => {
-  const [sidebarOpen, setSidebarOpen] = useState(false)
+export const AppLayout: React.FC<AppLayoutProps> = ({ children, headerTitle, headerSubtitle }) => {
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen h-screen overflow-hidden bg-japhub-gray-light [--header-height:72px] sm:[--header-height:128px] lg:[--header-height:140px]">
-      <Sidebar user={user} isOpen={sidebarOpen} onToggle={setSidebarOpen} />
-      <div className="flex-1 flex flex-col min-w-0 min-h-0 overflow-hidden">
-        <main className="flex-1 min-h-0 overflow-x-hidden overflow-y-auto bg-japhub-gray-light main-scroll-clean" data-main-content>
-          <AppHeader title={headerTitle} subtitle={headerSubtitle} onMenuClick={() => setSidebarOpen(!sidebarOpen)} />
-          <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-3 sm:px-6 lg:px-8 xl:px-10">
+    <div
+      className="flex h-screen min-h-screen overflow-hidden bg-japhub-gray-light"
+      style={{
+        ['--header-height' as string]: '160px',
+        ['--hub-topbar-strip-height' as string]: '96px',
+        ['--sidebar-brand-height' as string]: '160px',
+      }}
+    >
+      <Sidebar isOpen={sidebarOpen} onToggle={setSidebarOpen} />
+
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+        <AppHeader
+          title={headerTitle}
+          subtitle={headerSubtitle}
+          onMenuClick={() => setSidebarOpen(!sidebarOpen)}
+        />
+        <main
+          className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light"
+          data-main-content
+        >
+          <div className="main-container mx-auto flex min-h-full w-full max-w-6xl min-w-0 flex-col px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
             {children}
           </div>
         </main>
-        <SloganFooter />
+
+        <HubArosFooter maskImageSrc={icons.arosPlus1975} />
       </div>
     </div>
-  )
-}
+  );
+};

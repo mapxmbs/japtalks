@@ -1,135 +1,224 @@
-# JAPHub - Plataforma Modular de Operacoes Internas
+# JAPHub — Plataforma Modular de Operações Internas
 
-**Versao:** 1.1.0  
-**Status:** Producao  
-**Ultima Atualizacao:** Janeiro de 2026
+**Versão:** 1.1.0  
+**Status:** Produção  
+**Última atualização:** Março de 2026
 
 ---
 
-## O que e o JAPHub?
+## O que é o JAPHub?
 
-O JAPHub e uma plataforma modular para operacoes internas que unifica login, formularios, aprovacoes e financas em multiplos apps integrados.
+O JAPHub é a plataforma interna da **Japurá Pneus** que unifica login, formulários, aprovações, finanças e gestão logística em múltiplos apps integrados. Um único ponto de entrada (Auth) distribui o usuário para os módulos conforme permissões.
 
 **Principais funcionalidades:**
-- Login unico com Google OAuth
-- FormBuilder avancado com 18 tipos de campo
-- Workflows de aprovacao automatizados
-- Interface moderna e responsiva
-- API REST completa (70+ rotas)
-- Sistema de permissoes granular
-- **JAPFinance/JAPPay** - Sistema completo de Contas a Pagar
-  - Validacao orcamentaria automatica
-  - Gestao de centros de custo
-  - Compliance financeiro
-  - Programacao automatica de pagamentos
+- **Login único** com Google OAuth e JWT
+- **JAPForm** — FormBuilder avançado (18 tipos de campo), workflows de aprovação, submissões
+- **JAPFinance / JAPPay** — Contas a pagar, validação orçamentária, centros de custo, compliance, agendamento de pagamentos
+- **JAPLog / JapFleet** — Gestão completa de frota: veículos, manutenções, combustível, mapa GPS, checklist de inspeção, rotas, pneus, relatórios
+- **Sistema Admin** — Gestão de usuários, permissões e configurações
+- **API REST** unificada (100+ rotas), sistema de permissões granular, design system oficial (@japhub/ui)
 
 ---
 
-## 🚀 Como Rodar o Projeto
+## Como rodar o projeto
 
-### **Pré-requisitos**
+### Pré-requisitos
 - Node.js 18+
 - npm ou yarn
 
-### **1. Instalar e Buildar Tudo**
+### 1. Instalar e buildar
 ```bash
-# Opcao A: Script PowerShell (recomendado)
+# Opção A: Script PowerShell (recomendado)
 .\install-build-all.ps1
 
-# Opcao B: Via npm
+# Opção B: Via npm
 npm run install:all
 npm run build:all
 ```
 
-### **2. Executar o Sistema**
-```bash
-# Executar tudo (recomendado)
-npm run dev:all
+### 2. Executar o sistema
 
-# Ou individualmente (cada um em um terminal):
-cd backend && npm run dev       # Terminal 1
-cd auth-app && npm run dev      # Terminal 2
-cd sistema_admin && npm start   # Terminal 3
-cd dashboard-app && npm run dev # Terminal 4
-cd submission-app && npm run dev # Terminal 5
-cd japfinance-app && npm run dev # Terminal 6
+**Modo unificado (recomendado):** uma única URL para tudo.
+```bash
+.\start-unified.ps1
+# ou
+.\start-all-with-auth.ps1
+```
+Acesse: **http://localhost:5175** (proxy que encaminha para todos os apps).
+
+**Modo individual:** cada app na sua porta.
+```bash
+npm run dev:all
+# Ou em terminais separados:
+# backend (3001), auth-app (5177), sistema_admin (3000), dashboard-app (5173),
+# submission-app (5174), japfinance-app (5176), japfleet (5178)
 ```
 
-### **3. Acessar as Aplicacoes**
+### 3. URLs de acesso (modo unificado — porta 5175)
 
-| App | URL | Descricao |
-|-----|-----|-----------|
-| **Login Unico** | http://localhost:5175 | **INICIE AQUI** |
-| **JAPForm** | http://localhost:5174 | Preencher formularios |
-| **Dashboard** | http://localhost:5173 | Gerenciar e aprovar |
-| **JAPPay** | http://localhost:5176 | Contas a Pagar |
-| **Admin** | http://localhost:3000 | Administracao |
-| **Backend API** | http://localhost:3001 | API REST |
+| Onde acessar | URL | Descrição |
+|--------------|-----|-----------|
+| **Ponto de entrada** | http://localhost:5175 | Login e seletor de módulos |
+| Login | http://localhost:5175/login | Autenticação |
+| Apps / módulos | http://localhost:5175/apps | Seletor de aplicações |
+| **JAPForm** (preencher) | http://localhost:5175/submission | Formulários públicos |
+| **JAPForm** (gerenciar) | http://localhost:5175/dashboard | Criar/gerir/aprovar formulários |
+| **JAPFinance / JAPPay** | http://localhost:5175/japfinance | Contas a pagar |
+| **JAPLog / JapFleet** | http://localhost:5175/japfleet | Frota, mapa, checklist, rotas, pneus |
+| **Admin** | http://localhost:5175/admin | Sistema administrativo |
+| **API** | http://localhost:3001/api | Backend REST (health: `/api/health`) |
 
-### **Credenciais de Teste**
+### Credenciais de teste
 - **Admin:** `admin@japura.com.br` / `admin123`
-- **Usuario:** `teste@japura.com.br` / `teste123`
+- **Usuário:** `teste@japura.com.br` / `teste123`
 
 ---
 
-## Arquitetura
+## Arquitetura da plataforma
 
-| App | Porta | Tecnologia | Proposito |
-|-----|-------|------------|-----------|
-| **auth-app** | 5175 | React + Vite | Login unico e seletor |
-| **submission-app** | 5174 | React + Vite | Preencher formularios |
-| **dashboard-app** | 5173 | React + Vite | Gerenciar e aprovar |
-| **japfinance-app** | 5176 | React + Vite | Contas a Pagar (JAPPay) |
-| **sistema_admin** | 3000 | React + CRA | Admin do sistema |
-| **backend** | 3001 | Node + Express | API REST |
-| **shared** | - | TypeScript | Biblioteca compartilhada |
-| **packages/ui** | - | React + Tailwind | **Design system** (@japhub/ui) — componentes e tokens oficiais |
+### Aplicações e portas
+
+| App | Porta (dev) | Tecnologia | Função |
+|-----|--------------|------------|--------|
+| **auth-app** | 5177 (proxy: 5175) | React + Vite + TS | Login único e seletor de módulos |
+| **dashboard-app** | 5173 | React + Vite + TS | JAPForm interno — criar/gerir/aprovar formulários |
+| **submission-app** | 5174 | React + Vite + TS | JAPForm — preencher e enviar formulários |
+| **japfinance-app** | 5176 | React + Vite + TS | JAPFinance/JAPPay — contas a pagar, orçamento, compliance |
+| **japfleet** (JAPLog) | 5178 | React + Vite + TS | Gestão de frota — mapa, checklist, manutenções, rotas, pneus |
+| **sistema_admin** | 3000 | React + CRA + TS | Administração de usuários e sistema |
+| **backend** | 3001 | Node + Express + TS | API REST unificada |
+| **shared** | — | TypeScript | Biblioteca compartilhada (@japhub/shared) |
+| **packages/ui** | — | React + Tailwind | Design system oficial (@japhub/ui) |
+
+### Proxy (desenvolvimento local)
+
+Em modo unificado, o **proxy** (`proxy-server.js`) roda na **porta 5175** e encaminha por path para cada app, permitindo uma única URL e mesma origem para login e módulos. Uso apenas local; em produção cada app é servido pela sua URL (ex.: Vercel, Railway).
+
+| Path | Encaminha para |
+|------|-----------------|
+| `/api` | Backend (3001) |
+| `/admin` | sistema_admin (3000) |
+| `/dashboard` | dashboard-app (5173) |
+| `/submission` | submission-app (5174) |
+| `/japfinance` | japfinance-app (5176) |
+| `/japfleet` | japfleet (5178) |
+| `/` | auth-app (5177) |
+
+---
+
+## Módulos e funcionalidades
+
+### Auth (auth-app)
+- Login com e-mail/senha ou Google OAuth
+- Tokens JWT com refresh
+- Seletor de módulos conforme permissões do usuário
+- Redirecionamento para a primeira rota permitida
+
+### JAPForm (dashboard-app + submission-app)
+- FormBuilder com 18 tipos de campo, lógica condicional
+- Publicar/despublicar formulários
+- Workflows de aprovação (aprovar/rejeitar)
+- Submissões, rascunhos, histórico e auditoria
+
+### JAPFinance / JAPPay (japfinance-app)
+- Solicitações de pagamento e aprovações
+- Validação orçamentária e centros de custo
+- Compliance e auditoria
+- Agendamento de pagamentos
+- JAPBudget (orçamento, alertas, importação, linhas, fornecedores)
+
+### JAPLog / JapFleet (japfleet)
+- **Resumo:** KPIs, alertas recentes, mini-mapa, gráficos de combustível e manutenção
+- **Frota:** Cadastro de veículos, foto, Veloe Go, filtros e grid
+- **Manutenções:** Preventiva, corretiva, inspeção; aprovação; garantias; custos
+- **Preventiva:** Regras globais, planos por veículo, catálogo de serviços, alertas automáticos
+- **Combustível:** Abastecimentos, análise de consumo, integração Veloe
+- **Mapa:** Localização em tempo real (Mapbox), toolbar (busca, filtros, enviar localização, lista de veículos)
+- **Checklist:** Inspeção digital (seções/itens configuráveis), rascunho, criar OS a partir de falhas
+- **Rotas:** Gestão de rotas e entregas, geocoding, compartilhar rota pública, IA para preview
+- **Pneus:** Cadastro, instalação, rotação, baixa
+- **Relatórios:** Custos, eficiência, exportação
+- **Permissões:** Gestão de acessos por usuário (vehicle.*), impersonation
+
+### Sistema Admin (sistema_admin)
+- CRUD de usuários
+- Atribuição de permissões por módulo
+- Configurações gerais do sistema
+
+---
+
+## Backend (API)
+
+- **Stack:** Node.js, Express, TypeScript, Prisma, PostgreSQL (Supabase)
+- **Segurança:** JWT, Google OAuth, CORS, Helmet, rate limiting
+- **Porta:** 3001 | Health: `GET /api/health`
+
+**Principais prefixos de rotas:**
+- `/api/auth`, `/api/auth/google` — Autenticação
+- `/api/forms`, `/api/submissions` — Formulários e submissões
+- `/api/users`, `/api/permissions`, `/api/module-permissions` — Usuários e permissões
+- `/api/japfinance`, `/api/cost-centers` — JAPFinance e centros de custo
+- `/api/japstation` — JapStation (projetos de inovação)
+- `/api/vehicles`, `/api/maintenances`, `/api/fuel-entries`, `/api/vehicle-locations` — JapFleet
+- `/api/checklist`, `/api/checklist-templates`, `/api/checklist-assignments` — Checklist
+- `/api/routes`, `/api/tyres`, `/api/fines`, `/api/vehicle-permissions` — Rotas, pneus, multas, permissões frota
+- `/api/notifications`, `/api/files`, `/api/governance`, `/api/integrations`, `/api/slack-org`, `/api/jotform` — Notificações, arquivos, integrações
+
+Detalhes: [docs/backend/overview.md](./docs/backend/overview.md) e [docs/backend/database.md](./docs/backend/database.md).
 
 ---
 
 ## Design system
 
-A interface da plataforma segue o **design system JAPHub**. A biblioteca oficial é **`@japhub/ui`** (`packages/ui`). Todos os apps devem utilizar seus componentes e tokens para manter consistência visual.
+A interface segue o **design system JAPHub** (identidade grayscale, profissional). A biblioteca oficial é **`@japhub/ui`** (`packages/ui`).
 
-- **Guia completo:** [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md)
-- **Biblioteca e uso:** [packages/ui/README.md](./packages/ui/README.md)
+- **Cores base:** `japhub-black`, `japhub-gray-dark`, `japhub-gray-medium`, `japhub-gray-light`, `japhub-white`
+- **Acentos:** success, error, info (feedback e estados)
+- **Componentes:** Button, Card, Modal, Sidebar, Topbar, Table, Form controls, etc.
+- **Preset Tailwind** para cores, tipografia, sombras e animações
+
+Todos os apps devem usar `@japhub/ui` para consistência. Guia completo: [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) e [packages/ui/README.md](./packages/ui/README.md).
 
 ---
 
-## Documentacao
+## Documentação
 
-| Topico | Link |
+| Tópico | Link |
 |--------|------|
+| **Documento único (tudo em um)** | [docs/PLATAFORMA_COMPLETA.md](./docs/PLATAFORMA_COMPLETA.md) |
+| **Índice** | [docs/00-index.md](./docs/00-index.md) |
+| **Visão geral completa** | [docs/02-project-overview.md](./docs/02-project-overview.md) |
 | **Design system** | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) · [@japhub/ui](./packages/ui/README.md) |
-| Indice | [docs/00-index.md](./docs/00-index.md) |
-| Onboarding | [docs/01-getting-started.md](./docs/01-getting-started.md) |
-| Visao geral | [docs/02-project-overview.md](./docs/02-project-overview.md) |
-| Arquitetura | [docs/architecture/overview.md](./docs/architecture/overview.md) |
-| Backend | [docs/backend/overview.md](./docs/backend/overview.md) |
-| Banco de Dados | [docs/backend/database.md](./docs/backend/database.md) |
-| Deploy | [docs/deployment/producao.md](./docs/deployment/producao.md) |
-| Troubleshooting | [docs/user-guide/troubleshooting.md](./docs/user-guide/troubleshooting.md) |
+| **Arquitetura** | [docs/architecture/overview.md](./docs/architecture/overview.md) |
+| **Backend e API** | [docs/backend/overview.md](./docs/backend/overview.md) |
+| **Banco de dados** | [docs/backend/database.md](./docs/backend/database.md) |
+| **Frontend (apps)** | [docs/frontend/overview.md](./docs/frontend/overview.md) |
+| **JAPLog / JapFleet** | [docs/documentacao/01_JAPLOG_PLATAFORMA.md](./docs/documentacao/01_JAPLOG_PLATAFORMA.md) · [02_JAPFLEET_IMPLEMENTADO.md](./docs/documentacao/02_JAPFLEET_IMPLEMENTADO.md) · [japfleet/README.md](./japfleet/README.md) |
+| **Deploy** | [docs/deployment/producao.md](./docs/deployment/producao.md) |
+| **Troubleshooting** | [docs/user-guide/troubleshooting.md](./docs/user-guide/troubleshooting.md) |
 
 ---
 
 ## Tecnologias
 
-**Frontend:** React 18 + TypeScript, Vite / CRA, Tailwind CSS, React Router DOM. **Design system:** [@japhub/ui](./packages/ui/README.md) (componentes e tokens oficiais).
+**Frontend:** React 18, TypeScript, Vite (ou CRA no admin), Tailwind CSS, React Router DOM, design system [@japhub/ui](./packages/ui/README.md).
 
-**Backend:** Node.js + Express, TypeScript, JWT + Google OAuth, Prisma + PostgreSQL
+**Backend:** Node.js, Express, TypeScript, JWT + Google OAuth, Prisma, PostgreSQL (Supabase).
+
+**Infra/local:** Proxy Express (5175) para desenvolvimento unificado; em produção: Vercel/Railway e similares.
 
 ---
 
-## Contribuicao
+## Contribuição
 
 1. Crie uma branch: `git checkout -b feature/minha-feature`
-2. Teste localmente: `npm run dev:all`
-3. Commit: `git commit -m "feat: descricao"`
+2. Teste localmente: `.\start-unified.ps1` ou `npm run dev:all`
+3. Commit: `git commit -m "feat: descrição"`
 4. Push e abra PR: `git push origin feature/minha-feature`
 
-**Convencoes de branch:** `feature/`, `bugfix/`, `hotfix/`  
-**Convencoes de commit:** `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`
+**Convenções de branch:** `feature/`, `bugfix/`, `hotfix/`  
+**Convenções de commit:** `feat:`, `fix:`, `docs:`, `refactor:`, `chore:`
 
 ---
 
-**Desenvolvido pela Equipe Japura Pneus**
+**Desenvolvido pela Equipe Japurá Pneus**

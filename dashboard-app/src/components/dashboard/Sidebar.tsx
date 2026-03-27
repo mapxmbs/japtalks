@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import React, { useState, useEffect, type ReactNode } from 'react'
+import { NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
-  LayoutDashboard,
+  Home,
   Inbox,
   Menu,
-  LayoutGrid,
   Building2,
   MapPin,
   Plus,
@@ -12,26 +11,87 @@ import {
   CheckCircle,
   ChevronLeft,
   ChevronRight,
-  LogOut,
   Layers,
+  LayoutGrid,
+  ArrowLeft,
+  Table2,
 } from 'lucide-react'
-import { useAuth } from '../../contexts/AuthContext'
 import { usePermissions } from '../../contexts/PermissionContext'
-import { User } from '../../types/auth'
 import { Permission } from '../../types/permissions'
-import { redirectTo } from '@japhub/shared'
+import clsx from 'clsx'
+import { redirectTo, DesignTokens } from '@japhub/shared'
 import { icons } from '../../config/icons'
 
 const SIDEBAR_COLLAPSED_KEY = 'japhub-sidebar-collapsed'
+const SIDEBAR_W_EXPANDED = 288
+const SIDEBAR_W_COLLAPSED = 72
 
-interface SidebarProps {
-  user: User | null
+type NavDef = {
+  label: string
+  to: string
+  icon: typeof Home
+  end?: boolean
+  permission: null | typeof Permission.MANAGE_APPROVALS | 'view_responses' | 'approve_submissions'
 }
 
-export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
-  const { logout } = useAuth()
+const NAV_ITEMS: NavDef[] = [
+  { label: 'Dashboard', to: '/', icon: Home, end: true, permission: null },
+  { label: 'Criar Formulário', to: '/forms/builder/new', icon: Plus, permission: 'view_responses' },
+  { label: 'Gerenciar Formulários', to: '/forms/manage', icon: Settings, permission: 'view_responses' },
+  { label: 'Setores', to: '/forms/sectors', icon: Building2, permission: 'view_responses' },
+  { label: 'Estados', to: '/forms/states', icon: MapPin, permission: 'view_responses' },
+  { label: 'Construtor de Layout', to: '/forms/layout-builder', icon: Layers, permission: 'view_responses' },
+  { label: 'Tabelas', to: '/tables', icon: Table2, permission: 'view_responses' },
+  { label: 'Inbox', to: '/inbox', icon: Inbox, permission: 'approve_submissions' },
+  { label: 'Sistemas de Aprovação', to: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
+]
+
+function NavItemTooltip({
+  children,
+  label,
+  disabled = false,
+}: {
+  children: ReactNode
+  label: string
+  disabled?: boolean
+}) {
+  const [show, setShow] = useState(false)
+  if (disabled) {
+    return <>{children}</>
+  }
+  return (
+    <div
+      className="relative flex items-center justify-center"
+      onMouseEnter={() => setShow(true)}
+      onMouseLeave={() => setShow(false)}
+    >
+      {children}
+      {show && (
+        <div
+          className={clsx(
+            'absolute left-full z-[100] ml-2 whitespace-nowrap rounded-md px-2.5 py-1.5 shadow-lg',
+            DesignTokens.bg.dark,
+            DesignTokens.typography.bodySmall,
+            'font-medium',
+            DesignTokens.text.white,
+          )}
+          role="tooltip"
+        >
+          {label}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Sidebar espelhada do JapStation (`japstation-app/.../Sidebar.tsx`): mesmo topo (logo, triângulo, Todos os Apps),
+ * NavLink, tooltips ao colapsar, Voltar + Recolher. Mobile mantém drawer.
+ */
+export const Sidebar: React.FC = () => {
   const { hasPermission } = usePermissions()
   const location = useLocation()
+  const navigate = useNavigate()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(() => {
     try {
@@ -47,58 +107,54 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
     } catch {}
   }, [collapsed])
 
-  // Variável CSS para referência (ex.: collapse); no desktop a sidebar está no fluxo (lg:relative), então o layout não depende dela
   useEffect(() => {
-    const width = collapsed ? '4.5rem' : '18rem'
+    const width = collapsed ? `${SIDEBAR_W_COLLAPSED}px` : `${SIDEBAR_W_EXPANDED}px`
     document.documentElement.style.setProperty('--sidebar-width', width)
-    return () => { document.documentElement.style.removeProperty('--sidebar-width') }
+    return () => {
+      document.documentElement.style.removeProperty('--sidebar-width')
+    }
   }, [collapsed])
-
-  const menuItems = [
-    { name: 'Dashboard', href: '/', icon: LayoutDashboard, permission: null },
-    { name: 'Criar Formulário', href: '/forms/builder/new', icon: Plus, permission: 'view_responses' as const },
-    { name: 'Gerenciar Formulários', href: '/forms/manage', icon: Settings, permission: 'view_responses' as const },
-    { name: 'Setores', href: '/forms/sectors', icon: Building2, permission: 'view_responses' as const },
-    { name: 'Estados', href: '/forms/states', icon: MapPin, permission: 'view_responses' as const },
-    { name: 'Construtor de Layout', href: '/forms/layout-builder', icon: Layers, permission: 'view_responses' as const },
-    { name: 'Inbox', href: '/inbox', icon: Inbox, permission: 'approve_submissions' as const },
-    { name: 'Sistemas de Aprovação', href: '/approvals', icon: CheckCircle, permission: Permission.MANAGE_APPROVALS },
-    // { name: 'Bem Estar', href: '/wellness', icon: Heart, permission: null },
-  ]
-
-  const handleReturnToApps = () => {
-    redirectTo.apps('dashboard')
-  }
 
   const toggleCollapsed = () => setCollapsed((c) => !c)
 
   return (
     <>
-      {/* Mobile menu button */}
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className="fixed right-4 top-4 z-50 lg:hidden">
         <button
+          type="button"
           onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-          className="p-3 rounded-xl bg-[#ffffff] border border-gray-200 shadow-card hover:bg-japhub-gray-light transition-colors"
+          className="rounded-xl border border-zinc-200 bg-[#ffffff] p-3 shadow-card transition-colors hover:bg-japhub-gray-light"
           aria-label="Abrir menu"
         >
-          <Menu className="w-5 h-5 text-japhub-text" />
+          <Menu className="h-5 w-5 text-japhub-text" />
         </button>
       </div>
 
-      {/* Sidebar: no mobile fixa e deslizante; no desktop no fluxo (como Sistema Admin) para o header alinhar */}
       <aside
-        className={`
-          flex flex-col flex-shrink-0 h-full w-full max-w-[18rem] transform transition-[transform,width] duration-200 ease-out
-          fixed inset-y-0 left-0 z-40
-          ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'}
-          lg:relative lg:translate-x-0 lg:z-0
-          ${collapsed ? 'lg:w-[4.5rem]' : 'lg:w-72'}
-        `}
+        className={clsx(
+          'flex h-full min-h-0 flex-shrink-0 flex-col lg:relative lg:z-10',
+          'max-lg:fixed max-lg:inset-y-0 max-lg:left-0 max-lg:z-40 max-lg:transition-transform max-lg:duration-200 max-lg:ease-out',
+          isMobileMenuOpen ? 'max-lg:translate-x-0' : 'max-lg:-translate-x-full',
+        )}
+        style={{
+          width: collapsed ? SIDEBAR_W_COLLAPSED : SIDEBAR_W_EXPANDED,
+          transition: collapsed ? 'width 200ms ease-out' : 'width 200ms ease-out, opacity 0ms 200ms',
+          willChange: 'width',
+          overflow: 'visible',
+        }}
+        aria-label="Navegação principal"
       >
-        <div className="relative flex flex-col h-full min-h-0 w-full bg-japhub-sidebar flex-shrink-0 shadow-xl overflow-hidden" style={{ borderRight: '1px solid rgba(255,255,255,0.12)' }}>
-          {/* Textura de fundo — padrão JAPHub (igual sistema_admin e submission-app) */}
+        <div
+          className="relative flex h-full min-h-0 w-full flex-shrink-0 flex-col shadow-xl"
+          style={{
+            borderRight: '1px solid rgba(255,255,255,0.12)',
+            backgroundColor: '#202121',
+            overflow: 'visible',
+            width: '100%',
+          }}
+        >
           <div
-            className="absolute inset-0 pointer-events-none z-0"
+            className="pointer-events-none absolute inset-0 z-0"
             aria-hidden
             style={{
               backgroundImage: `url(${icons.circuloJapurabilidade})`,
@@ -107,98 +163,220 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
               opacity: 0.16,
             }}
           />
-          <div className="relative z-10 flex flex-col h-full min-h-0">
-            {/* Logo / Título — mesma altura do header da coluna principal (linha divisória alinhada) */}
-            <div className={`flex-shrink-0 border-b border-white/10 flex flex-col justify-center ${collapsed ? 'px-3 py-4' : 'p-5'}`} style={{ height: 'var(--header-height, 120px)' }}>
-              <div className={`flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
-                <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center flex-shrink-0 overflow-hidden p-1.5">
+          <div className="relative z-10 flex h-full min-h-0 flex-col">
+            <div
+              className={clsx(
+                'relative flex-shrink-0 border-b border-white/10',
+                collapsed ? DesignTokens.spacing.px : DesignTokens.spacing.pxLarge,
+              )}
+              style={{ height: 'var(--header-height, 160px)' }}
+            >
+              <div
+                className="pointer-events-none absolute right-0 z-[100]"
+                style={{
+                  top: 'calc(var(--hub-topbar-strip-height, 96px) / 2)',
+                  transform: 'translateX(100%) translateY(-50%)',
+                }}
+              >
+                <div
+                  className="h-0 w-0"
+                  style={{
+                    borderTop: '24px solid transparent',
+                    borderBottom: '24px solid transparent',
+                    borderLeft: '24px solid #202121',
+                    filter: 'drop-shadow(4px 0 6px rgba(0,0,0,0.18))',
+                  }}
+                  aria-hidden
+                />
+              </div>
+
+              <div
+                className={clsx('relative z-[1] flex items-start', DesignTokens.spacing.gapSmall)}
+                style={{
+                  position: 'absolute',
+                  top: '1.75rem',
+                  left: collapsed ? '50%' : '1.25rem',
+                  transform: collapsed ? 'translateX(-50%)' : 'none',
+                  width: collapsed ? 'auto' : 'calc(100% - 2.5rem)',
+                }}
+              >
+                <div
+                  className={clsx(
+                    'flex h-12 w-12 flex-shrink-0 items-center justify-center overflow-hidden bg-white/10 p-1.5',
+                    DesignTokens.border.radiusSmall,
+                  )}
+                >
                   <img
                     src={icons.logoJaphub}
                     alt="JAPForm"
-                    className="w-full h-full object-contain object-center"
+                    className="h-full w-full object-contain object-center"
                   />
                 </div>
                 {!collapsed && (
-                  <div className="min-w-0 flex-1">
-                    <h1 className="font-display text-xl font-extrabold text-white tracking-tight leading-none">
+                  <div
+                    className="min-w-0 flex-1"
+                    style={{
+                      whiteSpace: 'nowrap',
+                      opacity: collapsed ? 0 : 1,
+                      transition: 'opacity 0ms',
+                    }}
+                  >
+                    <h1 className={clsx('truncate', DesignTokens.typography.sidebarHeaderTitle, DesignTokens.text.white)}>
                       JAPForm
                     </h1>
-                    <p className="text-[10px] font-semibold text-white/70 uppercase tracking-widest mt-0.5">
+                    <p
+                      className={clsx(
+                        DesignTokens.typography.sidebarHeaderSubtitle,
+                        'mt-0.5 text-white/70',
+                      )}
+                    >
                       Dashboard
                     </p>
                   </div>
                 )}
               </div>
+
               <button
-                onClick={handleReturnToApps}
-                className={`mt-4 w-full flex items-center gap-3 px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/90 text-sm font-medium transition-colors border border-white/10 ${collapsed ? 'justify-center' : ''}`}
-                title="Voltar aos aplicativos"
+                type="button"
+                onClick={() => redirectTo.apps('dashboard')}
+                className={clsx(
+                  'absolute z-[2] flex items-center border border-white/10 bg-white/10 text-base font-medium text-white/90',
+                  DesignTokens.border.radius,
+                  DesignTokens.animation.transition,
+                  'hover:bg-white/20 focus:outline-none focus-visible:outline-none',
+                  'top-[calc(1.75rem+4rem)]',
+                  collapsed
+                    ? clsx('h-10 min-h-[40px] justify-center px-0', 'left-1/2 w-[calc(100%-1.5rem)] -translate-x-1/2')
+                    : clsx('h-auto min-h-[40px]', DesignTokens.spacing.pyMedium, DesignTokens.spacing.px, 'left-5 right-5'),
+                )}
+                title="Todos os Apps"
               >
-                <LayoutGrid className="w-4 h-4 flex-shrink-0" />
-                {!collapsed && <span className="truncate">Todos os Apps</span>}
+                {collapsed ? (
+                  <LayoutGrid className="h-5 w-5 flex-shrink-0" strokeWidth={2} aria-hidden />
+                ) : (
+                  <>
+                    <LayoutGrid
+                      className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 flex-shrink-0"
+                      strokeWidth={2}
+                      aria-hidden
+                    />
+                    <span className="ml-8 truncate">Todos os Apps</span>
+                  </>
+                )}
               </button>
             </div>
 
-            {/* Navigation */}
-            <nav className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden py-3 px-2 space-y-0.5 sidebar-nav-scroll">
-              {menuItems.map((item) => {
+            {!collapsed && (
+              <p
+                className={clsx(
+                  DesignTokens.spacing.px,
+                  'pb-1 pt-4',
+                  DesignTokens.typography.bodySmall,
+                  'font-medium uppercase tracking-wider text-white/60',
+                )}
+              >
+                JAPForm
+              </p>
+            )}
+            {collapsed && (
+              <div className={clsx(DesignTokens.spacing.px, 'pb-1 pt-4')} style={{ height: '28px' }} aria-hidden />
+            )}
+
+            <nav
+              className={clsx(
+                'sidebar-nav-scroll min-h-0 flex-1 space-y-0.5 overflow-x-hidden overflow-y-auto',
+                DesignTokens.spacing.py,
+                DesignTokens.spacing.pxSmall,
+              )}
+            >
+              {NAV_ITEMS.map((item) => {
                 if (item.permission && !hasPermission(item.permission)) return null
-                const isActive = location.pathname === item.href
                 const Icon = item.icon
                 return (
-                  <Link
-                    key={item.name}
-                    to={item.href}
-                    onClick={() => setIsMobileMenuOpen(false)}
-                    title={collapsed ? item.name : undefined}
-                    className={`
-                      flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-colors duration-200
-                      ${collapsed ? 'justify-center' : ''}
-                      ${isActive
-                        ? 'bg-white/20 text-white'
-                        : 'text-white/85 hover:bg-white/10 hover:text-white'}
-                    `}
-                  >
-                    <Icon className="w-5 h-5 flex-shrink-0" strokeWidth={2} />
-                    {!collapsed && <span className="truncate">{item.name}</span>}
-                  </Link>
+                  <NavItemTooltip key={item.to} label={item.label} disabled={!collapsed}>
+                    <NavLink
+                      to={item.to}
+                      end={item.end}
+                      onClick={() => setIsMobileMenuOpen(false)}
+                      title={collapsed ? item.label : undefined}
+                      className={({ isActive }) =>
+                        clsx(
+                          'relative flex w-full items-center',
+                          DesignTokens.border.radius,
+                          'text-base font-medium',
+                          DesignTokens.animation.transition,
+                          DesignTokens.spacing.pyMedium,
+                          'focus:outline-none focus-visible:outline-none',
+                          collapsed
+                            ? clsx(DesignTokens.spacing.px, 'justify-center')
+                            : clsx(DesignTokens.spacing.px, DesignTokens.spacing.gapSmall),
+                          isActive
+                            ? clsx('bg-white/20', DesignTokens.text.white)
+                            : clsx('text-white/90 hover:bg-white/10', DesignTokens.text.white),
+                        )
+                      }
+                      style={{ minHeight: '40px' }}
+                    >
+                      <Icon className="h-6 w-6 flex-shrink-0" strokeWidth={2} />
+                      {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
+                    </NavLink>
+                  </NavItemTooltip>
                 )
               })}
             </nav>
 
-            {/* User + Sair + Recolher — padrão: Sair acima de Recolher em todas as sidebars */}
-            <div className="flex-shrink-0 border-t border-white/10 py-3 px-2 space-y-0.5">
-              {user && (
-                <div className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-white/90 ${collapsed ? 'justify-center' : ''}`}>
-                  <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0 text-white text-xs font-semibold">
-                    {user.name.charAt(0).toUpperCase()}
-                  </div>
-                  {!collapsed && (
-                    <div className="min-w-0 flex-1">
-                      <p className="text-sm font-medium truncate">{user.name}</p>
-                      <p className="text-[11px] text-white/50 truncate">{user.email}</p>
-                    </div>
+            <div
+              className={clsx(
+                'flex-shrink-0 space-y-0.5',
+                DesignTokens.spacing.py,
+                DesignTokens.spacing.pxSmall,
+              )}
+            >
+              {location.pathname !== '/' && (
+                <button
+                  type="button"
+                  onClick={() => navigate(-1)}
+                  className={clsx(
+                    'flex w-full items-center',
+                    DesignTokens.border.radius,
+                    'text-base font-medium text-white/85 hover:bg-white/10',
+                    DesignTokens.text.white,
+                    DesignTokens.animation.transition,
+                    DesignTokens.spacing.pyMedium,
+                    'focus:outline-none focus-visible:outline-none',
+                    collapsed
+                      ? clsx(DesignTokens.spacing.px, 'justify-center')
+                      : clsx(DesignTokens.spacing.px, DesignTokens.spacing.gapSmall),
                   )}
-                </div>
+                  title={collapsed ? 'Voltar' : undefined}
+                  style={{ minHeight: '40px' }}
+                >
+                  <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white/20">
+                    <ArrowLeft className="h-5 w-5" strokeWidth={2} />
+                  </div>
+                  {!collapsed && <span className="truncate">Voltar</span>}
+                </button>
               )}
               <button
                 type="button"
-                onClick={() => logout()}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/85 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
-                title={collapsed ? 'Sair' : undefined}
-              >
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                  <LogOut className="w-4 h-4" strokeWidth={2} />
-                </div>
-                {!collapsed && <span className="truncate">Sair</span>}
-              </button>
-              <button
                 onClick={toggleCollapsed}
                 aria-label={collapsed ? 'Expandir barra lateral' : 'Recolher barra lateral'}
-                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-white/70 hover:bg-white/10 hover:text-white transition-colors ${collapsed ? 'justify-center' : ''}`}
+                className={clsx(
+                  'flex w-full items-center',
+                  DesignTokens.border.radius,
+                  'text-base font-medium text-white/70 hover:bg-white/10',
+                  DesignTokens.text.white,
+                  DesignTokens.animation.transition,
+                  DesignTokens.spacing.pyMedium,
+                  'focus:outline-none focus-visible:outline-none',
+                  collapsed
+                    ? clsx(DesignTokens.spacing.px, 'justify-center')
+                    : clsx(DesignTokens.spacing.px, DesignTokens.spacing.gapSmall),
+                )}
+                style={{ minHeight: '40px' }}
               >
-                <div className="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center flex-shrink-0">
-                  {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
+                <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-white/20">
+                  {collapsed ? <ChevronRight className="h-5 w-5" /> : <ChevronLeft className="h-5 w-5" />}
                 </div>
                 {!collapsed && <span>Recolher</span>}
               </button>
@@ -207,12 +385,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
         </div>
       </aside>
 
-      {/* Mobile overlay - cinza escuro conforme IDV */}
       {isMobileMenuOpen && (
         <div
           className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
           onClick={() => setIsMobileMenuOpen(false)}
-          aria-hidden="true"
+          aria-hidden
         />
       )}
     </>

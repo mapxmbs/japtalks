@@ -62,7 +62,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
                   aria-label={`Etapa ${index + 1}: ${step.label} - ${step.isCompleted ? 'Concluída' : step.isActive ? 'Atual' : 'Pendente'}`}
                 >
                   {step.isCompleted ? (
-                    <Check className="h-4 w-4" strokeWidth={2.5} aria-hidden="true" />
+                    <Check className="h-4 w-4" strokeWidth={2} aria-hidden="true" />
                   ) : (
                     <span className="text-xs font-bold" aria-hidden="true">{index + 1}</span>
                   )}

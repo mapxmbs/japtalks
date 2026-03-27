@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
+import ReactDOM from 'react-dom';
 import { Link, useNavigate } from 'react-router-dom';
 import {
-  Plus, FileText, Edit, Trash2, EyeOff, Send, RefreshCw, Search,
+  Plus, FileText, Edit, Trash2, EyeOff, Send, Search,
   Calendar, Clock, CheckCircle, AlertCircle, Table, Inbox, Grid3X3, List,
   Activity, MoreVertical, ExternalLink, X, Copy, Link as LinkIcon,
   ArrowUpDown, ArrowUp, ArrowDown, ChevronDown, Building2,
@@ -13,16 +14,13 @@ import { Form } from '../../types/form';
 import { formService } from '../../services/formService';
 import { sectorService, Sector } from '../../services/sectorService';
 import { FormStats } from '../../services/formStatsService';
-import { Sidebar } from '../../components/dashboard/Sidebar';
 import { DashboardLayout } from '../../components/layout/DashboardLayout';
 import { PageHeader } from '../../components/layout/PageHeader';
-import { StatsCard } from '../../components/ui/StatsCard';
 import { useAuth } from '../../contexts/AuthContext';
-import { APP_CONFIG } from '@japhub/shared';
+import { APP_CONFIG, PageToolbar, DesignTokens } from '@japhub/shared';
+import clsx from 'clsx';
 import toast from 'react-hot-toast';
-import { icons } from '../../config/icons';
 
-/* ─── Tipos ─────────────────────────────────────────────────────────────── */
 type ViewMode = 'list' | 'grid';
 type StatusFilter = 'all' | 'published' | 'draft';
 type SortKey = 'title' | 'createdAt' | 'total' | 'pending';
@@ -40,7 +38,6 @@ const EMPTY_CONFIRM: ConfirmState = {
   isOpen: false, title: '', message: '', type: 'danger', onConfirm: () => {},
 };
 
-/* ─── Hooks utilitários ─────────────────────────────────────────────────── */
 function useLocalStorage<T>(key: string, initial: T) {
   const [value, setValue] = useState<T>(() => {
     try {
@@ -68,6 +65,97 @@ function useDebounce<T>(value: T, ms: number): T {
   return debounced;
 }
 
+/* ─── SectorDropdown ────────────────────────────────────────────────────── */
+interface SectorDropdownProps {
+  sectors: Sector[];
+  value: string;
+  onChange: (value: string) => void;
+}
+
+const SectorDropdown: React.FC<SectorDropdownProps> = ({ sectors, value, onChange }) => {
+  const [open, setOpen] = useState(false);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ top: 0, left: 0 });
+
+  useEffect(() => {
+    if (!open) return;
+    const handler = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        btnRef.current && !btnRef.current.contains(target) &&
+        menuRef.current && !menuRef.current.contains(target)
+      ) {
+        setOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setPos({ top: rect.bottom + 6, left: rect.left });
+    }
+  }, [open]);
+
+  const selectedLabel = value === 'all'
+    ? 'Setores'
+    : sectors.find(s => s.id === value)?.name ?? 'Setor';
+
+  const isActive = value !== 'all';
+
+  return (
+    <div className="flex-shrink-0">
+      <button
+        ref={btnRef}
+        type="button"
+        onClick={() => setOpen(v => !v)}
+        className={clsx(
+          DesignTokens.projectTab.pill,
+          isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
+        )}
+      >
+        <Building2 className={clsx('w-4 h-4 flex-shrink-0', isActive ? 'text-white' : 'text-zinc-600')} strokeWidth={2} />
+        <span className={clsx('truncate max-w-[140px]', isActive ? 'text-white' : 'text-zinc-900')}>{selectedLabel}</span>
+        <ChevronDown className={clsx('w-3.5 h-3.5 flex-shrink-0 transition-transform duration-200', open && 'rotate-180', isActive ? 'text-white' : 'text-zinc-600')} strokeWidth={2} />
+      </button>
+
+      {open && ReactDOM.createPortal(
+        <div
+          ref={menuRef}
+          className="fixed w-56 bg-white rounded-2xl shadow-2xl py-1 max-h-72 overflow-y-auto"
+          style={{ top: pos.top, left: pos.left, zIndex: 9999 }}
+        >
+          <button
+            onClick={() => { onChange('all'); setOpen(false); }}
+            className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition-colors ${
+              value === 'all' ? 'bg-zinc-900 text-white' : 'text-zinc-900 hover:bg-zinc-50'
+            }`}
+          >
+            <Building2 className="w-4 h-4 flex-shrink-0" strokeWidth={2} />
+            Todos
+          </button>
+          <div className="h-px bg-zinc-100 my-1" />
+          {sectors.map(s => (
+            <button
+              key={s.id}
+              onClick={() => { onChange(s.id); setOpen(false); }}
+              className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium transition-colors ${
+                value === s.id ? 'bg-zinc-900 text-white' : 'text-zinc-900 hover:bg-zinc-50'
+              }`}
+            >
+              {s.name}
+            </button>
+          ))}
+        </div>,
+        document.body
+      )}
+    </div>
+  );
+};
+
 /* ─── ActionMenu ────────────────────────────────────────────────────────── */
 interface ActionMenuProps {
   form: Form;
@@ -84,103 +172,110 @@ const ActionMenu: React.FC<ActionMenuProps> = ({
   form, hasFields, onPublish, onUnpublish, onDelete, onPreview, onCopyLink, onDuplicate,
 }) => {
   const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
+  const btnRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ top: 0, right: 0 });
 
   useEffect(() => {
+    if (!open) return;
     const handler = (e: MouseEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Node;
+      if (
+        btnRef.current && !btnRef.current.contains(target) &&
+        menuRef.current && !menuRef.current.contains(target)
+      ) setOpen(false);
     };
     document.addEventListener('mousedown', handler);
     return () => document.removeEventListener('mousedown', handler);
-  }, []);
+  }, [open]);
+
+  useEffect(() => {
+    if (open && btnRef.current) {
+      const rect = btnRef.current.getBoundingClientRect();
+      setPos({ top: rect.bottom + 4, right: window.innerWidth - rect.right });
+    }
+  }, [open]);
 
   const close = () => setOpen(false);
 
   return (
-    <div className="relative" ref={ref}>
+    <div>
       <button
+        ref={btnRef}
         onClick={() => setOpen(v => !v)}
-        className="p-2 rounded-lg border border-gray-200 bg-white text-japhub-gray-medium hover:border-japhub-gray-medium hover:text-japhub-text transition-colors"
+        className="inline-flex items-center justify-center h-8 w-8 rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
         aria-label="Mais ações"
       >
         <MoreVertical className="w-4 h-4" strokeWidth={2} />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: -4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: -4 }}
-            transition={{ duration: 0.12 }}
-            className="absolute right-0 top-full mt-1.5 w-52 bg-white rounded-xl border-2 border-gray-200 shadow-xl z-20 overflow-hidden"
-          >
-            <div className="py-1">
-              {/* Visualizar */}
+      {open && ReactDOM.createPortal(
+        <div
+          ref={menuRef}
+          className="fixed w-52 bg-white rounded-xl shadow-2xl overflow-hidden"
+          style={{ top: pos.top, right: pos.right, zIndex: 9999 }}
+        >
+          <div className="py-1">
+            <button
+              onClick={() => { onPreview(); close(); }}
+              disabled={!hasFields}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <ExternalLink className="w-4 h-4" />
+              <span>Visualizar formulário</span>
+            </button>
+
+            <button
+              onClick={() => { onCopyLink(); close(); }}
+              disabled={!hasFields || !form.isPublished}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+            >
+              <LinkIcon className="w-4 h-4" />
+              <span>Copiar link público</span>
+            </button>
+
+            <button
+              onClick={() => { onDuplicate(); close(); }}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-zinc-900 hover:bg-zinc-50 transition-colors"
+            >
+              <Copy className="w-4 h-4" />
+              <span>Duplicar formulário</span>
+            </button>
+
+            <div className="h-px bg-zinc-100 my-1" />
+
+            {form.isPublished ? (
               <button
-                onClick={() => { onPreview(); close(); }}
+                onClick={() => { onUnpublish(); close(); }}
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-amber-600 hover:bg-amber-50 transition-colors"
+              >
+                <EyeOff className="w-4 h-4" />
+                <span>Despublicar</span>
+              </button>
+            ) : (
+              <button
+                onClick={() => { onPublish(); close(); }}
                 disabled={!hasFields}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
-                <ExternalLink className="w-4 h-4" />
-                <span>Visualizar formulário</span>
+                <Send className="w-4 h-4" />
+                <span>Publicar</span>
               </button>
+            )}
 
-              {/* Copiar link */}
-              <button
-                onClick={() => { onCopyLink(); close(); }}
-                disabled={!hasFields || !form.isPublished}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-              >
-                <LinkIcon className="w-4 h-4" />
-                <span>Copiar link público</span>
-              </button>
+            <div className="h-px bg-zinc-100 my-1" />
 
-              {/* Duplicar */}
-              <button
-                onClick={() => { onDuplicate(); close(); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-japhub-text hover:bg-japhub-gray-light transition-colors"
-              >
-                <Copy className="w-4 h-4" />
-                <span>Duplicar formulário</span>
-              </button>
-
-              <div className="h-px bg-japhub-gray-light my-1" />
-
-              {/* Publicar / Despublicar */}
-              {form.isPublished ? (
-                <button
-                  onClick={() => { onUnpublish(); close(); }}
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-amber-600 hover:bg-amber-50 transition-colors"
-                >
-                  <EyeOff className="w-4 h-4" />
-                  <span>Despublicar</span>
-                </button>
-              ) : (
-                <button
-                  onClick={() => { onPublish(); close(); }}
-                  disabled={!hasFields}
-                  className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-emerald-600 hover:bg-emerald-50 disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
-                >
-                  <Send className="w-4 h-4" />
-                  <span>Publicar</span>
-                </button>
-              )}
-
-              <div className="h-px bg-japhub-gray-light my-1" />
-
-              {/* Excluir */}
-              <button
-                onClick={() => { onDelete(); close(); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Excluir formulário</span>
-              </button>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <button
+              onClick={() => { onDelete(); close(); }}
+              className="w-full flex items-center gap-2.5 px-4 py-2.5 text-sm font-medium text-red-600 hover:bg-red-50 transition-colors"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Excluir formulário</span>
+            </button>
+          </div>
+        </div>,
+        document.body
+      )}
     </div>
   );
 };
@@ -198,19 +293,16 @@ const SortButton: React.FC<SortButtonProps> = ({ label, sortKey, currentKey, cur
   const active = sortKey === currentKey;
   const Icon = active ? (currentDir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown;
   return (
-    <motion.button
+    <button
       onClick={() => onChange(sortKey)}
-      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
-        active
-          ? 'bg-japhub-gray-dark text-white'
-          : 'text-japhub-text hover:bg-japhub-gray-light border border-gray-200'
-      }`}
-      whileHover={{ scale: 1.03 }}
-      whileTap={{ scale: 0.97 }}
+      className={clsx(
+        DesignTokens.projectTab.pill,
+        active ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
+      )}
     >
-      <Icon className="w-3.5 h-3.5" strokeWidth={2} />
-      {label}
-    </motion.button>
+      <Icon className={clsx('w-4 h-4 flex-shrink-0', active ? 'text-white' : 'text-zinc-600')} strokeWidth={2} />
+      <span className={clsx(active ? 'text-white' : 'text-zinc-900')}>{label}</span>
+    </button>
   );
 };
 
@@ -229,30 +321,30 @@ const BulkActionBar: React.FC<BulkActionBarProps> = ({ count, onPublish, onUnpub
     animate={{ opacity: 1, y: 0 }}
     exit={{ opacity: 0, y: -8 }}
     transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-    className="flex items-center gap-3 bg-japhub-gray-dark text-white rounded-xl px-5 py-3 shadow-md border border-gray-200"
+    className="flex items-center gap-3 bg-zinc-900 text-white rounded-2xl px-5 py-3 shadow-lg"
   >
     <span className="text-sm font-semibold mr-2 tabular-nums">
       {count} selecionado{count !== 1 ? 's' : ''}
     </span>
     <button
       onClick={onPublish}
-      className="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent-success hover:bg-success-700 text-white text-xs font-semibold transition-colors"
+      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition-colors"
     >
       <Send className="w-3.5 h-3.5" strokeWidth={2} /> Publicar
     </button>
     <button
       onClick={onUnpublish}
-      className="flex items-center gap-2 px-3 py-2 rounded-lg bg-warning-500 hover:bg-warning-600 text-white text-xs font-semibold transition-colors"
+      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-sm font-semibold transition-colors"
     >
       <EyeOff className="w-3.5 h-3.5" strokeWidth={2} /> Despublicar
     </button>
     <button
       onClick={onDelete}
-      className="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent-error hover:bg-red-700 text-white text-xs font-semibold transition-colors"
+      className="flex items-center gap-2 px-3 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-semibold transition-colors"
     >
       <Trash2 className="w-3.5 h-3.5" strokeWidth={2} /> Excluir
     </button>
-    <button onClick={onClear} className="ml-auto p-2 rounded-lg hover:bg-white/10 transition-colors" aria-label="Limpar seleção">
+    <button onClick={onClear} className="ml-auto p-2 rounded-xl hover:bg-white/10 transition-colors" aria-label="Limpar seleção">
       <X className="w-4 h-4" strokeWidth={2} />
     </button>
   </motion.div>
@@ -263,21 +355,18 @@ export const ManageForms: React.FC = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
 
-  /* ── Estado dos dados ───────────────────────────────────────────────── */
   const [formsData, setFormsData] = useState<Form[]>([]);
   const [sectors, setSectors] = useState<Sector[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [isRefreshing, setIsRefreshing] = useState(false);
+  
   const [isDuplicating, setIsDuplicating] = useState(false);
 
-  /* ── Preferências persistidas ───────────────────────────────────────── */
   const [viewMode, setViewMode] = useLocalStorage<ViewMode>('manage_forms_view', 'list');
   const [statusFilter, setStatusFilter] = useLocalStorage<StatusFilter>('manage_forms_status', 'all');
   const [sortKey, setSortKey] = useLocalStorage<SortKey>('manage_forms_sort_key', 'createdAt');
   const [sortDir, setSortDir] = useLocalStorage<SortDir>('manage_forms_sort_dir', 'desc');
   const [sectorFilter, setSectorFilter] = useLocalStorage<string>('manage_forms_sector', 'all');
 
-  /* ── Estado local ───────────────────────────────────────────────────── */
   const [searchInput, setSearchInput] = useState('');
   const searchTerm = useDebounce(searchInput, 200);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -285,7 +374,6 @@ export const ManageForms: React.FC = () => {
 
   const isRefetchingRef = useRef(false);
 
-  /* ── Helpers de modal de confirmação ────────────────────────────────── */
   const openConfirm = useCallback((cfg: Omit<ConfirmState, 'isOpen'>) => {
     setConfirmState({ isOpen: true, ...cfg });
   }, []);
@@ -294,7 +382,6 @@ export const ManageForms: React.FC = () => {
     setConfirmState(EMPTY_CONFIRM);
   }, []);
 
-  /* ── Carregamento de dados ──────────────────────────────────────────── */
   const refetchForms = useCallback(async () => {
     if (isRefetchingRef.current) return;
     isRefetchingRef.current = true;
@@ -322,14 +409,11 @@ export const ManageForms: React.FC = () => {
     load();
   }, [refetchForms]);
 
-  /* ── Stats de cabeçalho ─────────────────────────────────────────────── */
   const forms = formsData;
   const totalForms = forms.length;
   const publishedCount = forms.filter(f => f.isPublished).length;
   const draftCount = totalForms - publishedCount;
-  const emptyCount = forms.filter(f => (f.formSchema?.fields?.length || 0) === 0).length;
 
-  /* ── Filtros e ordenação ────────────────────────────────────────────── */
   const filteredForms = forms
     .filter(form => {
       if (statusFilter === 'published') return form.isPublished;
@@ -355,18 +439,13 @@ export const ManageForms: React.FC = () => {
       } else if (sortKey === 'createdAt') {
         cmp = new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime();
       } else if (sortKey === 'total') {
-        const sa = a.stats?.total ?? 0;
-        const sb = b.stats?.total ?? 0;
-        cmp = sa - sb;
+        cmp = (a.stats?.total ?? 0) - (b.stats?.total ?? 0);
       } else if (sortKey === 'pending') {
-        const sa = a.stats?.pending ?? 0;
-        const sb = b.stats?.pending ?? 0;
-        cmp = sa - sb;
+        cmp = (a.stats?.pending ?? 0) - (b.stats?.pending ?? 0);
       }
       return sortDir === 'asc' ? cmp : -cmp;
     });
 
-  /* ── Seleção e bulk actions ─────────────────────────────────────────── */
   const allFilteredSelected =
     filteredForms.length > 0 && filteredForms.every(f => selectedIds.has(f.id));
   const someSelected = selectedIds.size > 0;
@@ -387,26 +466,12 @@ export const ManageForms: React.FC = () => {
     });
   };
 
-  /* ── Handlers de sort ───────────────────────────────────────────────── */
   const handleSort = (key: SortKey) => {
     if (key === sortKey) {
       setSortDir(sortDir === 'asc' ? 'desc' : 'asc');
     } else {
       setSortKey(key);
       setSortDir('desc');
-    }
-  };
-
-  /* ── Handlers de ação ───────────────────────────────────────────────── */
-  const handleRefresh = async () => {
-    setIsRefreshing(true);
-    try {
-      await refetchForms();
-      toast.success('Lista atualizada!');
-    } catch {
-      toast.error('Erro ao atualizar');
-    } finally {
-      setIsRefreshing(false);
     }
   };
 
@@ -461,14 +526,10 @@ export const ManageForms: React.FC = () => {
       toast.error('Adicione campos ao formulário antes de visualizar');
       return;
     }
-
-    // Passa o token atual via ?auth= para o submission-app não exigir novo login
     const token = localStorage.getItem('japhub_token');
     const userStr = localStorage.getItem('japhub_user');
     const refreshToken = localStorage.getItem('japhub_refresh_token');
-
     const baseUrl = `${APP_CONFIG.SUBMISSION_URL}/form/${formId}`;
-
     if (token && userStr) {
       const params = new URLSearchParams({ token, user: userStr });
       if (refreshToken) params.set('refreshToken', refreshToken);
@@ -479,14 +540,8 @@ export const ManageForms: React.FC = () => {
   };
 
   const handleCopyLink = (formId: string, isPublished: boolean, hasFields: boolean) => {
-    if (!hasFields) {
-      toast.error('Formulário sem campos configurados');
-      return;
-    }
-    if (!isPublished) {
-      toast.error('Publique o formulário antes de compartilhar o link');
-      return;
-    }
+    if (!hasFields) { toast.error('Formulário sem campos configurados'); return; }
+    if (!isPublished) { toast.error('Publique o formulário antes de compartilhar o link'); return; }
     const url = `${APP_CONFIG.SUBMISSION_URL}/form/${formId}`;
     navigator.clipboard.writeText(url)
       .then(() => toast.success('Link copiado para a área de transferência!'))
@@ -513,25 +568,19 @@ export const ManageForms: React.FC = () => {
     }
   };
 
-  /* ── Bulk handlers ──────────────────────────────────────────────────── */
   const handleBulkPublish = async () => {
     const ids = [...selectedIds];
     const unpublished = ids.filter(id => {
       const f = forms.find(f => f.id === id);
       return f && !f.isPublished && (f.formSchema?.fields?.length || 0) > 0;
     });
-    if (unpublished.length === 0) {
-      toast('Nenhum formulário elegível para publicação (precisam ter campos)');
-      return;
-    }
+    if (unpublished.length === 0) { toast('Nenhum formulário elegível para publicação'); return; }
     try {
       await Promise.all(unpublished.map(id => formService.publishForm(id)));
       setFormsData(prev => prev.map(f => unpublished.includes(f.id) ? { ...f, isPublished: true } : f));
       toast.success(`${unpublished.length} formulário(s) publicado(s)`);
       setSelectedIds(new Set());
-    } catch {
-      toast.error('Erro ao publicar em lote');
-    }
+    } catch { toast.error('Erro ao publicar em lote'); }
   };
 
   const handleBulkUnpublish = () => {
@@ -546,9 +595,7 @@ export const ManageForms: React.FC = () => {
           setFormsData(prev => prev.map(f => ids.includes(f.id) ? { ...f, isPublished: false } : f));
           toast.success(`${ids.length} formulário(s) despublicado(s)`);
           setSelectedIds(new Set());
-        } catch {
-          toast.error('Erro ao despublicar em lote');
-        }
+        } catch { toast.error('Erro ao despublicar em lote'); }
       },
     });
   };
@@ -565,48 +612,42 @@ export const ManageForms: React.FC = () => {
           setFormsData(prev => prev.filter(f => !ids.includes(f.id)));
           setSelectedIds(new Set());
           toast.success(`${ids.length} formulário(s) excluído(s)`);
-        } catch {
-          toast.error('Erro ao excluir em lote');
-        }
+        } catch { toast.error('Erro ao excluir em lote'); }
       },
     });
   };
 
-  /* ── Stats helper ───────────────────────────────────────────────────── */
   const getStats = (formId: string): FormStats => {
     const form = forms.find(f => f.id === formId);
     if (form?.stats) {
       return {
-        total: form.stats.total,
-        pending: form.stats.pending,
-        approved: form.stats.approved,
-        rejected: form.stats.rejected,
-        unread: form.stats.unread,
-        todaySubmissions: form.stats.todaySubmissions,
+        total: form.stats.total, pending: form.stats.pending,
+        approved: form.stats.approved, rejected: form.stats.rejected,
+        unread: form.stats.unread, todaySubmissions: form.stats.todaySubmissions,
         requiresApproval: form.stats.requiresApproval ?? false,
       };
     }
-    return {
-      total: 0, pending: 0, approved: 0, rejected: 0,
-      unread: 0, todaySubmissions: 0, requiresApproval: false,
-    };
+    return { total: 0, pending: 0, approved: 0, rejected: 0, unread: 0, todaySubmissions: 0, requiresApproval: false };
   };
 
-  /* ── Props compartilhadas dos sub-componentes ───────────────────────── */
   const viewProps: ViewProps = {
-    forms: filteredForms,
-    getStats,
-    selectedIds,
-    onToggleSelect: toggleSelect,
-    onDelete: handleDelete,
-    onPublish: handlePublish,
-    onUnpublish: handleUnpublish,
-    onPreview: handlePreview,
-    onCopyLink: handleCopyLink,
-    onDuplicate: handleDuplicate,
+    forms: filteredForms, getStats, selectedIds,
+    onToggleSelect: toggleSelect, onDelete: handleDelete,
+    onPublish: handlePublish, onUnpublish: handleUnpublish,
+    onPreview: handlePreview, onCopyLink: handleCopyLink, onDuplicate: handleDuplicate,
   };
 
-  /* ─────────────────────────────────────────────────────────────────── */
+  const toolbarFilters = [
+    { id: 'all', label: 'Todos', icon: FileText as any },
+    { id: 'published', label: 'Publicados', icon: CheckCircle as any },
+    { id: 'draft', label: 'Rascunhos', icon: Clock as any },
+  ];
+
+  const toolbarViews = [
+    { id: 'list', label: 'Lista', icon: List as any },
+    { id: 'grid', label: 'Grade', icon: Grid3X3 as any },
+  ];
+
   return (
     <PageTransition>
       <DashboardLayout
@@ -619,202 +660,81 @@ export const ManageForms: React.FC = () => {
           />
         }
       >
-          {isLoading ? (
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-24 bg-japhub-gray-light rounded-xl animate-pulse" />
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 xl:grid-cols-4 gap-4 mb-5">
-              <StatsCard icon={FileText} label="Total" value={totalForms} variant="neutral" index={0} compact />
-              <StatsCard icon={CheckCircle} label="Publicados" value={publishedCount} variant="success" index={1} compact />
-              <StatsCard icon={Clock} label="Rascunhos" value={draftCount} variant="neutral" index={2} compact />
-              <StatsCard icon={AlertCircle} label="Sem campos" value={emptyCount} variant="error" index={3} compact />
+        <PageToolbar
+          filters={toolbarFilters}
+          activeFilter={statusFilter}
+          onFilterChange={(id) => setStatusFilter(id as StatusFilter)}
+          views={toolbarViews}
+          activeView={viewMode}
+          onViewChange={(id) => setViewMode(id as ViewMode)}
+          showPrimaryAction
+          primaryActionIcon={Plus as any}
+          primaryActionLabel="Novo Formulário"
+          onPrimaryAction={() => navigate('/forms/builder/new')}
+          searchPlaceholder="Buscar formulários..."
+          searchValue={searchInput}
+          onSearchChange={setSearchInput}
+          customActions={
+            <>
+              {sectors.length > 0 && (
+                <SectorDropdown sectors={sectors} value={sectorFilter} onChange={setSectorFilter} />
+              )}
+              <SortButton label="Data" sortKey="createdAt" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
+              <SortButton label="Título" sortKey="title" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
+              <SortButton label="Envios" sortKey="total" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
+              <SortButton label="Pendentes" sortKey="pending" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
+            </>
+          }
+        />
+
+        <div className="flex items-center justify-between mt-3 mb-1">
+          <p className="text-sm text-zinc-500">
+            Exibindo{' '}
+            <span className="font-semibold text-zinc-900 tabular-nums">{filteredForms.length}</span>{' '}
+            de{' '}
+            <span className="font-semibold text-zinc-900 tabular-nums">{forms.length}</span>{' '}
+            formulário{forms.length !== 1 ? 's' : ''}
+          </p>
+          {filteredForms.length > 0 && viewMode === 'list' && (
+            <button
+              onClick={toggleSelectAll}
+              className="text-sm font-semibold text-zinc-900 hover:text-zinc-700 transition-colors"
+            >
+              {allFilteredSelected ? 'Desmarcar todos' : 'Selecionar todos'}
+            </button>
+          )}
+        </div>
+
+        <AnimatePresence>
+          {someSelected && (
+            <div className="mb-3">
+              <BulkActionBar
+                count={selectedIds.size}
+                onPublish={handleBulkPublish}
+                onUnpublish={handleBulkUnpublish}
+                onDelete={handleBulkDelete}
+                onClear={() => setSelectedIds(new Set())}
+              />
             </div>
           )}
+        </AnimatePresence>
 
-                  {/* ── Toolbar (design system: espaçamento generoso) ── */}
-                  <motion.div
-                    initial={{ opacity: 0, y: 8 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-                    className="mt-5 bg-white rounded-xl border border-gray-200 shadow-sm p-4 sm:p-5 space-y-4 transition-shadow duration-200 hover:shadow-md"
-                  >
-                    {/* Search + Novo Formulário */}
-                    <div className="flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4">
-                      <div className="relative flex-1 min-w-0">
-                        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-japhub-text pointer-events-none" strokeWidth={2} aria-hidden />
-                        <input
-                          type="text"
-                          placeholder="Buscar formulários por título ou descrição..."
-                          value={searchInput}
-                          onChange={e => setSearchInput(e.target.value)}
-                          className="input input-with-icon-left input-with-icon-right w-full"
-                        />
-                        {searchInput && (
-                          <button
-                            onClick={() => setSearchInput('')}
-                            className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-japhub-gray-medium transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        )}
-                      </div>
-                      <Link to="/forms/builder/new" className="flex-shrink-0 order-first sm:order-none">
-                        <Button variant="primary" icon={Plus} iconPosition="left" className="w-full sm:w-auto">
-                          Novo Formulário
-                        </Button>
-                      </Link>
-                    </div>
-
-                    {/* Filters row */}
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                      {/* Status + Setor */}
-                      <div className="flex items-center gap-3 flex-wrap">
-                        {/* Status tabs — cores sólidas, sem gradiente */}
-                        <div className="flex items-center gap-0.5 p-1 bg-japhub-gray-light rounded-lg border border-gray-200">
-                          {([
-                            { key: 'all' as StatusFilter, label: 'Todos', count: totalForms },
-                            { key: 'published' as StatusFilter, label: 'Publicados', count: publishedCount },
-                            { key: 'draft' as StatusFilter, label: 'Rascunhos', count: draftCount },
-                          ]).map(tab => (
-                            <motion.button
-                              key={tab.key}
-                              onClick={() => setStatusFilter(tab.key)}
-                              className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors duration-200 ${
-                                statusFilter === tab.key
-                                  ? 'bg-japhub-gray-dark text-white'
-                                  : 'text-japhub-text hover:bg-white hover:shadow-sm'
-                              }`}
-                              whileHover={{ scale: 1.02 }}
-                              whileTap={{ scale: 0.98 }}
-                            >
-                              <span>{tab.label}</span>
-                              <span className={`text-[10px] px-1 py-0.5 rounded-full font-bold tabular-nums ${
-                                statusFilter === tab.key ? 'bg-white/20 text-white' : 'bg-gray-200 text-japhub-gray-medium'
-                              }`}>
-                                {tab.count}
-                              </span>
-                            </motion.button>
-                          ))}
-                        </div>
-
-                        {/* Setor dropdown */}
-                        {sectors.length > 0 && (
-                          <div className="relative">
-                            <select
-                              value={sectorFilter}
-                              onChange={e => setSectorFilter(e.target.value)}
-                              className="appearance-none pl-8 pr-8 py-1.5 rounded-lg border-2 border-gray-200 bg-white text-xs font-semibold text-japhub-text focus:outline-none focus:border-japhub-gray-dark transition-colors cursor-pointer"
-                            >
-                              <option value="all">Todos os setores</option>
-                              {sectors.map(s => (
-                                <option key={s.id} value={s.id}>{s.name}</option>
-                              ))}
-                            </select>
-                            <Building2 className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-japhub-gray-medium pointer-events-none" strokeWidth={2} />
-                            <ChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-japhub-gray-medium pointer-events-none" strokeWidth={2} />
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Right controls — ícones flat, sem quadrados */}
-                      <div className="flex items-center gap-3">
-                        <div className="flex items-center gap-0.5 p-1 bg-japhub-gray-light rounded-lg border border-gray-200">
-                          <motion.button
-                            onClick={() => setViewMode('list')}
-                            title="Lista"
-                            className={`p-2 rounded-lg transition-colors duration-200 ${viewMode === 'list' ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:bg-white hover:shadow-sm'}`}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                          >
-                            <List className="w-4 h-4" strokeWidth={2} />
-                          </motion.button>
-                          <motion.button
-                            onClick={() => setViewMode('grid')}
-                            title="Grade"
-                            className={`p-2 rounded-lg transition-colors duration-200 ${viewMode === 'grid' ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:bg-white hover:shadow-sm'}`}
-                            whileHover={{ scale: 1.05 }}
-                            whileTap={{ scale: 0.95 }}
-                          >
-                            <Grid3X3 className="w-4 h-4" strokeWidth={2} />
-                          </motion.button>
-                        </div>
-                        <Button
-                          onClick={handleRefresh}
-                          disabled={isRefreshing}
-                          variant="outline"
-                          icon={RefreshCw}
-                          loading={isRefreshing}
-                        >
-                          Atualizar
-                        </Button>
-                      </div>
-                    </div>
-
-                    {/* Sort row — espaçamento consistente */}
-                    <div className="flex items-center gap-3 flex-wrap">
-                      <span className="text-xs text-japhub-gray-medium font-semibold uppercase tracking-wide">Ordenar:</span>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <SortButton label="Data" sortKey="createdAt" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
-                        <SortButton label="Título" sortKey="title" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
-                        <SortButton label="Envios" sortKey="total" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
-                        <SortButton label="Pendentes" sortKey="pending" currentKey={sortKey} currentDir={sortDir} onChange={handleSort} />
-                      </div>
-                    </div>
-
-                    {/* Results summary + select all */}
-                    <div className="flex items-center justify-between pt-0.5">
-                      <p className="text-sm text-japhub-gray-medium">
-                        Exibindo{' '}
-                        <span className="font-semibold text-japhub-text tabular-nums">{filteredForms.length}</span>{' '}
-                        de{' '}
-                        <span className="font-semibold text-japhub-text tabular-nums">{forms.length}</span>{' '}
-                        formulário{forms.length !== 1 ? 's' : ''}
-                      </p>
-                      {filteredForms.length > 0 && viewMode === 'list' && (
-                        <button
-                          onClick={toggleSelectAll}
-                          className="text-xs font-semibold text-japhub-text hover:text-japhub-text transition-colors"
-                        >
-                          {allFilteredSelected ? 'Desmarcar todos' : 'Selecionar todos'}
-                        </button>
-                      )}
-                    </div>
-
-                    {/* Bulk action bar */}
-                    <AnimatePresence>
-                      {someSelected && (
-                        <BulkActionBar
-                          count={selectedIds.size}
-                          onPublish={handleBulkPublish}
-                          onUnpublish={handleBulkUnpublish}
-                          onDelete={handleBulkDelete}
-                          onClear={() => setSelectedIds(new Set())}
-                        />
-                      )}
-                    </AnimatePresence>
-                  </motion.div>
-
-                  {/* ── Content ────────────────────────────────────── */}
-                  <div className="mt-5">
-                  {isLoading ? (
-                    <FormCardSkeletonGrid count={6} />
-                  ) : forms.length === 0 ? (
-                    <EmptyFormsState />
-                  ) : filteredForms.length === 0 ? (
-                    <NoResultsState onClear={() => { setSearchInput(''); setStatusFilter('all'); setSectorFilter('all'); }} />
-                  ) : viewMode === 'list' ? (
-                    <ListView {...viewProps} />
-                  ) : (
-                    <GridView {...viewProps} />
-                  )}
-                  </div>
+        <div className="mt-2">
+          {isLoading ? (
+            <FormCardSkeletonGrid count={6} />
+          ) : forms.length === 0 ? (
+            <EmptyFormsState />
+          ) : filteredForms.length === 0 ? (
+            <NoResultsState onClear={() => { setSearchInput(''); setStatusFilter('all'); setSectorFilter('all'); }} />
+          ) : viewMode === 'list' ? (
+            <ListView {...viewProps} />
+          ) : (
+            <GridView {...viewProps} />
+          )}
+        </div>
 
       </DashboardLayout>
 
-      {/* ── Modal de confirmação global ─────────────────────────────────── */}
       <ConfirmModal
         isOpen={confirmState.isOpen}
         onClose={closeConfirm}
@@ -829,61 +749,40 @@ export const ManageForms: React.FC = () => {
   );
 };
 
-/* ─── Empty states — design system Japurá + ícone da marca ──────────────── */
+/* ─── Empty states ───────────────────────────────────────────────────────── */
 const EmptyFormsState: React.FC = () => (
-  <motion.div
-    initial={{ opacity: 0, y: 16 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-    className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 sm:p-16 text-center hover:shadow-md transition-shadow duration-200"
-  >
-    <div className="flex justify-center mb-6">
-      <img
-        src={icons.circuloJapurabilidade}
-        alt="Japurá"
-        className="w-16 h-16 sm:w-20 sm:h-20 object-contain opacity-90"
-      />
+  <div className="bg-white rounded-2xl shadow-card p-12 sm:p-16 text-center">
+    <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-zinc-100 flex items-center justify-center">
+      <FileText className="w-7 h-7 text-zinc-400" strokeWidth={2} />
     </div>
-    <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-japhub-gray-light flex items-center justify-center border border-gray-200">
-      <FileText className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
-    </div>
-    <h3 className="text-display-sm font-bold text-japhub-text mb-2">Nenhum formulário criado</h3>
-    <p className="text-sm text-japhub-gray-medium mb-8 max-w-sm mx-auto">
+    <h3 className="text-sm font-semibold text-zinc-900 mb-1">Nenhum formulário criado</h3>
+    <p className="text-sm text-zinc-500 mb-8 max-w-sm mx-auto">
       Crie seu primeiro formulário para começar a coletar respostas de forma organizada.
     </p>
     <Link to="/forms/builder/new">
-      <Button variant="primary" icon={Plus} iconPosition="left">
-        Criar primeiro formulário
-      </Button>
+      <button className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors shadow-sm">
+        <Plus className="w-4 h-4" /> Criar primeiro formulário
+      </button>
     </Link>
-  </motion.div>
+  </div>
 );
 
 const NoResultsState: React.FC<{ onClear: () => void }> = ({ onClear }) => (
-  <motion.div
-    initial={{ opacity: 0, y: 16 }}
-    animate={{ opacity: 1, y: 0 }}
-    transition={{ duration: 0.25, ease: [0.4, 0, 0.2, 1] }}
-    className="bg-white rounded-xl border border-gray-200 shadow-sm p-12 sm:p-16 text-center hover:shadow-md transition-shadow duration-200"
-  >
-    <div className="flex justify-center mb-6">
-      <img
-        src={icons.circuloJapurabilidade}
-        alt="Japurá"
-        className="w-16 h-16 sm:w-20 sm:h-20 object-contain opacity-90"
-      />
+  <div className="bg-white rounded-2xl shadow-card p-12 sm:p-16 text-center">
+    <div className="w-14 h-14 mx-auto mb-4 rounded-xl bg-zinc-100 flex items-center justify-center">
+      <Search className="w-7 h-7 text-zinc-400" strokeWidth={2} />
     </div>
-    <div className="w-12 h-12 mx-auto mb-4 rounded-lg bg-japhub-gray-light flex items-center justify-center border border-gray-200">
-      <Search className="w-6 h-6 text-japhub-gray-medium" strokeWidth={2} />
-    </div>
-    <h3 className="text-display-sm font-bold text-japhub-text mb-2">Nenhum resultado encontrado</h3>
-    <p className="text-sm text-japhub-gray-medium mb-8 max-w-sm mx-auto">
+    <h3 className="text-sm font-semibold text-zinc-900 mb-1">Nenhum resultado encontrado</h3>
+    <p className="text-sm text-zinc-500 mb-8 max-w-sm mx-auto">
       Tente buscar por outro termo ou limpe os filtros.
     </p>
-    <Button onClick={onClear} variant="outline" icon={X}>
-      Limpar busca e filtros
-    </Button>
-  </motion.div>
+    <button
+      onClick={onClear}
+      className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-100 text-zinc-800 text-sm font-medium hover:bg-zinc-200/80 transition-colors shadow-sm"
+    >
+      <X className="w-4 h-4" /> Limpar busca e filtros
+    </button>
+  </div>
 );
 
 /* ─── View props ────────────────────────────────────────────────────────── */
@@ -905,7 +804,7 @@ const ListView: React.FC<ViewProps> = ({
   forms, getStats, selectedIds, onToggleSelect,
   onDelete, onPublish, onUnpublish, onPreview, onCopyLink, onDuplicate,
 }) => (
-  <div className="space-y-2">
+  <div className="bg-white rounded-2xl border-0 shadow-card overflow-hidden">
     {forms.map((form, idx) => {
       const stats = getStats(form.id);
       const hasFields = (form.formSchema?.fields?.length || 0) > 0;
@@ -914,107 +813,94 @@ const ListView: React.FC<ViewProps> = ({
       return (
         <motion.div
           key={form.id}
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: idx * 0.02, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          whileHover={{ y: -1 }}
-          className={`group bg-white rounded-lg border border-gray-200 shadow-sm transition-shadow duration-200 cursor-pointer hover:shadow-md ${
-            isSelected
-              ? 'border-japhub-gray-dark shadow-md'
-              : ''
-          }`}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: Math.min(idx * 0.015, 0.3), duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+          className={`group transition-colors duration-150 ${
+            idx > 0 ? 'border-t border-zinc-100' : ''
+          } ${isSelected ? 'bg-zinc-50' : 'hover:bg-zinc-50/60'}`}
         >
-          <div className="px-4 py-3 flex items-center gap-3">
-            {/* Checkbox */}
+          <div className="px-5 py-3.5 flex items-center gap-4">
             <input
               type="checkbox"
               checked={isSelected}
               onChange={() => onToggleSelect(form.id)}
-              className="w-4 h-4 rounded border-gray-200 text-japhub-text cursor-pointer flex-shrink-0"
+              className="w-4 h-4 rounded border-zinc-300 text-zinc-900 cursor-pointer flex-shrink-0 accent-zinc-900"
             />
 
-            {/* Ícone — design system: sólido, sem gradiente */}
-            <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-              form.isPublished ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'
+            <div className={`w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 ${
+              form.isPublished ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-400'
             }`}>
-              <FileText className="w-5 h-5" strokeWidth={2} />
+              <FileText className="w-4.5 h-4.5" strokeWidth={2} />
             </div>
 
-            {/* Title & badges — paleta Japurá, acentos contextuais */}
             <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 flex-wrap mb-0.5">
-                <h3 className="text-sm font-bold text-japhub-text truncate">{form.title}</h3>
+              <div className="flex items-center gap-2">
+                <h3 className="text-sm font-semibold text-zinc-900 truncate">{form.title}</h3>
                 {form.isPublished ? (
-                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-success-50 text-success-700 border border-success-200">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-sm font-semibold bg-emerald-50 text-emerald-700 flex-shrink-0">
                     <CheckCircle className="w-3 h-3" strokeWidth={2} />Publicado
                   </span>
                 ) : (
-                  <span className="badge-neutral text-[11px] py-0.5">
-                    <Clock className="w-3 h-3 inline mr-0.5" strokeWidth={2} />Rascunho
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-sm font-semibold bg-zinc-100 text-zinc-500 flex-shrink-0">
+                    <Clock className="w-3 h-3" strokeWidth={2} />Rascunho
                   </span>
                 )}
                 {!hasFields && (
-                  <span className="badge-danger text-[11px] py-0.5">
-                    <AlertCircle className="w-3 h-3 inline mr-0.5" strokeWidth={2} />Sem campos
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-sm font-semibold bg-red-50 text-red-600 flex-shrink-0">
+                    <AlertCircle className="w-3 h-3" strokeWidth={2} />Sem campos
                   </span>
                 )}
                 {stats.todaySubmissions > 0 && (
-                  <span className="inline-flex items-center gap-1 bg-success-50 text-success-700 text-[11px] font-semibold px-2 py-0.5 rounded-md border border-success-200">
+                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-sm font-semibold bg-emerald-50 text-emerald-700 flex-shrink-0">
                     <Activity className="w-3 h-3" strokeWidth={2} />{stats.todaySubmissions} hoje
                   </span>
                 )}
               </div>
-              {form.description && (
-                <p className="text-xs text-japhub-gray-medium line-clamp-1">{form.description}</p>
-              )}
             </div>
 
-            {/* Metrics — tipografia design system */}
-            <div className="hidden md:flex items-center gap-4 flex-shrink-0">
-              <div className="text-center">
-                <div className="text-sm font-bold text-japhub-text leading-none tabular-nums">{stats.total}</div>
-                <div className="text-[10px] text-japhub-gray-medium font-semibold uppercase tracking-wide mt-0.5">envios</div>
+            <div className="hidden md:flex items-center gap-5 flex-shrink-0 tabular-nums">
+              <div className="text-right min-w-[3.5rem]">
+                <span className="text-sm font-bold text-zinc-900">{stats.total}</span>
+                <span className="text-sm text-zinc-400 font-medium uppercase tracking-wide ml-1">envios</span>
               </div>
               {stats.requiresApproval && (
-                <div className="text-center border-l border-gray-200 pl-4">
-                  <div className="text-sm font-bold text-warning-600 leading-none tabular-nums">{stats.pending}</div>
-                  <div className="text-[10px] text-japhub-gray-medium font-semibold uppercase tracking-wide mt-0.5">pendentes</div>
+                <div className="text-right min-w-[3.5rem]">
+                  <span className="text-sm font-bold text-amber-600">{stats.pending}</span>
+                  <span className="text-sm text-zinc-400 font-medium uppercase tracking-wide ml-1">pend.</span>
                 </div>
               )}
-              <div className="text-center border-l border-gray-200 pl-4">
-                <div className="text-[11px] text-japhub-gray-medium flex items-center gap-1 whitespace-nowrap">
-                  <Calendar className="w-3 h-3" strokeWidth={2} />
-                  {new Date(form.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' })}
-                </div>
+              <div className="flex items-center gap-1 text-sm text-zinc-400 whitespace-nowrap min-w-[5.5rem]">
+                <Calendar className="w-3.5 h-3.5" strokeWidth={2} />
+                {new Date(form.createdAt).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }).replace('.', '')}
               </div>
             </div>
 
-            {/* Actions — botões flat, bordas consistentes */}
-            <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="flex items-center gap-1 flex-shrink-0">
               <Link
                 to={`/forms/${form.id}/inbox`}
-                className="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="relative inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
-                <Inbox className="w-3 h-3" strokeWidth={2} />
+                <Inbox className="w-3.5 h-3.5" strokeWidth={2} />
                 <span className="hidden sm:inline">Inbox</span>
                 {stats.unread > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] bg-japhub-gray-dark text-white rounded-full text-[10px] font-bold flex items-center justify-center border-2 border-white px-1">
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 bg-zinc-900 text-white rounded-full text-[9px] font-bold flex items-center justify-center px-1">
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
               </Link>
               <Link
                 to={`/forms/${form.id}/table`}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-lg text-sm font-medium text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors"
               >
-                <Table className="w-3 h-3" strokeWidth={2} />
+                <Table className="w-3.5 h-3.5" strokeWidth={2} />
                 <span className="hidden sm:inline">Tabela</span>
               </Link>
               <Link
                 to={`/forms/builder/${form.id}`}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-zinc-900 text-white text-sm font-medium hover:bg-zinc-800 transition-colors"
               >
-                <Edit className="w-3 h-3" strokeWidth={2} />
+                <Edit className="w-3.5 h-3.5" strokeWidth={2} />
                 <span className="hidden sm:inline">Editar</span>
               </Link>
               <ActionMenu
@@ -1051,21 +937,18 @@ const GridView: React.FC<ViewProps> = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: idx * 0.03, duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          whileHover={{ y: -1 }}
-          className="bg-white rounded-lg border border-gray-200 flex flex-col overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-200 cursor-pointer"
+          className="bg-white rounded-2xl shadow-card flex flex-col overflow-hidden transition-all duration-200 cursor-pointer hover:shadow-lg"
         >
-          {/* Barra de status — cor sólida, design system */}
-          <div className={`h-1 ${form.isPublished ? 'bg-japhub-gray-dark' : 'bg-gray-200'}`} />
+          <div className={`h-1 ${form.isPublished ? 'bg-zinc-900' : 'bg-zinc-200'}`} />
 
-          <div className="p-4 flex flex-col flex-1 gap-3">
-            {/* Title row */}
+          <div className="p-5 flex flex-col flex-1 gap-3">
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-3 flex-1 min-w-0">
-                <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${form.isPublished ? 'bg-japhub-gray-dark text-white' : 'bg-japhub-gray-light text-japhub-gray-medium'}`}>
+                <div className={`w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 ${form.isPublished ? 'bg-zinc-900 text-white' : 'bg-zinc-100 text-zinc-500'}`}>
                   <FileText className="w-5 h-5" strokeWidth={2} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-japhub-text text-sm leading-tight line-clamp-2">{form.title}</h3>
+                  <h3 className="font-bold text-zinc-900 text-sm leading-tight line-clamp-2">{form.title}</h3>
                 </div>
               </div>
               <ActionMenu
@@ -1081,68 +964,64 @@ const GridView: React.FC<ViewProps> = ({
             </div>
 
             {form.description
-              ? <p className="text-xs text-japhub-gray-medium line-clamp-2 -mt-1">{form.description}</p>
-              : <p className="text-xs text-gray-300 italic -mt-1">Sem descrição</p>
+              ? <p className="text-sm text-zinc-500 line-clamp-2 -mt-1">{form.description}</p>
+              : <p className="text-sm text-zinc-300 italic -mt-1">Sem descrição</p>
             }
 
-            {/* Badges — paleta Japurá */}
             <div className="flex items-center gap-2 flex-wrap">
               {form.isPublished
-                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-semibold bg-success-50 text-success-700 border border-success-200"><CheckCircle className="w-3 h-3" strokeWidth={2} />Publicado</span>
-                : <span className="badge-neutral text-[11px]"><Clock className="w-3 h-3 inline mr-0.5" strokeWidth={2} />Rascunho</span>
+                ? <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-semibold bg-emerald-50 text-emerald-700"><CheckCircle className="w-3 h-3" strokeWidth={2} />Publicado</span>
+                : <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-semibold bg-zinc-100 text-zinc-600"><Clock className="w-3 h-3" strokeWidth={2} />Rascunho</span>
               }
               {!hasFields && (
-                <span className="badge-danger text-[11px]"><AlertCircle className="w-3 h-3 inline mr-0.5" strokeWidth={2} />Sem campos</span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-sm font-semibold bg-red-50 text-red-600"><AlertCircle className="w-3 h-3" strokeWidth={2} />Sem campos</span>
               )}
-              <span className="text-[11px] text-japhub-gray-medium font-medium ml-auto tabular-nums">
+              <span className="text-sm text-zinc-500 font-medium ml-auto tabular-nums">
                 {form.formSchema?.fields?.length || 0} campo{(form.formSchema?.fields?.length || 0) !== 1 ? 's' : ''}
               </span>
             </div>
 
-            {/* Stats — cores sólidas */}
-            <div className="grid grid-cols-3 gap-2 py-2 border-y border-gray-100">
+            <div className="grid grid-cols-3 gap-2 py-3 bg-zinc-50 rounded-xl -mx-1 px-1">
               <div className="text-center">
-                <div className="text-sm font-bold text-japhub-text tabular-nums">{stats.total}</div>
-                <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">envios</div>
-              </div>
-              <div className="text-center border-x border-gray-100">
-                <div className="text-sm font-bold text-japhub-text tabular-nums">{stats.unread}</div>
-                <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">não lidos</div>
+                <div className="text-sm font-bold text-zinc-900 tabular-nums">{stats.total}</div>
+                <div className="text-sm text-zinc-500 uppercase font-semibold tracking-wide">envios</div>
               </div>
               <div className="text-center">
-                <div className="text-sm font-bold text-warning-600 tabular-nums">{stats.pending}</div>
-                <div className="text-[10px] text-japhub-gray-medium uppercase font-semibold tracking-wide">pendentes</div>
+                <div className="text-sm font-bold text-zinc-900 tabular-nums">{stats.unread}</div>
+                <div className="text-sm text-zinc-500 uppercase font-semibold tracking-wide">não lidos</div>
+              </div>
+              <div className="text-center">
+                <div className="text-sm font-bold text-amber-600 tabular-nums">{stats.pending}</div>
+                <div className="text-sm text-zinc-500 uppercase font-semibold tracking-wide">pendentes</div>
               </div>
             </div>
 
-            {/* Date */}
-            <div className="flex items-center gap-1 text-[11px] text-japhub-gray-medium">
+            <div className="flex items-center gap-1 text-sm text-zinc-500">
               <Calendar className="w-3 h-3" strokeWidth={2} />
               Criado em {new Date(form.createdAt).toLocaleDateString('pt-BR')}
             </div>
 
-            {/* Actions — botões flat */}
             <div className="grid grid-cols-2 gap-1.5 mt-auto">
               <Link
                 to={`/forms/builder/${form.id}`}
-                className="flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-japhub-gray-dark text-white hover:bg-japhub-black transition-colors text-xs font-semibold"
+                className="flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-zinc-900 text-white hover:bg-zinc-800 transition-colors text-sm font-semibold shadow-sm"
               >
                 <Edit className="w-3 h-3" strokeWidth={2} /> Editar
               </Link>
               <Link
                 to={`/forms/${form.id}/inbox`}
-                className="relative flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="relative flex items-center justify-center gap-1 px-2.5 py-2 rounded-xl bg-zinc-50 text-zinc-900 hover:bg-zinc-100 transition-all duration-200 text-sm font-semibold shadow-sm"
               >
                 <Inbox className="w-3.5 h-3.5" strokeWidth={2} /> Inbox
                 {stats.unread > 0 && (
-                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] bg-japhub-gray-dark text-white rounded-full text-[9px] font-bold flex items-center justify-center border border-white px-1">
+                  <span className="absolute -top-1.5 -right-1.5 min-w-[16px] h-[16px] bg-zinc-900 text-white rounded-full text-[9px] font-bold flex items-center justify-center border border-white px-1">
                     {stats.unread > 99 ? '99+' : stats.unread}
                   </span>
                 )}
               </Link>
               <Link
                 to={`/forms/${form.id}/table`}
-                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg border border-gray-200 bg-white text-japhub-text hover:bg-japhub-gray-light transition-colors text-xs font-semibold"
+                className="col-span-2 flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-zinc-50 text-zinc-900 hover:bg-zinc-100 transition-all duration-200 text-sm font-semibold shadow-sm"
               >
                 <Table className="w-3.5 h-3.5" strokeWidth={2} /> Ver tabela de respostas
               </Link>

@@ -29,7 +29,6 @@ import { Form } from '../../types/form';
 import { sectorService, Sector } from '../../services/sectorService';
 import { ESTADOS_BR } from '../../constants/estados';
 
-// Interface para as configurações do formulário
 interface FormSettings {
   title: string;
   description: string;
@@ -64,7 +63,6 @@ const sectionConfig = [
   { id: 'redirect' as const, label: 'Redirecionamento', icon: ExternalLink, color: 'cyan' },
 ];
 
-// Toggle switch component
 const ToggleSwitch: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
@@ -72,16 +70,16 @@ const ToggleSwitch: React.FC<{
   description: string;
   icon: React.ComponentType<{ className?: string }>;
   iconColor?: string;
-}> = ({ checked, onChange, label, description, icon: Icon, iconColor = 'text-gray-400' }) => (
+}> = ({ checked, onChange, label, description, icon: Icon, iconColor = 'text-zinc-400' }) => (
   <label className="group flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-japhub-gray-light transition-all duration-150">
     <div className={`w-8 h-8 rounded-lg flex items-center justify-center transition-colors ${
-      checked ? 'bg-blue-50' : 'bg-japhub-gray-light group-hover:bg-gray-200'
+      checked ? 'bg-zinc-900' : 'bg-japhub-gray-light group-hover:bg-zinc-200'
     }`}>
-      <Icon className={`h-4 w-4 transition-colors ${checked ? 'text-japhub-text' : iconColor}`} />
+      <Icon className={`h-4 w-4 transition-colors ${checked ? 'text-white' : iconColor}`} />
     </div>
     <div className="flex-1 min-w-0">
       <span className="text-sm font-medium text-japhub-text block">{label}</span>
-      <span className="text-xs text-japhub-gray-medium leading-tight">{description}</span>
+      <span className="text-sm text-japhub-gray-medium leading-tight">{description}</span>
     </div>
     <div className="relative flex-shrink-0">
       <input
@@ -90,13 +88,12 @@ const ToggleSwitch: React.FC<{
         onChange={(e) => onChange(e.target.checked)}
         className="sr-only peer"
       />
-      <div className="w-10 h-[22px] bg-gray-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors duration-200"></div>
+      <div className="w-10 h-[22px] bg-zinc-300 rounded-full peer-checked:bg-japhub-gray-dark transition-colors duration-200"></div>
       <div className="absolute top-[3px] left-[3px] w-4 h-4 bg-white rounded-full shadow-sm peer-checked:translate-x-[18px] transition-transform duration-200"></div>
     </div>
   </label>
 );
 
-// Input field component
 const SettingsInput: React.FC<{
   label: string;
   required?: boolean;
@@ -109,23 +106,23 @@ const SettingsInput: React.FC<{
   maxLength?: number;
 }> = ({ label, required, value, onChange, placeholder, type = 'text', helpText, icon: Icon, maxLength }) => (
   <div className="space-y-1.5">
-    <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+    <label className="flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
       {Icon && <Icon className="h-3 w-3" />}
       {label}
-      {required && <span className="text-red-500 text-xs">*</span>}
+      {required && <span className="text-red-500 text-sm">*</span>}
     </label>
     <input
       type={type}
       value={value}
       onChange={(e) => onChange(e.target.value)}
       maxLength={maxLength}
-      className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400"
+      className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 focus:bg-white transition-all placeholder:text-zinc-400"
       placeholder={placeholder}
     />
     <div className="flex items-center justify-between">
-      {helpText && <p className="text-xs text-gray-400">{helpText}</p>}
+      {helpText && <p className="text-sm text-zinc-400">{helpText}</p>}
       {maxLength && (
-        <p className={`text-xs ml-auto ${value.length > maxLength * 0.9 ? 'text-amber-500' : 'text-gray-400'}`}>
+        <p className={`text-sm ml-auto ${value.length > maxLength * 0.9 ? 'text-amber-500' : 'text-zinc-400'}`}>
           {value.length}/{maxLength}
         </p>
       )}
@@ -133,7 +130,6 @@ const SettingsInput: React.FC<{
   </div>
 );
 
-// Textarea component
 const SettingsTextarea: React.FC<{
   label: string;
   value: string;
@@ -145,7 +141,7 @@ const SettingsTextarea: React.FC<{
   maxLength?: number;
 }> = ({ label, value, onChange, placeholder, rows = 2, helpText, icon: Icon, maxLength }) => (
   <div className="space-y-1.5">
-    <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+    <label className="flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
       {Icon && <Icon className="h-3 w-3" />}
       {label}
     </label>
@@ -153,14 +149,14 @@ const SettingsTextarea: React.FC<{
       value={value}
       onChange={(e) => onChange(e.target.value)}
       maxLength={maxLength}
-      className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all resize-none placeholder:text-gray-400"
+      className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 focus:bg-white transition-all resize-none placeholder:text-zinc-400"
       rows={rows}
       placeholder={placeholder}
     />
     <div className="flex items-center justify-between">
-      {helpText && <p className="text-xs text-gray-400">{helpText}</p>}
+      {helpText && <p className="text-sm text-zinc-400">{helpText}</p>}
       {maxLength && (
-        <p className={`text-xs ml-auto ${value.length > maxLength * 0.9 ? 'text-amber-500' : 'text-gray-400'}`}>
+        <p className={`text-sm ml-auto ${value.length > maxLength * 0.9 ? 'text-amber-500' : 'text-zinc-400'}`}>
           {value.length}/{maxLength}
         </p>
       )}
@@ -193,15 +189,13 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
     }
   };
 
-  // Filtrar seções se não tem form salvo
   const visibleSections = initialForm?.id
     ? sectionConfig
     : sectionConfig.filter(s => s.id !== 'publication');
 
   return (
     <div className="flex-1 flex overflow-hidden">
-      {/* Sidebar de navegação */}
-      <div className="w-48 flex-shrink-0 border-r border-gray-200 bg-white py-4 px-2 overflow-y-auto hidden lg:block">
+      <div className="w-48 flex-shrink-0 border-r border-zinc-200 bg-white py-4 px-2 overflow-y-auto hidden lg:block">
         <div className="space-y-0.5">
           {visibleSections.map((section) => {
             const isActive = activeSection === section.id;
@@ -212,41 +206,38 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                 onClick={() => scrollToSection(section.id)}
                 className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-left text-sm transition-all duration-150 ${
                   isActive
-                    ? 'bg-blue-50 text-japhub-text font-medium'
-                    : 'text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text'
+                    ? 'bg-zinc-900 text-white font-medium'
+                    : 'text-zinc-600 hover:bg-zinc-50 hover:text-japhub-text'
                 }`}
               >
                 <Icon className={`h-4 w-4 flex-shrink-0 ${
-                  isActive ? 'text-japhub-text' : 'text-gray-400'
+                  isActive ? 'text-white' : 'text-zinc-400'
                 }`} />
                 <span className="truncate">{section.label}</span>
                 {isActive && (
-                  <ChevronRight className="h-3.5 w-3.5 ml-auto text-blue-400" />
+                  <ChevronRight className="h-3.5 w-3.5 ml-auto text-white" />
                 )}
               </button>
             );
           })}
         </div>
 
-        {/* Info card */}
-        <div className="mt-6 mx-2 p-3 bg-japhub-gray-light rounded-lg border border-gray-100">
-          <p className="text-xs text-japhub-gray-medium leading-relaxed">
+        <div className="mt-6 mx-2 p-3 bg-japhub-gray-light rounded-lg border border-zinc-100">
+          <p className="text-sm text-japhub-gray-medium leading-relaxed">
             As configurações são salvas junto com o formulário ao clicar em <strong>Salvar</strong>.
           </p>
         </div>
       </div>
 
-      {/* Conteúdo principal */}
-      <div className="flex-1 overflow-y-auto formbuilder-scroll bg-japhub-gray-light/50">
-        <div className="max-w-2xl mx-auto py-6 px-6 space-y-6">
+      <div className="flex-1 overflow-y-auto formbuilder-scroll bg-zinc-50">
+        <div className="max-w-2xl mx-auto py-6 px-6 space-y-5">
 
-          {/* ═══ PUBLICAÇÃO ═══ */}
           {initialForm?.id && (
             <section id="settings-publication" className="scroll-mt-6">
-              <div className={`rounded-xl border overflow-hidden transition-all ${
+              <div className={`rounded-2xl overflow-hidden transition-all shadow-card ${
                 settings.status === 'PUBLISHED'
-                  ? 'border-emerald-200 bg-gradient-to-r from-emerald-50 to-white'
-                  : 'border-gray-200 bg-white'
+                  ? 'bg-gradient-to-r from-emerald-50 to-white'
+                  : 'bg-white'
               }`}>
                 <div className="p-5">
                   <div className="flex items-center justify-between">
@@ -259,7 +250,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                         {settings.status === 'PUBLISHED' ? (
                           <Globe className="h-5 w-5 text-emerald-600" />
                         ) : (
-                          <Eye className="h-5 w-5 text-gray-400" />
+                          <Eye className="h-5 w-5 text-zinc-400" />
                         )}
                       </div>
                       <div>
@@ -267,15 +258,15 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                           <h3 className="text-sm font-semibold text-japhub-text">
                             {settings.status === 'PUBLISHED' ? 'Publicado' : 'Rascunho'}
                           </h3>
-                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wide ${
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-sm font-semibold uppercase tracking-wide ${
                             settings.status === 'PUBLISHED'
                               ? 'bg-emerald-100 text-emerald-700'
-                              : 'bg-gray-200 text-japhub-gray-medium'
+                              : 'bg-zinc-200 text-japhub-gray-medium'
                           }`}>
                             {settings.status === 'PUBLISHED' ? 'Ativo' : 'Inativo'}
                           </span>
                         </div>
-                        <p className="text-xs text-japhub-gray-medium mt-0.5">
+                        <p className="text-sm text-japhub-gray-medium mt-0.5">
                           {settings.status === 'PUBLISHED'
                             ? 'Visível e recebendo submissões'
                             : 'Não visível para usuários externos'
@@ -288,7 +279,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                       disabled={isSaving}
                       className={`inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${
                         settings.status === 'PUBLISHED'
-                          ? 'bg-white border border-gray-200 text-japhub-text hover:bg-japhub-gray-light hover:border-gray-200 shadow-sm'
+                          ? 'bg-white border border-zinc-200 text-japhub-text hover:bg-japhub-gray-light hover:border-zinc-200 shadow-sm'
                           : 'bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm shadow-emerald-200'
                       }`}
                     >
@@ -309,11 +300,10 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                   </div>
                 </div>
 
-                {/* Barra de URL do formulário */}
                 {settings.status === 'PUBLISHED' && initialForm?.id && (
                   <div className="border-t border-emerald-100 bg-emerald-50/50 px-5 py-3 flex items-center gap-2">
                     <Link2 className="h-3.5 w-3.5 text-emerald-600 flex-shrink-0" />
-                    <code className="text-xs text-emerald-700 bg-emerald-100/60 px-2 py-1 rounded flex-1 truncate font-mono">
+                    <code className="text-sm text-emerald-700 bg-emerald-100/60 px-2 py-1 rounded flex-1 truncate font-mono">
                       {window.location.origin}/form/{initialForm.id}
                     </code>
                     <button
@@ -331,10 +321,9 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
             </section>
           )}
 
-          {/* ═══ INFORMAÇÕES BÁSICAS ═══ */}
           <section id="settings-basic" className="scroll-mt-6">
             <SectionHeader icon={FileText} title="Informações Básicas" color="blue" />
-            <div className="bg-white rounded-xl border border-gray-200 p-5 mt-2 space-y-4">
+            <div className="bg-white rounded-2xl shadow-card p-5 mt-2 space-y-4">
               <SettingsInput
                 label="Título do Formulário"
                 required
@@ -354,14 +343,14 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                 maxLength={500}
               />
               <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
                   <MapPin className="h-3 w-3" />
                   Estado(s) <span className="text-red-500">*</span>
                 </label>
-                <p className="text-xs text-gray-500 mb-2">
+                <p className="text-sm text-zinc-500 mb-2">
                   Selecione ao menos um estado. Obrigatório para manter a organização por filtros.
                 </p>
-                <div className="max-h-48 overflow-y-auto rounded-lg border border-gray-200 bg-japhub-gray-light p-3 space-y-2 main-scroll-clean">
+                <div className="max-h-48 overflow-y-auto rounded-lg border border-zinc-200 bg-japhub-gray-light p-3 space-y-2 main-scroll-clean">
                   {ESTADOS_BR.map((estado) => {
                     const checked = settings.stateIds.includes(estado.id);
                     return (
@@ -378,7 +367,7 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                               : settings.stateIds.filter((id) => id !== estado.id);
                             updateSetting('stateIds', next);
                           }}
-                          className="rounded border-gray-300 text-japhub-text focus:ring-japhub-gray-dark/20"
+                          className="rounded border-zinc-300 text-japhub-gray-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                         />
                         <span className="text-sm text-japhub-text">{estado.name}</span>
                       </label>
@@ -386,20 +375,20 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                   })}
                 </div>
                 {settings.stateIds.length === 0 && (
-                  <p className="text-xs text-amber-600 font-medium mt-1">
+                  <p className="text-sm text-amber-600 font-medium mt-1">
                     Selecione pelo menos um estado para salvar o formulário.
                   </p>
                 )}
               </div>
               <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
                   <FolderOpen className="h-3 w-3" />
                   Setor <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={settings.sectorId}
                   onChange={(e) => updateSetting('sectorId', e.target.value)}
-                  className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all"
+                  className="w-full px-3 py-2.5 text-sm bg-japhub-gray-light border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 focus:bg-white transition-all"
                 >
                   <option value="">Selecione um setor</option>
                   {sectors.map((sector) => (
@@ -408,11 +397,11 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                     </option>
                   ))}
                 </select>
-                <p className="text-xs text-gray-400">
+                <p className="text-sm text-zinc-400">
                   Obrigatório para organizar formulários por setor.
                 </p>
                 {!settings.sectorId && (
-                  <p className="text-xs text-amber-600 font-medium mt-1">
+                  <p className="text-sm text-amber-600 font-medium mt-1">
                     Selecione um setor para salvar o formulário.
                   </p>
                 )}
@@ -420,10 +409,9 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
             </div>
           </section>
 
-          {/* ═══ PÁGINA DE SUCESSO ═══ */}
           <section id="settings-success" className="scroll-mt-6">
             <SectionHeader icon={PartyPopper} title="Página de Sucesso" color="violet" />
-            <div className="bg-white rounded-xl border border-gray-200 mt-2 overflow-hidden">
+            <div className="bg-white rounded-2xl shadow-card mt-2 overflow-hidden">
               <div className="p-5 space-y-4">
                 <SettingsInput
                   label="Título da Página"
@@ -452,11 +440,10 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
                 />
               </div>
 
-              {/* Preview Toggle */}
-              <div className="border-t border-gray-100">
+              <div className="border-t border-zinc-100">
                 <button
                   onClick={() => setShowSuccessPreview(!showSuccessPreview)}
-                  className="w-full flex items-center justify-between px-5 py-3 text-xs font-medium text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
+                  className="w-full flex items-center justify-between px-5 py-3 text-sm font-medium text-japhub-gray-medium hover:text-japhub-text hover:bg-japhub-gray-light transition-colors"
                 >
                   <span className="flex items-center gap-1.5">
                     <Monitor className="h-3.5 w-3.5" />
@@ -467,11 +454,11 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
 
                 {showSuccessPreview && (
                   <div className="px-5 pb-5">
-                    <div className="bg-gradient-to-b from-gray-50 to-white border border-gray-200 rounded-xl p-8 text-center">
+                    <div className="bg-gradient-to-b from-zinc-50 to-white border border-zinc-200 rounded-xl p-8 text-center">
                       <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-emerald-100 flex items-center justify-center">
                         <CheckCircle2 className="h-7 w-7 text-emerald-600" />
                       </div>
-                      <h3 className="text-lg font-semibold text-japhub-text">
+                      <h3 className="text-xl font-semibold text-japhub-text">
                         {settings.successPageTitle || 'Formulário Enviado'}
                       </h3>
                       <p className="text-sm text-japhub-gray-medium mt-2 max-w-sm mx-auto">
@@ -490,66 +477,64 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
             </div>
           </section>
 
-          {/* ═══ COMPORTAMENTO ═══ */}
           <section id="settings-behavior" className="scroll-mt-6">
             <SectionHeader icon={Settings} title="Comportamento" color="orange" />
-            <div className="bg-white rounded-xl border border-gray-200 mt-2 p-2">
+            <div className="bg-white rounded-2xl shadow-card mt-2 p-2">
               <ToggleSwitch
                 checked={settings.allowMultipleSubmissions}
                 onChange={(v) => updateSetting('allowMultipleSubmissions', v)}
                 label="Múltiplas submissões"
                 description="Permitir que o mesmo usuário envie mais de uma vez"
                 icon={Repeat}
-                iconColor="text-gray-400"
+                iconColor="text-zinc-400"
               />
-              <div className="border-t border-gray-100 mx-3" />
+              <div className="border-t border-zinc-100 mx-3" />
               <ToggleSwitch
                 checked={settings.requireAuthentication}
                 onChange={(v) => updateSetting('requireAuthentication', v)}
                 label="Exigir autenticação"
                 description="Apenas usuários logados podem enviar"
                 icon={Lock}
-                iconColor="text-gray-400"
+                iconColor="text-zinc-400"
               />
-              <div className="border-t border-gray-100 mx-3" />
+              <div className="border-t border-zinc-100 mx-3" />
               <ToggleSwitch
                 checked={settings.showProgressBar}
                 onChange={(v) => updateSetting('showProgressBar', v)}
                 label="Barra de progresso"
                 description="Mostrar progresso de preenchimento no topo"
                 icon={BarChart3}
-                iconColor="text-gray-400"
+                iconColor="text-zinc-400"
               />
             </div>
           </section>
 
-          {/* ═══ REDIRECIONAMENTO ═══ */}
           <section id="settings-redirect" className="scroll-mt-6">
             <SectionHeader icon={ExternalLink} title="Redirecionamento" color="cyan" />
-            <div className="bg-white rounded-xl border border-gray-200 p-5 mt-2">
+            <div className="bg-white rounded-2xl shadow-card p-5 mt-2">
               <div className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">
+                <label className="flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">
                   <Link2 className="h-3 w-3" />
                   URL após envio
                 </label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Globe className="h-4 w-4 text-gray-400" />
+                    <Globe className="h-4 w-4 text-zinc-400" />
                   </div>
                   <input
                     type="url"
                     value={settings.redirectUrl}
                     onChange={(e) => updateSetting('redirectUrl', e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-japhub-gray-light border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-japhub-gray-dark/20 focus:border-blue-400 focus:bg-white transition-all placeholder:text-gray-400 font-mono text-xs"
+                    className="w-full pl-9 pr-3 py-2.5 text-sm bg-japhub-gray-light border border-zinc-200 rounded-lg focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 focus:bg-white transition-all placeholder:text-zinc-400 font-mono text-sm"
                     placeholder="https://exemplo.com/obrigado"
                   />
                 </div>
-                <p className="text-xs text-gray-400 flex items-center gap-1">
+                <p className="text-sm text-zinc-400 flex items-center gap-1">
                   <RefreshCw className="h-3 w-3" />
                   Redirecionar automaticamente após o envio do formulário (opcional)
                 </p>
                 {settings.redirectUrl && !settings.redirectUrl.startsWith('http') && (
-                  <p className="text-xs text-amber-600 flex items-center gap-1 mt-1">
+                  <p className="text-sm text-amber-600 flex items-center gap-1 mt-1">
                     <Shield className="h-3 w-3" />
                     A URL deve começar com http:// ou https://
                   </p>
@@ -558,7 +543,6 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
             </div>
           </section>
 
-          {/* Spacer bottom */}
           <div className="h-8" />
         </div>
       </div>
@@ -566,7 +550,6 @@ export const FormSettingsPanel: React.FC<FormSettingsPanelProps> = ({
   );
 };
 
-// Componente auxiliar de header de seção
 const SectionHeader: React.FC<{
   icon: React.ComponentType<{ className?: string }>;
   title: string;

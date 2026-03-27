@@ -5,17 +5,23 @@ import { getSupabase, FILES_BUCKET } from '../lib/supabase';
 import * as fs from 'fs';
 import * as path from 'path';
 import { v4 as uuidv4 } from 'uuid';
+import sharp from 'sharp';
 
 const UPLOAD_PATH = process.env['UPLOAD_PATH'] || './uploads';
-const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
+const MAX_FILE_SIZE = 50 * 1024 * 1024; // 50MB (vídeos precisam de mais espaço)
 const ALLOWED_MIME_TYPES = [
   'application/pdf',
   'image/jpeg',
-  'image/jpg', // Alguns sistemas enviam jpg em vez de jpeg
+  'image/jpg',
   'image/png',
   'image/gif',
-  'image/webp', // Adicionar suporte a WebP
-  'image/bmp', // Adicionar suporte a BMP
+  'image/webp',
+  'image/bmp',
+  'video/mp4',
+  'video/webm',
+  'video/quicktime', // .mov
+  'video/x-msvideo', // .avi
+  'video/x-matroska', // .mkv
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
   'application/vnd.ms-excel', // .xls
   'application/msword', // .doc
@@ -31,6 +37,11 @@ const EXTENSION_TO_MIME_TYPE: Record<string, string> = {
   '.webp': 'image/webp',
   '.bmp': 'image/bmp',
   '.pdf': 'application/pdf',
+  '.mp4': 'video/mp4',
+  '.webm': 'video/webm',
+  '.mov': 'video/quicktime',
+  '.avi': 'video/x-msvideo',
+  '.mkv': 'video/x-matroska',
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',
   '.doc': 'application/msword',
@@ -46,6 +57,11 @@ const ensureUploadDirectory = () => {
 };
 
 ensureUploadDirectory();
+
+const THUMBNAIL_MAX_EDGE = 256;
+const THUMB_WEBP_QUALITY = 78;
+/** ~268M pixels — evita decompression bomb; acima disso sharp rejeita. */
+const SHARP_INPUT_PIXEL_LIMIT = 268_402_689;
 
 export interface FileUploadResult {
   id: string;
@@ -447,6 +463,99 @@ export class FileService {
     }
   }
 
+  /** Chave no bucket (Supabase) ou nome relativo em uploads/thumbnails (legado). */
+  private static thumbnailStorageKey(fileId: string): string {
+    return `thumbnails/${fileId}.webp`;
+  }
+
+  private static fileIsInSupabaseStorage(filePath: string): boolean {
+    return !filePath.includes(path.sep) && !filePath.includes('/') && !filePath.includes('\\');
+  }
+
+  private static localThumbnailPath(fileId: string): string {
+    return path.join(UPLOAD_PATH, 'thumbnails', `${fileId}.webp`);
+  }
+
+  private static async renderThumbnailWebp(original: Buffer): Promise<Buffer> {
+    return sharp(original, { limitInputPixels: SHARP_INPUT_PIXEL_LIMIT })
+      .rotate()
+      .resize(THUMBNAIL_MAX_EDGE, THUMBNAIL_MAX_EDGE, {
+        fit: 'inside',
+        withoutEnlargement: true,
+      })
+      .webp({ quality: THUMB_WEBP_QUALITY, effort: 4 })
+      .toBuffer();
+  }
+
+  /**
+   * Retorna WebP pequeno para preview em grade (cache em Storage ou disco).
+   * Lança se o arquivo não existir ou não for imagem raster suportada pelo sharp.
+   */
+  static async getImageThumbnailWebp(fileId: string): Promise<Buffer> {
+    const file = await this.getFile(fileId);
+    const mime = (file.mimeType || '').toLowerCase();
+    if (!mime.startsWith('image/')) {
+      throw new Error('Arquivo não é imagem');
+    }
+    // SVG e similares: sharp pode falhar — tratamos abaixo
+    if (mime === 'image/svg+xml') {
+      throw new Error('Formato de imagem não suportado para miniatura');
+    }
+
+    const supabase = this.fileIsInSupabaseStorage(file.path);
+
+    if (supabase) {
+      const thumbKey = this.thumbnailStorageKey(fileId);
+      const { data: cached, error: cacheErr } = await getSupabase().storage
+        .from(FILES_BUCKET)
+        .download(thumbKey);
+
+      if (!cacheErr && cached) {
+        const ab = await cached.arrayBuffer();
+        return Buffer.from(ab);
+      }
+
+      const original = await this.getFileBuffer(fileId);
+      let webp: Buffer;
+      try {
+        webp = await this.renderThumbnailWebp(original);
+      } catch (e: any) {
+        logger.warn('Falha ao gerar thumbnail (sharp)', { fileId, message: e?.message });
+        throw new Error('Não foi possível gerar miniatura desta imagem');
+      }
+
+      const { error: upErr } = await getSupabase().storage.from(FILES_BUCKET).upload(thumbKey, webp, {
+        contentType: 'image/webp',
+        upsert: true,
+      });
+      if (upErr) {
+        logger.warn('Thumbnail gerado mas não persistido no Storage', { fileId, message: upErr.message });
+      }
+      return webp;
+    }
+
+    // Legado: disco local
+    const dir = path.join(UPLOAD_PATH, 'thumbnails');
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    const localThumb = this.localThumbnailPath(fileId);
+    if (fs.existsSync(localThumb)) {
+      return fs.readFileSync(localThumb);
+    }
+
+    const original = await this.getFileBuffer(fileId);
+    let webp: Buffer;
+    try {
+      webp = await this.renderThumbnailWebp(original);
+    } catch (e: any) {
+      logger.warn('Falha ao gerar thumbnail local (sharp)', { fileId, message: e?.message });
+      throw new Error('Não foi possível gerar miniatura desta imagem');
+    }
+    fs.writeFileSync(localThumb, webp);
+    return webp;
+  }
+
   static async deleteFile(fileId: string, deletedBy?: string): Promise<void> {
     const file = await this.getFile(fileId);
 
@@ -519,19 +628,21 @@ export class FileService {
         storagePath: file.path,
       });
 
+      const thumbKey = FileService.thumbnailStorageKey(fileId);
       const { error: storageError } = await getSupabase().storage
         .from(FILES_BUCKET)
         .remove([file.path]);
 
       if (storageError) {
         logger.error('❌ Erro ao deletar arquivo do Supabase Storage:', storageError);
-        // Continuar mesmo se houver erro no storage (arquivo pode já ter sido deletado)
       } else {
         logger.info('✅ Arquivo deletado do Supabase Storage', {
           fileId,
           storagePath: file.path,
         });
       }
+
+      await getSupabase().storage.from(FILES_BUCKET).remove([thumbKey]);
     } else {
       // Deletar arquivo físico local (compatibilidade retroativa)
       if (fs.existsSync(file.path)) {
@@ -540,6 +651,14 @@ export class FileService {
           fileId,
           localPath: file.path,
         });
+      }
+      const localThumb = FileService.localThumbnailPath(fileId);
+      if (fs.existsSync(localThumb)) {
+        try {
+          fs.unlinkSync(localThumb);
+        } catch {
+          /* ignore */
+        }
       }
     }
 

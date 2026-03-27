@@ -89,7 +89,7 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
 
   return (
     <div
-      className="relative bg-white rounded-2xl shadow-sm border border-gray-200 cursor-pointer group hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
+      className="relative bg-white rounded-2xl shadow-sm border border-zinc-200 group hover:shadow-lg hover:-translate-y-1 transition-all duration-300"
     >
       <div className="p-4">
         {/* Layout em Lista Horizontal */}
@@ -109,13 +109,13 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
             </h3>
             <div className="flex items-center gap-3">
               {form.requiresApproval && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-success-50 text-success-700">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium bg-success-50 text-success-700">
                   <CheckCircle className="w-3 h-3 mr-1" />
                   Com Aprovação
                 </span>
               )}
               {hasActivity && (
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-japhub-gray-dark text-white">
+                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-sm font-medium bg-japhub-gray-dark text-white">
                   <Activity className="w-3 h-3 mr-1" />
                   {stats.todaySubmissions}
                 </span>
@@ -126,11 +126,11 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
           {/* Número de Envios */}
           <div className="flex-shrink-0 text-center px-4">
             <div className="text-2xl font-bold text-japhub-text tabular-nums">{stats.total}</div>
-            <div className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">envios</div>
+            <div className="text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">envios</div>
           </div>
 
           {/* Data de Criação */}
-          <div className="flex-shrink-0 text-center px-4 border-l border-gray-200">
+          <div className="flex-shrink-0 text-center px-4 border-l border-zinc-200">
             <div className="flex items-center gap-1.5 text-sm font-medium text-japhub-gray-dark">
               <Calendar className="w-4 h-4" strokeWidth={2} />
               <span>{formatDate(form.createdAt)}</span>
@@ -138,13 +138,13 @@ export const FormCard: React.FC<FormCardProps> = ({ form }) => {
           </div>
 
           {/* Botões de Ação */}
-          <div className="flex-shrink-0 flex items-center gap-2 border-l border-gray-200 pl-4">
+          <div className="flex-shrink-0 flex items-center gap-2 border-l border-zinc-200 pl-4">
             <button
               onClick={(e) => {
                 e.stopPropagation()
                 handleViewInbox(e)
               }}
-              className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-xl border-2 border-gray-200 bg-white text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
+              className="relative flex items-center justify-center gap-2 h-10 px-4 rounded-xl border-2 border-zinc-200 bg-white text-sm font-semibold transition-all duration-200 shadow-sm hover:shadow-md hover:-translate-y-0.5"
               style={{
                 borderColor: stats.unread > 0 ? '#2563EB50' : 'rgba(32, 33, 33, 0.3)',
                 color: stats.unread > 0 ? '#2563EB' : '#202121',

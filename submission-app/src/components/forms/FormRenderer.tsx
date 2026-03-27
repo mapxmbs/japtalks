@@ -27,6 +27,7 @@ export const FormRenderer: React.FC<FormRendererProps> = ({
         <FormField
           key={field.id}
           field={field}
+          formId={form.id}
           value={formData[field.id]}
           onChange={(value) => setFormData(prev => ({ ...prev, [field.id]: value }))}
         />

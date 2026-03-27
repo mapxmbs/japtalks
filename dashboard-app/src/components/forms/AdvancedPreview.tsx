@@ -190,7 +190,7 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
                   <div className="mx-auto w-16 h-16 bg-japhub-gray-light rounded-full flex items-center justify-center mb-4">
                     <Info className="h-8 w-8 text-gray-400" />
                   </div>
-                  <h3 className="text-lg font-medium text-japhub-black mb-2">
+                  <h3 className="text-base font-medium text-japhub-black mb-2">
                     Nenhum campo visível
                   </h3>
                   <p className="text-japhub-gray-medium">
@@ -275,7 +275,7 @@ export const AdvancedPreview: React.FC<AdvancedPreviewProps> = ({
                   <h4 className="text-sm font-medium text-japhub-black mb-2">
                     Dados do Formulário (Debug)
                   </h4>
-                  <pre className="text-xs text-japhub-gray-medium overflow-auto bg-white p-3 rounded border">
+                  <pre className="text-sm text-japhub-gray-medium overflow-auto bg-white p-3 rounded border">
                     {JSON.stringify(formData, null, 2)}
                   </pre>
                 </div>

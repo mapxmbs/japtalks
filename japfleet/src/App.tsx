@@ -30,19 +30,19 @@ const VehiclePermissionsAdminPage = lazy(() => import('./pages/VehiclePermission
 /** Redireciona para a primeira rota acessível ou mostra o Resumo */
 const JapFleetEntryRedirect: React.FC<{ user: any }> = ({ user }) => {
   const { permissions, loading } = usePermissionContext();
-  if (loading) return null;
 
-  // Se tem acesso ao dashboard, renderiza o Resumo
+  if (loading) {
+    return <LoadingView />;
+  }
+
   if (permissions?.canViewDashboard) {
-    const ResumoPage = lazy(() => import('./pages/JapFleetResumoPage').then((m) => ({ default: m.JapFleetResumoPage })));
     return (
-      <Suspense fallback={<LoadingView message="Carregando..." />}>
-        <ResumoPage user={user} />
+      <Suspense fallback={<LoadingView />}>
+        <JapFleetResumoPage user={user} />
       </Suspense>
     );
   }
 
-  // Procura a primeira rota acessível (pula /japfleet que é o próprio Resumo)
   if (permissions) {
     for (const route of BASE_JAPFLEET_ROUTES) {
       if (route.to === '/japfleet') continue;
@@ -86,7 +86,7 @@ const App = () => {
     return (
       <>
         <ScrollToTop />
-        <Suspense fallback={<LoadingView message="Carregando rota..." />}>
+        <Suspense fallback={<LoadingView />}>
           <Routes>
             <Route path="/rotas/publica/:token" element={<JapFleetRotasPublicPage />} />
           </Routes>
@@ -100,7 +100,7 @@ const App = () => {
   }
 
   if (!isReady || !user) {
-    return <LoadingView message="Validando credenciais e permissões..." />;
+    return <LoadingView />;
   }
 
   return (
@@ -113,7 +113,7 @@ const App = () => {
         element={
           <JapLogLayout user={user}>
             <PermissionProvider userId={user?.id} userRole={(user as { role?: string })?.role}>
-              <Suspense fallback={<LoadingView message="Carregando..." />}>
+              <Suspense fallback={<LoadingView />}>
                 <Routes>
                   <Route path="/" element={<Navigate to="/japfleet" replace />} />
                   <Route path="/modules" element={<ModuleSelectorPage />} />

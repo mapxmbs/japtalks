@@ -4,6 +4,8 @@ import { X, User, Mail, Shield, Building } from 'lucide-react';
 import { User as UserType, UserUpdateRequest } from '../../types/user';
 import axios from 'axios';
 import { buildApiUrl, getAuthHeaders } from '../../utils/apiConfig';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface Department {
   id: string;
@@ -99,28 +101,28 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
   if (!isOpen || !user) return null;
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-      <div className="bg-white rounded-lg w-full max-w-md max-h-[90vh] overflow-y-auto">
+    <div className={DesignTokens.modal.overlay}>
+      <div className={clsx(DesignTokens.modal.container, '!max-w-md')}>
         {/* Header */}
-        <div className="flex items-center justify-between p-6 border-b border-gray-200">
-          <h3 className="text-lg font-semibold text-japhub-text">Editar Usuário</h3>
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between border-b border-zinc-200/70')}>
+          <h3 className={DesignTokens.typography.modalTitle}>Editar Usuário</h3>
           <button
             onClick={handleClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className={DesignTokens.button.icon}
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit(handleFormSubmit)} className="p-6 space-y-4">
+        <form onSubmit={handleSubmit(handleFormSubmit)} className={clsx(DesignTokens.modal.body, 'space-y-4')}>
           {/* Nome */}
           <div>
-            <label htmlFor="name" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="name" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Nome Completo *
             </label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <User className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('name', {
                   required: 'Nome é obrigatório',
@@ -130,22 +132,22 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                   }
                 })}
                 type="text"
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 placeholder="Digite o nome completo"
               />
             </div>
             {errors.name && (
-              <p className="mt-1 text-sm text-red-600">{errors.name.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.name.message}</p>
             )}
           </div>
 
           {/* Email */}
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="email" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               E-mail *
             </label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <input
                 {...register('email', {
                   required: 'E-mail é obrigatório',
@@ -155,47 +157,47 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                   }
                 })}
                 type="email"
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 placeholder="Digite o e-mail"
               />
             </div>
             {errors.email && (
-              <p className="mt-1 text-sm text-red-600">{errors.email.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.email.message}</p>
             )}
           </div>
 
           {/* Role */}
           <div>
-            <label htmlFor="role" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="role" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Função *
             </label>
             <div className="relative">
-              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+              <Shield className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4" />
               <select
                 {...register('role', {
                   required: 'Função é obrigatória'
                 })}
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
               >
                 <option value="admin">Administrador (acesso ao System Admin)</option>
                 <option value="user">Usuário</option>
               </select>
             </div>
             {errors.role && (
-              <p className="mt-1 text-sm text-red-600">{errors.role.message}</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.role.message}</p>
             )}
           </div>
 
           {/* Departamento */}
           <div>
-            <label htmlFor="department" className="block text-sm font-medium text-gray-700 mb-2">
+            <label htmlFor="department" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
               Departamento
             </label>
             <div className="relative">
-              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4 z-10" />
+              <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 text-zinc-400 h-4 w-4 z-10" />
               <select
                 {...register('department')}
-                className="pl-10 input input-md w-full"
+                className={clsx(DesignTokens.japhub.form.control, 'pl-10')}
                 disabled={isLoadingDepartments}
               >
                 <option value="">Selecione um departamento (opcional)</option>
@@ -207,10 +209,10 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               </select>
             </div>
             {isLoadingDepartments && (
-              <p className="mt-1 text-xs text-gray-500">Carregando departamentos...</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>Carregando departamentos...</p>
             )}
             {!isLoadingDepartments && departments.length === 0 && (
-              <p className="mt-1 text-xs text-gray-500">Nenhum departamento disponível</p>
+              <p className={clsx('mt-1', DesignTokens.typography.bodySmall)}>Nenhum departamento disponível</p>
             )}
           </div>
 
@@ -220,13 +222,13 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               <input
                 {...register('isActive')}
                 type="checkbox"
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
               />
-              <span className="text-sm font-medium text-gray-700">
+              <span className={DesignTokens.typography.label}>
                 Usuário ativo
               </span>
             </label>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
               Usuários inativos não podem fazer login no sistema
             </p>
           </div>
@@ -237,9 +239,9 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
               <input
                 {...register('changePassword')}
                 type="checkbox"
-                className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                className="h-4 w-4 text-japhub-gray-dark focus-visible:ring-zinc-900/20 border-zinc-300 rounded"
               />
-              <span className="text-sm font-medium text-gray-700">
+              <span className={DesignTokens.typography.label}>
                 Alterar senha
               </span>
             </label>
@@ -248,7 +250,7 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
           {/* Nova senha (condicional) */}
           {showPasswordField && (
             <div>
-              <label htmlFor="newPassword" className="block text-sm font-medium text-gray-700 mb-2">
+              <label htmlFor="newPassword" className={clsx(DesignTokens.typography.label, 'block mb-1.5')}>
                 Nova Senha *
               </label>
               <div className="relative">
@@ -260,20 +262,20 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
                     }
                   })}
                   type="password"
-                  className="input input-md w-full"
+                  className={DesignTokens.japhub.form.control}
                   placeholder="Digite a nova senha"
                 />
               </div>
               {errors.newPassword && (
-                <p className="mt-1 text-sm text-red-600">{errors.newPassword.message}</p>
+                <p className={clsx('mt-1', DesignTokens.typography.bodySmall, '!text-red-600')}>{errors.newPassword.message}</p>
               )}
             </div>
           )}
 
           {/* Informações do usuário */}
-          <div className="bg-gray-50 p-4 rounded-lg">
-            <h4 className="text-sm font-medium text-japhub-text mb-2">Informações:</h4>
-            <div className="text-xs text-gray-600 space-y-1">
+          <div className={clsx('p-4', DesignTokens.border.radiusSmall, 'bg-zinc-50')}>
+            <h4 className={clsx(DesignTokens.typography.label, 'mb-2')}>Informações:</h4>
+            <div className={clsx(DesignTokens.typography.bodySmall, 'space-y-1')}>
               <p><strong>ID:</strong> {user.id}</p>
               <p><strong>Criado em:</strong> {new Date(user.createdAt).toLocaleDateString('pt-BR')}</p>
               <p><strong>Última atualização:</strong> {new Date(user.updatedAt).toLocaleDateString('pt-BR')}</p>
@@ -281,17 +283,17 @@ export const UserEditModal: React.FC<UserEditModalProps> = ({
           </div>
 
           {/* Actions */}
-          <div className="flex justify-end space-x-3 pt-4">
+          <div className={clsx(DesignTokens.modal.footer, '!bg-transparent !border-0 !px-0')}>
             <button
               type="button"
               onClick={handleClose}
-              className="btn btn-outline btn-md"
+              className={DesignTokens.japhub.button.secondary}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              className="btn btn-primary btn-md"
+              className={DesignTokens.japhub.button.primary}
             >
               Salvar Alterações
             </button>
