@@ -62,6 +62,12 @@ app.use('/admin/static', createProxyMiddleware({
   ws: true,
   onError: proxyErrorHandler('sistema_admin', 3000, ''),
 }));
+// CRA dev server ignora PUBLIC_URL em dev — assets vêm em /static/ sem prefixo /admin/
+app.use('/static', createProxyMiddleware({
+  target: `http://${HOST}:3000`,
+  changeOrigin: true,
+  onError: proxyErrorHandler('sistema_admin', 3000, ''),
+}));
 app.use('/admin', createProxyMiddleware({
   target: `http://${HOST}:3000`,
   changeOrigin: true,
