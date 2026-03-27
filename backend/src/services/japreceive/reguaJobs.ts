@@ -11,6 +11,7 @@ import { getMarketingCloudDispatch } from './marketingCloudDispatchService';
 import { REGUA_TIPO, getEtapaByCode } from './reguaConstants';
 import { decidirCanalAutomatico } from './reguaEngineService';
 import { logger } from '../../utils/logger';
+import { getSerasaService } from './serasaService';
 
 const engine = new ReguaEngineService(prisma);
 const CORTE_SOLUTI = new Date('2025-12-31T23:59:59.999Z');
@@ -294,6 +295,38 @@ export async function runReguaJobContinuo(): Promise<void> {
       try {
         const etapa = getEtapaByCode(p.etapaCode);
         if (etapa?.tipo === REGUA_TIPO.ADMIN) {
+          // D+30: envia para Serasa e inicia hibernação.
+          if (p.etapaCode === 'D+30') {
+            try {
+              await getSerasaService().incluirSpc(p.tituloId);
+            } catch (error) {
+              await engine.atualizarStatusExecucao(p.id, 'FALHOU');
+              logger.warn('[Regua] Falha ao enviar título para Serasa no D+30', {
+                tituloId: p.tituloId,
+                execucaoId: p.id,
+                error: (error as Error)?.message,
+              });
+              processados++;
+              continue;
+            }
+          }
+          // D+48: marca negativação efetiva no estado da régua.
+          if (p.etapaCode === 'D+48') {
+            await prisma.japReceiveTituloReguaEstado.upsert({
+              where: { tituloId: p.tituloId },
+              create: {
+                tituloId: p.tituloId,
+                statusRegua: 'NEGATIVADO_SERASA',
+                etapaAtualCodigo: 'D+48',
+                dataUltimaExecucao: new Date(),
+              },
+              update: {
+                statusRegua: 'NEGATIVADO_SERASA',
+                etapaAtualCodigo: 'D+48',
+                dataUltimaExecucao: new Date(),
+              },
+            });
+          }
           await engine.atualizarStatusExecucao(p.id, 'DISPARADO');
           processados++;
           continue;

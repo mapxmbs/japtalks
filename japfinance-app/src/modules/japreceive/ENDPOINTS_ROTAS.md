@@ -33,6 +33,12 @@ Todas as rotas exigem: `authenticateToken` + `requireJapReceiveAccess` (exceto w
 | POST | `/actions/send-message` | `postSendMessage(tituloId, options?)` | `CollectorQueue`, `CollectionRulerPanel` |
 | GET/POST/PATCH/DELETE | `/avisos` | `getAvisos`, `postAviso`, `patchAviso`, `deleteAviso` | `NoticeBoard` |
 | GET/POST/PATCH | `/notas` | `getNotas`, `postNota`, `patchNota` | `NotasPanel` |
+| GET | `/serasa/titulos` | `getSerasaTitulos()` | `SerasaPanel` |
+| POST | `/serasa/incluir` | `postSerasaIncluir(tituloId)` | `SerasaPanel` (ações manuais/admin) |
+| POST | `/serasa/excluir` | `postSerasaExcluir(tituloId, motivoExclusaoId?)` | `SerasaPanel` (retirada) |
+| GET | `/serasa/consulta/:documento` | `getSerasaConsulta(documento, tipoPessoa?, codigoProduto?)` | `SerasaPanel` (detalhes) |
+| GET | `/serasa/naturezas` | `getSerasaNaturezas()` | fluxos de inclusão |
+| GET | `/serasa/motivos-exclusao` | `getSerasaMotivosExclusao()` | fluxos de exclusão |
 | GET | `/titulos` … | `getTitulos`, `getTipoDocumentoOptions` | `TitulosPanel` |
 | POST | `/integrations/sispro/titulos/batch` | — | n8n / integração externa |
 | POST | `/integrations/sispro/titulos/baixas` | — | n8n / integração externa |
@@ -48,6 +54,8 @@ Todas as rotas exigem: `authenticateToken` + `requireJapReceiveAccess` (exceto w
 - `PATCH /cobradores/:id/meta`
 
 As demais rotas listadas acima exigem apenas acesso ao módulo (`requireJapReceiveAccess`).
+
+Rotas Serasa também validam permissão de seção (`canAccessJapReceiveSerasa`), além de admin global.
 
 ---
 

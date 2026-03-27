@@ -1,28 +1,23 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  Bell,
   Users,
   User,
-  FileText,
-  Scale,
   Target,
-  Phone,
   Calendar,
   AlertTriangle,
   CheckSquare,
   CheckCircle,
   Trash2,
   Zap,
-  LayoutDashboard,
 } from 'lucide-react';
+import { FilterTabs, type FilterTab } from '../../../components/ui/FilterTabs';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import { AdminCollectionDashboard } from './AdminCollectionDashboard';
 import { CollaboratorsPanel } from './CollaboratorsPanel';
 import { RelatorioPanel } from './RelatorioPanel';
 import { NoticeBoard } from './NoticeBoard';
 import { CollectionRulerPanel } from './CollectionRulerPanel';
-import { SoluteIntegrationCard } from './SoluteIntegrationCard';
 import { SoluteCobCloudPanel } from './SoluteCobCloudPanel';
 
 interface CollectorData {
@@ -64,7 +59,9 @@ function resumoToCollectorData(r: import('../../../services/japreceive/types').C
     avatar: r.avatar,
     meta: r.meta,
     collected: r.collected,
-    lastUpdate: '—',
+    lastUpdate: r.lastUpdate
+      ? new Date(r.lastUpdate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+      : '—',
     focoDia: r.focoDia ? { ...defaultFocoDia, ...r.focoDia } : { ...defaultFocoDia },
     agendaDia: Array.isArray(r.agendaDia) ? r.agendaDia.map((a) => ({ horario: a.horario ?? '', atividade: a.atividade ?? '' })) : [],
     pontosAtencao: r.notes || '—',
@@ -99,26 +96,26 @@ export function AdminCollectionPanel() {
     setSearchParams(next);
   }, [searchParams, setSearchParams]);
 
-  useEffect(() => {
-    let cancelled = false;
-    japreceiveApi.getCobradoresResumo()
-      .then((data) => {
-        if (!cancelled) {
-          setCollectors(data.map(resumoToCollectorData));
-          setError(null);
-        }
-      })
-      .catch((e) => {
-        if (!cancelled) {
-          setError(e?.response?.data?.message || e?.message || 'Erro ao carregar cobradores');
-          setCollectors([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => { cancelled = true; };
+  const fetchCollectors = useCallback(async (signal?: AbortSignal) => {
+    setLoading(true);
+    try {
+      const data = await japreceiveApi.getCobradoresResumo(signal);
+      setCollectors(data.map(resumoToCollectorData));
+      setError(null);
+    } catch (e: any) {
+      if (e?.name === 'CanceledError' || e?.name === 'AbortError') return;
+      setError(e?.response?.data?.message || e?.message || 'Erro ao carregar cobradores');
+      setCollectors([]);
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    fetchCollectors(controller.signal);
+    return () => { controller.abort(); };
+  }, [fetchCollectors]);
 
   // EPT - formulário "Para Todos" (mesmos campos do EPU)
   const [eptFocoDia, setEptFocoDia] = useState({ tipoCobranca: '', metaLigacoes: 20, revisitasPendentes: 0, acordosConfirmar: 0 });
@@ -161,25 +158,24 @@ export function AdminCollectionPanel() {
         meta: metaVal,
       }))
     );
-    for (const c of collectors) {
-      try {
-        await japreceiveApi.patchCobradorMeta(c.id, {
+    await Promise.allSettled(
+      collectors.map((c) =>
+        japreceiveApi.patchCobradorMeta(c.id, {
           metaValor: metaVal,
           notas: pontos || undefined,
           focoDia: foco,
           agendaDia: agenda,
           acoesAmanha: acoes || undefined,
-        });
-      } catch {
-        // segue para próximo cobrador
-      }
-    }
+        })
+      )
+    );
     setShowEPTModal(false);
     setEptFocoDia({ tipoCobranca: '', metaLigacoes: 20, revisitasPendentes: 0, acordosConfirmar: 0 });
     setEptAgendaDia([]);
     setEptPontosAtencao('');
     setEptAcoesAmanha('');
     setEptMeta(0);
+    fetchCollectors();
   };
 
   const openEPUForCollector = (collector: CollectorData) => {
@@ -221,6 +217,7 @@ export function AdminCollectionPanel() {
     );
     setShowEPUModal(false);
     setSelectedCollector(null);
+    fetchCollectors();
   };
 
   const addEpuAgendaSlot = () => {
@@ -240,56 +237,37 @@ export function AdminCollectionPanel() {
     setShowViewModal(true);
   };
 
-  if (collectionView === 'admin-relatorios') {
-    return <RelatorioPanel onBack={clearAdminSubview} hideInlineBack />;
-  }
+  type AdminTabId = 'cobradores' | 'admin-dashboard' | 'admin-relatorios' | 'admin-colaboradores' | 'admin-regua' | 'solute-cobcloud' | 'avisos';
 
-  if (collectionView === 'admin-colaboradores') {
-    return (
-      <div className="px-6 sm:px-8 pb-8 pt-0">
-        <CollaboratorsPanel />
-      </div>
-    );
-  }
+  const activeTab: AdminTabId = (collectionView as AdminTabId) || 'cobradores';
 
-  if (collectionView === 'admin-regua') {
-    return <CollectionRulerPanel onBack={clearAdminSubview} hideHeaderBack />;
-  }
+  const adminTabs: FilterTab[] = useMemo(() => [
+    { id: 'cobradores', label: 'Cobradores', count: collectors.length || undefined },
+    { id: 'admin-dashboard', label: 'Dashboard' },
+    { id: 'admin-relatorios', label: 'Relatórios' },
+    { id: 'admin-colaboradores', label: 'Colaboradores' },
+    { id: 'admin-regua', label: 'Fila do Cobrador' },
+    { id: 'solute-cobcloud', label: 'Solute' },
+    { id: 'avisos', label: 'Avisos' },
+  ], [collectors.length]);
 
-  if (collectionView === 'solute-cobcloud') {
-    return <SoluteCobCloudPanel onBack={clearAdminSubview} hideInlineBack />;
-  }
-
-  if (collectionView === 'avisos') {
-    return <NoticeBoard mode="admin" />;
-  }
-
-  if (collectionView === 'admin-dashboard') {
-    return (
-      <div className="px-6 sm:px-8 pb-8 pt-0">
-        <AdminCollectionDashboard />
-      </div>
-    );
-  }
+  const handleTabChange = useCallback((tabId: string) => {
+    if (tabId === 'cobradores') {
+      clearAdminSubview();
+    } else {
+      openAdminSubview(tabId);
+    }
+  }, [clearAdminSubview, openAdminSubview]);
 
   return (
     <div className="p-8">
-      <div className="mb-8 flex items-center justify-between flex-wrap gap-4">
-        <div className="flex items-start gap-4">
-          <div>
-            <h2 className="text-3xl font-semibold text-japhub-black">Painel do Admin</h2>
-            <p className="text-japhub-gray-medium mt-2">Gerencie as regras para cada cobrador</p>
-          </div>
+      {/* Header — sempre visível */}
+      <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
+        <div>
+          <h2 className="text-3xl font-semibold text-japhub-black">Painel do Admin</h2>
+          <p className="text-japhub-gray-medium mt-2">Gerencie as regras para cada cobrador</p>
         </div>
         <div className="flex gap-3 flex-wrap">
-          <button
-            type="button"
-            onClick={() => openAdminSubview('avisos')}
-            className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium shadow-sm transition-colors"
-          >
-            <Bell className="w-5 h-5" />
-            Avisos
-          </button>
           <button
             type="button"
             onClick={() => setShowEPTModal(true)}
@@ -312,183 +290,158 @@ export function AdminCollectionPanel() {
         </div>
       </div>
 
-      {/* Grid de cobradores - 4 cards (items-start evita que o card colapsado estique quando o vizinho expande) */}
-      {loading && (
-        <div className="py-12 text-center text-japhub-gray-medium">Carregando cobradores...</div>
-      )}
-      {error && (
-        <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700 mb-6">{error}</div>
-      )}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6 items-start">
-        {!loading && collectors.map((collector) => {
-          const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : 0;
-          const isExpanded = false;
-          return (
-            <div
-              key={collector.id}
-              className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200"
-            >
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-lg flex-shrink-0">
-                    {collector.avatar}
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg text-japhub-black">{collector.name}</h3>
-                    <p className="text-sm text-japhub-gray-medium">Última atualização: {collector.lastUpdate}</p>
-                  </div>
-                </div>
-              </div>
+      {/* Tab bar — navegação por seções */}
+      <div className="overflow-x-auto -mx-8 px-8 mb-6">
+        <FilterTabs
+          tabs={adminTabs}
+          activeTab={activeTab}
+          onChange={handleTabChange}
+          stretch={false}
+        />
+      </div>
 
-              <div className="mb-4">
-                <div className="flex justify-between items-center mb-2">
-                  <span className="text-sm font-medium text-japhub-gray-medium">Meta de Cobrança</span>
-                  <span className="text-sm font-semibold text-japhub-black">{percentage.toFixed(0)}%</span>
+      {/* Tab: Cobradores (default) */}
+      {activeTab === 'cobradores' && (
+        <>
+          {loading && (
+            <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6">
+              {[...Array(6)].map((_, i) => (
+                <div key={i} className="bg-white rounded-xl border border-neutral-200 px-4 py-3.5 animate-pulse">
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <div className="w-9 h-9 rounded-full bg-neutral-200" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3.5 bg-neutral-200 rounded w-24" />
+                      <div className="h-2.5 bg-neutral-100 rounded w-36" />
+                    </div>
+                    <div className="h-5 bg-neutral-200 rounded w-10" />
+                  </div>
+                  <div className="h-1 bg-neutral-100 rounded-full mb-3" />
+                  <div className="flex gap-4 pt-2.5 border-t border-neutral-100">
+                    <div className="h-3 bg-neutral-100 rounded w-16" />
+                    <div className="h-3 bg-neutral-100 rounded w-16" />
+                    <div className="h-3 bg-neutral-100 rounded w-16" />
+                  </div>
                 </div>
-                <div className="h-2 bg-japhub-gray-light rounded-full overflow-hidden">
-                  <div
-                    className={`h-full transition-all ${
-                      percentage >= 100 ? 'bg-success-500' : percentage >= 70 ? 'bg-info-500' : 'bg-warning-500'
-                    }`}
-                    style={{ width: `${Math.min(percentage, 100)}%` }}
-                  />
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className="text-xs text-japhub-gray-medium">R$ {collector.collected.toLocaleString('pt-BR')}</span>
-                  <span className="text-xs text-japhub-gray-medium">R$ {collector.meta.toLocaleString('pt-BR')}</span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 mb-2">
+              ))}
+            </div>
+          )}
+          {error && (
+            <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700 mb-6">{error}</div>
+          )}
+          {!loading && !error && collectors.length === 0 && (
+            <div className="py-12 text-center text-japhub-gray-medium">
+              <Users className="w-10 h-10 mx-auto mb-2 text-neutral-300" />
+              <p>Nenhum cobrador encontrado.</p>
+            </div>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 mb-6 items-start">
+            {!loading && collectors.map((collector) => {
+              const percentage = collector.meta > 0 ? (collector.collected / collector.meta) * 100 : null;
+              const pctClamped = percentage !== null ? Math.min(percentage, 100) : 0;
+              const displayPct = percentage !== null
+                ? (percentage > 200 ? '200%+' : `${percentage.toFixed(0)}%`)
+                : (collector.collected > 0 ? 'Sem meta' : '—');
+              const foco = collector.focoDia;
+              const fmtCurrency = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+              return (
                 <button
                   type="button"
+                  key={collector.id}
                   onClick={() => viewCollectorDetails(collector)}
-                  className="flex-1 py-2 bg-japhub-gray-light hover:bg-japhub-black hover:text-white rounded-lg flex items-center justify-center gap-2 text-japhub-gray-medium font-medium transition-colors text-sm"
+                  className="bg-white rounded-xl border border-neutral-200 px-4 py-3.5 hover:shadow-md hover:border-neutral-300 transition-all duration-150 cursor-pointer group text-left w-full"
                 >
-                  <CheckSquare className="w-4 h-4" />
-                  Ver Detalhes
+                  {/* Header: avatar + nome + percentual */}
+                  <div className="flex items-center gap-3 mb-2.5">
+                    <div className="w-9 h-9 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-semibold text-sm flex-shrink-0">
+                      {collector.avatar}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-semibold text-japhub-black truncate">{collector.name}</h3>
+                      <p className="text-[11px] text-neutral-400">
+                        Última atualização: {collector.lastUpdate}
+                      </p>
+                    </div>
+                  </div>
+
+                  {/* Meta de Cobrança */}
+                  <div className="flex justify-between items-center mb-1">
+                    <span className="text-[11px] text-neutral-400">Meta de Cobrança</span>
+                    <span className={`text-sm font-bold tabular-nums flex-shrink-0 ${percentage !== null && percentage >= 100 ? 'text-success-500' : 'text-japhub-black'}`}>
+                      {displayPct}
+                    </span>
+                  </div>
+
+                  {/* Progress bar */}
+                  <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden mb-1.5">
+                    <div
+                      className={`h-full rounded-full transition-all duration-500 ${
+                        percentage !== null && percentage >= 100 ? 'bg-success-500' : percentage !== null && percentage >= 70 ? 'bg-neutral-800' : 'bg-warning-500'
+                      }`}
+                      style={{ width: `${pctClamped}%` }}
+                    />
+                  </div>
+                  <div className="flex justify-between text-[11px] text-neutral-400 mb-3">
+                    <span>R$ {fmtCurrency(collector.collected)}</span>
+                    <span>R$ {fmtCurrency(collector.meta)}</span>
+                  </div>
+
+                  {/* Stats inline do focoDia */}
+                  <div className="flex items-center gap-4 pt-2.5 border-t border-neutral-100 text-[11px]">
+                    <div>
+                      <span className="text-neutral-400">Ligações</span>
+                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.metaLigacoes}</span>
+                    </div>
+                    <div>
+                      <span className="text-neutral-400">Revisitas</span>
+                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.revisitasPendentes}</span>
+                    </div>
+                    <div>
+                      <span className="text-neutral-400">Acordos</span>
+                      <span className="ml-1 font-semibold text-japhub-black tabular-nums">{foco.acordosConfirmar}</span>
+                    </div>
+                    <span className="ml-auto text-neutral-300 group-hover:text-neutral-500 transition-colors">→</span>
+                  </div>
                 </button>
-              </div>
-
-              {isExpanded && (
-                <div className="mt-4 space-y-4 pt-4 border-t border-japhub-gray-light">
-                  <div className="bg-success-50 rounded-lg p-3 border border-success-200">
-                    <h4 className="font-semibold text-sm text-success-900 mb-2 flex items-center gap-2">
-                      <Target className="w-4 h-4" />
-                      Foco do Dia
-                    </h4>
-                    <div className="space-y-1 text-xs text-success-800">
-                      <div className="flex items-center gap-2">
-                        <CheckSquare className="w-3 h-3" />
-                        <span>Tipo de cobrança: <strong>{collector.focoDia.tipoCobranca}</strong></span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <Phone className="w-3 h-3" />
-                        <span>Meta de ligações: <strong>{collector.focoDia.metaLigacoes} clientes</strong></span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>Revisitas pendentes: <strong>{collector.focoDia.revisitasPendentes}</strong></span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span>Acordos a confirmar: <strong>{collector.focoDia.acordosConfirmar}</strong></span>
-                      </div>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="font-semibold text-sm text-japhub-black mb-2 flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      Agenda do Dia
-                    </h4>
-                    <div className="text-xs text-japhub-gray-medium space-y-1">
-                      {collector.agendaDia.map((item, idx) => (
-                        <div key={idx} className="flex gap-2">
-                          <span className="font-medium text-info-600">{item.horario}</span>
-                          <span>→ {item.atividade}</span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                  <div className="bg-warning-50 rounded-lg p-3 border border-warning-200">
-                    <h4 className="font-semibold text-sm text-warning-900 mb-1 flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4" />
-                      Pontos de Atenção / Gargalos
-                    </h4>
-                    <p className="text-xs text-warning-800">{collector.pontosAtencao}</p>
-                  </div>
-                  <div className="bg-neutral-50 rounded-lg p-3 border border-neutral-200">
-                    <h4 className="font-semibold text-sm text-neutral-900 mb-1">Ações para Amanhã</h4>
-                    <p className="text-xs text-neutral-800">{collector.acoesAmanha}</p>
-                  </div>
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Integração assessoria — faixa única acima dos 4 atalhos (não entra na grelha 4 colunas) */}
-      <div className="mb-6">
-        <SoluteIntegrationCard onOpenPanel={() => openAdminSubview('solute-cobcloud')} />
-      </div>
-
-      {/* Cartões: Dashboard, Relatórios, Colaboradores e Fila do Cobrador (admin-regua) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <button
-          type="button"
-          onClick={() => openAdminSubview('admin-dashboard')}
-          className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
-            <LayoutDashboard className="w-8 h-8" />
+              );
+            })}
           </div>
-          <h3 className="text-xl font-semibold text-japhub-black mb-2">Dashboard</h3>
-          <p className="text-japhub-gray-medium text-sm">
-            Visão geral do sistema de cobrança e desempenho da equipe.
-          </p>
-        </button>
 
-        <button
-          type="button"
-          onClick={() => openAdminSubview('admin-relatorios')}
-          className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
-            <FileText className="w-8 h-8" />
-          </div>
-          <h3 className="text-xl font-semibold text-japhub-black mb-2">Relatórios</h3>
-          <p className="text-japhub-gray-medium text-sm">
-            Visualize relatórios detalhados de cobranças e desempenho da equipe.
-          </p>
-        </button>
+        </>
+      )}
 
-        <button
-          type="button"
-          onClick={() => openAdminSubview('admin-colaboradores')}
-          className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
-            <Users className="w-8 h-8" />
-          </div>
-          <h3 className="text-xl font-semibold text-japhub-black mb-2">Colaboradores</h3>
-          <p className="text-japhub-gray-medium text-sm">
-            Gerencie todos os colaboradores e suas permissões no sistema.
-          </p>
-        </button>
+      {/* Tab: Dashboard */}
+      {activeTab === 'admin-dashboard' && (
+        <div className="pb-8 pt-0">
+          <AdminCollectionDashboard />
+        </div>
+      )}
 
-        <button
-          type="button"
-          onClick={() => openAdminSubview('admin-regua')}
-          className="bg-white rounded-xl border-2 border-japhub-gray-light p-8 text-center hover:shadow-lg hover:-translate-y-1 transition-all duration-200 cursor-pointer group shadow-sm"
-        >
-          <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-japhub-gray-dark flex items-center justify-center group-hover:scale-105 transition-transform text-white">
-            <Scale className="w-8 h-8" />
-          </div>
-          <h3 className="text-xl font-semibold text-japhub-black mb-2">Fila do Cobrador</h3>
-          <p className="text-japhub-gray-medium text-sm">
-            Visão administrativa: fila operacional, régua automática e títulos por cliente.
-          </p>
-        </button>
-      </div>
+      {/* Tab: Relatórios */}
+      {activeTab === 'admin-relatorios' && (
+        <RelatorioPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
+      )}
+
+      {/* Tab: Colaboradores */}
+      {activeTab === 'admin-colaboradores' && (
+        <div className="pb-8 pt-0">
+          <CollaboratorsPanel />
+        </div>
+      )}
+
+      {/* Tab: Fila do Cobrador */}
+      {activeTab === 'admin-regua' && (
+        <CollectionRulerPanel onBack={() => handleTabChange('cobradores')} hideHeaderBack />
+      )}
+
+      {/* Tab: Solute */}
+      {activeTab === 'solute-cobcloud' && (
+        <SoluteCobCloudPanel onBack={() => handleTabChange('cobradores')} hideInlineBack />
+      )}
+
+      {/* Tab: Avisos */}
+      {activeTab === 'avisos' && (
+        <NoticeBoard mode="admin" />
+      )}
 
       {/* Modal Visualização Detalhada das Atividades */}
       {showViewModal && viewedCollector && (
@@ -586,7 +539,7 @@ export function AdminCollectionPanel() {
                 <div className="flex justify-between items-center mb-2">
                   <h3 className="text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Meta de Cobrança</h3>
                   <span className="text-lg font-bold text-japhub-black">
-                    {viewedCollector.meta > 0 ? ((viewedCollector.collected / viewedCollector.meta) * 100).toFixed(0) : 0}%
+                    {viewedCollector.meta > 0 ? `${Math.min(((viewedCollector.collected / viewedCollector.meta) * 100), 999).toFixed(0)}%` : (viewedCollector.collected > 0 ? 'Sem meta' : '—')}
                   </span>
                 </div>
                 <div className="h-2.5 bg-gray-100 rounded-full overflow-hidden mb-2">
@@ -596,8 +549,8 @@ export function AdminCollectionPanel() {
                   />
                 </div>
                 <div className="flex justify-between text-xs text-japhub-gray-medium">
-                  <span>R$ {viewedCollector.collected.toLocaleString('pt-BR')}</span>
-                  <span>R$ {viewedCollector.meta.toLocaleString('pt-BR')}</span>
+                  <span>R$ {viewedCollector.collected.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
+                  <span>R$ {viewedCollector.meta.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</span>
                 </div>
               </div>
             </div>

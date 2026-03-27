@@ -2283,6 +2283,7 @@ router.patch('/cobradores/:id/meta', async (req: Request, res: Response) => {
     if (agendaDia !== undefined) data.agendaDia = agendaDia as { horario?: string; atividade?: string }[];
     if (acoesAmanha !== undefined) data.acoesAmanha = acoesAmanha;
     await upsertCobradorMeta(prisma, id, p, data);
+    invalidateCache(metricsCache, 'japreceive:cobradores');
     res.json({ success: true });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar meta/notas' });

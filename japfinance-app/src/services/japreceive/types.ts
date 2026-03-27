@@ -82,6 +82,7 @@ export interface CobradorResumoItem {
   focoDia?: FocoDiaData;
   agendaDia?: AgendaDiaItem[];
   acoesAmanha?: string;
+  lastUpdate?: string;
 }
 
 /** Desempenho mensal */

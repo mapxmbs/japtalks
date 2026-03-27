@@ -17,3 +17,6 @@ export * from './emailTemplates';
 export * from './gotoService';
 export * from './gotoWebCallsService';
 export * from './reguaJobs';
+export * from './serasaTypes';
+export * from './serasaSoapClient';
+export * from './serasaService';

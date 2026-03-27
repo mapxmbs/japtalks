@@ -52,6 +52,7 @@ export interface CobradorResumoItem {
   focoDia?: FocoDiaData;
   agendaDia?: AgendaDiaItem[];
   acoesAmanha?: string;
+  lastUpdate?: string;
 }
 
 export interface MonthlyPerformanceItem {
@@ -118,7 +119,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
 
   const metaByUser = await prisma.japReceiveCobradorMeta.findMany({
     where: { periodo, userId: { in: cobradores.map((c) => c.userId) } },
-    select: { userId: true, metaValor: true, notas: true, focoDia: true, agendaDia: true, acoesAmanha: true },
+    select: { userId: true, metaValor: true, notas: true, focoDia: true, agendaDia: true, acoesAmanha: true, updatedAt: true },
   });
   const metaMap = new Map(metaByUser.map((m) => [
     m.userId,
@@ -128,6 +129,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
       focoDia: m.focoDia as FocoDiaData | undefined,
       agendaDia: Array.isArray(m.agendaDia) ? (m.agendaDia as AgendaDiaItem[]) : undefined,
       acoesAmanha: m.acoesAmanha ?? undefined,
+      updatedAt: m.updatedAt,
     },
   ]));
 
@@ -162,9 +164,10 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
     prisma.japReceiveTituloAtribuicao.findMany({
       where: {
         cobradorId: { in: cobradorIds },
-        updatedAt: { gte: periodoStart, lte: periodoEnd },
+        statusFila: 'CONCLUIDA',
+        dataConclusao: { gte: periodoStart, lte: periodoEnd },
       },
-      select: { cobradorId: true, tituloId: true, titulo: { select: { valor: true, saldo: true } } },
+      select: { cobradorId: true, tituloId: true, titulo: { select: { valor: true, saldo: true, dataLiquidacao: true, valorNominal: true } } },
     }),
   ]);
 
@@ -191,8 +194,9 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
       focoDia: undefined,
       agendaDia: undefined,
       acoesAmanha: undefined,
+      updatedAt: undefined as Date | undefined,
     };
-    const { meta, notas, focoDia, agendaDia, acoesAmanha } = metaEntry;
+    const { meta, notas, focoDia, agendaDia, acoesAmanha, updatedAt: metaUpdatedAt } = metaEntry;
     const performance = meta > 0 ? Math.round((collected / meta) * 100) : 0;
     const metaCumprida = meta > 0 && collected >= meta;
     const successRate = concluidas > 0
@@ -216,6 +220,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
       ...(focoDia && { focoDia }),
       ...(agendaDia && { agendaDia }),
       ...(acoesAmanha != null && { acoesAmanha }),
+      ...(metaUpdatedAt && { lastUpdate: metaUpdatedAt.toISOString() }),
     });
   }
 
@@ -254,12 +259,12 @@ export async function getDetalheCobrador(
   const atribuicoesPeriodo = await prisma.japReceiveTituloAtribuicao.findMany({
     where: {
       cobradorId: userId,
-      updatedAt: { gte: rangeStart, lte: rangeEnd },
+      statusFila: 'CONCLUIDA',
+      dataConclusao: { gte: rangeStart, lte: rangeEnd },
     },
     select: {
       dataConclusao: true,
-      updatedAt: true,
-      titulo: { select: { valor: true, saldo: true } },
+      titulo: { select: { valor: true, saldo: true, dataLiquidacao: true, valorNominal: true } },
     },
   });
 
@@ -268,7 +273,7 @@ export async function getDetalheCobrador(
     const start = new Date(y!, m! - 1, 1);
     const end = new Date(y!, m!, 0, 23, 59, 59);
 
-    const atribuicoes = atribuicoesPeriodo.filter((a) => a.updatedAt >= start && a.updatedAt <= end);
+    const atribuicoes = atribuicoesPeriodo.filter((a) => a.dataConclusao && a.dataConclusao >= start && a.dataConclusao <= end);
 
     const collected = atribuicoes.reduce((s, a) => s + recoveredFromTitulo(a.titulo), 0);
     const { meta } = metaPorPeriodo.get(periodo) ?? { meta: 0 };
@@ -288,7 +293,7 @@ export async function getDetalheCobrador(
       const wStart = weekStarts[w]!;
       const wEnd = w < weekStarts.length - 1 ? new Date(weekStarts[w + 1]!.getTime() - 1) : end;
       const attrInWeek = atribuicoes.filter((a) => {
-        const refDate = a.dataConclusao ?? a.updatedAt;
+        const refDate = a.dataConclusao!;
         return refDate >= wStart && refDate <= wEnd;
       });
       const valorSemana = attrInWeek.reduce((s, a) => s + recoveredFromTitulo(a.titulo), 0);
@@ -347,7 +352,7 @@ async function getResumoCobradorPorUsuario(
   const [metaEntry, concluidas, pendentes, titulosPeriodo] = await Promise.all([
     prisma.japReceiveCobradorMeta.findFirst({
       where: { userId, periodo },
-      select: { metaValor: true, notas: true, focoDia: true, agendaDia: true, acoesAmanha: true },
+      select: { metaValor: true, notas: true, focoDia: true, agendaDia: true, acoesAmanha: true, updatedAt: true },
     }),
     prisma.japReceiveTituloAtribuicao.count({
       where: {
@@ -365,9 +370,10 @@ async function getResumoCobradorPorUsuario(
     prisma.japReceiveTituloAtribuicao.findMany({
       where: {
         cobradorId: userId,
-        updatedAt: { gte: periodoStart, lte: periodoEnd },
+        statusFila: 'CONCLUIDA',
+        dataConclusao: { gte: periodoStart, lte: periodoEnd },
       },
-      select: { titulo: { select: { valor: true, saldo: true } } },
+      select: { dataConclusao: true, titulo: { select: { valor: true, saldo: true, dataLiquidacao: true, valorNominal: true } } },
     }),
   ]);
 
@@ -400,6 +406,7 @@ async function getResumoCobradorPorUsuario(
     ...(focoDia && { focoDia }),
     ...(agendaDia && { agendaDia }),
     ...(acoesAmanha != null && { acoesAmanha }),
+    ...(metaEntry?.updatedAt && { lastUpdate: metaEntry.updatedAt.toISOString() }),
   };
 }
 

@@ -1,5 +1,6 @@
 import { prisma } from '../../lib/prisma';
 import type { SisproTituloDTO, SisproBaixaDTO } from '@japhub/shared';
+import { getSerasaService } from './serasaService';
 
 /**
  * Serviço de ingestão de dados do SISPRO para a base local do JAPReceive.
@@ -136,6 +137,7 @@ export class SisproIngestionService {
     for (const b of baixas) {
       const titulo = await prisma.japReceiveTitulo.findFirst({
         where: { externalId: b.externalId },
+        include: { reguaEstado: true },
       });
       if (!titulo) continue;
 
@@ -171,6 +173,15 @@ export class SisproIngestionService {
           status: 'BAIXA_ERP',
         },
       });
+
+      const statusReguaAtual = (titulo.reguaEstado?.statusRegua ?? '').toUpperCase();
+      if (isPago && (statusReguaAtual.includes('SERASA') || statusReguaAtual.includes('NEGATIV') || statusReguaAtual.includes('HIBERN'))) {
+        try {
+          await getSerasaService().excluirSpc(titulo.id);
+        } catch {
+          // Não interrompe a baixa do ERP por falha externa no Serasa.
+        }
+      }
 
       processed++;
     }
