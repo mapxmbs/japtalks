@@ -18,6 +18,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const filter = (req.query['filter'] as FilterQuery) || 'meus';
     const search = (req.query['search'] as string) || '';
     const userId = req.user!.id;
+    // #region agent log
+    fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'projects.routes.ts:GET/',message:'listProjects',data:{filter,search,userId,isAdmin:req.user?.role},timestamp:Date.now(),hypothesisId:'H1'})}).catch(()=>{});
+    // #endregion
 
     const where: any = {};
     const andParts: any[] = [];
@@ -31,15 +34,21 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         ],
       });
     }
-    if (filter === 'meus') {
-      andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+    const isAdmin = req.user!.role === 'admin';
+    if (filter === 'arquivo') {
+      where.status = 'CANCELADO';
+      if (!isAdmin) {
+        andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+      }
     } else if (filter === 'favoritos') {
       andParts.push(
         { OR: [{ pmId: userId }, { membros: { some: { userId } } }] },
         { userPrefs: { some: { userId, favorito: true } } }
       );
-    } else if (filter === 'arquivo') {
-      where.status = 'CANCELADO';
+    } else {
+      if (!isAdmin) {
+        andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+      }
     }
     if (andParts.length) where.AND = andParts;
 
@@ -83,6 +92,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const body = req.body as Record<string, unknown>;
     const userId = req.user!.id;
     const projetoPaiId = body['projetoPaiId'] as string | undefined;
+    // #region agent log
+    fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'projects.routes.ts:POST/',message:'createProject',data:{nome:body['nome'],pmId:body['pmId'],projetoPaiId,ehProjetoMacro:body['ehProjetoMacro'],projetoMacroId:body['projetoMacroId'],userId},timestamp:Date.now(),hypothesisId:'H4'})}).catch(()=>{});
+    // #endregion
     if (projetoPaiId) {
       const membro = await prisma.japProjectMember.findUnique({
         where: { projetoId_userId: { projetoId: projetoPaiId, userId } },

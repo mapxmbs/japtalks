@@ -68,6 +68,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   try {
     const body = req.body as Record<string, unknown>;
     const projetoId = body['projetoId'] as string | undefined;
+    // #region agent log
+    fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'tasks.routes.ts:POST/',message:'createTask',data:{projetoId,titulo:body['titulo'],responsavelId:body['responsavelId'],milestoneId:body['milestoneId']},timestamp:Date.now(),hypothesisId:'H4'})}).catch(()=>{});
+    // #endregion
     if (!projetoId) {
       return res.status(400).json({ success: false, message: 'projetoId é obrigatório' });
     }

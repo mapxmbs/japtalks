@@ -59,7 +59,7 @@ export default function Inicio() {
 
   // Buscar status dos projetos
   useEffect(() => {
-    projetosService.listar({ filter: 'todos' })
+    projetosService.listar({ filter: 'meus' })
       .then((res) => {
         const projetos = (res.data as { data?: any[] })?.data ?? [];
         const statusCount: Record<JapProjectStatus, number> = {
