@@ -45,8 +45,14 @@ export default function Inicio() {
   const fetchDashboard = useCallback(() => {
     inicioService.getDashboard().then((res) => {
       const d = (res.data as { data?: DashboardData })?.data;
+      // #region agent log
+      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_DATA',data:{hasData:!!d,cards:d?.cards,proximosMarcos:d?.proximosMarcos?.length,feedAtividade:d?.feedAtividade?.length,rawKeys:d?Object.keys(d):null},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       setData(d ?? null);
-    }).catch(() => {
+    }).catch((err) => {
+      // #region agent log
+      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_ERR',data:{errMsg:err?.message,status:err?.response?.status},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       setData(null);
     }).finally(() => setLoading(false));
   }, []);
@@ -62,6 +68,9 @@ export default function Inicio() {
     projetosService.listar({ filter: 'meus' })
       .then((res) => {
         const projetos = (res.data as { data?: any[] })?.data ?? [];
+        // #region agent log
+        fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:projetosList',message:'PROJETOS_LIST',data:{count:projetos.length,first:projetos[0]?{id:projetos[0].id,nome:projetos[0].nome,status:projetos[0].status}:null},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
         const statusCount: Record<JapProjectStatus, number> = {
           BACKLOG_IDEIAS: 0,
           ANALISE_MAPEAMENTO_DOR: 0,

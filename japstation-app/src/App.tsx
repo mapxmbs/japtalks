@@ -34,6 +34,10 @@ function App() {
     return <LoadingView />;
   }
 
+  // #region agent log
+  fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'App.tsx',message:'USER_AUTH',data:{userId:user?.id,name:user?.name,email:user?.email,role:user?.role},timestamp:Date.now(),hypothesisId:'D'})}).catch(()=>{});
+  // #endregion
+
   return (
     <ProjectsProvider>
       <ConfigProvider>
