@@ -77,6 +77,7 @@ model User {
   tyreRotationsPerformed     TyreRotation[]            @relation("TyreRotationPerformer")
   submissionComments         SubmissionComment[]        @relation("SubmissionCommentAuthor")
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
+  sectorMemberships          SectorMember[]            @relation("SectorMemberUser")
 
   @@map("users")
 }
@@ -92,9 +93,24 @@ model Sector {
   updatedAt   DateTime @updatedAt @map("updated_at")
 
   // Relacionamentos
-  forms Form[] @relation("FormSector")
+  forms   Form[]         @relation("FormSector")
+  members SectorMember[] @relation("SectorMemberSector")
 
   @@map("sectors")
+}
+
+model SectorMember {
+  sectorId  String   @map("sector_id")
+  userId    String   @map("user_id")
+  role      String   @default("member")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  sector Sector @relation("SectorMemberSector", fields: [sectorId], references: [id], onDelete: Cascade)
+  user   User   @relation("SectorMemberUser", fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([sectorId, userId])
+  @@map("sector_members")
 }
 
 model Form {
