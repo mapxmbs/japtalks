@@ -6,7 +6,7 @@
  */
 
 import { prisma } from '../../lib/prisma';
-import { ReguaEngineService } from './reguaEngineService';
+import { ReguaEngineService, calcularDiasRelativos } from './reguaEngineService';
 import { getMarketingCloudDispatch } from './marketingCloudDispatchService';
 import { REGUA_TIPO, getEtapaByCode } from './reguaConstants';
 import { decidirCanalAutomatico } from './reguaEngineService';
@@ -14,6 +14,10 @@ import { logger } from '../../utils/logger';
 
 const engine = new ReguaEngineService(prisma);
 const CORTE_SOLUTI = new Date('2025-12-31T23:59:59.999Z');
+
+function formatCurrencyBRL(value: number): string {
+  return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
 
 /** Intervalo de vencimento para pull SISPRO: D-7 a D+5 (automação). */
 function getSisproFiltros(): { dataVencimentoDe: string; dataVencimentoAte: string } {
@@ -283,7 +287,7 @@ export async function runReguaJobContinuo(): Promise<void> {
   const start = Date.now();
   try {
     const pendentes = await engine.listarExecucoesPendentesParaHoje(500);
-    const mc = getMarketingCloudDispatch();
+    const dispatch = getMarketingCloudDispatch();
     let processados = 0;
 
     for (const p of pendentes) {
@@ -324,7 +328,7 @@ export async function runReguaJobContinuo(): Promise<void> {
         if (etapa?.tipo === REGUA_TIPO.AUTO) {
           const contato = titulo.cliente?.contatos?.[0];
           const canal = decidirCanalAutomatico(Number(titulo.valor), {
-            email: contato?.email ?? null,
+            email: contato?.email ?? titulo.email ?? null,
             whatsapp: contato?.whatsapp ?? null,
             consent_email: contato?.consentEmail ?? false,
             consent_whatsapp: contato?.consentWhatsapp ?? false,
@@ -334,7 +338,10 @@ export async function runReguaJobContinuo(): Promise<void> {
             processados++;
             continue;
           }
-          const destinatario = canal === 'WHATSAPP' ? (contato?.whatsapp ?? '') : (contato?.email ?? '');
+          if (canal === 'WHATSAPP') {
+            logger.warn('[Regua] WhatsApp bloqueado na Fase 1, forçando EMAIL', { tituloId: p.tituloId, etapaCode: p.etapaCode });
+          }
+          const destinatario = contato?.email ?? titulo.email ?? '';
           if (!destinatario) {
             await engine.atualizarStatusExecucao(p.id, 'FALHOU');
             processados++;
@@ -342,15 +349,28 @@ export async function runReguaJobContinuo(): Promise<void> {
           }
           const exec = await prisma.japReceiveExecucaoEtapa.findUnique({ where: { id: p.id } });
           const idempotencyKey = exec?.idempotencyKey ?? `${p.tituloId}|${p.etapaCode}|${p.versaoRegua}`;
+
+          const diasAtraso = calcularDiasRelativos(new Date(titulo.vencimento));
+          const vencDate = new Date(titulo.vencimento);
+          const variaveis: Record<string, string> = {
+            nome: titulo.cliente?.nome ?? titulo.razaoSocial ?? '--',
+            valor: formatCurrencyBRL(Number(titulo.valor)),
+            vencimento: `${String(vencDate.getDate()).padStart(2, '0')}/${String(vencDate.getMonth() + 1).padStart(2, '0')}/${vencDate.getFullYear()}`,
+            diasAtraso: String(Math.abs(diasAtraso)),
+            numeroTitulo: titulo.numeroDocumento ?? titulo.externalId ?? '--',
+            nomeEmpresa: titulo.nomeEmpresa ?? titulo.estabelecimento ?? '--',
+            linkPagamento: '',
+          };
+
           const payload = {
             tituloId: p.tituloId,
             etapaCode: p.etapaCode,
             idempotencyKey,
-            canal,
+            canal: 'EMAIL' as const,
             destinatario,
-            variaveis: {},
+            variaveis,
           };
-          const result = canal === 'WHATSAPP' ? await mc.sendWhatsApp(payload) : await mc.sendEmail(payload);
+          const result = await dispatch.sendEmail(payload);
           if (result.success) {
             await engine.atualizarStatusExecucao(p.id, 'DISPARADO', result.providerMessageId);
           } else {

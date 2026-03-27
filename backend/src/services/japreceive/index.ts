@@ -12,6 +12,8 @@ export * from './reguaConstants';
 export * from './sisproAdapter';
 export * from './reguaEngineService';
 export * from './marketingCloudDispatchService';
+export * from './resendDispatchService';
+export * from './emailTemplates';
 export * from './gotoService';
 export * from './gotoWebCallsService';
 export * from './reguaJobs';

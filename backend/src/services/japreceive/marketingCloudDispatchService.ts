@@ -107,15 +107,32 @@ export class MarketingCloudDispatchStub implements IMarketingCloudDispatchServic
 
 let _instance: IMarketingCloudDispatchService | null = null;
 
+/**
+ * Factory: Resend tem prioridade (Fase 1). Se RESEND_API_KEY estiver presente,
+ * usa ResendDispatchAdapter; senão, tenta MC webhook; senão, stub.
+ */
 export function getMarketingCloudDispatch(): IMarketingCloudDispatchService {
   if (!_instance) {
-    const url =
-      process.env['MARKETING_CLOUD_DISPATCH_WEBHOOK_URL'] ||
-      process.env['MC_DISPATCH_WEBHOOK_URL'];
-    try {
-      _instance = url ? new MarketingCloudDispatchAdapter() : new MarketingCloudDispatchStub();
-    } catch {
-      _instance = new MarketingCloudDispatchStub();
+    const resendKey = process.env['RESEND_API_KEY'];
+    if (resendKey) {
+      try {
+        const { ResendDispatchAdapter } = require('./resendDispatchService');
+        _instance = new ResendDispatchAdapter();
+        logger.info('[Dispatch] Usando ResendDispatchAdapter (Fase 1)');
+      } catch (err: any) {
+        logger.warn('[Dispatch] Falha ao iniciar Resend, caindo para MC/stub', { err: err?.message });
+        _instance = null;
+      }
+    }
+    if (!_instance) {
+      const url =
+        process.env['MARKETING_CLOUD_DISPATCH_WEBHOOK_URL'] ||
+        process.env['MC_DISPATCH_WEBHOOK_URL'];
+      try {
+        _instance = url ? new MarketingCloudDispatchAdapter() : new MarketingCloudDispatchStub();
+      } catch {
+        _instance = new MarketingCloudDispatchStub();
+      }
     }
   }
   return _instance;

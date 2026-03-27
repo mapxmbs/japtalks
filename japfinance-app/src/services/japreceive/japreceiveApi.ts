@@ -58,8 +58,12 @@ api.interceptors.response.use(
   }
 );
 
-/** Prefixo das rotas JAPReceive no backend */
-const PREFIX = '/api/japreceive';
+/** Prefixo das rotas JAPReceive no backend (evita /api/api quando baseURL já termina com /api). */
+const PREFIX = (() => {
+  const base = getBaseURL();
+  if (base && /\/api\/?$/.test(base)) return '/japreceive';
+  return '/api/japreceive';
+})();
 
 export const japreceiveApi = {
   /** Configuração do módulo (features, integrações ativas) */
@@ -373,6 +377,157 @@ export const japreceiveApi = {
     );
     return data.success && data.data ? data.data : null;
   },
+
+  async createConciliacao(
+    payload: {
+      empresa: 'JAPURA' | 'MSM';
+      semanaInicio: string;
+      semanaFim: string;
+      arquivoBancarioNome: string;
+      arquivoSistemaNome: string;
+      arquivoBancarioFile?: File;
+      arquivoSistemaFile?: File;
+    },
+    signal?: AbortSignal
+  ): Promise<JapReceiveConciliacaoItem> {
+    const form = new FormData();
+    form.append('empresa', payload.empresa);
+    form.append('semanaInicio', payload.semanaInicio);
+    form.append('semanaFim', payload.semanaFim);
+    form.append('arquivoBancarioNome', payload.arquivoBancarioNome);
+    form.append('arquivoSistemaNome', payload.arquivoSistemaNome);
+    if (payload.arquivoBancarioFile) form.append('arquivoBancario', payload.arquivoBancarioFile);
+    if (payload.arquivoSistemaFile) form.append('arquivoSistema', payload.arquivoSistemaFile);
+    try {
+      const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(`${PREFIX}/conciliacao`, form, { signal });
+      return data.data;
+    } catch {
+      // Fallback: alguns proxies/dev setups têm problema com multipart; tenta JSON.
+      const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(
+        `${PREFIX}/conciliacao`,
+        {
+          empresa: payload.empresa,
+          semanaInicio: payload.semanaInicio,
+          semanaFim: payload.semanaFim,
+          arquivoBancarioNome: payload.arquivoBancarioNome,
+          arquivoSistemaNome: payload.arquivoSistemaNome,
+        },
+        { signal }
+      );
+      return data.data;
+    }
+  },
+
+  async getConciliacaoHistorico(
+    empresa?: 'JAPURA' | 'MSM',
+    signal?: AbortSignal
+  ): Promise<JapReceiveConciliacaoItem[]> {
+    const qs = empresa ? `?empresa=${encodeURIComponent(empresa)}` : '';
+    const { data } = await api.get<{ success: boolean; data?: JapReceiveConciliacaoItem[] }>(`${PREFIX}/conciliacao/historico${qs}`, { signal });
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async getConciliacaoById(id: string, signal?: AbortSignal): Promise<JapReceiveConciliacaoItem | null> {
+    const { data } = await api.get<{ success: boolean; data?: JapReceiveConciliacaoItem }>(
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}`,
+      { signal }
+    );
+    return data.success && data.data ? data.data : null;
+  },
+
+  async getConciliacaoLancamentos(
+    id: string,
+    params?: {
+      banco?: string;
+      status?: 'TODOS' | 'PENDENTE' | 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE';
+      n8nStatus?: 'TODOS' | 'CONCILIADO_SOMA' | 'CONCILIADO_EXATO' | 'DIVERGENTE_BANCO' | 'NAO_ENCONTRADO_NO_SISTEMA' | 'DIVERGENTE_SISTEMA';
+      valor?: number;
+      texto?: string;
+      dataDe?: string;
+      dataAte?: string;
+      tipo?: 'ENTRADA' | 'SAIDA' | 'AMBOS';
+    },
+    signal?: AbortSignal
+  ): Promise<JapReceiveConciliacaoLancamento[]> {
+    const sp = new URLSearchParams();
+    if (params?.banco) sp.set('banco', params.banco);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.n8nStatus) sp.set('n8nStatus', params.n8nStatus);
+    if (params?.valor != null) sp.set('valor', String(params.valor));
+    if (params?.texto) sp.set('texto', params.texto);
+    if (params?.dataDe) sp.set('dataDe', params.dataDe);
+    if (params?.dataAte) sp.set('dataAte', params.dataAte);
+    if (params?.tipo) sp.set('tipo', params.tipo);
+    const { data } = await api.get<{ success: boolean; data?: JapReceiveConciliacaoLancamento[] }>(
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/lancamentos${sp.toString() ? `?${sp.toString()}` : ''}`,
+      { signal }
+    );
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async marcarConciliacaoLancamentos(
+    id: string,
+    payload: { ids: string[]; statusUsuario: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE'; observacao?: string },
+    signal?: AbortSignal
+  ): Promise<JapReceiveConciliacaoItem> {
+    const { data } = await api.patch<{ success: boolean; data: JapReceiveConciliacaoItem }>(
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/lancamentos/marcar`,
+      payload,
+      { signal }
+    );
+    return data.data;
+  },
+
+  async finalizarConciliacao(id: string, signal?: AbortSignal): Promise<JapReceiveConciliacaoItem> {
+    const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/finalizar`,
+      {},
+      { signal }
+    );
+    return data.data;
+  },
+
+  async getCrossBancoSugestoes(
+    id: string,
+    params: { valor: number; data?: string; bancoAtual?: string },
+    signal?: AbortSignal
+  ): Promise<Array<{ bancoNomeAba: string; dataBanco: string; historicoBanco: string }>> {
+    const sp = new URLSearchParams();
+    sp.set('valor', String(params.valor));
+    if (params.data) sp.set('data', params.data);
+    if (params.bancoAtual) sp.set('bancoAtual', params.bancoAtual);
+    const { data } = await api.get<{ success: boolean; data?: Array<{ bancoNomeAba: string; dataBanco: string; historicoBanco: string }> }>(
+      `${PREFIX}/conciliacao/${encodeURIComponent(id)}/cross-banco?${sp.toString()}`,
+      { signal }
+    );
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async getContasConciliacao(empresa?: 'JAPURA' | 'MSM', signal?: AbortSignal): Promise<Array<{ empresa: 'JAPURA' | 'MSM'; nomeAba: string; codigoSistema: string; schemaParser: string }>> {
+    const qs = empresa ? `?empresa=${encodeURIComponent(empresa)}` : '';
+    const { data } = await api.get<{ success: boolean; data?: Array<{ empresa: 'JAPURA' | 'MSM'; nomeAba: string; codigoSistema: string; schemaParser: string }> }>(
+      `${PREFIX}/contas${qs}`,
+      { signal }
+    );
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async getRegrasConciliacao(signal?: AbortSignal): Promise<Array<{ id: string; empresa?: 'JAPURA' | 'MSM'; padrao: string; classificacao: string; ativa: boolean }>> {
+    const { data } = await api.get<{ success: boolean; data?: Array<{ id: string; empresa?: 'JAPURA' | 'MSM'; padrao: string; classificacao: string; ativa: boolean }> }>(`${PREFIX}/regras`, { signal });
+    return data.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async postRegraConciliacao(
+    payload: { empresa?: 'JAPURA' | 'MSM'; padrao: string; classificacao: string },
+    signal?: AbortSignal
+  ): Promise<{ id: string; empresa?: 'JAPURA' | 'MSM'; padrao: string; classificacao: string; ativa: boolean }> {
+    const { data } = await api.post<{ success: boolean; data: { id: string; empresa?: 'JAPURA' | 'MSM'; padrao: string; classificacao: string; ativa: boolean } }>(
+      `${PREFIX}/regras`,
+      payload,
+      { signal }
+    );
+    return data.data;
+  },
 };
 
 /** Item do mural de avisos (resposta da API). */
@@ -394,4 +549,42 @@ export interface JapReceiveNotaItem {
   status: 'pendente' | 'em_andamento' | 'concluido' | 'enviado';
   usuario: string;
   dataEnvio?: string;
+}
+
+export interface JapReceiveConciliacaoResumo {
+  totalLancamentos: number;
+  confirmados: number;
+  estornos: number;
+  divergentes: number;
+  pendentes: number;
+}
+
+export interface JapReceiveConciliacaoLancamento {
+  id: string;
+  bancoNomeAba: string;
+  statusAuto: 'AUTO_CONFIRMADO' | 'PENDENTE' | 'DIVERGENTE_SUGERIDO';
+  statusUsuario: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE' | null;
+  n8nStatus?: 'CONCILIADO_SOMA' | 'CONCILIADO_EXATO' | 'DIVERGENTE_BANCO' | 'NAO_ENCONTRADO_NO_SISTEMA' | 'DIVERGENTE_SISTEMA';
+  dataBanco: string;
+  historicoBanco: string;
+  entradaBancoCentavos: number;
+  saidaBancoCentavos: number;
+  historicoSistema: string | null;
+  tipoMatch: 'EXATO' | 'SOMA' | 'FUZZY' | 'NENHUM';
+  sugestao: string | null;
+  classificacaoAuto: string | null;
+}
+
+export interface JapReceiveConciliacaoItem {
+  id: string;
+  empresa: 'JAPURA' | 'MSM';
+  semanaInicio: string;
+  semanaFim: string;
+  status: 'PROCESSANDO' | 'EM_VALIDACAO' | 'FINALIZADO';
+  arquivoBancarioNome: string;
+  arquivoSistemaNome: string;
+  criadoEm: string;
+  finalizadoEm: string | null;
+  pdfUrl: string | null;
+  resumo: JapReceiveConciliacaoResumo;
 }

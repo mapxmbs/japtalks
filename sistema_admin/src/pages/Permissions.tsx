@@ -1287,12 +1287,12 @@ export const Permissions: React.FC = () => {
                                 Controle de acesso específico para cada página do módulo JAPReceive.
                               </p>
                               {[
-                                { key: 'canAccessJapReceive', label: 'Cobrança', description: 'Acesso à área principal de cobrança' },
-                                { key: 'canAccessJapReceiveDashboard', label: 'Dashboard', description: 'Acesso ao dashboard do módulo' },
+                                { key: 'canAccessJapReceiveDashboard', label: 'Dashboard', description: 'Primeira tela após liberar acesso ao módulo' },
                                 { key: 'canAccessJapReceiveTitulos', label: 'Títulos', description: 'Acesso à listagem e gestão de títulos' },
                                 { key: 'canAccessJapReceiveRecebiveis', label: 'Recebíveis', description: 'Acesso à área de recebíveis' },
                                 { key: 'canAccessJapReceiveConciliacao', label: 'Conciliação', description: 'Acesso à conciliação de títulos' },
                                 { key: 'canAccessJapReceiveBaixas', label: 'Baixas', description: 'Acesso à gestão de baixas' },
+                                { key: 'canAccessJapReceive', label: 'Cobrança (Escolha de perfil)', description: 'Área de cobrança com perfil Administrador ou Usuário/Cobrador' },
                                 { key: 'canAccessJapReceiveSerasa', label: 'Serasa', description: 'Acesso às integrações/consultas Serasa' },
                                 { key: 'canAccessJapReceiveJuridico', label: 'Jurídico', description: 'Acesso à área jurídica' },
                                 { key: 'canAccessJapReceiveAuditoria', label: 'Auditoria', description: 'Acesso à trilha de auditoria' },
@@ -1335,7 +1335,7 @@ export const Permissions: React.FC = () => {
                                       {isCobrancaProfileExpanded && (
                                         <div className="mt-4 pt-4 border-t border-gray-200">
                                           <p className="text-xs text-japhub-gray-medium mb-3">
-                                            Escolha o perfil ao clicar:
+                                            Escolha o perfil ao acessar Cobrança:
                                           </p>
                                           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                                             <button
@@ -1366,7 +1366,7 @@ export const Permissions: React.FC = () => {
                                             onClick={handleDisableJapReceive}
                                             className="mt-3 text-xs text-japhub-gray-medium underline"
                                           >
-                                            Remover acesso de Cobrança
+                                            Remover acesso de Cobrança (perfil)
                                           </button>
                                         </div>
                                       )}

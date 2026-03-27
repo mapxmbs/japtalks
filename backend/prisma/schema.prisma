@@ -2324,3 +2324,103 @@ model WellnessBooking {
   @@index([date])
   @@map("wellness_bookings")
 }
+
+model Conciliacao {
+  id                  String   @id @default(cuid())
+  empresa             String
+  semanaInicio        DateTime @map("semana_inicio")
+  semanaFim           DateTime @map("semana_fim")
+  status              String   @default("PROCESSANDO")
+  totalLancamentos    Int      @default(0) @map("total_lancamentos")
+  confirmados         Int      @default(0) @map("confirmados")
+  estornos            Int      @default(0) @map("estornos")
+  divergentes         Int      @default(0) @map("divergentes")
+  pendentes           Int      @default(0) @map("pendentes")
+  impactoFinanceiro   Decimal  @default(0) @map("impacto_financeiro") @db.Decimal(14, 2)
+  arquivoBancarioNome String   @map("arquivo_bancario_nome")
+  arquivoBancarioHash String   @map("arquivo_bancario_hash")
+  arquivoSistemaNome  String   @map("arquivo_sistema_nome")
+  arquivoSistemaHash  String   @map("arquivo_sistema_hash")
+  pdfUrl              String?  @map("pdf_url")
+  criadoPor           String   @map("criado_por")
+  criadoEm            DateTime @default(now()) @map("criado_em")
+  finalizadoEm        DateTime? @map("finalizado_em")
+  finalizadoPor       String?  @map("finalizado_por")
+
+  lancamentos         Lancamento[]
+  auditoria           LogAuditoria[]
+
+  @@index([empresa, semanaInicio, semanaFim])
+  @@map("conciliacoes")
+}
+
+model Lancamento {
+  id                    String   @id @default(cuid())
+  conciliacaoId         String   @map("conciliacao_id")
+  conciliacao           Conciliacao @relation(fields: [conciliacaoId], references: [id], onDelete: Cascade)
+  bancoNomeAba          String   @map("banco_nome_aba")
+  bancoCodigoSistema    String   @map("banco_codigo_sistema")
+  statusAuto            String   @map("status_auto")
+  tipoMatch             String?  @map("tipo_match")
+  scoreFuzzy            Float?   @map("score_fuzzy")
+  sugestaoAuto          String?  @map("sugestao_auto")
+  classificacaoAuto     String?  @map("classificacao_auto")
+  statusUsuario         String?  @map("status_usuario")
+  marcadoPor            String?  @map("marcado_por")
+  marcadoEm             DateTime? @map("marcado_em")
+  observacao            String?  @map("observacao")
+  dataBanco             DateTime? @map("data_banco")
+  historicoBanco        String?  @map("historico_banco")
+  documentoBanco        String?  @map("documento_banco")
+  entradaBancoCentavos  Int?     @map("entrada_banco_centavos")
+  saidaBancoCentavos    Int?     @map("saida_banco_centavos")
+  linhaBanco            Int?     @map("linha_banco")
+  dataSistema           DateTime? @map("data_sistema")
+  historicoSistema      String?  @map("historico_sistema")
+  entradaSistemaCentavos Int?    @map("entrada_sistema_centavos")
+  saidaSistemaCentavos  Int?     @map("saida_sistema_centavos")
+  linhaSistema          Int?     @map("linha_sistema")
+
+  @@index([conciliacaoId, bancoNomeAba])
+  @@index([conciliacaoId, statusUsuario])
+  @@map("lancamentos_conciliacao")
+}
+
+model ContaMapeamento {
+  id            String  @id @default(cuid())
+  empresa       String
+  nomeAba       String  @map("nome_aba")
+  codigoSistema String  @map("codigo_sistema")
+  codigoBanco   String  @map("codigo_banco")
+  nomeBanco     String  @map("nome_banco")
+  schemaParser  String  @map("schema_parser")
+  ativa         Boolean @default(true)
+
+  @@unique([empresa, nomeAba])
+  @@unique([empresa, codigoSistema])
+  @@map("contas_mapeamento")
+}
+
+model RegraAutoClassificacao {
+  id            String  @id @default(cuid())
+  empresa       String?
+  padrao        String
+  campoAlvo     String  @map("campo_alvo")
+  classificacao String
+  ativa         Boolean @default(true)
+
+  @@map("regras_auto_classificacao")
+}
+
+model LogAuditoria {
+  id            String   @id @default(cuid())
+  conciliacaoId String?  @map("conciliacao_id")
+  conciliacao   Conciliacao? @relation(fields: [conciliacaoId], references: [id], onDelete: SetNull)
+  acao          String
+  detalhes      Json
+  usuario       String
+  criadoEm      DateTime @default(now()) @map("criado_em")
+
+  @@index([conciliacaoId])
+  @@map("log_auditoria_conciliacao")
+}

@@ -27,11 +27,19 @@ export function calcularDiasRelativos(vencimento: Date): number {
   return Math.floor((hoje.getTime() - v.getTime()) / (24 * 60 * 60 * 1000));
 }
 
-/** Decide canal automático: valor > 20k → WHATSAPP, senão → EMAIL. Respeita consentimento (fallback ou tarefa manual). */
+/**
+ * Decide canal automático.
+ * Fase 1 (JAPRECEIVE_FASE1_EMAIL_ONLY=true): sempre EMAIL, ignorando regra dos R$20k.
+ * Fase 2: valor > 20k → WHATSAPP, senão → EMAIL. Respeita consentimento (fallback ou tarefa manual).
+ */
 export function decidirCanalAutomatico(
   valor: number,
   contato?: { email?: string | null; whatsapp?: string | null; consent_email?: boolean; consent_whatsapp?: boolean } | null
 ): 'EMAIL' | 'WHATSAPP' | 'TAREFA_MANUAL' {
+  if (process.env['JAPRECEIVE_FASE1_EMAIL_ONLY'] === 'true') {
+    if (contato?.email) return 'EMAIL';
+    return 'TAREFA_MANUAL';
+  }
   const usarWhatsApp = valor > REGUA_VALOR_LIMITE_CANAL;
   if (usarWhatsApp) {
     if (contato?.consent_whatsapp && contato?.whatsapp) return 'WHATSAPP';

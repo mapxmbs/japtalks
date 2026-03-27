@@ -437,8 +437,9 @@ export const requireRoutePermission = (
 };
 
 /**
- * Middleware para verificar acesso ao módulo JAPReceive (Cobrança).
- * Usa permissão japfinance.canAccessJapReceive (independente de Centros de Custo).
+ * Middleware para verificar acesso ao módulo JAPReceive.
+ * Libera com acesso principal (canAccessJapReceive/canAccessJapReceiveAdmin)
+ * ou com qualquer permissão de rota do JAPReceive.
  */
 export const requireJapReceiveAccess = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const authReq = req as ModulePermissionRequest;
@@ -449,7 +450,20 @@ export const requireJapReceiveAccess = async (req: Request, res: Response, next:
     }
     const isAdmin = authReq.user.role === 'admin';
     const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, 'japfinance');
-    const canAccessJapReceive = isAdmin || (permission?.canAccessJapReceive === true) || (permission?.canAccessJapReceiveAdmin === true);
+    const hasAnyJapReceiveRouteAccess =
+      (permission?.canAccessJapReceiveDashboard === true) ||
+      (permission?.canAccessJapReceiveTitulos === true) ||
+      (permission?.canAccessJapReceiveRecebiveis === true) ||
+      (permission?.canAccessJapReceiveConciliacao === true) ||
+      (permission?.canAccessJapReceiveBaixas === true) ||
+      (permission?.canAccessJapReceiveSerasa === true) ||
+      (permission?.canAccessJapReceiveJuridico === true) ||
+      (permission?.canAccessJapReceiveAuditoria === true);
+    const canAccessJapReceive =
+      isAdmin ||
+      (permission?.canAccessJapReceive === true) ||
+      (permission?.canAccessJapReceiveAdmin === true) ||
+      hasAnyJapReceiveRouteAccess;
     if (!canAccessJapReceive) {
       logger.warn('Acesso negado ao JAPReceive', { userId: authReq.user.id, endpoint: req.path });
       res.status(403).json({ success: false, message: 'Acesso negado ao módulo JAPReceive' });

@@ -166,8 +166,21 @@ export const useModuleSidebar = () => {
       } else if (module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        // Acesso ao módulo JAPReceive só com Admin ou Cobrador (não por permissões de rota isoladas)
-        hasAccess = isAdmin || (japfinance?.canAccessJapReceive ?? false) || (japfinance?.canAccessJapReceiveAdmin ?? false);
+        const hasAnyJapReceiveRouteAccess =
+          (japfinance?.canAccessJapReceiveDashboard ?? false) ||
+          (japfinance?.canAccessJapReceiveTitulos ?? false) ||
+          (japfinance?.canAccessJapReceiveRecebiveis ?? false) ||
+          (japfinance?.canAccessJapReceiveConciliacao ?? false) ||
+          (japfinance?.canAccessJapReceiveBaixas ?? false) ||
+          (japfinance?.canAccessJapReceiveSerasa ?? false) ||
+          (japfinance?.canAccessJapReceiveJuridico ?? false) ||
+          (japfinance?.canAccessJapReceiveAuditoria ?? false);
+        // Libera módulo se tiver acesso à área principal, admin de cobrança ou qualquer rota do JAPReceive.
+        hasAccess =
+          isAdmin ||
+          (japfinance?.canAccessJapReceive ?? false) ||
+          (japfinance?.canAccessJapReceiveAdmin ?? false) ||
+          hasAnyJapReceiveRouteAccess;
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {

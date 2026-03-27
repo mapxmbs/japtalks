@@ -56,7 +56,7 @@ Stop-ProcessOnPort -Port 3001 -ServiceName "Backend"
 Start-Process powershell -ArgumentList @(
     "-NoExit",
     "-Command",
-    "cd '$backendPath'; Write-Host 'Backend rodando em http://localhost:3001' -ForegroundColor Green; npx ts-node src/index.ts"
+    "cd '$backendPath'; Write-Host 'Backend rodando em http://localhost:3001 (nodemon watch)' -ForegroundColor Green; npm run dev"
 )
 
 Start-Sleep -Seconds 3

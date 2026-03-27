@@ -1,103 +1,38 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  FileText,
-  Upload,
-  Download,
-  PlayCircle,
-  CheckCircle,
   AlertCircle,
-  XCircle,
   Calendar,
-  TrendingUp,
-  FileSpreadsheet,
-  Clock,
+  CheckCircle,
+  Download,
   Eye,
+  FileSpreadsheet,
+  FileText,
+  PlayCircle,
   RefreshCw,
+  Upload,
+  TrendingUp,
+  XCircle,
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
-
-interface RelatorioSemanal {
-  id: number;
-  semana: string;
-  dataProcessamento: string;
-  status: 'concluido' | 'processando' | 'erro';
-  totalDivergencias: number;
-  valoresDivergentes: number;
-  naoEncontrados: number;
-  impactoFinanceiro: {
-    valoresDivergentesEntrada: number;
-    valoresDivergentesSaida: number;
-    naoEncontradosEntrada: number;
-    naoEncontradosSaida: number;
-  };
-  arquivoBancario: string;
-  arquivoSistema: string;
-  pdfUrl?: string;
-}
+import { japreceiveApi, type JapReceiveConciliacaoItem, type JapReceiveConciliacaoLancamento } from '../../../services/japreceive/japreceiveApi';
+import { ConciliacaoDetalheView } from './ConciliacaoDetalheView';
 
 export function ConciliacaoBancariaPanel() {
   const [processando, setProcessando] = useState(false);
+  const [carregandoHistorico, setCarregandoHistorico] = useState(false);
+  const [empresa, setEmpresa] = useState<'JAPURA' | 'MSM'>('JAPURA');
   const [arquivoBancarioSelecionado, setArquivoBancarioSelecionado] = useState('');
   const [arquivoSistemaSelecionado, setArquivoSistemaSelecionado] = useState('');
-  const [relatorioExpandido, setRelatorioExpandido] = useState<number | null>(null);
-
-  const relatoriosSemanais: RelatorioSemanal[] = [
-    {
-      id: 1,
-      semana: 'Semana 17/02 - 23/02/2026',
-      dataProcessamento: '23/02/2026 15:44:38',
-      status: 'concluido',
-      totalDivergencias: 140,
-      valoresDivergentes: 46,
-      naoEncontrados: 94,
-      impactoFinanceiro: {
-        valoresDivergentesEntrada: 523775.96,
-        valoresDivergentesSaida: 242327.42,
-        naoEncontradosEntrada: 772762.76,
-        naoEncontradosSaida: 772328.31
-      },
-      arquivoBancario: 'Extrato_Bancario_Semana_07.xlsx',
-      arquivoSistema: 'Boletos_Sistema_Semana_07.xls',
-      pdfUrl: '/relatorios/conciliacao_semana_07.pdf'
-    },
-    {
-      id: 2,
-      semana: 'Semana 10/02 - 16/02/2026',
-      dataProcessamento: '16/02/2026 18:22:15',
-      status: 'concluido',
-      totalDivergencias: 87,
-      valoresDivergentes: 32,
-      naoEncontrados: 55,
-      impactoFinanceiro: {
-        valoresDivergentesEntrada: 345620.50,
-        valoresDivergentesSaida: 156890.25,
-        naoEncontradosEntrada: 528945.80,
-        naoEncontradosSaida: 445632.90
-      },
-      arquivoBancario: 'Extrato_Bancario_Semana_06.xlsx',
-      arquivoSistema: 'Boletos_Sistema_Semana_06.xls',
-      pdfUrl: '/relatorios/conciliacao_semana_06.pdf'
-    },
-    {
-      id: 3,
-      semana: 'Semana 03/02 - 09/02/2026',
-      dataProcessamento: '09/02/2026 16:55:42',
-      status: 'concluido',
-      totalDivergencias: 103,
-      valoresDivergentes: 41,
-      naoEncontrados: 62,
-      impactoFinanceiro: {
-        valoresDivergentesEntrada: 412580.75,
-        valoresDivergentesSaida: 189450.30,
-        naoEncontradosEntrada: 645870.20,
-        naoEncontradosSaida: 534290.15
-      },
-      arquivoBancario: 'Extrato_Bancario_Semana_05.xlsx',
-      arquivoSistema: 'Boletos_Sistema_Semana_05.xls',
-      pdfUrl: '/relatorios/conciliacao_semana_05.pdf'
-    }
-  ];
+  const [arquivoBancarioFile, setArquivoBancarioFile] = useState<File | null>(null);
+  const [arquivoSistemaFile, setArquivoSistemaFile] = useState<File | null>(null);
+  const [relatorioExpandido, setRelatorioExpandido] = useState<string | null>(null);
+  const [historico, setHistorico] = useState<JapReceiveConciliacaoItem[]>([]);
+  const [lancamentosByConciliacao, setLancamentosByConciliacao] = useState<Record<string, JapReceiveConciliacaoLancamento[]>>({});
+  const [erroTela, setErroTela] = useState<string | null>(null);
+  const [detalheConciliacaoId, setDetalheConciliacaoId] = useState<string | null>(null);
+  const bancoInputRef = useRef<HTMLInputElement | null>(null);
+  const sistemaInputRef = useRef<HTMLInputElement | null>(null);
 
   const formatarMoeda = (valor: number) => {
     return new Intl.NumberFormat('pt-BR', {
@@ -106,19 +41,100 @@ export function ConciliacaoBancariaPanel() {
     }).format(valor);
   };
 
-  const processarConciliacao = () => {
+  const formatarData = (iso: string) =>
+    new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
+
+  const semanaAtual = useMemo(() => {
+    const now = new Date();
+    const day = now.getDay();
+    const diffToMonday = day === 0 ? 6 : day - 1;
+    const monday = new Date(now);
+    monday.setDate(now.getDate() - diffToMonday);
+    monday.setHours(0, 0, 0, 0);
+    const friday = new Date(monday);
+    friday.setDate(monday.getDate() + 4);
+    return {
+      inicio: monday.toISOString().slice(0, 10),
+      fim: friday.toISOString().slice(0, 10),
+    };
+  }, []);
+
+  const carregarHistorico = async () => {
+    try {
+      setErroTela(null);
+      setCarregandoHistorico(true);
+      const items = await japreceiveApi.getConciliacaoHistorico(empresa);
+      setHistorico(items);
+    } catch (e: any) {
+      setErroTela(e?.response?.data?.message ?? e?.message ?? 'Erro ao carregar histórico de conciliação');
+    } finally {
+      setCarregandoHistorico(false);
+    }
+  };
+
+  useEffect(() => {
+    void carregarHistorico();
+  }, [empresa]);
+
+  const processarConciliacao = async () => {
+    if (!arquivoBancarioFile || !arquivoSistemaFile) return;
     setProcessando(true);
-    setTimeout(() => {
+    try {
+      setErroTela(null);
+      await japreceiveApi.createConciliacao({
+        empresa,
+        semanaInicio: semanaAtual.inicio,
+        semanaFim: semanaAtual.fim,
+        arquivoBancarioNome: arquivoBancarioFile.name,
+        arquivoSistemaNome: arquivoSistemaFile.name,
+        arquivoBancarioFile,
+        arquivoSistemaFile,
+      });
+      await carregarHistorico();
+      setArquivoBancarioSelecionado('');
+      setArquivoSistemaSelecionado('');
+      setArquivoBancarioFile(null);
+      setArquivoSistemaFile(null);
+    } catch (e: any) {
+      setErroTela(e?.response?.data?.message ?? e?.message ?? 'Erro ao processar conciliação');
+    } finally {
       setProcessando(false);
-      alert('Conciliação processada com sucesso! PDF gerado.');
-    }, 3000);
+    }
   };
 
-  const gerarPDF = (relatorio: RelatorioSemanal) => {
-    alert(`Gerando PDF para ${relatorio.semana}...`);
+  const carregarLancamentos = async (id: string) => {
+    const list = await japreceiveApi.getConciliacaoLancamentos(id, { status: 'TODOS' });
+    setLancamentosByConciliacao((prev) => ({ ...prev, [id]: list }));
   };
 
-  const ultimoRelatorio = relatoriosSemanais[0];
+  const marcarLote = async (id: string, statusUsuario: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE') => {
+    const lancamentos = lancamentosByConciliacao[id] ?? [];
+    const idsPendentes = lancamentos.filter((l) => l.statusUsuario === null).map((l) => l.id);
+    if (idsPendentes.length === 0) return;
+    await japreceiveApi.marcarConciliacaoLancamentos(id, { ids: idsPendentes, statusUsuario });
+    await carregarHistorico();
+    await carregarLancamentos(id);
+  };
+
+  const finalizar = async (id: string) => {
+    await japreceiveApi.finalizarConciliacao(id);
+    await carregarHistorico();
+  };
+
+  const ultimoRelatorio = historico[0];
+
+  if (detalheConciliacaoId) {
+    return (
+      <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+        <div className="max-w-[1440px] mx-auto">
+          <ConciliacaoDetalheView
+            conciliacaoId={detalheConciliacaoId}
+            onBack={() => setDetalheConciliacaoId(null)}
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
@@ -127,6 +143,11 @@ export function ConciliacaoBancariaPanel() {
           <h1 className="text-[30px] font-bold text-black">Conciliação</h1>
           <p className="text-[14px] text-[#827F7F] mt-1">Confronto entre extrato bancário e boletos do ERP</p>
         </header>
+        {erroTela && (
+          <div className="rounded-[12px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
+            {erroTela}
+          </div>
+        )}
 
       {/* Cards de Resumo do Último Relatório */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
@@ -134,7 +155,7 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-[12px] text-[#827F7F] mb-1">Total Divergências</p>
-              <p className="text-[24px] font-bold text-red-600">{ultimoRelatorio.totalDivergencias}</p>
+              <p className="text-[24px] font-bold text-red-600">{ultimoRelatorio?.resumo?.divergentes ?? 0}</p>
             </div>
             <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-red-500 to-red-600 flex items-center justify-center">
               <AlertCircle className="w-5 h-5 text-white" />
@@ -147,7 +168,7 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-[12px] text-[#827F7F] mb-1">Valores Divergentes</p>
-              <p className="text-[24px] font-bold text-orange-600">{ultimoRelatorio.valoresDivergentes}</p>
+              <p className="text-[24px] font-bold text-orange-600">{ultimoRelatorio?.resumo?.pendentes ?? 0}</p>
             </div>
             <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-orange-500 to-orange-600 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-white" />
@@ -160,7 +181,7 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-[12px] text-[#827F7F] mb-1">Não Encontrados</p>
-              <p className="text-[24px] font-bold text-yellow-600">{ultimoRelatorio.naoEncontrados}</p>
+              <p className="text-[24px] font-bold text-yellow-600">{ultimoRelatorio?.resumo?.totalLancamentos ?? 0}</p>
             </div>
             <div className="w-10 h-10 rounded-[12px] bg-gradient-to-br from-yellow-500 to-yellow-600 flex items-center justify-center">
               <XCircle className="w-5 h-5 text-white" />
@@ -175,8 +196,7 @@ export function ConciliacaoBancariaPanel() {
               <p className="text-[12px] text-[#827F7F] mb-1">Impacto Financeiro</p>
               <p className="text-[20px] font-bold text-blue-600">
                 {formatarMoeda(
-                  ultimoRelatorio.impactoFinanceiro.valoresDivergentesEntrada +
-                  ultimoRelatorio.impactoFinanceiro.naoEncontradosEntrada
+                  ((ultimoRelatorio?.resumo?.confirmados ?? 0) + (ultimoRelatorio?.resumo?.estornos ?? 0)) * 100
                 )}
               </p>
             </div>
@@ -194,6 +214,17 @@ export function ConciliacaoBancariaPanel() {
           <Upload className="w-4 h-4 text-blue-600" />
           Nova Conciliação Semanal
         </h2>
+        <div className="mb-3">
+          <label className="block text-[12px] font-semibold text-black mb-2">Empresa</label>
+          <select
+            value={empresa}
+            onChange={(e) => setEmpresa(e.target.value as 'JAPURA' | 'MSM')}
+            className="h-10 px-3 rounded-[12px] border border-[#F0EFEE] text-[13px] bg-white"
+          >
+            <option value="JAPURA">JAPURÁ</option>
+            <option value="MSM">MSM</option>
+          </select>
+        </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           {/* Upload Extrato Bancário */}
@@ -204,14 +235,25 @@ export function ConciliacaoBancariaPanel() {
             <div className="border-2 border-dashed border-[#F0EFEE] rounded-[12px] p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
               <FileSpreadsheet className="w-8 h-8 text-[#827F7F] mx-auto mb-2" />
               <p className="text-[12px] font-medium text-black mb-1">
-                {arquivoBancarioSelecionado || 'Clique para selecionar do Drive'}
+                {arquivoBancarioSelecionado || 'Clique para anexar extrato bancário'}
               </p>
               <p className="text-[12px] text-[#827F7F] mb-2">Formato: .xlsx ou .xls</p>
+              <input
+                ref={bancoInputRef}
+                type="file"
+                accept=".xlsx,.xls"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setArquivoBancarioFile(f);
+                  setArquivoBancarioSelecionado(f?.name ?? '');
+                }}
+              />
               <button 
-                onClick={() => setArquivoBancarioSelecionado('Extrato_Bancario_Semana_08.xlsx')}
+                onClick={() => bancoInputRef.current?.click()}
                 className="px-3 py-1.5 bg-blue-50 text-blue-600 text-[12px] font-semibold rounded-[12px] hover:bg-blue-100 transition-colors"
               >
-                Buscar no Google Drive
+                Anexar arquivo
               </button>
             </div>
           </div>
@@ -224,14 +266,25 @@ export function ConciliacaoBancariaPanel() {
             <div className="border-2 border-dashed border-[#F0EFEE] rounded-[12px] p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
               <FileText className="w-8 h-8 text-[#827F7F] mx-auto mb-2" />
               <p className="text-[12px] font-medium text-black mb-1">
-                {arquivoSistemaSelecionado || 'Clique para selecionar do Drive'}
+                {arquivoSistemaSelecionado || 'Clique para anexar relatório do sistema'}
               </p>
               <p className="text-[12px] text-[#827F7F] mb-2">Formato: .xls</p>
+              <input
+                ref={sistemaInputRef}
+                type="file"
+                accept=".xls,.xlsx"
+                className="hidden"
+                onChange={(e) => {
+                  const f = e.target.files?.[0] ?? null;
+                  setArquivoSistemaFile(f);
+                  setArquivoSistemaSelecionado(f?.name ?? '');
+                }}
+              />
               <button 
-                onClick={() => setArquivoSistemaSelecionado('Boletos_Sistema_Semana_08.xls')}
+                onClick={() => sistemaInputRef.current?.click()}
                 className="px-3 py-1.5 bg-blue-50 text-blue-600 text-[12px] font-semibold rounded-[12px] hover:bg-blue-100 transition-colors"
               >
-                Buscar no Google Drive
+                Anexar arquivo
               </button>
             </div>
           </div>
@@ -287,7 +340,7 @@ export function ConciliacaoBancariaPanel() {
           onClick={processarConciliacao}
           disabled={!arquivoBancarioSelecionado || !arquivoSistemaSelecionado || processando}
           className={`w-full h-11 py-3 rounded-[12px] font-bold text-[16px] flex items-center justify-center gap-2 transition-all ${
-            !arquivoBancarioSelecionado || !arquivoSistemaSelecionado || processando
+            !arquivoBancarioFile || !arquivoSistemaFile || processando
               ? 'bg-[#F0EFEE] text-[#827F7F] cursor-not-allowed'
               : 'bg-gradient-to-r from-green-600 to-green-700 hover:from-green-700 hover:to-green-800 text-white shadow-md hover:shadow-lg'
           }`}
@@ -317,7 +370,7 @@ export function ConciliacaoBancariaPanel() {
         </div>
 
         <div className="divide-y divide-[#F0EFEE]">
-          {relatoriosSemanais.map((relatorio) => (
+          {historico.map((relatorio) => (
             <div key={relatorio.id} className="p-4">
               {/* Cabeçalho do Relatório */}
               <div className="flex items-center justify-between mb-3">
@@ -326,28 +379,28 @@ export function ConciliacaoBancariaPanel() {
                     <FileText className="w-5 h-5 text-blue-600" />
                   </div>
                   <div>
-                    <h3 className="text-[14px] font-bold text-black">{relatorio.semana}</h3>
+                    <h3 className="text-[14px] font-bold text-black">
+                      {relatorio.empresa} — {relatorio.semanaInicio} até {relatorio.semanaFim}
+                    </h3>
                     <p className="text-[12px] text-[#827F7F] flex items-center gap-1">
-                      <Clock className="w-3 h-3" />
-                      {relatorio.dataProcessamento}
+                      {formatarData(relatorio.criadoEm)}
                     </p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2">
-                  <span className="px-2 py-1 bg-green-100 text-green-800 text-[12px] font-semibold rounded-full border border-green-200">
-                    ✓ Concluído
+                    <span className="px-2 py-1 bg-green-100 text-green-800 text-[12px] font-semibold rounded-full border border-green-200">
+                      {relatorio.status === 'FINALIZADO' ? '✓ Concluído' : 'Em validação'}
                   </span>
                   <button
-                    onClick={() => setRelatorioExpandido(relatorioExpandido === relatorio.id ? null : relatorio.id)}
+                    onClick={() => setDetalheConciliacaoId(relatorio.id)}
                     className="px-3 py-1.5 bg-white border border-[#F0EFEE] hover:bg-[#F0EFEE] text-black text-[12px] font-medium rounded-[12px] transition-all flex items-center gap-1"
                   >
                     <Eye className="w-3 h-3" />
-                    {relatorioExpandido === relatorio.id ? 'Ocultar' : 'Detalhes'}
-                    {relatorioExpandido === relatorio.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    Abrir detalhes
                   </button>
                   <button
-                    onClick={() => gerarPDF(relatorio)}
+                    onClick={() => window.open(`/api/japreceive/conciliacao/${relatorio.id}/pdf`, '_blank')}
                     className="px-3 py-1.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-[12px] font-semibold rounded-[12px] shadow-sm transition-all flex items-center gap-1"
                   >
                     <Download className="w-3 h-3" />
@@ -360,92 +413,69 @@ export function ConciliacaoBancariaPanel() {
               <div className="grid grid-cols-3 gap-3 mb-3">
                 <div className="bg-red-50 rounded-[12px] p-2 border border-red-100">
                   <p className="text-[12px] text-[#827F7F] mb-0.5">Total Divergências</p>
-                  <p className="text-[20px] font-bold text-red-600">{relatorio.totalDivergencias}</p>
+                  <p className="text-[20px] font-bold text-red-600">{relatorio.resumo.divergentes}</p>
                 </div>
                 <div className="bg-orange-50 rounded-[12px] p-2 border border-orange-100">
-                  <p className="text-[12px] text-[#827F7F] mb-0.5">Valores Divergentes</p>
-                  <p className="text-[20px] font-bold text-orange-600">{relatorio.valoresDivergentes}</p>
+                  <p className="text-[12px] text-[#827F7F] mb-0.5">Pendentes</p>
+                  <p className="text-[20px] font-bold text-orange-600">{relatorio.resumo.pendentes}</p>
                 </div>
                 <div className="bg-yellow-50 rounded-[12px] p-2 border border-yellow-100">
-                  <p className="text-[12px] text-[#827F7F] mb-0.5">Não Encontrados</p>
-                  <p className="text-[20px] font-bold text-yellow-600">{relatorio.naoEncontrados}</p>
+                  <p className="text-[12px] text-[#827F7F] mb-0.5">Confirmados</p>
+                  <p className="text-[20px] font-bold text-yellow-600">{relatorio.resumo.confirmados}</p>
                 </div>
               </div>
 
               {/* Detalhes Expandidos */}
               {relatorioExpandido === relatorio.id && (
                 <div className="bg-[#F0EFEE] rounded-[12px] p-4 mt-3 space-y-3">
-                  {/* Impacto Financeiro */}
                   <div>
-                    <h4 className="text-[12px] font-bold text-black mb-2 flex items-center gap-1">
-                      <TrendingUp className="w-3 h-3 text-blue-600" />
-                      Impacto Financeiro
-                    </h4>
-                    <div className="grid grid-cols-2 gap-3">
-                      <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
-                        <p className="text-[12px] text-[#827F7F] mb-1.5">Valores Divergentes</p>
-                        <div className="space-y-1">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[12px] text-[#827F7F]">Entrada:</span>
-                            <span className="text-[12px] font-bold text-green-600">
-                              {formatarMoeda(relatorio.impactoFinanceiro.valoresDivergentesEntrada)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-[12px] text-[#827F7F]">Saída:</span>
-                            <span className="text-[12px] font-bold text-red-600">
-                              {formatarMoeda(relatorio.impactoFinanceiro.valoresDivergentesSaida)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="bg-white rounded-[12px] p-3 border border-[#F0EFEE]">
-                        <p className="text-[12px] text-[#827F7F] mb-1.5">Não Encontrado no Sistema</p>
-                        <div className="space-y-1">
-                          <div className="flex justify-between items-center">
-                            <span className="text-[12px] text-[#827F7F]">Entrada:</span>
-                            <span className="text-[12px] font-bold text-green-600">
-                              {formatarMoeda(relatorio.impactoFinanceiro.naoEncontradosEntrada)}
-                            </span>
-                          </div>
-                          <div className="flex justify-between items-center">
-                            <span className="text-[12px] text-[#827F7F]">Saída:</span>
-                            <span className="text-[12px] font-bold text-red-600">
-                              {formatarMoeda(relatorio.impactoFinanceiro.naoEncontradosSaida)}
-                            </span>
-                          </div>
-                        </div>
-                      </div>
+                    <h4 className="text-[12px] font-bold text-black mb-2">Ações rápidas</h4>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        onClick={() => void marcarLote(relatorio.id, 'CONFIRMADO')}
+                        className="px-3 py-1.5 rounded-[12px] bg-green-600 text-white text-[12px] font-semibold"
+                      >
+                        Marcar pendentes como Confirmado
+                      </button>
+                      <button
+                        onClick={() => void marcarLote(relatorio.id, 'ESTORNO')}
+                        className="px-3 py-1.5 rounded-[12px] bg-yellow-600 text-white text-[12px] font-semibold"
+                      >
+                        Marcar pendentes como Estorno
+                      </button>
+                      <button
+                        disabled={relatorio.resumo.pendentes > 0}
+                        onClick={() => void finalizar(relatorio.id)}
+                        className={`px-3 py-1.5 rounded-[12px] text-[12px] font-semibold ${
+                          relatorio.resumo.pendentes > 0 ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
+                        }`}
+                      >
+                        Finalizar Conciliação
+                      </button>
                     </div>
                   </div>
-
-                  {/* Arquivos Processados */}
                   <div>
-                    <h4 className="text-[12px] font-bold text-black mb-2 flex items-center gap-1">
-                      <FileSpreadsheet className="w-3 h-3 text-blue-600" />
-                      Arquivos Processados
-                    </h4>
-                    <div className="space-y-2">
-                      <div className="bg-white rounded-[12px] p-2 border border-[#F0EFEE] flex items-center gap-2">
-                        <FileSpreadsheet className="w-4 h-4 text-blue-600" />
-                        <div className="flex-1">
-                          <p className="text-[12px] font-semibold text-black">{relatorio.arquivoBancario}</p>
-                          <p className="text-[12px] text-[#827F7F]">Extrato Bancário</p>
+                    <h4 className="text-[12px] font-bold text-black mb-2">Lançamentos (amostra)</h4>
+                    <div className="space-y-1">
+                      {(lancamentosByConciliacao[relatorio.id] ?? []).slice(0, 8).map((l) => (
+                        <div key={l.id} className="bg-white rounded-[12px] p-2 border border-[#F0EFEE] text-[12px] flex items-center justify-between gap-2">
+                          <span className="font-medium">{l.bancoNomeAba}</span>
+                          <span className="text-[#827F7F]">{l.historicoBanco}</span>
+                          <span className="font-semibold">{l.statusUsuario ?? 'PENDENTE'}</span>
                         </div>
-                      </div>
-                      <div className="bg-white rounded-[12px] p-2 border border-[#F0EFEE] flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-green-600" />
-                        <div className="flex-1">
-                          <p className="text-[12px] font-semibold text-black">{relatorio.arquivoSistema}</p>
-                          <p className="text-[12px] text-[#827F7F]">Relatório do Sistema</p>
-                        </div>
-                      </div>
+                      ))}
                     </div>
                   </div>
                 </div>
               )}
             </div>
           ))}
+          {!carregandoHistorico && historico.length === 0 && (
+            <div className="p-6 text-[13px] text-[#827F7F]">Nenhuma conciliação encontrada para a empresa selecionada.</div>
+          )}
+          {carregandoHistorico && (
+            <div className="p-6 text-[13px] text-[#827F7F]">Carregando histórico...</div>
+          )}
         </div>
       </div>
       </div>

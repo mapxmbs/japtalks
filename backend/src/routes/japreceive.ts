@@ -1,4 +1,5 @@
 import { Router, Request, Response } from 'express';
+import multer from 'multer';
 import { prisma } from '../lib/prisma';
 import { authenticateToken } from '../middleware/auth';
 import { requireJapReceiveAccess } from '../middleware/modulePermission';
@@ -31,6 +32,19 @@ import {
   upsertCobradorMeta,
 } from '../services/japreceive/cobradorResumoService';
 import { runReguaCarteiraSemanal } from '../services/japreceive/reguaJobs';
+import {
+  createConciliacaoFromFiles,
+  createRegraAutoClassificacao,
+  createConciliacao,
+  finalizarConciliacao,
+  getContasMapeamento,
+  getConciliacao,
+  getRegrasAutoClassificacao,
+  listHistorico,
+  listLancamentos,
+  marcarLancamentos,
+  suggestCrossBanco,
+} from '../services/japreceive/conciliacaoMemoryService';
 import { z } from 'zod';
 
 /**
@@ -38,6 +52,7 @@ import { z } from 'zod';
  * Inclui régua de cobrança, ações GoTo (call, send-message) e integrações.
  */
 const router = Router();
+const conciliacaoUpload = multer({ storage: multer.memoryStorage() });
 const SOLUTI_CUTOFF = new Date('2025-12-31T23:59:59.999Z');
 let perfilSchemaReadyCache: { value: boolean; expiresAt: number } | null = null;
 const PERFIL_SCHEMA_CACHE_TTL_MS = 60_000; // 1 minuto — re-verifica após migration
@@ -205,6 +220,9 @@ router.get('/config', (_req: Request, res: Response) => {
         sispro: { enabled: !!process.env['SISPRO_BASE_URL'] || !!process.env['JAPRECEIVE_SISPRO_BASE_URL'] },
         resend: { enabled: !!process.env['RESEND_API_KEY'] },
         goto: { enabled: !!process.env['GOTO_CLIENT_ID'] },
+      },
+      regua: {
+        fase1EmailOnly: process.env['JAPRECEIVE_FASE1_EMAIL_ONLY'] === 'true',
       },
     },
   });
@@ -572,6 +590,46 @@ router.post('/admin/jobs/carteira-semanal', async (req: Request, res: Response) 
     });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao disparar job' });
+  }
+});
+
+// ========================
+// Resend — teste de disparo manual (admin)
+// ========================
+
+router.post('/admin/email/test-send', async (req: Request, res: Response) => {
+  try {
+    if (!(await ensureJapReceiveAdmin(req, res))) return;
+    const { to, etapaCode, variaveis } = req.body as {
+      to?: string;
+      etapaCode?: string;
+      variaveis?: Record<string, string>;
+    };
+    if (!to || !etapaCode) {
+      res.status(400).json({ success: false, message: 'Campos obrigatórios: to, etapaCode' });
+      return;
+    }
+    const { getMarketingCloudDispatch } = await import('../services/japreceive/marketingCloudDispatchService');
+    const dispatch = getMarketingCloudDispatch();
+    const result = await dispatch.sendEmail({
+      tituloId: 'test-' + Date.now(),
+      etapaCode,
+      idempotencyKey: `test|${etapaCode}|${Date.now()}`,
+      canal: 'EMAIL',
+      destinatario: to,
+      variaveis: variaveis ?? {
+        nome: 'Cliente Teste',
+        valor: 'R$ 1.500,00',
+        vencimento: new Date().toLocaleDateString('pt-BR'),
+        diasAtraso: '0',
+        numeroTitulo: 'TST-001',
+        nomeEmpresa: 'Empresa Teste',
+        linkPagamento: '',
+      },
+    });
+    res.json({ success: result.success, data: result });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro no envio de teste' });
   }
 });
 
@@ -2619,6 +2677,331 @@ router.get('/cobradores/:id/notas', async (req: Request, res: Response) => {
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar notas do cobrador' });
   }
+});
+
+// ========================
+// Conciliação Bancária (MVP interativo)
+// ========================
+
+const conciliacaoCreateSchema = z.object({
+  empresa: z.enum(['JAPURA', 'MSM']),
+  semanaInicio: z.string().min(1),
+  semanaFim: z.string().min(1),
+  arquivoBancarioNome: z.string().min(1),
+  arquivoSistemaNome: z.string().min(1),
+});
+
+router.post(
+  '/conciliacao',
+  conciliacaoUpload.fields([
+    { name: 'arquivoBancario', maxCount: 1 },
+    { name: 'arquivoSistema', maxCount: 1 },
+  ]),
+  async (req: Request, res: Response) => {
+  try {
+    const body = req.body as Record<string, unknown>;
+    const parsed = conciliacaoCreateSchema.safeParse(body);
+    if (!parsed.success) {
+      res.status(400).json({ success: false, message: 'Payload inválido', errors: parsed.error.issues });
+      return;
+    }
+    const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
+    const bancoFile = files?.['arquivoBancario']?.[0];
+    const sistemaFile = files?.['arquivoSistema']?.[0];
+    const conc = bancoFile && sistemaFile
+      ? await createConciliacaoFromFiles({
+          ...parsed.data,
+          arquivoBancarioNome: bancoFile.originalname,
+          arquivoSistemaNome: sistemaFile.originalname,
+          arquivoBancarioBuffer: bancoFile.buffer,
+          arquivoSistemaBuffer: sistemaFile.buffer,
+        })
+      : createConciliacao(parsed.data);
+    res.json({ success: true, data: conc });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao criar conciliação' });
+  }
+});
+
+router.get('/conciliacao/historico', async (req: Request, res: Response) => {
+  try {
+    const empresaRaw = typeof req.query['empresa'] === 'string' ? req.query['empresa'] : undefined;
+    const empresa = empresaRaw === 'JAPURA' || empresaRaw === 'MSM' ? empresaRaw : undefined;
+    const items = listHistorico(empresa);
+    res.json({ success: true, data: items });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar histórico' });
+  }
+});
+
+router.get('/conciliacao/:id', async (req: Request, res: Response) => {
+  const item = getConciliacao(req.params['id'] ?? '');
+  if (!item) {
+    res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
+    return;
+  }
+  res.json({ success: true, data: item });
+});
+
+router.get('/conciliacao/:id/lancamentos', async (req: Request, res: Response) => {
+  const id = req.params['id'] ?? '';
+  const banco = typeof req.query['banco'] === 'string' ? req.query['banco'] : undefined;
+  const statusRaw = typeof req.query['status'] === 'string' ? req.query['status'] : 'TODOS';
+  const status = ['TODOS', 'PENDENTE', 'CONFIRMADO', 'ESTORNO', 'DIVERGENTE'].includes(statusRaw) ? statusRaw as 'TODOS' | 'PENDENTE' | 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE' : 'TODOS';
+  const n8nStatusRaw = typeof req.query['n8nStatus'] === 'string' ? req.query['n8nStatus'] : 'TODOS';
+  const n8nStatus = ['TODOS', 'CONCILIADO_SOMA', 'CONCILIADO_EXATO', 'DIVERGENTE_BANCO', 'NAO_ENCONTRADO_NO_SISTEMA', 'DIVERGENTE_SISTEMA'].includes(n8nStatusRaw)
+    ? n8nStatusRaw as 'TODOS' | 'CONCILIADO_SOMA' | 'CONCILIADO_EXATO' | 'DIVERGENTE_BANCO' | 'NAO_ENCONTRADO_NO_SISTEMA' | 'DIVERGENTE_SISTEMA'
+    : 'TODOS';
+  const valor = typeof req.query['valor'] === 'string' ? Number(req.query['valor']) : undefined;
+  const texto = typeof req.query['texto'] === 'string' ? req.query['texto'] : undefined;
+  const dataDe = typeof req.query['dataDe'] === 'string' ? req.query['dataDe'] : undefined;
+  const dataAte = typeof req.query['dataAte'] === 'string' ? req.query['dataAte'] : undefined;
+  const tipoRaw = typeof req.query['tipo'] === 'string' ? req.query['tipo'] : undefined;
+  const tipo = tipoRaw === 'ENTRADA' || tipoRaw === 'SAIDA' || tipoRaw === 'AMBOS' ? tipoRaw : undefined;
+  const filters: {
+    banco?: string;
+    status?: 'TODOS' | 'PENDENTE' | 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE';
+    n8nStatus?: 'TODOS' | 'CONCILIADO_SOMA' | 'CONCILIADO_EXATO' | 'DIVERGENTE_BANCO' | 'NAO_ENCONTRADO_NO_SISTEMA' | 'DIVERGENTE_SISTEMA';
+    valor?: number;
+    texto?: string;
+    dataDe?: string;
+    dataAte?: string;
+    tipo?: 'ENTRADA' | 'SAIDA' | 'AMBOS';
+  } = { status, n8nStatus };
+  if (banco) filters.banco = banco;
+  if (texto) filters.texto = texto;
+  if (typeof valor === 'number' && Number.isFinite(valor)) filters.valor = valor;
+  if (dataDe) filters.dataDe = dataDe;
+  if (dataAte) filters.dataAte = dataAte;
+  if (tipo) filters.tipo = tipo;
+  const items = listLancamentos(id, filters);
+  res.json({ success: true, data: items });
+});
+
+router.get('/conciliacao/:id/cross-banco', async (req: Request, res: Response) => {
+  const id = req.params['id'] ?? '';
+  const valor = typeof req.query['valor'] === 'string' ? Number(req.query['valor']) : NaN;
+  if (!Number.isFinite(valor)) {
+    res.status(400).json({ success: false, message: 'Query valor é obrigatória' });
+    return;
+  }
+  const data = typeof req.query['data'] === 'string' ? req.query['data'] : undefined;
+  const bancoAtual = typeof req.query['bancoAtual'] === 'string' ? req.query['bancoAtual'] : undefined;
+  const sugestoes = suggestCrossBanco(id, {
+    valorCentavos: Math.round(valor * 100),
+    ...(data ? { data } : {}),
+    ...(bancoAtual ? { bancoAtual } : {}),
+  });
+  res.json({ success: true, data: sugestoes });
+});
+
+router.patch('/conciliacao/:id/lancamentos/marcar', async (req: Request, res: Response) => {
+  const body = req.body as { ids?: string[]; statusUsuario?: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE'; observacao?: string };
+  if (!Array.isArray(body.ids) || body.ids.length === 0 || !body.statusUsuario) {
+    res.status(400).json({ success: false, message: 'Informe ids[] e statusUsuario' });
+    return;
+  }
+  const updated = marcarLancamentos(req.params['id'] ?? '', body.ids, body.statusUsuario, body.observacao);
+  if (!updated) {
+    res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
+    return;
+  }
+  res.json({ success: true, data: updated });
+});
+
+router.post('/conciliacao/:id/finalizar', async (req: Request, res: Response) => {
+  const authReq = req as { user?: { id?: string } };
+  const item = getConciliacao(req.params['id'] ?? '');
+  if (!item) {
+    res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
+    return;
+  }
+  if (item.resumo.pendentes > 0) {
+    res.status(400).json({ success: false, message: 'Ainda existem lançamentos pendentes' });
+    return;
+  }
+  const updated = finalizarConciliacao(req.params['id'] ?? '', authReq.user?.id ?? 'system');
+  if (!updated) {
+    res.status(400).json({ success: false, message: 'Não foi possível finalizar' });
+    return;
+  }
+  res.json({ success: true, data: updated });
+});
+
+router.get('/conciliacao/:id/pdf', async (req: Request, res: Response) => {
+  const item = getConciliacao(req.params['id'] ?? '');
+  if (!item) {
+    res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
+    return;
+  }
+
+  const divergenteBanco = item.lancamentos.filter((l) => l.n8nStatus === 'DIVERGENTE_BANCO');
+  const naoEncontrado = item.lancamentos.filter((l) => l.n8nStatus === 'NAO_ENCONTRADO_NO_SISTEMA');
+  const totalDiv = divergenteBanco.length + naoEncontrado.length;
+  const tudoConciliado = totalDiv === 0;
+
+  const parseNum = (cent: number): number => cent / 100;
+  const fmtValor = (num: number): string => {
+    if (!num) return 'R$ 0,00';
+    const neg = num < 0;
+    const abs = Math.abs(num);
+    const str = abs.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    return `${neg ? '-R$' : 'R$'} ${str}`;
+  };
+  const rep = (ch: string, n: number): string => ch.repeat(Math.max(0, n));
+  const centro = (txt: string, n: number): string => {
+    const p = Math.max(0, Math.floor((n - txt.length) / 2));
+    return `${' '.repeat(p)}${txt}`;
+  };
+
+  const divPorBancoData = new Map<string, { banco: string; data: string; itens: typeof divergenteBanco }>();
+  for (const d of divergenteBanco) {
+    const banco = d.bancoNomeAba || '—';
+    const data = d.dataBanco || '—';
+    const k = `${banco}|${data}`;
+    const current = divPorBancoData.get(k) ?? { banco, data, itens: [] as typeof divergenteBanco };
+    current.itens.push(d);
+    divPorBancoData.set(k, current);
+  }
+  const naoEncontradoPorBanco = new Map<string, typeof naoEncontrado>();
+  for (const n of naoEncontrado) {
+    const banco = n.bancoNomeAba || '—';
+    const current = naoEncontradoPorBanco.get(banco) ?? [];
+    current.push(n);
+    naoEncontradoPorBanco.set(banco, current);
+  }
+
+  let totalDivEntrada = 0;
+  let totalDivSaida = 0;
+  for (const d of divergenteBanco) {
+    totalDivEntrada += parseNum(d.entradaBancoCentavos);
+    totalDivSaida += parseNum(d.saidaBancoCentavos);
+  }
+  let totalNaoEncEntrada = 0;
+  let totalNaoEncSaida = 0;
+  for (const n of naoEncontrado) {
+    totalNaoEncEntrada += parseNum(n.entradaBancoCentavos);
+    totalNaoEncSaida += parseNum(n.saidaBancoCentavos);
+  }
+
+  const now = new Date();
+  const dataRelatorio = `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR')}`;
+  const gruposDiv = Array.from(divPorBancoData.values());
+  const L = 110;
+  let text = '';
+  text += `\n${rep('=', L)}\n`;
+  text += `${centro('CONCILIACAO BANCARIA - RELATORIO DE DIVERGENCIAS', L)}\n`;
+  text += `${centro(dataRelatorio, L)}\n`;
+  text += `${rep('=', L)}\n\n`;
+  text += ' RESUMO GERAL\n';
+  text += ` ${rep('-', 50)}\n`;
+  text += ` Total de divergencias encontradas:  ${totalDiv}\n`;
+  text += `   - Valores divergentes (linha a linha):     ${divergenteBanco.length} (${gruposDiv.length} conta+data)\n`;
+  text += `   - Nao encontrado no sistema:               ${naoEncontrado.length}\n`;
+  if (tudoConciliado) {
+    const soma = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_SOMA').length;
+    const exato = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_EXATO').length;
+    text += '\n CONCILIACAO OK - Nenhuma divergencia encontrada\n';
+    text += ` Conciliados por soma: ${soma} | Match exato (fase 2): ${exato}\n`;
+  }
+  if (totalDiv > 0) {
+    text += '\n IMPACTO FINANCEIRO:\n';
+    text += `   Valores divergentes   ->  Entrada: ${fmtValor(totalDivEntrada).padEnd(18)} Saida: ${fmtValor(totalDivSaida)}\n`;
+    text += `   Nao encontrado (banco)->  Entrada: ${fmtValor(totalNaoEncEntrada).padEnd(18)} Saida: ${fmtValor(totalNaoEncSaida)}\n`;
+  }
+  text += ` ${rep('-', 50)}\n\n`;
+
+  if (divergenteBanco.length > 0) {
+    text += `${rep('=', L)}\n`;
+    text += ` SECAO 1 - VALORES DIVERGENTES (${divergenteBanco.length} lancamentos em ${gruposDiv.length} conta+data)\n`;
+    text += ' Linhas do extrato bancario que nao encontraram par exato no sistema.\n';
+    text += `${rep('=', L)}\n`;
+    let seq = 0;
+    for (const g of gruposDiv) {
+      let subEnt = 0;
+      let subSai = 0;
+      for (const it of g.itens) {
+        subEnt += parseNum(it.entradaBancoCentavos);
+        subSai += parseNum(it.saidaBancoCentavos);
+      }
+      text += `\n ┌${rep('─', L - 4)}┐\n`;
+      text += ` │ ${(g.banco || '—').padEnd(30)} │ Data: ${(g.data || '—').padEnd(12)}│ ${String(g.itens.length).padStart(2, ' ')} lancamento(s) │ Ent: ${fmtValor(subEnt).padEnd(16)}│ Sai: ${fmtValor(subSai)}\n`;
+      text += ` └${rep('─', L - 4)}┘\n`;
+      for (const it of g.itens) {
+        seq++;
+        text += ` ${String(seq).padStart(6, ' ')}.  ${(it.dataBanco || '—').padEnd(12)} Ent: ${fmtValor(parseNum(it.entradaBancoCentavos)).padEnd(16)} Sai: ${fmtValor(parseNum(it.saidaBancoCentavos)).padEnd(16)} ${String(it.historicoBanco || '—').substring(0, 45)} \n`;
+        if (it.documentoBanco) {
+          text += `           Doc: ${String(it.documentoBanco).substring(0, 80)}\n`;
+        }
+      }
+    }
+    text += '\n';
+  }
+
+  if (naoEncontrado.length > 0) {
+    text += `${rep('━', L)}\n`;
+    text += ` SEÇÃO 2 ─ NÃO ENCONTRADO NO SISTEMA (${naoEncontrado.length} ocorrências)\n`;
+    text += ' Lançamentos presentes no extrato bancário que não possuem correspondência no sistema.\n';
+    text += `${rep('━', L)}\n`;
+    let seq = 0;
+    for (const banco of Array.from(naoEncontradoPorBanco.keys()).sort((a, b) => a.localeCompare(b))) {
+      const itens = naoEncontradoPorBanco.get(banco) ?? [];
+      let subEnt = 0;
+      let subSai = 0;
+      for (const it of itens) {
+        subEnt += parseNum(it.entradaBancoCentavos);
+        subSai += parseNum(it.saidaBancoCentavos);
+      }
+      text += `\n ┌${rep('─', L - 4)}┐\n`;
+      text += ` │ ${banco.padEnd(30)} │ ${String(itens.length).padStart(2, ' ')} lançamento(s)  │ Ent: ${fmtValor(subEnt).padEnd(16)}│ Sai: ${fmtValor(subSai).padEnd(16)} │\n`;
+      text += ` └${rep('─', L - 4)}┘\n`;
+      for (const it of itens) {
+        seq++;
+        text += ` ${String(seq).padStart(6, ' ')}.  ${(it.dataBanco || '—').padEnd(12)} Ent: ${fmtValor(parseNum(it.entradaBancoCentavos)).padEnd(16)} Sai: ${fmtValor(parseNum(it.saidaBancoCentavos)).padEnd(16)} ${String(it.historicoBanco || '—').substring(0, 45)} \n`;
+        if (it.documentoBanco) {
+          text += `           Doc: ${String(it.documentoBanco).substring(0, 80)}\n`;
+        }
+      }
+    }
+    text += '\n';
+  }
+
+  text += `${rep('=', L)}\n`;
+  if (totalDiv === 0) {
+    text += `${centro('CONCILIACAO OK - NENHUMA DIVERGENCIA ENCONTRADA', L)}\n`;
+  } else {
+    text += `${centro(`${totalDiv} DIVERGENCIA(S) IDENTIFICADA(S) - ENCAMINHAR AO FINANCEIRO`, L)}\n`;
+  }
+  text += `${centro('Conciliacao bancaria automatizada via n8n', L)}\n`;
+  text += `${rep('=', L)}\n`;
+
+  res.setHeader('Content-Type', 'application/pdf');
+  res.setHeader('Content-Disposition', `attachment; filename="conciliacao-${item.id}.pdf"`);
+  res.send(Buffer.from(text, 'utf-8'));
+});
+
+router.get('/contas', async (req: Request, res: Response) => {
+  const empresaRaw = typeof req.query['empresa'] === 'string' ? req.query['empresa'] : undefined;
+  const empresa = empresaRaw === 'JAPURA' || empresaRaw === 'MSM' ? empresaRaw : undefined;
+  res.json({ success: true, data: getContasMapeamento(empresa) });
+});
+
+router.get('/regras', async (_req: Request, res: Response) => {
+  res.json({ success: true, data: getRegrasAutoClassificacao() });
+});
+
+router.post('/regras', async (req: Request, res: Response) => {
+  const body = req.body as { empresa?: 'JAPURA' | 'MSM'; padrao?: string; classificacao?: string };
+  if (!body?.padrao || !body?.classificacao) {
+    res.status(400).json({ success: false, message: 'padrao e classificacao são obrigatórios' });
+    return;
+  }
+  const item = createRegraAutoClassificacao({
+    ...(body.empresa ? { empresa: body.empresa } : {}),
+    padrao: body.padrao,
+    classificacao: body.classificacao,
+  });
+  res.json({ success: true, data: item });
 });
 
 export default router;
