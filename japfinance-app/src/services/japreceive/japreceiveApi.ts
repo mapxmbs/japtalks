@@ -528,6 +528,83 @@ export const japreceiveApi = {
     );
     return data.data;
   },
+
+  /** Dados pré-computados dos gráficos do dashboard (aging, recuperação, promessas). */
+  async getDashboardCharts(signal?: AbortSignal): Promise<import('./types').JapReceiveDashboardCharts | null> {
+    const { data } = await api.get<{ success: boolean; data: import('./types').JapReceiveDashboardCharts }>(`${PREFIX}/dashboard/charts`, { signal });
+    return data.success ? data.data : null;
+  },
+
+  async getSerasaTitulos(
+    params?: { status?: 'hibernacao' | 'negativado' | 'todos'; clienteNome?: string; doc?: string },
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveSerasaTituloItem[]> {
+    const searchParams = new URLSearchParams();
+    if (params?.status) searchParams.set('status', params.status);
+    if (params?.clienteNome) searchParams.set('clienteNome', params.clienteNome);
+    if (params?.doc) searchParams.set('doc', params.doc);
+    const qs = searchParams.toString();
+    const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaTituloItem[] }>(
+      `${PREFIX}/serasa/titulos${qs ? `?${qs}` : ''}`,
+      { signal }
+    );
+    return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async postSerasaIncluir(tituloId: string, signal?: AbortSignal): Promise<{ sucesso: string; tituloId: string }> {
+    const { data } = await api.post<{ success: boolean; data: { sucesso: string; tituloId: string } }>(
+      `${PREFIX}/serasa/incluir`,
+      { tituloId },
+      { signal }
+    );
+    return data.data;
+  },
+
+  async postSerasaExcluir(
+    tituloId: string,
+    motivoExclusaoId?: number,
+    signal?: AbortSignal
+  ): Promise<{ sucesso: string; tituloId: string }> {
+    const { data } = await api.post<{ success: boolean; data: { sucesso: string; tituloId: string } }>(
+      `${PREFIX}/serasa/excluir`,
+      { tituloId, ...(motivoExclusaoId ? { motivoExclusaoId } : {}) },
+      { signal }
+    );
+    return data.data;
+  },
+
+  async getSerasaConsulta(
+    documento: string,
+    tipoPessoa?: 'F' | 'J',
+    codigoProduto?: string,
+    signal?: AbortSignal
+  ): Promise<import('./types').JapReceiveSerasaResultadoConsulta | null> {
+    const searchParams = new URLSearchParams();
+    if (tipoPessoa) searchParams.set('tipoPessoa', tipoPessoa);
+    if (codigoProduto) searchParams.set('codigoProduto', codigoProduto);
+    const qs = searchParams.toString();
+    const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaResultadoConsulta }>(
+      `${PREFIX}/serasa/consulta/${encodeURIComponent(documento)}${qs ? `?${qs}` : ''}`,
+      { signal }
+    );
+    return data?.success && data.data ? data.data : null;
+  },
+
+  async getSerasaNaturezas(signal?: AbortSignal): Promise<import('./types').JapReceiveSerasaNatureza[]> {
+    const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaNatureza[] }>(
+      `${PREFIX}/serasa/naturezas`,
+      { signal }
+    );
+    return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
+
+  async getSerasaMotivosExclusao(signal?: AbortSignal): Promise<import('./types').JapReceiveSerasaMotivoExclusao[]> {
+    const { data } = await api.get<{ success?: boolean; data?: import('./types').JapReceiveSerasaMotivoExclusao[] }>(
+      `${PREFIX}/serasa/motivos-exclusao`,
+      { signal }
+    );
+    return data?.success && Array.isArray(data.data) ? data.data : [];
+  },
 };
 
 /** Item do mural de avisos (resposta da API). */
