@@ -635,19 +635,19 @@ export function AdminCollectionPanel() {
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Tipo de Cobrança</label>
-                    <input type="text" value={eptFocoDia.tipoCobranca} onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} placeholder="Ex: Proativa" className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                    <input type="text" value={eptFocoDia.tipoCobranca} onChange={(e) => setEptFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} placeholder="Ex: Proativa" className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Meta de Ligações</label>
-                    <input type="number" value={eptFocoDia.metaLigacoes} onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.metaLigacoes} onChange={(e) => setEptFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Revisitas Pendentes</label>
-                    <input type="number" value={eptFocoDia.revisitasPendentes} onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.revisitasPendentes} onChange={(e) => setEptFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Acordos a Confirmar</label>
-                    <input type="number" value={eptFocoDia.acordosConfirmar} onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                    <input type="number" value={eptFocoDia.acordosConfirmar} onChange={(e) => setEptFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                   </div>
                 </div>
               </div>
@@ -656,8 +656,8 @@ export function AdminCollectionPanel() {
                 <div className="space-y-2">
                   {eptAgendaDia.map((item, idx) => (
                     <div key={idx} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
-                      <input type="text" value={item.horario} onChange={(e) => updateEptAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
-                      <input type="text" value={item.atividade} onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                      <input type="text" value={item.horario} onChange={(e) => updateEptAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                      <input type="text" value={item.atividade} onChange={(e) => updateEptAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                       <button type="button" onClick={() => removeEptAgendaSlot(idx)} className="p-1.5 text-error-600 hover:bg-error-50 rounded" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   ))}
@@ -666,15 +666,15 @@ export function AdminCollectionPanel() {
               </div>
               <div>
                 <label className="block text-xs text-japhub-gray-medium mb-1">Pontos de Atenção / Gargalos</label>
-                <textarea rows={3} value={eptPontosAtencao} onChange={(e) => setEptPontosAtencao(e.target.value)} placeholder="Descreva situações gerais..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-y" />
+                <textarea rows={3} value={eptPontosAtencao} onChange={(e) => setEptPontosAtencao(e.target.value)} placeholder="Descreva situações gerais..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
               </div>
               <div>
                 <label className="block text-xs text-japhub-gray-medium mb-1">Ações para Amanhã</label>
-                <textarea rows={3} value={eptAcoesAmanha} onChange={(e) => setEptAcoesAmanha(e.target.value)} placeholder="Planeje o foco do próximo dia..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-y" />
+                <textarea rows={3} value={eptAcoesAmanha} onChange={(e) => setEptAcoesAmanha(e.target.value)} placeholder="Planeje o foco do próximo dia..." className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
               </div>
               <div>
                 <label className="block text-xs text-japhub-gray-medium mb-1">Meta Mensal (R$) — aplicada a todos</label>
-                <input type="number" value={eptMeta} onChange={(e) => setEptMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                <input type="number" value={eptMeta} onChange={(e) => setEptMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
               </div>
             </div>
             <div className="flex-shrink-0 border-t border-gray-200 px-4 py-3 flex items-center justify-between gap-3 rounded-b-xl">
@@ -732,19 +732,19 @@ export function AdminCollectionPanel() {
                     <div className="grid grid-cols-2 gap-3">
                       <div>
                         <label className="block text-xs text-japhub-gray-medium mb-1">Tipo de Cobrança</label>
-                        <input type="text" value={epuFocoDia.tipoCobranca} onChange={(e) => setEpuFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                        <input type="text" value={epuFocoDia.tipoCobranca} onChange={(e) => setEpuFocoDia((f) => ({ ...f, tipoCobranca: e.target.value }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-xs text-japhub-gray-medium mb-1">Meta de Ligações</label>
-                        <input type="number" value={epuFocoDia.metaLigacoes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.metaLigacoes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, metaLigacoes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-xs text-japhub-gray-medium mb-1">Revisitas Pendentes</label>
-                        <input type="number" value={epuFocoDia.revisitasPendentes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.revisitasPendentes} onChange={(e) => setEpuFocoDia((f) => ({ ...f, revisitasPendentes: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                       </div>
                       <div>
                         <label className="block text-xs text-japhub-gray-medium mb-1">Acordos a Confirmar</label>
-                        <input type="number" value={epuFocoDia.acordosConfirmar} onChange={(e) => setEpuFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                        <input type="number" value={epuFocoDia.acordosConfirmar} onChange={(e) => setEpuFocoDia((f) => ({ ...f, acordosConfirmar: Number(e.target.value) || 0 }))} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                       </div>
                     </div>
                   </div>
@@ -753,8 +753,8 @@ export function AdminCollectionPanel() {
                     <div className="space-y-2">
                       {epuAgendaDia.map((item, idx) => (
                         <div key={idx} className="grid grid-cols-[1fr_2fr_auto] gap-2 items-center">
-                          <input type="text" value={item.horario} onChange={(e) => updateEpuAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
-                          <input type="text" value={item.atividade} onChange={(e) => updateEpuAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                          <input type="text" value={item.horario} onChange={(e) => updateEpuAgendaSlot(idx, 'horario', applyDateMask(e.target.value))} placeholder="dd/mm/aaaa" inputMode="numeric" maxLength={10} className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
+                          <input type="text" value={item.atividade} onChange={(e) => updateEpuAgendaSlot(idx, 'atividade', e.target.value)} placeholder="Atividade" className="h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                           <button type="button" onClick={() => removeEpuAgendaSlot(idx)} className="p-1.5 text-error-600 hover:bg-error-50 rounded" title="Remover"><Trash2 className="w-3.5 h-3.5" /></button>
                         </div>
                       ))}
@@ -763,15 +763,15 @@ export function AdminCollectionPanel() {
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Pontos de Atenção / Gargalos</label>
-                    <textarea rows={3} value={epuPontosAtencao} onChange={(e) => setEpuPontosAtencao(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-y" />
+                    <textarea rows={3} value={epuPontosAtencao} onChange={(e) => setEpuPontosAtencao(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Ações para Amanhã</label>
-                    <textarea rows={3} value={epuAcoesAmanha} onChange={(e) => setEpuAcoesAmanha(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark resize-y" />
+                    <textarea rows={3} value={epuAcoesAmanha} onChange={(e) => setEpuAcoesAmanha(e.target.value)} className="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark resize-y" />
                   </div>
                   <div>
                     <label className="block text-xs text-japhub-gray-medium mb-1">Meta Mensal (R$)</label>
-                    <input type="number" value={epuMeta} onChange={(e) => setEpuMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus:ring-1 focus:ring-japhub-gray-dark/20 focus:border-japhub-gray-dark" />
+                    <input type="number" value={epuMeta} onChange={(e) => setEpuMeta(Number(e.target.value) || 0)} className="w-full h-9 px-3 text-sm border border-gray-200 rounded-lg focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20 focus-visible:border-japhub-gray-dark" />
                   </div>
                 </div>
               )}

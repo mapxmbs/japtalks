@@ -192,19 +192,19 @@ export function SerasaPanel() {
                 placeholder="Nome do cliente"
                 value={filterCliente}
                 onChange={(e) => setFilterCliente(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
               />
               <input
                 type="text"
                 placeholder="CPF/CNPJ"
                 value={filterDoc}
                 onChange={(e) => setFilterDoc(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
               />
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
               >
                 <option>Todos</option>
                 <option>Em Hibernação</option>
@@ -216,7 +216,7 @@ export function SerasaPanel() {
               <select
                 value={filterNegociacao}
                 onChange={(e) => setFilterNegociacao(e.target.value)}
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
               >
                 <option>Todos</option>
                 <option>Com Negociação</option>
@@ -225,7 +225,7 @@ export function SerasaPanel() {
               <input
                 type="date"
                 placeholder="Data de entrada"
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
               />
             </div>
           </div>

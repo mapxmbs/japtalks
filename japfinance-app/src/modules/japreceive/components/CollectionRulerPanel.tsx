@@ -1081,13 +1081,13 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 placeholder="Buscar cliente..."
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus:ring-2 focus:ring-black focus:border-transparent text-sm bg-white"
+                className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-sm bg-white"
               />
             </div>
             <select
               value={filtroRegra}
               onChange={(e) => setFiltroRegra(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black"
+              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black"
             >
               <option value="todos">Todas as Réguas</option>
               {(['D-7', 'D-3', 'D-0', 'D+1', 'D+5', 'D+10'] as const).map((r) => (
@@ -1097,7 +1097,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             <select
               value={filtroCanal}
               onChange={(e) => setFiltroCanal(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black"
+              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black"
             >
               <option value="todos">Todos os Canais</option>
               <option value="Email">Email</option>
@@ -1106,7 +1106,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             <select
               value={filtroStatus}
               onChange={(e) => setFiltroStatus(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black"
+              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black"
             >
               <option value="todos">Todos os Status</option>
               <option value="Enviado">Enviado</option>
@@ -1116,7 +1116,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             <select
               value={filtroSituacaoTitulo}
               onChange={(e) => setFiltroSituacaoTitulo(e.target.value)}
-              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black"
+              className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black"
             >
               <option value="todos">Situação Título</option>
               <option value="normal">Normal</option>
@@ -1316,20 +1316,20 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     placeholder="Buscar cliente..."
                     value={buscaAtrib}
                     onChange={(e) => setBuscaAtrib(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus:ring-2 focus:ring-black focus:border-transparent text-sm bg-white"
+                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-sm bg-white"
                   />
                 </div>
-                <select value={filtroValorAtrib} onChange={(e) => setFiltroValorAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black text-japhub-black">
+                <select value={filtroValorAtrib} onChange={(e) => setFiltroValorAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
                   <option value="todos">Todos os Valores</option>
                   <option value="acima20k">Acima de R$ 20.000</option>
                   <option value="abaixo20k">Abaixo de R$ 20.000</option>
                 </select>
-                <select value={filtroSituacaoAtrib} onChange={(e) => setFiltroSituacaoAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black text-japhub-black">
+                <select value={filtroSituacaoAtrib} onChange={(e) => setFiltroSituacaoAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
                   <option value="todos">Todas as Situações</option>
                   <option value="normal">Normal</option>
                   <option value="spc">SPC</option>
                 </select>
-                <select value={filtroRegraAtrib} onChange={(e) => setFiltroRegraAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black text-japhub-black">
+                <select value={filtroRegraAtrib} onChange={(e) => setFiltroRegraAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
                   <option value="todos">Todas as Réguas</option>
                   <option value="D+15">D+15</option>
                   <option value="D+20">D+20</option>
@@ -1349,7 +1349,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                     id="select-all-atrib"
                     checked={titulosFiltradosAtrib.length > 0 && titulosSelecionados.length === titulosFiltradosAtrib.length}
                     onChange={handleToggleTodosAtrib}
-                    className="rounded border-japhub-gray-light text-japhub-black focus:ring-black"
+                    className="rounded border-japhub-gray-light text-japhub-black focus-visible:ring-neutral-400"
                   />
                   <label htmlFor="select-all-atrib" className="text-sm font-medium text-japhub-black cursor-pointer">
                     Selecionar Todos ({titulosFiltradosAtrib.length})
@@ -1404,7 +1404,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                           checked={titulosSelecionados.includes(titulo.id)}
                           onChange={() => handleToggleTituloAtrib(titulo.id)}
                           onClick={(e) => e.stopPropagation()}
-                          className="mt-1 rounded border-japhub-gray-light text-japhub-black focus:ring-black"
+                          className="mt-1 rounded border-japhub-gray-light text-japhub-black focus-visible:ring-neutral-400"
                         />
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 flex-wrap mb-2">
@@ -1506,7 +1506,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <div>
                   <p className="text-xs font-semibold text-japhub-gray-medium mb-2">Status e Situação</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroStatusHist} onChange={(e) => setFiltroStatusHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todos os Status</option>
                       <option value="Em Andamento">Em Andamento</option>
                       <option value="Pago">Pago</option>
@@ -1514,17 +1514,17 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                       <option value="Juridico">Jurídico</option>
                       <option value="Aguardando">Aguardando</option>
                     </select>
-                    <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroSituacaoHist} onChange={(e) => setFiltroSituacaoHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todas as Situações</option>
                       <option value="normal">Normal</option>
                       <option value="spc">SPC</option>
                     </select>
-                    <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroFonteHist} onChange={(e) => setFiltroFonteHist(e.target.value as 'todos' | 'goto' | 'interno')} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todas as Fontes</option>
                       <option value="goto">Somente GoTo</option>
                       <option value="interno">Somente Interno</option>
                     </select>
-                    <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroCobradorHist} onChange={(e) => setFiltroCobradorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todos os Cobradores</option>
                       {cobradoresHist.map((c) => (
                         <option key={c.id} value={c.id}>{c.nome}</option>
@@ -1543,10 +1543,10 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                         placeholder="Buscar cliente ou CPF/CNPJ..."
                         value={buscaHist}
                         onChange={(e) => setBuscaHist(e.target.value)}
-                        className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus:ring-2 focus:ring-black focus:border-transparent text-sm bg-white"
+                        className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-sm bg-white"
                       />
                     </div>
-                    <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroReguaHist} onChange={(e) => setFiltroReguaHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todas as Réguas</option>
                       <option value="D+15">D+15</option>
                       <option value="D+20">D+20</option>
@@ -1563,13 +1563,13 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                 <div>
                   <p className="text-xs font-semibold text-japhub-gray-medium mb-2">Período e Faixa de Valor</p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black focus:border-transparent text-japhub-black">
+                    <select value={filtroValorHist} onChange={(e) => setFiltroValorHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-japhub-black">
                       <option value="todos">Todos os Valores</option>
                       <option value="acima20k">Acima de R$ 20.000</option>
                       <option value="abaixo20k">Abaixo de R$ 20.000</option>
                     </select>
-                    <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black text-japhub-black" />
-                    <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus:ring-2 focus:ring-black text-japhub-black" />
+                    <input type="date" value={dataInicioHist} onChange={(e) => setDataInicioHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black" />
+                    <input type="date" value={dataFimHist} onChange={(e) => setDataFimHist(e.target.value)} className="w-full px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black" />
                   </div>
                 </div>
               </div>

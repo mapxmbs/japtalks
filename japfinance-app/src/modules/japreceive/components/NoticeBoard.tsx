@@ -218,7 +218,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="text"
                 value={newNotice.title}
                 onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
                 placeholder="Digite o título do aviso"
               />
             </div>
@@ -228,7 +228,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 value={newNotice.content}
                 onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
                 rows={4}
-                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
+                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
                 placeholder="Digite o conteúdo do aviso"
               />
             </div>

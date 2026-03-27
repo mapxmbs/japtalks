@@ -293,7 +293,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="month"
                   value={mesSelecionadoUser}
                   onChange={(e) => setMesSelecionadoUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-neutral-400 focus:border-transparent text-lg"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-lg"
                 />
               </div>
             )}
@@ -305,7 +305,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataInicioUser}
                     onChange={(e) => setDataInicioUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-neutral-400 focus:border-transparent"
+                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
                   />
                 </div>
                 <div>
@@ -314,7 +314,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataFimUser}
                     onChange={(e) => setDataFimUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-neutral-400 focus:border-transparent"
+                    className="w-full px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
                   />
                 </div>
               </div>
@@ -326,7 +326,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="date"
                   value={dataEspecificaUser}
                   onChange={(e) => setDataEspecificaUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-neutral-400 focus:border-transparent"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent"
                 />
               </div>
             )}
@@ -534,7 +534,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
               >
                 <option>2024</option>
                 <option>2023</option>
@@ -546,7 +546,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={cliente}
                 onChange={(e) => setCliente(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Transportadora XYZ</option>
@@ -559,7 +559,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={filial}
                 onChange={(e) => setFilial(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Filial 01</option>
@@ -572,7 +572,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
               >
                 <option>Todos</option>
                 <option>Japurá Pneus</option>
@@ -591,7 +591,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={agruparPor}
                 onChange={(e) => setAgruparPor(e.target.value)}
-                className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:ring-2 focus:ring-black focus:border-transparent bg-white"
+                className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
               >
                 <option value="Usuario">Usuário</option>
                 <option value="Cliente">Cliente</option>

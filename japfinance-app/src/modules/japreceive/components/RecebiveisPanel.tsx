@@ -398,7 +398,7 @@ export function RecebiveisPanel() {
                   placeholder="Buscar por descrição, banco, identificação..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-11 pl-10 pr-4 py-2.5 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-info-500 text-sm"
+                  className="w-full h-11 pl-10 pr-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
                 />
               </div>
             </div>
@@ -408,7 +408,7 @@ export function RecebiveisPanel() {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-info-500 text-sm bg-white min-w-[180px]"
+                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm bg-white min-w-[180px]"
               >
                 <option value="todos">Todos os Tipos</option>
                 <option value="Cartão">Cartão</option>
@@ -420,7 +420,7 @@ export function RecebiveisPanel() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-info-500 text-sm bg-white min-w-[160px]"
+                className="h-11 px-4 py-2.5 border border-japhub-gray-light rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm bg-white min-w-[160px]"
               >
                 <option value="todos">Todos Status</option>
                 <option value="Previsto">Previsto</option>
@@ -779,7 +779,7 @@ export function RecebiveisPanel() {
                         type="text"
                         value={editedPhone}
                         onChange={(e) => setEditedPhone(e.target.value)}
-                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-info-500 text-sm"
+                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
                         placeholder="(00) 00000-0000"
                       />
                     )}
@@ -793,7 +793,7 @@ export function RecebiveisPanel() {
                         type="email"
                         value={editedEmail}
                         onChange={(e) => setEditedEmail(e.target.value)}
-                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-info-500 text-sm"
+                        className="w-full h-11 px-3 py-2 border border-neutral-200 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
                         placeholder="email@exemplo.com"
                       />
                     )}

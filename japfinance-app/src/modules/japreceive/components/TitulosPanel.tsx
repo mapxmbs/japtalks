@@ -22,7 +22,7 @@ const SITUACAO_OPTIONS = [
   { value: 'PROTES', label: 'PROTES' },
 ];
 
-const INPUT_CLS = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus:border-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20';
+const INPUT_CLS = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus-visible:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/20';
 
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
@@ -369,7 +369,7 @@ export function TitulosPanel() {
                 <select
                   value={pageSize}
                   onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-xs text-japhub-gray-dark focus:outline-none"
+                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-xs text-japhub-gray-dark focus-visible:outline-none"
                   aria-label="Linhas por página"
                 >
                   <option value={10}>10</option>
@@ -405,7 +405,7 @@ export function TitulosPanel() {
                     value={goToPageInput}
                     onChange={(e) => setGoToPageInput(e.target.value.replace(/\D/g, ''))}
                     placeholder="Ir p/"
-                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-xs text-center text-japhub-gray-dark focus:outline-none focus:border-japhub-gray-dark"
+                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-xs text-center text-japhub-gray-dark focus-visible:outline-none focus-visible:border-japhub-gray-dark"
                     aria-label="Ir para página"
                   />
                 </form>

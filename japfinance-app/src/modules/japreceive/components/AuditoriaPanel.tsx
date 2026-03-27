@@ -152,7 +152,7 @@ export function AuditoriaPanel() {
                   <input
                     type="text"
                     placeholder="Buscar cliente..."
-                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
                   />
                 </div>
                 <div>
@@ -160,12 +160,12 @@ export function AuditoriaPanel() {
                   <input
                     type="text"
                     placeholder="00.000.000/0000-00"
-                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+                    className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
                   />
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors">
                     <option>Últimos 7 dias</option>
                     <option>Últimos 30 dias</option>
                     <option>Últimos 90 dias</option>
@@ -176,7 +176,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Unidade</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors">
                     <option>Todas as unidades</option>
                     <option>Manaus - AM</option>
                     <option>São Paulo - SP</option>
@@ -185,7 +185,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Carteira</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors">
                     <option>Todas as carteiras</option>
                     <option>Varejo</option>
                     <option>Atacado</option>
@@ -194,7 +194,7 @@ export function AuditoriaPanel() {
                 </div>
                 <div>
                   <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Status</label>
-                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors">
+                  <select className="w-full h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors">
                     <option>Todos os status</option>
                     <option>A vencer</option>
                     <option>Vencido</option>

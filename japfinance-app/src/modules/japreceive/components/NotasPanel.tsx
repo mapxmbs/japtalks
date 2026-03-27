@@ -231,7 +231,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.data}
                 onChange={(e) => setNewNota({ ...newNota, data: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -241,7 +241,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.horario}
                 onChange={(e) => setNewNota({ ...newNota, horario: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
                 placeholder="HH:MM"
               />
             </div>
@@ -250,7 +250,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               <select
                 value={newNota.status}
                 onChange={(e) => setNewNota({ ...newNota, status: e.target.value as 'pendente' | 'em_andamento' | 'concluido' })}
-                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus:border-transparent focus:ring-2 focus:ring-info-500"
+                className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 h-11 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
               >
                 <option value="pendente">Pendente</option>
                 <option value="em_andamento">Em Andamento</option>
@@ -263,7 +263,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             <textarea
               value={newNota.descricao}
               onChange={(e) => setNewNota({ ...newNota, descricao: e.target.value })}
-              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-info-500"
+              className="w-full rounded-lg border border-japhub-gray-light px-4 py-2 focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400"
               rows={3}
               placeholder="Descreva a tarefa secundária que está realizando..."
             />
@@ -333,7 +333,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                             value={nota.status}
                             onChange={(e) => handleUpdateStatus(nota.id, e.target.value as 'pendente' | 'em_andamento' | 'concluido')}
                             disabled={saving}
-                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-xs font-medium focus:border-transparent focus:ring-2 focus:ring-info-500 disabled:opacity-50"
+                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-xs font-medium focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:opacity-50"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="em_andamento">Em Andamento</option>

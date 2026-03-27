@@ -706,7 +706,7 @@ export function UnidentifiedCard() {
                             type="text"
                             value={editedPhone}
                             onChange={(e) => setEditedPhone(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-success-500 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
                             placeholder="(00) 00000-0000"
                           />
                         )}
@@ -720,7 +720,7 @@ export function UnidentifiedCard() {
                             type="email"
                             value={editedEmail}
                             onChange={(e) => setEditedEmail(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-success-500 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
                             placeholder="email@exemplo.com"
                           />
                         )}
@@ -779,7 +779,7 @@ export function UnidentifiedCard() {
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       placeholder="Buscar por ID, documento ou responsável..."
-                      className="w-full pl-12 pr-4 py-3 h-11 rounded-lg border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus:outline-none focus:border-white/50 transition-all"
+                      className="w-full pl-12 pr-4 py-3 h-11 rounded-lg border-2 border-white/30 bg-white/10 backdrop-blur-sm text-white placeholder-white/60 focus-visible:outline-none focus-visible:border-white/50 transition-all"
                     />
                   </div>
                 </div>

@@ -308,7 +308,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.ruim}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-error-300 rounded-lg focus:ring-2 focus:ring-error-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-error-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-xs text-error-700 mt-2">Desempenho inferior ou igual a este valor</p>
               </div>
@@ -321,7 +321,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.bom}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-warning-300 rounded-lg focus:ring-2 focus:ring-warning-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-warning-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-xs text-warning-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
@@ -334,7 +334,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.otimo}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-info-300 rounded-lg focus:ring-2 focus:ring-info-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-info-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-xs text-info-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
@@ -347,7 +347,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   max={100}
                   value={performanceRules.excelente}
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))}
-                  className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus:ring-2 focus:ring-success-500 focus:border-transparent bg-white"
+                  className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
                 <p className="text-xs text-success-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>

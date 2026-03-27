@@ -260,19 +260,19 @@ export function JuridicoPanel() {
               placeholder="Nome do cliente"
               value={filterCliente}
               onChange={(e) => setFilterCliente(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
             />
             <input
               type="text"
               placeholder="CPF/CNPJ"
               value={filterDoc}
               onChange={(e) => setFilterDoc(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
             />
             <select
               value={filterTipoAcao}
               onChange={(e) => setFilterTipoAcao(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
             >
               <option>Todos</option>
               <option>Execução</option>
@@ -283,7 +283,7 @@ export function JuridicoPanel() {
             <select
               value={filterStatus}
               onChange={(e) => setFilterStatus(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
             >
               <option>Todos</option>
               <option>Em análise</option>
@@ -298,7 +298,7 @@ export function JuridicoPanel() {
             <select
               value={filterAcordo}
               onChange={(e) => setFilterAcordo(e.target.value)}
-              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus:border-info-500 focus:ring-1 focus:ring-info-500 transition-colors"
+              className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
             >
               <option>Todos</option>
               <option>Com acordo</option>
