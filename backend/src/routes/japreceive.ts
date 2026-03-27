@@ -46,6 +46,7 @@ import {
   suggestCrossBanco,
 } from '../services/japreceive/conciliacaoMemoryService';
 import { z } from 'zod';
+import { metricsCache, withCache, invalidateCache } from '../utils/cache';
 
 /**
  * Rotas do módulo JAPReceive (Cobrança).
@@ -733,6 +734,7 @@ router.post('/integrations/sispro/titulos/baixas', async (req: Request, res: Res
 // GET /api/japreceive/dashboard/stats — estatísticas para o dashboard admin (dados reais)
 router.get('/dashboard/stats', async (_req: Request, res: Response) => {
   try {
+    const data = await withCache(metricsCache, 'japreceive:dashboard-stats', async () => {
     const now = new Date();
     const [titulosAbertos, titulosPagosTotal, somaSaldoAberto, somaVencido, tarefasPendentes, ligacoesReativasPendentes, atribuicoesPendentes, atribuicoesAtivas] = await Promise.all([
       prisma.japReceiveTitulo.count({ where: { saldo: { gt: 0 } } }),
@@ -761,9 +763,7 @@ router.get('/dashboard/stats', async (_req: Request, res: Response) => {
       return s + Number(t.saldo ?? 0);
     }, 0);
 
-    res.json({
-      success: true,
-      data: {
+    return {
         previsaoEntrada: somaSaldoAberto,
         totalVencido: somaVencido,
         emCobrancaAtiva,
@@ -777,8 +777,9 @@ router.get('/dashboard/stats', async (_req: Request, res: Response) => {
         totalJuridico: 0,
         totalTitulosPagos: titulosPagosTotal,
         ligacoesReativasPendentes,
-      },
-    });
+      };
+    }, { ttl: 60 });
+    res.json({ success: true, data });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar estatísticas' });
   }
@@ -2184,7 +2185,9 @@ router.get('/cobradores/resumo', async (req: Request, res: Response) => {
   try {
     const auth = await requireJapReceiveAdmin(req, res);
     if (!auth) return;
-    const data = await getResumoCobradores(prisma);
+    const data = await withCache(metricsCache, 'japreceive:cobradores-resumo', async () => {
+      return getResumoCobradores(prisma);
+    }, { ttl: 60 });
     res.json({ success: true, data });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar resumo de cobradores' });
