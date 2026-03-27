@@ -785,6 +785,108 @@ router.get('/dashboard/stats', async (_req: Request, res: Response) => {
   }
 });
 
+// GET /api/japreceive/dashboard/charts — gráficos do dashboard admin (aging, recuperação, promessas)
+router.get('/dashboard/charts', async (_req: Request, res: Response) => {
+  try {
+    const data = await withCache(metricsCache, 'japreceive:dashboard-charts', async () => {
+      const now = new Date();
+
+      // ── Aging: distribuição do saldo em aberto por faixa de atraso ──
+      const titulosAbertos = await prisma.japReceiveTitulo.findMany({
+        where: { saldo: { gt: 0 } },
+        select: { saldo: true, vencimento: true },
+      });
+
+      const agingBuckets = [
+        { name: '0-30 dias', valor: 0 },
+        { name: '31-60 dias', valor: 0 },
+        { name: '61-90 dias', valor: 0 },
+        { name: '90+ dias', valor: 0 },
+      ];
+
+      for (const t of titulosAbertos) {
+        const dias = Math.floor((now.getTime() - new Date(t.vencimento).getTime()) / (1000 * 60 * 60 * 24));
+        const saldo = Number(t.saldo ?? 0);
+        if (dias <= 30) agingBuckets[0]!.valor += saldo;
+        else if (dias <= 60) agingBuckets[1]!.valor += saldo;
+        else if (dias <= 90) agingBuckets[2]!.valor += saldo;
+        else agingBuckets[3]!.valor += saldo;
+      }
+
+      // ── Recuperação do mês: previsto (vencimento no mês) vs realizado (liquidado no mês) por semana ──
+      const mesInicio = new Date(now.getFullYear(), now.getMonth(), 1);
+      const mesFim = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+      const [titulosVencMes, titulosPagosMes] = await Promise.all([
+        prisma.japReceiveTitulo.findMany({
+          where: { vencimento: { gte: mesInicio, lte: mesFim } },
+          select: { valor: true, vencimento: true },
+        }),
+        prisma.japReceiveTitulo.findMany({
+          where: { dataLiquidacao: { gte: mesInicio, lte: mesFim }, saldo: { equals: 0 } },
+          select: { valor: true, dataLiquidacao: true },
+        }),
+      ]);
+
+      const getWeekLabel = (date: Date): string => {
+        const day = date.getDate();
+        if (day <= 7) return 'Sem 1';
+        if (day <= 14) return 'Sem 2';
+        if (day <= 21) return 'Sem 3';
+        return 'Sem 4';
+      };
+
+      const recMap: Record<string, { previsto: number; realizado: number }> = {
+        'Sem 1': { previsto: 0, realizado: 0 },
+        'Sem 2': { previsto: 0, realizado: 0 },
+        'Sem 3': { previsto: 0, realizado: 0 },
+        'Sem 4': { previsto: 0, realizado: 0 },
+      };
+
+      for (const t of titulosVencMes) {
+        const week = getWeekLabel(new Date(t.vencimento));
+        recMap[week]!.previsto += Number(t.valor ?? 0);
+      }
+      for (const t of titulosPagosMes) {
+        if (t.dataLiquidacao) {
+          const week = getWeekLabel(new Date(t.dataLiquidacao));
+          recMap[week]!.realizado += Number(t.valor ?? 0);
+        }
+      }
+
+      const recuperacao = Object.entries(recMap).map(([name, vals]) => ({ name, ...vals }));
+
+      // ── Promessas: títulos com interação de cobrança que foram pagos vs que continuam em aberto ──
+      const titulosComCobranca = await prisma.japReceiveInteracao.findMany({
+        where: { status: { startsWith: 'COBRANCA:' } },
+        select: { tituloId: true },
+        distinct: ['tituloId'],
+      });
+
+      const tituloIds = titulosComCobranca.map((t) => t.tituloId);
+      let cumpridas = 0;
+      let quebradas = 0;
+
+      if (tituloIds.length > 0) {
+        const [pagoCount, abertoCount] = await Promise.all([
+          prisma.japReceiveTitulo.count({ where: { id: { in: tituloIds }, saldo: { equals: 0 } } }),
+          prisma.japReceiveTitulo.count({ where: { id: { in: tituloIds }, saldo: { gt: 0 } } }),
+        ]);
+        cumpridas = pagoCount;
+        quebradas = abertoCount;
+      }
+
+      const taxa = cumpridas + quebradas > 0 ? Math.round((cumpridas / (cumpridas + quebradas)) * 100) : 0;
+
+      return { aging: agingBuckets, recuperacao, promessas: { cumpridas, quebradas, taxa } };
+    }, { ttl: 120 });
+
+    res.json({ success: true, data });
+  } catch (e: any) {
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar gráficos' });
+  }
+});
+
 // GET /api/japreceive/regua/etapas — configuração das 17 etapas (para frontend)
 router.get('/regua/etapas', (_req: Request, res: Response) => {
   res.json({

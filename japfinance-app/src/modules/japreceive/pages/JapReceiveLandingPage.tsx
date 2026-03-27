@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { ArrowLeft } from 'lucide-react';
 import { getUser } from '@japhub/shared';
-import { AdminCollectionDashboard } from '../components/AdminCollectionDashboard';
+import { AdminDashboard } from '../components/AdminDashboard';
 import { AdminCollectionPanel } from '../components/AdminCollectionPanel';
 import { UserCollectionPanel } from '../components/UserCollectionPanel';
 import { TitulosPanel } from '../components/TitulosPanel';
@@ -105,7 +105,7 @@ export function JapReceiveLandingPage() {
     }
     switch (activeSection) {
       case 'dashboard':
-        return <AdminCollectionDashboard />;
+        return <AdminDashboard />;
       case 'titulos':
         return <TitulosPanel />;
       case 'recebiveis':

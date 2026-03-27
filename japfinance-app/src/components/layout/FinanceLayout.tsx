@@ -91,7 +91,7 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
 };
 
 const JAPRECEIVE_SECTION_METADATA: Record<string, { title: string; subtitle: string }> = {
-  dashboard: { title: 'Dashboard de Cobrança', subtitle: 'Resumo geral da operação de cobrança para administração.' },
+  dashboard: { title: 'Dashboard', subtitle: 'Visão geral de recebíveis, aging e recuperação.' },
   collection: { title: 'Painel de Cobrança', subtitle: 'Gerencie as regras para cada cobrador.' },
   titulos: { title: 'Títulos', subtitle: 'Gestão dos títulos e status atuais.' },
   recebiveis: { title: 'Recebíveis', subtitle: 'Acompanhamento de recebíveis.' },
