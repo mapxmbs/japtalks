@@ -175,10 +175,7 @@ export const useModuleSidebar = () => {
       } else if (module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        hasAccess =
-          isAdmin ||
-          (japfinance?.canAccessJapReceive ?? false) ||
-          (japfinance?.canAccessJapReceiveAdmin ?? false);
+        hasAccess = isAdmin || (japfinance?.canAccess ?? false);
       } else {
         // Para módulos sem requiredPermission (como jappay)
         if (module.id === 'jappay') {
@@ -204,7 +201,9 @@ export const useModuleSidebar = () => {
             // A verificação de departmentIds será feita ao listar departamentos/centros de custo
             routeHasAccess = japfinance?.canAccess || isAdmin;
           } else if (module.id === 'japreceive') {
-            routeHasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
+            const user = getUser();
+            const isAdmin = user?.role === 'admin';
+            routeHasAccess = isAdmin || (japfinance?.canAccess ?? false);
           } else {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           }
