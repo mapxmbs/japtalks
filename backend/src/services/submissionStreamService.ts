@@ -108,9 +108,7 @@ class SubmissionStreamService {
             if (typeof (client.response as any).flush === 'function') {
               (client.response as any).flush();
             }
-            if (now.getTime() - client.lastPing.getTime() > 2 * 60 * 1000) {
-              dead.push({ formId, client });
-            }
+            client.lastPing = now;
           } catch {
             dead.push({ formId, client });
           }
