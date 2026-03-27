@@ -19,6 +19,7 @@ const ROUTE_ICONS: Record<string, React.ComponentType<any>> = {
 const MODULE_ICONS: Record<string, React.ComponentType<any>> = {
   jappay: Wallet,
   'cost-centers': Building2,
+  japreceive: Receipt,
 };
 
 interface SingleModuleViewProps {
@@ -102,7 +103,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
               {module.label}
             </h2>
             <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>
-              {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
+              {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e recebíveis' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
         </div>
