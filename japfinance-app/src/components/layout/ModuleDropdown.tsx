@@ -91,7 +91,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
             ? 'border-japhub-gray-dark bg-japhub-gray-light shadow-sm'
             : hasActiveRoute
             ? 'border-japhub-gray-medium bg-japhub-gray-light/70 shadow-sm'
-            : 'border-neutral-200 bg-white text-japhub-black hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm active:scale-[0.98]'
+            : 'border-neutral-200 bg-white text-japhub-text hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:shadow-sm active:scale-[0.98]'
         )}
         aria-expanded={isExpanded}
         aria-controls={`module-${module.id}-routes`}
@@ -100,8 +100,9 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
           <div
             className={clsx(
               'rounded-lg p-2 transition-all duration-200 flex-shrink-0',
-              // Padroniza a cor do ícone (evita ícone branco demais no "ativo").
-              'bg-japhub-gray-light text-japhub-gray-dark'
+              hasActiveRoute
+                ? 'bg-japhub-gray-medium text-white'
+                : 'bg-japhub-gray-light text-japhub-text'
             )}
           >
             <Icon className="h-5 w-5" strokeWidth={hasActiveRoute ? 2 : 1.5} aria-hidden="true" />
@@ -110,12 +111,12 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
             <div className="flex items-center gap-2">
               <h3 className={clsx(
                 'font-semibold text-sm truncate',
-                hasActiveRoute ? 'text-japhub-black' : 'text-japhub-black'
+                hasActiveRoute ? 'text-japhub-text' : 'text-japhub-text'
               )}>
                 {module.label}
               </h3>
               {!moduleHasAccess && (
-                <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium flex-shrink-0">
+                <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium flex-shrink-0">
                   Acesso Restrito
                 </span>
               )}
@@ -166,7 +167,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 >
                   <Lock className="h-4 w-4 flex-shrink-0" strokeWidth={1.5} aria-hidden="true" />
                   <span className="flex-1">{route.label}</span>
-                  <span className="text-xs bg-japhub-gray-light text-japhub-gray-dark px-2 py-0.5 rounded font-medium">
+                  <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                     Acesso Restrito
                   </span>
                 </div>
@@ -182,15 +183,15 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                   'flex items-center gap-2 px-3 py-2 rounded-lg text-sm transition-all duration-200',
                   'hover:bg-japhub-gray-light hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-japhub-gray-medium focus:ring-offset-1',
                   isRouteActive
-                    ? 'bg-japhub-gray-light text-japhub-black font-medium shadow-sm'
-                    : 'text-japhub-gray-medium hover:text-japhub-black active:scale-[0.98]'
+                    ? 'bg-japhub-gray-light text-japhub-text font-medium shadow-sm'
+                    : 'text-japhub-gray-medium hover:text-japhub-text active:scale-[0.98]'
                 )}
                 aria-current={isRouteActive ? 'page' : undefined}
               >
                 <RouteIcon className="h-4 w-4 flex-shrink-0" strokeWidth={isRouteActive ? 2 : 1.5} aria-hidden="true" />
                 <span className="flex-1">{route.label}</span>
                 {isRouteActive && (
-                  <CheckCircle2 className="h-3.5 w-3.5 text-japhub-black flex-shrink-0" aria-hidden="true" />
+                  <CheckCircle2 className="h-3.5 w-3.5 text-japhub-text flex-shrink-0" aria-hidden="true" />
                 )}
               </NavLink>
             );

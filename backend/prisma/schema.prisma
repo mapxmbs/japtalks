@@ -2039,6 +2039,7 @@ model JapReceiveTitulo {
 
   @@index([clienteId])
   @@index([vencimento])
+  @@index([saldo, vencimento])
   @@map("jap_receive_titulos")
 }
 
@@ -2092,6 +2093,7 @@ model JapReceiveInteracao {
 
   @@index([tituloId])
   @@index([createdAt])
+  @@index([tituloId, createdAt(sort: Desc)])
   @@map("jap_receive_interacoes")
 }
 
@@ -2170,6 +2172,7 @@ model JapReceiveTituloAtribuicao {
   @@index([tituloId])
   @@index([cobradorId])
   @@index([statusFila])
+  @@index([statusFila, tituloId])
   @@map("jap_receive_titulo_atribuicoes")
 }
 

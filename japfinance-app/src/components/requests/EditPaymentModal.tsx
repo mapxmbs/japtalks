@@ -226,7 +226,7 @@ export const EditPaymentModal = ({
               className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             />
             {errors.paidDate && (
-              <p className="mt-1 text-xs text-red-600">{errors.paidDate.message}</p>
+              <p className="mt-1 text-xs text-error-600">{errors.paidDate.message}</p>
             )}
           </div>
 
@@ -260,7 +260,7 @@ export const EditPaymentModal = ({
               min={0.01}
             />
             {errors.paidAmount && (
-              <p className="mt-1 text-xs text-red-600">{errors.paidAmount.message}</p>
+              <p className="mt-1 text-xs text-error-600">{errors.paidAmount.message}</p>
             )}
           </div>
 

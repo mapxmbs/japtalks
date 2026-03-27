@@ -152,7 +152,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickyRequesterClasses} ${borderRequesterClass}`} style={stickyRequesterStyle}>
           <Tooltip content={requesterTooltip} position="top">
             <div className="flex items-center gap-1.5 min-w-[180px] max-w-[220px]">
-              <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-[10px] font-semibold text-white shadow-sm ring-1 ring-info-100">
+              <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-info-500 text-[10px] font-semibold text-white shadow-sm ring-1 ring-info-100">
                 {getInitials(req.requester?.name || 'N/A')}
               </div>
               <div className="min-w-0 flex-1">
@@ -289,7 +289,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickyAttachmentsClasses} ${borderAttachmentsClass}`} style={stickyAttachmentsStyle}>
           <Tooltip content={attachmentsTooltip} position="top">
             {attachmentsCount > 0 ? (
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-info-50 to-info-100 px-2.5 py-1 text-xs font-medium text-info-700 shadow-sm border border-info-200/50 hover:from-info-100 hover:to-info-200 transition-colors cursor-pointer">
+              <div className="inline-flex items-center gap-1.5 rounded-full bg-info-50 px-2.5 py-1 text-xs font-medium text-info-700 shadow-sm border border-info-200/50 hover:bg-info-100 transition-colors cursor-pointer">
                 <FileText className="h-3.5 w-3.5" />
                 {attachmentsCount} arquivo{attachmentsCount > 1 ? 's' : ''}
               </div>

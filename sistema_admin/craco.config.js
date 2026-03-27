@@ -9,6 +9,12 @@ function resolveHoisted(spec) {
 }
 
 module.exports = {
+  devServer: {
+    client: {
+      webSocketTransport: 'ws',
+    },
+    webSocketServer: 'ws',
+  },
   webpack: {
     configure: (webpackConfig) => {
       webpackConfig.resolve = webpackConfig.resolve || {};

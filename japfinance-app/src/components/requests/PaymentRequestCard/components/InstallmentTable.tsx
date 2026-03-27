@@ -52,7 +52,7 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
                   key={idx}
                   className={
                     isOverdue
-                      ? 'bg-red-50/50'
+                      ? 'bg-error-50/50'
                       : isPaid
                       ? 'bg-success-50/30'
                       : 'hover:bg-neutral-50/50 transition-colors'
@@ -66,7 +66,7 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
                   </td>
                   <td
                     className={`px-2 py-1.5 text-xs ${
-                      isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-text'
+                      isOverdue ? 'text-error-600 font-semibold' : 'text-japhub-text'
                     }`}
                   >
                     {dueDate ? dueDate.toLocaleDateString('pt-BR') : '—'}
@@ -78,7 +78,7 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
                         Paga
                       </span>
                     ) : isOverdue ? (
-                      <span className="inline-flex items-center rounded-full bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">
+                      <span className="inline-flex items-center rounded-full bg-error-100 px-1.5 py-0.5 text-xs font-medium text-error-700">
                         Vencida
                       </span>
                     ) : (

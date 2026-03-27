@@ -2,39 +2,65 @@
 @tailwind components;
 @tailwind utilities;
 
-html,
-body {
-  height: 100%;
-}
-
-#root {
-  height: 100%;
-}
-
 :root {
   color-scheme: light;
 }
 
-body {
-  font-family: 'Inter', system-ui, sans-serif;
-  background: linear-gradient(180deg, #F7F6F4 0%, #F0EFEE 100%);
-  color: #000000;
-  min-height: 100vh;
+/* Scrollbar discreta global */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 127, 127, 0.35) transparent;
+}
+*::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+*::-webkit-scrollbar-thumb {
+  background-color: rgba(130, 127, 127, 0.35);
+  border-radius: 9999px;
+}
+*::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(130, 127, 127, 0.5);
 }
 
+html {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background-color: #F0EFEE;
+  color: #202121;
+  min-height: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+#root {
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Card padrão Japurá — alinhado ao sistema_admin e auth-app */
 .glass-card {
   position: relative;
-  border-radius: 1.5rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F8F7F6 100%);
-  border: 1px solid rgba(130, 127, 127, 0.24);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.08);
-  transition: all 0.3s ease;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .glass-card:hover {
-  border-color: rgba(37, 99, 235, 0.25);
-  box-shadow: 0 25px 55px rgba(62, 63, 64, 0.18);
-  transform: translateY(-2px);
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .gradient-border {
@@ -57,17 +83,16 @@ body {
 
 .card-surface {
   position: relative;
-  border-radius: 1.5rem;
-  background: linear-gradient(135deg, #FFFFFF 0%, #F7F6F4 100%);
-  border: 1px solid rgba(130, 127, 127, 0.18);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
-  transition: all 0.3s ease;
+  border-radius: 0.75rem;
+  background: #FFFFFF;
+  border: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
 .card-surface:hover {
-  border-color: rgba(37, 99, 235, 0.25);
-  box-shadow: 0 22px 45px rgba(62, 63, 64, 0.16);
-  transform: translateY(-2px);
+  border-color: rgba(32, 33, 33, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
 }
 
 .scrollbar-thin::-webkit-scrollbar {
@@ -84,7 +109,7 @@ body {
   background-color: transparent;
 }
 
-/* Barra de rolagem discreta para o card de Avisos (usuário) */
+/* Barra de rolagem discreta para o card de Avisos (JAPReceive) */
 .scrollbar-aviso-card {
   scrollbar-width: thin;
   scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
@@ -108,30 +133,43 @@ body {
   background: rgba(148, 163, 184, 0.5);
 }
 
-/* Sidebar do JAPFinance: barra de rolagem igual produção */
+/* Sidebar nav — scrollbar fina e discreta (fundo escuro) */
 .sidebar-nav-scroll {
-  scrollbar-width: auto;
-  scrollbar-color: rgba(255, 255, 255, 0.38) transparent;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
 }
-
 .sidebar-nav-scroll::-webkit-scrollbar {
-  width: 10px;
+  width: 6px;
 }
-
 .sidebar-nav-scroll::-webkit-scrollbar-track {
   background: transparent;
 }
-
 .sidebar-nav-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.34);
+  background-color: rgba(255, 255, 255, 0.25);
   border-radius: 9999px;
-  border: 2px solid transparent;
-  background-clip: padding-box;
+}
+.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.4);
 }
 
-.sidebar-nav-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.5);
-  background-clip: padding-box;
+/* Área principal — scrollbar fina (design system) */
+.main-scroll-clean {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(130, 127, 127, 0.35) transparent;
+}
+.main-scroll-clean::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.main-scroll-clean::-webkit-scrollbar-track {
+  background: transparent;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb {
+  background-color: rgba(130, 127, 127, 0.35);
+  border-radius: 9999px;
+}
+.main-scroll-clean::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(130, 127, 127, 0.5);
 }
 
 /* Animações de entrada suaves */
@@ -178,21 +216,139 @@ body {
 
 /* Melhorar transições globais */
 * {
-  /* Evita jitter durante scroll/drag: transições globais de `transform` podem causar "pulo/sair da tela". */
-  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow;
+  transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
   transition-duration: 150ms;
 }
 
-/* JAPReceive / Cobrança – design tokens do protótipo */
-:root {
-  --japreceive-black: #000000;
-  --japreceive-white: #ffffff;
-  --japreceive-off-white: #f5f5f3;
-  --japreceive-gray-dark: #3f3f3f;
-  --japreceive-gray-medium: #989898;
-  --japreceive-gray-light: #e2e1e1;
-  --japreceive-beige: #f0f0f0;
-  --japreceive-border: #e2e1e1;
+/* ========================================
+   HIGH CONTRAST MODE - Paleta preto e branco (preferência da tela inicial JAPForm)
+   Aplicado em todo o sistema quando o usuário ativa na home.
+   ======================================== */
+.high-contrast,
+.high-contrast * {
+  color: inherit;
+}
+.high-contrast {
+  --bg-base: #ffffff;
+  --text-base: #000000;
+  --border-base: #000000;
+}
+.high-contrast body,
+.high-contrast #root,
+.high-contrast .min-h-screen {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+.high-contrast [class*="sidebar"],
+.high-contrast aside,
+.high-contrast nav.bg-japhub-gray-dark,
+.high-contrast nav.bg-japhub-sidebar,
+.high-contrast .bg-japhub-gray-dark,
+.high-contrast .bg-japhub-sidebar {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+}
+.high-contrast aside *,
+.high-contrast .bg-japhub-gray-dark *,
+.high-contrast [class*="sidebar"] * {
+  color: #ffffff !important;
+}
+.high-contrast aside a:hover,
+.high-contrast [class*="sidebar"] a:hover {
+  background-color: #333333 !important;
+}
+.high-contrast .card,
+.high-contrast .btn,
+.high-contrast .input,
+.high-contrast .glass-card,
+.high-contrast .card-surface,
+.high-contrast [class*="rounded-xl"].bg-white,
+.high-contrast [class*="rounded-lg"].bg-white {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+  box-shadow: none !important;
+}
+.high-contrast .btn-primary,
+.high-contrast .btn-primary:hover,
+.high-contrast .bg-japhub-gray-dark.btn,
+.high-contrast .bg-japhub-sidebar.btn {
+  background-color: #000000 !important;
+  color: #ffffff !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline,
+.high-contrast .btn-secondary,
+.high-contrast .btn-ghost {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast .btn-outline:hover,
+.high-contrast .btn-secondary:hover {
+  background-color: #f0f0f0 !important;
+}
+.high-contrast .text-japhub-text,
+.high-contrast .text-japhub-gray-medium,
+.high-contrast .text-japhub-text,
+.high-contrast h1, .high-contrast h2, .high-contrast h3,
+.high-contrast p, .high-contrast span:not([class*="sidebar"] *) {
+  color: #000000 !important;
+}
+.high-contrast .bg-black *,
+.high-contrast aside * {
+  color: #ffffff !important;
+}
+.high-contrast .badge,
+.high-contrast .badge-success,
+.high-contrast .badge-danger,
+.high-contrast .badge-warning,
+.high-contrast .badge-info,
+.high-contrast .alert,
+.high-contrast .alert-success,
+.high-contrast .alert-danger,
+.high-contrast .alert-warning {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 2px solid #000000 !important;
+}
+.high-contrast footer {
+  background-color: #000000 !important;
+  border-color: #333333 !important;
+  color: #ffffff !important;
+}
+.high-contrast footer * {
+  color: #ffffff !important;
+}
+.high-contrast footer img {
+  filter: brightness(0) invert(1);
+}
+.high-contrast a {
+  color: #000000 !important;
+  text-decoration: underline;
+  font-weight: 700;
+}
+.high-contrast aside a,
+.high-contrast .bg-black a {
+  color: #ffffff !important;
+}
+.high-contrast img:not(aside img):not(footer img) {
+  filter: grayscale(1) contrast(1.2);
+}
+.high-contrast .shadow-sm,
+.high-contrast .shadow-md,
+.high-contrast .shadow-lg,
+.high-contrast [class*="shadow"] {
+  box-shadow: none !important;
+}
+.high-contrast [class*="gradient"] {
+  background-image: none !important;
+  background-color: #000000 !important;
+  color: #ffffff !important;
+}
+.high-contrast *:focus-visible {
+  outline: 4px solid #000000 !important;
+  outline-offset: 2px !important;
 }
 

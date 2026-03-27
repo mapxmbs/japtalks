@@ -100,11 +100,11 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   if (mode === 'user') {
     return (
       <div className="p-0">
-        <div className="rounded-t-[20px] px-6 py-5 text-white bg-[#3E3F40]">
+        <div className="rounded-t-[20px] px-6 py-5 text-white bg-japhub-gray-dark">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <h2 className="text-[24px] font-semibold">Avisos & Histórico de Atualizações</h2>
-              <div className="flex items-center gap-2 mt-2 text-white/80 text-[14px]">
+              <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
+              <div className="flex items-center gap-2 mt-2 text-white/80 text-sm">
                 <Clock className="w-4 h-4 shrink-0" />
                 {loading
                   ? 'Carregando...'
@@ -117,7 +117,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               <button
                 type="button"
                 onClick={onClose}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[12px] bg-white/15 hover:bg-white/25 text-white text-[14px] font-medium transition-colors"
+                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
               >
                 Voltar
                 <ChevronRight className="w-4 h-4" />
@@ -127,11 +127,11 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
         </div>
 
         {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
-          <div className="border-x border-b border-[#F0EFEE] bg-[#F8F8F8] px-6 py-4 flex items-start gap-3">
-            <Bell className="w-5 h-5 text-[#827F7F] shrink-0 mt-0.5" />
+          <div className="border-x border-b border-japhub-gray-light bg-japhub-gray-light px-6 py-4 flex items-start gap-3">
+            <Bell className="w-5 h-5 text-japhub-gray-medium shrink-0 mt-0.5" />
             <div>
-              <p className="font-semibold text-[#202121]">Atenção!</p>
-              <p className="text-[14px] text-[#827F7F] mt-1">
+              <p className="font-semibold text-japhub-gray-dark">Atenção!</p>
+              <p className="text-sm text-japhub-gray-medium mt-1">
                 Faz {lastUpdateDaysAgo} dias desde a última atualização. Considere revisar as regras com o admin.
               </p>
             </div>
@@ -140,24 +140,24 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
         {/* Lista de Avisos */}
         <div className="px-6 pb-6">
-          <h3 className="text-[18px] font-semibold text-black mt-6 mb-4">Avisos</h3>
+          <h3 className="text-lg font-semibold text-japhub-black mt-6 mb-4">Avisos</h3>
           {loading ? (
-            <p className="text-[#827F7F]">Carregando avisos...</p>
+            <p className="text-japhub-gray-medium">Carregando avisos...</p>
           ) : sortedNotices.length === 0 ? (
-            <p className="text-[#827F7F]">Nenhum aviso publicado ainda.</p>
+            <p className="text-japhub-gray-medium">Nenhum aviso publicado ainda.</p>
           ) : (
             <div className="space-y-4">
               {sortedNotices.map((notice) => (
                 <div
                   key={notice.id}
-                  className={`bg-white rounded-[20px] border p-5 shadow-sm ${notice.pinned ? 'border-[#C8C8C8]' : 'border-[#F0EFEE]'}`}
+                  className={`bg-white rounded-xl border p-5 shadow-sm ${notice.pinned ? 'border-neutral-300' : 'border-japhub-gray-light'}`}
                 >
                   <div className="flex items-center gap-2 mb-2">
-                    {notice.pinned && <Pin className="w-5 h-5 text-[#827F7F] fill-[#827F7F] shrink-0" />}
-                    <h4 className="font-semibold text-black">{notice.title}</h4>
+                    {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-japhub-gray-medium shrink-0" />}
+                    <h4 className="font-semibold text-japhub-black">{notice.title}</h4>
                   </div>
-                  <p className="text-[#827F7F] whitespace-pre-wrap">{notice.content}</p>
-                  <p className="text-[14px] text-[#827F7F] mt-2">
+                  <p className="text-japhub-gray-medium whitespace-pre-wrap">{notice.content}</p>
+                  <p className="text-sm text-japhub-gray-medium mt-2">
                     {notice.author} • {new Date(notice.date).toLocaleDateString('pt-BR')}
                   </p>
                 </div>
@@ -168,15 +168,15 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           {/* Histórico de Atualizações (placeholder para futura integração) */}
           {EMPTY_UPDATE_HISTORY.length > 0 && (
             <>
-              <h3 className="text-[18px] font-semibold text-black mt-8 mb-4">Histórico de Atualizações</h3>
+              <h3 className="text-lg font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
               <div className="space-y-4">
                 {EMPTY_UPDATE_HISTORY.map((entry) => (
                   <div
                     key={entry.id}
-                    className="bg-white rounded-[20px] border border-[#F0EFEE] p-5 shadow-sm"
+                    className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm"
                   >
-                    <p className="text-black font-medium">{entry.description}</p>
-                    <p className="text-[14px] text-[#827F7F] mt-2">
+                    <p className="text-japhub-black font-medium">{entry.description}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-2">
                       {entry.author} • {entry.dateTime}
                     </p>
                   </div>
@@ -194,14 +194,14 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     <div className="px-6 sm:px-8 pb-8 pt-0">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-[30px] font-semibold text-black">Mural de Avisos</h2>
-          <p className="text-[#827F7F] mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
+          <h2 className="text-3xl font-semibold text-japhub-black">Mural de Avisos</h2>
+          <p className="text-japhub-gray-medium mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
         </div>
         <button
           type="button"
           onClick={() => setIsAddingNotice(true)}
           disabled={saving}
-          className="px-4 py-2 h-11 bg-blue-600 text-white rounded-[12px] hover:bg-blue-700 flex items-center gap-2 disabled:opacity-50"
+          className="px-4 py-2 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
         >
           <Plus className="w-5 h-5" />
           Novo Aviso
@@ -209,26 +209,26 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
       </div>
 
       {isAddingNotice && (
-        <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6 mb-6">
-          <h3 className="font-semibold text-[18px] text-black mb-4">Criar Novo Aviso</h3>
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-6 mb-6">
+          <h3 className="font-semibold text-lg text-japhub-black mb-4">Criar Novo Aviso</h3>
           <div className="space-y-4">
             <div>
-              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Título</label>
+              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Título</label>
               <input
                 type="text"
                 value={newNotice.title}
                 onChange={(e) => setNewNotice({ ...newNotice, title: e.target.value })}
-                className="w-full px-4 py-2 h-11 border border-[#F0EFEE] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-[#C8C8C8]"
+                className="w-full px-4 py-2 h-11 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
                 placeholder="Digite o título do aviso"
               />
             </div>
             <div>
-              <label className="block text-[14px] font-medium text-[#827F7F] mb-2">Conteúdo</label>
+              <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Conteúdo</label>
               <textarea
                 value={newNotice.content}
                 onChange={(e) => setNewNotice({ ...newNotice, content: e.target.value })}
                 rows={4}
-                className="w-full px-4 py-2 border border-[#F0EFEE] rounded-[12px] focus:outline-none focus:ring-2 focus:ring-[#C8C8C8]"
+                className="w-full px-4 py-2 border border-japhub-gray-light rounded-lg focus:outline-none focus:ring-2 focus:ring-gray-300"
                 placeholder="Digite o conteúdo do aviso"
               />
             </div>
@@ -237,7 +237,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 type="button"
                 onClick={handleAddNotice}
                 disabled={saving || !newNotice.title.trim() || !newNotice.content.trim()}
-                className="px-4 py-2 h-11 bg-[#3E3F40] text-white rounded-[12px] hover:bg-[#2d2e2f] disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black disabled:opacity-50"
               >
                 {saving ? 'Publicando...' : 'Publicar'}
               </button>
@@ -248,7 +248,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                   setNewNotice({ title: '', content: '' });
                 }}
                 disabled={saving}
-                className="px-4 py-2 h-11 bg-[#F0EFEE] text-[#827F7F] rounded-[12px] hover:bg-[#e5e4e3] disabled:opacity-50"
+                className="px-4 py-2 h-11 bg-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-neutral-200 disabled:opacity-50"
               >
                 Cancelar
               </button>
@@ -259,20 +259,20 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
       <div className="space-y-4">
         {loading ? (
-          <p className="text-[#827F7F]">Carregando avisos...</p>
+          <p className="text-japhub-gray-medium">Carregando avisos...</p>
         ) : sortedNotices.length === 0 ? (
-          <p className="text-[#827F7F]">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
+          <p className="text-japhub-gray-medium">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
         ) : (
           sortedNotices.map((notice) => (
-            <div key={notice.id} className={`bg-white rounded-[20px] border p-6 ${notice.pinned ? 'border-[#C8C8C8] shadow-md' : 'border-[#F0EFEE]'}`}>
+            <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-neutral-300 shadow-md' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
-                    {notice.pinned && <Pin className="w-5 h-5 text-[#3E3F40] fill-[#3E3F40]" />}
-                    <h3 className="font-semibold text-[18px] text-black">{notice.title}</h3>
+                    {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-dark fill-japhub-gray-dark" />}
+                    <h3 className="font-semibold text-lg text-japhub-black">{notice.title}</h3>
                   </div>
-                  <p className="text-[#827F7F] mb-3 whitespace-pre-wrap">{notice.content}</p>
-                  <div className="flex items-center gap-2 text-[14px] text-[#827F7F]">
+                  <p className="text-japhub-gray-medium mb-3 whitespace-pre-wrap">{notice.content}</p>
+                  <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">
                     <span className="font-medium">{notice.author}</span>
                     <span>•</span>
                     <span>{new Date(notice.date).toLocaleDateString('pt-BR')}</span>
@@ -283,7 +283,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => togglePin(notice.id)}
                     disabled={saving}
-                    className={`p-2 rounded-[12px] disabled:opacity-50 ${notice.pinned ? 'bg-[#F0EFEE] text-[#3E3F40]' : 'bg-[#F0EFEE] text-[#827F7F] hover:bg-[#e5e4e3]'}`}
+                    className={`p-2 rounded-lg disabled:opacity-50 ${notice.pinned ? 'bg-japhub-gray-light text-japhub-gray-dark' : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-neutral-200'}`}
                     title={notice.pinned ? 'Desafixar' : 'Fixar'}
                   >
                     <Pin className="w-5 h-5" />
@@ -292,7 +292,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                     type="button"
                     onClick={() => deleteNotice(notice.id)}
                     disabled={saving}
-                    className="p-2 bg-red-50 text-red-600 rounded-[12px] hover:bg-red-100 disabled:opacity-50"
+                    className="p-2 bg-error-50 text-error-600 rounded-lg hover:bg-error-100 disabled:opacity-50"
                     title="Excluir"
                   >
                     <Trash2 className="w-5 h-5" />

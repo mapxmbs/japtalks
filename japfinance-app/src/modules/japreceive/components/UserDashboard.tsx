@@ -68,16 +68,16 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#F0EFEE] flex items-center justify-center">
-        <p className="text-[#827F7F]">Carregando...</p>
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center">
+        <p className="text-japhub-gray-medium">Carregando...</p>
       </div>
     );
   }
 
   if (error || !detalhe) {
     return (
-      <div className="min-h-screen bg-[#F0EFEE] p-8">
-        <div className="rounded-[12px] bg-red-50 text-red-700 p-4">{error ?? 'Dados não encontrados'}</div>
+      <div className="min-h-screen bg-japhub-gray-light p-8">
+        <div className="rounded-lg bg-error-50 text-error-700 p-4">{error ?? 'Dados não encontrados'}</div>
       </div>
     );
   }
@@ -135,58 +135,58 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
   }));
 
   const iconBgMap = {
-    green: 'bg-green-100',
-    blue: 'bg-blue-100',
-    purple: 'bg-purple-100',
-    orange: 'bg-orange-100',
-    cyan: 'bg-cyan-100',
-    indigo: 'bg-indigo-100',
-    gray: 'bg-[#F0EFEE]',
+    green: 'bg-japhub-gray-light',
+    blue: 'bg-japhub-gray-light',
+    purple: 'bg-japhub-gray-light',
+    orange: 'bg-japhub-gray-light',
+    cyan: 'bg-japhub-gray-light',
+    indigo: 'bg-japhub-gray-light',
+    gray: 'bg-japhub-gray-light',
   };
   const iconColorMap = {
-    green: 'text-green-600',
-    blue: 'text-blue-600',
-    purple: 'text-purple-600',
-    orange: 'text-orange-600',
-    cyan: 'text-cyan-600',
-    indigo: 'text-indigo-600',
-    gray: 'text-[#827F7F]',
+    green: 'text-japhub-gray-dark',
+    blue: 'text-japhub-gray-dark',
+    purple: 'text-japhub-gray-dark',
+    orange: 'text-japhub-gray-dark',
+    cyan: 'text-japhub-gray-dark',
+    indigo: 'text-japhub-gray-dark',
+    gray: 'text-japhub-gray-dark',
   };
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE]">
-      <div className="bg-white border-b border-[#F0EFEE] px-8 py-6">
+    <div className="min-h-screen bg-japhub-gray-light">
+      <div className="bg-white border-b border-japhub-gray-light px-8 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-[30px] font-bold text-black">Dashboard de Cobrança</h1>
-            <p className="text-[14px] text-[#827F7F] mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
+            <h1 className="text-3xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
+            <p className="text-sm text-japhub-gray-medium mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
           </div>
         </div>
       </div>
 
       <div className="p-8">
-        <div className="bg-white rounded-[20px] shadow-sm border border-[#F0EFEE] p-8">
+        <div className="bg-white rounded-xl shadow-sm border border-japhub-gray-light p-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
             {metricsCobranca.map((metric, index) => {
               const Icon = metric.icon;
               return (
                 <div
                   key={index}
-                  className="bg-white border border-[#F0EFEE] rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
+                  className="bg-white border border-japhub-gray-light rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
                 >
                   <div className="flex items-center justify-between mb-3">
-                    <div className={`w-10 h-10 rounded-[12px] ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
+                    <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
                     </div>
                     {metric.trend && (
-                      <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-green-600' : 'text-red-600'}`}>
+                      <div className={`flex items-center gap-1 ${metric.trendUp ? 'text-success-600' : 'text-error-600'}`}>
                         <TrendingUp className={`w-4 h-4 ${!metric.trendUp ? 'rotate-180' : ''}`} />
-                        <span className="text-[14px] font-semibold">{metric.trend}</span>
+                        <span className="text-sm font-semibold">{metric.trend}</span>
                       </div>
                     )}
                   </div>
-                  <p className="text-[14px] text-[#827F7F] mb-1">{metric.label}</p>
-                  <p className="text-[24px] font-bold text-black">{metric.value}</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>
+                  <p className="text-2xl font-bold text-japhub-black">{metric.value}</p>
                 </div>
               );
             })}
@@ -198,40 +198,40 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
               return (
                 <div
                   key={index}
-                  className="bg-white border border-[#F0EFEE] rounded-[20px] p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
+                  className="bg-white border border-japhub-gray-light rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200"
                 >
                   <div className="flex items-center gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-[12px] ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
+                    <div className={`w-10 h-10 rounded-lg ${iconBgMap[metric.colorClass]} flex items-center justify-center`}>
                       <Icon className={`w-5 h-5 ${iconColorMap[metric.colorClass]}`} />
                     </div>
                   </div>
-                  <p className="text-[14px] text-[#827F7F] mb-1">{metric.label}</p>
-                  <p className="text-[24px] font-bold text-black">{metric.value}</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>
+                  <p className="text-2xl font-bold text-japhub-black">{metric.value}</p>
                 </div>
               );
             })}
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <div className="bg-white rounded-[20px] border border-[#F0EFEE] p-6">
-              <h3 className="font-semibold text-[18px] text-black mb-4">Atividades Recentes de Cobrança</h3>
+            <div className="bg-white rounded-xl border border-japhub-gray-light p-6">
+              <h3 className="font-semibold text-lg text-japhub-black mb-4">Atividades Recentes de Cobrança</h3>
               <div className="space-y-4">
                 {recentActivities.length === 0 ? (
-                  <p className="text-[14px] text-[#827F7F]">Nenhuma tarefa recente na fila.</p>
+                  <p className="text-sm text-japhub-gray-medium">Nenhuma tarefa recente na fila.</p>
                 ) : (
                   recentActivities.map((activity, index) => (
                     <div
                       key={index}
-                      className="flex items-start gap-3 pb-4 border-b border-[#F0EFEE] last:border-0 last:pb-0"
+                      className="flex items-start gap-3 pb-4 border-b border-japhub-gray-light last:border-0 last:pb-0"
                     >
-                      <div className="w-8 h-8 rounded-full bg-black flex items-center justify-center flex-shrink-0">
-                        <span className="text-white font-semibold text-[14px]">{activity.user.charAt(0)}</span>
+                      <div className="w-8 h-8 rounded-full bg-japhub-gray-dark flex items-center justify-center flex-shrink-0">
+                        <span className="text-white font-semibold text-sm">{activity.user.charAt(0)}</span>
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="text-[14px] text-black">
+                        <p className="text-sm text-japhub-black">
                           <span className="font-medium">{activity.user}</span> {activity.action}
                         </p>
-                        <p className="text-[14px] text-[#827F7F]">
+                        <p className="text-sm text-japhub-gray-medium">
                           {activity.target} • {activity.time}
                         </p>
                       </div>

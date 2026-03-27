@@ -79,6 +79,14 @@ export default {
           900: '#111827',
         },
       },
+      borderRadius: {
+        'japhub-sm': '8px',
+        'japhub-md': '12px',
+        'japhub-lg': '16px',
+        'japhub-xl': '20px',
+        'japhub-2xl': '24px',
+        'japhub-full': '999px',
+      },
       fontFamily: {
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },

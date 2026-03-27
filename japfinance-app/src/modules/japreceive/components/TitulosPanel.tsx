@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { FileText, Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
+import { Filter, ChevronLeft, ChevronRight, Eye, X, ChevronUp, ChevronDown } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { JapReceiveTituloListItem } from '../../../services/japreceive/types';
 
-const DEFAULT_PAGE_SIZE = 50;
+const DEFAULT_PAGE_SIZE = 15;
 const STATUS_OPTIONS = [
   { value: '', label: 'Todos os status' },
   { value: 'ABERTO', label: 'Aberto' },
@@ -22,6 +22,8 @@ const SITUACAO_OPTIONS = [
   { value: 'PROTES', label: 'PROTES' },
 ];
 
+const INPUT_CLS = 'h-9 rounded-lg border border-gray-200 bg-white px-3 text-sm text-japhub-black placeholder:text-japhub-gray-medium/60 focus:border-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/20';
+
 function formatCurrency(value: number): string {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value);
 }
@@ -37,16 +39,12 @@ function formatDate(value: string): string {
 function applyCpfCnpjMask(raw: string): string {
   const digits = raw.replace(/\D/g, '').slice(0, 14);
   if (!digits) return '';
-
-  // CPF: 000.000.000-00
   if (digits.length <= 11) {
     return digits
       .replace(/^(\d{3})(\d)/, '$1.$2')
       .replace(/^(\d{3})\.(\d{3})(\d)/, '$1.$2.$3')
       .replace(/\.(\d{3})(\d)/, '.$1-$2');
   }
-
-  // CNPJ: 00.000.000/0000-00
   return digits
     .replace(/^(\d{2})(\d)/, '$1.$2')
     .replace(/^(\d{2})\.(\d{3})(\d)/, '$1.$2.$3')
@@ -77,6 +75,7 @@ export function TitulosPanel() {
   const [debouncedEstabelecimento, setDebouncedEstabelecimento] = useState('');
   const [debouncedTipoDocumento, setDebouncedTipoDocumento] = useState('');
   const [selectedTitulo, setSelectedTitulo] = useState<JapReceiveTituloListItem | null>(null);
+  const [goToPageInput, setGoToPageInput] = useState('');
 
   useEffect(() => {
     const t = setTimeout(() => setDebouncedClienteNome(clienteNome), 350);
@@ -93,7 +92,6 @@ export function TitulosPanel() {
     return () => clearTimeout(t);
   }, [tipoDocumento]);
 
-  // Carrega as variações (ex.: DUP-ADTCAR) para o filtro de seleção "Tipo de Doc".
   useEffect(() => {
     let cancelled = false;
     const run = async () => {
@@ -111,18 +109,13 @@ export function TitulosPanel() {
       }
     };
     run();
-    return () => {
-      cancelled = true;
-    };
+    return () => { cancelled = true; };
   }, []);
 
   const fetchTitulos = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Parameters<typeof japreceiveApi.getTitulos>[0] = {
-        page,
-        pageSize,
-      };
+      const params: Parameters<typeof japreceiveApi.getTitulos>[0] = { page, pageSize };
       if (status) params.status = status;
       if (situacaoCobranca) params.situacaoCobranca = situacaoCobranca;
       if (debouncedClienteNome.trim()) params.clienteNome = debouncedClienteNome.trim();
@@ -141,27 +134,9 @@ export function TitulosPanel() {
     } finally {
       setLoading(false);
     }
-  }, [
-    page,
-    pageSize,
-    status,
-    situacaoCobranca,
-    debouncedClienteNome,
-    vencimentoDe,
-    vencimentoAte,
-    empresa,
-    debouncedEstabelecimento,
-    debouncedTipoDocumento,
-    tipoDocumentoCodigo,
-  ]);
+  }, [page, pageSize, status, situacaoCobranca, debouncedClienteNome, vencimentoDe, vencimentoAte, empresa, debouncedEstabelecimento, debouncedTipoDocumento, tipoDocumentoCodigo]);
 
-  useEffect(() => {
-    fetchTitulos();
-  }, [fetchTitulos]);
-
-  const handlePageChange = (newPage: number) => {
-    setPage(newPage);
-  };
+  useEffect(() => { fetchTitulos(); }, [fetchTitulos]);
 
   const handleClearFilters = () => {
     setStatus('');
@@ -179,297 +154,200 @@ export function TitulosPanel() {
   const totalPages = Math.ceil(total / pageSize);
   const start = total === 0 ? 0 : (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
-  const activeFiltersCount = [
-    status,
-    situacaoCobranca,
-    clienteNome.trim(),
-    vencimentoDe,
-    vencimentoAte,
-    empresa,
-    estabelecimento.trim(),
-    tipoDocumento.trim(),
-    tipoDocumentoCodigo.trim(),
-  ].filter(Boolean).length;
+  const activeFiltersCount = [status, situacaoCobranca, clienteNome.trim(), vencimentoDe, vencimentoAte, empresa, estabelecimento.trim(), tipoDocumento.trim(), tipoDocumentoCodigo.trim()].filter(Boolean).length;
+
+  const handleGoToPage = () => {
+    const n = parseInt(goToPageInput, 10);
+    if (n >= 1 && n <= totalPages) {
+      setPage(n);
+      setGoToPageInput('');
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-8 py-4">
       <div className="max-w-[1440px] mx-auto">
-      <header className="mb-5 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h1 className="text-[30px] font-bold text-black flex items-center gap-2">
-            <FileText className="w-7 h-7 text-[#827F7F] shrink-0" />
-            Títulos
-          </h1>
-          <p className="text-[14px] text-[#827F7F] mt-1 sm:ml-9">Listagem e consulta de títulos</p>
-        </div>
-      </header>
+      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
 
-      <div className="bg-white rounded-[20px] border border-[#E8E8E8] shadow-sm overflow-hidden">
-        <div className="border-b border-[#E8E8E8] bg-[#F7F8FA] p-5">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
-            <div className="flex items-start gap-3">
-              <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-[#202121] text-white shadow-sm">
-                <Filter className="w-5 h-5" />
+        {/* ── Header filtros ── */}
+        <div className="border-b border-gray-200 bg-japhub-gray-light px-4 py-3">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-japhub-gray-dark text-white">
+                <Filter className="w-3.5 h-3.5" />
               </span>
-              <div>
-                <h2 className="text-[20px] font-semibold text-[#202121] leading-tight">Central de Filtros</h2>
-                <p className="text-[13px] text-[#6B7280]">Refine seus resultados em tempo real</p>
-              </div>
+              <h2 className="text-sm font-semibold text-japhub-gray-dark">Filtros</h2>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 lg:justify-end">
-              <div className="inline-flex items-center gap-3 rounded-full border border-[#E5E7EB] bg-white px-4 py-2 text-[13px] text-[#4B5563]">
-                <span>
-                  <span className="font-semibold text-[#202121]">{activeFiltersCount}</span> ativos
-                </span>
+            <div className="flex items-center gap-2">
+              <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-japhub-gray-medium">
+                <span><span className="font-semibold text-japhub-gray-dark">{activeFiltersCount}</span> ativos</span>
                 {total > 0 && (
-                  <span className="border-l border-[#E5E7EB] pl-3">
-                    <span className="font-semibold text-[#202121]">{total.toLocaleString('pt-BR')}</span> registros
+                  <span className="border-l border-gray-200 pl-2">
+                    <span className="font-semibold text-japhub-gray-dark">{total.toLocaleString('pt-BR')}</span> registros
                   </span>
                 )}
               </div>
-
               <button
                 type="button"
                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-2 h-10 px-4 rounded-[12px] border border-[#E5E7EB] bg-white text-[13px] font-medium text-[#374151] hover:bg-[#F9FAFB]"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
               >
                 {filtersCollapsed ? 'Expandir' : 'Recolher'}
-                {filtersCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
+                {filtersCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
               </button>
             </div>
           </div>
         </div>
 
+        {/* ── Painel de filtros expandido ── */}
         {!filtersCollapsed && (
-          <div className="p-5 bg-white border-b border-[#E8E8E8] space-y-5">
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[12px] font-medium text-[#6B7280]">Filtros aplicados automaticamente</span>
+          <div className="px-4 py-3 bg-white border-b border-gray-200 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] text-japhub-gray-medium">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-9 px-3 rounded-[10px] border border-[#E5E7EB] bg-[#202121] text-[12px] font-medium text-white hover:bg-[#111111]"
+                className="h-6 px-2 rounded border border-gray-200 bg-japhub-gray-dark text-[11px] font-medium text-white hover:bg-japhub-black"
               >
                 Limpar filtros
               </button>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Status e Situação</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Status</label>
-              <select
-                value={status}
-                onChange={(e) => {
-                  setStatus(e.target.value);
-                  setPage(1);
-                }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              >
-                {STATUS_OPTIONS.map((opt) => (
-                  <option key={opt.value || 'all'} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Sit. de cobrança</label>
-              <select
-                value={situacaoCobranca}
-                onChange={(e) => {
-                  setSituacaoCobranca(e.target.value);
-                  setPage(1);
-                }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              >
-                {SITUACAO_OPTIONS.map((opt) => (
-                  <option key={opt.value || 'all'} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Empresa</label>
-              <select
-                value={empresa}
-                onChange={(e) => {
-                  setEmpresa(e.target.value as 'MSM' | 'JAPURA' | '');
-                  setPage(1);
-                }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              >
-                <option value="">Todas</option>
-                <option value="MSM">MSM</option>
-                <option value="JAPURA">JAPURA</option>
-              </select>
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Tipo de Doc</label>
-              <select
-                value={tipoDocumentoCodigo}
-                onChange={(e) => {
-                  setTipoDocumentoCodigo(e.target.value);
-                  setPage(1);
-                }}
-                disabled={loadingTipoDocumentoCodigoOptions}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6] disabled:opacity-60 disabled:cursor-not-allowed"
-              >
-                <option value="">Todos</option>
-                {tipoDocumentoCodigoOptions.map((code) => (
-                  <option key={code} value={code}>
-                    {code}
-                  </option>
-                ))}
-              </select>
-            </div>
+            {/* Status e Situação */}
+            <div>
+              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Status e Situação</h3>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Status</label>
+                  <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={INPUT_CLS}>
+                    {STATUS_OPTIONS.map((opt) => <option key={opt.value || 'all'} value={opt.value}>{opt.label}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Sit. de cobrança</label>
+                  <select value={situacaoCobranca} onChange={(e) => { setSituacaoCobranca(e.target.value); setPage(1); }} className={INPUT_CLS}>
+                    {SITUACAO_OPTIONS.map((opt) => <option key={opt.value || 'all'} value={opt.value}>{opt.label}</option>)}
+                  </select>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Empresa</label>
+                  <select value={empresa} onChange={(e) => { setEmpresa(e.target.value as 'MSM' | 'JAPURA' | ''); setPage(1); }} className={INPUT_CLS}>
+                    <option value="">Todas</option>
+                    <option value="MSM">MSM</option>
+                    <option value="JAPURA">JAPURA</option>
+                  </select>
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Tipo de Doc</label>
+                  <select value={tipoDocumentoCodigo} onChange={(e) => { setTipoDocumentoCodigo(e.target.value); setPage(1); }} disabled={loadingTipoDocumentoCodigoOptions} className={`${INPUT_CLS} disabled:opacity-60`}>
+                    <option value="">Todos</option>
+                    {tipoDocumentoCodigoOptions.map((code) => <option key={code} value={code}>{code}</option>)}
+                  </select>
+                </div>
               </div>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Identificação do Cliente</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Documento (CPF/CNPJ)</label>
-              <input
-                type="text"
-                value={tipoDocumento}
-                onChange={(e) => {
-                  const input = e.target.value;
-                  const hasLetters = /[a-zA-Z]/.test(input);
-                  const next = hasLetters ? input.toUpperCase() : applyCpfCnpjMask(input);
-                  setTipoDocumento(next);
-                  setPage(1);
-                }}
-                placeholder="Digite CPF ou CNPJ"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
-            </div>
-
-              <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Nome do cliente</label>
-              <input
-                type="text"
-                value={clienteNome}
-                onChange={(e) => {
-                  setClienteNome(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Digite o nome"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
-            </div>
-
-              <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Estabelecimento</label>
-              <input
-                type="text"
-                value={estabelecimento}
-                onChange={(e) => {
-                  setEstabelecimento(e.target.value);
-                  setPage(1);
-                }}
-                placeholder="Ex.: 16"
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
-            </div>
+            {/* Identificação do Cliente */}
+            <div>
+              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Identificação do Cliente</h3>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
+                  <input
+                    type="text"
+                    value={tipoDocumento}
+                    onChange={(e) => {
+                      const input = e.target.value;
+                      const hasLetters = /[a-zA-Z]/.test(input);
+                      setTipoDocumento(hasLetters ? input.toUpperCase() : applyCpfCnpjMask(input));
+                      setPage(1);
+                    }}
+                    placeholder="CPF ou CNPJ"
+                    className={INPUT_CLS}
+                  />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Nome do cliente</label>
+                  <input type="text" value={clienteNome} onChange={(e) => { setClienteNome(e.target.value); setPage(1); }} placeholder="Nome" className={INPUT_CLS} />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Estabelecimento</label>
+                  <input type="text" value={estabelecimento} onChange={(e) => { setEstabelecimento(e.target.value); setPage(1); }} placeholder="Ex.: 16" className={INPUT_CLS} />
+                </div>
               </div>
             </div>
 
-            <div className="space-y-3">
-              <h3 className="text-[14px] font-semibold text-[#202121]">Período de Vencimento</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (De)</label>
-              <input
-                type="date"
-                value={vencimentoDe}
-                onChange={(e) => {
-                  setVencimentoDe(e.target.value);
-                  setPage(1);
-                }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
-            </div>
-
-              <div className="flex flex-col gap-1">
-              <label className="text-[12px] font-medium text-[#827F7F]">Vencimento (Até)</label>
-              <input
-                type="date"
-                value={vencimentoAte}
-                onChange={(e) => {
-                  setVencimentoAte(e.target.value);
-                  setPage(1);
-                }}
-                className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] text-black focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
-              />
-            </div>
+            {/* Período */}
+            <div>
+              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Período de Vencimento</h3>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">De</label>
+                  <input type="date" value={vencimentoDe} onChange={(e) => { setVencimentoDe(e.target.value); setPage(1); }} className={INPUT_CLS} />
+                </div>
+                <div className="flex flex-col gap-0.5">
+                  <label className="text-[11px] text-japhub-gray-medium">Até</label>
+                  <input type="date" value={vencimentoAte} onChange={(e) => { setVencimentoAte(e.target.value); setPage(1); }} className={INPUT_CLS} />
+                </div>
               </div>
             </div>
           </div>
         )}
 
-        <div className="overflow-x-auto bg-white p-2">
+        {/* ── Tabela ── */}
+        <div className="overflow-x-auto bg-white">
           {loading ? (
-            <div className="p-12 text-center text-[#827F7F]">Carregando títulos...</div>
+            <div className="p-10 text-center text-xs text-japhub-gray-medium">Carregando títulos...</div>
           ) : items.length === 0 ? (
-            <div className="p-12 text-center text-[#827F7F]">Nenhum título encontrado.</div>
+            <div className="p-10 text-center text-xs text-japhub-gray-medium">Nenhum título encontrado.</div>
           ) : (
-            <table className="w-full text-left text-[14px] min-w-[900px]">
-              <thead className="bg-[#F0EFEE] border-b border-[#F0EFEE]">
-                <tr>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Cliente</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Documento</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Vencimento</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Valor</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Saldo</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Status</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F]">Sit. cobrança</th>
-                  <th className="px-4 py-3 font-semibold text-[#827F7F] w-[90px]"> </th>
+            <table className="w-full text-left min-w-[900px]">
+              <thead>
+                <tr className="border-b border-gray-200 bg-japhub-gray-light">
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Valor</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Saldo</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Sit.</th>
+                  <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#F0EFEE]">
+              <tbody className="divide-y divide-gray-100">
                 {items.map((t) => (
-                  <tr key={t.id} className="hover:bg-[#F0EFEE]">
-                    <td className="px-4 py-3 text-black font-medium">
+                  <tr key={t.id} className="hover:bg-japhub-gray-light/50 transition-colors cursor-pointer" onClick={() => setSelectedTitulo(t)}>
+                    <td className="px-3 py-2.5 text-sm font-medium text-japhub-black max-w-[200px] truncate" title={t.cliente?.nome ?? '—'}>
                       {t.cliente?.nome ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium max-w-[200px] truncate font-mono" title={t.numeroDocumento ?? t.externalId ?? '—'}>
                       {t.numeroDocumento ?? t.externalId ?? '—'}
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">{formatDate(t.vencimento)}</td>
-                    <td className="px-4 py-3 text-black font-medium">{formatCurrency(t.valor)}</td>
-                    <td className="px-4 py-3 text-black">{formatCurrency(t.saldo)}</td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`inline-flex rounded-full px-2 py-0.5 text-[12px] font-medium ${
-                          t.status === 'PAGO'
-                            ? 'bg-green-100 text-green-800'
-                            : t.status === 'ABERTO'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-gray-100 text-gray-700'
-                        }`}
-                      >
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium tabular-nums">{formatDate(t.vencimento)}</td>
+                    <td className="px-3 py-2.5 text-sm font-medium text-japhub-black text-right tabular-nums">{formatCurrency(t.valor)}</td>
+                    <td className="px-3 py-2.5 text-sm text-japhub-black text-right tabular-nums">{formatCurrency(t.saldo)}</td>
+                    <td className="px-3 py-2.5">
+                      <span className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ${
+                        t.status === 'PAGO'
+                          ? 'bg-success-100 text-success-800'
+                          : t.status === 'ABERTO'
+                            ? 'bg-warning-100 text-warning-800'
+                            : 'bg-gray-100 text-japhub-gray-dark'
+                      }`}>
                         {t.status}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-[#827F7F]">
-                      {t.situacaoCobranca ?? '—'}
-                    </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-3 py-2.5 text-sm text-japhub-gray-medium">{t.situacaoCobranca ?? '—'}</td>
+                    <td className="px-3 py-2.5 text-right">
                       <button
                         type="button"
                         onClick={() => setSelectedTitulo(t)}
-                        className="inline-flex items-center justify-center w-9 h-9 rounded-full border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] transition-colors"
+                        className="inline-flex items-center justify-center w-7 h-7 rounded-lg border border-gray-200 bg-white hover:bg-japhub-gray-light transition-colors"
                         aria-label={`Ver detalhes do título ${t.externalId ?? t.id}`}
                         title="Ver detalhes"
                       >
-                        <Eye className="w-4 h-4 text-[#827F7F]" strokeWidth={2} />
+                        <Eye className="w-3.5 h-3.5 text-japhub-gray-medium" strokeWidth={2} />
                       </button>
                     </td>
                   </tr>
@@ -479,151 +357,110 @@ export function TitulosPanel() {
           )}
         </div>
 
+        {/* ── Paginação ── */}
         {!loading && total > 0 && (
-          <div className="p-4 border-t border-[#F0EFEE] bg-[#F0EFEE]">
-            <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
-              <span className="text-[14px] text-[#827F7F]">
-                Mostrando <span className="font-medium text-black">{start}-{end}</span> de{' '}
-                <span className="font-medium text-black">{total}</span> títulos
+          <div className="px-3 py-2 border-t border-gray-200 bg-japhub-gray-light">
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
+              <span className="text-xs text-japhub-gray-medium">
+                <span className="font-medium text-japhub-black">{start}–{end}</span> de{' '}
+                <span className="font-medium text-japhub-black">{total.toLocaleString('pt-BR')}</span>
               </span>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5">
                 <select
                   value={pageSize}
-                  onChange={(e) => {
-                    setPageSize(Number(e.target.value));
-                    setPage(1);
-                  }}
-                  className="h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#202121] focus:border-[#3B82F6] focus:outline-none focus:ring-1 focus:ring-[#3B82F6]"
+                  onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
+                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-xs text-japhub-gray-dark focus:outline-none"
                   aria-label="Linhas por página"
-                  title="Linhas por página"
                 >
-                  <option value={50}>50 linhas</option>
-                  <option value={75}>75 linhas</option>
-                  <option value={100}>100 linhas</option>
+                  <option value={10}>10</option>
+                  <option value={15}>15</option>
+                  <option value={25}>25</option>
+                  <option value={50}>50</option>
                 </select>
                 <button
                   type="button"
-                  onClick={() => handlePageChange(page - 1)}
+                  onClick={() => setPage(page - 1)}
                   disabled={page <= 1}
-                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-xs text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
-                  <ChevronLeft className="w-4 h-4" />
-                  Anterior
+                  <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-[14px] text-[#827F7F] px-2">
-                  Página {page} de {totalPages || 1}
+                <span className="text-xs text-japhub-gray-medium px-1 tabular-nums">
+                  {page}/{totalPages || 1}
                 </span>
                 <button
                   type="button"
-                  onClick={() => handlePageChange(page + 1)}
+                  onClick={() => setPage(page + 1)}
                   disabled={page >= totalPages}
-                  className="inline-flex items-center gap-1 h-11 rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-[14px] font-medium text-[#827F7F] hover:bg-[#F0EFEE] disabled:opacity-50 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-xs text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
-                  Próxima
-                  <ChevronRight className="w-4 h-4" />
+                  <ChevronRight className="w-3.5 h-3.5" />
                 </button>
+                <form
+                  onSubmit={(e) => { e.preventDefault(); handleGoToPage(); }}
+                  className="flex items-center gap-1 ml-1"
+                >
+                  <input
+                    type="text"
+                    value={goToPageInput}
+                    onChange={(e) => setGoToPageInput(e.target.value.replace(/\D/g, ''))}
+                    placeholder="Ir p/"
+                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-xs text-center text-japhub-gray-dark focus:outline-none focus:border-japhub-gray-dark"
+                    aria-label="Ir para página"
+                  />
+                </form>
               </div>
             </div>
           </div>
         )}
 
+        {/* ── Modal detalhes ── */}
         {selectedTitulo && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            <button
-              type="button"
-              aria-label="Fechar detalhes"
-              className="absolute inset-0 bg-black/40"
-              onClick={() => setSelectedTitulo(null)}
-            />
-
-            <div className="relative w-full max-w-4xl bg-white rounded-[20px] shadow-2xl overflow-hidden">
-              <div className="p-5 bg-[#F0EFEE] border-b border-[#F0EFEE] flex items-start justify-between gap-4">
+            <button type="button" aria-label="Fechar detalhes" className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setSelectedTitulo(null)} />
+            <div className="relative w-full max-w-3xl bg-white rounded-xl shadow-2xl overflow-hidden">
+              <div className="px-5 py-4 bg-japhub-gray-light border-b border-gray-200 flex items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h3 className="text-xl font-bold text-black truncate">Detalhes do Título</h3>
-                  <p className="text-sm text-[#827F7F] truncate">
-                    ID: {selectedTitulo.externalId ?? selectedTitulo.id}
-                  </p>
+                  <h3 className="text-base font-bold text-japhub-black truncate">Detalhes do Título</h3>
+                  <p className="text-xs text-japhub-gray-medium truncate">ID: {selectedTitulo.externalId ?? selectedTitulo.id}</p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setSelectedTitulo(null)}
-                  className="w-10 h-10 rounded-xl border border-[#F0EFEE] bg-white hover:bg-[#F0EFEE] flex items-center justify-center transition-colors"
-                  aria-label="Fechar"
-                  title="Fechar"
-                >
-                  <X className="w-5 h-5 text-[#827F7F]" strokeWidth={2} />
+                <button type="button" onClick={() => setSelectedTitulo(null)} className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-japhub-gray-light flex items-center justify-center" aria-label="Fechar">
+                  <X className="w-4 h-4 text-japhub-gray-medium" />
                 </button>
               </div>
-
-              <div className="p-6 space-y-4">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Cliente</p>
-                    <p className="text-[16px] font-semibold text-black">
-                      {selectedTitulo.cliente?.nome ?? '—'}
-                    </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
-                      Documento: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}
-                    </p>
+              <div className="p-5 space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="rounded-lg border border-gray-200 p-3">
+                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</p>
+                    <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.cliente?.nome ?? '—'}</p>
+                    <p className="text-xs text-japhub-gray-medium mt-0.5">Doc: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}</p>
                   </div>
-
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Situação</p>
-                    <p className="text-[16px] font-semibold text-black">
-                      {selectedTitulo.status}
-                    </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
-                      Sit. cobrança: {selectedTitulo.situacaoCobranca ?? '—'}
-                    </p>
+                  <div className="rounded-lg border border-gray-200 p-3">
+                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</p>
+                    <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.status}</p>
+                    <p className="text-xs text-japhub-gray-medium mt-0.5">Cobrança: {selectedTitulo.situacaoCobranca ?? '—'}</p>
                   </div>
-
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Vencimento</p>
-                    <p className="text-[16px] font-semibold text-black">
-                      {formatDate(selectedTitulo.vencimento)}
-                    </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
-                      Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}
-                    </p>
+                  <div className="rounded-lg border border-gray-200 p-3">
+                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Vencimento</p>
+                    <p className="text-sm font-semibold text-japhub-black mt-1">{formatDate(selectedTitulo.vencimento)}</p>
+                    <p className="text-xs text-japhub-gray-medium mt-0.5">Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}</p>
                   </div>
-
-                  <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                    <p className="text-[12px] font-medium text-[#827F7F]">Valores</p>
-                    <p className="text-[16px] font-semibold text-black">
-                      Valor: {formatCurrency(selectedTitulo.valor)}
-                    </p>
-                    <p className="text-sm text-[#827F7F] mt-1">
-                      Saldo: {formatCurrency(selectedTitulo.saldo)}
-                    </p>
+                  <div className="rounded-lg border border-gray-200 p-3">
+                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Valores</p>
+                    <p className="text-sm font-semibold text-japhub-black mt-1">Valor: {formatCurrency(selectedTitulo.valor)}</p>
+                    <p className="text-xs text-japhub-gray-medium mt-0.5">Saldo: {formatCurrency(selectedTitulo.saldo)}</p>
                   </div>
                 </div>
-
-                <div className="rounded-[16px] border border-[#F0EFEE] p-4">
-                  <p className="text-[12px] font-medium text-[#827F7F]">Contato & Identificadores</p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3 mt-2">
-                    <div>
-                      <p className="text-sm font-medium text-black">Tipo Doc.</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.tipoDocumento ?? '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-black">Empresa</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.nomeEmpresa ?? '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-black">Estabelecimento</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.estabelecimento ?? '—'}</p>
-                    </div>
+                <div className="rounded-lg border border-gray-200 p-3">
+                  <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Contato & Identificadores</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                    <div><span className="font-medium text-japhub-black">Tipo Doc:</span> <span className="text-japhub-gray-medium">{selectedTitulo.tipoDocumento ?? '—'}</span></div>
+                    <div><span className="font-medium text-japhub-black">Empresa:</span> <span className="text-japhub-gray-medium">{selectedTitulo.nomeEmpresa ?? '—'}</span></div>
+                    <div><span className="font-medium text-japhub-black">Estab:</span> <span className="text-japhub-gray-medium">{selectedTitulo.estabelecimento ?? '—'}</span></div>
                   </div>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
-                    <div>
-                      <p className="text-sm font-medium text-black">E-mail</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.email ?? '—'}</p>
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-black">Telefone</p>
-                      <p className="text-sm text-[#827F7F]">{selectedTitulo.contato?.telefone ?? '—'}</p>
-                    </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs mt-2">
+                    <div><span className="font-medium text-japhub-black">E-mail:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.email ?? '—'}</span></div>
+                    <div><span className="font-medium text-japhub-black">Telefone:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.telefone ?? '—'}</span></div>
                   </div>
                 </div>
               </div>
@@ -635,4 +472,3 @@ export function TitulosPanel() {
     </div>
   );
 }
-
