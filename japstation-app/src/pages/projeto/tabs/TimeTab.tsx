@@ -117,84 +117,28 @@ const ATRIBUICAO_OPCOES = [
   'Project Lead',
 ];
 
-const MOCK_USERS = [
-  { id: 'u1', name: 'Maria Silva', email: 'maria@empresa.com' },
-  { id: 'u2', name: 'João Santos', email: 'joao@empresa.com' },
-  { id: 'u3', name: 'Ana Costa', email: 'ana@empresa.com' },
-  { id: 'u4', name: 'Carlos Mendes', email: 'carlos@empresa.com' },
-  { id: 'u5', name: 'Fernanda Lima', email: 'fernanda@empresa.com' },
-  { id: 'u6', name: 'Pedro Oliveira', email: 'pedro@empresa.com' },
-  { id: 'u7', name: 'Juliana Souza', email: 'juliana@empresa.com' },
-];
 
-// Mock data para tasks, notas, arquivos e logs
-const MOCK_TASKS = [
-  { id: '1', responsavel: { id: 'u1', name: 'Maria Silva' }, status: 'CONCLUIDA', membros: [{ id: 'u1', name: 'Maria Silva' }] },
-  { id: '2', responsavel: { id: 'u1', name: 'Maria Silva' }, status: 'EM_ANDAMENTO', membros: [{ id: 'u1', name: 'Maria Silva' }] },
-  { id: '3', responsavel: { id: 'u1', name: 'Maria Silva' }, status: 'BLOQUEADA', membros: [{ id: 'u1', name: 'Maria Silva' }] },
-  { id: '4', responsavel: { id: 'u2', name: 'João Santos' }, status: 'EM_ANDAMENTO', membros: [{ id: 'u2', name: 'João Santos' }] },
-  { id: '5', responsavel: { id: 'u2', name: 'João Santos' }, status: 'CONCLUIDA', membros: [{ id: 'u2', name: 'João Santos' }] },
-];
 
-const MOCK_NOTES = [
-  { id: '1', autor: { id: 'u1', name: 'Maria Silva' } },
-  { id: '2', autor: { id: 'u1', name: 'Maria Silva' } },
-  { id: '3', autor: { id: 'u2', name: 'João Santos' } },
-];
 
-const MOCK_FILES = [
-  { id: '1', autor: { id: 'u1', name: 'Maria Silva' } },
-  { id: '2', autor: { id: 'u1', name: 'Maria Silva' } },
-  { id: '3', autor: { id: 'u2', name: 'João Santos' } },
-];
 
-const MOCK_LOGS: MemberActivityLog[] = [
-  { id: '1', action: 'Criou tarefa', resourceType: 'task', details: 'Configurar ambiente de desenvolvimento', createdAt: '2026-03-10T14:30:00Z' },
-  { id: '2', action: 'Adicionou nota', resourceType: 'note', details: 'Decisão de arquitetura', createdAt: '2026-03-09T10:15:00Z' },
-  { id: '3', action: 'Carregou arquivo', resourceType: 'file', details: 'docker-compose.yml', createdAt: '2026-03-08T16:45:00Z' },
-  { id: '4', action: 'Atualizou tarefa', resourceType: 'task', details: 'Implementar autenticação JWT', createdAt: '2026-03-07T09:20:00Z' },
-];
 
 // Função para buscar dados do perfil do membro
-const getMemberProfileData = (member: MemberWithTasks, projectId: string): MemberProfileData => {
-  const userId = member.userId;
-  
-  // Tasks do membro - buscar tasks onde o membro é responsável ou está na lista de membros
-  const memberTasks = MOCK_TASKS.filter(t => 
-    t.responsavel?.id === userId || t.membros?.some(m => m.id === userId)
-  );
-  
+const getMemberProfileData = (member: MemberWithTasks, _projectId: string): MemberProfileData => {
   const taskStats: MemberTaskStats = {
-    fazendo: memberTasks.filter(t => t.status === 'EM_ANDAMENTO').length,
-    feitas: memberTasks.filter(t => t.status === 'CONCLUIDA').length,
-    bloqueadas: memberTasks.filter(t => t.status === 'BLOQUEADA').length,
-    pausadas: memberTasks.filter(t => t.status === 'EM_REVISAO').length,
-    total: memberTasks.length,
+    fazendo: 0,
+    feitas: 0,
+    bloqueadas: 0,
+    pausadas: 0,
+    total: 0,
   };
-  
-  // Notas do membro no projeto
-  const notesCount = MOCK_NOTES.filter(n => n.autor.id === userId).length;
-  
-  // Arquivos do membro no projeto
-  const filesCount = MOCK_FILES.filter(f => f.autor.id === userId).length;
-  
-  // Logs do membro relacionados ao projeto
-  // Em produção, isso viria de uma API filtrando por userId e projectId
-  const logs = MOCK_LOGS.map(log => ({
-    ...log,
-    createdAt: new Date(Date.now() - Math.random() * 30 * 24 * 60 * 60 * 1000).toISOString(),
-  })).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).slice(0, 10);
-  
-  // Último acesso - em produção viria do sistema de autenticação/logs
-  const lastAccess = new Date(Date.now() - Math.random() * 2 * 24 * 60 * 60 * 1000).toISOString();
-  
+
   return {
     member,
     taskStats,
-    notesCount,
-    filesCount,
-    logs,
-    lastAccess,
+    notesCount: 0,
+    filesCount: 0,
+    logs: [],
+    lastAccess: undefined,
   };
 };
 
@@ -267,21 +211,15 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   }).length;
   const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) > 3).length;
 
-  // Usuários disponíveis (não estão no projeto)
-  const availableUsers = MOCK_USERS.filter(u => !list.some(m => m.userId === u.id));
-
   const handleAddMember = () => {
     if (!selectedUserId) return;
 
-    const user = MOCK_USERS.find(u => u.id === selectedUserId);
-    if (!user) return;
-
     const newMember: MemberWithTasks = {
       projetoId: projectId,
-      userId: user.id,
+      userId: selectedUserId,
       role: selectedRole,
       atribuicao: atribuicoes.length > 0 ? atribuicoes.join(', ') : undefined,
-      user: { id: user.id, name: user.name, email: user.email },
+      user: { id: selectedUserId, name: selectedUserId, email: null },
       activeTasks: 0,
     };
 
@@ -622,20 +560,8 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             </div>
             <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
-                <label className={STYLES.label}>Selecionar usuário *</label>
-                <select
-                  value={selectedUserId}
-                  onChange={(e) => setSelectedUserId(e.target.value)}
-                  className={clsx(STYLES.input, 'mt-1 bg-white')}
-                >
-                  <option value="">Selecione um usuário...</option>
-                  {availableUsers.map((u) => (
-                    <option key={u.id} value={u.id}>{u.name} ({u.email})</option>
-                  ))}
-                </select>
-                {availableUsers.length === 0 && (
-                  <p className="text-xs text-amber-600 mt-1">Todos os usuários já estão no projeto.</p>
-                )}
+                <label className={STYLES.label}>Adicionar membro</label>
+                <p className="text-xs text-zinc-500 mt-1 mb-3">Funcionalidade de busca de usuários em breve.</p>
               </div>
               <div>
                 <label className={STYLES.label}>Papel no projeto *</label>

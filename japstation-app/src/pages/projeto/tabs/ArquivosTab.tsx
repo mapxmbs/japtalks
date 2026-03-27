@@ -31,16 +31,6 @@ interface FileItem {
   pasta?: string;
 }
 
-const MOCK_FILES: FileItem[] = [
-  { id: '1', nome: 'Documentação', tipo: 'pasta', autor: { id: 'u1', name: 'Maria Silva' }, criadoEm: '2026-03-01T10:00:00Z' },
-  { id: '2', nome: 'Design', tipo: 'pasta', autor: { id: 'u3', name: 'Ana Costa' }, criadoEm: '2026-03-02T11:00:00Z' },
-  { id: '3', nome: 'requisitos-funcionais.pdf', tipo: 'documento', tamanho: '2.4 MB', autor: { id: 'u1', name: 'Maria Silva' }, criadoEm: '2026-03-05T14:00:00Z', pasta: 'Documentação' },
-  { id: '4', nome: 'arquitetura-sistema.pdf', tipo: 'documento', tamanho: '1.8 MB', autor: { id: 'u2', name: 'João Santos' }, criadoEm: '2026-03-06T09:00:00Z', pasta: 'Documentação' },
-  { id: '5', nome: 'wireframe-login.png', tipo: 'imagem', tamanho: '456 KB', autor: { id: 'u3', name: 'Ana Costa' }, criadoEm: '2026-03-07T16:00:00Z', pasta: 'Design' },
-  { id: '6', nome: 'prototipo-dashboard.fig', tipo: 'arquivo', tamanho: '12.3 MB', autor: { id: 'u3', name: 'Ana Costa' }, criadoEm: '2026-03-08T10:00:00Z', pasta: 'Design' },
-  { id: '7', nome: 'config-ambiente.md', tipo: 'codigo', tamanho: '4 KB', autor: { id: 'u2', name: 'João Santos' }, criadoEm: '2026-03-03T08:00:00Z' },
-  { id: '8', nome: 'backup-db-20260310.zip', tipo: 'arquivo', tamanho: '45.2 MB', autor: { id: 'u1', name: 'Maria Silva' }, criadoEm: '2026-03-10T12:00:00Z' },
-];
 
 const FILE_ICONS: Record<FileType, React.ElementType> = {
   pasta: Folder,
@@ -72,7 +62,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
   const [search, setSearch] = useState('');
   const [view, setView] = useState<ViewMode>('grid');
   const [currentFolder, setCurrentFolder] = useState<string | null>(null);
-  const [files, setFiles] = useState<FileItem[]>(MOCK_FILES);
+  const [files, setFiles] = useState<FileItem[]>([]);
   const [draggedItem, setDraggedItem] = useState<FileItem | null>(null);
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null); // ID da pasta sobre a qual está arrastando
   const [showNewFolderModal, setShowNewFolderModal] = useState(false);
