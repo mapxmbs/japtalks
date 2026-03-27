@@ -14,15 +14,6 @@ import {
 } from '@/constants/projetoForm';
 import { DesignTokens } from '@/constants/designTokens';
 
-const MOCK_TEAM: TeamMember[] = [
-  { id: 'mock-admin', name: 'Você (Admin/Gerente)', email: 'admin@japura.com.br', activeTasks: 0, projectCount: 0, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
-  { id: 'mock-mai', name: 'Mai', email: 'mai@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'UX', especialidadesSecundarias: [] },
-  { id: 'mock-marcos', name: 'Marcos', email: 'marcos@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Backend', especialidadesSecundarias: [] },
-  { id: 'mock-paulo', name: 'Paulo', email: 'paulo@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Fullstack', especialidadesSecundarias: [] },
-  { id: 'mock-silvio', name: 'Silvio', email: 'silvio@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Automação', especialidadesSecundarias: [] },
-  { id: 'mock-daniel', name: 'Daniel', email: 'daniel@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
-  { id: 'mock-vinicius', name: 'Vinicius', email: 'vinicius@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
-];
 
 const STATUS_OPTIONS: JapProjectStatus[] = [
   'BACKLOG_IDEIAS', 'ANALISE_MAPEAMENTO_DOR', 'ARQUITETURA_SOLUCAO', 'DESIGN_UX_PROTOTIPACAO',
@@ -136,8 +127,8 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   useEffect(() => {
     teamService.listar().then((res) => {
       const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      setTeam(Array.isArray(data) && data.length > 0 ? data : MOCK_TEAM);
-    }).catch(() => setTeam(MOCK_TEAM));
+      setTeam(data);
+    }).catch(() => setTeam([]));
   }, []);
 
   const toggleSetor = useCallback((s: string) => {
@@ -222,7 +213,7 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
     });
   };
 
-  const teamList = team.length > 0 ? team : MOCK_TEAM;
+  const teamList = team;
 
   return (
     <Modal open={true} onClose={onClose} title="Editar projeto">
