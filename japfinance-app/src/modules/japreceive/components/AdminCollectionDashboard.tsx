@@ -154,11 +154,6 @@ export function AdminCollectionDashboard() {
   return (
     <div className="pt-0 pb-6 lg:pb-8 px-0" style={{ maxWidth: 1440, margin: '0 auto' }}>
       <div>
-        <div className="mb-6">
-          <h1 className="text-3xl font-bold text-japhub-black tracking-tight">Dashboard de Cobrança</h1>
-          <p className="text-sm text-japhub-gray-medium mt-1">Resumo geral da operação de cobrança para administração</p>
-        </div>
-
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
           {cards1.map((c) => {
             if (c.value === null) return <CardSkeleton key={c.label} />;

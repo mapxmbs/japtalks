@@ -261,12 +261,8 @@ export function AdminCollectionPanel() {
 
   return (
     <div className="p-8">
-      {/* Header — sempre visível */}
-      <div className="mb-6 flex items-center justify-between flex-wrap gap-4">
-        <div>
-          <h2 className="text-3xl font-semibold text-japhub-black">Painel do Admin</h2>
-          <p className="text-japhub-gray-medium mt-2">Gerencie as regras para cada cobrador</p>
-        </div>
+      {/* Header — botões de ação */}
+      <div className="mb-6 flex items-center justify-end flex-wrap gap-4">
         <div className="flex gap-3 flex-wrap">
           <button
             type="button"

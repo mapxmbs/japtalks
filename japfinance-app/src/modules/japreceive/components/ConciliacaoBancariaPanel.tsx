@@ -139,10 +139,7 @@ export function ConciliacaoBancariaPanel() {
   return (
     <div className="min-h-screen bg-[#F0EFEE] px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
       <div className="max-w-[1440px] mx-auto space-y-5">
-        <header className="mb-1">
-          <h1 className="text-[30px] font-bold text-black">Conciliação</h1>
-          <p className="text-[14px] text-[#827F7F] mt-1">Confronto entre extrato bancário e boletos do ERP</p>
-        </header>
+        {/* Título movido para o header do FinanceLayout */}
         {erroTela && (
           <div className="rounded-[12px] border border-red-200 bg-red-50 px-4 py-3 text-[13px] text-red-700">
             {erroTela}
