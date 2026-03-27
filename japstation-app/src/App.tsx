@@ -34,10 +34,6 @@ function App() {
     return <LoadingView />;
   }
 
-  // #region agent log
-  console.log('[JAPSTATION_DEBUG] USER_AUTH', { userId: user?.id, name: user?.name, email: user?.email, role: user?.role });
-  // #endregion
-
   return (
     <ProjectsProvider>
       <ConfigProvider>
