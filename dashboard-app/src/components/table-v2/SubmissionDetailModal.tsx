@@ -555,7 +555,11 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       }
     }
 
-    if (typeof value === 'object') return <span className="text-sm text-japhub-text font-mono break-all">{JSON.stringify(value)}</span>
+    if (typeof value === 'object') {
+      let str: string
+      try { str = JSON.stringify(value) } catch { str = '[objeto complexo]' }
+      return <span className="text-sm text-japhub-text font-mono break-all">{str}</span>
+    }
 
     const strVal = String(value)
     if (strVal.length > 200) {

@@ -2,14 +2,13 @@
  * API client para os endpoints V2 da Tabela Japform
  */
 
-import { apiUrl } from '@japhub/shared'
+import { apiUrl, ensureValidToken } from '@japhub/shared'
 
 const API_BASE = apiUrl.build('/v2')
-// Base sem versão — usada para endpoints de recursos não-versionados (/forms, /submissions)
 const API_BASE_V1 = apiUrl.build('')
 
-function getAuthHeaders(shareToken?: string): HeadersInit {
-  const token = localStorage.getItem('japhub_token')
+async function getAuthHeaders(shareToken?: string): Promise<HeadersInit> {
+  const token = await ensureValidToken() || localStorage.getItem('japhub_token')
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   }
@@ -19,11 +18,16 @@ function getAuthHeaders(shareToken?: string): HeadersInit {
 }
 
 async function handleResponse<T>(res: Response): Promise<T> {
-  const json = await res.json()
+  let json: any
+  try {
+    json = await res.json()
+  } catch {
+    throw new Error(`Erro ${res.status}: resposta inválida do servidor`)
+  }
   if (!res.ok) {
     throw new Error(json?.message || `Erro ${res.status}`)
   }
-  return json.data as T
+  return (json.data ?? json) as T
 }
 
 // ============================================================================
@@ -130,25 +134,25 @@ export interface ShareResolveResult {
 
 export const tableV2Api = {
   /** Metadados do form + role do usuário */
-  getMeta: (formId: string, shareToken?: string): Promise<TableMeta> =>
-    fetch(`${API_BASE}/forms/${formId}/table/meta`, {
-      headers: getAuthHeaders(shareToken),
-    }).then((r) => handleResponse<TableMeta>(r)),
+  getMeta: async (formId: string, shareToken?: string): Promise<TableMeta> =>
+    handleResponse<TableMeta>(await fetch(`${API_BASE}/forms/${formId}/table/meta`, {
+      headers: await getAuthHeaders(shareToken),
+    })),
 
   /** Colunas V2 */
-  getColumns: (formId: string, shareToken?: string): Promise<TableColumnDTO[]> =>
-    fetch(`${API_BASE}/forms/${formId}/table/columns`, {
-      headers: getAuthHeaders(shareToken),
-    }).then((r) => handleResponse<TableColumnDTO[]>(r)),
+  getColumns: async (formId: string, shareToken?: string): Promise<TableColumnDTO[]> =>
+    handleResponse<TableColumnDTO[]>(await fetch(`${API_BASE}/forms/${formId}/table/columns`, {
+      headers: await getAuthHeaders(shareToken),
+    })),
 
   /** Linhas V2 (retrocompatível: sem params retorna tudo) */
-  getRows: (formId: string, shareToken?: string): Promise<TableRowDTO[]> =>
-    fetch(`${API_BASE}/forms/${formId}/table/rows`, {
-      headers: getAuthHeaders(shareToken),
-    }).then((r) => handleResponse<TableRowDTO[]>(r)),
+  getRows: async (formId: string, shareToken?: string): Promise<TableRowDTO[]> =>
+    handleResponse<TableRowDTO[]>(await fetch(`${API_BASE}/forms/${formId}/table/rows`, {
+      headers: await getAuthHeaders(shareToken),
+    })),
 
   /** Linhas V2 com paginação cursor-based e sort/filter/search server-side */
-  getRowsPaginated: (
+  getRowsPaginated: async (
     formId: string,
     params: {
       limit?: number
@@ -166,45 +170,50 @@ export const tableV2Api = {
     if (params.filter) qs.set('filter', params.filter)
     if (params.search) qs.set('search', params.search)
     const query = qs.toString() ? `?${qs.toString()}` : ''
-    return fetch(`${API_BASE}/forms/${formId}/table/rows${query}`, {
-      headers: getAuthHeaders(shareToken),
-    }).then(async (r) => {
-      const json = await r.json()
-      if (!r.ok) throw new Error(json?.message || `Erro ${r.status}`)
-      return {
-        rows: json.data as TableRowDTO[],
-        meta: json.meta || { hasMore: false, nextCursor: null, totalCount: (json.data as any[]).length },
-      }
+    const r = await fetch(`${API_BASE}/forms/${formId}/table/rows${query}`, {
+      headers: await getAuthHeaders(shareToken),
     })
+    let json: any
+    try {
+      json = await r.json()
+    } catch {
+      throw new Error(`Erro ${r.status}: resposta inválida do servidor`)
+    }
+    if (!r.ok) throw new Error(json?.message || `Erro ${r.status}`)
+    const rows = Array.isArray(json.data) ? json.data : []
+    return {
+      rows: rows as TableRowDTO[],
+      meta: json.meta || { hasMore: false, nextCursor: null, totalCount: rows.length },
+    }
   },
 
   /** Atualiza célula(s) de uma linha */
-  updateRow: (
+  updateRow: async (
     formId: string,
     rowId: string,
     fields: Record<string, any>,
     shareToken?: string
   ): Promise<{ id: string }> =>
-    fetch(`${API_BASE}/forms/${formId}/table/rows/${rowId}`, {
+    handleResponse<{ id: string }>(await fetch(`${API_BASE}/forms/${formId}/table/rows/${rowId}`, {
       method: 'PATCH',
-      headers: getAuthHeaders(shareToken),
+      headers: await getAuthHeaders(shareToken),
       body: JSON.stringify({ fields }),
-    }).then((r) => handleResponse<{ id: string }>(r)),
+    })),
 
   /** Insere nova linha */
-  insertRow: (formId: string, shareToken?: string): Promise<TableRowDTO> =>
-    fetch(`${API_BASE}/forms/${formId}/table/rows`, {
+  insertRow: async (formId: string, shareToken?: string): Promise<TableRowDTO> =>
+    handleResponse<TableRowDTO>(await fetch(`${API_BASE}/forms/${formId}/table/rows`, {
       method: 'POST',
-      headers: getAuthHeaders(shareToken),
+      headers: await getAuthHeaders(shareToken),
       body: JSON.stringify({}),
-    }).then((r) => handleResponse<TableRowDTO>(r)),
+    })),
 
   /** Exclui uma submissão/linha */
-  deleteRow: (submissionId: string): Promise<void> =>
-    fetch(`${API_BASE_V1}/submissions/${submissionId}`, {
+  deleteRow: async (submissionId: string): Promise<void> =>
+    handleResponse<void>(await fetch(`${API_BASE_V1}/submissions/${submissionId}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<void>(r)),
+      headers: await getAuthHeaders(),
+    })),
 
   /**
    * Exclui múltiplas submissões/linhas em lote.
@@ -213,11 +222,12 @@ export const tableV2Api = {
   bulkDelete: async (
     submissionIds: string[]
   ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const headers = await getAuthHeaders()
     const results = await Promise.allSettled(
       submissionIds.map((id) =>
         fetch(`${API_BASE_V1}/submissions/${id}`, {
           method: 'DELETE',
-          headers: getAuthHeaders(),
+          headers,
         }).then((r) => handleResponse<void>(r))
       )
     )
@@ -240,134 +250,126 @@ export const tableV2Api = {
   },
 
   /** Salva a ordem das colunas */
-  updateColumnOrder: (formId: string, columnOrder: string[]): Promise<{ columnOrder: string[] }> =>
-    fetch(`${API_BASE}/forms/${formId}/table/columns/order`, {
+  updateColumnOrder: async (formId: string, columnOrder: string[]): Promise<{ columnOrder: string[] }> =>
+    handleResponse<{ columnOrder: string[] }>(await fetch(`${API_BASE}/forms/${formId}/table/columns/order`, {
       method: 'PATCH',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ columnOrder }),
-    }).then((r) => handleResponse<{ columnOrder: string[] }>(r)),
+    })),
 
   /** Salva configuração global de colunas (pinned, visible, width, labelOverride) */
-  updateColumnConfig: (
+  updateColumnConfig: async (
     formId: string,
     config: Record<string, { pinned?: boolean; visible?: boolean; width?: number; labelOverride?: string }>
   ): Promise<void> =>
-    fetch(`${API_BASE}/forms/${formId}/table/columns/config`, {
+    handleResponse<void>(await fetch(`${API_BASE}/forms/${formId}/table/columns/config`, {
       method: 'PATCH',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify(config),
-    }).then((r) => handleResponse<void>(r)),
+    })),
 
   /** Adiciona coluna customizada (requer admin) */
-  createColumn: (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
-    fetch(`${API_BASE_V1}/forms/${formId}/columns`, {
+  createColumn: async (formId: string, column: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
+    handleResponse<TableColumnDTO>(await fetch(`${API_BASE_V1}/forms/${formId}/columns`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify(column),
-    }).then((r) => handleResponse<TableColumnDTO>(r)),
+    })),
 
   /** Atualiza propriedades de uma coluna customizada (requer admin) */
-  updateColumn: (formId: string, columnId: string, updates: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
-    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
+  updateColumn: async (formId: string, columnId: string, updates: Partial<TableColumnDTO>): Promise<TableColumnDTO> =>
+    handleResponse<TableColumnDTO>(await fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
       method: 'PUT',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify(updates),
-    }).then((r) => handleResponse<TableColumnDTO>(r)),
+    })),
 
   /** Atualiza largura de uma coluna customizada */
-  updateColumnWidth: (formId: string, columnId: string, width: number): Promise<void> =>
-    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}/width`, {
+  updateColumnWidth: async (formId: string, columnId: string, width: number): Promise<void> =>
+    handleResponse<void>(await fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}/width`, {
       method: 'PATCH',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ width }),
-    }).then((r) => handleResponse<void>(r)),
+    })),
 
   /** Remove coluna customizada (requer admin) */
-  deleteColumn: (formId: string, columnId: string): Promise<void> =>
-    fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
+  deleteColumn: async (formId: string, columnId: string): Promise<void> =>
+    handleResponse<void>(await fetch(`${API_BASE_V1}/forms/${formId}/columns/${columnId}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<void>(r)),
+      headers: await getAuthHeaders(),
+    })),
 
   // ============================================================================
   // ACL
   // ============================================================================
 
   /** Lista ACL */
-  listAccess: (formId: string): Promise<TableAccessDTO[]> =>
-    fetch(`${API_BASE}/forms/${formId}/table/access`, {
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<TableAccessDTO[]>(r)),
+  listAccess: async (formId: string): Promise<TableAccessDTO[]> =>
+    handleResponse<TableAccessDTO[]>(await fetch(`${API_BASE}/forms/${formId}/table/access`, {
+      headers: await getAuthHeaders(),
+    })),
 
   /** Concede acesso por email */
-  grantAccess: (
-    formId: string,
-    email: string,
-    role: string
-  ): Promise<TableAccessDTO> =>
-    fetch(`${API_BASE}/forms/${formId}/table/access`, {
+  grantAccess: async (formId: string, email: string, role: string): Promise<TableAccessDTO> =>
+    handleResponse<TableAccessDTO>(await fetch(`${API_BASE}/forms/${formId}/table/access`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ email, role }),
-    }).then((r) => handleResponse<TableAccessDTO>(r)),
+    })),
 
   /** Altera role */
-  updateAccess: (formId: string, userId: string, role: string): Promise<any> =>
-    fetch(`${API_BASE}/forms/${formId}/table/access/${userId}`, {
+  updateAccess: async (formId: string, userId: string, role: string): Promise<any> =>
+    handleResponse<any>(await fetch(`${API_BASE}/forms/${formId}/table/access/${userId}`, {
       method: 'PUT',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ role }),
-    }).then((r) => handleResponse<any>(r)),
+    })),
 
   /** Remove acesso */
-  removeAccess: (formId: string, userId: string): Promise<any> =>
-    fetch(`${API_BASE}/forms/${formId}/table/access/${userId}`, {
+  removeAccess: async (formId: string, userId: string): Promise<any> =>
+    handleResponse<any>(await fetch(`${API_BASE}/forms/${formId}/table/access/${userId}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<any>(r)),
+      headers: await getAuthHeaders(),
+    })),
 
   // ============================================================================
   // Share Links
   // ============================================================================
 
   /** Lista share links */
-  listShareLinks: (formId: string): Promise<TableShareLinkDTO[]> =>
-    fetch(`${API_BASE}/forms/${formId}/table/share-links`, {
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<TableShareLinkDTO[]>(r)),
+  listShareLinks: async (formId: string): Promise<TableShareLinkDTO[]> =>
+    handleResponse<TableShareLinkDTO[]>(await fetch(`${API_BASE}/forms/${formId}/table/share-links`, {
+      headers: await getAuthHeaders(),
+    })),
 
   /** Cria share link */
-  createShareLink: (
-    formId: string,
-    role: string,
-    expiresAt?: string
-  ): Promise<TableShareLinkDTO> =>
-    fetch(`${API_BASE}/forms/${formId}/table/share-links`, {
+  createShareLink: async (formId: string, role: string, expiresAt?: string): Promise<TableShareLinkDTO> =>
+    handleResponse<TableShareLinkDTO>(await fetch(`${API_BASE}/forms/${formId}/table/share-links`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ role, expiresAt }),
-    }).then((r) => handleResponse<TableShareLinkDTO>(r)),
+    })),
 
   /** Revoga share link */
-  revokeShareLink: (formId: string, linkId: string): Promise<any> =>
-    fetch(`${API_BASE}/forms/${formId}/table/share-links/${linkId}`, {
+  revokeShareLink: async (formId: string, linkId: string): Promise<any> =>
+    handleResponse<any>(await fetch(`${API_BASE}/forms/${formId}/table/share-links/${linkId}`, {
       method: 'DELETE',
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<any>(r)),
+      headers: await getAuthHeaders(),
+    })),
 
   /** Resolve token de share link */
-  resolveShareToken: (token: string): Promise<ShareResolveResult> =>
-    fetch(`${API_BASE}/table/share-links/resolve`, {
+  resolveShareToken: async (token: string): Promise<ShareResolveResult> =>
+    handleResponse<ShareResolveResult>(await fetch(`${API_BASE}/table/share-links/resolve`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ token }),
-    }).then((r) => handleResponse<ShareResolveResult>(r)),
+    })),
 
   // ============================================================================
   // Inbox (submissões para quem tem acesso à tabela)
   // ============================================================================
 
-  getInbox: (
+  getInbox: async (
     formId: string,
     params?: { status?: string; page?: number; pageSize?: number }
   ): Promise<InboxResponse> => {
@@ -376,9 +378,9 @@ export const tableV2Api = {
     if (params?.page) qs.set('page', String(params.page))
     if (params?.pageSize) qs.set('pageSize', String(params.pageSize))
     const query = qs.toString() ? `?${qs.toString()}` : ''
-    return fetch(`${API_BASE}/forms/${formId}/inbox${query}`, {
-      headers: getAuthHeaders(),
-    }).then((r) => handleResponse<InboxResponse>(r))
+    return handleResponse<InboxResponse>(await fetch(`${API_BASE}/forms/${formId}/inbox${query}`, {
+      headers: await getAuthHeaders(),
+    }))
   },
 
   // ============================================================================
@@ -392,15 +394,15 @@ export const tableV2Api = {
    * - Integrações são executadas
    * - Logs de auditoria são criados
    */
-  approveSubmission: (
+  approveSubmission: async (
     submissionId: string,
     comments?: string
   ): Promise<{ id: string; status: string }> =>
-    fetch(`${API_BASE_V1}/submissions/${submissionId}/approve`, {
+    handleResponse<{ id: string; status: string }>(await fetch(`${API_BASE_V1}/submissions/${submissionId}/approve`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ comments }),
-    }).then((r) => handleResponse<{ id: string; status: string }>(r)),
+    })),
 
   /**
    * Rejeita uma submissão usando o endpoint dedicado de rejeição.
@@ -409,15 +411,15 @@ export const tableV2Api = {
    * - Integrações são executadas
    * - Logs de auditoria são criados
    */
-  rejectSubmission: (
+  rejectSubmission: async (
     submissionId: string,
     comments?: string
   ): Promise<{ id: string; status: string }> =>
-    fetch(`${API_BASE_V1}/submissions/${submissionId}/reject`, {
+    handleResponse<{ id: string; status: string }>(await fetch(`${API_BASE_V1}/submissions/${submissionId}/reject`, {
       method: 'POST',
-      headers: getAuthHeaders(),
+      headers: await getAuthHeaders(),
       body: JSON.stringify({ comments }),
-    }).then((r) => handleResponse<{ id: string; status: string }>(r)),
+    })),
 
   /**
    * Aprova múltiplas submissões em lote.
@@ -427,11 +429,12 @@ export const tableV2Api = {
     submissionIds: string[],
     comments?: string
   ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const headers = await getAuthHeaders()
     const results = await Promise.allSettled(
       submissionIds.map((id) =>
         fetch(`${API_BASE_V1}/submissions/${id}/approve`, {
           method: 'POST',
-          headers: getAuthHeaders(),
+          headers,
           body: JSON.stringify({ comments }),
         }).then((r) => handleResponse<{ id: string }>(r))
       )
@@ -462,11 +465,12 @@ export const tableV2Api = {
     submissionIds: string[],
     comments?: string
   ): Promise<{ succeeded: string[]; failed: { id: string; error: string }[] }> => {
+    const headers = await getAuthHeaders()
     const results = await Promise.allSettled(
       submissionIds.map((id) =>
         fetch(`${API_BASE_V1}/submissions/${id}/reject`, {
           method: 'POST',
-          headers: getAuthHeaders(),
+          headers,
           body: JSON.stringify({ comments }),
         }).then((r) => handleResponse<{ id: string }>(r))
       )
