@@ -31,14 +31,14 @@ function App() {
   }
 
   if (!isReady || !user) {
-    return <LoadingView message="Validando credenciais e permissões..." />;
+    return <LoadingView />;
   }
 
   return (
     <ProjectsProvider>
       <ConfigProvider>
       <AppShell user={user} unreadNotificationsCount={unreadNotificationsCount}>
-        <Suspense fallback={<LoadingView message="Carregando..." />}>
+        <Suspense fallback={<LoadingView />}>
           <Routes>
             <Route path="/" element={<Navigate to="/inicio" replace />} />
             <Route element={<LayoutWithHeader />}>

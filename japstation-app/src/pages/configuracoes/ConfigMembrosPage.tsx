@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { Link, Navigate } from 'react-router-dom';
-import { Plus, Trash2, Eye, Pencil, Power } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Navigate } from 'react-router-dom';
+import { Plus, Trash2, Eye, Pencil, Power, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
@@ -22,13 +22,19 @@ const ROLE_LABELS: Record<MemberRoleKey, string> = {
 
 const ROLE_OPTIONS: MemberRoleKey[] = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
 
+const MEMBER_FILTERS = [
+  { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
+  { id: 'permissao', label: 'Permissão', icon: Shield },
+] as const;
+
 export function ConfigMembrosPage() {
   const { user } = useAuthGuard();
   
-  // TODOS OS HOOKS DEVEM SER CHAMADOS ANTES DE QUALQUER RETURN CONDICIONAL
   const [members, setMembers] = useState<MockMember[]>(() => 
     INITIAL_MEMBERS.map(m => ({ ...m, active: m.active !== undefined ? m.active : true }))
   );
+  const [search, setSearch] = useState('');
+  const [activeFilter, setActiveFilter] = useState<string>('');
   const [showAddModal, setShowAddModal] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<MockMember | null>(null);
   const [viewMember, setViewMember] = useState<MockMember | null>(null);
@@ -117,9 +123,31 @@ export function ConfigMembrosPage() {
 
   const isCurrentUser = (m: MockMember) => m.email === 'admin@japura.com.br';
 
+  const displayMembers = useMemo(() => {
+    let list = [...members];
+    if (search) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (m) => m.name.toLowerCase().includes(q) || m.email.toLowerCase().includes(q)
+      );
+    }
+    if (activeFilter === 'az') {
+      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+    } else if (activeFilter === 'permissao') {
+      list.sort((a, b) => a.role.localeCompare(b.role, 'pt-BR'));
+    }
+    return list;
+  }, [members, search, activeFilter]);
+
   return (
     <div className={DesignTokens.spacing.section}>
       <PageToolbar
+        filters={[...MEMBER_FILTERS]}
+        activeFilter={activeFilter}
+        onFilterChange={(id) => setActiveFilter((prev) => (prev === id ? '' : id))}
+        searchPlaceholder="Buscar membro..."
+        searchValue={search}
+        onSearchChange={setSearch}
         showPrimaryAction={true}
         primaryActionLabel="Adicionar membro"
         onPrimaryAction={() => setShowAddModal(true)}
@@ -139,7 +167,7 @@ export function ConfigMembrosPage() {
               </tr>
             </thead>
             <tbody>
-              {members.map((m) => (
+              {displayMembers.map((m) => (
                 <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.active && 'opacity-60')}>
                   <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
@@ -148,7 +176,9 @@ export function ConfigMembrosPage() {
                       className={clsx(
                         DesignTokens.border.radiusSmall,
                         DesignTokens.bg.dark,
-                        'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                        'inline-flex px-2.5 py-1',
+                        DesignTokens.typography.bodySmall,
+                        'font-medium text-white'
                       )}
                     >
                       {ROLE_LABELS[m.role]}
@@ -157,7 +187,9 @@ export function ConfigMembrosPage() {
                   <td className="py-3 px-4">
                     <span className={clsx(
                       DesignTokens.border.radiusSmall,
-                      'px-2.5 py-1 text-sm font-medium',
+                      'px-2.5 py-1',
+                      DesignTokens.typography.bodySmall,
+                      'font-medium',
                       m.active
                         ? 'bg-emerald-100 text-emerald-800'
                         : 'bg-zinc-200 text-zinc-800'
@@ -284,7 +316,9 @@ export function ConfigMembrosPage() {
                   className={clsx(
                     DesignTokens.border.radiusSmall,
                     DesignTokens.bg.dark,
-                    'inline-flex px-2.5 py-1 text-sm font-medium text-white'
+                    'inline-flex px-2.5 py-1',
+                    DesignTokens.typography.bodySmall,
+                    'font-medium text-white'
                   )}
                 >
                   {ROLE_LABELS[viewMember.role]}
@@ -297,7 +331,9 @@ export function ConfigMembrosPage() {
                 <span
                   className={clsx(
                     DesignTokens.border.radiusSmall,
-                    'px-2.5 py-1 text-sm font-medium',
+                    'px-2.5 py-1',
+                    DesignTokens.typography.bodySmall,
+                    'font-medium',
                     viewMember.active ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
                   )}
                 >

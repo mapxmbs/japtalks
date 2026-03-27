@@ -209,11 +209,6 @@ export const RelatoriosPage = () => {
       />
 
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, DesignTokens.animation.transition)}>
-        <h2 className={clsx(DesignTokens.typography.pageTitle, 'mb-1')}>Relatórios</h2>
-        <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
-          Dashboard Executivo acessível via link somente leitura (sem login). Exportação: PDF formatado, CSV/Excel e link compartilhável.
-        </p>
-
         {tab === 'executivo' && (
           <>
             {loading ? (

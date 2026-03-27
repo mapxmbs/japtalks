@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { Save, Cake, Building2, Smile, User } from 'lucide-react';
+import { Save, Cake, Building2, Smile, User, Clock, CalendarDays, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
+import { PageToolbar } from '@/components/layout/PageToolbar';
 import clsx from 'clsx';
 
 interface PersonalInfo {
@@ -23,10 +23,8 @@ export function ConfigPerfilPage() {
     status: '',
   });
 
-  // Carregar dados do usuário (mock por enquanto)
   useEffect(() => {
     if (user?.id) {
-      // Em produção, buscar do backend
       const mockData: Record<string, PersonalInfo> = {
         '1': {
           apelido: 'Admin',
@@ -48,10 +46,9 @@ export function ConfigPerfilPage() {
   const handleSave = async () => {
     setLoading(true);
     try {
-      // Em produção, salvar no backend
       await new Promise(resolve => setTimeout(resolve, 500));
       toast.success('Perfil atualizado com sucesso!');
-    } catch (error) {
+    } catch {
       toast.error('Erro ao salvar perfil');
     } finally {
       setLoading(false);
@@ -64,7 +61,7 @@ export function ConfigPerfilPage() {
     const now = new Date();
     const diffTime = Math.abs(now.getTime() - start.getTime());
     const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
+
     if (diffDays < 30) {
       return `${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}`;
     } else if (diffDays < 365) {
@@ -82,92 +79,187 @@ export function ConfigPerfilPage() {
 
   const tempoEmpresa = form.dataInicioEmpresa ? calculateTimeAtCompany(form.dataInicioEmpresa) : null;
 
+  const initials = (user?.name || 'U')
+    .split(' ')
+    .map((n: string) => n[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+
+  const formattedBirthday = form.dataAniversario
+    ? new Date(form.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
+    : null;
+
   return (
     <div className={DesignTokens.spacing.section}>
-      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
-        <div className={DesignTokens.spacing.section}>
-          {/* Apelido */}
-          <div>
-            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
-              <User className="w-4 h-4" />
-              Apelido
-            </label>
-            <input
-              type="text"
-              value={form.apelido}
-              onChange={(e) => setForm({ ...form, apelido: e.target.value })}
-              placeholder="Como você gostaria de ser chamado?"
-              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
-            />
-          </div>
+      <PageToolbar
+        searchPlaceholder="Buscar campo do perfil..."
+        searchValue=""
+        onSearchChange={() => {}}
+      />
 
-          {/* Data de Aniversário */}
-          <div>
-            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
-              <Cake className="w-4 h-4" />
-              Data de Aniversário
-            </label>
-            <input
-              type="date"
-              value={form.dataAniversario}
-              onChange={(e) => setForm({ ...form, dataAniversario: e.target.value })}
-              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
-            />
-            {form.dataAniversario && (
-              <p className={`${DesignTokens.typography.bodySmall} ${DesignTokens.text.tertiary} mt-1`}>
-                Aniversário: {new Date(form.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+      {/* Card principal */}
+      <div className={clsx(DesignTokens.card.base, 'overflow-hidden')}>
+        {/* Header leve */}
+        <div className="px-6 sm:px-8 pt-6 pb-4">
+          <div className="flex items-center gap-4">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-zinc-100 text-zinc-600">
+              <span className={DesignTokens.typography.label}>{initials}</span>
+            </div>
+            <div className="min-w-0 flex-1">
+              <h2 className={DesignTokens.typography.pageTitle}>
+                {user?.name || 'Usuário'}
+              </h2>
+              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-0.5')}>
+                {user?.email || '—'}
               </p>
-            )}
+            </div>
           </div>
+        </div>
 
-          {/* Data de Início na Empresa */}
-          <div>
-            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
-              <Building2 className="w-4 h-4" />
-              Data de Início na Empresa
-            </label>
-            <input
-              type="date"
-              value={form.dataInicioEmpresa}
-              onChange={(e) => setForm({ ...form, dataInicioEmpresa: e.target.value })}
-              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} focus:outline-none focus:ring-2 focus:ring-zinc-400`}
-            />
-            {tempoEmpresa && (
-              <p className={`${DesignTokens.typography.bodySmall} ${DesignTokens.text.tertiary} mt-1`}>
-                Tempo de empresa: <span className={`font-medium ${DesignTokens.text.secondary}`}>{tempoEmpresa}</span>
-              </p>
-            )}
-          </div>
-
-          {/* Status */}
-          <div>
-            <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.secondary} mb-2 flex items-center ${DesignTokens.spacing.gapSmall}`}>
-              <Smile className="w-4 h-4" />
-              Status
-            </label>
-            <textarea
-              value={form.status}
-              onChange={(e) => setForm({ ...form, status: e.target.value })}
-              placeholder="Como você está se sentindo? Compartilhe seu status..."
-              rows={3}
-              className={`w-full ${DesignTokens.border.radius} ${DesignTokens.border.default} px-3 py-2 ${DesignTokens.typography.body} resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400`}
-            />
-          </div>
-
-          {/* Botão Salvar */}
-          <div className={`pt-4 ${DesignTokens.border.default} border-t`}>
-            <button
-              type="button"
-              onClick={handleSave}
-              disabled={loading}
-              className={clsx(
-                DesignTokens.button.primary,
-                'disabled:opacity-50 disabled:cursor-not-allowed'
+        {/* Stats rápidos */}
+        {(tempoEmpresa || formattedBirthday) && (
+          <div className="px-6 sm:px-8 pt-5 pb-1">
+            <div className={DesignTokens.projectOverview.statGrid}>
+              {tempoEmpresa && (
+                <div className={DesignTokens.projectOverview.statCard}>
+                  <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'bg-emerald-100 text-emerald-700')}>
+                    <Clock className="h-4 w-4" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={DesignTokens.projectOverview.statValue}>{tempoEmpresa}</p>
+                    <p className={DesignTokens.projectOverview.statLabel}>na empresa</p>
+                  </div>
+                </div>
               )}
-            >
-              <Save className="h-4 w-4" />
-              {loading ? 'Salvando...' : 'Salvar Alterações'}
-            </button>
+              {formattedBirthday && (
+                <div className={DesignTokens.projectOverview.statCard}>
+                  <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'bg-pink-100 text-pink-700')}>
+                    <CalendarDays className="h-4 w-4" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0">
+                    <p className={DesignTokens.projectOverview.statValue}>{formattedBirthday}</p>
+                    <p className={DesignTokens.projectOverview.statLabel}>aniversário</p>
+                  </div>
+                </div>
+              )}
+              {form.status && (
+                <div className={clsx(DesignTokens.projectOverview.statCard, 'col-span-2')}>
+                  <div className={clsx(DesignTokens.projectOverview.statIconWrap, 'bg-amber-100 text-amber-700')}>
+                    <Sparkles className="h-4 w-4" strokeWidth={2} />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={clsx(DesignTokens.projectOverview.statValue, 'truncate')}>
+                      {form.status}
+                    </p>
+                    <p className={DesignTokens.projectOverview.statLabel}>status atual</p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Formulário */}
+        <div className="px-6 sm:px-8 py-6">
+          <div className={DesignTokens.spacing.sectionLarge}>
+            {/* Seção: Identificação */}
+            <section>
+              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+                Identificação
+              </h3>
+              <div className={DesignTokens.spacing.section}>
+                <div>
+                  <label className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall, DesignTokens.typography.label)}>
+                    <User className="h-4 w-4 text-zinc-400" strokeWidth={2} />
+                    Apelido
+                  </label>
+                  <input
+                    type="text"
+                    value={form.apelido}
+                    onChange={(e) => setForm({ ...form, apelido: e.target.value })}
+                    placeholder="Como você gostaria de ser chamado?"
+                    className={DesignTokens.form.control}
+                  />
+                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-1.5')}>
+                    Visível para todos os membros da equipe.
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            {/* Seção: Datas */}
+            <section>
+              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+                Datas importantes
+              </h3>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                <div>
+                  <label className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall, DesignTokens.typography.label)}>
+                    <Cake className="h-4 w-4 text-pink-500" strokeWidth={2} />
+                    Data de Aniversário
+                  </label>
+                  <input
+                    type="date"
+                    value={form.dataAniversario}
+                    onChange={(e) => setForm({ ...form, dataAniversario: e.target.value })}
+                    className={DesignTokens.form.control}
+                  />
+                </div>
+
+                <div>
+                  <label className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall, DesignTokens.typography.label)}>
+                    <Building2 className="h-4 w-4 text-emerald-600" strokeWidth={2} />
+                    Data de Início na Empresa
+                  </label>
+                  <input
+                    type="date"
+                    value={form.dataInicioEmpresa}
+                    onChange={(e) => setForm({ ...form, dataInicioEmpresa: e.target.value })}
+                    className={DesignTokens.form.control}
+                  />
+                </div>
+              </div>
+            </section>
+
+            {/* Seção: Status */}
+            <section>
+              <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-4')}>
+                Status e humor
+              </h3>
+              <div>
+                <label className={clsx('flex items-center mb-2', DesignTokens.spacing.gapSmall, DesignTokens.typography.label)}>
+                  <Smile className="h-4 w-4 text-amber-500" strokeWidth={2} />
+                  Status
+                </label>
+                <textarea
+                  value={form.status}
+                  onChange={(e) => setForm({ ...form, status: e.target.value })}
+                  placeholder="Como você está se sentindo? Compartilhe seu status..."
+                  rows={3}
+                  className={clsx(DesignTokens.form.control, 'resize-none')}
+                />
+                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'mt-1.5')}>
+                  Exibido ao lado do seu nome na equipe.
+                </p>
+              </div>
+            </section>
+
+            {/* Ação */}
+            <div className="pt-2">
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={loading}
+                className={clsx(
+                  DesignTokens.button.primary,
+                  'disabled:opacity-50 disabled:cursor-not-allowed'
+                )}
+              >
+                <Save className="h-4 w-4" />
+                {loading ? 'Salvando...' : 'Salvar Alterações'}
+              </button>
+            </div>
           </div>
         </div>
       </div>

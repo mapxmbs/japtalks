@@ -47,13 +47,13 @@ const App = () => {
   }
 
   if (!isReady || !user) {
-    return <LoadingView message="Validando credenciais e permissões..." />;
+    return <LoadingView />;
   }
 
   return (
     <ModulePermissionProvider moduleName="japfinance" userId={user.id}>
       <ModulePermissionProvider moduleName="jappay" userId={user.id}>
-        <Suspense fallback={<LoadingView message="Carregando..." />}>
+        <Suspense fallback={<LoadingView />}>
           <Routes>
             <Route
               path="/jappay/requests/table"
@@ -68,7 +68,7 @@ const App = () => {
               path="*"
               element={
                 <FinanceLayout user={user}>
-                  <Suspense fallback={<LoadingView message="Carregando módulo..." />}>
+                  <Suspense fallback={<LoadingView />}>
                     <Routes>
                       <Route path="/modules" element={<HomeDashboardPage />} />
                       <Route 

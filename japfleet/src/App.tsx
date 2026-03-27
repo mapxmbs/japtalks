@@ -32,12 +32,12 @@ const JapFleetEntryRedirect: React.FC<{ user: any }> = ({ user }) => {
   const { permissions, loading } = usePermissionContext();
 
   if (loading) {
-    return <LoadingView message="Carregando..." />;
+    return <LoadingView />;
   }
 
   if (permissions?.canViewDashboard) {
     return (
-      <Suspense fallback={<LoadingView message="Carregando..." />}>
+      <Suspense fallback={<LoadingView />}>
         <JapFleetResumoPage user={user} />
       </Suspense>
     );
@@ -86,7 +86,7 @@ const App = () => {
     return (
       <>
         <ScrollToTop />
-        <Suspense fallback={<LoadingView message="Carregando rota..." />}>
+        <Suspense fallback={<LoadingView />}>
           <Routes>
             <Route path="/rotas/publica/:token" element={<JapFleetRotasPublicPage />} />
           </Routes>
@@ -100,7 +100,7 @@ const App = () => {
   }
 
   if (!isReady || !user) {
-    return <LoadingView message="Validando credenciais e permissões..." />;
+    return <LoadingView />;
   }
 
   return (
@@ -113,7 +113,7 @@ const App = () => {
         element={
           <JapLogLayout user={user}>
             <PermissionProvider userId={user?.id} userRole={(user as { role?: string })?.role}>
-              <Suspense fallback={<LoadingView message="Carregando..." />}>
+              <Suspense fallback={<LoadingView />}>
                 <Routes>
                   <Route path="/" element={<Navigate to="/japfleet" replace />} />
                   <Route path="/modules" element={<ModuleSelectorPage />} />

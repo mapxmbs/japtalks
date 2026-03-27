@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
-import { TrendingUp, FileText } from 'lucide-react';
+import { TrendingUp } from 'lucide-react';
 import { TimelineData } from '../../services/types';
 import { formatCurrencyBRL } from '../../utils/transformers';
 import { format, parseISO } from 'date-fns';
@@ -51,21 +51,7 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
   }
 
   return (
-    <div className={`rounded-xl border border-zinc-200 bg-white shadow-sm p-6 ${className || ''}`}>
-      <div className="mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <div className="rounded-xl bg-japhub-gray-light p-2.5">
-            <TrendingUp className="h-5 w-5 text-japhub-text" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-lg text-japhub-text">Evolução Temporal</h3>
-            <p className="text-sm text-japhub-gray-medium">
-              Volume e valores processados ao longo do tempo
-            </p>
-          </div>
-        </div>
-      </div>
-
+    <div className={className}>
       <ResponsiveContainer width="100%" height={350}>
         <LineChart data={chartData} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -149,22 +135,6 @@ export const TimelineChart: React.FC<TimelineChartProps> = ({ data, isLoading, c
           />
         </LineChart>
       </ResponsiveContainer>
-
-      <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-japhub-gray-medium" />
-          <span className="text-japhub-gray-medium">Volume de solicitações</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-japhub-gray-dark" />
-          <span className="text-japhub-gray-medium">Valor total programado</span>
-        </div>
-        <div className="flex items-center gap-2">
-          <div className="w-3 h-3 rounded-full bg-japhub-gray-light border-2 border-japhub-gray-medium border-dashed" />
-          <span className="text-japhub-gray-medium">Valor pago</span>
-        </div>
-      </div>
     </div>
   );
 };
-

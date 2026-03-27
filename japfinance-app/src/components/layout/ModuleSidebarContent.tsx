@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { Wallet, Building2, ChevronRight, ChevronDown } from 'lucide-react';
+import { NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { Wallet, Building2, ChevronRight, ChevronDown, Home } from 'lucide-react';
 import clsx from 'clsx';
 import {
   redirectTo,
@@ -96,6 +96,21 @@ export const ModuleSidebarContent = ({
             DesignTokens.spacing.pxSmall
           )}
         >
+          {/* Visão Geral — link fixo no topo da navegação */}
+          <HubSidebarNavItemTooltip label="Visão Geral" disabled={!collapsed}>
+            <NavLink
+              to="/modules"
+              end
+              onClick={handleNavClick}
+              className={({ isActive }) =>
+                clsx(hubSidebarNavItemClass({ collapsed, active: isActive }), 'w-full')
+              }
+            >
+              <Home className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
+              {!collapsed && <span className="truncate flex-1">Visão Geral</span>}
+            </NavLink>
+          </HubSidebarNavItemTooltip>
+
           {isLoading ? (
             <div className="space-y-2 py-2">
               <Skeleton variant="rectangular" width="100%" height={44} className="rounded-xl" />
@@ -125,9 +140,9 @@ export const ModuleSidebarContent = ({
                           <>
                             <span className="truncate flex-1">{module.label}</span>
                             {isExpanded ? (
-                              <ChevronDown className="w-4 h-4 flex-shrink-0 text-white/70" />
+                              <ChevronDown className="w-4 h-4 flex-shrink-0 text-white/70" strokeWidth={2} />
                             ) : (
-                              <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/70" />
+                              <ChevronRight className="w-4 h-4 flex-shrink-0 text-white/70" strokeWidth={2} />
                             )}
                           </>
                         ) : null}

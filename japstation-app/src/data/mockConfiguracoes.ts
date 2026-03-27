@@ -21,6 +21,7 @@ export type PermissionKey =
   | 'criar_projetos'
   | 'visualizar_tudo'
   | 'editar_projeto_designado'
+  | 'excluir_itens'
   | 'somente_leitura';
 
 export interface PermissionOption {
@@ -34,6 +35,7 @@ export const PERMISSION_OPTIONS: PermissionOption[] = [
   { id: 'criar_projetos', label: 'Criar projetos' },
   { id: 'visualizar_tudo', label: 'Visualizar tudo' },
   { id: 'editar_projeto_designado', label: 'Editar itens em projetos designados' },
+  { id: 'excluir_itens', label: 'Excluir itens (tarefas, notas, arquivos, etc.)' },
   { id: 'somente_leitura', label: 'Somente leitura' },
 ];
 
@@ -80,7 +82,7 @@ export const MOCK_MEMBERS: MockMember[] = [
 
 /** Valores iniciais das permissões por perfil (marcar, não escrever) */
 export const MOCK_ROLES: MockRole[] = [
-  { id: 'r1', key: 'HEAD', name: 'Head', permissions: ['gerencia_plataforma', 'configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'somente_leitura'] },
+  { id: 'r1', key: 'HEAD', name: 'Head', permissions: ['gerencia_plataforma', 'configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'excluir_itens', 'somente_leitura'] },
   { id: 'r2', key: 'DIRETORA', name: 'Diretora', permissions: ['criar_projetos', 'visualizar_tudo', 'somente_leitura'] },
   { id: 'r3', key: 'DESENVOLVEDOR', name: 'Desenvolvedor', permissions: ['editar_projeto_designado', 'somente_leitura'] },
   { id: 'r4', key: 'VISUALIZADOR', name: 'Visualizador', permissions: ['somente_leitura'] },

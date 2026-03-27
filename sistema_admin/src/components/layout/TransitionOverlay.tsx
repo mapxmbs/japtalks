@@ -15,7 +15,7 @@ export const TransitionOverlay: React.FC = () => (
         className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
         aria-hidden
       />
-      <p className="text-japhub-text text-sm font-medium">Carregando</p>
+      <p className="text-japhub-text text-sm font-medium">Carregando...</p>
     </div>
   </div>
 );

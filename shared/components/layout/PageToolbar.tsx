@@ -1,19 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Search, Plus, type LucideIcon } from 'lucide-react';
+import { Search, Plus } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '../../designTokens';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type IconComponent = React.ComponentType<any>;
 
 export interface PageToolbarFilterOption {
   id: string;
   label: string;
-  icon?: LucideIcon;
+  icon?: IconComponent;
   badge?: number;
 }
 
 export interface PageToolbarViewOption {
   id: string;
   label: string;
-  icon: LucideIcon;
+  icon: IconComponent;
 }
 
 export interface PageToolbarProps {
@@ -36,7 +39,7 @@ export interface PageToolbarProps {
   /** Callback quando a visualização muda */
   onViewChange?: (viewId: string) => void;
   /** Ícone do botão de ação principal */
-  primaryActionIcon?: LucideIcon;
+  primaryActionIcon?: IconComponent;
   /** Label do botão de ação principal */
   primaryActionLabel?: string;
   /** Callback do botão de ação principal */
