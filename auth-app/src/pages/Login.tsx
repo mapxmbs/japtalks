@@ -31,6 +31,13 @@ export const Login: React.FC = () => {
   }
 
   useEffect(() => {
+    const endHubSession = searchParams.get('logout') === '1'
+    if (endHubSession) {
+      clearAuth()
+      navigate('/login', { replace: true })
+      return
+    }
+
     const token = localStorage.getItem('japhub_token')
     const userStr = localStorage.getItem('japhub_user')
     const refreshToken = localStorage.getItem('japhub_refresh_token')

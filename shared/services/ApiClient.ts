@@ -194,7 +194,7 @@ export class ApiClient {
         // Refresh falhou — limpar auth e redirecionar
         clearAuth();
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          redirectTo.login();
+          redirectTo.login({ endSession: true });
         }
       }
       
@@ -213,7 +213,7 @@ export class ApiClient {
 
         clearAuth();
         if (typeof window !== 'undefined' && !window.location.pathname.includes('/login')) {
-          redirectTo.login();
+          redirectTo.login({ endSession: true });
         }
         throw this.errorHandler.handle(error, endpoint);
       }

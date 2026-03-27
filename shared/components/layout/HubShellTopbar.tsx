@@ -68,7 +68,7 @@ export const HubShellTopbar = memo<HubShellTopbarProps>(
         return;
       }
       clearAuth();
-      redirectTo.login();
+      redirectTo.login({ endSession: true });
     };
 
     return (

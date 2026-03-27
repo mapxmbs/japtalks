@@ -108,7 +108,7 @@ async function runInitialize(): Promise<void> {
     if (isTokenExpired(token)) {
       clearAuthTimeout();
       clearAuth();
-      redirectTo.login();
+      redirectTo.login({ endSession: true });
       return;
     }
 

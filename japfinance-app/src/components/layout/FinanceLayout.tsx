@@ -92,7 +92,7 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const handleLogout = useCallback(() => {
     clearAuth();
     toast.success('Sessão encerrada');
-    redirectTo.apps('japfinance');
+    redirectTo.login({ endSession: true });
   }, []);
 
   const current = useMemo(() => {

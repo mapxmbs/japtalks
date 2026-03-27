@@ -1,6 +1,6 @@
 import { memo } from 'react';
 import toast from 'react-hot-toast';
-import { HubTopbar, clearAuth } from '@japhub/shared';
+import { HubTopbar, clearAuth, redirectTo } from '@japhub/shared';
 import { icons } from '@/config/icons';
 
 interface TopbarProps {
@@ -19,7 +19,7 @@ export const Topbar = memo<TopbarProps>(({ title, subtitle, user }) => (
     onLogout={() => {
       clearAuth();
       toast.success('Sessão encerrada');
-      window.location.href = '/';
+      redirectTo.login({ endSession: true });
     }}
   />
 ));

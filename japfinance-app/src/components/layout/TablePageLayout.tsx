@@ -15,10 +15,10 @@ interface TablePageLayoutProps {
 }
 
 export const TablePageLayout = ({ children, user, title = 'Tabela de Solicitações' }: TablePageLayoutProps) => {
-  const handleLogout = async () => {
-    await clearAuth();
+  const handleLogout = () => {
+    clearAuth();
     toast.success('Sessão encerrada');
-    redirectTo.login();
+    redirectTo.login({ endSession: true });
   };
 
   return (

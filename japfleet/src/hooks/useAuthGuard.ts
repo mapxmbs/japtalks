@@ -121,12 +121,12 @@ export const useAuthGuard = (): AuthGuardState => {
             const newToken = await ensureValidToken();
             if (!newToken) {
               clearAuth();
-              redirectTo.login();
+              redirectTo.login({ endSession: true });
               return;
             }
           } catch {
             clearAuth();
-            redirectTo.login();
+            redirectTo.login({ endSession: true });
             return;
           }
         }
@@ -184,7 +184,7 @@ export const useAuthGuard = (): AuthGuardState => {
 
         if (error?.response?.status === 401) {
           clearAuth();
-          redirectTo.login();
+          redirectTo.login({ endSession: true });
           return;
         }
 
@@ -211,18 +211,18 @@ export const useAuthGuard = (): AuthGuardState => {
           const newToken = await ensureValidToken();
           if (!newToken) {
             clearAuth();
-            redirectTo.login();
+            redirectTo.login({ endSession: true });
           }
         } catch {
           clearAuth();
-          redirectTo.login();
+          redirectTo.login({ endSession: true });
         }
       }
     }, 60 * 1000);
 
     const cleanupVisibility = setupVisibilityRefresh(() => {
       clearAuth();
-      redirectTo.login();
+      redirectTo.login({ endSession: true });
     });
 
     return () => {
