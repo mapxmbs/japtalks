@@ -86,7 +86,7 @@ export default function Inicio() {
         setProjetosStatus(statusCount);
       })
       .catch(() => {
-        // Usar dados mockados em caso de erro
+        /* mantém contagem por status em zero se a API falhar */
       });
   }, []);
 
@@ -235,6 +235,7 @@ export default function Inicio() {
       <ModalProximasEntregas
         open={showProximasEntregas}
         onClose={() => setShowProximasEntregas(false)}
+        marcos={data?.proximosMarcos ?? []}
       />
     </div>
   );

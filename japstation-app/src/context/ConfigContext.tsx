@@ -1,6 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
 import type { MockCustomField, MockActivityLogEntry } from '@/data/mockConfiguracoes';
-import { MOCK_CUSTOM_FIELDS, MOCK_ACTIVITY_LOG } from '@/data/mockConfiguracoes';
 
 /** Valores dos campos por projeto: projectId -> fieldId -> value (string ou boolean para checkbox) */
 export type ProjectFieldValues = Record<string, Record<string, string | number | boolean>>;
@@ -19,9 +18,9 @@ interface ConfigContextValue {
 const ConfigContext = createContext<ConfigContextValue | null>(null);
 
 export function ConfigProvider({ children }: { children: React.ReactNode }) {
-  const [customFields, setCustomFields] = useState<MockCustomField[]>(() => [...MOCK_CUSTOM_FIELDS]);
+  const [customFields, setCustomFields] = useState<MockCustomField[]>(() => []);
   const [projectFieldValues, setProjectFieldValues] = useState<ProjectFieldValues>(() => ({}));
-  const [activityLog, setActivityLog] = useState<MockActivityLogEntry[]>(() => [...MOCK_ACTIVITY_LOG]);
+  const [activityLog, setActivityLog] = useState<MockActivityLogEntry[]>(() => []);
 
   const addCustomField = useCallback((field: MockCustomField) => {
     setCustomFields((prev) => [...prev, field]);
