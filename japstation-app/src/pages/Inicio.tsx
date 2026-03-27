@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   TrendingUp,
   CheckSquare,
@@ -107,6 +107,16 @@ export default function Inicio() {
   }, []);
 
   const cards = data?.cards ?? null;
+  /** MetricCardWithList espera `projeto` como string e `data` formatada; não `DashboardMarco` completo. */
+  const proximosMarcosCardItems = useMemo(
+    () =>
+      (data?.proximosMarcos ?? []).map((m) => ({
+        nome: m.nome,
+        projeto: m.projeto?.nome ?? m.projetoId,
+        data: m.dataFim ? new Date(m.dataFim).toLocaleDateString('pt-BR') : '',
+      })),
+    [data?.proximosMarcos]
+  );
   const projetoAtrasado = data?.projetosEmRisco?.[0] ?? null;
   const diasAtrasoProjeto = projetoAtrasado?.prazoHard
     ? Math.max(0, Math.floor((Date.now() - new Date(projetoAtrasado.prazoHard).getTime()) / 86400000))
@@ -152,7 +162,7 @@ export default function Inicio() {
             label="Próximas entregas"
             value={cards?.marcosProximos ?? 0}
             subLabel="Mês vigente"
-            items={data?.proximosMarcos ?? []}
+            items={proximosMarcosCardItems}
             variant="milestones"
             icon={<Flag className="w-5 h-5 text-emerald-600" />}
             onClick={() => setShowProximasEntregas(true)}
