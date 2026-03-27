@@ -17,6 +17,52 @@ router.use(requireJapStationAccess);
 // In-memory active timers: userId -> { taskId, startedAt }
 const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 
+// GET /api/japstation/tasks — listar tarefas dos projetos do usuário
+router.get('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
+
+    const { status, prioridade, search, responsavel } = req.query as Record<string, string | undefined>;
+
+    const projectIds = isAdmin
+      ? (await prisma.japProject.findMany({ where: { projetoPaiId: null }, select: { id: true } })).map(p => p.id)
+      : (await prisma.japProjectMember.findMany({ where: { userId }, select: { projetoId: true } })).map(m => m.projetoId);
+
+    if (projectIds.length === 0) {
+      return res.json({ success: true, data: [] });
+    }
+
+    const where: any = { projetoId: { in: projectIds } };
+    if (status) where.status = status as JapTaskStatus;
+    if (prioridade) where.prioridade = prioridade as JapPrioridade;
+    if (responsavel === 'me') where.responsavelId = userId;
+    if (search) {
+      where.OR = [
+        { titulo: { contains: search, mode: 'insensitive' } },
+        { descricao: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    const tasks = await prisma.japTask.findMany({
+      where,
+      include: {
+        projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
+        milestone: { select: { id: true, nome: true, ordem: true } },
+        responsavel: { select: { id: true, name: true, email: true } },
+        subtarefas: { select: { id: true } },
+      },
+      orderBy: [{ prioridade: 'desc' }, { prazo: 'asc' }, { criadoEm: 'desc' }],
+      take: 500,
+    });
+
+    return res.json({ success: true, data: tasks });
+  } catch (e: any) {
+    logger.error('JapStation list tasks', { error: e?.message });
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar tarefas' });
+  }
+});
+
 // POST /api/japstation/tasks — criar tarefa
 router.post('/', async (req: AuthRequest, res: Response) => {
   try {

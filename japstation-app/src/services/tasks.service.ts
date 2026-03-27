@@ -31,7 +31,36 @@ export interface TaskFull extends JapTask {
   colaboradores?: { userId: string; user: { id: string; name: string | null } }[];
 }
 
+export interface TaskListItem {
+  id: string;
+  titulo: string;
+  descricao: string | null;
+  status: string;
+  prioridade: string;
+  prazo: string | null;
+  dataInicio: string | null;
+  criadoEm: string;
+  tags: string[];
+  projetoId: string;
+  responsavelId: string | null;
+  milestoneId: string | null;
+  projeto?: { id: string; nome: string; codigoInterno: string; projetoPaiId: string | null; projetoPai?: { id: string; nome: string } | null };
+  milestone?: { id: string; nome: string; ordem: number } | null;
+  responsavel?: { id: string; name: string | null; email: string | null } | null;
+  subtarefas?: { id: string }[];
+}
+
+export interface TaskListParams {
+  status?: string;
+  prioridade?: string;
+  search?: string;
+  responsavel?: 'me';
+}
+
 export const tasksService = {
+  listar: (params?: TaskListParams) =>
+    japApi.get<{ success: boolean; data: TaskListItem[] }>('/tasks', { params }),
+
   criar: (data: CreateTaskPayload) =>
     japApi.post<{ success: boolean; data: JapTask }>('/tasks', data),
 
