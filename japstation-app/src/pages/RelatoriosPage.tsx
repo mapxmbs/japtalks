@@ -13,13 +13,12 @@ import {
   ArcElement,
 } from 'chart.js';
 import { Bar, Doughnut } from 'react-chartjs-2';
-import { reportsService, getMockExecutiveData, getMockTeamPerfData, getMockProjectReport } from '@/services/reports.service';
+import { reportsService } from '@/services/reports.service';
 import type { ExecutiveData, ExecutiveProject, ProjectReportData, TeamPerfItem } from '@/services/reports.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { projetosService } from '@/services/projetos.service';
-import { buildMockProjects } from '@/data/mockProjetos';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 
@@ -75,7 +74,7 @@ export const RelatoriosPage = () => {
     reportsService.executive().then((res) => {
       const d = (res.data as { data?: ExecutiveData })?.data;
       setExecData(d ?? null);
-    }).catch(() => setExecData(getMockExecutiveData())).finally(() => setLoading(false));
+    }).catch(() => setExecData(null)).finally(() => setLoading(false));
   }, []);
 
   const loadProjects = useCallback(() => {
@@ -84,9 +83,7 @@ export const RelatoriosPage = () => {
       setProjectOptions(list.map((p) => ({ id: p.id, nome: p.nome })));
       if (list.length && !projectId) setProjectId(list[0].id);
     }).catch(() => {
-      const mock = buildMockProjects();
-      setProjectOptions(mock.map((p) => ({ id: p.id, nome: p.nome })));
-      if (mock.length && !projectId) setProjectId(mock[0].id);
+      setProjectOptions([]);
     });
   }, [projectId]);
 
@@ -99,7 +96,7 @@ export const RelatoriosPage = () => {
     reportsService.project(projectId).then((res) => {
       const d = (res.data as { data?: ProjectReportData })?.data;
       setProjectReport(d ?? null);
-    }).catch(() => setProjectReport(getMockProjectReport(projectId))).finally(() => setLoading(false));
+    }).catch(() => setProjectReport(null)).finally(() => setLoading(false));
   }, [projectId]);
 
   const loadTeam = useCallback(() => {
@@ -107,7 +104,7 @@ export const RelatoriosPage = () => {
     reportsService.team(teamPeriod).then((res) => {
       const d = (res.data as { data?: TeamPerfItem[] })?.data ?? [];
       setTeamData(d ?? []);
-    }).catch(() => setTeamData(getMockTeamPerfData())).finally(() => setLoading(false));
+    }).catch(() => setTeamData([])).finally(() => setLoading(false));
   }, [teamPeriod]);
 
   useEffect(() => {

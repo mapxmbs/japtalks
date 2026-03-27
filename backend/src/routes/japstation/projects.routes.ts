@@ -31,15 +31,21 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         ],
       });
     }
-    if (filter === 'meus') {
-      andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+    const isAdmin = req.user!.role === 'admin';
+    if (filter === 'arquivo') {
+      where.status = 'CANCELADO';
+      if (!isAdmin) {
+        andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+      }
     } else if (filter === 'favoritos') {
       andParts.push(
         { OR: [{ pmId: userId }, { membros: { some: { userId } } }] },
         { userPrefs: { some: { userId, favorito: true } } }
       );
-    } else if (filter === 'arquivo') {
-      where.status = 'CANCELADO';
+    } else {
+      if (!isAdmin) {
+        andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
+      }
     }
     if (andParts.length) where.AND = andParts;
 

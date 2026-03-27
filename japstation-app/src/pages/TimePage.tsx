@@ -248,22 +248,6 @@ export const TimePage = () => {
     };
   };
 
-  const getMockMembers = (): TeamMember[] => [
-    { id: 'u1', name: 'Administrador JAPHub', email: 'admin@japura.com.br', activeTasks: 5, projectCount: 3, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: ['Backend'] },
-    { id: 'u2', name: 'Maria Silva', email: 'maria@empresa.com', activeTasks: 2, projectCount: 2, role: 'MEMBRO', especialidadePrincipal: 'Frontend', especialidadesSecundarias: ['UI/UX'] },
-    { id: 'u3', name: 'João Santos', email: 'joao@empresa.com', activeTasks: 6, projectCount: 2, role: 'MEMBRO', especialidadePrincipal: 'Backend', especialidadesSecundarias: ['DevOps'] },
-    { id: 'u4', name: 'Ana Costa', email: 'ana@empresa.com', activeTasks: 4, projectCount: 1, role: 'MEMBRO', especialidadePrincipal: 'QA', especialidadesSecundarias: [] },
-    { id: 'u5', name: 'Pedro Lima', email: 'pedro@empresa.com', activeTasks: 8, projectCount: 3, role: 'MEMBRO', especialidadePrincipal: 'Frontend', especialidadesSecundarias: ['UI/UX'] },
-  ];
-
-  const getMockWorkload = (): WorkloadItem[] => [
-    { userId: 'u1', name: 'Administrador JAPHub', totalTarefas: 5, totalProjetos: 3, complexidadeMedia: 3.5, percentual: 95, status: 'PARCIALMENTE_OCUPADO' },
-    { userId: 'u2', name: 'Maria Silva', totalTarefas: 2, totalProjetos: 2, complexidadeMedia: 2.0, percentual: 45, status: 'DISPONIVEL' },
-    { userId: 'u3', name: 'João Santos', totalTarefas: 6, totalProjetos: 2, complexidadeMedia: 4.2, percentual: 110, status: 'SOBRECARREGADO' },
-    { userId: 'u4', name: 'Ana Costa', totalTarefas: 4, totalProjetos: 1, complexidadeMedia: 3.0, percentual: 80, status: 'PARCIALMENTE_OCUPADO' },
-    { userId: 'u5', name: 'Pedro Lima', totalTarefas: 8, totalProjetos: 3, complexidadeMedia: 4.5, percentual: 105, status: 'SOBRECARREGADO' },
-  ];
-
   const loadMembers = useCallback(() => {
     setLoadingVisao(true);
     teamService.listar()
@@ -271,7 +255,7 @@ export const TimePage = () => {
         const data = (res.data as { data?: TeamMember[] })?.data ?? [];
         setMembers(Array.isArray(data) ? data : []);
       })
-      .catch(() => setMembers(getMockMembers()))
+      .catch(() => setMembers([]))
       .finally(() => setLoadingVisao(false));
   }, []);
 
@@ -282,7 +266,7 @@ export const TimePage = () => {
         const data = (res.data as { data?: WorkloadItem[] })?.data ?? [];
         setWorkload(Array.isArray(data) ? data : []);
       })
-      .catch(() => setWorkload(getMockWorkload()))
+      .catch(() => setWorkload([]))
       .finally(() => setLoadingCarga(false));
   }, []);
 
@@ -311,19 +295,6 @@ export const TimePage = () => {
     });
   }, [members, search]);
 
-  const getMockMemberTasks = (userId: string): MemberTaskItem[] => {
-    const byUser: Record<string, MemberTaskItem[]> = {
-      u1: [
-        { id: 'mt1', titulo: 'Revisar especificação da API', status: 'EM_ANDAMENTO', prazo: new Date(Date.now() + 86400000 * 2).toISOString().slice(0, 10), projetoId: 'mock-p3', projeto: { id: 'mock-p3', nome: 'API de Pagamentos' }, milestone: { id: 'm1', nome: 'Backend v1' } },
-        { id: 'mt2', titulo: 'Aprovar cronograma', status: 'CONCLUIDA', prazo: null, projetoId: 'mock-p1', projeto: { id: 'mock-p1', nome: 'Portal do Cliente' }, milestone: null },
-      ],
-      u3: [
-        { id: 'mt3', titulo: 'Configurar pipeline CI/CD', status: 'EM_ANDAMENTO', prazo: new Date(Date.now() - 86400000 * 3).toISOString().slice(0, 10), projetoId: 'mock-p2', projeto: { id: 'mock-p2', nome: 'App Mobile V2' }, milestone: null },
-      ],
-    };
-    return byUser[userId] ?? [];
-  };
-
   const openModal = (userId: string) => {
     const member = members.find(m => m.id === userId);
     setModalUserId(userId);
@@ -332,7 +303,7 @@ export const TimePage = () => {
     teamService.getMemberTasks(userId).then((res) => {
       const data = (res.data as { data?: MemberTaskItem[] })?.data ?? [];
       setModalTasks(data);
-    }).catch(() => setModalTasks(getMockMemberTasks(userId))).finally(() => setModalLoading(false));
+    }).catch(() => setModalTasks([])).finally(() => setModalLoading(false));
   };
 
   const tasksByProject = modalTasks.reduce<Record<string, MemberTaskItem[]>>((acc, t) => {

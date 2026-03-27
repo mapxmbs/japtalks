@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
   TrendingUp,
   CheckSquare,
@@ -8,8 +8,7 @@ import {
   FolderKanban,
   Lock,
 } from 'lucide-react';
-import { inicioService, getMockDashboardData, type DashboardData } from '@/services/inicio.service';
-import { useConfig } from '@/context/ConfigContext';
+import { inicioService, type DashboardData } from '@/services/inicio.service';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { MetricCardWithList } from '@/components/dashboard/MetricCardWithList';
 import { ProjetoAtrasadoCard } from '@/components/dashboard/ProjetoAtrasadoCard';
@@ -17,19 +16,9 @@ import { AtividadeRecenteSection } from '@/components/dashboard/AtividadeRecente
 import { ProximasEntregasSection } from '@/components/dashboard/ProximasEntregasSection';
 import { LogPreviewSection } from '@/components/dashboard/LogPreviewSection';
 import { ModalProximasEntregas } from '@/components/dashboard/ModalProximasEntregas';
-import {
-  MOCK_SPARKLINE_DATA,
-  MOCK_BLOQUEIOS,
-  MOCK_PROJETO_ATRASADO,
-  MOCK_TAREFAS_VENCIDAS,
-  MOCK_SOBRECARREGADOS,
-  MOCK_STATUS_BARS,
-  MOCK_PROXIMAS_ENTREGAS,
-} from '@/data/dashboardMock';
 import { DesignTokens } from '@/constants/designTokens';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
-import { MOCK_MEMBERS } from '@/data/mockConfiguracoes';
 import type { JapProjectStatus } from '@/types/japstation';
 
 export default function Inicio() {
@@ -52,15 +41,19 @@ export default function Inicio() {
     CANCELADO: 0,
   });
   const [membrosAtivos, setMembrosAtivos] = useState<number>(0);
-  const { activityLog } = useConfig();
-  const logPreview = activityLog.slice(0, 5);
 
   const fetchDashboard = useCallback(() => {
     inicioService.getDashboard().then((res) => {
       const d = (res.data as { data?: DashboardData })?.data;
+      // #region agent log
+      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_DATA',data:{hasData:!!d,cards:d?.cards,proximosMarcos:d?.proximosMarcos?.length,feedAtividade:d?.feedAtividade?.length,rawKeys:d?Object.keys(d):null},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
       setData(d ?? null);
-    }).catch(() => {
-      setData(getMockDashboardData());
+    }).catch((err) => {
+      // #region agent log
+      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_ERR',data:{errMsg:err?.message,status:err?.response?.status},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
+      // #endregion
+      setData(null);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -72,9 +65,12 @@ export default function Inicio() {
 
   // Buscar status dos projetos
   useEffect(() => {
-    projetosService.listar({ filter: 'todos' })
+    projetosService.listar({ filter: 'meus' })
       .then((res) => {
         const projetos = (res.data as { data?: any[] })?.data ?? [];
+        // #region agent log
+        fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:projetosList',message:'PROJETOS_LIST',data:{count:projetos.length,first:projetos[0]?{id:projetos[0].id,nome:projetos[0].nome,status:projetos[0].status}:null},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
+        // #endregion
         const statusCount: Record<JapProjectStatus, number> = {
           BACKLOG_IDEIAS: 0,
           ANALISE_MAPEAMENTO_DOR: 0,
@@ -112,13 +108,26 @@ export default function Inicio() {
         setMembrosAtivos(ativos);
       })
       .catch(() => {
-        // Usar dados mockados em caso de erro
-        const ativos = MOCK_MEMBERS.filter(m => m.active !== false).length;
-        setMembrosAtivos(ativos);
+        setMembrosAtivos(0);
       });
   }, []);
 
   const cards = data?.cards ?? null;
+  /** MetricCardWithList espera `projeto` como string e `data` formatada; não `DashboardMarco` completo. */
+  const proximosMarcosCardItems = useMemo(
+    () =>
+      (data?.proximosMarcos ?? []).map((m) => ({
+        nome: m.nome,
+        projeto: m.projeto?.nome ?? m.projetoId,
+        data: m.dataFim ? new Date(m.dataFim).toLocaleDateString('pt-BR') : '',
+      })),
+    [data?.proximosMarcos]
+  );
+  const projetoAtrasado = data?.projetosEmRisco?.[0] ?? null;
+  const deadlineAtrasado = projetoAtrasado?.prazoHard ?? projetoAtrasado?.dataTerminoPlanejada ?? null;
+  const diasAtrasoProjeto = deadlineAtrasado
+    ? Math.max(0, Math.floor((Date.now() - new Date(deadlineAtrasado).getTime()) / 86400000))
+    : 0;
 
   // Containers padronizados usando design tokens
   const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
@@ -136,8 +145,6 @@ export default function Inicio() {
             subLabel="Total em andamento"
             icon={<TrendingUp className="w-5 h-5 text-blue-600" />}
             to="/projetos"
-            sparklineData={MOCK_SPARKLINE_DATA}
-            sparklineLabel="últimos 30 dias"
             bgClass="bg-blue-200/95 backdrop-blur-sm"
           />
           <MetricCard
@@ -150,9 +157,9 @@ export default function Inicio() {
           />
           <MetricCardWithList
             label="Tarefas Bloqueadas"
-            value={MOCK_BLOQUEIOS.length}
+            value={cards?.tarefasBloqueadas ?? 0}
             subLabel="Tarefas bloqueadas"
-            items={MOCK_BLOQUEIOS}
+            items={[]}
             variant="bloqueios"
             icon={<Lock className="w-5 h-5 text-red-600" />}
             to="/tarefas?status=BLOQUEADA"
@@ -160,9 +167,9 @@ export default function Inicio() {
           />
           <MetricCardWithList
             label="Próximas entregas"
-            value={MOCK_PROXIMAS_ENTREGAS.length}
+            value={cards?.marcosProximos ?? 0}
             subLabel="Mês vigente"
-            items={MOCK_PROXIMAS_ENTREGAS}
+            items={proximosMarcosCardItems}
             variant="milestones"
             icon={<Flag className="w-5 h-5 text-emerald-600" />}
             onClick={() => setShowProximasEntregas(true)}
@@ -179,15 +186,16 @@ export default function Inicio() {
         </div>
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3`}>
           <ProjetoAtrasadoCard
-            nome={MOCK_PROJETO_ATRASADO.nome}
-            diasAtraso={MOCK_PROJETO_ATRASADO.diasAtraso}
+            nome={projetoAtrasado?.nome ?? '—'}
+            diasAtraso={diasAtrasoProjeto}
+            count={cards?.projetosAtrasados ?? 0}
             to="/projetos?filter=atrasados"
           />
           <MetricCardWithList
             label="Prazos vencidos"
             value={cards?.prazosVencidos ?? 0}
-            subLabel={`${MOCK_TAREFAS_VENCIDAS.length} Tarefas vencidas`}
-            items={MOCK_TAREFAS_VENCIDAS}
+            subLabel={`${cards?.prazosVencidos ?? 0} Tarefas vencidas`}
+            items={[]}
             variant="vencidas"
             icon={<AlertTriangle className="w-5 h-5 text-red-600" />}
             to="/tarefas?view=vencidas"
@@ -197,7 +205,7 @@ export default function Inicio() {
             label="Membros sobrecarregados"
             value={cards?.membrosSobrecarregados ?? 0}
             subLabel="Membros acima da capacidade"
-            items={MOCK_SOBRECARREGADOS}
+            items={[]}
             variant="sobrecarregados"
             icon={<Users className="w-5 h-5 text-orange-600" />}
             to="/time?view=carga"
@@ -228,7 +236,7 @@ export default function Inicio() {
             <ProximasEntregasSection marcos={data?.proximosMarcos ?? []} loading={loading} />
           </section>
           <section className={containerClass}>
-            <LogPreviewSection entries={logPreview} />
+            <LogPreviewSection entries={(data?.feedAtividade ?? []).slice(0, 5)} />
           </section>
         </div>
       </div>

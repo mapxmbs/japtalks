@@ -72,20 +72,30 @@ router.use(authenticateToken);
 router.use(requireJapStationAccess);
 
 // GET /api/japstation/reports/executive — dados do dashboard executivo
-router.get('/executive', async (_req: AuthRequest, res: Response) => {
+router.get('/executive', async (req: AuthRequest, res: Response) => {
   try {
+    const userId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
+    const accessibleIds = isAdmin
+      ? undefined
+      : (await prisma.japProjectMember.findMany({ where: { userId }, select: { projetoId: true } })).map(m => m.projetoId);
+
     const projects = await prisma.japProject.findMany({
-      where: { status: { not: 'CANCELADO' } },
+      where: {
+        status: { not: 'CANCELADO' },
+        ...(accessibleIds ? { id: { in: accessibleIds } } : {}),
+      },
       include: {
         pm: { select: { id: true, name: true } },
         _count: { select: { tarefas: true, milestones: true } },
       },
     });
+    const projectIdFilter = accessibleIds ? { in: accessibleIds } : undefined;
     const totalTasks = await prisma.japTask.count({
-      where: { projeto: { status: { not: 'CANCELADO' } } },
+      where: { projeto: { status: { not: 'CANCELADO' }, ...(projectIdFilter ? { id: projectIdFilter } : {}) } },
     });
     const completedTasks = await prisma.japTask.count({
-      where: { status: 'CONCLUIDA', projeto: { status: { not: 'CANCELADO' } } },
+      where: { status: 'CONCLUIDA', projeto: { status: { not: 'CANCELADO' }, ...(projectIdFilter ? { id: projectIdFilter } : {}) } },
     });
     const progressPercent = totalTasks ? Math.round((completedTasks / totalTasks) * 100) : 0;
     const now = new Date();
@@ -93,7 +103,7 @@ router.get('/executive', async (_req: AuthRequest, res: Response) => {
     const tarefasEntreguesNoMes = await prisma.japTask.count({
       where: {
         status: 'CONCLUIDA',
-        projeto: { status: { not: 'CANCELADO' } },
+        projeto: { status: { not: 'CANCELADO' }, ...(projectIdFilter ? { id: projectIdFilter } : {}) },
         atualizadoEm: { gte: startOfMonth },
       },
     });

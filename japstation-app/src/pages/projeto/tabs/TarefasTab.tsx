@@ -11,7 +11,8 @@ import clsx from 'clsx';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
-import type { JapTask } from '@/types/japstation';
+import type { JapTask, JapProjectMember } from '@/types/japstation';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
 import {
   loadPersistedTasksRaw,
   savePersistedTasksRaw,
@@ -144,17 +145,6 @@ function compareTasksForListSort(
   }
 }
 
-const MOCK_RESPONSAVEIS = [
-  { id: 'u1', name: 'Maria Silva' },
-  { id: 'u2', name: 'João Santos' },
-  { id: 'u3', name: 'Ana Costa' },
-  { id: 'u4', name: 'Carlos Mendes' },
-  { id: 'u5', name: 'Fernanda Lima' },
-];
-
-/** Usuário logado no mock (filtros “minhas”, “delegadas”, etc.) — João Santos */
-const CURRENT_USER_ID = 'u2';
-
 function isPrazoVencido(t: Task): boolean {
   if (!t.prazo || t.status === 'CONCLUIDA') return false;
   const taskDate = new Date(t.prazo);
@@ -164,81 +154,6 @@ function isPrazoVencido(t: Task): boolean {
   return taskDate < today;
 }
 
-const INITIAL_TASKS: Task[] = [
-  { 
-    id: '1', numero: 1, titulo: 'Configurar ambiente de desenvolvimento', 
-    descricao: 'Configurar Docker, Node.js, PostgreSQL e todas as dependências necessárias para o ambiente de desenvolvimento local.',
-    status: 'CONCLUIDA', prioridade: 'ALTA', prazo: '2026-03-10', 
-    responsavel: { id: 'u1', name: 'Maria Silva' }, criadoPorId: 'u1', tags: ['setup', 'devops'],
-    createdAt: '2026-03-01',
-    notas: [
-      { id: 'n1', content: 'Docker compose configurado com sucesso', author: 'Maria Silva', createdAt: '2026-03-02', relevancia: 'ALTA' },
-      { id: 'n2', content: 'Adicionado script de inicialização', author: 'João Santos', createdAt: '2026-03-03', relevancia: 'MEDIA' },
-    ],
-    arquivos: [
-      { id: 'f1', name: 'docker-compose.yml', size: '2.5 KB', type: 'yml', uploadedBy: 'Maria Silva', uploadedAt: '2026-03-02' },
-    ],
-    membros: [
-      { id: 'u1', name: 'Maria Silva', role: 'Responsável' },
-      { id: 'u2', name: 'João Santos', role: 'Colaborador' },
-    ],
-  },
-  { 
-    id: '2', numero: 2, titulo: 'Criar estrutura do banco de dados', 
-    descricao: 'Modelar e implementar o schema do banco de dados PostgreSQL com todas as tabelas necessárias.',
-    status: 'EM_ANDAMENTO', prioridade: 'ALTA', prazo: '2026-03-15', 
-    responsavel: { id: 'u2', name: 'João Santos' }, criadoPorId: 'u1', tags: ['backend', 'database'],
-    createdAt: '2026-03-02',
-    notas: [],
-    arquivos: [],
-    membros: [{ id: 'u2', name: 'João Santos', role: 'Responsável' }],
-  },
-  { 
-    id: '3', numero: 3, titulo: 'Implementar autenticação JWT', 
-    descricao: 'Criar sistema de autenticação utilizando JSON Web Tokens com refresh token.',
-    status: 'EM_ANDAMENTO', prioridade: 'MEDIA', prazo: '2026-03-18', 
-    responsavel: { id: 'u1', name: 'Maria Silva' }, criadoPorId: 'u2', tags: ['backend', 'auth', 'security'],
-    createdAt: '2026-03-03',
-    notas: [{ id: 'n3', content: 'Usando biblioteca jose para JWT', author: 'Maria Silva', createdAt: '2026-03-05', relevancia: 'MEDIA' }],
-    arquivos: [],
-    membros: [{ id: 'u1', name: 'Maria Silva', role: 'Responsável' }],
-  },
-  { 
-    id: '4', numero: 4, titulo: 'Desenvolver tela de login', 
-    descricao: 'Criar interface de login responsiva com validações e feedback visual.',
-    status: 'NAO_INICIADA', prioridade: 'MEDIA', prazo: '2026-03-20', 
-    responsavel: { id: 'u3', name: 'Ana Costa' }, criadoPorId: 'u3', tags: ['frontend', 'ui'],
-    createdAt: '2026-03-04',
-    notas: [],
-    arquivos: [],
-    membros: [{ id: 'u3', name: 'Ana Costa', role: 'Responsável' }],
-  },
-  { 
-    id: '5', numero: 5, titulo: 'Criar componentes de UI base', 
-    descricao: 'Desenvolver biblioteca de componentes reutilizáveis: Button, Input, Card, Modal, etc.',
-    status: 'EM_REVISAO', prioridade: 'BAIXA', prazo: '2026-03-12', 
-    responsavel: { id: 'u3', name: 'Ana Costa' }, criadoPorId: 'u3', tags: ['frontend', 'ui', 'design-system'],
-    createdAt: '2026-03-05',
-    notas: [],
-    arquivos: [
-      { id: 'f2', name: 'components-spec.pdf', size: '1.2 MB', type: 'pdf', uploadedBy: 'Ana Costa', uploadedAt: '2026-03-06' },
-    ],
-    membros: [
-      { id: 'u3', name: 'Ana Costa', role: 'Responsável' },
-      { id: 'u4', name: 'Carlos Mendes', role: 'Revisor' },
-    ],
-  },
-  { 
-    id: '6', numero: 6, titulo: 'Documentar API endpoints', 
-    descricao: 'Criar documentação Swagger/OpenAPI para todos os endpoints da API.',
-    status: 'BLOQUEADA', prioridade: 'BAIXA', prazo: '2026-03-25', 
-    responsavel: { id: 'u2', name: 'João Santos' }, criadoPorId: 'u1', tags: ['docs', 'api'],
-    createdAt: '2026-03-06',
-    notas: [{ id: 'n4', content: 'Aguardando finalização dos endpoints', author: 'João Santos', createdAt: '2026-03-07', relevancia: 'BAIXA' }],
-    arquivos: [],
-    membros: [{ id: 'u2', name: 'João Santos', role: 'Responsável' }],
-  },
-];
 
 function nextNumeroFromTasks(ts: Task[]): number {
   if (!ts.length) return 1;
@@ -256,19 +171,28 @@ function buildInitialTasksForProject(
   if (seedJapTasks && seedJapTasks.length > 0) {
     return japTasksToPersistedShape(seedJapTasks) as Task[];
   }
-  return INITIAL_TASKS;
+  return [];
 }
 
 interface TarefasTabProps {
   projectId: string;
   /** Tarefas vindas da API/mock quando ainda não há cópia local */
   seedJapTasks?: JapTask[] | null;
+  members?: JapProjectMember[];
   onShowHistory?: () => void;
 }
 
 type FilterTabId = 'todas' | 'minhas' | 'criadas' | 'vencidas' | 'delegadas-para' | 'delegadas-por';
 
-export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTabProps) {
+export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistory }: TarefasTabProps) {
+  const { user } = useAuthGuard();
+  const currentUserId = user?.id ?? '';
+
+  const responsaveis = useMemo(() =>
+    members.map((m) => ({ id: m.userId, name: m.user?.name ?? 'Membro' })),
+    [members]
+  );
+
   const [searchParams] = useSearchParams();
   const responsavelFilter = searchParams.get('responsavel');
   const statusFilter = searchParams.get('status');
@@ -374,21 +298,21 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
 
   const filterCounts = useMemo(() => {
     const minhas = tasks.filter(
-      (t) => t.responsavel?.id === CURRENT_USER_ID && t.status !== 'CONCLUIDA'
+      (t) => t.responsavel?.id === currentUserId && t.status !== 'CONCLUIDA'
     ).length;
-    const criadas = tasks.filter((t) => t.criadoPorId === CURRENT_USER_ID).length;
+    const criadas = tasks.filter((t) => t.criadoPorId === currentUserId).length;
     const vencidas = tasks.filter((t) => isPrazoVencido(t)).length;
     const delegadasPara = tasks.filter(
       (t) =>
-        t.responsavel?.id === CURRENT_USER_ID &&
-        t.criadoPorId !== CURRENT_USER_ID &&
+        t.responsavel?.id === currentUserId &&
+        t.criadoPorId !== currentUserId &&
         t.status !== 'CONCLUIDA'
     ).length;
     const delegadasPor = tasks.filter(
       (t) =>
-        t.criadoPorId === CURRENT_USER_ID &&
+        t.criadoPorId === currentUserId &&
         t.responsavel?.id != null &&
-        t.responsavel.id !== CURRENT_USER_ID &&
+        t.responsavel.id !== currentUserId &&
         t.status !== 'CONCLUIDA'
     ).length;
     return { minhas, criadas, vencidas, delegadasPara, delegadasPor };
@@ -406,25 +330,25 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
         return tasks;
       case 'minhas':
         return tasks.filter(
-          (t) => t.responsavel?.id === CURRENT_USER_ID && t.status !== 'CONCLUIDA'
+          (t) => t.responsavel?.id === currentUserId && t.status !== 'CONCLUIDA'
         );
       case 'criadas':
-        return tasks.filter((t) => t.criadoPorId === CURRENT_USER_ID);
+        return tasks.filter((t) => t.criadoPorId === currentUserId);
       case 'vencidas':
         return tasks.filter((t) => isPrazoVencido(t));
       case 'delegadas-para':
         return tasks.filter(
           (t) =>
-            t.responsavel?.id === CURRENT_USER_ID &&
-            t.criadoPorId !== CURRENT_USER_ID &&
+            t.responsavel?.id === currentUserId &&
+            t.criadoPorId !== currentUserId &&
             t.status !== 'CONCLUIDA'
         );
       case 'delegadas-por':
         return tasks.filter(
           (t) =>
-            t.criadoPorId === CURRENT_USER_ID &&
+            t.criadoPorId === currentUserId &&
             t.responsavel?.id != null &&
-            t.responsavel.id !== CURRENT_USER_ID &&
+            t.responsavel.id !== currentUserId &&
             t.status !== 'CONCLUIDA'
         );
       default:
@@ -572,15 +496,15 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
       status: newTaskStatus,
       prioridade: newTask.prioridade,
       prazo: newTask.prazo || undefined,
-      responsavel: newTask.responsavelId ? MOCK_RESPONSAVEIS.find(r => r.id === newTask.responsavelId) : undefined,
-      criadoPorId: CURRENT_USER_ID,
+      responsavel: newTask.responsavelId ? responsaveis.find(r => r.id === newTask.responsavelId) : undefined,
+      criadoPorId: currentUserId,
       tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
       createdAt: new Date().toISOString().split('T')[0],
       notas: [],
       arquivos: [],
       membros: newTask.responsavelId ? [{ 
         id: newTask.responsavelId, 
-        name: MOCK_RESPONSAVEIS.find(r => r.id === newTask.responsavelId)?.name || '', 
+        name: responsaveis.find(r => r.id === newTask.responsavelId)?.name || '', 
         role: 'Responsável' 
       }] : [],
     };
@@ -635,7 +559,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
       status: editForm.status,
       prioridade: editForm.prioridade,
       prazo: editForm.prazo || undefined,
-      responsavel: editForm.responsavelId ? MOCK_RESPONSAVEIS.find(r => r.id === editForm.responsavelId) : undefined,
+      responsavel: editForm.responsavelId ? responsaveis.find(r => r.id === editForm.responsavelId) : undefined,
       tags: editForm.tags ? editForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : undefined,
     };
     
@@ -691,7 +615,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
   const handleAddMember = (memberId: string) => {
     if (!selectedTask) return;
     
-    const member = MOCK_RESPONSAVEIS.find(r => r.id === memberId);
+    const member = responsaveis.find(r => r.id === memberId);
     if (!member) return;
     
     const alreadyAdded = selectedTask.membros?.some(m => m.id === memberId);
@@ -1008,7 +932,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
                         className={clsx(STYLES.input, 'mt-1')}
                       >
                         <option value="TODOS">Todos</option>
-                        {MOCK_RESPONSAVEIS.map((r) => (
+                        {responsaveis.map((r) => (
                           <option key={r.id} value={r.id}>{r.name}</option>
                         ))}
                       </select>
@@ -1455,7 +1379,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
                           className={clsx(STYLES.input, 'mt-1')}
                         >
                           <option value="">Selecione...</option>
-                          {MOCK_RESPONSAVEIS.map((r) => (
+                          {responsaveis.map((r) => (
                             <option key={r.id} value={r.id}>{r.name}</option>
                           ))}
                         </select>
@@ -1734,7 +1658,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setShowAddMember(false)} />
                       <div className="absolute left-0 top-full mt-2 w-64 bg-white border border-zinc-200 rounded-xl shadow-xl z-20 py-2">
-                        {MOCK_RESPONSAVEIS.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).map((person) => (
+                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).map((person) => (
                           <button
                             key={person.id}
                             onClick={() => handleAddMember(person.id)}
@@ -1744,7 +1668,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
                             <span className="text-sm text-zinc-700">{person.name}</span>
                           </button>
                         ))}
-                        {MOCK_RESPONSAVEIS.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).length === 0 && (
+                        {responsaveis.filter(r => !selectedTask.membros?.some(m => m.id === r.id)).length === 0 && (
                           <p className="px-4 py-2 text-sm text-zinc-400">Todos já foram adicionados</p>
                         )}
                       </div>
@@ -2111,7 +2035,7 @@ export function TarefasTab({ projectId, seedJapTasks, onShowHistory }: TarefasTa
                   className={clsx(STYLES.input, 'mt-1')}
                 >
                   <option value="">Selecione...</option>
-                  {MOCK_RESPONSAVEIS.map((r) => (
+                  {responsaveis.map((r) => (
                     <option key={r.id} value={r.id}>{r.name}</option>
                   ))}
                 </select>

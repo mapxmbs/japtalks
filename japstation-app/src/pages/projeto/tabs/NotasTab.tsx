@@ -36,78 +36,6 @@ interface Note {
   relevancia: Relevancia;
 }
 
-const MOCK_NOTES: Note[] = [
-  {
-    id: '1',
-    titulo: 'Decisão de arquitetura - Banco de dados',
-    conteudo: 'Decidido usar PostgreSQL como banco principal devido à necessidade de suporte a JSON e queries complexas. MongoDB será usado apenas para logs e analytics.\n\nMotivos da escolha:\n- Suporte a JSONB para dados semi-estruturados\n- Melhor performance em queries complexas\n- Transações ACID\n- Ecossistema maduro de ferramentas\n\nPróximos passos:\n1. Configurar instância de desenvolvimento\n2. Definir estrutura inicial de tabelas\n3. Criar migrations',
-    autor: { id: 'u1', name: 'Maria Silva' },
-    criadoEm: '2026-03-10T14:30:00Z',
-    atualizadoEm: '2026-03-10T14:30:00Z',
-    pinned: true,
-    categoria: 'Decisão',
-    relevancia: 'ALTA',
-  },
-  {
-    id: '2',
-    titulo: 'Reunião de alinhamento - Sprint 3',
-    conteudo: 'Pontos discutidos:\n- Priorização das features de autenticação\n- Definição do escopo do MVP\n- Ajuste no cronograma de entrega\n\nDecisões tomadas:\n1. Autenticação JWT será prioridade\n2. MVP focará em cadastro, login e dashboard básico\n3. Entrega adiada em 1 semana\n\nParticipantes: Maria, João, Ana, Carlos',
-    autor: { id: 'u2', name: 'João Santos' },
-    criadoEm: '2026-03-08T10:00:00Z',
-    atualizadoEm: '2026-03-08T11:30:00Z',
-    pinned: false,
-    categoria: 'Reunião',
-    relevancia: 'MEDIA',
-  },
-  {
-    id: '3',
-    titulo: 'Feedback do cliente - Protótipo v1',
-    conteudo: 'Cliente gostou da proposta visual mas solicitou ajustes na navegação.\n\nPrincipais pontos:\n- Menu lateral mais compacto\n- Breadcrumbs em todas as páginas\n- Botão de voltar mais visível\n- Cores mais suaves nos alertas',
-    autor: { id: 'u3', name: 'Ana Costa' },
-    criadoEm: '2026-03-05T16:00:00Z',
-    atualizadoEm: '2026-03-05T16:00:00Z',
-    pinned: false,
-    categoria: 'Feedback',
-    relevancia: 'BAIXA',
-  },
-  {
-    id: '4',
-    titulo: 'Kickoff do projeto - JAPLog',
-    conteudo: 'Reunião inicial do projeto realizada com toda a equipe.\n\nObjetivos definidos:\n- Entregar MVP em 3 meses\n- Usar TypeScript strict mode\n- Componentes funcionais com hooks\n- Testes unitários para funções de negócio\n- Documentar funções públicas',
-    autor: { id: 'u1', name: 'Maria Silva' },
-    criadoEm: '2026-03-01T09:00:00Z',
-    atualizadoEm: '2026-03-02T14:00:00Z',
-    pinned: true,
-    categoria: 'Kickoff',
-    relevancia: 'ALTA',
-  },
-  {
-    id: '5',
-    titulo: 'Atualização sobre o ambiente de desenvolvimento',
-    conteudo: 'Docker compose está configurado e funcionando. Todos os containers subiram corretamente.\n\nServiços rodando:\n- PostgreSQL na porta 5432\n- Redis na porta 6379\n- API na porta 3001\n- Frontend na porta 3000',
-    autor: { id: 'u1', name: 'Maria Silva' },
-    criadoEm: '2026-03-02T15:00:00Z',
-    atualizadoEm: '2026-03-02T15:00:00Z',
-    pinned: false,
-    categoria: 'Outros',
-    taskId: 'task-1',
-    taskTitulo: 'Configurar ambiente de desenvolvimento',
-    relevancia: 'BAIXA',
-  },
-  {
-    id: '6',
-    titulo: 'Usando biblioteca jose para JWT',
-    conteudo: 'Decidimos usar a biblioteca jose ao invés de jsonwebtoken por ser mais moderna e ter melhor suporte a ES modules.\n\nVantagens:\n- Suporte nativo a ES modules\n- Tipagem TypeScript melhor\n- API mais limpa\n- Ativamente mantida',
-    autor: { id: 'u1', name: 'Maria Silva' },
-    criadoEm: '2026-03-05T10:00:00Z',
-    atualizadoEm: '2026-03-05T10:00:00Z',
-    pinned: false,
-    categoria: 'Decisão',
-    taskId: 'task-3',
-    taskTitulo: 'Implementar autenticação JWT',
-    relevancia: 'MEDIA',
-  },
-];
 
 const CATEGORIAS = ['Todas', 'Reunião', 'Kickoff', 'Feedback', 'Decisão', 'Outros'];
 
@@ -122,7 +50,7 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
   
   const [search, setSearch] = useState('');
   const [categoriaAtiva, setCategoriaAtiva] = useState('Todas');
-  const [notes, setNotes] = useState<Note[]>(MOCK_NOTES);
+  const [notes, setNotes] = useState<Note[]>([]);
   const [showNewNote, setShowNewNote] = useState(false);
   const [newNote, setNewNote] = useState({ titulo: '', conteudo: '', categoria: '', relevancia: '' as Relevancia | '' });
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);

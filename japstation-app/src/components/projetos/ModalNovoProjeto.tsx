@@ -36,21 +36,6 @@ export const RESPONSABILIDADE_OPCOES = [
 
 export type ResponsabilidadeTipo = (typeof RESPONSABILIDADE_OPCOES)[number];
 
-/** Integrantes do time para protótipo. */
-const MOCK_TEAM: TeamMember[] = [
-  { id: 'mock-admin', name: 'Você (Admin/Gerente)', email: 'admin@japura.com.br', activeTasks: 0, projectCount: 0, role: 'GERENTE', especialidadePrincipal: 'PM', especialidadesSecundarias: [] },
-  { id: 'mock-mai', name: 'Mai', email: 'mai@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'UX', especialidadesSecundarias: [] },
-  { id: 'mock-marcos', name: 'Marcos', email: 'marcos@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Backend', especialidadesSecundarias: [] },
-  { id: 'mock-paulo', name: 'Paulo', email: 'paulo@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Fullstack', especialidadesSecundarias: [] },
-  { id: 'mock-silvio', name: 'Silvio', email: 'silvio@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Automação', especialidadesSecundarias: [] },
-  { id: 'mock-daniel', name: 'Daniel', email: 'daniel@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
-  { id: 'mock-vinicius', name: 'Vinicius', email: 'vinicius@empresa.com', activeTasks: 0, projectCount: 0, role: 'MEMBRO', especialidadePrincipal: 'Dev', especialidadesSecundarias: [] },
-];
-
-/** Datas padrão fictícias para protótipo */
-const MOCK_DATA_INICIO = '2026-01-03';
-const MOCK_DATA_TERMINO = '2026-06-02';
-const MOCK_PRAZO_HARD = '2026-06-10';
 
 interface ModalNovoProjetoProps {
   onClose: () => void;
@@ -88,9 +73,9 @@ export function ModalNovoProjeto({
   const [tags, setTags] = useState<string[]>([]);
   const [tagInput, setTagInput] = useState('');
 
-  const [dataInicio, setDataInicio] = useState(MOCK_DATA_INICIO);
-  const [dataTerminoPlanejada, setDataTerminoPlanejada] = useState(MOCK_DATA_TERMINO);
-  const [prazoHard, setPrazoHard] = useState(MOCK_PRAZO_HARD);
+  const [dataInicio, setDataInicio] = useState('');
+  const [dataTerminoPlanejada, setDataTerminoPlanejada] = useState('');
+  const [prazoHard, setPrazoHard] = useState('');
   const [pmId, setPmId] = useState('');
   const [membrosIds, setMembrosIds] = useState<Set<string>>(new Set());
   const [membrosAtribuicoes, setMembrosAtribuicoes] = useState<Record<string, string[]>>({});
@@ -119,12 +104,10 @@ export function ModalNovoProjeto({
   useEffect(() => {
     teamService.listar().then((res) => {
       const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      const list = Array.isArray(data) && data.length > 0 ? data : MOCK_TEAM;
-      setTeam(list);
-      if (!pmId) setPmId(list[0]?.id ?? MOCK_TEAM[0].id); // padrão: você (admin)
+      setTeam(data);
+      if (!pmId && data.length > 0) setPmId(data[0].id);
     }).catch(() => {
-      setTeam(MOCK_TEAM);
-      if (!pmId) setPmId(MOCK_TEAM[0].id); // você (Admin/Gerente) como padrão
+      setTeam([]);
     });
   }, []);
 
@@ -276,43 +259,20 @@ export function ModalNovoProjeto({
                   : null,
             }),
       };
-      let projectId: string;
-      try {
-        const res = await projetosService.criar(payload);
-        projectId = (res.data as { data?: { id: string } })?.data?.id ?? '';
-        if (!projectId) throw new Error('Projeto criado sem ID');
-        const toAdd = [...membrosIds].filter((id) => id !== pmId);
-        for (const userId of toAdd) {
-          await japApi.post(`/projects/${projectId}/members`, {
-            userId,
-            role: 'MEMBRO',
-            atribuicao: (membrosAtribuicoes[userId] ?? []).length > 0
-              ? (membrosAtribuicoes[userId] ?? []).join(', ')
-              : undefined,
-          });
-        }
-        toast.success('Projeto criado com sucesso.');
-      } catch (apiErr: unknown) {
-        const isDbError = String((apiErr as { response?: { data?: unknown } })?.response?.data ?? '').includes('does not exist') || (apiErr as { response?: { status: number } })?.response?.status === 500;
-        if (isDbError) {
-          projectId = `prototipo-${Date.now()}`;
-          try {
-            const stored = JSON.parse(localStorage.getItem('jap_projetos_prototipo') || '[]');
-            stored.push({ id: projectId, ...payload, membrosAtribuicoes, criadoEm: new Date().toISOString() });
-            localStorage.setItem('jap_projetos_prototipo', JSON.stringify(stored));
-            toast.success('Projeto salvo localmente (modo protótipo). Banco de teste indisponível.');
-          } catch {
-            toast.error('Erro ao criar projeto. Tabela jap_projects pode não existir no banco.');
-            setLoading(false);
-            return;
-          }
-        } else {
-          const msg = (apiErr as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao criar projeto.';
-          toast.error(msg);
-          setLoading(false);
-          return;
-        }
+      const res = await projetosService.criar(payload);
+      const projectId = (res.data as { data?: { id: string } })?.data?.id ?? '';
+      if (!projectId) throw new Error('Projeto criado sem ID');
+      const toAdd = [...membrosIds].filter((id) => id !== pmId);
+      for (const userId of toAdd) {
+        await japApi.post(`/projects/${projectId}/members`, {
+          userId,
+          role: 'MEMBRO',
+          atribuicao: (membrosAtribuicoes[userId] ?? []).length > 0
+            ? (membrosAtribuicoes[userId] ?? []).join(', ')
+            : undefined,
+        });
       }
+      toast.success('Projeto criado com sucesso.');
       onCreated(projectId);
     } catch (err: unknown) {
       const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao criar projeto.';

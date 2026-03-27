@@ -27,6 +27,7 @@ import type { TableColumn, TableRow, TableRole } from '@japhub/shared'
 import { hasMinRole } from '@japhub/shared'
 import { filesApi, type FileMetadata } from '../../services/filesApi'
 import { extractFileIds } from '../../utils/fieldMapping'
+import { ZoomableImage } from '../ui/ZoomableImage'
 
 interface SubmissionDetailModalProps {
   isOpen: boolean
@@ -251,18 +252,31 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
       </div>
 
       {/* Content */}
-      <div className="relative flex-1 flex items-center justify-center p-4 overflow-hidden">
+      <div className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-4">
         {loadingPreview ? (
-          <Loader2 className="w-10 h-10 text-white/50 animate-spin" />
+          <div className="flex flex-1 items-center justify-center">
+            <Loader2 className="w-10 h-10 text-white/50 animate-spin" />
+          </div>
         ) : previewUrl ? (
           isPdf ? (
-            <iframe src={previewUrl} className="w-full h-full max-w-4xl rounded-lg bg-white" title="PDF Preview" />
+            <iframe
+              src={previewUrl}
+              className="mx-auto h-full min-h-0 w-full max-w-4xl flex-1 rounded-lg bg-white"
+              title="PDF Preview"
+            />
           ) : (
-            <img src={previewUrl} alt={file.meta.originalName} className="max-w-full max-h-full object-contain rounded-lg shadow-2xl" />
+            <ZoomableImage
+              src={previewUrl}
+              alt={file.meta.originalName || file.meta.filename || ''}
+              resetKey={file.fileId}
+              variant="dark"
+              wrapperClassName="relative flex min-h-0 w-full flex-1 flex-col"
+              scrollClassName="min-h-0 w-full flex-1 overflow-auto"
+            />
           )
         ) : (
-          <div className="text-white/50 text-sm text-center">
-            <FileIcon className="w-12 h-12 mx-auto mb-2 opacity-50" />
+          <div className="flex flex-1 flex-col items-center justify-center text-center text-sm text-white/50">
+            <FileIcon className="mx-auto mb-2 h-12 w-12 opacity-50" />
             Não foi possível carregar a pré-visualização
           </div>
         )}

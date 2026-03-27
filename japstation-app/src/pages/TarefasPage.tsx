@@ -1,10 +1,14 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, LayoutGrid, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, Plus, CheckCircle2, MoreHorizontal, Search, ChevronDown, MessageSquare, Paperclip, FileText, Download, Upload, Filter, CheckCircle, Trash2, ArrowRightLeft, Check } from 'lucide-react';
+import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
-import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
+import { tasksService, type TaskListItem } from '@/services/tasks.service';
+import { projetosService } from '@/services/projetos.service';
+import { teamService } from '@/services/team.service';
+import { useAuthGuard } from '@/hooks/useAuthGuard';
+import toast from 'react-hot-toast';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
@@ -16,55 +20,7 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
-type Relevancia = 'ALTA' | 'MEDIA' | 'BAIXA';
 
-interface TaskNote {
-  id: string;
-  content: string;
-  author: string;
-  createdAt: string;
-  relevancia: Relevancia;
-  taskId: string; // ID da tarefa à qual a nota pertence
-}
-
-interface TaskFile {
-  id: string;
-  name: string;
-  size: string;
-  type: string;
-  uploadedBy: string;
-  uploadedAt: string;
-  taskId: string; // ID da tarefa à qual o arquivo pertence
-  url?: string;
-}
-
-interface MockTask {
-  id: string;
-  titulo: string;
-  descricao?: string;
-  status: string;
-  prazo: string | null;
-  dataInicio?: string | null;
-  dataFim?: string | null;
-  projetoId: string;
-  projetoNome: string;
-  moduloId?: string | null;
-  moduloNome?: string | null;
-  projetoPaiId?: string | null;
-  projetoPaiNome?: string | null;
-  responsavel: string;
-  criadoPor: string; // Quem criou a tarefa
-  delegadoPor?: string; // Quem delegou (para tarefas delegadas para mim)
-  prioridade: 'BAIXA' | 'MEDIA' | 'ALTA';
-  tags?: string[];
-  criadoEm?: string;
-  notas?: TaskNote[];
-  arquivos?: TaskFile[];
-}
-
-const NOW = new Date();
-const iso = (d: Date) => d.toISOString().slice(0, 10);
-const addDays = (d: Date, n: number) => new Date(d.getTime() + n * 24 * 60 * 60 * 1000);
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary },
@@ -81,299 +37,30 @@ const PRIORITY_CONFIG: Record<string, { label: string; color: string }> = {
   ALTA: { label: 'Alta', color: DesignTokens.text.error },
 };
 
-const RELEVANCIA_CONFIG: Record<Relevancia, { label: string; color: string; bg: string; border: string }> = {
-  ALTA: { label: 'Alta', color: 'text-red-700', bg: 'bg-red-50', border: 'border-red-200' },
-  MEDIA: { label: 'Média', color: 'text-amber-700', bg: 'bg-amber-50', border: 'border-amber-200' },
-  BAIXA: { label: 'Baixa', color: 'text-emerald-700', bg: 'bg-emerald-50', border: 'border-emerald-200' },
-};
 
-const MOCK_RESPONSAVEIS = [
-  { id: 'u1', name: 'Você' },
-  { id: 'u2', name: 'Maria Silva' },
-  { id: 'u3', name: 'João Santos' },
-  { id: 'u4', name: 'Ana Costa' },
-  { id: 'u5', name: 'Carlos Mendes' },
-];
 
-// Dados mockados de projetos e módulos
-interface MockProject {
-  id: string;
-  nome: string;
-  modulos: MockModule[];
-}
-
-interface MockModule {
-  id: string;
-  nome: string;
-  projetoId: string;
-}
-
-const MOCK_PROJETOS: MockProject[] = [
-  {
-    id: 'p1',
-    nome: 'Sistema de Pagamentos',
-    modulos: [
-      { id: 'm1', nome: 'Backend', projetoId: 'p1' },
-      { id: 'm2', nome: 'Frontend', projetoId: 'p1' },
-      { id: 'm3', nome: 'Mobile', projetoId: 'p1' },
-    ],
-  },
-  {
-    id: 'p2',
-    nome: 'Portal do Cliente',
-    modulos: [
-      { id: 'm4', nome: 'Dashboard', projetoId: 'p2' },
-      { id: 'm5', nome: 'Perfil', projetoId: 'p2' },
-      { id: 'm6', nome: 'Configurações', projetoId: 'p2' },
-    ],
-  },
-  {
-    id: 'p3',
-    nome: 'App Mobile V2',
-    modulos: [
-      { id: 'm7', nome: 'iOS', projetoId: 'p3' },
-      { id: 'm8', nome: 'Android', projetoId: 'p3' },
-    ],
-  },
-  {
-    id: 'p4',
-    nome: 'Dashboard Executivo',
-    modulos: [
-      { id: 'm9', nome: 'Relatórios', projetoId: 'p4' },
-      { id: 'm10', nome: 'Analytics', projetoId: 'p4' },
-    ],
-  },
-  {
-    id: 'p5',
-    nome: 'API de Integração',
-    modulos: [
-      { id: 'm11', nome: 'Gateway', projetoId: 'p5' },
-      { id: 'm12', nome: 'Webhooks', projetoId: 'p5' },
-    ],
-  },
-];
-
-/** Dados fictícios de tarefas para visualização em todas as abas */
-function getMockTasks(): MockTask[] {
-  return [
-    { 
-      id: 't1', 
-      titulo: 'Revisar especificação da API', 
-      descricao: 'Revisar e validar a especificação da API de pagamentos, garantindo que todos os endpoints estejam documentados corretamente.',
-      status: 'EM_ANDAMENTO', 
-      prazo: iso(addDays(NOW, 2)),
-      dataInicio: iso(addDays(NOW, -3)),
-      dataFim: iso(addDays(NOW, 2)),
-      projetoId: 'p1',
-      projetoNome: 'API de Pagamentos', 
-      projetoPaiId: 'p1',
-      projetoPaiNome: 'Sistema de Pagamentos',
-      moduloId: 'm1',
-      moduloNome: 'Backend',
-      responsavel: 'Você', 
-      criadoPor: 'Maria Silva',
-      delegadoPor: 'Maria Silva',
-      prioridade: 'ALTA',
-      tags: ['backend', 'api', 'documentação'],
-      criadoEm: iso(addDays(NOW, -5)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't2', 
-      titulo: 'Implementar endpoint de listagem', 
-      descricao: 'Criar o endpoint GET /api/payments para listar pagamentos com filtros e paginação.',
-      status: 'EM_ANDAMENTO', 
-      prazo: iso(addDays(NOW, 5)),
-      dataInicio: iso(addDays(NOW, -1)),
-      dataFim: iso(addDays(NOW, 5)),
-      projetoId: 'p1',
-      projetoNome: 'API de Pagamentos', 
-      responsavel: 'Você', 
-      criadoPor: 'Você',
-      prioridade: 'MEDIA',
-      tags: ['backend', 'api'],
-      criadoEm: iso(addDays(NOW, -3)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't3', 
-      titulo: 'Testes E2E do fluxo de login', 
-      status: 'NAO_INICIADA', 
-      prazo: iso(addDays(NOW, 7)),
-      dataInicio: null,
-      dataFim: iso(addDays(NOW, 7)),
-      projetoId: 'p2',
-      projetoNome: 'Portal do Cliente', 
-      responsavel: 'Você', 
-      criadoPor: 'Você',
-      prioridade: 'MEDIA',
-      tags: ['testes', 'e2e'],
-      criadoEm: iso(addDays(NOW, -2)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't4', 
-      titulo: 'Documentar decisões de arquitetura', 
-      descricao: 'Documentar as decisões arquiteturais tomadas durante o desenvolvimento do portal.',
-      status: 'EM_REVISAO', 
-      prazo: iso(addDays(NOW, -1)),
-      dataInicio: iso(addDays(NOW, -5)),
-      dataFim: iso(addDays(NOW, -1)),
-      projetoId: 'p2',
-      projetoNome: 'Portal do Cliente',
-      projetoPaiId: 'p2',
-      projetoPaiNome: 'Portal do Cliente',
-      moduloId: 'm4',
-      moduloNome: 'Dashboard',
-      responsavel: 'Você', 
-      criadoPor: 'Ana Costa',
-      delegadoPor: 'Ana Costa',
-      prioridade: 'BAIXA',
-      tags: ['documentação'],
-      criadoEm: iso(addDays(NOW, -7)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't5', 
-      titulo: 'Configurar pipeline CI/CD', 
-      status: 'EM_ANDAMENTO', 
-      prazo: iso(addDays(NOW, -3)),
-      dataInicio: iso(addDays(NOW, -10)),
-      dataFim: iso(addDays(NOW, -3)),
-      projetoId: 'p3',
-      projetoNome: 'App Mobile V2', 
-      responsavel: 'Você', 
-      criadoPor: 'Você',
-      prioridade: 'ALTA',
-      tags: ['devops', 'ci/cd'],
-      criadoEm: iso(addDays(NOW, -10)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't6', 
-      titulo: 'Ajustes de layout no dashboard', 
-      status: 'NAO_INICIADA', 
-      prazo: iso(addDays(NOW, -2)),
-      dataInicio: null,
-      dataFim: iso(addDays(NOW, -2)),
-      projetoId: 'p4',
-      projetoNome: 'Dashboard Executivo', 
-      responsavel: 'Maria Silva', 
-      criadoPor: 'Você',
-      prioridade: 'MEDIA',
-      tags: ['frontend', 'ui'],
-      criadoEm: iso(addDays(NOW, -4)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't7', 
-      titulo: 'Integrar gateway de pagamento', 
-      status: 'EM_ANDAMENTO', 
-      prazo: iso(addDays(NOW, 4)),
-      dataInicio: iso(addDays(NOW, -2)),
-      dataFim: iso(addDays(NOW, 4)),
-      projetoId: 'p1',
-      projetoNome: 'API de Pagamentos', 
-      responsavel: 'João Santos', 
-      criadoPor: 'João Santos',
-      prioridade: 'ALTA',
-      tags: ['backend', 'integração'],
-      criadoEm: iso(addDays(NOW, -6)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't8', 
-      titulo: 'Reunião de alinhamento semanal', 
-      status: 'CONCLUIDA', 
-      prazo: iso(NOW),
-      dataInicio: iso(addDays(NOW, -7)),
-      dataFim: iso(NOW),
-      projetoId: 'p2',
-      projetoNome: 'Portal do Cliente', 
-      responsavel: 'Você', 
-      criadoPor: 'Você',
-      prioridade: 'BAIXA',
-      tags: ['reunião'],
-      criadoEm: iso(addDays(NOW, -7)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't9', 
-      titulo: 'Criar documentação da API', 
-      descricao: 'Documentar todos os endpoints da API de pagamentos com exemplos de requisição e resposta.',
-      status: 'NAO_INICIADA', 
-      prazo: iso(addDays(NOW, 10)),
-      dataInicio: null,
-      dataFim: iso(addDays(NOW, 10)),
-      projetoId: 'p1',
-      projetoNome: 'API de Pagamentos',
-      projetoPaiId: 'p1',
-      projetoPaiNome: 'Sistema de Pagamentos',
-      moduloId: 'm2',
-      moduloNome: 'Frontend',
-      responsavel: 'Você', 
-      criadoPor: 'Maria Silva',
-      delegadoPor: 'Maria Silva',
-      prioridade: 'MEDIA',
-      tags: ['documentação', 'api'],
-      criadoEm: iso(addDays(NOW, -1)),
-      notas: [],
-      arquivos: [],
-    },
-    { 
-      id: 't10', 
-      titulo: 'Implementar autenticação JWT', 
-      status: 'EM_ANDAMENTO', 
-      prazo: iso(addDays(NOW, 6)),
-      dataInicio: iso(addDays(NOW, -3)),
-      dataFim: iso(addDays(NOW, 6)),
-      projetoId: 'p2',
-      projetoNome: 'Portal do Cliente',
-      projetoPaiId: 'p2',
-      projetoPaiNome: 'Portal do Cliente',
-      moduloId: 'm5',
-      moduloNome: 'Perfil',
-      responsavel: 'Ana Costa', 
-      criadoPor: 'Você',
-      prioridade: 'ALTA',
-      tags: ['backend', 'auth'],
-      criadoEm: iso(addDays(NOW, -3)),
-      notas: [],
-      arquivos: [],
-    },
-  ];
-}
 
 export const TarefasPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const viewFromUrl = searchParams.get('view') as TabId | null;
   const initialTab: TabId = viewFromUrl && TABS.some((t) => t.id === viewFromUrl) ? viewFromUrl : 'minhas';
   const [tab, setTab] = useState<TabId>(initialTab);
-  const [selectedTask, setSelectedTask] = useState<MockTask | null>(null);
-  const [tasks, setTasks] = useState<MockTask[]>([]);
+  const [selectedTask, setSelectedTask] = useState<TaskListItem | null>(null);
+  const [tasks, setTasks] = useState<TaskListItem[]>([]);
   const [showNewTaskModal, setShowNewTaskModal] = useState(false);
   const [editMode, setEditMode] = useState(false);
-  const [editForm, setEditForm] = useState<Partial<MockTask>>({});
+  const [editForm, setEditForm] = useState<Partial<TaskListItem>>({});
   
-  // Estados para notas e arquivos
-  const [showAddNoteModal, setShowAddNoteModal] = useState(false);
-  const [newNoteContent, setNewNoteContent] = useState('');
-  const [newNoteRelevancia, setNewNoteRelevancia] = useState<Relevancia | ''>('');
-  const [showAddFileModal, setShowAddFileModal] = useState(false);
-  const [fileInputRef, setFileInputRef] = useState<HTMLInputElement | null>(null);
   
   // Estado de seleção em massa
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showBulkStatusMenu, setShowBulkStatusMenu] = useState(false);
   const bulkStatusRef = useRef<HTMLDivElement>(null);
+
+  const { user } = useAuthGuard();
+  const [loading, setLoading] = useState(true);
+  const [projects, setProjects] = useState<{ id: string; nome: string; codigoInterno: string }[]>([]);
+  const [teamMembers, setTeamMembers] = useState<{ id: string; name: string | null }[]>([]);
 
   // Estados para filtros
   const [showFilterModal, setShowFilterModal] = useState(false);
@@ -402,19 +89,41 @@ export const TarefasPage = () => {
     }
   }, [searchParams]);
 
-  useEffect(() => {
-    setTasks(getMockTasks());
+  const fetchTasks = useCallback(async () => {
+    try {
+      setLoading(true);
+      const res = await tasksService.listar();
+      setTasks(res.data?.data ?? []);
+    } catch {
+      toast.error('Erro ao carregar tarefas');
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
-  const hoje = iso(NOW);
+  useEffect(() => {
+    fetchTasks();
+  }, [fetchTasks]);
+
+  useEffect(() => {
+    projetosService.listar({ filter: 'todos' }).then(res => {
+      const data = (res.data as any)?.data ?? [];
+      setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+    }).catch(() => {});
+    teamService.listar().then(res => {
+      setTeamMembers((res.data as any)?.data ?? []);
+    }).catch(() => {});
+  }, []);
+
+  const userId = user?.id;
+  const hoje = new Date().toISOString().slice(0, 10);
   
-  // Filtros por categoria
-  const minhas = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.status !== 'CONCLUIDA'), [tasks]);
-  const criadas = useMemo(() => tasks.filter((t) => t.criadoPor === 'Você'), [tasks]);
-  const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo < hoje && t.status !== 'CONCLUIDA'), [tasks, hoje]);
-  const delegadasPara = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.criadoPor !== 'Você'), [tasks]);
-  const delegadasPor = useMemo(() => tasks.filter((t) => t.responsavel !== 'Você' && t.criadoPor === 'Você'), [tasks]);
-  const concluidas = useMemo(() => tasks.filter((t) => t.responsavel === 'Você' && t.status === 'CONCLUIDA'), [tasks]);
+  const minhas = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
+  const criadas = useMemo(() => tasks.filter((t) => t.responsavelId === userId), [tasks, userId]);
+  const vencidas = useMemo(() => tasks.filter((t) => t.prazo && t.prazo.slice(0, 10) < hoje && !['CONCLUIDA', 'CANCELADA'].includes(t.status)), [tasks, hoje]);
+  const delegadasPara = useMemo(() => tasks.filter((t) => t.responsavelId === userId && t.status !== 'CONCLUIDA'), [tasks, userId]);
+  const delegadasPor = useMemo(() => tasks.filter((t) => t.responsavelId !== userId && t.responsavelId !== null), [tasks, userId]);
+  const concluidas = useMemo(() => tasks.filter((t) => t.status === 'CONCLUIDA'), [tasks]);
 
   const setTabAndUrl = (id: TabId) => {
     setTab(id);
@@ -484,9 +193,8 @@ export const TarefasPage = () => {
       const q = search.trim().toLowerCase();
       filtered = filtered.filter((t) =>
         t.titulo.toLowerCase().includes(q) ||
-        t.projetoNome.toLowerCase().includes(q) ||
-        t.responsavel.toLowerCase().includes(q) ||
-        (t.moduloNome?.toLowerCase().includes(q) ?? false)
+        (t.projeto?.nome?.toLowerCase().includes(q) ?? false) ||
+        (t.responsavel?.name?.toLowerCase().includes(q) ?? false)
       );
     }
     
@@ -516,11 +224,10 @@ export const TarefasPage = () => {
       });
     }
     
-    // Filtro por data de fim
     if (filters.dataFim) {
       filtered = filtered.filter(t => {
-        if (!t.dataFim) return false;
-        return t.dataFim <= filters.dataFim!;
+        if (!t.prazo) return false;
+        return t.prazo <= filters.dataFim!;
       });
     }
     
@@ -585,9 +292,14 @@ export const TarefasPage = () => {
     setSelectedIds(new Set());
   };
 
-  const handleBulkComplete = () => {
-    setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: 'CONCLUIDA' } : t));
-    setSelectedIds(new Set());
+  const handleBulkComplete = async () => {
+    try {
+      await Promise.all(Array.from(selectedIds).map(id => tasksService.atualizarStatus(id, 'CONCLUIDA')));
+      setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: 'CONCLUIDA' } : t));
+      setSelectedIds(new Set());
+    } catch {
+      toast.error('Erro ao concluir tarefas');
+    }
   };
 
   const handleBulkDelete = () => {
@@ -595,23 +307,28 @@ export const TarefasPage = () => {
     setSelectedIds(new Set());
   };
 
-  const handleBulkStatusChange = (newStatus: string) => {
-    setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: newStatus } : t));
-    setSelectedIds(new Set());
-    setShowBulkStatusMenu(false);
+  const handleBulkStatusChange = async (newStatus: string) => {
+    try {
+      await Promise.all(Array.from(selectedIds).map(id => tasksService.atualizarStatus(id, newStatus)));
+      setTasks(tasks.map(t => selectedIds.has(t.id) ? { ...t, status: newStatus } : t));
+      setSelectedIds(new Set());
+      setShowBulkStatusMenu(false);
+    } catch {
+      toast.error('Erro ao alterar status');
+    }
   };
 
-  // Handlers
-  const handleMarkComplete = (taskId: string) => {
-    setTasks(tasks.map(t => t.id === taskId ? { ...t, status: 'CONCLUIDA' } : t));
+  const handleMarkComplete = async (taskId: string) => {
+    try {
+      await tasksService.atualizarStatus(taskId, 'CONCLUIDA');
+      setTasks(tasks.map(t => t.id === taskId ? { ...t, status: 'CONCLUIDA' } : t));
+    } catch {
+      toast.error('Erro ao concluir tarefa');
+    }
   };
 
-  const handleEdit = (task: MockTask) => {
+  const handleEdit = (task: TaskListItem) => {
     setSelectedTask(task);
-    // Encontrar projetoPaiId e moduloId baseado nos nomes
-    const projetoPai = MOCK_PROJETOS.find((p) => p.nome === task.projetoPaiNome);
-    const modulo = projetoPai?.modulos.find((m) => m.nome === task.moduloNome);
-    
     setEditForm({
       titulo: task.titulo,
       descricao: task.descricao,
@@ -619,33 +336,30 @@ export const TarefasPage = () => {
       prioridade: task.prioridade,
       prazo: task.prazo,
       dataInicio: task.dataInicio,
-      dataFim: task.dataFim,
-      projetoPaiId: projetoPai?.id || task.projetoPaiId,
-      moduloId: modulo?.id || task.moduloId,
+      projetoId: task.projetoId,
     });
     setEditMode(true);
   };
 
-  const handleSaveEdit = () => {
-    if (!selectedTask || !editForm.titulo || !editForm.projetoPaiId) return;
-    
-    const projetoSelecionado = MOCK_PROJETOS.find((p) => p.id === editForm.projetoPaiId);
-    const modulosDisponiveis = projetoSelecionado?.modulos || [];
-    const moduloSelecionado = modulosDisponiveis.find((m) => m.id === editForm.moduloId);
-    
-    setTasks(tasks.map(t => 
-      t.id === selectedTask.id 
-        ? { 
-            ...t, 
-            ...editForm,
-            projetoPaiNome: projetoSelecionado?.nome || t.projetoPaiNome,
-            moduloNome: moduloSelecionado?.nome || null,
-          } 
-        : t
-    ));
-    setEditMode(false);
-    setSelectedTask(null);
-    setEditForm({});
+  const handleSaveEdit = async () => {
+    if (!selectedTask || !editForm.titulo) return;
+    try {
+      await tasksService.atualizar(selectedTask.id, {
+        titulo: editForm.titulo as string,
+        descricao: editForm.descricao as string | undefined,
+        status: editForm.status as string | undefined,
+        prioridade: editForm.prioridade as string | undefined,
+        prazo: editForm.prazo as string | undefined,
+        dataInicio: editForm.dataInicio as string | undefined,
+      });
+      await fetchTasks();
+      setEditMode(false);
+      setSelectedTask(null);
+      setEditForm({});
+      toast.success('Tarefa atualizada');
+    } catch {
+      toast.error('Erro ao atualizar tarefa');
+    }
   };
 
   const handleCancelEdit = () => {
@@ -654,108 +368,27 @@ export const TarefasPage = () => {
     setEditForm({});
   };
 
-  const handleCreateTask = (newTask: Partial<MockTask>) => {
-    const projetoSelecionado = MOCK_PROJETOS.find((p) => p.id === newTask.projetoPaiId);
-    const modulosDisponiveis = projetoSelecionado?.modulos || [];
-    const moduloSelecionado = modulosDisponiveis.find((m) => m.id === newTask.moduloId);
-    
-    const task: MockTask = {
-      id: `t${Date.now()}`,
-      titulo: newTask.titulo || '',
-      descricao: newTask.descricao,
-      status: newTask.status || 'NAO_INICIADA',
-      prazo: newTask.prazo || null,
-      dataInicio: newTask.dataInicio || null,
-      dataFim: newTask.dataFim || null,
-      projetoId: newTask.projetoId || projetoSelecionado?.id || 'p1',
-      projetoNome: newTask.projetoNome || projetoSelecionado?.nome || 'Novo Projeto',
-      moduloId: newTask.moduloId,
-      moduloNome: moduloSelecionado?.nome || null,
-      projetoPaiId: newTask.projetoPaiId,
-      projetoPaiNome: projetoSelecionado?.nome || null,
-      responsavel: newTask.responsavel || 'Você',
-      criadoPor: 'Você',
-      prioridade: newTask.prioridade || 'MEDIA',
-      tags: newTask.tags,
-      criadoEm: iso(NOW),
-      notas: [],
-      arquivos: [],
-    };
-    setTasks([...tasks, task]);
-    setShowNewTaskModal(false);
+  const handleCreateTask = async (newTask: Partial<TaskListItem>) => {
+    if (!newTask.titulo || !newTask.projetoId) return;
+    try {
+      await tasksService.criar({
+        projetoId: newTask.projetoId,
+        titulo: newTask.titulo,
+        descricao: newTask.descricao,
+        status: newTask.status,
+        prioridade: newTask.prioridade,
+        prazo: newTask.prazo,
+        dataInicio: newTask.dataInicio,
+        tags: newTask.tags,
+      });
+      await fetchTasks();
+      setShowNewTaskModal(false);
+      toast.success('Tarefa criada');
+    } catch {
+      toast.error('Erro ao criar tarefa');
+    }
   };
 
-  // Handlers para notas
-  const handleAddNote = () => {
-    if (!selectedTask || !newNoteContent.trim() || !newNoteRelevancia) return;
-    
-    const note: TaskNote = {
-      id: `note-${Date.now()}`,
-      content: newNoteContent.trim(),
-      author: 'Você',
-      createdAt: new Date().toISOString(),
-      relevancia: newNoteRelevancia as Relevancia,
-      taskId: selectedTask.id,
-    };
-    
-    const updatedTasks = tasks.map(t => 
-      t.id === selectedTask.id 
-        ? { ...t, notas: [...(t.notas || []), note] }
-        : t
-    );
-    
-    setTasks(updatedTasks);
-    
-    // Atualizar tarefa selecionada com os dados atualizados
-    const updatedTask = updatedTasks.find(t => t.id === selectedTask.id);
-    if (updatedTask) {
-      setSelectedTask(updatedTask);
-    }
-    
-    // Limpar formulário
-    setNewNoteContent('');
-    setNewNoteRelevancia('');
-    setShowAddNoteModal(false);
-  };
-
-  // Handlers para arquivos
-  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!selectedTask || !e.target.files || e.target.files.length === 0) return;
-    
-    const file = e.target.files[0];
-    const fileSize = file.size > 1024 * 1024 
-      ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
-      : (file.size / 1024).toFixed(2) + ' KB';
-    
-    const taskFile: TaskFile = {
-      id: `file-${Date.now()}`,
-      name: file.name,
-      size: fileSize,
-      type: file.type || 'application/octet-stream',
-      uploadedBy: 'Você',
-      uploadedAt: new Date().toISOString(),
-      taskId: selectedTask.id,
-      url: URL.createObjectURL(file), // URL temporária para preview
-    };
-    
-    const updatedTasks = tasks.map(t => 
-      t.id === selectedTask.id 
-        ? { ...t, arquivos: [...(t.arquivos || []), taskFile] }
-        : t
-    );
-    
-    setTasks(updatedTasks);
-    
-    // Atualizar tarefa selecionada com os dados atualizados
-    const updatedTask = updatedTasks.find(t => t.id === selectedTask.id);
-    if (updatedTask) {
-      setSelectedTask(updatedTask);
-    }
-    
-    // Limpar input
-    if (e.target) e.target.value = '';
-    setShowAddFileModal(false);
-  };
 
   const filterOptions = TABS.map(t => ({ 
     id: t.id, 
@@ -911,7 +544,14 @@ export const TarefasPage = () => {
               </div>
             </div>
           )}
-          {listToShow.length === 0 ? (
+          {loading && tasks.length === 0 ? (
+            <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
+              <div className={clsx("text-center", DesignTokens.text.tertiary)}>
+                <Loader2 className="w-10 h-10 mx-auto mb-3 opacity-40 animate-spin" />
+                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "font-medium")}>Carregando tarefas...</p>
+              </div>
+            </div>
+          ) : listToShow.length === 0 ? (
             <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
               <div className={clsx("text-center", DesignTokens.text.tertiary)}>
                 <CheckSquare className="w-12 h-12 mx-auto mb-3 opacity-40" />
@@ -921,8 +561,8 @@ export const TarefasPage = () => {
           ) : (
             <ul className={DesignTokens.spacing.section}>
               {listToShow.map((task) => {
-                const estaVencida = task.prazo && task.prazo < hoje && task.status !== 'CONCLUIDA';
-                const podeEditar = task.responsavel === 'Você' || task.criadoPor === 'Você';
+                const estaVencida = task.prazo && task.prazo.slice(0, 10) < hoje && task.status !== 'CONCLUIDA';
+                const podeEditar = task.responsavelId === userId;
                 const getPriorityCardStyles = () => {
                   if (estaVencida) {
                     return 'border-red-300 bg-red-50/80 hover:bg-red-50 hover:border-red-400';
@@ -973,43 +613,27 @@ export const TarefasPage = () => {
                       <div className={clsx(DesignTokens.typography.bodySmall, "space-y-0.5")}>
                         <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, "flex-wrap")}>
                           <FolderKanban className={clsx("w-3.5 h-3.5", DesignTokens.text.tertiary)} />
-                          <span className={clsx(DesignTokens.text.secondary, "font-medium")}>{task.projetoNome}</span>
-                          {task.moduloNome && (
+                          <span className={clsx(DesignTokens.text.secondary, "font-medium")}>{task.projeto?.nome ?? '—'}</span>
+                          {task.milestone?.nome && (
                             <>
                               <span className={DesignTokens.text.muted}>·</span>
-                              <span className={DesignTokens.text.secondary}>Módulo: {task.moduloNome}</span>
+                              <span className={DesignTokens.text.secondary}>Milestone: {task.milestone.nome}</span>
                             </>
                           )}
-                          {task.projetoPaiNome && (
+                          {task.projeto?.projetoPai?.nome && (
                             <>
                               <span className={DesignTokens.text.muted}>·</span>
-                              <span className={DesignTokens.text.secondary}>Projeto pai: {task.projetoPaiNome}</span>
+                              <span className={DesignTokens.text.secondary}>Projeto pai: {task.projeto.projetoPai.nome}</span>
                             </>
                           )}
                         </p>
                         <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, "flex-wrap")}>
-                          <span className={DesignTokens.text.secondary}>Responsável: {task.responsavel}</span>
-                          {tab === 'delegadas-para' && task.delegadoPor && (
-                            <>
-                              <span className={DesignTokens.text.muted}>·</span>
-                              <span className={clsx(DesignTokens.text.secondary, "font-medium")}>Delegado por: {task.delegadoPor}</span>
-                            </>
-                          )}
+                          <span className={DesignTokens.text.secondary}>Responsável: {task.responsavel?.name ?? '—'}</span>
                         </p>
-                        {(task.dataInicio || task.dataFim) && (
+                        {task.dataInicio && (
                           <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, DesignTokens.text.tertiary)}>
-                            {task.dataInicio && (
-                              <>
-                                <Calendar className="w-3 h-3" />
-                                <span>Início: {new Date(task.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
-                              </>
-                            )}
-                            {task.dataFim && (
-                              <>
-                                {task.dataInicio && <span className={DesignTokens.text.muted}>·</span>}
-                                <span>Fim: {new Date(task.dataFim + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
-                              </>
-                            )}
+                            <Calendar className="w-3 h-3" />
+                            <span>Início: {new Date(task.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
                           </p>
                         )}
                       </div>
@@ -1138,67 +762,32 @@ export const TarefasPage = () => {
                       />
                     </div>
                     <div>
-                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data Final</label>
+                      <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
                       <input
                         type="date"
-                        value={editForm.dataFim || ''}
-                        onChange={(e) => setEditForm({ ...editForm, dataFim: e.target.value })}
+                        value={editForm.prazo || ''}
+                        onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
                         className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                       />
                     </div>
                   </div>
                   <div>
-                    <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
-                    <input
-                      type="date"
-                      value={editForm.prazo || ''}
-                      onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                    <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
+                      Projeto *
+                    </label>
+                    <SearchableDropdown
+                      options={projects.map((p) => ({ id: p.id, nome: p.nome }))}
+                      value={editForm.projetoId || null}
+                      onChange={(value) => {
+                        setEditForm({ 
+                          ...editForm, 
+                          projetoId: value || undefined,
+                        });
+                      }}
+                      placeholder="Selecione o projeto"
+                      required
                     />
                   </div>
-                  {(() => {
-                    const selectedProjeto = MOCK_PROJETOS.find((p) => p.id === editForm.projetoPaiId);
-                    const modulosDisponiveis = selectedProjeto?.modulos || [];
-                    return (
-                      <>
-                        <div>
-                          <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-                            Projeto Pai *
-                          </label>
-                          <SearchableDropdown
-                            options={MOCK_PROJETOS.map((p) => ({ id: p.id, nome: p.nome }))}
-                            value={editForm.projetoPaiId || null}
-                            onChange={(value) => {
-                              setEditForm({ 
-                                ...editForm, 
-                                projetoPaiId: value || undefined,
-                                moduloId: undefined, // Limpar módulo quando mudar projeto
-                              });
-                            }}
-                            placeholder="Selecione o projeto pai"
-                            required
-                          />
-                        </div>
-                        <div>
-                          <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-                            Módulo (opcional)
-                          </label>
-                          <SearchableDropdown
-                            options={modulosDisponiveis.map((m) => ({ id: m.id, nome: m.nome }))}
-                            value={editForm.moduloId || null}
-                            onChange={(value) => {
-                              setEditForm({ 
-                                ...editForm, 
-                                moduloId: value || undefined,
-                              });
-                            }}
-                            placeholder={editForm.projetoPaiId ? "Selecione o módulo" : "Selecione primeiro o projeto pai"}
-                            disabled={!editForm.projetoPaiId}
-                          />
-                        </div>
-                      </>
-                    );
-                  })()}
                   <div className={DesignTokens.modal.footer}>
                     <button
                       onClick={handleCancelEdit}
@@ -1208,7 +797,7 @@ export const TarefasPage = () => {
                     </button>
                     <button
                       onClick={handleSaveEdit}
-                      disabled={!editForm.titulo || !editForm.projetoPaiId}
+                      disabled={!editForm.titulo}
                       className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
                     >
                       Salvar
@@ -1273,41 +862,26 @@ export const TarefasPage = () => {
                         </div>
                         <div>
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Responsável</p>
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.responsavel}</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.responsavel?.name ?? '—'}</p>
                         </div>
                       </div>
                     </div>
                   </div>
 
                   {/* Datas */}
-                  {(selectedTask.dataInicio || selectedTask.dataFim) && (
+                  {selectedTask.dataInicio && (
                     <div className="grid grid-cols-2 gap-4">
-                      {selectedTask.dataInicio && (
-                        <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
-                          <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
-                            <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
-                          </div>
-                          <div>
-                            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data de Início</p>
-                            <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
-                              {new Date(selectedTask.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}
-                            </p>
-                          </div>
+                      <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
+                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
+                          <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
-                      )}
-                      {selectedTask.dataFim && (
-                        <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
-                          <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
-                            <Calendar className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
-                          </div>
-                          <div>
-                            <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data Final</p>
-                            <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
-                              {new Date(selectedTask.dataFim + 'T12:00:00').toLocaleDateString('pt-BR')}
-                            </p>
-                          </div>
+                        <div>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data de Início</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
+                            {new Date(selectedTask.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          </p>
                         </div>
-                      )}
+                      </div>
                     </div>
                   )}
 
@@ -1319,39 +893,28 @@ export const TarefasPage = () => {
                       </div>
                       <div>
                         <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Projeto</p>
-                        <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projetoNome}</p>
+                        <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projeto?.nome ?? '—'}</p>
                       </div>
                     </div>
-                    {selectedTask.moduloNome && (
+                    {selectedTask.milestone?.nome && (
                       <div className="flex items-center gap-3">
                         <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
                           <FolderKanban className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
-                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Módulo</p>
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.moduloNome}</p>
+                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Milestone</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.milestone.nome}</p>
                         </div>
                       </div>
                     )}
-                    {selectedTask.projetoPaiNome && (
+                    {selectedTask.projeto?.projetoPai?.nome && (
                       <div className="flex items-center gap-3">
                         <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
                           <FolderKanban className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
                         </div>
                         <div>
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Projeto Pai</p>
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projetoPaiNome}</p>
-                        </div>
-                      </div>
-                    )}
-                    {selectedTask.delegadoPor && (
-                      <div className="flex items-center gap-3">
-                        <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
-                          <UserPlus className={clsx("h-5 w-5", DesignTokens.text.tertiary)} />
-                        </div>
-                        <div>
-                          <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Delegado por</p>
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.delegadoPor}</p>
+                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>{selectedTask.projeto.projetoPai.nome}</p>
                         </div>
                       </div>
                     )}
@@ -1379,7 +942,7 @@ export const TarefasPage = () => {
                   {selectedTask.criadoEm && (
                     <div className={clsx("pt-4", DesignTokens.border.default, "border-t")}>
                       <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
-                        Criada em {new Date(selectedTask.criadoEm + 'T12:00:00').toLocaleDateString('pt-BR')} por {selectedTask.criadoPor}
+                        Criada em {new Date(selectedTask.criadoEm + 'T12:00:00').toLocaleDateString('pt-BR')}
                       </p>
                     </div>
                   )}
@@ -1387,7 +950,7 @@ export const TarefasPage = () => {
                   {/* Botões de ação - Agrupados */}
                   <div className="pt-4 border-t border-zinc-200">
                     <div className={clsx("flex flex-nowrap items-center justify-center overflow-x-auto", DesignTokens.spacing.gapSmall)}>
-                      {(selectedTask.responsavel === 'Você' || selectedTask.criadoPor === 'Você') && (
+                      {selectedTask.responsavelId === userId && (
                         <>
                           <button
                             onClick={() => handleEdit(selectedTask)}
@@ -1410,129 +973,6 @@ export const TarefasPage = () => {
                           )}
                         </>
                       )}
-                      <button
-                        onClick={() => setShowAddNoteModal(true)}
-                        className={clsx(DesignTokens.button.secondary, "whitespace-nowrap flex-shrink-0")}
-                      >
-                        <MessageSquare className="h-4 w-4" />
-                        Adicionar Nota
-                      </button>
-                      <label className={clsx(DesignTokens.button.secondary, "cursor-pointer whitespace-nowrap flex-shrink-0")}>
-                        <Paperclip className="h-4 w-4" />
-                        Anexar Arquivo
-                        <input
-                          ref={(el) => setFileInputRef(el)}
-                          type="file"
-                          onChange={handleFileUpload}
-                          className="hidden"
-                          multiple={false}
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  {/* Seção de Notas e Arquivos */}
-                  <div className={clsx("pt-6", DesignTokens.border.default, "border-t", DesignTokens.spacing.section)}>
-
-                    {/* Notas */}
-                    <div>
-                      <h3 className={clsx(DesignTokens.typography.sectionTitle, "mb-3 flex items-center", DesignTokens.spacing.gapSmall)}>
-                        <MessageSquare className="h-4 w-4" />
-                        Notas ({selectedTask.notas?.length || 0})
-                      </h3>
-                      {selectedTask.notas && selectedTask.notas.length > 0 ? (
-                        <div className={DesignTokens.spacing.section}>
-                          {selectedTask.notas.map((note) => {
-                            const relevanciaConfig = RELEVANCIA_CONFIG[note.relevancia];
-                            return (
-                              <div
-                                key={note.id}
-                                className={clsx(
-                                  DesignTokens.border.radius, 'border-2 p-4', DesignTokens.animation.transition,
-                                  relevanciaConfig.border,
-                                  relevanciaConfig.bg
-                                )}
-                              >
-                                <div className="flex items-start justify-between mb-2">
-                                  <div className={clsx("flex items-center", DesignTokens.spacing.gapSmall)}>
-                                    <span className={clsx(
-                                      'px-2 py-0.5', DesignTokens.border.radiusSmall, DesignTokens.typography.bodySmall, "font-semibold border",
-                                      relevanciaConfig.color,
-                                      relevanciaConfig.bg,
-                                      relevanciaConfig.border
-                                    )}>
-                                      Relevância: {relevanciaConfig.label}
-                                    </span>
-                                  </div>
-                                  <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
-                                    {new Date(note.createdAt).toLocaleDateString('pt-BR', {
-                                      day: '2-digit',
-                                      month: '2-digit',
-                                      year: 'numeric',
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
-                                  </span>
-                                </div>
-                                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "leading-relaxed mb-2")}>{note.content}</p>
-                                <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Por: {note.author}</p>
-                              </div>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "p-6 text-center")}>
-                          <MessageSquare className={clsx("h-8 w-8 mx-auto mb-2", DesignTokens.text.muted)} />
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.tertiary)}>Nenhuma nota adicionada ainda</p>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Arquivos */}
-                    <div>
-                      <h3 className={clsx(DesignTokens.typography.sectionTitle, "mb-3 flex items-center", DesignTokens.spacing.gapSmall)}>
-                        <Paperclip className="h-4 w-4" />
-                        Arquivos Anexados ({selectedTask.arquivos?.length || 0})
-                      </h3>
-                      {selectedTask.arquivos && selectedTask.arquivos.length > 0 ? (
-                        <div className={DesignTokens.spacing.gapSmall}>
-                          {selectedTask.arquivos.map((file) => (
-                            <div
-                              key={file.id}
-                              className={clsx("flex items-center justify-between p-3", DesignTokens.border.radius, DesignTokens.border.default, DesignTokens.bg.primary, "hover:bg-zinc-50", DesignTokens.animation.transition)}
-                            >
-                              <div className={clsx("flex items-center flex-1 min-w-0", DesignTokens.spacing.gapSmall)}>
-                                <div className={clsx("p-2", DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)}>
-                                  <FileText className={clsx("h-4 w-4", DesignTokens.text.secondary)} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-medium truncate")}>{file.name}</p>
-                                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
-                                    {file.size} • {new Date(file.uploadedAt).toLocaleDateString('pt-BR')} • Por: {file.uploadedBy}
-                                  </p>
-                                </div>
-                              </div>
-                              <div className={clsx("flex items-center flex-shrink-0", DesignTokens.spacing.gapSmall)}>
-                                {file.url && (
-                                  <a
-                                    href={file.url}
-                                    download={file.name}
-                                    className={clsx(DesignTokens.button.icon, DesignTokens.border.radiusSmall)}
-                                    title="Download"
-                                  >
-                                    <Download className="h-4 w-4" />
-                                  </a>
-                                )}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      ) : (
-                        <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "p-6 text-center")}>
-                          <Paperclip className={clsx("h-8 w-8 mx-auto mb-2", DesignTokens.text.muted)} />
-                          <p className={clsx(DesignTokens.typography.body, DesignTokens.text.tertiary)}>Nenhum arquivo anexado ainda</p>
-                        </div>
-                      )}
                     </div>
                   </div>
                 </>
@@ -1547,6 +987,8 @@ export const TarefasPage = () => {
         <NewTaskModal
           onClose={() => setShowNewTaskModal(false)}
           onSave={handleCreateTask}
+          projects={projects}
+          teamMembers={teamMembers}
         />
       )}
 
@@ -1601,7 +1043,7 @@ export const TarefasPage = () => {
                         className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
                 >
                   <option value="">Todos</option>
-                  {MOCK_PROJETOS.map((projeto) => (
+                  {projects.map((projeto) => (
                     <option key={projeto.id} value={projeto.id}>{projeto.nome}</option>
                   ))}
                 </select>
@@ -1674,85 +1116,6 @@ export const TarefasPage = () => {
         </div>
       )}
 
-      {/* Modal de Adicionar Nota */}
-      {showAddNoteModal && selectedTask && (
-        <div 
-          className={DesignTokens.modal.overlay}
-          onClick={() => {
-            setShowAddNoteModal(false);
-            setNewNoteContent('');
-            setNewNoteRelevancia('');
-          }}
-        >
-          <div 
-            className={clsx(DesignTokens.modal.container, "max-w-lg")}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className={clsx("flex items-center justify-between", DesignTokens.modal.header)}>
-              <h2 className={DesignTokens.typography.modalTitle}>Adicionar Nota</h2>
-              <button
-                onClick={() => {
-                  setShowAddNoteModal(false);
-                  setNewNoteContent('');
-                  setNewNoteRelevancia('');
-                }}
-                className={DesignTokens.button.icon}
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
-            <div className={clsx(DesignTokens.modal.body, "space-y-4")}>
-              <div>
-                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-                  Conteúdo da Nota *
-                </label>
-                <textarea
-                  value={newNoteContent}
-                  onChange={(e) => setNewNoteContent(e.target.value)}
-                  placeholder="Digite sua nota..."
-                  className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
-                  rows={5}
-                />
-              </div>
-              <div>
-                <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-                  Relevância *
-                </label>
-                <select
-                  value={newNoteRelevancia}
-                  onChange={(e) => setNewNoteRelevancia(e.target.value as Relevancia | '')}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
-                  required
-                >
-                  <option value="">Selecione...</option>
-                  <option value="ALTA">Alta</option>
-                  <option value="MEDIA">Média</option>
-                  <option value="BAIXA">Baixa</option>
-                </select>
-              </div>
-              <div className={DesignTokens.modal.footer}>
-                <button
-                  onClick={() => {
-                    setShowAddNoteModal(false);
-                    setNewNoteContent('');
-                    setNewNoteRelevancia('');
-                  }}
-                  className={DesignTokens.button.secondary}
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleAddNote}
-                  disabled={!newNoteContent.trim() || !newNoteRelevancia}
-                  className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
-                >
-                  Adicionar Nota
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
@@ -1881,42 +1244,30 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
   );
 };
 
-// Componente Modal de Nova Tarefa
 interface NewTaskModalProps {
   onClose: () => void;
-  onSave: (task: Partial<MockTask>) => void;
+  onSave: (task: Partial<TaskListItem>) => void;
+  projects: { id: string; nome: string; codigoInterno: string }[];
+  teamMembers: { id: string; name: string | null }[];
 }
 
-const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
-  const [form, setForm] = useState<Partial<MockTask>>({
+const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, teamMembers }) => {
+  const [form, setForm] = useState<Partial<TaskListItem> & { responsavelIdForm?: string }>({
     titulo: '',
     descricao: '',
     status: 'NAO_INICIADA',
     prioridade: 'MEDIA',
     prazo: null,
     dataInicio: null,
-    dataFim: null,
-    projetoNome: '',
-    moduloNome: '',
-    projetoPaiId: '',
-    projetoPaiNome: '',
-    responsavel: 'Você',
+    projetoId: '',
   });
-
-  const selectedProjeto = MOCK_PROJETOS.find((p) => p.id === form.projetoPaiId);
-  const modulosDisponiveis = selectedProjeto?.modulos || [];
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.titulo || !form.projetoPaiId) return;
-    
-    const projetoSelecionado = MOCK_PROJETOS.find((p) => p.id === form.projetoPaiId);
-    const moduloSelecionado = modulosDisponiveis.find((m) => m.id === form.moduloId);
+    if (!form.titulo || !form.projetoId) return;
     
     onSave({
       ...form,
-      projetoPaiNome: projetoSelecionado?.nome || '',
-      moduloNome: moduloSelecionado?.nome || null,
     });
   };
 
@@ -1998,81 +1349,42 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
               />
             </div>
             <div>
-              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Data Final</label>
+              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
               <input
                 type="date"
-                value={form.dataFim || ''}
-                onChange={(e) => setForm({ ...form, dataFim: e.target.value || null })}
+                value={form.prazo || ''}
+                onChange={(e) => setForm({ ...form, prazo: e.target.value || null })}
                         className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
               />
             </div>
           </div>
           <div>
-            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Prazo</label>
-            <input
-              type="date"
-              value={form.prazo || ''}
-              onChange={(e) => setForm({ ...form, prazo: e.target.value || null })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
-            />
-          </div>
-          <div>
             <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-              Projeto Pai *
+              Projeto *
             </label>
             <SearchableDropdown
-              options={MOCK_PROJETOS.map((p) => ({ id: p.id, nome: p.nome }))}
-              value={form.projetoPaiId || null}
+              options={projects.map((p) => ({ id: p.id, nome: p.nome }))}
+              value={form.projetoId || null}
               onChange={(value) => {
                 setForm({ 
                   ...form, 
-                  projetoPaiId: value || undefined,
-                  moduloId: undefined, // Limpar módulo quando mudar projeto
-                  moduloNome: undefined,
+                  projetoId: value || undefined,
                 });
               }}
-              placeholder="Selecione o projeto pai"
+              placeholder="Selecione o projeto"
               required
             />
           </div>
           <div>
-            <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>
-              Módulo (opcional)
-            </label>
-            <SearchableDropdown
-              options={modulosDisponiveis.map((m) => ({ id: m.id, nome: m.nome }))}
-              value={form.moduloId || null}
-              onChange={(value) => {
-                setForm({ 
-                  ...form, 
-                  moduloId: value || undefined,
-                });
-              }}
-              placeholder={form.projetoPaiId ? "Selecione o módulo" : "Selecione primeiro o projeto pai"}
-              disabled={!form.projetoPaiId}
-            />
-          </div>
-          {(!form.projetoPaiId || !form.moduloId) && (
-            <div>
-              <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Projeto</label>
-              <input
-                type="text"
-                value={form.projetoNome || ''}
-                onChange={(e) => setForm({ ...form, projetoNome: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
-                placeholder="Nome do projeto"
-              />
-            </div>
-          )}
-          <div>
             <label className={clsx(DesignTokens.typography.label, "mb-1 block")}>Responsável</label>
             <select
-              value={form.responsavel || 'Você'}
-              onChange={(e) => setForm({ ...form, responsavel: e.target.value })}
+              value={form.responsavelIdForm || ''}
+              onChange={(e) => setForm({ ...form, responsavelIdForm: e.target.value || undefined, responsavelId: e.target.value || null })}
                         className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
             >
-              {MOCK_RESPONSAVEIS.map((r) => (
-                <option key={r.id} value={r.name}>{r.name}</option>
+              <option value="">Selecione...</option>
+              {teamMembers.map((r) => (
+                <option key={r.id} value={r.id}>{r.name ?? '—'}</option>
               ))}
             </select>
           </div>
@@ -2096,7 +1408,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave }) => {
             </button>
             <button
               type="submit"
-              disabled={!form.titulo || !form.projetoPaiId}
+              disabled={!form.titulo || !form.projetoId}
               className={clsx(DesignTokens.button.primary, "disabled:opacity-50 disabled:cursor-not-allowed")}
             >
               Criar Tarefa

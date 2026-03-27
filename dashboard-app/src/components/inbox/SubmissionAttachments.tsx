@@ -1,5 +1,6 @@
 import React, { useEffect, useState, useCallback } from 'react'
 import { Modal } from '../ui/Modal'
+import { ZoomableImage } from '../ui/ZoomableImage'
 import { filesApi, FileMetadata } from '../../services/filesApi'
 import { extractFileIds, MappedField } from '../../utils/fieldMapping'
 import {
@@ -286,14 +287,14 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
         title={previewAtt?.meta?.originalName || 'Visualizar'}
         size="xl"
       >
-        <div className="relative min-h-[300px] flex items-center justify-center bg-japhub-gray-light rounded-lg">
+        <div className="relative flex min-h-[300px] h-[70vh] flex-col rounded-lg bg-japhub-gray-light">
           {previewUrl ? (
             isVideo(previewAtt?.meta?.mimeType) ? (
               <video
                 src={previewUrl}
                 controls
                 autoPlay={false}
-                className="w-full max-h-[70vh] rounded-lg"
+                className="max-h-full w-full rounded-lg object-contain"
                 title={previewAtt?.meta?.originalName}
               >
                 Seu navegador não suporta a reprodução deste vídeo.
@@ -301,18 +302,23 @@ export const SubmissionAttachments: React.FC<SubmissionAttachmentsProps> = ({
             ) : isPdf(previewAtt?.meta?.mimeType) ? (
               <iframe
                 src={previewUrl}
-                className="w-full h-[70vh] rounded-lg"
+                className="h-full min-h-0 w-full flex-1 rounded-lg"
                 title="PDF Preview"
               />
             ) : (
-              <img
+              <ZoomableImage
                 src={previewUrl}
-                alt={previewAtt?.meta?.originalName}
-                className="max-w-full max-h-[70vh] object-contain rounded-lg"
+                alt={previewAtt?.meta?.originalName || ''}
+                resetKey={previewAtt?.fileId}
+                variant="light"
+                wrapperClassName="relative flex min-h-0 flex-1 flex-col"
+                scrollClassName="min-h-0 w-full flex-1 overflow-auto rounded-lg"
               />
             )
           ) : (
-            <Loader2 className="w-8 h-8 text-gray-400 animate-spin" />
+            <div className="flex flex-1 items-center justify-center">
+              <Loader2 className="h-8 w-8 animate-spin text-gray-400" />
+            </div>
           )}
 
           {/* Navigation */}
