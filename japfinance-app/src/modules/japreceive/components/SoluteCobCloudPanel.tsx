@@ -115,9 +115,9 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
         )}
 
         <header className="mb-6">
-          <h1 className="text-[28px] font-bold tracking-tight text-black sm:text-[30px]">CobCloud (Solute)</h1>
+          <h1 className="text-[28px] font-bold tracking-tight text-black sm:text-[30px]">Solute</h1>
           <p className="mt-1 text-[14px] text-[#827F7F]">
-            Consulta à assessoria de cobrança (somente administradores). Dados em tempo real via API Solute.
+            Consulta à assessoria de cobrança (somente administradores).
           </p>
         </header>
 
