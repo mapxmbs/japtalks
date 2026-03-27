@@ -20,10 +20,14 @@ import { DesignTokens } from '@/constants/designTokens';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import type { JapProjectStatus } from '@/types/japstation';
+import { APP_CONFIG } from '@japhub/shared';
 
 export default function Inicio() {
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
+  // #region agent log
+  const [_dbgInfo, _setDbgInfo] = useState<string>('Carregando...');
+  // #endregion
   const [showProximasEntregas, setShowProximasEntregas] = useState(false);
   const [projetosStatus, setProjetosStatus] = useState<Record<JapProjectStatus, number>>({
     BACKLOG_IDEIAS: 0,
@@ -47,11 +51,13 @@ export default function Inicio() {
       const d = (res.data as { data?: DashboardData })?.data;
       // #region agent log
       console.log('[JAPSTATION_DEBUG] DASHBOARD_DATA', { hasData: !!d, cards: d?.cards, marcos: d?.proximosMarcos?.length, feed: d?.feedAtividade?.length });
+      _setDbgInfo(`OK | API=${APP_CONFIG.API_BASE_URL} | cards=${JSON.stringify(d?.cards ?? {})} | feed=${d?.feedAtividade?.length ?? 0}`);
       // #endregion
       setData(d ?? null);
     }).catch((err) => {
       // #region agent log
       console.error('[JAPSTATION_DEBUG] DASHBOARD_ERR', err?.message, err?.response?.status, err?.response?.data);
+      _setDbgInfo(`ERR | API=${APP_CONFIG.API_BASE_URL} | status=${err?.response?.status} | msg=${err?.message} | data=${JSON.stringify(err?.response?.data)?.slice(0,200)}`);
       // #endregion
       setData(null);
     }).finally(() => setLoading(false));
@@ -135,6 +141,11 @@ export default function Inicio() {
 
   return (
     <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
+      {/* #region agent log */}
+      <div style={{background:'#fef3c7',border:'2px solid #f59e0b',borderRadius:8,padding:'8px 12px',marginBottom:12,fontSize:11,fontFamily:'monospace',wordBreak:'break-all',color:'#92400e'}}>
+        <strong>DEBUG (remover):</strong> {_dbgInfo}
+      </div>
+      {/* #endregion */}
       {/* Indicadores principais — só os cards, sem container */}
       <section>
         <h2 className={`${DesignTokens.typography.sectionSubtitle} mb-4`}>Indicadores principais</h2>
