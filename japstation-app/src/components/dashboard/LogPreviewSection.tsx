@@ -3,10 +3,15 @@ import { Link } from 'react-router-dom';
 import { Activity } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import type { MockActivityLogEntry } from '@/data/mockConfiguracoes';
+import type { DashboardActivityItem } from '@/services/inicio.service';
+
+function refLabel(item: DashboardActivityItem): string {
+  const ref = item.refTipo === 'task' ? 'tarefa' : item.refTipo === 'milestone' ? 'marco' : item.refTipo === 'project' ? 'projeto' : 'item';
+  return `${item.tipoAcao ?? 'Alteração'} em ${ref}`;
+}
 
 interface LogPreviewSectionProps {
-  entries: MockActivityLogEntry[];
+  entries: DashboardActivityItem[];
 }
 
 export function LogPreviewSection({ entries }: LogPreviewSectionProps) {
@@ -28,11 +33,11 @@ export function LogPreviewSection({ entries }: LogPreviewSectionProps) {
         <ul className="space-y-2">
           {entries.map((entry) => (
             <li key={entry.id} className="rounded-3xl bg-white/95 backdrop-blur-sm border border-zinc-200/80 p-3 shadow-dashboard-card">
-              <p className="text-sm font-medium text-zinc-900">{entry.userName}</p>
-              <p className="text-sm text-zinc-600 mt-0.5">{entry.action}</p>
-              <p className="text-xs text-zinc-500 mt-1">{entry.entityType} · {entry.entityName}</p>
-              <time className="text-xs text-zinc-400 mt-1 block" title={new Date(entry.timestamp).toLocaleString('pt-BR')}>
-                {formatDistanceToNow(new Date(entry.timestamp), { addSuffix: true, locale: ptBR })}
+              <p className="text-sm font-medium text-zinc-900">{entry.autor?.name ?? 'Usuário'}</p>
+              <p className="text-sm text-zinc-600 mt-0.5">{refLabel(entry)}</p>
+              <p className="text-xs text-zinc-500 mt-1">{entry.refTipo} · {entry.refId.slice(0, 8)}</p>
+              <time className="text-xs text-zinc-400 mt-1 block" title={new Date(entry.criadoEm).toLocaleString('pt-BR')}>
+                {formatDistanceToNow(new Date(entry.criadoEm), { addSuffix: true, locale: ptBR })}
               </time>
             </li>
           ))}

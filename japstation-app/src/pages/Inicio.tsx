@@ -9,7 +9,6 @@ import {
   Lock,
 } from 'lucide-react';
 import { inicioService, type DashboardData } from '@/services/inicio.service';
-import { useConfig } from '@/context/ConfigContext';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { MetricCardWithList } from '@/components/dashboard/MetricCardWithList';
 import { ProjetoAtrasadoCard } from '@/components/dashboard/ProjetoAtrasadoCard';
@@ -42,8 +41,6 @@ export default function Inicio() {
     CANCELADO: 0,
   });
   const [membrosAtivos, setMembrosAtivos] = useState<number>(0);
-  const { activityLog } = useConfig();
-  const logPreview = activityLog.slice(0, 5);
 
   const fetchDashboard = useCallback(() => {
     inicioService.getDashboard().then((res) => {
@@ -118,8 +115,9 @@ export default function Inicio() {
     [data?.proximosMarcos]
   );
   const projetoAtrasado = data?.projetosEmRisco?.[0] ?? null;
-  const diasAtrasoProjeto = projetoAtrasado?.prazoHard
-    ? Math.max(0, Math.floor((Date.now() - new Date(projetoAtrasado.prazoHard).getTime()) / 86400000))
+  const deadlineAtrasado = projetoAtrasado?.prazoHard ?? projetoAtrasado?.dataTerminoPlanejada ?? null;
+  const diasAtrasoProjeto = deadlineAtrasado
+    ? Math.max(0, Math.floor((Date.now() - new Date(deadlineAtrasado).getTime()) / 86400000))
     : 0;
 
   // Containers padronizados usando design tokens
@@ -150,7 +148,7 @@ export default function Inicio() {
           />
           <MetricCardWithList
             label="Tarefas Bloqueadas"
-            value={0}
+            value={cards?.tarefasBloqueadas ?? 0}
             subLabel="Tarefas bloqueadas"
             items={[]}
             variant="bloqueios"
@@ -181,6 +179,7 @@ export default function Inicio() {
           <ProjetoAtrasadoCard
             nome={projetoAtrasado?.nome ?? '—'}
             diasAtraso={diasAtrasoProjeto}
+            count={cards?.projetosAtrasados ?? 0}
             to="/projetos?filter=atrasados"
           />
           <MetricCardWithList
@@ -228,7 +227,7 @@ export default function Inicio() {
             <ProximasEntregasSection marcos={data?.proximosMarcos ?? []} loading={loading} />
           </section>
           <section className={containerClass}>
-            <LogPreviewSection entries={logPreview} />
+            <LogPreviewSection entries={(data?.feedAtividade ?? []).slice(0, 5)} />
           </section>
         </div>
       </div>

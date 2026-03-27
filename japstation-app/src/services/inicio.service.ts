@@ -5,9 +5,9 @@ export interface DashboardCards {
   projetosAtrasados: number;
   tarefasAbertas: number;
   prazosVencidos: number;
+  tarefasBloqueadas: number;
   membrosSobrecarregados: number;
   marcosProximos: number;
-  /** Número de projetos em que o usuário é membro ou PM */
   projetosQueParticipo?: number;
 }
 
