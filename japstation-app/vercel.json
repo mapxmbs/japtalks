@@ -1,0 +1,8 @@
+{
+  "installCommand": "cd ../shared && npm install && cd ../japstation-app && npm install",
+  "buildCommand": "cd ../shared && npm run build && cd ../japstation-app && npm run build",
+  "outputDirectory": "dist",
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
