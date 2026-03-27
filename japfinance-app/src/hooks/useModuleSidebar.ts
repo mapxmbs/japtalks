@@ -297,7 +297,9 @@ export const useModuleSidebar = () => {
                       japfinance.departmentIds && 
                       japfinance.departmentIds.length > 0) || isAdmin;
         } else if (module.id === 'japreceive') {
-          hasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = isAdmin || (japfinance?.canAccess ?? false);
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
