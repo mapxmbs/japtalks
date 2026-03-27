@@ -159,28 +159,12 @@ export const useModuleSidebar = () => {
     return MODULES.map((module) => {
       let hasAccess = false;
 
+      // Para cost-centers, verificar apenas canAccess (ou é admin)
+      // A verificação de departmentIds será feita ao listar departamentos/centros de custo
       if (module.id === 'cost-centers') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         hasAccess = japfinance?.canAccess || isAdmin;
-      } else if (module.id === 'japreceive') {
-        const user = getUser();
-        const isAdmin = user?.role === 'admin';
-        const hasAnyJapReceiveRouteAccess =
-          (japfinance?.canAccessJapReceiveDashboard ?? false) ||
-          (japfinance?.canAccessJapReceiveTitulos ?? false) ||
-          (japfinance?.canAccessJapReceiveRecebiveis ?? false) ||
-          (japfinance?.canAccessJapReceiveConciliacao ?? false) ||
-          (japfinance?.canAccessJapReceiveBaixas ?? false) ||
-          (japfinance?.canAccessJapReceiveSerasa ?? false) ||
-          (japfinance?.canAccessJapReceiveJuridico ?? false) ||
-          (japfinance?.canAccessJapReceiveAuditoria ?? false);
-        // Libera módulo se tiver acesso à área principal, admin de cobrança ou qualquer rota do JAPReceive.
-        hasAccess =
-          isAdmin ||
-          (japfinance?.canAccessJapReceive ?? false) ||
-          (japfinance?.canAccessJapReceiveAdmin ?? false) ||
-          hasAnyJapReceiveRouteAccess;
       } else if (module.requiredPermission) {
         // Para outros módulos com requiredPermission
         if (module.id === 'jappay') {
@@ -188,6 +172,13 @@ export const useModuleSidebar = () => {
         } else {
           hasAccess = jappay.hasPermission(module.requiredPermission as any);
         }
+      } else if (module.id === 'japreceive') {
+        const user = getUser();
+        const isAdmin = user?.role === 'admin';
+        hasAccess =
+          isAdmin ||
+          (japfinance?.canAccessJapReceive ?? false) ||
+          (japfinance?.canAccessJapReceiveAdmin ?? false);
       } else {
         // Para módulos sem requiredPermission (como jappay)
         if (module.id === 'jappay') {
@@ -204,17 +195,19 @@ export const useModuleSidebar = () => {
         if (!route.requiredPermission) {
           routeHasAccess = true;
         } else {
-        if (module.id === 'jappay') {
-          routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
-        } else if (module.id === 'cost-centers') {
-          const user = getUser();
-          const isAdmin = user?.role === 'admin';
-          routeHasAccess = japfinance?.canAccess || isAdmin;
-        } else if (module.id === 'japreceive') {
-          routeHasAccess = true;
-        } else {
-          routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
-        }
+          if (module.id === 'jappay') {
+            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+          } else if (module.id === 'cost-centers') {
+            const user = getUser();
+            const isAdmin = user?.role === 'admin';
+            // Para rotas, verificar apenas canAccess (ou é admin)
+            // A verificação de departmentIds será feita ao listar departamentos/centros de custo
+            routeHasAccess = japfinance?.canAccess || isAdmin;
+          } else if (module.id === 'japreceive') {
+            routeHasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
+          } else {
+            routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
+          }
         }
 
         return { ...route, hasAccess: routeHasAccess };
@@ -238,9 +231,11 @@ export const useModuleSidebar = () => {
       });
       return availableRoute?.to || '/jappay/dashboard';
     }
+
     if (module.id === 'japreceive') {
       return '/japreceive';
     }
+
     if (module.routes.length > 0) {
       const availableRoute = module.routes.find((route) => {
         if (!route.requiredPermission) return true;
@@ -257,14 +252,10 @@ export const useModuleSidebar = () => {
     return `/${module.id}`;
   };
 
-  // Retornar rotas do módulo ativo com acesso. JAPReceive: uma única rota /japreceive para todos.
+  // Retornar todas as rotas do módulo ativo com informações de acesso (não filtrar)
   const filteredRoutes = useMemo(() => {
     if (!currentModule) return [];
-
-    if (currentModule.id === 'japreceive') {
-      return currentModule.routes.map((r) => ({ ...r, hasAccess: true }));
-    }
-
+    
     return currentModule.routes.map((route) => {
       let hasAccess = false;
 
@@ -279,6 +270,8 @@ export const useModuleSidebar = () => {
           hasAccess = (japfinance?.canAccess && 
                       japfinance.departmentIds && 
                       japfinance.departmentIds.length > 0) || isAdmin;
+        } else if (activeModule === 'japreceive') {
+          hasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -288,12 +281,8 @@ export const useModuleSidebar = () => {
     });
   }, [currentModule, activeModule, jappay, japfinance]);
 
-  // Função para obter rotas de um módulo. JAPReceive: uma única rota /japreceive para todos.
+  // Função para obter todas as rotas de um módulo específico com informações de acesso (não filtrar)
   const getModuleRoutes = (module: Module) => {
-    if (module.id === 'japreceive') {
-      return module.routes.map((r) => ({ ...r, hasAccess: true }));
-    }
-
     return module.routes.map((route) => {
       let hasAccess = false;
 
@@ -308,6 +297,8 @@ export const useModuleSidebar = () => {
           hasAccess = (japfinance?.canAccess && 
                       japfinance.departmentIds && 
                       japfinance.departmentIds.length > 0) || isAdmin;
+        } else if (module.id === 'japreceive') {
+          hasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
