@@ -3,15 +3,10 @@
  * Importe e use nos módulos de serviços (ex.: projects.service.ts).
  */
 import axios from 'axios';
-import { getToken } from '@japhub/shared';
-
-const baseURL =
-  typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-    ? import.meta.env.VITE_API_URL
-    : '/api';
+import { getToken, APP_CONFIG } from '@japhub/shared';
 
 export const japApi = axios.create({
-  baseURL: `${baseURL}/japstation`,
+  baseURL: `${APP_CONFIG.API_BASE_URL}/japstation`,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
 });

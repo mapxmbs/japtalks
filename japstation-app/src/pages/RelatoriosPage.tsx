@@ -121,9 +121,7 @@ export const RelatoriosPage = () => {
   const handleShareLink = () => {
     reportsService.shareLink('executive', undefined, 7).then((res) => {
       const d = (res.data as { data?: { token?: string; url?: string } })?.data;
-      const base = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-        ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-        : window.location.origin;
+      const base = window.location.origin;
       const path = d?.url ?? (d?.token ? `/api/japstation/reports/share/${d.token}` : '');
       const full = path.startsWith('http') ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`;
       setShareUrl(full);
