@@ -16,7 +16,6 @@ import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { projetosService, type JapActivityLogItem } from '@/services/projetos.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
-import { getMockProjectById, getMockMacroOptions, isMockProjectId } from '@/data/mockProjetos';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Avatar } from '@/components/ui/Avatar';
 import { Modal } from '@/components/ui/Modal';
@@ -79,8 +78,6 @@ const SAUDE_OPTIONS: { value: JapProjectSaude; label: string; color: string }[] 
   { value: 'EM_RISCO', label: 'Em risco', color: 'bg-red-500' },
 ];
 
-const PROTOTIPO_STORAGE_KEY = 'jap_projetos_prototipo';
-
 /** Usuários com permissão total (admins) */
 const ADMIN_USERS = ['helena', 'maira', 'admin', 'administrador'];
 function isUserAdmin(user: { name?: string | null; email?: string | null; role?: string | null } | null): boolean {
@@ -99,113 +96,6 @@ function isUserGerente(user: { name?: string | null; email?: string | null; role
   const role = (user.role ?? '').toLowerCase();
   const MANAGER_USERS = ['gerente', 'manager', 'pm', 'project manager'];
   return MANAGER_USERS.some((manager) => name.includes(manager) || email.includes(manager)) || role === 'gerente';
-}
-
-/** Busca um projeto salvo no localStorage (protótipo) pelo ID */
-function getProjetoPrototipoById(projectId: string): JapProject | null {
-  try {
-    const raw = localStorage.getItem(PROTOTIPO_STORAGE_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(arr)) return null;
-    const item = arr.find((p: Record<string, unknown>) => p.id === projectId);
-    if (!item) return null;
-
-    // Busca módulos (projetos que têm este projeto como pai)
-    const modulosArr = arr.filter((p: Record<string, unknown>) => p.projetoPaiId === projectId);
-    const modulos = modulosArr.map((m: Record<string, unknown>) => ({
-      id: m.id as string,
-      nome: (m.nome as string) || 'Módulo',
-      codigoInterno: (m.codigoInterno as string) || (m.id as string),
-      status: (m.status as JapProjectStatus) || 'DESENVOLVIMENTO',
-      saude: (m.saude as JapProjectSaude) || 'NO_TRILHO',
-      corCard: (m.corCard as string) || null,
-      tarefas: [],
-      pm: undefined,
-    }));
-
-    // Busca projeto pai se este for um módulo
-    const projetoPaiId = (item.projetoPaiId as string) || null;
-    let projetoPai = null;
-    if (projetoPaiId) {
-      const paiItem = arr.find((p: Record<string, unknown>) => p.id === projetoPaiId);
-      if (paiItem) {
-        projetoPai = {
-          id: paiItem.id as string,
-          nome: (paiItem.nome as string) || 'Projeto',
-          codigoInterno: (paiItem.codigoInterno as string) || (paiItem.id as string),
-        };
-      }
-    }
-
-    const projetoMacroId = (item.projetoMacroId as string) || null;
-    let projetoMacro: JapProject['projetoMacro'] = null;
-    if (projetoMacroId) {
-      const macroItem = arr.find((p: Record<string, unknown>) => p.id === projetoMacroId);
-      if (macroItem) {
-        projetoMacro = {
-          id: macroItem.id as string,
-          nome: (macroItem.nome as string) || 'Macro',
-          codigoInterno: (macroItem.codigoInterno as string) || (macroItem.id as string),
-        };
-      } else {
-        const fromMock = getMockMacroOptions().find((m) => m.id === projetoMacroId);
-        if (fromMock) {
-          projetoMacro = {
-            id: fromMock.id,
-            nome: fromMock.nome,
-            codigoInterno: fromMock.codigoInterno,
-          };
-        }
-      }
-    }
-
-    return {
-      id: item.id as string,
-      codigoInterno: (item.codigoInterno as string) || (item.id as string),
-      nome: (item.nome as string) || 'Projeto (protótipo)',
-      descricaoCurta: (item.descricaoCurta as string) || null,
-      descricaoCompleta: (item.descricaoCompleta as string) || null,
-      status: (item.status as JapProjectStatus) || 'DESENVOLVIMENTO',
-      saude: (item.saude as JapProjectSaude) || 'NO_TRILHO',
-      prioridade: 'MEDIA',
-      visibilidade: 'TIME',
-      dataInicio: (item.dataInicio as string) || null,
-      dataTerminoPlanejada: (item.dataTerminoPlanejada as string) || null,
-      prazoHard: (item.prazoHard as string) || null,
-      categoria: (item.categoria as string) || null,
-      tags: Array.isArray(item.tags) ? item.tags : [],
-      setores: Array.isArray(item.setores) ? item.setores : [],
-      complexidade: (item.complexidade as string) || null,
-      ferramentas: Array.isArray(item.ferramentas) ? item.ferramentas : [],
-      stakeholders: Array.isArray(item.stakeholders) ? item.stakeholders : [],
-      orcamentoLancamento: null,
-      custoManutencao: null,
-      objetivo: (item.objetivo as string) || null,
-      criteriosSucesso: Array.isArray(item.criteriosSucesso) ? item.criteriosSucesso : [],
-      riscos: null,
-      orcamentoEstimado: null,
-      orcamentoRealizado: null,
-      clienteInterno: null,
-      camposCustomizados: null,
-      templateOrigemId: null,
-      corCard: (item.corCard as string) || null,
-      pmId: (item.pmId as string) || '',
-      criadoEm: (item.criadoEm as string) || new Date().toISOString(),
-      atualizadoEm: (item.criadoEm as string) || new Date().toISOString(),
-      membros: Array.isArray(item.membros) ? item.membros : [],
-      tarefas: [],
-      milestones: [],
-      modulos,
-      projetoPaiId,
-      projetoPai,
-      ehProjetoMacro: Boolean(item.ehProjetoMacro),
-      projetoMacroId,
-      projetoMacro,
-      repositoriosGithub: Array.isArray(item.repositoriosGithub) ? item.repositoriosGithub : [],
-    } as JapProject;
-  } catch {
-    return null;
-  }
 }
 
 const TABS = [
@@ -232,6 +122,7 @@ export default function ProjetoDetalhe() {
   const [historyTab, setHistoryTab] = useState<string>('');
   const [projectLogs, setProjectLogs] = useState<JapActivityLogItem[]>([]);
   const [saudeManual, setSaudeManual] = useState<JapProjectSaude | null>(null);
+  const [macroOptions, setMacroOptions] = useState<{ id: string; nome: string; codigoInterno?: string }[]>([]);
   /** Força recálculo de métricas quando a aba Tarefas persiste no localStorage */
   const [overviewTasksTick, setOverviewTasksTick] = useState(0);
   const { user } = useAuthGuard();
@@ -239,7 +130,7 @@ export default function ProjetoDetalhe() {
   const isAdmin = isUserAdmin(user);
   const isGerente = isUserGerente(user);
   const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
-  const canCreateModulo = Boolean(project && (isMockProjectId(id!) || isAdmin || isMembro));
+  const canCreateModulo = Boolean(project && (isAdmin || isMembro));
   
   // Lógica de permissão de edição:
   // - Módulos: todos os membros podem editar
@@ -344,20 +235,6 @@ export default function ProjetoDetalhe() {
     if (!id) return;
     setLoading(true);
     setError(null);
-    // Protótipo: não chama API para projetos fictícios; usa apenas dados locais
-    if (isMockProjectId(id)) {
-      const mock = getMockProjectById(id);
-      setProject(mock ?? null);
-      setLoading(false);
-      return;
-    }
-    // Verifica primeiro se é um projeto salvo no localStorage (protótipo)
-    const prototipo = getProjetoPrototipoById(id);
-    if (prototipo) {
-      setProject(prototipo);
-      setLoading(false);
-      return;
-    }
     projetosService
       .buscarPorId(id)
       .then((res) => {
@@ -365,15 +242,8 @@ export default function ProjetoDetalhe() {
         setProject(data ?? null);
       })
       .catch(() => {
-        // Fallback: tenta mock se existir, senão mostra erro
-        const mock = getMockProjectById(id);
-        if (mock) {
-          setProject(mock);
-          setError(null);
-        } else {
-          setProject(null);
-          setError('Projeto não encontrado.');
-        }
+        setProject(null);
+        setError('Projeto não encontrado.');
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -383,7 +253,6 @@ export default function ProjetoDetalhe() {
   }, [fetchProject]);
 
   useEffect(() => {
-    // Buscar logs do projeto quando disponível
     if (id) {
       projetosService.getLogs(id).then((res) => {
         const data = (res.data as { data?: JapActivityLogItem[] })?.data ?? [];
@@ -392,12 +261,15 @@ export default function ProjetoDetalhe() {
     }
   }, [id]);
 
+  useEffect(() => {
+    projetosService.listar({ filter: 'macros' }).then((res) => {
+      const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
+      setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+    }).catch(() => setMacroOptions([]));
+  }, []);
+
   const handleStatusChange = (newStatus: JapProjectStatus) => {
     if (!id || !project) return;
-    if (isMockProjectId(id)) {
-      setProject({ ...project, status: newStatus });
-      return;
-    }
     projetosService.atualizar(id, { status: newStatus }).then((res) => {
       const data = (res.data as { data?: JapProject })?.data;
       if (data) setProject({ ...project, ...data });
@@ -407,34 +279,21 @@ export default function ProjetoDetalhe() {
   const handleSaudeChange = (saude: JapProjectSaude) => {
     if (!id || !project || !canChangeSaude) return;
     
-    // Se o novo status for igual ao calculado, remover o override manual
     if (saude === statusSaudeCalculado) {
       setSaudeManual(null);
-      // Se não for mock, salvar null para usar o calculado
-      if (!isMockProjectId(id)) {
-        projetosService.atualizar(id, { saude: null as any }).then((res) => {
-          const data = (res.data as { data?: JapProject })?.data;
-          if (data) {
-            setProject({ ...project, saude: data.saude || statusSaudeCalculado });
-            toast.success('Status de saúde resetado para cálculo automático.');
-          }
-        }).catch(() => {
-          toast.error('Erro ao atualizar status de saúde.');
-        });
-      } else {
-        setProject({ ...project, saude: statusSaudeCalculado });
-        toast.success('Status de saúde resetado para cálculo automático (protótipo).');
-      }
+      projetosService.atualizar(id, { saude: null as any }).then((res) => {
+        const data = (res.data as { data?: JapProject })?.data;
+        if (data) {
+          setProject({ ...project, saude: data.saude || statusSaudeCalculado });
+          toast.success('Status de saúde resetado para cálculo automático.');
+        }
+      }).catch(() => {
+        toast.error('Erro ao atualizar status de saúde.');
+      });
       return;
     }
     
-    // Salvar como override manual
     setSaudeManual(saude);
-    if (isMockProjectId(id)) {
-      setProject({ ...project, saude });
-      toast.success('Status de saúde definido manualmente (protótipo).');
-      return;
-    }
     projetosService.atualizar(id, { saude }).then((res) => {
       const data = (res.data as { data?: JapProject })?.data;
       if (data) {
@@ -448,26 +307,6 @@ export default function ProjetoDetalhe() {
 
   const handleSaveEdit = (data: Partial<JapProject>) => {
     if (!project) return;
-    if (isMockProjectId(project.id)) {
-      const next: JapProject = { ...project, ...data };
-      if ('projetoMacroId' in data) {
-        const mid = data.projetoMacroId;
-        if (!mid) {
-          next.projetoMacro = null;
-          next.projetoMacroId = null;
-        } else {
-          const o = getMockMacroOptions().find((m) => m.id === mid);
-          next.projetoMacroId = mid;
-          next.projetoMacro = o
-            ? { id: o.id, nome: o.nome, codigoInterno: o.codigoInterno }
-            : null;
-        }
-      }
-      setProject(next);
-      toast.success('Projeto atualizado (protótipo).');
-      setShowEditModal(false);
-      return;
-    }
     projetosService.atualizar(project.id, data as Parameters<typeof projetosService.atualizar>[1]).then((res) => {
       const updated = (res.data as { data?: JapProject })?.data;
       if (updated) setProject({ ...project, ...updated });
@@ -741,23 +580,18 @@ export default function ProjetoDetalhe() {
                           const novoValor = e.target.value;
                           if (novoValor === 'AUTO') {
                             setSaudeManual(null);
-                            if (!isMockProjectId(id!)) {
-                              projetosService
-                                .atualizar(id!, { saude: statusSaudeCalculado as any })
-                                .then((res) => {
-                                  const data = (res.data as { data?: JapProject })?.data;
-                                  if (data) {
-                                    setProject({ ...project!, saude: statusSaudeCalculado });
-                                    toast.success('Status resetado para cálculo automático.');
-                                  }
-                                })
-                                .catch(() => {
-                                  toast.error('Erro ao resetar status.');
-                                });
-                            } else {
-                              setProject({ ...project!, saude: statusSaudeCalculado });
-                              toast.success('Status resetado para cálculo automático (protótipo).');
-                            }
+                            projetosService
+                              .atualizar(id!, { saude: statusSaudeCalculado as any })
+                              .then((res) => {
+                                const data = (res.data as { data?: JapProject })?.data;
+                                if (data) {
+                                  setProject({ ...project!, saude: statusSaudeCalculado });
+                                  toast.success('Status resetado para cálculo automático.');
+                                }
+                              })
+                              .catch(() => {
+                                toast.error('Erro ao resetar status.');
+                              });
                           } else {
                             handleSaudeChange(novoValor as JapProjectSaude);
                           }
@@ -824,7 +658,7 @@ export default function ProjetoDetalhe() {
           project={project}
           onClose={() => setShowEditModal(false)}
           onSave={handleSaveEdit}
-          opcoesMacro={getMockMacroOptions()}
+          opcoesMacro={macroOptions}
         />
       )}
 
@@ -850,6 +684,7 @@ export default function ProjetoDetalhe() {
                   <TarefasTab
                     projectId={id!}
                     seedJapTasks={project.tarefas ?? []}
+                    members={membros}
                     onShowHistory={() => handleShowHistory('tarefas')}
                   />
                 }
