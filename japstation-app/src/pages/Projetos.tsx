@@ -15,7 +15,6 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { projetosService, type ProjectListFilter, type ListProjectsResponse } from '@/services/projetos.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
-import { buildMockProjects, getMockMacroOptions } from '@/data/mockProjetos';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
@@ -106,68 +105,6 @@ function getCardListRowClass(corCard?: string | null): string {
 }
 
 
-const PROTOTIPO_STORAGE_KEY = 'jap_projetos_prototipo';
-
-/** Projetos salvos localmente quando o banco não está disponível (modo protótipo). 
- *  Filtra apenas projetos principais (sem projetoPaiId) — módulos não aparecem na lista.
- */
-function getProjetosPrototipo(): ProjectWithCount[] {
-  try {
-    const raw = localStorage.getItem(PROTOTIPO_STORAGE_KEY);
-    const arr = raw ? JSON.parse(raw) : [];
-    if (!Array.isArray(arr)) return [];
-    // Filtra apenas projetos principais (módulos têm projetoPaiId)
-    const principais = arr.filter((item: Record<string, unknown>) => !item.projetoPaiId);
-    return principais.map((item: Record<string, unknown>) => ({
-      id: item.id as string,
-      codigoInterno: (item.codigoInterno as string) || (item.id as string),
-      nome: (item.nome as string) || 'Projeto (protótipo)',
-      descricaoCurta: (item.descricaoCurta as string) || null,
-      descricaoCompleta: null,
-      status: (item.status as JapProjectStatus) || 'DESENVOLVIMENTO',
-      saude: (item.saude as JapProjectSaude) || 'NO_TRILHO',
-      prioridade: 'MEDIA',
-      visibilidade: 'TIME',
-      dataInicio: (item.dataInicio as string) || null,
-      dataTerminoPlanejada: (item.dataTerminoPlanejada as string) || null,
-      prazoHard: (item.prazoHard as string) || null,
-      categoria: (item.categoria as string) || null,
-      tags: Array.isArray(item.tags) ? item.tags : [],
-      setores: Array.isArray(item.setores) ? item.setores : [],
-      complexidade: (item.complexidade as string) || null,
-      ferramentas: Array.isArray(item.ferramentas) ? item.ferramentas : [],
-      stakeholders: Array.isArray(item.stakeholders) ? item.stakeholders : [],
-      orcamentoLancamento: null,
-      custoManutencao: null,
-      objetivo: (item.objetivo as string) || null,
-      criteriosSucesso: Array.isArray(item.criteriosSucesso) ? item.criteriosSucesso : [],
-      riscos: null,
-      orcamentoEstimado: null,
-      orcamentoRealizado: null,
-      clienteInterno: null,
-      camposCustomizados: null,
-      templateOrigemId: null,
-      corCard: (item.corCard as string) || null,
-      ehProjetoMacro: Boolean(item.ehProjetoMacro),
-      projetoMacroId: (item.projetoMacroId as string) || null,
-      projetoMacro:
-        item.projetoMacro && typeof item.projetoMacro === 'object'
-          ? (item.projetoMacro as { id: string; nome: string; codigoInterno: string })
-          : null,
-      pmId: (item.pmId as string) || '',
-      criadoEm: (item.criadoEm as string) || new Date().toISOString(),
-      atualizadoEm: (item.criadoEm as string) || new Date().toISOString(),
-      _count: { tarefas: 0, milestones: 0 },
-      pm: undefined,
-      favorito: false,
-      pinned: false,
-      arquivado: false,
-    }));
-  } catch {
-    return [];
-  }
-}
-
 function statusBorderColor(_status: JapProjectStatus): string {
   return 'border-l-zinc-400';
 }
@@ -228,9 +165,6 @@ export function Projetos() {
   const { user } = useAuthGuard();
   const canCreateProject = canUserCreateProject(user);
   const canCreateMacro = canUserCreateMacroProject(user);
-  const [usandoMock, setUsandoMock] = useState(false);
-  /** Prefs locais quando está usando mock (sem API de prefs). */
-  const [mockPrefsMap, setMockPrefsMap] = useState<Record<string, { favorito?: boolean; pinned?: boolean }>>({});
 
   const setFilter = (filter: FilterTab) => {
     setSearchParams((p) => {
@@ -255,14 +189,12 @@ export function Projetos() {
         if (cancelled) return;
         const data = (res.data as ListProjectsResponse).data ?? [];
         const base = Array.isArray(data) ? data : [];
-        setProjects([...base, ...getProjetosPrototipo()]);
-        setUsandoMock(false);
+        setProjects(base);
       })
-      .catch((err) => {
+      .catch(() => {
         if (cancelled) return;
-        setProjects([...buildMockProjects(), ...getProjetosPrototipo()]);
-        setError(null);
-        setUsandoMock(true);
+        setProjects([]);
+        setError('Não foi possível carregar os projetos. Tente novamente.');
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -277,11 +209,9 @@ export function Projetos() {
   );
 
   const opcoesMacroLista = useMemo(() => {
-    const fromData = projectsTopLevel
+    return projectsTopLevel
       .filter((p) => p.ehProjetoMacro)
       .map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno }));
-    if (fromData.length > 0) return fromData;
-    return getMockMacroOptions();
   }, [projectsTopLevel]);
 
   const macroNomeAtual = useMemo(() => {
@@ -309,13 +239,12 @@ export function Projetos() {
         (p) => p.atrasado === true || (p.prazoHard && new Date(p.prazoHard) < now)
       );
     }
-    if (!usandoMock) return semProjetoMacro;
     if (filterFromUrl === 'arquivo') return semProjetoMacro.filter((p) => p.arquivado);
     if (filterFromUrl === 'favoritos') {
-      return semProjetoMacro.filter((p) => mockPrefsMap[p.id]?.favorito ?? p.favorito ?? false);
+      return semProjetoMacro.filter((p) => p.favorito ?? false);
     }
     return semProjetoMacro.filter((p) => !p.arquivado);
-  }, [projectsTopLevel, filterFromUrl, macroIdFromUrl, usandoMock, mockPrefsMap]);
+  }, [projectsTopLevel, filterFromUrl, macroIdFromUrl]);
 
   const filteredBySearch = useMemo(() => {
     const base = filteredByFilter;
@@ -329,22 +258,18 @@ export function Projetos() {
       );
     }
     const getPinned = (p: ProjectWithCount) =>
-      usandoMock ? (mockPrefsMap[p.id]?.pinned ?? (p as { pinned?: boolean }).pinned ?? false) : ((p as { pinned?: boolean }).pinned ?? false);
+      (p as { pinned?: boolean }).pinned ?? false;
     return [...list].sort((a, b) => (getPinned(b) ? 1 : 0) - (getPinned(a) ? 1 : 0));
-  }, [filteredByFilter, search, usandoMock, mockPrefsMap]);
+  }, [filteredByFilter, search]);
 
   const getPrefs = (p: ProjectWithCount) => ({
-    favorito: usandoMock ? (mockPrefsMap[p.id]?.favorito ?? p.favorito ?? false) : (p.favorito ?? false),
-    pinned: usandoMock ? (mockPrefsMap[p.id]?.pinned ?? (p as { pinned?: boolean }).pinned ?? false) : ((p as { pinned?: boolean }).pinned ?? false),
+    favorito: p.favorito ?? false,
+    pinned: (p as { pinned?: boolean }).pinned ?? false,
   });
 
   const toggleFavorito = (e: React.MouseEvent, p: ProjectWithCount) => {
     e.stopPropagation();
     const next = !getPrefs(p).favorito;
-    if (usandoMock) {
-      setMockPrefsMap((prev) => ({ ...prev, [p.id]: { ...prev[p.id], favorito: next } }));
-      return;
-    }
     projetosService.setPrefs(p.id, { favorito: next }).then(() => {
       setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, favorito: next } : x)));
       toast.success(next ? 'Projeto adicionado aos favoritos' : 'Projeto removido dos favoritos');
@@ -354,10 +279,6 @@ export function Projetos() {
   const togglePin = (e: React.MouseEvent, p: ProjectWithCount) => {
     e.stopPropagation();
     const next = !getPrefs(p).pinned;
-    if (usandoMock) {
-      setMockPrefsMap((prev) => ({ ...prev, [p.id]: { ...prev[p.id], pinned: next } }));
-      return;
-    }
     projetosService.setPrefs(p.id, { pinned: next }).then(() => {
       setProjects((prev) => prev.map((x) => (x.id === p.id ? { ...x, pinned: next } : x)));
       toast.success(next ? 'Projeto fixado no topo' : 'Projeto desfixado');

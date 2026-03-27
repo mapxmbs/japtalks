@@ -8,7 +8,7 @@ import {
   FolderKanban,
   Lock,
 } from 'lucide-react';
-import { inicioService, getMockDashboardData, type DashboardData } from '@/services/inicio.service';
+import { inicioService, type DashboardData } from '@/services/inicio.service';
 import { useConfig } from '@/context/ConfigContext';
 import { MetricCard } from '@/components/dashboard/MetricCard';
 import { MetricCardWithList } from '@/components/dashboard/MetricCardWithList';
@@ -17,19 +17,9 @@ import { AtividadeRecenteSection } from '@/components/dashboard/AtividadeRecente
 import { ProximasEntregasSection } from '@/components/dashboard/ProximasEntregasSection';
 import { LogPreviewSection } from '@/components/dashboard/LogPreviewSection';
 import { ModalProximasEntregas } from '@/components/dashboard/ModalProximasEntregas';
-import {
-  MOCK_SPARKLINE_DATA,
-  MOCK_BLOQUEIOS,
-  MOCK_PROJETO_ATRASADO,
-  MOCK_TAREFAS_VENCIDAS,
-  MOCK_SOBRECARREGADOS,
-  MOCK_STATUS_BARS,
-  MOCK_PROXIMAS_ENTREGAS,
-} from '@/data/dashboardMock';
 import { DesignTokens } from '@/constants/designTokens';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
-import { MOCK_MEMBERS } from '@/data/mockConfiguracoes';
 import type { JapProjectStatus } from '@/types/japstation';
 
 export default function Inicio() {
@@ -60,7 +50,7 @@ export default function Inicio() {
       const d = (res.data as { data?: DashboardData })?.data;
       setData(d ?? null);
     }).catch(() => {
-      setData(getMockDashboardData());
+      setData(null);
     }).finally(() => setLoading(false));
   }, []);
 
@@ -112,13 +102,15 @@ export default function Inicio() {
         setMembrosAtivos(ativos);
       })
       .catch(() => {
-        // Usar dados mockados em caso de erro
-        const ativos = MOCK_MEMBERS.filter(m => m.active !== false).length;
-        setMembrosAtivos(ativos);
+        setMembrosAtivos(0);
       });
   }, []);
 
   const cards = data?.cards ?? null;
+  const projetoAtrasado = data?.projetosEmRisco?.[0] ?? null;
+  const diasAtrasoProjeto = projetoAtrasado?.prazoHard
+    ? Math.max(0, Math.floor((Date.now() - new Date(projetoAtrasado.prazoHard).getTime()) / 86400000))
+    : 0;
 
   // Containers padronizados usando design tokens
   const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
@@ -136,8 +128,6 @@ export default function Inicio() {
             subLabel="Total em andamento"
             icon={<TrendingUp className="w-5 h-5 text-blue-600" />}
             to="/projetos"
-            sparklineData={MOCK_SPARKLINE_DATA}
-            sparklineLabel="últimos 30 dias"
             bgClass="bg-blue-200/95 backdrop-blur-sm"
           />
           <MetricCard
@@ -150,9 +140,9 @@ export default function Inicio() {
           />
           <MetricCardWithList
             label="Tarefas Bloqueadas"
-            value={MOCK_BLOQUEIOS.length}
+            value={0}
             subLabel="Tarefas bloqueadas"
-            items={MOCK_BLOQUEIOS}
+            items={[]}
             variant="bloqueios"
             icon={<Lock className="w-5 h-5 text-red-600" />}
             to="/tarefas?status=BLOQUEADA"
@@ -160,9 +150,9 @@ export default function Inicio() {
           />
           <MetricCardWithList
             label="Próximas entregas"
-            value={MOCK_PROXIMAS_ENTREGAS.length}
+            value={cards?.marcosProximos ?? 0}
             subLabel="Mês vigente"
-            items={MOCK_PROXIMAS_ENTREGAS}
+            items={data?.proximosMarcos ?? []}
             variant="milestones"
             icon={<Flag className="w-5 h-5 text-emerald-600" />}
             onClick={() => setShowProximasEntregas(true)}
@@ -179,15 +169,15 @@ export default function Inicio() {
         </div>
         <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3`}>
           <ProjetoAtrasadoCard
-            nome={MOCK_PROJETO_ATRASADO.nome}
-            diasAtraso={MOCK_PROJETO_ATRASADO.diasAtraso}
+            nome={projetoAtrasado?.nome ?? '—'}
+            diasAtraso={diasAtrasoProjeto}
             to="/projetos?filter=atrasados"
           />
           <MetricCardWithList
             label="Prazos vencidos"
             value={cards?.prazosVencidos ?? 0}
-            subLabel={`${MOCK_TAREFAS_VENCIDAS.length} Tarefas vencidas`}
-            items={MOCK_TAREFAS_VENCIDAS}
+            subLabel={`${cards?.prazosVencidos ?? 0} Tarefas vencidas`}
+            items={[]}
             variant="vencidas"
             icon={<AlertTriangle className="w-5 h-5 text-red-600" />}
             to="/tarefas?view=vencidas"
@@ -197,7 +187,7 @@ export default function Inicio() {
             label="Membros sobrecarregados"
             value={cards?.membrosSobrecarregados ?? 0}
             subLabel="Membros acima da capacidade"
-            items={MOCK_SOBRECARREGADOS}
+            items={[]}
             variant="sobrecarregados"
             icon={<Users className="w-5 h-5 text-orange-600" />}
             to="/time?view=carga"
