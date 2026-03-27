@@ -9,16 +9,8 @@ function resolveHoisted(spec) {
 }
 
 module.exports = {
-  devServer: {
-    client: {
-      webSocketTransport: 'ws',
-    },
-    webSocketServer: 'ws',
-  },
   webpack: {
     configure: (webpackConfig) => {
-      webpackConfig.resolve = webpackConfig.resolve || {};
-      // Permitir symlinks (para funcionar bem com workspaces / hoisting)
       webpackConfig.resolve.symlinks = true;
 
       // Uma única cópia de React — evita "Cannot read properties of null (reading 'useState')"

@@ -146,8 +146,8 @@ export const SearchBar = ({
   
   // Ícone baseado no tipo de busca
   const getSearchIcon = () => {
-    if (searchType === 'uuid') return <Hash className="h-3.5 w-3.5 text-info-500" />;
-    if (searchType === 'cnpj') return <Building2 className="h-3.5 w-3.5 text-success-500" />;
+    if (searchType === 'uuid') return <Hash className="h-3.5 w-3.5 text-blue-500" />;
+    if (searchType === 'cnpj') return <Building2 className="h-3.5 w-3.5 text-green-500" />;
     return <Search className="h-3.5 w-3.5 text-japhub-gray-medium" />;
   };
   
@@ -157,9 +157,9 @@ export const SearchBar = ({
     
     switch (searchType) {
       case 'uuid':
-        return <span className="text-[10px] text-info-600">Buscando por ID exato...</span>;
+        return <span className="text-[10px] text-blue-600">Buscando por ID exato...</span>;
       case 'cnpj':
-        return <span className="text-[10px] text-success-600">Buscando por CNPJ...</span>;
+        return <span className="text-[10px] text-green-600">Buscando por CNPJ...</span>;
       default:
         return <span className="text-[10px] text-japhub-gray-medium">Buscando em múltiplos campos...</span>;
     }

@@ -70,7 +70,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
       )}
       {/* Badge especial para entrada */}
       {nextInstallment && nextInstallment.isDownPayment && formattedDate && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-info-100 text-info-700">
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700">
           <Calendar className="h-3 w-3" aria-hidden="true" />
           Entrada {request.paymentMethod === 'PIX' ? 'prazo' : 'vence'} em {formattedDate}
         </span>
@@ -93,7 +93,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
       )}
       {/* Badge Não previsto */}
       {request.isUnplannedExpense && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-warning-100 text-warning-700 border border-warning-200">
+        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-700 border border-orange-200">
           <AlertCircle className="h-3 w-3" aria-hidden="true" />
           Não previsto
         </span>

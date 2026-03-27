@@ -30,8 +30,8 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
         {/* Header */}
         <div className="sticky top-0 bg-white border-b border-neutral-200 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="p-2 bg-info-50 rounded-lg">
-              <Search className="h-5 w-5 text-info-600" />
+            <div className="p-2 bg-blue-50 rounded-lg">
+              <Search className="h-5 w-5 text-blue-600" />
             </div>
             <div>
               <h2 className="text-lg font-semibold text-japhub-text">Ajuda sobre Busca</h2>
@@ -50,14 +50,14 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
         {/* Content */}
         <div className="p-6 space-y-6">
           {/* Introdução */}
-          <div className="bg-info-50 border border-info-100 rounded-lg p-4">
+          <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
             <div className="flex items-start gap-3">
-              <Info className="h-5 w-5 text-info-600 shrink-0 mt-0.5" />
+              <Info className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
               <div className="space-y-1">
-                <p className="text-sm font-medium text-info-900">
+                <p className="text-sm font-medium text-blue-900">
                   Busca Inteligente
                 </p>
-                <p className="text-sm text-info-700">
+                <p className="text-sm text-blue-700">
                   A busca funciona em múltiplos campos simultaneamente. Digite qualquer termo e o sistema buscará em todos os campos relevantes.
                 </p>
               </div>
@@ -98,23 +98,23 @@ export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
             <h3 className="text-sm font-semibold text-japhub-text mb-3">Dicas de Uso</h3>
             <ul className="space-y-2 text-sm text-japhub-text">
               <li className="flex items-start gap-2">
-                <span className="text-info-600 shrink-0">•</span>
+                <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>UUID completo:</strong> Digite o ID completo para busca exata</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-info-600 shrink-0">•</span>
+                <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>CNPJ:</strong> Aceita formatação (12.345.678/0001-90) ou apenas números (12345678000190)</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-info-600 shrink-0">•</span>
+                <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>Busca parcial:</strong> Funciona em todos os campos de texto</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-info-600 shrink-0">•</span>
+                <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>Filtros combinados:</strong> A busca funciona junto com outros filtros (status, datas, valores)</span>
               </li>
               <li className="flex items-start gap-2">
-                <span className="text-info-600 shrink-0">•</span>
+                <span className="text-blue-600 shrink-0">•</span>
                 <span><strong>Atalho:</strong> Pressione Ctrl+K para focar no campo de busca</span>
               </li>
             </ul>

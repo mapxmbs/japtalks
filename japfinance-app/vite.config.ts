@@ -8,13 +8,13 @@ export default defineConfig(({ command }) => ({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
-      '@japhub/shared': path.resolve(__dirname, '../shared'),
-      // pdfjs-dist: main ESM e worker (Vite não resolve subpaths do pacote)
-      'pdfjs-dist': path.resolve(__dirname, 'node_modules/pdfjs-dist/build/pdf.mjs'),
-      'pdfjs-dist/build/pdf.worker.min.mjs': path.resolve(__dirname, 'node_modules/pdfjs-dist/build/pdf.worker.min.mjs'),
+      // Fonte TypeScript do shared — evita UI “congelada” em dist antigo sem rodar tsc
+      '@japhub/shared': path.resolve(__dirname, '../shared/index.ts'),
+      react: path.resolve(__dirname, 'node_modules/react'),
+      'react-dom': path.resolve(__dirname, 'node_modules/react-dom'),
+      'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
     preserveSymlinks: true,
-    // Garantir que dependências do shared sejam resolvidas corretamente
     dedupe: ['react', 'react-dom'],
   },
   server: {
@@ -22,18 +22,29 @@ export default defineConfig(({ command }) => ({
     host: true,
     proxy: {
       '/api': {
-        target: 'http://127.0.0.1:3001',
+        target: 'http://localhost:3001',
         changeOrigin: true,
-        /** Evita cortar /japreceive/historicos (~15s+ com GoTo report-summaries). Padrão do proxy pode ser curto. */
-        proxyTimeout: 120_000,
       },
     },
   },
   build: {
     outDir: 'dist',
-    sourcemap: true,
+    sourcemap: 'hidden',
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('node_modules')) {
+            if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+            if (id.includes('jspdf') || id.includes('xlsx') || id.includes('pdfjs')) return 'vendor-export';
+            if (id.includes('framer-motion')) return 'vendor-animation';
+            if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui';
+            return 'vendor';
+          }
+        },
+      },
+    },
     commonjsOptions: {
-      include: [/shared/, /node_modules/],
+      include: [/node_modules/],
       transformMixedEsModules: true,
     },
   },

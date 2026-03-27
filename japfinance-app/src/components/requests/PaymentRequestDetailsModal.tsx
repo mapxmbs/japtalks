@@ -41,15 +41,15 @@ const getFileIcon = (mimeType?: string) => {
 
 // Função helper para obter cor do ícone baseado no tipo
 const getFileIconColor = (mimeType?: string): string => {
-  if (!mimeType) return 'text-info-600 bg-info-50';
-
-  if (mimeType.startsWith('image/')) return 'text-neutral-600 bg-neutral-50';
-  if (mimeType === 'application/pdf') return 'text-error-600 bg-error-50';
-  if (mimeType.includes('word') || mimeType.includes('document')) return 'text-info-600 bg-info-50';
-  if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'text-success-600 bg-success-50';
-  if (mimeType.includes('code') || mimeType.includes('json')) return 'text-warning-600 bg-warning-50';
-
-  return 'text-neutral-600 bg-japhub-gray-light';
+  if (!mimeType) return 'text-blue-600 bg-blue-50';
+  
+  if (mimeType.startsWith('image/')) return 'text-purple-600 bg-purple-50';
+  if (mimeType === 'application/pdf') return 'text-red-600 bg-red-50';
+  if (mimeType.includes('word') || mimeType.includes('document')) return 'text-blue-600 bg-blue-50';
+  if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'text-green-600 bg-green-50';
+  if (mimeType.includes('code') || mimeType.includes('json')) return 'text-orange-600 bg-orange-50';
+  
+  return 'text-zinc-600 bg-zinc-50';
 };
 
 // Função helper para obter label do tipo de arquivo
@@ -1222,7 +1222,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         </div>
 
         {/* Informações Primordiais - Destaque */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
+        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/50 p-5">
           <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
             <FileCheck className="h-5 w-5 text-info-600" />
             Informações Principais
@@ -1660,12 +1660,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           {/* Motivo do Cancelamento */}
           {currentRequest.status === 'CANCELED' && currentRequest.cancellationReason && (
             <div className="mt-4 pt-4 border-t border-neutral-200">
-              <div className="rounded-lg border border-error-200 bg-error-50 p-4">
+              <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                 <div className="flex items-start gap-3">
-                  <XCircle className="h-5 w-5 text-error-600 shrink-0 mt-0.5" />
+                  <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
                   <div className="flex-1">
-                    <p className="text-xs font-medium text-error-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
-                    <p className="text-sm text-error-800">{currentRequest.cancellationReason}</p>
+                    <p className="text-xs font-medium text-red-900 uppercase tracking-wide mb-1">Motivo do Cancelamento</p>
+                    <p className="text-sm text-red-800">{currentRequest.cancellationReason}</p>
                   </div>
                 </div>
               </div>
@@ -1755,7 +1755,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                   <p className="text-xs font-medium text-japhub-gray-medium uppercase tracking-wide mb-1">Status da Fatura</p>
                   <p className="text-sm font-semibold text-japhub-text">
                     {currentRequest.cardInvoiceStatus === 'PENDING' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-warning-100 px-2.5 py-1 text-xs font-medium text-warning-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
                         Pendente
                       </span>
                     )}
@@ -1766,7 +1766,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       </span>
                     )}
                     {currentRequest.cardInvoiceStatus === 'OVERDUE' && (
-                      <span className="inline-flex items-center gap-1.5 rounded-full bg-error-100 px-2.5 py-1 text-xs font-medium text-error-700">
+                      <span className="inline-flex items-center gap-1.5 rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
                         <AlertTriangle className="h-3.5 w-3.5" />
                         Vencida
                       </span>
@@ -1780,12 +1780,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Alerta de Despesa Não Contabilizada */}
         {currentRequest.isUnaccountedExpense && (
-          <div className="rounded-xl border border-warning-300 bg-warning-50 p-4">
+          <div className="rounded-xl border border-yellow-300 bg-yellow-50 p-4">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-warning-600 shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-yellow-600 shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-warning-900">Despesa não contabilizada</p>
-                <p className="text-xs text-warning-700 mt-0.5">Esta despesa não está sendo contabilizada no sistema.</p>
+                <p className="text-sm font-semibold text-yellow-900">Despesa não contabilizada</p>
+                <p className="text-xs text-yellow-700 mt-0.5">Esta despesa não está sendo contabilizada no sistema.</p>
               </div>
                 </div>
               </div>
@@ -1793,16 +1793,16 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Alerta de Despesa Não Prevista */}
         {currentRequest.isUnplannedExpense && (
-          <div className="rounded-xl border border-warning-300 bg-warning-50 p-4">
+          <div className="rounded-xl border border-orange-300 bg-orange-50 p-4">
             <div className="flex items-center gap-3">
-              <AlertTriangle className="h-5 w-5 text-warning-600 shrink-0" />
+              <AlertTriangle className="h-5 w-5 text-orange-600 shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-warning-900">Despesa não prevista</p>
-                <p className="text-xs text-warning-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
+                <p className="text-sm font-semibold text-orange-900">Despesa não prevista</p>
+                <p className="text-xs text-orange-700 mt-0.5">Esta despesa não estava prevista no orçamento e não consome o budget do centro de custo.</p>
                 {currentRequest.unplannedJustification && (
-                  <div className="mt-2 p-2 bg-warning-100 rounded-lg">
-                    <p className="text-xs font-medium text-warning-800">Justificativa:</p>
-                    <p className="text-sm text-warning-900 mt-1">{currentRequest.unplannedJustification}</p>
+                  <div className="mt-2 p-2 bg-orange-100 rounded-lg">
+                    <p className="text-xs font-medium text-orange-800">Justificativa:</p>
+                    <p className="text-sm text-orange-900 mt-1">{currentRequest.unplannedJustification}</p>
                   </div>
                 )}
               </div>
@@ -1924,7 +1924,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     const editedDate = inst.id ? editedDueDates.get(inst.id) : undefined;
                     
                     return (
-                      <tr key={idx} className={isOverdue ? 'bg-error-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
+                      <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
                         <td className="px-4 py-3 text-sm font-medium text-japhub-text">
                           {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                         </td>
@@ -1938,14 +1938,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                             <span className="text-japhub-gray-medium">—</span>
                           )}
                         </td>
-                        <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-error-600 font-semibold' : 'text-japhub-text'}`}>
+                        <td className={`px-4 py-3 text-sm ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-text'}`}>
                           <div className="flex items-center gap-2">
                             {canEdit ? (
                               <input
                                 type="date"
                                 value={editedDate || ''}
                                 onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
-                                className="rounded-lg border border-neutral-200 px-2 py-1 text-sm focus-visible:border-neutral-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400"
+                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               />
                             ) : (
                               <>
@@ -1956,7 +1956,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                     Paga
                                   </span>
                                 ) : isOverdue ? (
-                                  <span className="inline-flex items-center rounded-full bg-error-100 px-2 py-0.5 text-xs font-medium text-error-700">
+                                  <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                                     Vencida
                                   </span>
                                 ) : null}
@@ -2041,49 +2041,49 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           };
           
           return (
-            <div className="rounded-xl border border-warning-200 bg-warning-50 p-6">
+            <div className="rounded-xl border border-amber-200 bg-gradient-to-br from-amber-50 to-orange-50 p-6">
               <div className="mb-5 flex items-center justify-between">
-                <h3 className="font-semibold text-warning-900 flex items-center gap-2.5">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-warning-500 text-white shadow-sm">
+                <h3 className="font-semibold text-amber-900 flex items-center gap-2.5">
+                  <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-amber-500 to-orange-500 text-white shadow-sm">
                     <Receipt className="h-5 w-5" />
                   </div>
                   <span className="text-lg">{issData.tipoISS}</span>
                   {issData.pessoaTipo && (
-                    <span className="ml-2 rounded-full bg-warning-100 px-3 py-1 text-xs font-semibold text-warning-700 border border-warning-200">
+                    <span className="ml-2 rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700 border border-amber-200">
                       {issData.pessoaTipo}
                     </span>
                   )}
                 </h3>
-                <span className="rounded-full bg-warning-100 px-3 py-1 text-xs font-semibold text-warning-700">
+                <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
                   {issData.guias.length} {issData.guias.length === 1 ? 'guia' : 'guias'}
                 </span>
               </div>
               
               {/* Tabela de Guias */}
-              <div className="overflow-hidden rounded-lg border border-warning-200 bg-white">
+              <div className="overflow-hidden rounded-lg border border-amber-200 bg-white">
                 <table className="w-full text-sm">
-                  <thead className="bg-warning-100 border-b border-warning-200">
+                  <thead className="bg-amber-100 border-b border-amber-200">
                     <tr>
-                      <th className="px-4 py-3 text-left font-semibold text-warning-900">#</th>
-                      <th className="px-4 py-3 text-left font-semibold text-warning-900">Competência</th>
-                      <th className="px-4 py-3 text-right font-semibold text-warning-900">Valor</th>
-                      <th className="px-4 py-3 text-left font-semibold text-warning-900">Vencimento</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">#</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Competência</th>
+                      <th className="px-4 py-3 text-right font-semibold text-amber-900">Valor</th>
+                      <th className="px-4 py-3 text-left font-semibold text-amber-900">Vencimento</th>
                       {issData.guias.some(g => g.unidade) && (
-                        <th className="px-4 py-3 text-left font-semibold text-warning-900">Unidade</th>
+                        <th className="px-4 py-3 text-left font-semibold text-amber-900">Unidade</th>
                       )}
-                      <th className="px-4 py-3 text-center font-semibold text-warning-900">Linha Digitável</th>
-                      <th className="px-4 py-3 text-center font-semibold text-warning-900">Anexo</th>
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Linha Digitável</th>
+                      <th className="px-4 py-3 text-center font-semibold text-amber-900">Anexo</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-warning-100">
+                  <tbody className="divide-y divide-amber-100">
                     {issData.guias.map((guia, index) => {
                       const hasAttachment = allAttachments.length > index;
                       const attachment = hasAttachment ? allAttachments[index] : null;
                       const isDownloading = !!(attachment && downloadingFileId === attachment.id);
-
+                      
                       return (
-                        <tr key={guia.numero} className="hover:bg-warning-50 transition-colors">
-                          <td className="px-4 py-3 font-semibold text-warning-700">{guia.numero}</td>
+                        <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-amber-700">{guia.numero}</td>
                           <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
                           <td className="px-4 py-3 text-right font-bold text-japhub-text">{guia.valor}</td>
                           <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
@@ -2094,7 +2094,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                             {guia.linhaDigitavel ? (
                               <button
                                 onClick={() => copyLinhaDigitavel(guia.linhaDigitavel!, guia.numero)}
-                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-warning-100 text-warning-700 hover:bg-warning-200 transition-colors text-xs font-medium"
+                                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-100 text-amber-700 hover:bg-amber-200 transition-colors text-xs font-medium"
                                 title={`Copiar: ${guia.linhaDigitavel}`}
                               >
                                 <Clipboard className="h-3.5 w-3.5" />
@@ -2127,10 +2127,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       );
                     })}
                   </tbody>
-                  <tfoot className="bg-warning-100 border-t border-warning-200">
+                  <tfoot className="bg-amber-100 border-t border-amber-200">
                     <tr>
-                      <td colSpan={2} className="px-4 py-3 font-bold text-warning-900">Total</td>
-                      <td className="px-4 py-3 text-right font-bold text-warning-900">
+                      <td colSpan={2} className="px-4 py-3 font-bold text-amber-900">Total</td>
+                      <td className="px-4 py-3 text-right font-bold text-amber-900">
                         {formatCurrencyBRL(issData.guias.reduce((sum, g) => {
                           const valor = parseFloat(g.valor.replace('R$', '').replace(/\./g, '').replace(',', '.').trim());
                           return sum + (isNaN(valor) ? 0 : valor);
@@ -2144,9 +2144,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               
               {/* Observações */}
               {issData.observacoes && (
-                <div className="mt-4 p-3 bg-white rounded-lg border border-warning-200">
+                <div className="mt-4 p-3 bg-white rounded-lg border border-amber-200">
                   <p className="text-sm text-neutral-700">
-                    <strong className="text-warning-900">Observações:</strong> {issData.observacoes}
+                    <strong className="text-amber-900">Observações:</strong> {issData.observacoes}
                   </p>
                 </div>
               )}
@@ -2158,7 +2158,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         <div className="rounded-xl border border-neutral-200 bg-white p-6">
           <div className="mb-5 flex items-center justify-between">
             <h3 className="font-semibold text-japhub-text flex items-center gap-2.5">
-              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-info-500 text-white shadow-sm">
+              <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-info-500 to-info-600 text-white shadow-sm">
                 <FileText className="h-5 w-5" />
               </div>
               <span className="text-lg">Documentos Anexados</span>
@@ -2200,7 +2200,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     {/* Preview de Imagem */}
                     {isImage && (
                       <div 
-                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-neutral-100 transition-all duration-200 group-hover:brightness-95"
+                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br from-neutral-50 to-neutral-100 transition-all duration-200 group-hover:brightness-95"
                         onClick={() => handlePreviewImage(file.id)}
                         onMouseEnter={() => {
                           if (!imageThumbnails[file.id]) {
@@ -2278,7 +2278,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       {/* Botões de Ação */}
                       {confirmDeleteFileId === file.id ? (
                         <div className="space-y-2">
-                          <p className="text-xs text-error-600 font-medium text-center">Excluir este anexo?</p>
+                          <p className="text-xs text-red-600 font-medium text-center">Excluir este anexo?</p>
                           <div className="flex items-center gap-2">
                             <Button
                               variant="outline"
@@ -2294,10 +2294,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                               size="sm"
                               onClick={() => handleDeleteAttachment(file.id)}
                               disabled={deletingFileId === file.id}
-                              className="flex-1 border-error-300 text-error-600 hover:bg-error-50 hover:border-error-400"
+                              className="flex-1 border-red-300 text-red-600 hover:bg-red-50 hover:border-red-400"
                             >
                               {deletingFileId === file.id ? (
-                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-error-400 border-t-transparent" />
+                                <div className="mr-1.5 h-4 w-4 animate-spin rounded-full border-2 border-red-400 border-t-transparent" />
                               ) : (
                                 <Trash2 className="h-4 w-4 mr-1" />
                               )}
@@ -2346,7 +2346,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                               variant="outline"
                               size="sm"
                               onClick={() => setConfirmDeleteFileId(file.id)}
-                              className="flex-shrink-0 border-error-200 text-error-500 hover:bg-error-50 hover:border-error-300 px-2.5"
+                              className="flex-shrink-0 border-red-200 text-red-500 hover:bg-red-50 hover:border-red-300 px-2.5"
                               title="Excluir anexo"
                             >
                               <Trash2 className="h-4 w-4" />
@@ -2357,14 +2357,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     </div>
                     
                     {/* Efeito de Hover */}
-                    <div className="absolute inset-0 pointer-events-none rounded-xl bg-info-500/0 transition-all duration-200 group-hover:bg-info-500/5" />
+                    <div className="absolute inset-0 pointer-events-none rounded-xl bg-gradient-to-br from-info-500/0 to-info-500/0 transition-all duration-200 group-hover:from-info-500/5 group-hover:to-info-500/0" />
                   </div>
                 );
               })}
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-neutral-100">
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200">
                 <FileText className="h-10 w-10 text-neutral-400" />
               </div>
               <p className="text-base font-semibold text-japhub-gray-medium">Nenhum documento anexado</p>

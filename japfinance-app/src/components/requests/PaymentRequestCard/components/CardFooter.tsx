@@ -132,7 +132,7 @@ export const CardFooter = memo(({
           {request.attachments && request.attachments.length > 0 && (
             <>
               <span className="text-neutral-300">•</span>
-              <span className="inline-flex items-center gap-1 text-info-600">
+              <span className="inline-flex items-center gap-1 text-blue-600">
                 <FileText className="h-3 w-3" />
                 <span>{request.attachments.length}</span>
               </span>

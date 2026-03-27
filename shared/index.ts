@@ -7,7 +7,6 @@
 export * from './types/ApiError';
 export * from './types/ApiResponse';
 export * from './types/tableV2';
-export * from './types/JapReceive';
 
 // ===== SERVIÇOS CORE =====
 export { ApiClient } from './services/ApiClient';

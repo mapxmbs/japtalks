@@ -144,7 +144,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
           )}
           <button
             onClick={() => setShowInstallments(!showInstallments)}
-            className="ml-auto text-xs text-info-600 hover:text-info-700 font-medium transition-colors"
+            className="ml-auto text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
             type="button"
           >
             {showInstallments ? 'Ocultar' : `Ver todas as parcelas (${installmentInfo.total})`}

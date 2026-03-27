@@ -3,18 +3,8 @@ import axios from 'axios';
 import { getToken, getUser, APP_CONFIG } from '@japhub/shared';
 import { useModulePermissions } from '../contexts/ModulePermissionContext';
 
-export interface JapfinancePermissions {
+interface JapfinancePermissions {
   canAccess: boolean;
-  canAccessJapReceive?: boolean;
-  canAccessJapReceiveAdmin?: boolean;
-  canAccessJapReceiveDashboard?: boolean;
-  canAccessJapReceiveTitulos?: boolean;
-  canAccessJapReceiveRecebiveis?: boolean;
-  canAccessJapReceiveConciliacao?: boolean;
-  canAccessJapReceiveBaixas?: boolean;
-  canAccessJapReceiveSerasa?: boolean;
-  canAccessJapReceiveJuridico?: boolean;
-  canAccessJapReceiveAuditoria?: boolean;
   departmentIds: string[];
 }
 
@@ -53,35 +43,16 @@ export const useModulePermissionsForSidebar = () => {
         );
 
         if (response.data.success) {
-          const d = response.data.data;
+          console.log('[useModulePermissionsForSidebar] Permissões japfinance carregadas:', response.data.data);
           setJapfinancePermissions({
-            canAccess: d.canAccess ?? false,
-            canAccessJapReceive: d.canAccessJapReceive ?? false,
-            canAccessJapReceiveAdmin: d.canAccessJapReceiveAdmin ?? false,
-            canAccessJapReceiveDashboard: d.canAccessJapReceiveDashboard ?? false,
-            canAccessJapReceiveTitulos: d.canAccessJapReceiveTitulos ?? false,
-            canAccessJapReceiveRecebiveis: d.canAccessJapReceiveRecebiveis ?? false,
-            canAccessJapReceiveConciliacao: d.canAccessJapReceiveConciliacao ?? false,
-            canAccessJapReceiveBaixas: d.canAccessJapReceiveBaixas ?? false,
-            canAccessJapReceiveSerasa: d.canAccessJapReceiveSerasa ?? false,
-            canAccessJapReceiveJuridico: d.canAccessJapReceiveJuridico ?? false,
-            canAccessJapReceiveAuditoria: d.canAccessJapReceiveAuditoria ?? false,
-            departmentIds: d.departmentIds || [],
+            canAccess: response.data.data.canAccess,
+            departmentIds: response.data.data.departmentIds || [],
           });
         } else if (isAdmin) {
+          // Se for admin e a resposta não foi bem-sucedida, conceder acesso total
           setJapfinancePermissions({
             canAccess: true,
-            canAccessJapReceive: true,
-            canAccessJapReceiveAdmin: true,
-            canAccessJapReceiveDashboard: true,
-            canAccessJapReceiveTitulos: true,
-            canAccessJapReceiveRecebiveis: true,
-            canAccessJapReceiveConciliacao: true,
-            canAccessJapReceiveBaixas: true,
-            canAccessJapReceiveSerasa: true,
-            canAccessJapReceiveJuridico: true,
-            canAccessJapReceiveAuditoria: true,
-            departmentIds: [],
+            departmentIds: [], // Admin vê todos (array vazio significa sem filtro)
           });
         }
       } catch (err: any) {
@@ -89,19 +60,10 @@ export const useModulePermissionsForSidebar = () => {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
         
+        // Se for admin, conceder acesso mesmo em caso de erro
         setJapfinancePermissions({
           canAccess: isAdmin,
-          canAccessJapReceive: isAdmin,
-          canAccessJapReceiveAdmin: isAdmin,
-          canAccessJapReceiveDashboard: isAdmin,
-          canAccessJapReceiveTitulos: isAdmin,
-          canAccessJapReceiveRecebiveis: isAdmin,
-          canAccessJapReceiveConciliacao: isAdmin,
-          canAccessJapReceiveBaixas: isAdmin,
-          canAccessJapReceiveSerasa: isAdmin,
-          canAccessJapReceiveJuridico: isAdmin,
-          canAccessJapReceiveAuditoria: isAdmin,
-          departmentIds: [],
+          departmentIds: [], // Admin vê todos
         });
       } finally {
         setIsLoadingJapfinance(false);

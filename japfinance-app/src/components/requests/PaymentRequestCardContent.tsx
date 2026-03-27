@@ -143,14 +143,14 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                         const isOverdue = dueDate && dueDate < new Date() && !isPaid;
                         
                         return (
-                          <tr key={idx} className={isOverdue ? 'bg-error-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
+                          <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
                             <td className="px-3 py-2 text-xs font-medium text-japhub-text">
                               {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                             </td>
                             <td className="px-3 py-2 text-xs font-semibold text-japhub-text">
                               {formatCurrencyBRL(inst.amount)}
                             </td>
-                            <td className={`px-3 py-2 text-xs ${isOverdue ? 'text-error-600 font-semibold' : 'text-japhub-text'}`}>
+                            <td className={`px-3 py-2 text-xs ${isOverdue ? 'text-red-600 font-semibold' : 'text-japhub-text'}`}>
                               {dueDate ? dueDate.toLocaleDateString('pt-BR') : '—'}
                             </td>
                             <td className="px-3 py-2">
@@ -160,7 +160,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
                                   Paga
                                 </span>
                               ) : isOverdue ? (
-                                <span className="inline-flex items-center rounded-full bg-error-100 px-2 py-0.5 text-xs font-medium text-error-700">
+                                <span className="inline-flex items-center rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">
                                   {request.paymentMethod === 'PIX' ? 'Fora do prazo' : 'Vencida'}
                                 </span>
                               ) : (
@@ -219,7 +219,7 @@ export const PaymentRequestCardContent = ({ request }: PaymentRequestCardContent
         </div>
 
         {/* Coluna Direita - Valores e Status */}
-        <div className="relative overflow-hidden rounded-lg border-2 border-neutral-200 bg-white p-3 shadow-md md:rounded-xl md:p-4">
+        <div className="relative overflow-hidden rounded-lg border-2 border-neutral-200 bg-gradient-to-br from-white via-white to-neutral-50/60 p-3 shadow-md md:rounded-xl md:p-4">
           {/* Decorações sutis nos cantos */}
           <div className="absolute -right-4 -top-4 h-16 w-16 rounded-full bg-info-100/30 blur-2xl md:-right-6 md:-top-6 md:h-20 md:w-20" aria-hidden="true" />
           <div className="absolute -left-3 -bottom-3 h-12 w-12 rounded-full bg-japhub-gray-light/20 blur-xl md:h-16 md:w-16" aria-hidden="true" />
