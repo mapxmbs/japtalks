@@ -206,7 +206,7 @@ export const useAuthGuard = (): AuthGuardState => {
       const token = getToken();
       if (!token) return;
       const remaining = getTokenTimeRemaining(token);
-      if (remaining < 5 * 60) {
+      if (remaining < 60 * 60) {
         try {
           const newToken = await ensureValidToken();
           if (!newToken) {
@@ -218,7 +218,7 @@ export const useAuthGuard = (): AuthGuardState => {
           redirectTo.login({ endSession: true });
         }
       }
-    }, 60 * 1000);
+    }, 5 * 60 * 1000);
 
     const cleanupVisibility = setupVisibilityRefresh(() => {
       clearAuth();

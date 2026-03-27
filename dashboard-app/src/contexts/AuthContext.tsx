@@ -182,7 +182,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const remaining = getTokenTimeRemaining(token);
 
-      if (remaining < 5 * 60) {
+      if (remaining < 60 * 60) {
         try {
           const newToken = await ensureValidToken();
           if (!newToken) {
@@ -196,7 +196,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           redirectTo.login({ endSession: true });
         }
       }
-    }, 60 * 1000);
+    }, 5 * 60 * 1000);
 
     return () => clearInterval(interval);
   }, [user]);

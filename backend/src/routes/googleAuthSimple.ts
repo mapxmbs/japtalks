@@ -204,7 +204,7 @@ router.post('/verify', async (req, res) => {
     const refreshToken = jwt.sign(
       { userId: user.id, type: 'refresh' },
       jwtRefreshSecret,
-      { expiresIn: '7d' }
+      { expiresIn: '30d' }
     )
 
     return res.json({
@@ -291,19 +291,27 @@ router.post('/refresh', async (req, res) => {
       // Gerar novo access token
       const jwtSecret = process.env['JWT_SECRET'] || 'japhub-jwt-secret-key-2024'
       const newToken = jwt.sign(
-        { 
-          userId: user.id, 
+        {
+          userId: user.id,
           email: user.email,
-          role: user.role 
+          role: user.role
         },
         jwtSecret,
         { expiresIn: '8h' }
       )
 
+      // Rotacionar refresh token
+      const newRefreshToken = jwt.sign(
+        { userId: user.id, type: 'refresh' },
+        jwtRefreshSecret,
+        { expiresIn: '30d' }
+      )
+
       return res.json({
         success: true,
         data: {
-          token: newToken
+          token: newToken,
+          refreshToken: newRefreshToken
         }
       })
     } catch (jwtError) {

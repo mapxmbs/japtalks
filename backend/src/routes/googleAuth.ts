@@ -328,7 +328,7 @@ router.post('/verify', async (req, res) => {
         role: user.role 
       },
       jwtSecret,
-      { expiresIn: '30m' }
+      { expiresIn: '8h' }
     )
 
     // Gerar refresh token (usar JWT_REFRESH_SECRET para compatibilidade com /api/auth/refresh)
@@ -336,7 +336,7 @@ router.post('/verify', async (req, res) => {
     const refreshToken = jwt.sign(
       { userId: user.id, id: user.id, type: 'refresh' },
       jwtRefreshSecret,
-      { expiresIn: '7d' }
+      { expiresIn: '30d' }
     )
 
     logger.info('✅ Login Google bem-sucedido', {
@@ -452,14 +452,22 @@ router.post('/refresh', async (req, res) => {
           role: user.role 
         },
         jwtSecret,
-        { expiresIn: '30m' }
+        { expiresIn: '8h' }
+      )
+
+      // Rotacionar refresh token para manter sessão ativa indefinidamente
+      const newRefreshToken = jwt.sign(
+        { userId: user.id, id: user.id, type: 'refresh' },
+        jwtRefreshSecret,
+        { expiresIn: '30d' }
       )
 
       logger.info('✅ Token renovado com sucesso', { email: user.email })
 
       return res.json({
         success: true,
-        accessToken: newToken
+        accessToken: newToken,
+        refreshToken: newRefreshToken
       })
     } catch (jwtError) {
       logger.warn('❌ Refresh token inválido', { error: jwtError })

@@ -66,6 +66,10 @@ const refreshAccessToken = async (refreshToken: string): Promise<string> => {
   }
   
   localStorage.setItem(STORAGE_KEYS.TOKEN, data.accessToken);
+
+  if (data.refreshToken) {
+    localStorage.setItem(STORAGE_KEYS.REFRESH_TOKEN, data.refreshToken);
+  }
   
   return data.accessToken;
 };
