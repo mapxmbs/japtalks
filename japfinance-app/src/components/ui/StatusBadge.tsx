@@ -1,4 +1,5 @@
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import {
   getStatusStyle,
   getBudgetStatusStyle,
@@ -37,27 +38,35 @@ export const StatusBadge = ({
           : getStatusStyle(value as DisplayPaymentStatus);
 
   const sizeClasses = {
-    sm: 'px-2 py-0.5 text-[10px]',
-    md: 'px-3 py-1 text-xs',
-    lg: 'px-3.5 py-1.5 text-sm',
+    sm: 'px-1.5 py-0.5 text-[10px] gap-1',
+    md: 'px-2 py-0.5 text-[11px] gap-1.5',
+    lg: 'px-2.5 py-1 text-xs gap-1.5',
+  };
+
+  const dotSizes = {
+    sm: 'w-1 h-1',
+    md: 'w-1.5 h-1.5',
+    lg: 'w-2 h-2',
   };
 
   return (
     <div className="inline-flex flex-col items-start">
       <span
         className={clsx(
-          'inline-flex items-center gap-1.5 rounded-full font-semibold uppercase tracking-wide border',
+          'inline-flex items-center rounded-md font-medium border',
           sizeClasses[size],
           style.className,
         )}
         aria-label={`Status: ${style.label}${style.description ? ` - ${style.description}` : ''}`}
       >
+        <span className={clsx('rounded-full flex-shrink-0', dotSizes[size], style.dotClassName)} />
         {style.label}
       </span>
       {withDescription && style.description && (
-        <span className="mt-1 text-xs text-japhub-gray-medium leading-tight">{style.description}</span>
+        <span className={clsx('mt-1 leading-tight', DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
+          {style.description}
+        </span>
       )}
     </div>
   );
 };
-

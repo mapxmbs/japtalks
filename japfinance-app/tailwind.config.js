@@ -86,6 +86,9 @@ export default {
         'soft-lg': '0 15px 40px rgba(0, 0, 0, 0.08)',
         card: '0 8px 24px rgba(0, 0, 0, 0.1), 0 4px 10px rgba(0, 0, 0, 0.06)',
         'card-hover': '0 14px 28px rgba(0, 0, 0, 0.12), 0 6px 12px rgba(0, 0, 0, 0.08)',
+        'dashboard-container': '0 20px 48px -8px rgba(0, 0, 0, 0.18), 0 12px 24px -8px rgba(0, 0, 0, 0.12)',
+        'dashboard-card': '0 20px 40px -8px rgba(0, 0, 0, 0.22), 0 12px 24px -6px rgba(0, 0, 0, 0.16)',
+        'dashboard-card-hover': '0 28px 56px -8px rgba(0, 0, 0, 0.28), 0 16px 32px -6px rgba(0, 0, 0, 0.2)',
       },
       animation: {
         'fade-in': 'fadeIn 0.4s ease-in-out',

@@ -111,42 +111,56 @@ const SCHEDULE_STATUS: Record<PaymentScheduleStatus, StatusStyle> = {
 };
 
 const TONE_STYLES: Record<StatusStyle['tone'], string> = {
-  neutral: 'bg-japhub-gray-light text-japhub-gray-dark',
-  positive: 'bg-success-50 text-success-700 border border-success-200',
-  warning: 'bg-warning-50 text-warning-700 border border-warning-200',
-  error: 'bg-error-50 text-error-700 border border-error-200',
-  info: 'bg-info-50 text-info-700 border border-info-200',
+  neutral: 'bg-zinc-50 text-japhub-gray-dark border-zinc-200',
+  positive: 'bg-success-50/60 text-success-800 border-success-200/80',
+  warning: 'bg-warning-50/60 text-warning-800 border-warning-200/80',
+  error: 'bg-error-50/60 text-error-800 border-error-200/80',
+  info: 'bg-info-50/60 text-info-800 border-info-200/80',
 };
 
-export const getStatusStyle = (status: DisplayPaymentStatus): StatusStyle & { className: string } => {
+const TONE_DOT_STYLES: Record<StatusStyle['tone'], string> = {
+  neutral: 'bg-japhub-gray-medium',
+  positive: 'bg-success-500',
+  warning: 'bg-warning-500',
+  error: 'bg-error-500',
+  info: 'bg-info-500',
+};
+
+export type StatusStyleResult = StatusStyle & { className: string; dotClassName: string };
+
+export const getStatusStyle = (status: DisplayPaymentStatus): StatusStyleResult => {
   const entry = STATUS_MAP[status];
   return {
     ...entry,
     className: TONE_STYLES[entry.tone],
+    dotClassName: TONE_DOT_STYLES[entry.tone],
   };
 };
 
-export const getBudgetStatusStyle = (status: PaymentBudgetStatus): StatusStyle & { className: string } => {
+export const getBudgetStatusStyle = (status: PaymentBudgetStatus): StatusStyleResult => {
   const entry = BUDGET_STATUS[status];
   return {
     ...entry,
     className: TONE_STYLES[entry.tone],
+    dotClassName: TONE_DOT_STYLES[entry.tone],
   };
 };
 
-export const getComplianceStatusStyle = (status: PaymentComplianceStatus): StatusStyle & { className: string } => {
+export const getComplianceStatusStyle = (status: PaymentComplianceStatus): StatusStyleResult => {
   const entry = COMPLIANCE_STATUS[status];
   return {
     ...entry,
     className: TONE_STYLES[entry.tone],
+    dotClassName: TONE_DOT_STYLES[entry.tone],
   };
 };
 
-export const getScheduleStatusStyle = (status: PaymentScheduleStatus): StatusStyle & { className: string } => {
+export const getScheduleStatusStyle = (status: PaymentScheduleStatus): StatusStyleResult => {
   const entry = SCHEDULE_STATUS[status];
   return {
     ...entry,
     className: TONE_STYLES[entry.tone],
+    dotClassName: TONE_DOT_STYLES[entry.tone],
   };
 };
 

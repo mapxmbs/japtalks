@@ -1,4 +1,6 @@
+import clsx from 'clsx';
 import { X, Download, Ban, ArrowUpDown } from 'lucide-react';
+import { DesignTokens } from '@japhub/shared';
 import { Button } from '../ui/Button';
 
 interface BulkActionsBarProps {
@@ -17,9 +19,13 @@ export const BulkActionsBar = ({
   onExport,
 }: BulkActionsBarProps) => {
   return (
-    <div className="flex items-center justify-between rounded border border-info-200 bg-info-50 px-3 py-1.5 shadow-sm">
+    <div
+      className={clsx(
+        'flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/90 px-3 py-2 shadow-sm',
+      )}
+    >
       <div className="flex items-center gap-2">
-        <span className="text-xs font-semibold text-info-900">
+        <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold text-japhub-text')}>
           {selectedCount} selecionada{selectedCount !== 1 ? 's' : ''}
         </span>
         <Button variant="ghost" size="sm" onClick={onDeselectAll} className="h-6 px-2">

@@ -1,13 +1,27 @@
 import { memo, useState } from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../../../services/types';
-import { Package, Building2, User, FileText, Calendar, CreditCard, ChevronDown, ChevronUp, Layers } from 'lucide-react';
+import { CreditCard } from 'lucide-react';
 import { usePaymentRequestDisplay } from '../hooks/usePaymentRequestDisplay';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { InstallmentTable } from './InstallmentTable';
 import { ContextualInfoSection, ViewContext } from './ContextualInfoSection';
 import { ComplianceFeedbackSection } from './ComplianceFeedbackSection';
 import { ISSGuidesSection } from './ISSGuidesSection';
-import { formatCurrencyBRL } from '../../../../utils/transformers';
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  TED: 'TED',
+  TRANSFER: 'Transferência',
+  TEF: 'TEF',
+  CARD: 'Cartão',
+  ENCONTRO_DE_CONTAS: 'Encontro de contas',
+  ARQUIVO_BANCARIO: 'Arquivo bancário',
+  DINHEIRO: 'Dinheiro',
+  DINHEIRO_LOGISTICA: 'Dinheiro logística',
+};
 
 interface CardBodyProps {
   request: PaymentRequest;
@@ -16,154 +30,80 @@ interface CardBodyProps {
   onEdit?: () => void;
 }
 
+const pillClass = 'inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-japhub-gray-medium truncate max-w-[180px]';
+
 export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBodyProps) => {
   const [showInstallments, setShowInstallments] = useState(false);
   const installmentInfo = useInstallmentInfo(request);
 
-  // Verificar se é solicitação em lote
-  const isBatchRequest = request.isBatchRequest && request.items && request.items.length > 0;
-  const itemsCount = isBatchRequest ? (request.items?.length ?? 0) : 0;
+  const paymentMethodLabel = request.paymentMethod
+    ? PAYMENT_METHOD_LABELS[request.paymentMethod] || request.paymentMethod
+    : null;
 
-  // Garantir que o nome do item seja exibido (prioridade: item direto > expenseItem.item > fallbacks)
-  // Para solicitações em lote, mostrar resumo
-  const itemName = isBatchRequest 
-    ? `Solicitação em Lote (${itemsCount} ${itemsCount === 1 ? 'item' : 'itens'})`
-    : (request.item || request.expenseItem?.item || display.title || 'Solicitação de pagamento');
+  const isPhysicalPerson = (() => {
+    const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    return itemNormalized.includes('RPA') || itemNormalized.includes('PENSAO');
+  })();
+
+  const personOrSupplier = isPhysicalPerson && request.physicalPersonName
+    ? request.physicalPersonName
+    : request.supplierName || null;
+
+  const pills: string[] = [];
+  if (personOrSupplier) pills.push(personOrSupplier);
+  if (request.costCenter) pills.push(request.costCenter);
+  if (request.requester?.name) pills.push(request.requester.name);
+  if (paymentMethodLabel) pills.push(paymentMethodLabel);
+  if (request.documentNumber) pills.push(`#${request.documentNumber}`);
+  if (request.expenseType || request.itemCategory) pills.push(request.expenseType || request.itemCategory || '');
 
   return (
     <section className="flex-1 min-w-0">
-      {/* Layout Horizontal Compacto - Lista */}
-      <div className="flex items-start justify-between gap-4">
-        {/* Lado Esquerdo - Informações Principais */}
-        <div className="flex-1 min-w-0 space-y-2">
-          {/* Item */}
-          <div className="flex items-start gap-2">
-            {isBatchRequest ? (
-              <Layers className="h-4 w-4 text-info-500 mt-0.5 flex-shrink-0" />
-            ) : (
-              <Package className="h-4 w-4 text-neutral-400 mt-0.5 flex-shrink-0" />
-            )}
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2">
-                <h3
-                  className="text-base font-semibold text-japhub-text leading-snug truncate"
-                  title={itemName}
-                  id={`request-${request.id}-title`}
-                >
-                  {itemName}
-                </h3>
-                {isBatchRequest && request.itemCompany && (
-                  <span className="inline-flex items-center rounded-full bg-info-100 text-info-700 px-2 py-0.5 text-xs font-medium border border-info-200">
-                    {request.itemCompany}
-                  </span>
-                )}
-              </div>
-              {isBatchRequest && request.items && request.items.length > 0 && (
-                <p className="text-xs text-neutral-500 mt-0.5">
-                  {request.items.slice(0, 2).map(item => item.item).join(', ')}
-                  {request.items.length > 2 && ` +${request.items.length - 2} mais`}
-                </p>
-              )}
-              {!isBatchRequest && display.description && display.description !== itemName && (
-                <p
-                  className="text-xs text-neutral-500 line-clamp-1 mt-0.5"
-                  title={display.description}
-                >
-                  {display.description}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Informações Secundárias - Horizontal Compacto */}
-          <div className="flex items-center gap-4 flex-wrap text-xs text-neutral-600">
-            {(() => {
-              const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
-              const isRPA = itemNormalized.includes('RPA');
-              const isPensao = itemNormalized.includes('PENSAO');
-              const isPhysicalPersonItem = isRPA || isPensao;
-              
-              if (isPhysicalPersonItem && request.physicalPersonName) {
-                return (
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 text-neutral-400" />
-                    <span className="truncate max-w-[150px]">{request.physicalPersonName}</span>
-                  </div>
-                );
-              }
-              
-              if (request.supplierName) {
-                return (
-                  <div className="flex items-center gap-1.5">
-                    <Building2 className="h-3.5 w-3.5 text-neutral-400" />
-                    <span className="truncate max-w-[150px]">{request.supplierName}</span>
-                  </div>
-                );
-              }
-              
-              return null;
-            })()}
-            {request.costCenter && (
-              <div className="flex items-center gap-1.5">
-                <Building2 className="h-3.5 w-3.5 text-neutral-400" />
-                <span>{request.costCenter}</span>
-              </div>
-            )}
-            {request.requester?.name && (
-              <div className="flex items-center gap-1.5">
-                <User className="h-3.5 w-3.5 text-neutral-400" />
-                <span className="truncate max-w-[120px]">{request.requester.name}</span>
-              </div>
-            )}
-          </div>
+      {pills.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          {pills.map((pill, i) => (
+            <span key={i} className={pillClass} title={pill}>
+              {pill}
+            </span>
+          ))}
         </div>
+      )}
 
-        {/* Lado Direito - Valor Total (Destaque) */}
-        <div className="flex-shrink-0 text-right pl-4 border-l border-neutral-200">
-          <div className="text-2xl font-bold text-japhub-text leading-none">
-            {display.amount}
-          </div>
-          <div className="text-xs text-neutral-500 mt-0.5">Total</div>
-        </div>
-      </div>
-
-      {/* Parcelas - Compacto */}
       {installmentInfo && installmentInfo.total > 1 && (
-        <div className="flex items-center gap-2 mt-2 pt-2 border-t border-neutral-100">
-          <CreditCard className="h-3.5 w-3.5 text-neutral-400" />
-          <span className="text-xs text-neutral-600">
-            {installmentInfo.paid}/{installmentInfo.total} parcelas {installmentInfo.paid === installmentInfo.total ? 'pagas' : 'pagas'}
+        <div className="flex items-center gap-3 mt-2 pt-2 border-t border-zinc-100">
+          <CreditCard className="h-4 w-4 text-info-500 flex-shrink-0" />
+          <span className={clsx('text-xs font-medium', DesignTokens.japhub.text.primary)}>
+            {installmentInfo.paid}/{installmentInfo.total} parcelas
           </span>
+          <div className="flex-1 h-1.5 rounded-full bg-zinc-200 overflow-hidden max-w-[80px]">
+            <div
+              className="h-full rounded-full bg-success-500 transition-all duration-500"
+              style={{ width: `${(installmentInfo.paid / installmentInfo.total) * 100}%` }}
+            />
+          </div>
           {installmentInfo.nextInstallment && (
-            <>
-              <span className="text-xs text-neutral-400">•</span>
-              <span className="text-xs text-neutral-600">
-                Próxima: {installmentInfo.nextInstallment.isDownPayment ? 'Entrada' : `${installmentInfo.nextInstallment.installmentNumber}ª`} • {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })}
-              </span>
-            </>
+            <span className={clsx('text-xs', DesignTokens.japhub.text.secondary)}>
+              Prox: {new Date(installmentInfo.nextInstallment.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+            </span>
           )}
           <button
-            onClick={() => setShowInstallments(!showInstallments)}
-            className="ml-auto text-xs text-blue-600 hover:text-blue-700 font-medium transition-colors"
+            onClick={(e) => { e.stopPropagation(); setShowInstallments(!showInstallments); }}
+            className={clsx(DesignTokens.button.ghost, '!text-xs !px-2 !py-1')}
             type="button"
           >
-            {showInstallments ? 'Ocultar' : `Ver todas as parcelas (${installmentInfo.total})`}
+            {showInstallments ? 'Ocultar' : 'Ver todas'}
           </button>
         </div>
       )}
 
-      {/* Lista de parcelas expandível */}
       {showInstallments && installmentInfo && installmentInfo.allInstallments && (
-        <InstallmentTable installments={installmentInfo.allInstallments} />
+        <div onClick={(e) => e.stopPropagation()}>
+          <InstallmentTable installments={installmentInfo.allInstallments} />
+        </div>
       )}
 
-      {/* Seção de guias de ISS (quando aplicável) */}
       <ISSGuidesSection request={request} viewContext={viewContext} />
-
-      {/* Seção de informações contextuais */}
       <ContextualInfoSection request={request} viewContext={viewContext} />
-      
-      {/* Seção de feedback de compliance (para usuários quando rejeitado/pendente) */}
       <ComplianceFeedbackSection request={request} onEdit={onEdit} viewContext={viewContext} />
     </section>
   );
@@ -176,4 +116,3 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
 });
 
 CardBody.displayName = 'CardBody';
-

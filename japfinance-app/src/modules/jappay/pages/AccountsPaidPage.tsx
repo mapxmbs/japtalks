@@ -7,7 +7,6 @@ import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { japFinanceApi, filesApi } from '../../../services/japFinanceApi';
 import { PaymentRequest, PaymentRequestStatus, PaymentSchedule, ListPaymentRequestsQuery } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -45,6 +44,7 @@ export const AccountsPaidPage = () => {
     launched: { total: number; totalAmount: number; countsByStatus: Array<{ status: string; count: number; amount: number }> };
     total: { total: number; totalAmount: number; countsByStatus: Array<{ status: string; count: number; amount: number }> };
   } | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [selectedRequestForReceipt, setSelectedRequestForReceipt] = useState<PaymentRequest | null>(null);
@@ -68,8 +68,6 @@ export const AccountsPaidPage = () => {
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showReportGenerator, setShowReportGenerator] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  const hasInitialExpandedCard = useRef(false);
 
   const handleDownloadReceipt = async (fileId: string, filename: string) => {
     try {
@@ -304,12 +302,6 @@ export const AccountsPaidPage = () => {
 
   const displayRequests = requests;
 
-  useEffect(() => {
-    if (displayRequests.length > 0 && !hasInitialExpandedCard.current) {
-      hasInitialExpandedCard.current = true;
-      setExpandedCards((prev) => new Set(prev).add(displayRequests[0].id));
-    }
-  }, [displayRequests.length]);
 
   const loadReceipts = useCallback(async (request: PaymentRequest) => {
     try {
@@ -625,7 +617,7 @@ export const AccountsPaidPage = () => {
 
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageToolbar
         filters={tabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={statusFilter}
@@ -703,7 +695,7 @@ export const AccountsPaidPage = () => {
         <>
           {/* Loading indicator quando troca de página */}
           {isLoading && displayRequests.length > 0 && (
-            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
+            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
               <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -711,31 +703,22 @@ export const AccountsPaidPage = () => {
               Carregando...
             </div>
           )}
-          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+          <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
             {displayRequests.map((request) => {
-            const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
-            const hasInstallments = request.installments && request.installments.length > 0;
-            const paidInstallments = hasInstallments 
-              ? request.installments!.filter(i => i.paidAt !== null) 
-              : [];
-            const isExpanded = expandedCards.has(request.id);
-            return (
-              <CollapsibleRequestCard
-                key={request.id}
-                request={request}
-                expanded={isExpanded}
-                onToggle={() => {
-                  setExpandedCards((prev) => {
-                    const next = new Set(prev);
-                    if (next.has(request.id)) next.delete(request.id);
-                    else next.add(request.id);
-                    return next;
-                  });
-                }}
-              >
-                <div className="relative">
+              const isExpanded = expandedCards.has(request.id);
+              return (
                   <PaymentRequestCard
+                    key={request.id}
                     request={request}
+                    expanded={isExpanded}
+                    onToggle={() => {
+                      setExpandedCards((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(request.id)) next.delete(request.id);
+                        else next.add(request.id);
+                        return next;
+                      });
+                    }}
                     onSchedule={() => openReceiptUpload(request)}
                     onExecute={() => openReceiptUpload(request)}
                     onOpenDetails={() => setSelectedRequestForDetails(request)}
@@ -745,24 +728,8 @@ export const AccountsPaidPage = () => {
                     primaryActionLabel="Inserir Comprovantes"
                     viewContext="paid"
                   />
-                  {(hasInstallments && !isRequestCompleted(request)) || paidSchedule ? (
-                    <div className="absolute top-4 right-4 flex flex-col items-end gap-1">
-                      {hasInstallments && !isRequestCompleted(request) && (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-zinc-100 text-japhub-text border border-zinc-200">
-                          {paidInstallments.length} de {request.installments!.length} parcelas pagas
-                        </span>
-                      )}
-                      {paidSchedule && (
-                        <span className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
-                          Pago em: {formatDateLocal(paidSchedule.executedDate || paidSchedule.scheduledDate)}
-                        </span>
-                      )}
-                    </div>
-                  ) : null}
-                </div>
-              </CollapsibleRequestCard>
-            );
-          })}
+              );
+            })}
           </div>
           
           {/* Paginação */}
@@ -822,14 +789,14 @@ export const AccountsPaidPage = () => {
               )}
 
               {/* Seção NF Lançada */}
-              <div className="border border-zinc-200 rounded-lg p-4 bg-gradient-to-r from-neutral-50 to-white">
+              <div className="border border-zinc-200 rounded-md p-4 bg-gradient-to-r from-zinc-50 to-white">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                    <div className={`p-2 rounded-lg ${selectedRequestForReceipt.invoiceLaunched ? 'bg-success-100' : 'bg-zinc-100'}`}>
                       {selectedRequestForReceipt.invoiceLaunched ? (
-                        <CheckSquare2 className={`h-5 w-5 ${selectedRequestForReceipt.invoiceLaunched ? 'text-success-600' : 'text-neutral-400'}`} />
+                        <CheckSquare2 className={`h-5 w-5 ${selectedRequestForReceipt.invoiceLaunched ? 'text-success-600' : 'text-japhub-gray-medium'}`} />
                       ) : (
-                        <Square className="h-5 w-5 text-neutral-400" />
+                        <Square className="h-5 w-5 text-japhub-gray-medium" />
                       )}
                     </div>
                     <div>
@@ -849,7 +816,7 @@ export const AccountsPaidPage = () => {
                       disabled={updatingInvoiceLaunched === selectedRequestForReceipt.id}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-neutral-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-900/20 peer-focus-visible:ring-offset-1 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
+                    <div className="w-11 h-6 bg-zinc-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-900/20 peer-focus-visible:ring-offset-1 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
                     {updatingInvoiceLaunched === selectedRequestForReceipt.id && (
                       <span className="ml-3 text-xs text-japhub-gray-medium">Atualizando...</span>
                     )}
@@ -895,7 +862,7 @@ export const AccountsPaidPage = () => {
                                   {receipts.map((receipt) => (
                                     <div
                                       key={receipt.id}
-                                      className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-neutral-50"
+                                      className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-zinc-50"
                                     >
                                       <div className="flex items-center gap-2">
                                         <FileText className="h-4 w-4 text-japhub-gray-medium" />
@@ -1021,7 +988,7 @@ export const AccountsPaidPage = () => {
                                     {files.map((file: File, index: number) => (
                                       <div
                                         key={index}
-                                        className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-neutral-50"
+                                        className="flex items-center justify-between p-2 border border-zinc-200 rounded-lg bg-zinc-50"
                                       >
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />

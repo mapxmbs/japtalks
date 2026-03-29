@@ -7,7 +7,9 @@ import { formatCurrencyBRL } from '../../utils/transformers';
 import { getDisplayStatus } from '../../utils/status';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { MoreVertical, Eye, Edit, X, FileText } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
+import { MoreVertical, Edit, X, FileText, ChevronRight, ChevronDown } from 'lucide-react';
 import { Button } from '../ui/Button';
 import toast from 'react-hot-toast';
 
@@ -23,6 +25,9 @@ interface TableRowProps {
   request: PaymentRequest;
   visibleColumns: Column[];
   isSelected: boolean;
+  isExpanded: boolean;
+  onToggleExpand: () => void;
+  rowIndex: number;
   onSelect: (checked: boolean) => void;
   onClick: () => void;
   onEdit: () => void;
@@ -38,7 +43,10 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
             e.stopPropagation();
             onCopyId?.();
           }}
-          className="font-mono text-[10px] text-japhub-gray-medium hover:text-info-600 hover:underline transition-colors cursor-pointer"
+          className={clsx(
+            DesignTokens.typography.bodySmall,
+            'font-mono text-zinc-600 hover:text-zinc-900 hover:underline transition-colors cursor-pointer'
+          )}
           title="Clique para copiar ID completo"
         >
           {request.id.slice(-8).toUpperCase()}
@@ -51,18 +59,20 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-medium text-japhub-text truncate">
+            <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
               {request.requester?.name || 'N/A'}
             </span>
             {request.requester?.email && (
-              <span className="text-[10px] text-japhub-gray-medium truncate">{request.requester.email}</span>
+              <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+                {request.requester.email}
+              </span>
             )}
           </div>
         </div>
       );
     case 'createdAt':
       return (
-        <span className="text-xs text-japhub-text">
+        <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-800 tabular-nums')}>
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
@@ -72,7 +82,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
-        <span className="text-right text-xs font-semibold text-japhub-text">
+        <span className={clsx(DesignTokens.typography.bodySmall, 'text-right font-semibold tabular-nums text-zinc-900')}>
           {formatCurrencyBRL(request.grossAmount)}
         </span>
       );
@@ -81,27 +91,33 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-medium text-japhub-text truncate">
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
             {request.supplierName || 'N/A'}
           </span>
           {request.supplierCnpj && (
-            <span className="text-[10px] text-japhub-gray-medium truncate">{request.supplierCnpj}</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+              {request.supplierCnpj}
+            </span>
           )}
         </div>
       );
     case 'costCenter':
       return (
         <div className="flex flex-col min-w-0">
-          <span className="text-xs font-medium text-japhub-text truncate">{request.costCenter}</span>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+            {request.costCenter}
+          </span>
           {request.department?.name && (
-            <span className="text-[10px] text-japhub-gray-medium truncate">{request.department.name}</span>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500 truncate')}>
+              {request.department.name}
+            </span>
           )}
         </div>
       );
     case 'attachments':
       const count = request.attachments?.length || 0;
       return (
-        <span className="inline-flex items-center rounded-full bg-japhub-gray-light px-1.5 py-0.5 text-[10px] font-semibold text-japhub-text">
+        <span className="inline-flex min-w-[1.5rem] items-center justify-center rounded-full bg-zinc-200/80 px-1.5 py-0.5 text-xs font-semibold tabular-nums text-zinc-800">
           {count}
         </span>
       );
@@ -114,6 +130,9 @@ export const TableRow = memo(({
   request,
   visibleColumns,
   isSelected,
+  isExpanded,
+  onToggleExpand,
+  rowIndex,
   onSelect,
   onClick,
   onEdit,
@@ -148,31 +167,58 @@ export const TableRow = memo(({
                           request.status !== 'PAID' && 
                           request.status !== 'CLOSED';
 
+  const stripeClass = rowIndex % 2 === 0 ? 'bg-white' : 'bg-zinc-50/70';
+
   return (
     <tr
-      className={`transition-colors duration-150 ${
-        isSelected
-          ? 'bg-info-50 border-l-2 border-l-info-500'
-          : 'hover:bg-neutral-50'
-      }`}
+      className={clsx(
+        'transition-colors duration-150 border-b border-zinc-100',
+        stripeClass,
+        isSelected && 'border-l-2 border-l-zinc-900 bg-sky-50/80',
+        !isSelected && 'hover:bg-zinc-100/80'
+      )}
       onDoubleClick={onClick}
       title="Duplo clique para ver detalhes"
     >
-      <td className="px-2 py-1 border-r border-neutral-200" onClick={(e) => e.stopPropagation()}>
+      <td className="border-r border-zinc-100/90 px-2 py-2" onClick={(e) => e.stopPropagation()}>
         <input
           type="checkbox"
           checked={isSelected}
           onChange={(e) => onSelect(e.target.checked)}
           onClick={(e) => e.stopPropagation()}
-          className="h-3.5 w-3.5 rounded border-neutral-300 text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+          className="h-3.5 w-3.5 rounded border-zinc-400 text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-1"
         />
+      </td>
+      <td className="border-r border-zinc-100/90 px-1 py-2">
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleExpand();
+          }}
+          className={clsx(
+            DesignTokens.projectTab.iconBtn,
+            'h-8 w-8 rounded-lg',
+            isExpanded && 'bg-zinc-200/90 shadow-inner'
+          )}
+          title={isExpanded ? 'Recolher' : 'Ampliar linha'}
+          aria-expanded={isExpanded}
+        >
+          {isExpanded ? (
+            <ChevronDown className="h-4 w-4 text-zinc-800" strokeWidth={2} />
+          ) : (
+            <ChevronRight className="h-4 w-4 text-zinc-600" strokeWidth={2} />
+          )}
+        </button>
       </td>
       {visibleColumns.map((column, index, array) => (
         <td
           key={column.id}
-          className={`px-2 py-1 text-xs border-r border-neutral-200 overflow-hidden ${
-            column.id === 'amount' ? 'text-right' : ''
-          } ${index === array.length - 1 ? 'border-r-0' : ''}`}
+          className={clsx(
+            'border-r border-zinc-100/90 px-2 py-2 overflow-hidden',
+            column.id === 'amount' ? 'text-right' : '',
+            index === array.length - 1 ? 'border-r-0' : ''
+          )}
         >
           {renderTableCell(column, request, () => {
             navigator.clipboard.writeText(request.id);
@@ -180,7 +226,7 @@ export const TableRow = memo(({
           })}
         </td>
       ))}
-      <td className="px-2 py-1 text-right border-r-0" onClick={(e) => e.stopPropagation()}>
+      <td className="border-r-0 px-2 py-2 text-right" onClick={(e) => e.stopPropagation()}>
         <div className="relative" ref={actionsMenuRef}>
           <button
             type="button"
@@ -188,7 +234,7 @@ export const TableRow = memo(({
               e.stopPropagation();
               setShowActionsMenu(!showActionsMenu);
             }}
-            className="flex h-6 w-6 items-center justify-center rounded hover:bg-neutral-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-zinc-600 transition-colors hover:bg-zinc-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             title="Ações"
             aria-expanded={showActionsMenu}
             aria-haspopup="true"
@@ -197,14 +243,14 @@ export const TableRow = memo(({
           </button>
 
           {showActionsMenu && (
-            <div className="absolute right-0 top-full z-50 mt-1 w-48 rounded-lg border border-neutral-200 bg-white shadow-lg py-1">
+            <div className="absolute right-0 top-full z-[120] mt-1 w-48 rounded-xl border border-zinc-200 bg-white py-1 shadow-card-hover">
               <button
                 onClick={(e) => {
                   e.stopPropagation();
                   onClick();
                   setShowActionsMenu(false);
                 }}
-                className="w-full px-4 py-2 text-left text-xs text-japhub-gray-medium hover:bg-neutral-50 flex items-center gap-2"
+                className="flex w-full items-center gap-2 px-4 py-2 text-left text-xs text-japhub-gray-medium hover:bg-zinc-50"
               >
                 <FileText className="h-3.5 w-3.5" />
                 Ver detalhes
@@ -245,6 +291,8 @@ export const TableRow = memo(({
   return (
     prevProps.request.id === nextProps.request.id &&
     prevProps.isSelected === nextProps.isSelected &&
+    prevProps.isExpanded === nextProps.isExpanded &&
+    prevProps.rowIndex === nextProps.rowIndex &&
     prevProps.request.status === nextProps.request.status &&
     prevProps.request.updatedAt === nextProps.request.updatedAt
   );

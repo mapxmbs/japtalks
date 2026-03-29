@@ -1,15 +1,22 @@
-import { memo, useState } from 'react';
+import { memo, useCallback } from 'react';
+import clsx from 'clsx';
+import { ChevronDown, AlertCircle, FileCheck, Calendar, Building2, CreditCard, Paperclip } from 'lucide-react';
+import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest, PaymentSchedule } from '../../../services/types';
-import { usePaymentRequestState } from './hooks/usePaymentRequestState';
 import { usePaymentRequestDisplay } from './hooks/usePaymentRequestDisplay';
 import { usePaymentRequestActions } from '../hooks/usePaymentRequestActions';
-import { CardHeader } from './components/CardHeader';
+import { usePaymentRequestUrgency } from '../hooks/usePaymentRequestUrgency';
 import { CardBody } from './components/CardBody';
 import { CardFooter } from './components/CardFooter';
 import { ViewContext } from './components/ContextualInfoSection';
+import { getDisplayStatus, getStatusStyle } from '../../../utils/status';
+import { formatDateLocal } from '../../../utils/transformers';
+import { StatusBadge } from '../../ui/StatusBadge';
 
 export interface PaymentRequestCardProps {
   request: PaymentRequest;
+  expanded?: boolean;
+  onToggle?: () => void;
   onCompliance?: (request: PaymentRequest) => void;
   onSchedule?: (request: PaymentRequest) => void;
   onExecute?: (schedule: PaymentSchedule, request: PaymentRequest) => void;
@@ -22,27 +29,35 @@ export interface PaymentRequestCardProps {
   onDeleteDraft?: (request: PaymentRequest) => void;
   hidePrimaryAction?: boolean;
   isPrimaryActionLoading?: boolean;
-  primaryActionLabel?: string; // Label customizado para o botão primário (sobrescreve o gerado pelo hook)
-  viewContext?: ViewContext; // Contexto de visualização para exibir informações relevantes
+  primaryActionLabel?: string;
+  viewContext?: ViewContext;
 }
 
-/**
- * PaymentRequestCard - Card de exibição de solicitação de pagamento
- * 
- * Componente principal para exibir informações de uma solicitação de pagamento
- * em formato de card minimalista e responsivo.
- * 
- * @example
- * ```tsx
- * <PaymentRequestCard
- *   request={paymentRequest}
- *   onOpenDetails={(req) => openModal(req)}
- *   onSchedule={(req) => schedulePayment(req)}
- * />
- * ```
- */
+const BORDER_BY_TONE: Record<string, string> = {
+  positive: 'border-l-success-500',
+  warning: 'border-l-warning-500',
+  error: 'border-l-error-500',
+  info: 'border-l-info-500',
+  neutral: 'border-l-zinc-400',
+};
+
+const PAYMENT_METHOD_SHORT: Record<string, string> = {
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  TED: 'TED',
+  TRANSFER: 'Transf.',
+  TEF: 'TEF',
+  CARD: 'Cartão',
+  ENCONTRO_DE_CONTAS: 'Enc. contas',
+  ARQUIVO_BANCARIO: 'Arq. bancário',
+  DINHEIRO: 'Dinheiro',
+  DINHEIRO_LOGISTICA: 'Din. logística',
+};
+
 const PaymentRequestCardComponent = ({
   request,
+  expanded = false,
+  onToggle,
   onCompliance,
   onSchedule,
   onExecute,
@@ -58,8 +73,6 @@ const PaymentRequestCardComponent = ({
   primaryActionLabel: customPrimaryActionLabel,
   viewContext,
 }: PaymentRequestCardProps) => {
-  // Hooks consolidados para estado e display
-  const state = usePaymentRequestState(request);
   const display = usePaymentRequestDisplay(request);
   const actions = usePaymentRequestActions({
     request,
@@ -68,103 +81,210 @@ const PaymentRequestCardComponent = ({
     onExecute,
     onOpenDetails,
   });
-  
-  // Usar label customizado se fornecido, senão usar o do hook
+  const urgency = usePaymentRequestUrgency(request);
+
   const primaryActionLabel = customPrimaryActionLabel || actions.primaryAction.label;
-  
-  // Se houver label customizado, usar onExecute ou onSchedule como handler (se disponível)
-  // Isso permite sobrescrever o comportamento padrão do hook
-  const primaryActionHandler = customPrimaryActionLabel 
+
+  const primaryActionHandler = customPrimaryActionLabel
     ? (() => {
-        // Se houver onExecute, usar ele (passando schedule vazio se necessário)
         if (onExecute) {
           return () => {
             const schedule = request.schedules?.[0];
             onExecute(schedule || {} as PaymentSchedule, request);
           };
         }
-        // Se não houver onExecute mas houver onSchedule, usar ele
         if (onSchedule) {
           return () => onSchedule(request);
         }
-        // Fallback para o handler do hook
         return actions.primaryAction.handler;
       })()
     : actions.primaryAction.handler;
 
-  const [isHovered, setIsHovered] = useState(false);
+  const displayStatus = getDisplayStatus(request);
+  const statusStyle = getStatusStyle(displayStatus);
+  const borderColor = BORDER_BY_TONE[statusStyle.tone] || BORDER_BY_TONE.neutral;
 
-  const isDraft = request.status === 'DRAFT';
+  const itemName = request.item
+    || request.expenseItem?.item
+    || display.title
+    || 'Solicitação de pagamento';
 
-  // Determinar classes CSS baseadas no estado - Design minimalista moderno
-  const cardClasses = isDraft
-    ? 'border-l-4 border-l-neutral-400 bg-japhub-gray-light/50 border-dashed'
-    : state.isCritical
-    ? 'border-l-4 border-l-warning-500 bg-white'
-    : state.isRejected
-    ? 'border-l-4 border-l-error-500 bg-white'
-    : 'bg-white';
+  const isPhysicalPerson = (() => {
+    const itemNormalized = request.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+    return itemNormalized.includes('RPA') || itemNormalized.includes('PENSAO');
+  })();
+
+  const supplierLabel = isPhysicalPerson && request.physicalPersonName
+    ? request.physicalPersonName
+    : request.supplierName || null;
+
+  const dueDateString = request.dueDate
+    || request.installments?.[0]?.dueDate
+    || null;
+
+  const formattedDueDate = dueDateString
+    ? formatDateLocal(dueDateString)
+    : null;
+
+  const paymentMethod = request.paymentMethod
+    ? PAYMENT_METHOD_SHORT[request.paymentMethod] || request.paymentMethod
+    : null;
+
+  const attachmentsCount = request.attachments?.length ?? 0;
+
+  const handleCardClick = useCallback((e: React.MouseEvent) => {
+    const target = e.target as HTMLElement;
+    if (target.closest('button') || target.closest('a') || target.closest('[role="menu"]')) {
+      return;
+    }
+    onToggle?.();
+  }, [onToggle]);
 
   return (
     <article
-      className={`rounded-xl border border-zinc-200 p-4 sm:p-5 transition-all duration-200 shadow-sm ${cardClasses} hover:shadow-md hover:border-zinc-300`}
-      onMouseEnter={() => setIsHovered(true)}
-      onMouseLeave={() => setIsHovered(false)}
+      className={clsx(
+        'rounded-xl bg-white border-l-[3px] cursor-pointer',
+        'transition-all duration-200',
+        expanded
+          ? 'shadow-card-hover ring-1 ring-zinc-200/60'
+          : 'shadow-card hover:shadow-card-hover',
+        borderColor,
+      )}
       role="article"
       aria-labelledby={`request-${request.id}-title`}
+      onClick={handleCardClick}
     >
-      <div className="flex flex-col gap-3">
-        <CardHeader request={request} />
+      <div className="px-3 py-2">
+        {/* Linha 1: Status + Código + Tags + Valor */}
+        <div className="flex items-center justify-between gap-2 mb-1">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <StatusBadge value={displayStatus} size="sm" />
+            {urgency && (
+              <span className={clsx(
+                'inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border',
+                urgency.className,
+              )}>
+                {urgency.label}
+              </span>
+            )}
+            {request.isUnplannedExpense && (
+              <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border bg-warning-50/60 text-warning-700 border-warning-200/80">
+                <AlertCircle className="h-2.5 w-2.5" />
+                N/P
+              </span>
+            )}
+            {request.invoiceLaunched && (
+              <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border bg-success-50/60 text-success-700 border-success-200/80">
+                <FileCheck className="h-2.5 w-2.5" />
+                NF
+              </span>
+            )}
+            <span className="font-mono text-[11px] text-zinc-400 flex-shrink-0">
+              #{request.id.slice(-6).toUpperCase()}
+            </span>
+          </div>
 
-        <CardBody 
-          request={request} 
-          display={display} 
-          viewContext={viewContext}
-          onEdit={onEdit ? () => onEdit(request) : undefined}
-        />
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <span className={clsx('text-base font-bold tabular-nums', DesignTokens.japhub.text.primary)}>
+              {display.amount}
+            </span>
+            <ChevronDown
+              className={clsx(
+                'h-4 w-4 transition-transform duration-200',
+                expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-zinc-400',
+              )}
+              strokeWidth={2}
+            />
+          </div>
+        </div>
 
-        <CardFooter
-          request={request}
-          display={display}
-          onOpenDetails={() => onOpenDetails?.(request)}
-          onViewHistory={() => onViewHistory?.(request)}
-          onCancel={() => onCancel?.(request)}
-          onEdit={() => onEdit?.(request)}
-          onEditPayment={() => onEditPayment?.(request)}
-          onSubmitDraft={onSubmitDraft ? () => onSubmitDraft(request) : undefined}
-          onDeleteDraft={onDeleteDraft ? () => onDeleteDraft(request) : undefined}
-          onPrimaryAction={primaryActionHandler}
-          primaryActionLabel={primaryActionLabel}
-          hidePrimaryAction={hidePrimaryAction}
-          isPrimaryActionLoading={isPrimaryActionLoading}
-          viewContext={viewContext}
-        />
+        {/* Linha 2: Item name */}
+        <h3
+          className={clsx('text-sm font-semibold truncate leading-snug', DesignTokens.japhub.text.primary)}
+          title={itemName}
+          id={`request-${request.id}-title`}
+        >
+          {itemName}
+        </h3>
+
+        {/* Linha 3: Metadata compacta */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] leading-tight text-japhub-gray-medium">
+          {supplierLabel && (
+            <span className="inline-flex items-center gap-1 truncate max-w-[200px]" title={supplierLabel}>
+              <Building2 className="h-3 w-3 flex-shrink-0 text-zinc-400" />
+              {supplierLabel}
+            </span>
+          )}
+          {formattedDueDate && (
+            <span className="inline-flex items-center gap-1 flex-shrink-0">
+              <Calendar className="h-3 w-3 text-zinc-400" />
+              {formattedDueDate}
+            </span>
+          )}
+          {paymentMethod && (
+            <span className="inline-flex items-center gap-1 flex-shrink-0">
+              <CreditCard className="h-3 w-3 text-zinc-400" />
+              {paymentMethod}
+            </span>
+          )}
+          {request.costCenter && (
+            <span className="hidden sm:inline-flex items-center truncate max-w-[120px]" title={request.costCenter}>
+              {request.costCenter}
+            </span>
+          )}
+          {attachmentsCount > 0 && (
+            <span className="inline-flex items-center gap-0.5 flex-shrink-0">
+              <Paperclip className="h-3 w-3 text-zinc-400" />
+              {attachmentsCount}
+            </span>
+          )}
+        </div>
       </div>
+
+      {/* Conteúdo expandido */}
+      {expanded && (
+        <div className="border-t border-zinc-100 px-3 pb-2.5 pt-2 animate-fade-in">
+          <div className="flex flex-col gap-2">
+            <CardBody
+              request={request}
+              display={display}
+              viewContext={viewContext}
+              onEdit={onEdit ? () => onEdit(request) : undefined}
+            />
+
+            <CardFooter
+              request={request}
+              display={display}
+              onOpenDetails={() => onOpenDetails?.(request)}
+              onViewHistory={() => onViewHistory?.(request)}
+              onCancel={() => onCancel?.(request)}
+              onEdit={() => onEdit?.(request)}
+              onEditPayment={() => onEditPayment?.(request)}
+              onSubmitDraft={onSubmitDraft ? () => onSubmitDraft(request) : undefined}
+              onDeleteDraft={onDeleteDraft ? () => onDeleteDraft(request) : undefined}
+              onPrimaryAction={primaryActionHandler}
+              primaryActionLabel={primaryActionLabel}
+              hidePrimaryAction={hidePrimaryAction}
+              isPrimaryActionLoading={isPrimaryActionLoading}
+              viewContext={viewContext}
+            />
+          </div>
+        </div>
+      )}
     </article>
   );
 };
 
 PaymentRequestCardComponent.displayName = 'PaymentRequestCard';
 
-/**
- * PaymentRequestCard memoizado com comparação customizada otimizada
- * para evitar re-renders desnecessários
- * 
- * Compara apenas os campos relevantes que afetam a renderização:
- * - ID (identidade do objeto)
- * - Status (afeta visual e ações)
- * - updatedAt (indica mudanças recentes)
- * - Campos de loading/actions (afetam UI)
- */
 export const PaymentRequestCard = memo(
   PaymentRequestCardComponent,
   (prevProps, nextProps) => {
-    // Comparação rápida: se é o mesmo objeto, não re-renderizar
-    if (prevProps.request === nextProps.request) {
-      return true; // Mesmo objeto = não re-renderizar
+    if (prevProps.request === nextProps.request && prevProps.expanded === nextProps.expanded) {
+      return true;
     }
 
-    // Comparação de campos críticos que afetam renderização
+    const expandedChanged = prevProps.expanded !== nextProps.expanded;
     const loadingChanged = prevProps.isPrimaryActionLoading !== nextProps.isPrimaryActionLoading;
     const statusChanged = prevProps.request.status !== nextProps.request.status;
     const requestIdChanged = prevProps.request.id !== nextProps.request.id;
@@ -172,13 +292,12 @@ export const PaymentRequestCard = memo(
     const hideActionChanged = prevProps.hidePrimaryAction !== nextProps.hidePrimaryAction;
     const labelChanged = prevProps.primaryActionLabel !== nextProps.primaryActionLabel;
     const viewContextChanged = prevProps.viewContext !== nextProps.viewContext;
-    
-    // Campos que podem afetar visual mas são menos críticos
+
     const amountChanged = prevProps.request.grossAmount !== nextProps.request.grossAmount;
     const dueDateChanged = prevProps.request.dueDate !== nextProps.request.dueDate;
-    
-    // Se qualquer campo crítico mudou, re-renderizar
+
     if (
+      expandedChanged ||
       loadingChanged ||
       labelChanged ||
       viewContextChanged ||
@@ -187,35 +306,13 @@ export const PaymentRequestCard = memo(
       updatedAtChanged ||
       hideActionChanged
     ) {
-      return false; // false = props diferentes = re-renderizar
+      return false;
     }
-    
-    // Campos menos críticos: só re-renderizar se realmente mudaram
+
     if (amountChanged || dueDateChanged) {
       return false;
     }
-    
-    // Comparar callbacks (referências) - se mudaram, pode ser intencional
-    const callbacksChanged = (
-      prevProps.onOpenDetails !== nextProps.onOpenDetails ||
-      prevProps.onViewHistory !== nextProps.onViewHistory ||
-      prevProps.onCancel !== nextProps.onCancel ||
-      prevProps.onEdit !== nextProps.onEdit ||
-      prevProps.onCompliance !== nextProps.onCompliance ||
-      prevProps.onSchedule !== nextProps.onSchedule ||
-      prevProps.onExecute !== nextProps.onExecute
-    );
-    
-    // Se callbacks mudaram mas nada mais, não re-renderizar (callbacks são estáveis)
-    // A menos que seja o mesmo request com callbacks diferentes (raro)
-    if (callbacksChanged && !requestIdChanged) {
-      // Callbacks mudaram mas é o mesmo request - provavelmente não precisa re-renderizar
-      // a menos que seja uma mudança intencional (ex: novo handler)
-      return true; // Não re-renderizar por mudança de callback apenas
-    }
-    
-    // Se chegou aqui, props são iguais (não re-renderizar)
-    return true; // true = props iguais = não re-renderizar
+
+    return true;
   }
 );
-

@@ -1,10 +1,10 @@
 import { ReactNode } from 'react';
 import clsx from 'clsx';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, Calendar, CheckCircle2 } from 'lucide-react';
 import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../services/types';
 import { formatCurrencyBRL, formatDateLocal } from '../../utils/transformers';
-import { getDisplayStatus } from '../../utils/status';
+import { getDisplayStatus, getStatusStyle, isRequestCompleted, isRequestRejected } from '../../utils/status';
 import { StatusBadge } from '../ui/StatusBadge';
 
 export interface CollapsibleRequestCardProps {
@@ -14,11 +14,14 @@ export interface CollapsibleRequestCardProps {
   children: ReactNode;
 }
 
-/**
- * Envolve um card de solicitação em um bloco retrátil: header clicável com resumo,
- * conteúdo (ex.: PaymentRequestCard) só visível quando expandido.
- * Mesmo padrão visual dos meses em Despesas de Cartão: rounded-2xl, shadow-md.
- */
+const BORDER_BY_TONE: Record<string, string> = {
+  positive: 'border-l-success-500',
+  warning: 'border-l-warning-500',
+  error: 'border-l-error-500',
+  info: 'border-l-info-500',
+  neutral: 'border-l-zinc-400',
+};
+
 export function CollapsibleRequestCard({
   request,
   expanded,
@@ -31,53 +34,126 @@ export function CollapsibleRequestCard({
     request.schedules?.[0]?.scheduledDate;
   const paidSchedule = request.schedules?.find((s) => s.status === 'PAID');
   const amount = request.amount ?? request.grossAmount ?? 0;
-  const label =
-    request.supplierName ||
+
+  const itemName =
     request.item ||
+    request.expenseItem?.item ||
     request.itemCategory ||
     request.expenseType ||
-    'Solicitação';
+    'Solicitação de pagamento';
+  const supplierName = request.supplierName;
   const displayStatus = getDisplayStatus(request);
+  const statusStyle = getStatusStyle(displayStatus);
+  const borderColor = BORDER_BY_TONE[statusStyle.tone] || BORDER_BY_TONE.neutral;
 
-  const dateLabel = paidSchedule?.executedDate
-    ? `Pago em ${formatDateLocal(paidSchedule.executedDate)}`
+  const isPaid = paidSchedule?.executedDate;
+  const dateFormatted = isPaid
+    ? formatDateLocal(paidSchedule.executedDate!)
     : dueDate
-      ? `Vence em ${formatDateLocal(dueDate)}`
+      ? formatDateLocal(dueDate)
       : null;
 
+  const isOverdue =
+    !isRequestCompleted(request) &&
+    !isRequestRejected(request) &&
+    dueDate &&
+    new Date(dueDate) < new Date();
+
   return (
-    <div className="rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden">
+    <div
+      className={clsx(
+        'border-l-[3px] transition-all duration-200',
+        borderColor,
+        expanded ? 'bg-japhub-gray-light/20' : 'bg-white',
+      )}
+    >
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-2xl focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+        className={clsx(
+          'w-full grid grid-cols-[auto_1fr_auto_auto_auto] items-center gap-x-4 px-5 py-3.5 text-left',
+          'transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-inset',
+          expanded
+            ? 'bg-japhub-gray-light/30'
+            : 'hover:bg-japhub-gray-light/40 hover:shadow-sm',
+        )}
         aria-expanded={expanded}
       >
-        <div className="flex items-center gap-3 flex-wrap min-w-0">
-          <StatusBadge value={displayStatus} />
-          {dateLabel && (
-            <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
-              {dateLabel}
-            </span>
-          )}
-          <span className={clsx(DesignTokens.typography.label, '!text-sm !text-japhub-text !font-semibold')}>
-            {formatCurrencyBRL(amount)}
+        <StatusBadge value={displayStatus} size="sm" />
+
+        <div className="min-w-0">
+          <span
+            className={clsx(
+              'block text-sm font-semibold truncate leading-snug',
+              DesignTokens.japhub.text.primary,
+            )}
+            title={itemName}
+          >
+            {itemName}
           </span>
-          <span className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium truncate')}>
-            {label}
+          <span className="block font-mono text-[11px] text-zinc-400 leading-tight mt-0.5">
+            #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>
-        <span className="flex-shrink-0 text-japhub-gray-medium">
-          {expanded ? (
-            <ChevronUp className="h-5 w-5" strokeWidth={2} />
-          ) : (
-            <ChevronDown className="h-5 w-5" strokeWidth={2} />
-          )}
-        </span>
+
+        {supplierName ? (
+          <span
+            className={clsx(
+              'hidden sm:inline-flex items-center truncate max-w-[160px]',
+              'rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium',
+              DesignTokens.japhub.text.secondary,
+            )}
+            title={supplierName}
+          >
+            {supplierName}
+          </span>
+        ) : (
+          <span className="hidden sm:block" />
+        )}
+
+        {dateFormatted ? (
+          <span
+            className={clsx(
+              'hidden md:inline-flex items-center gap-1.5 text-xs tabular-nums font-medium flex-shrink-0',
+              isPaid
+                ? 'text-success-700'
+                : isOverdue
+                  ? 'text-error-600'
+                  : DesignTokens.japhub.text.secondary,
+            )}
+          >
+            {isPaid ? (
+              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+            ) : (
+              <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+            )}
+            {isPaid ? `Pago ${dateFormatted}` : dateFormatted}
+          </span>
+        ) : (
+          <span className="hidden md:block" />
+        )}
+
+        <div className="flex items-center gap-3 flex-shrink-0">
+          <span
+            className={clsx(
+              'text-base font-bold tabular-nums tracking-tight',
+              DesignTokens.japhub.text.primary,
+            )}
+          >
+            {formatCurrencyBRL(amount)}
+          </span>
+          <ChevronDown
+            className={clsx(
+              'h-4 w-4 flex-shrink-0 transition-transform duration-200',
+              expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-zinc-400',
+            )}
+            strokeWidth={2}
+          />
+        </div>
       </button>
 
       {expanded && (
-        <div className="border-t border-zinc-100 px-0">
+        <div className="border-t border-zinc-200 bg-japhub-gray-light/30">
           {children}
         </div>
       )}
