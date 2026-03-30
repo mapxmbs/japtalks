@@ -2,8 +2,21 @@
  * Dados fictícios para a página de Configurações (protótipo sem backend).
  */
 
-/** Perfis disponíveis para membros */
+/** Perfis disponíveis para membros (matriz em Configurações → Permissões) */
 export type MemberRoleKey = 'HEAD' | 'DIRETORA' | 'DESENVOLVEDOR' | 'ESTAGIARIO' | 'SUPORTE' | 'VISUALIZADOR';
+
+/**
+ * Valor salvo em `users.role` ao conceder acesso pelo JapStation (minúsculas).
+ * Mantém correspondência 1:1 com {@link MemberRoleKey}.
+ */
+export const MEMBER_KEY_TO_USER_ROLE_SLUG: Record<MemberRoleKey, string> = {
+  HEAD: 'head',
+  DIRETORA: 'diretora',
+  DESENVOLVEDOR: 'desenvolvedor',
+  ESTAGIARIO: 'estagiario',
+  SUPORTE: 'suporte',
+  VISUALIZADOR: 'visualizador',
+};
 
 export interface MockMember {
   id: string;
@@ -89,6 +102,39 @@ export const MOCK_ROLES: MockRole[] = [
   { id: 'r5', key: 'ESTAGIARIO', name: 'Estagiário', permissions: [] },
   { id: 'r6', key: 'SUPORTE', name: 'Suporte', permissions: [] },
 ];
+
+/** Ordem do select ao conceder acesso (Configurações → Membros) — mesmos papéis da matriz de permissões. */
+const GRANT_ROLE_OPTION_ORDER: MemberRoleKey[] = [
+  'HEAD',
+  'DIRETORA',
+  'DESENVOLVEDOR',
+  'ESTAGIARIO',
+  'SUPORTE',
+  'VISUALIZADOR',
+];
+
+export const JAPSTATION_GRANT_ROLE_OPTIONS: { value: string; label: string }[] = GRANT_ROLE_OPTION_ORDER.map(
+  (key) => {
+    const row = MOCK_ROLES.find((r) => r.key === key);
+    if (!row) throw new Error(`MOCK_ROLES deve incluir o papel ${key}`);
+    return { value: MEMBER_KEY_TO_USER_ROLE_SLUG[key], label: row.name };
+  }
+);
+
+/** Rótulos para exibir `User.role` na lista de membros (papéis atuais + legado). */
+export const JAPSTATION_PLATFORM_ROLE_LABELS: Record<string, string> = {
+  ...Object.fromEntries(JAPSTATION_GRANT_ROLE_OPTIONS.map(({ value, label }) => [value, label])),
+  admin: 'Administrador',
+  user: 'Membro',
+  manager: 'Gerente',
+  pm: 'PM / Gestão de projeto',
+  tech_lead: 'Tech lead',
+  scrum_master: 'Scrum master',
+  developer: 'Desenvolvedor',
+  designer: 'Designer (UX/UI)',
+  qa: 'QA / Qualidade',
+  analyst: 'Analista',
+};
 
 export const MOCK_CUSTOM_FIELDS: MockCustomField[] = [
   { id: 'f1', name: 'Prioridade negócio', type: 'select', required: false, scope: 'todos', projectIds: [], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'VISUALIZADOR'], canEdit: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'] },

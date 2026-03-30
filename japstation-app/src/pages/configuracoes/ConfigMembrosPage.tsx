@@ -11,34 +11,21 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import clsx from 'clsx';
+import {
+  JAPSTATION_GRANT_ROLE_OPTIONS,
+  JAPSTATION_PLATFORM_ROLE_LABELS,
+} from '@/data/mockConfiguracoes';
 
 const MEMBER_FILTERS = [
   { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
   { id: 'permissao', label: 'Permissão', icon: Shield },
 ] as const;
 
-/** Alinhado a `JAPSTATION_GRANTABLE_USER_ROLES` no backend (team/access POST). */
-const GRANT_ROLE_OPTIONS: { value: string; label: string }[] = [
-  { value: 'user', label: 'Membro' },
-  { value: 'manager', label: 'Gerente' },
-  { value: 'pm', label: 'PM / Gestão de projeto' },
-  { value: 'tech_lead', label: 'Tech lead' },
-  { value: 'scrum_master', label: 'Scrum master' },
-  { value: 'developer', label: 'Desenvolvedor' },
-  { value: 'designer', label: 'Designer (UX/UI)' },
-  { value: 'qa', label: 'QA / Qualidade' },
-  { value: 'analyst', label: 'Analista' },
-  { value: 'head', label: 'Head' },
-];
-
-const PLATFORM_ROLE_LABEL: Record<string, string> = {
-  ...Object.fromEntries(GRANT_ROLE_OPTIONS.map(({ value, label }) => [value, label])),
-  admin: 'Administrador',
-};
+const DEFAULT_GRANT_ROLE_SLUG = 'desenvolvedor';
 
 function formatPlatformRole(role: string): string {
   const k = (role || '').toLowerCase();
-  return PLATFORM_ROLE_LABEL[k] ?? role;
+  return JAPSTATION_PLATFORM_ROLE_LABELS[k] ?? role;
 }
 
 export function ConfigMembrosPage() {
@@ -61,7 +48,7 @@ export function ConfigMembrosPage() {
   const [candidates, setCandidates] = useState<AccessCandidate[]>([]);
   const [loadingCandidates, setLoadingCandidates] = useState(false);
   const [selectedUserId, setSelectedUserId] = useState('');
-  const [selectedRole, setSelectedRole] = useState<string>('user');
+  const [selectedRole, setSelectedRole] = useState<string>(DEFAULT_GRANT_ROLE_SLUG);
   const [saving, setSaving] = useState(false);
 
   const loadMembers = useCallback(() => {
@@ -113,7 +100,7 @@ export function ConfigMembrosPage() {
       await teamService.grantAccess({ userId: selectedUserId, role: selectedRole });
       toast.success('Acesso concedido com sucesso!');
       setSelectedUserId('');
-      setSelectedRole('user');
+      setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
       setShowAddModal(false);
       loadMembers();
     } catch (err: any) {
@@ -305,7 +292,7 @@ export function ConfigMembrosPage() {
           onClose={() => {
             setShowAddModal(false);
             setSelectedUserId('');
-            setSelectedRole('user');
+            setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
           }}
         >
           <form onSubmit={handleAdd} className={DesignTokens.spacing.gap}>
@@ -346,7 +333,7 @@ export function ConfigMembrosPage() {
                 onChange={(e) => setSelectedRole(e.target.value)}
                 className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
               >
-                {GRANT_ROLE_OPTIONS.filter((opt) => isPlatformAdmin || opt.value !== 'head').map((opt) => (
+                {JAPSTATION_GRANT_ROLE_OPTIONS.filter((opt) => isPlatformAdmin || opt.value !== 'head').map((opt) => (
                   <option key={opt.value} value={opt.value}>
                     {opt.label}
                   </option>
@@ -364,7 +351,7 @@ export function ConfigMembrosPage() {
                 onClick={() => {
                   setShowAddModal(false);
                   setSelectedUserId('');
-                  setSelectedRole('user');
+                  setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
                 }}
                 className={DesignTokens.button.secondary}
               >
