@@ -1,9 +1,22 @@
-import { defineConfig } from 'vite';
+import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+/** Evita crash do Vite quando o proxy reseta conexões WebSocket (ECONNRESET). */
+function handleConnReset(): Plugin {
+  return {
+    name: 'handle-econnreset',
+    configureServer(server) {
+      server.httpServer?.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'ECONNRESET') return;
+        throw err;
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), handleConnReset()],
   base: process.env.VERCEL ? '/' : '/japstation/',
   resolve: {
     alias: {

@@ -1,13 +1,26 @@
-import { defineConfig } from 'vite'
+import { defineConfig, Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import path from 'path'
 import fs from 'fs'
+
+function handleConnReset(): Plugin {
+  return {
+    name: 'handle-econnreset',
+    configureServer(server) {
+      server.httpServer?.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'ECONNRESET') return;
+        throw err;
+      });
+    },
+  };
+}
 
 // https://vitejs.dev/config/
 export default defineConfig(({ command }) => ({
   base: process.env.VERCEL ? '/' : '/submission/',
   plugins: [
     react(),
+    handleConnReset(),
     // Servir ícones da pasta public em /submission/icons/ para que funcionem quando a URL está em /submission/
     {
       name: 'serve-icons-under-base',
