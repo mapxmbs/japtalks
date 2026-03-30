@@ -40,6 +40,7 @@ router.post('/login', async (req: Request, res: Response) => {
     });
 
     if (!user) {
+      logger.warn('Login 401: usuário não encontrado', { email });
       return res.status(401).json({
         success: false,
         message: 'Credenciais inválidas'
@@ -48,6 +49,7 @@ router.post('/login', async (req: Request, res: Response) => {
 
     // Verificar se o usuário está ativo
     if (!user.isActive) {
+      logger.warn('Login 401: conta desativada', { email });
       return res.status(401).json({
         success: false,
         message: 'Conta desativada'
@@ -57,6 +59,7 @@ router.post('/login', async (req: Request, res: Response) => {
     // Verificar senha
     const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
     if (!isPasswordValid) {
+      logger.warn('Login 401: senha incorreta', { email });
       return res.status(401).json({
         success: false,
         message: 'Credenciais inválidas'

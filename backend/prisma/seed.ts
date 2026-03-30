@@ -618,14 +618,43 @@ async function main() {
   console.log('🎉 Seed de centros de custo concluído!');
   // ========== FIM ==========
 
-  // ========== JAPSTATION ==========
-  try {
-    const { seedJapStation } = await import('./seeds/japstation.seed');
-    await seedJapStation(prisma);
-  } catch (e) {
-    console.warn('⚠️ Seed JapStation falhou (migrations do JapStation aplicadas?):', e);
+  // ========== JAPReceive — Régua de Cobrança (17 etapas) ==========
+  const reguaEtapas = [
+    { code: 'D-7', dayOffset: -7, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D-3', dayOffset: -3, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D0', dayOffset: 0, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+1', dayOffset: 1, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+5', dayOffset: 5, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+10', dayOffset: 10, tipo: 'AUTOMATICA', canal: 'EMAIL' },
+    { code: 'D+15', dayOffset: 15, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+20', dayOffset: 20, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+27', dayOffset: 27, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+30', dayOffset: 30, tipo: 'ADMINISTRATIVA', canal: 'SERASA' },
+    { code: 'D+33', dayOffset: 33, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+40', dayOffset: 40, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+47', dayOffset: 47, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+48', dayOffset: 48, tipo: 'ADMINISTRATIVA', canal: null },
+    { code: 'D+60', dayOffset: 60, tipo: 'MANUAL', canal: 'WHATSAPP' },
+    { code: 'D+75', dayOffset: 75, tipo: 'MANUAL', canal: 'TELEFONE' },
+    { code: 'D+90', dayOffset: 90, tipo: 'MANUAL', canal: 'JURIDICO' },
+  ];
+  for (let i = 0; i < reguaEtapas.length; i++) {
+    const e = reguaEtapas[i];
+    await prisma.japReceiveReguaConfig.upsert({
+      where: { codigo: e.code },
+      update: { dayOffset: e.dayOffset, tipo: e.tipo, canal: e.canal, ordemExecucao: i + 1 },
+      create: {
+        codigo: e.code,
+        dayOffset: e.dayOffset,
+        tipo: e.tipo,
+        canal: e.canal,
+        ativo: true,
+        ordemExecucao: i + 1,
+      },
+    });
   }
-  // ========== FIM JAPSTATION ==========
+  console.log('✅ JAPReceive: 17 etapas da régua de cobrança configuradas.');
+  // ========== FIM JAPReceive ==========
 
   console.log('🎉 Seed executado com sucesso!');
   console.log('');

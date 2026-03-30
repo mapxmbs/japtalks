@@ -83,3 +83,8 @@ prisma/migrations/**
 
 # Debug dumps (JotForm raw JSON)
 debug/
+
+# GoTo — mapa local (User.id JAPHub → lineId). Copie de data/goto-line-map.example.json
+data/goto-line-map.json
+# GoTo — tokens OAuth locais (NUNCA versionar)
+data/goto-tokens.json

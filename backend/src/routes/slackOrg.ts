@@ -15,15 +15,76 @@ const router = Router();
 router.use(authenticateToken);
 
 const SETTING_KEY = 'slack_org_bot_token';
+let slackColumnsCache: boolean | null = null;
+
+async function hasSlackColumns(): Promise<boolean> {
+  if (slackColumnsCache !== null) return slackColumnsCache;
+  const rows = await prisma.$queryRaw<Array<{ has_user_id: boolean; has_notify: boolean }>>`
+    SELECT
+      EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'users'
+          AND column_name = 'slack_user_id'
+      ) AS has_user_id,
+      EXISTS (
+        SELECT 1
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND table_name = 'users'
+          AND column_name = 'slack_notify'
+      ) AS has_notify
+  `;
+  slackColumnsCache = !!rows?.[0]?.has_user_id && !!rows?.[0]?.has_notify;
+  return slackColumnsCache;
+}
+
+async function getSlackProfile(userId: string): Promise<{ slackUserId: string | null; slackNotify: boolean } | null> {
+  if (!(await hasSlackColumns())) return null;
+  const rows = await prisma.$queryRaw<Array<{ slackUserId: string | null; slackNotify: boolean }>>`
+    SELECT
+      slack_user_id AS "slackUserId",
+      slack_notify AS "slackNotify"
+    FROM users
+    WHERE id = ${userId}
+    LIMIT 1
+  `;
+  return rows?.[0] ?? null;
+}
+
+async function setSlackUserId(userId: string, slackUserId: string): Promise<void> {
+  if (!(await hasSlackColumns())) return;
+  await prisma.$executeRaw`
+    UPDATE users
+    SET slack_user_id = ${slackUserId}
+    WHERE id = ${userId}
+  `;
+}
+
+async function setSlackNotify(userId: string, slackNotify: boolean): Promise<void> {
+  if (!(await hasSlackColumns())) return;
+  await prisma.$executeRaw`
+    UPDATE users
+    SET slack_notify = ${slackNotify}
+    WHERE id = ${userId}
+  `;
+}
 
 // ── GET /api/slack-org/status ─────────────────────────────────────────────────
 router.get('/status', async (_req, res: Response) => {
   try {
     const setting = await prisma.systemSetting.findUnique({ where: { key: SETTING_KEY } });
     const connected = !!(setting?.value as { token?: string } | null)?.token;
-    const syncedCount = connected
-      ? await prisma.user.count({ where: { slackUserId: { not: null } } })
-      : 0;
+    let syncedCount = 0;
+    if (connected && (await hasSlackColumns())) {
+      const rows = await prisma.$queryRaw<Array<{ count: bigint }>>`
+        SELECT COUNT(*)::bigint AS count
+        FROM users
+        WHERE slack_user_id IS NOT NULL
+      `;
+      syncedCount = Number(rows?.[0]?.count ?? 0);
+    }
     return res.json({ success: true, data: { connected, syncedCount } });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });
@@ -70,21 +131,25 @@ router.post('/disconnect', async (_req, res: Response) => {
 // ── POST /api/slack-org/sync-users ────────────────────────────────────────────
 router.post('/sync-users', async (_req, res: Response) => {
   try {
+    if (!(await hasSlackColumns())) {
+      return res.status(400).json({ success: false, message: 'Colunas slack_user_id/slack_notify não existem em users' });
+    }
     const setting = await prisma.systemSetting.findUnique({ where: { key: SETTING_KEY } });
     const botToken = (setting?.value as { token?: string } | null)?.token;
     if (!botToken) {
       return res.status(400).json({ success: false, message: 'Bot Slack não conectado' });
     }
     const users = await prisma.user.findMany({
-      select: { id: true, email: true, slackUserId: true },
+      select: { id: true, email: true },
     });
 
     let synced = 0;
     let failed = 0;
     for (const user of users) {
+      const current = await getSlackProfile(user.id);
       const slackId = await SlackService.lookupUserByEmail(botToken, user.email);
-      if (slackId && slackId !== user.slackUserId) {
-        await prisma.user.update({ where: { id: user.id }, data: { slackUserId: slackId } });
+      if (slackId && slackId !== current?.slackUserId) {
+        await setSlackUserId(user.id, slackId);
         synced++;
       } else if (!slackId) {
         failed++;
@@ -102,11 +167,8 @@ router.get('/me', async (req: AuthRequest, res: Response) => {
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ success: false, message: 'Não autenticado' });
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { slackUserId: true, slackNotify: true },
-    });
-    return res.json({ success: true, data: user });
+    const data = await getSlackProfile(userId);
+    return res.json({ success: true, data: data ?? { slackUserId: null, slackNotify: false } });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -121,12 +183,12 @@ router.patch('/me/notify', async (req: AuthRequest, res: Response) => {
     return res.status(400).json({ success: false, message: 'slackNotify deve ser boolean' });
   }
   try {
-    const updated = await prisma.user.update({
-      where: { id: userId },
-      data: { slackNotify },
-      select: { id: true, slackNotify: true, slackUserId: true },
-    });
-    return res.json({ success: true, data: updated });
+    if (!(await hasSlackColumns())) {
+      return res.status(400).json({ success: false, message: 'Colunas slack_user_id/slack_notify não existem em users' });
+    }
+    await setSlackNotify(userId, slackNotify);
+    const updated = await getSlackProfile(userId);
+    return res.json({ success: true, data: { id: userId, ...(updated ?? { slackUserId: null, slackNotify }) } });
   } catch (err: any) {
     return res.status(500).json({ success: false, message: err.message });
   }
@@ -137,18 +199,22 @@ router.post('/test-dm', async (req: AuthRequest, res: Response) => {
   const userId = req.user?.id;
   if (!userId) return res.status(401).json({ success: false, message: 'Não autenticado' });
   try {
+    if (!(await hasSlackColumns())) {
+      return res.status(400).json({ success: false, message: 'Colunas slack_user_id/slack_notify não existem em users' });
+    }
     const [user, setting] = await Promise.all([
-      prisma.user.findUnique({ where: { id: userId }, select: { email: true, slackUserId: true, slackNotify: true } }),
+      prisma.user.findUnique({ where: { id: userId }, select: { email: true } }),
       prisma.systemSetting.findUnique({ where: { key: SETTING_KEY } }),
     ]);
     const botToken = (setting?.value as { token?: string })?.token;
     if (!botToken) return res.status(400).json({ success: false, message: 'Bot Slack não conectado' });
 
-    let slackUserId = user?.slackUserId ?? null;
+    const profile = await getSlackProfile(userId);
+    let slackUserId = profile?.slackUserId ?? null;
     if (!slackUserId && user?.email) {
       slackUserId = await SlackService.lookupUserByEmail(botToken, user.email);
       if (slackUserId) {
-        await prisma.user.update({ where: { id: userId }, data: { slackUserId } });
+        await setSlackUserId(userId, slackUserId);
         logger.info('Slack test-dm: slackUserId vinculado', { userId, slackUserId });
       }
     }

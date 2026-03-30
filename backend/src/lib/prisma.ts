@@ -25,17 +25,17 @@ const logConfig: Array<'error' | 'warn' | 'info' | 'query'> =
     ? ['error', 'warn']
     : ['error'];
 
-// Configuração de connection pool para evitar "MaxClientsInSessionMode"
-// Limitar conexões do Prisma para não exceder o pool_size do PgBouncer/Railway
-// O datasource url pode incluir ?connection_limit=X, mas também limitamos aqui
-const connectionLimit = parseInt(process.env['DATABASE_CONNECTION_LIMIT'] || '5', 10);
+// Pool maior para suportar jobs da régua (diário + contínuo + carteira) e requisições HTTP em paralelo.
+// Supabase pooler costuma aceitar 15–20 conexões; 12 deixa margem.
+const connectionLimit = parseInt(process.env['DATABASE_CONNECTION_LIMIT'] || '12', 10);
 
-// Adicionar connection_limit à URL se não existir
+// connection_limit + connect_timeout para não travar se o banco estiver indisponível
 let finalDatabaseUrl = databaseUrl;
-if (!databaseUrl.includes('connection_limit')) {
-  const separator = databaseUrl.includes('?') ? '&' : '?';
-  finalDatabaseUrl = `${databaseUrl}${separator}connection_limit=${connectionLimit}`;
-}
+const urlParams = new URLSearchParams(databaseUrl.includes('?') ? databaseUrl.split('?')[1] : '');
+if (!urlParams.has('connection_limit')) urlParams.set('connection_limit', String(connectionLimit));
+if (!urlParams.has('connect_timeout')) urlParams.set('connect_timeout', '15');
+const baseUrl = databaseUrl.split('?')[0];
+finalDatabaseUrl = `${baseUrl}?${urlParams.toString()}`;
 
 export const prisma =
   globalForPrisma.prisma ??

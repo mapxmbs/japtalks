@@ -9,7 +9,7 @@ interface ModulePermissionGuardProps {
   children: ReactNode;
   requiredPermission?: keyof import('../../contexts/ModulePermissionContext').ModulePermissions;
   requireAccess?: boolean;
-  moduleName?: 'jappay' | 'japfinance'; // Permite especificar qual módulo verificar
+  moduleName?: 'jappay' | 'japfinance' | 'japreceive'; // Permite especificar qual módulo verificar
 }
 
 export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
@@ -42,8 +42,10 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     canAccessCardExpenses: boolean;
     canAccessSubscriptions: boolean;
   } | null>(null);
+  const [japreceivePermissions, setJapreceivePermissions] = useState<Record<string, boolean> | null>(null);
   const [isLoadingJapfinance, setIsLoadingJapfinance] = useState(targetModule === 'japfinance');
   const [isLoadingJappay, setIsLoadingJappay] = useState(targetModule === 'jappay');
+  const [isLoadingJapreceive, setIsLoadingJapreceive] = useState(targetModule === 'japreceive');
 
   // Buscar permissões de japfinance quando necessário
   useEffect(() => {
@@ -191,26 +193,98 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
     }
   }, [targetModule]);
 
+  useEffect(() => {
+    if (targetModule === 'japreceive') {
+      const fetchJapreceivePermissions = async () => {
+        try {
+          setIsLoadingJapreceive(true);
+          const token = getToken();
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+
+          if (!token) {
+            throw new Error('Token não encontrado');
+          }
+
+          let baseURL = import.meta.env.VITE_API_BASE_URL ?? APP_CONFIG.API_BASE_URL;
+          if (baseURL && baseURL.endsWith('/api')) {
+            baseURL = baseURL.slice(0, -4);
+          }
+          const response = await axios.get(
+            `/api/module-permissions/check/japreceive`,
+            {
+              baseURL,
+              headers: { Authorization: `Bearer ${token}` },
+            }
+          );
+
+          if (response.data.success) {
+            setJapreceivePermissions(response.data.data);
+          } else if (isAdmin) {
+            setJapreceivePermissions({
+              canAccess: true,
+              canAccessJapReceive: true,
+              canAccessJapReceiveAdmin: true,
+              canAccessJapReceiveDashboard: true,
+              canAccessJapReceiveTitulos: true,
+              canAccessJapReceiveRecebiveis: true,
+              canAccessJapReceiveConciliacao: true,
+              canAccessJapReceiveBaixas: true,
+              canAccessJapReceiveSerasa: true,
+              canAccessJapReceiveJuridico: true,
+              canAccessJapReceiveAuditoria: true,
+            });
+          }
+        } catch (err: any) {
+          console.error('[ModulePermissionGuard] Erro ao buscar permissões japreceive:', err);
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          setJapreceivePermissions({
+            canAccess: isAdmin,
+            canAccessJapReceive: isAdmin,
+            canAccessJapReceiveAdmin: isAdmin,
+            canAccessJapReceiveDashboard: isAdmin,
+            canAccessJapReceiveTitulos: isAdmin,
+            canAccessJapReceiveRecebiveis: isAdmin,
+            canAccessJapReceiveConciliacao: isAdmin,
+            canAccessJapReceiveBaixas: isAdmin,
+            canAccessJapReceiveSerasa: isAdmin,
+            canAccessJapReceiveJuridico: isAdmin,
+            canAccessJapReceiveAuditoria: isAdmin,
+          });
+        } finally {
+          setIsLoadingJapreceive(false);
+        }
+      };
+
+      fetchJapreceivePermissions();
+    }
+  }, [targetModule]);
+
   // Usar permissões do módulo correto
   const permissions = targetModule === 'japfinance' 
     ? japfinancePermissions 
-    : (jappayPermissions || {
-        canAccess: japfinanceContextPermissions.permissions?.canAccess || false,
-        canCreateRequests: japfinanceContextPermissions.permissions?.canCreateRequests || false,
-        canViewAllRequests: japfinanceContextPermissions.permissions?.canViewAllRequests || false,
-        canApprove: japfinanceContextPermissions.permissions?.canApprove || false,
-        canExecutePayments: japfinanceContextPermissions.permissions?.canExecutePayments || false,
-        canAccessDashboard: japfinanceContextPermissions.permissions?.canAccessDashboard || false,
-        canAccessCompliance: japfinanceContextPermissions.permissions?.canAccessCompliance || false,
-        canAccessScheduling: japfinanceContextPermissions.permissions?.canAccessScheduling || false,
-        canAccessAccountsPayable: japfinanceContextPermissions.permissions?.canAccessAccountsPayable || false,
-        canAccessAccountsPaid: japfinanceContextPermissions.permissions?.canAccessAccountsPaid || false,
-        canAccessCardExpenses: japfinanceContextPermissions.permissions?.canAccessCardExpenses || false,
-        canAccessSubscriptions: japfinanceContextPermissions.permissions?.canAccessSubscriptions || false,
-      });
+    : targetModule === 'jappay'
+      ? (jappayPermissions || {
+          canAccess: japfinanceContextPermissions.permissions?.canAccess || false,
+          canCreateRequests: japfinanceContextPermissions.permissions?.canCreateRequests || false,
+          canViewAllRequests: japfinanceContextPermissions.permissions?.canViewAllRequests || false,
+          canApprove: japfinanceContextPermissions.permissions?.canApprove || false,
+          canExecutePayments: japfinanceContextPermissions.permissions?.canExecutePayments || false,
+          canAccessDashboard: japfinanceContextPermissions.permissions?.canAccessDashboard || false,
+          canAccessCompliance: japfinanceContextPermissions.permissions?.canAccessCompliance || false,
+          canAccessScheduling: japfinanceContextPermissions.permissions?.canAccessScheduling || false,
+          canAccessAccountsPayable: japfinanceContextPermissions.permissions?.canAccessAccountsPayable || false,
+          canAccessAccountsPaid: japfinanceContextPermissions.permissions?.canAccessAccountsPaid || false,
+          canAccessCardExpenses: japfinanceContextPermissions.permissions?.canAccessCardExpenses || false,
+          canAccessSubscriptions: japfinanceContextPermissions.permissions?.canAccessSubscriptions || false,
+        })
+      : japreceivePermissions;
   const isLoading = targetModule === 'japfinance' 
     ? isLoadingJapfinance 
-    : isLoadingJappay;
+    : targetModule === 'jappay'
+      ? isLoadingJappay
+      : isLoadingJapreceive;
 
   if (isLoading) {
     return <LoadingView />;
@@ -226,9 +300,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
       // Para japfinance, verificar apenas canAccess (ou é admin)
       // A verificação de departmentIds será feita ao listar departamentos/centros de custo
       hasAccess = japfinancePermissions?.canAccess || isAdmin;
-    } else {
+    } else if (targetModule === 'jappay') {
       // Para jappay, usar as permissões buscadas ou fallback para contexto
       hasAccess = jappayPermissions?.canAccess || japfinanceContextPermissions.permissions?.canAccess || isAdmin;
+    } else {
+      hasAccess = Boolean(japreceivePermissions?.canAccess) || isAdmin;
     }
     
     if (!hasAccess) {
@@ -258,7 +334,7 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
       } else {
         hasPermission = isAdmin; // Admin tem todas as permissões
       }
-    } else {
+    } else if (targetModule === 'jappay') {
       // Para jappay, usar as permissões buscadas
       if (jappayPermissions) {
         switch (requiredPermission) {
@@ -305,6 +381,8 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         // Fallback para contexto se ainda não carregou
         hasPermission = japfinanceContextPermissions.hasPermission(requiredPermission) || isAdmin;
       }
+    } else {
+      hasPermission = Boolean(japreceivePermissions?.[requiredPermission]) || isAdmin;
     }
     
     if (!hasPermission) {
@@ -322,6 +400,11 @@ export const ModulePermissionGuard: React.FC<ModulePermissionGuardProps> = ({
         if (hasModuleAccess) {
           // Se tem acesso mas não tem permissão específica, redirecionar para /modules
           return <Navigate to="/modules" replace />;
+        }
+      } else if (targetModule === 'japreceive') {
+        const hasModuleAccess = japreceivePermissions?.canAccess || isAdmin;
+        if (hasModuleAccess) {
+          return <Navigate to="/japreceive" replace />;
         }
       }
       

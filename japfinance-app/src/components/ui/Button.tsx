@@ -11,11 +11,11 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   isLoading?: boolean;
 }
 
-/** Ajuste de escala — tokens japhub são md por defeito */
+/** Altura mínima alinhada — sm 36px, md 44px, lg 48px */
 const sizeModifier: Record<ButtonSize, string> = {
-  sm: '!px-3 !py-2 !text-sm !rounded-lg',
-  md: '',
-  lg: '!px-5 !py-3 !rounded-xl',
+  sm: '!min-h-9 !px-3 !py-2 !text-sm !rounded-lg',
+  md: '!min-h-[2.75rem]',
+  lg: '!min-h-12 !px-5 !py-3 !rounded-xl',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
@@ -39,6 +39,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
       <button
         ref={ref}
         className={clsx(
+          'inline-flex items-center justify-center',
           'transition-colors duration-200',
           'focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-1',
           'disabled:opacity-60 disabled:cursor-not-allowed whitespace-nowrap',

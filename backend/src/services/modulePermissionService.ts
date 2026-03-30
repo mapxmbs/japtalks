@@ -1,4 +1,4 @@
-import type { ModulePermission, Prisma } from '@prisma/client';
+import type { ModulePermission } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { logger } from '../utils/logger';
 
@@ -18,7 +18,7 @@ setInterval(() => {
 
 export interface ModulePermissionData {
   userId: string;
-  moduleName: 'japfinance' | 'jappay';
+  moduleName: SupportedModuleName;
   canAccess?: boolean;
   canCreateRequests?: boolean;
   canViewAllCostCenters?: boolean;
@@ -35,15 +35,38 @@ export interface ModulePermissionData {
   canAccessSubscriptions?: boolean;
   canViewAllSubscriptions?: boolean;
   departmentIds?: string[];
+
+  // Permissões específicas do módulo JAPReceive (Cobrança)
+  canAccessJapReceive?: boolean;
+  canAccessJapReceiveAdmin?: boolean;
+  canAccessJapReceiveDashboard?: boolean;
+  canAccessJapReceiveTitulos?: boolean;
+  canAccessJapReceiveRecebiveis?: boolean;
+  canAccessJapReceiveConciliacao?: boolean;
+  canAccessJapReceiveBaixas?: boolean;
+  canAccessJapReceiveSerasa?: boolean;
+  canAccessJapReceiveJuridico?: boolean;
+  canAccessJapReceiveAuditoria?: boolean;
+
+  // Campos de escopo para Gestão de Assinaturas / tabelas
   allowedSectors?: string[]; // Setores permitidos para ver assinaturas (legado)
   allowedDepartmentIds?: string[]; // IDs dos departamentos que pode ver nas assinaturas
 }
 
+export type SupportedModuleName = 'japfinance' | 'jappay' | 'japreceive';
+
+/**
+ * Serviço de permissões por módulo (japfinance, jappay, japreceive).
+ */
 export class ModulePermissionService {
   /**
    * Obter permissões de módulo de um usuário (com cache)
    */
-  static async getUserModulePermissions(userId: string, moduleName: 'japfinance' | 'jappay') {
+  static async getUserModulePermissions(userId: string, moduleName: SupportedModuleName) {
+    if (!userId || !moduleName) {
+      logger.warn('getUserModulePermissions chamado com userId ou moduleName inválido', { userId, moduleName });
+      return null;
+    }
     const cacheKey = `${userId}:${moduleName}`;
     const cached = permissionCache.get(cacheKey);
     
@@ -100,7 +123,7 @@ export class ModulePermissionService {
   /**
    * Invalidar cache de permissões para um usuário
    */
-  static invalidateCache(userId: string, moduleName?: 'japfinance' | 'jappay') {
+  static invalidateCache(userId: string, moduleName?: SupportedModuleName) {
     if (moduleName) {
       const cacheKey = `${userId}:${moduleName}`;
       const deleted = permissionCache.delete(cacheKey);
@@ -115,12 +138,15 @@ export class ModulePermissionService {
       // Invalidar todos os módulos do usuário
       const japfinanceKey = `${userId}:japfinance`;
       const jappayKey = `${userId}:jappay`;
+      const japreceiveKey = `${userId}:japreceive`;
       const deleted1 = permissionCache.delete(japfinanceKey);
       const deleted2 = permissionCache.delete(jappayKey);
+      const deleted3 = permissionCache.delete(japreceiveKey);
       logger.info('🗑️ Cache invalidado (todos os módulos)', {
         userId,
         japfinanceDeleted: deleted1,
         jappayDeleted: deleted2,
+        japreceiveDeleted: deleted3,
         cacheSize: permissionCache.size,
       });
     }
@@ -129,7 +155,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário tem acesso ao módulo
    */
-  static async hasModuleAccess(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async hasModuleAccess(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre tem acesso)
       const user = await prisma.user.findUnique({
@@ -160,7 +186,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode criar solicitações
    */
-  static async canCreateRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canCreateRequests(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode criar)
       const user = await prisma.user.findUnique({
@@ -190,7 +216,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode aprovar (compliance)
    */
-  static async canApprove(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canApprove(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode aprovar)
       const user = await prisma.user.findUnique({
@@ -220,7 +246,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode executar pagamentos (scheduling)
    */
-  static async canExecutePayments(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canExecutePayments(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode executar pagamentos)
       const user = await prisma.user.findUnique({
@@ -250,7 +276,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode ver todos os centros de custo
    */
-  static async canViewAllCostCenters(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canViewAllCostCenters(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode ver todos os centros de custo)
       const user = await prisma.user.findUnique({
@@ -280,7 +306,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode ver todas as solicitações (não apenas as próprias)
    */
-  static async canViewAllRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canViewAllRequests(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode ver todas as solicitações)
       const user = await prisma.user.findUnique({
@@ -315,13 +341,13 @@ export class ModulePermissionService {
    */
   static async getUserDepartmentIds(
     userId: string, 
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: any,
     userRole?: string
   ): Promise<string[]> {
     try {
-      // Módulo CENTROS DE CUSTO: usar apenas departmentIds da permissão (sem canViewAllCostCenters)
-      if (moduleName === 'japfinance') {
+      // JAPBudget e JAPReceive: usar apenas departmentIds da permissão (sem lógica de gestor/membro)
+      if (moduleName === 'japfinance' || moduleName === 'japreceive') {
         // Se já temos a permissão, usar diretamente
         if (permission) {
           return permission.departmentIds ?? [];
@@ -452,7 +478,7 @@ export class ModulePermissionService {
    */
   static async getAllowedSectors(
     userId: string,
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: any,
     userRole?: string
   ): Promise<string[]> {
@@ -487,7 +513,7 @@ export class ModulePermissionService {
    */
   static async getAllowedDepartmentIdsForSubscriptions(
     userId: string,
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: ModulePermission | null,
     userRole?: string
   ): Promise<'all' | string[]> {
@@ -540,7 +566,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Dashboard
    */
-  static async canAccessDashboard(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessDashboard(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -567,7 +593,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Compliance
    */
-  static async canAccessCompliance(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessCompliance(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -594,7 +620,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Scheduling
    */
-  static async canAccessScheduling(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessScheduling(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -621,7 +647,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Accounts Payable
    */
-  static async canAccessAccountsPayable(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessAccountsPayable(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -648,7 +674,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Accounts Paid
    */
-  static async canAccessAccountsPaid(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessAccountsPaid(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -675,7 +701,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Card Expenses
    */
-  static async canAccessCardExpenses(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessCardExpenses(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -700,112 +726,143 @@ export class ModulePermissionService {
   }
 
   /**
-   * Criar ou atualizar permissões de módulo
+   * Criar ou atualizar permissões de módulo.
+   * Retorna { permission, warning? }. Se a coluna can_access_jap_receive_admin não existir no banco,
+   * faz fallback salvando sem ela e retorna warning para o front exibir e orientar a rodar a migration.
    */
-  static async upsertModulePermission(data: ModulePermissionData) {
+  static async upsertModulePermission(data: ModulePermissionData): Promise<{ permission: Awaited<ReturnType<typeof prisma.modulePermission.upsert>>; warning?: string }> {
     // Invalidar cache ANTES de atualizar
     this.invalidateCache(data.userId, data.moduleName);
-    
+
     logger.info('🔄 Invalidando cache e atualizando permissão', {
       userId: data.userId,
       moduleName: data.moduleName,
       canCreateRequests: data.canCreateRequests,
       canAccess: data.canAccess,
     });
-    
-    const permission = await prisma.modulePermission.upsert({
-      where: {
-        userId_moduleName: {
-          userId: data.userId,
-          moduleName: data.moduleName,
-        },
-      },
-      update: {
-        canAccess: data.canAccess ?? false,
-        canCreateRequests: data.canCreateRequests ?? false,
-        canViewAllCostCenters: data.canViewAllCostCenters ?? false,
-        canViewAllRequests: data.canViewAllRequests ?? false,
-        canApprove: data.canApprove ?? false,
-        canExecutePayments: data.canExecutePayments ?? false,
-        canAccessDashboard: data.canAccessDashboard ?? false,
-        canAccessCompliance: data.canAccessCompliance ?? false,
-        canAccessScheduling: data.canAccessScheduling ?? false,
-        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
-        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
-        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
-        canAccessSubscriptions: data.canAccessSubscriptions ?? false,
-        canViewAllSubscriptions: data.canViewAllSubscriptions ?? false,
-        departmentIds: data.departmentIds ?? [],
-        allowedSectors: data.allowedSectors ?? [],
-        allowedDepartmentIds: data.allowedDepartmentIds ?? [],
-      } as unknown as Prisma.ModulePermissionUpdateInput,
-      create: {
-        userId: data.userId,
-        moduleName: data.moduleName,
-        canAccess: data.canAccess ?? false,
-        canCreateRequests: data.canCreateRequests ?? false,
-        canViewAllCostCenters: data.canViewAllCostCenters ?? false,
-        canViewAllRequests: data.canViewAllRequests ?? false,
-        canApprove: data.canApprove ?? false,
-        canExecutePayments: data.canExecutePayments ?? false,
-        canAccessDashboard: data.canAccessDashboard ?? false,
-        canAccessCompliance: data.canAccessCompliance ?? false,
-        canAccessScheduling: data.canAccessScheduling ?? false,
-        canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
-        canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
-        canAccessCardExpenses: data.canAccessCardExpenses ?? false,
-        canAccessSubscriptions: data.canAccessSubscriptions ?? false,
-        canViewAllSubscriptions: data.canViewAllSubscriptions ?? false,
-        departmentIds: data.departmentIds ?? [],
-        allowedSectors: data.allowedSectors ?? [],
-        allowedDepartmentIds: data.allowedDepartmentIds ?? [],
-      } as unknown as Prisma.ModulePermissionUncheckedCreateInput,
-    });
 
-    // Invalidar cache NOVAMENTE após atualizar (garantir que está limpo)
-    this.invalidateCache(data.userId, data.moduleName);
-    
-    logger.info('✅ Permissão de módulo atualizada', {
+    const updatePayload = {
+      canAccess: data.canAccess ?? false,
+      canCreateRequests: data.canCreateRequests ?? false,
+      canViewAllCostCenters: data.canViewAllCostCenters ?? false,
+      canViewAllRequests: data.canViewAllRequests ?? false,
+      canApprove: data.canApprove ?? false,
+      canExecutePayments: data.canExecutePayments ?? false,
+      canAccessDashboard: data.canAccessDashboard ?? false,
+      canAccessCompliance: data.canAccessCompliance ?? false,
+      canAccessScheduling: data.canAccessScheduling ?? false,
+      canAccessAccountsPayable: data.canAccessAccountsPayable ?? false,
+      canAccessAccountsPaid: data.canAccessAccountsPaid ?? false,
+      canAccessCardExpenses: data.canAccessCardExpenses ?? false,
+      canAccessSubscriptions: data.canAccessSubscriptions ?? false,
+      canViewAllSubscriptions: data.canViewAllSubscriptions ?? false,
+      departmentIds: data.departmentIds ?? [],
+      allowedSectors: data.allowedSectors ?? [],
+      allowedDepartmentIds: data.allowedDepartmentIds ?? [],
+      canAccessJapReceive: data.canAccessJapReceive ?? false,
+      canAccessJapReceiveAdmin: data.canAccessJapReceiveAdmin ?? false,
+      canAccessJapReceiveDashboard: data.canAccessJapReceiveDashboard ?? false,
+      canAccessJapReceiveTitulos: data.canAccessJapReceiveTitulos ?? false,
+      canAccessJapReceiveRecebiveis: data.canAccessJapReceiveRecebiveis ?? false,
+      canAccessJapReceiveConciliacao: data.canAccessJapReceiveConciliacao ?? false,
+      canAccessJapReceiveBaixas: data.canAccessJapReceiveBaixas ?? false,
+      canAccessJapReceiveSerasa: data.canAccessJapReceiveSerasa ?? false,
+      canAccessJapReceiveJuridico: data.canAccessJapReceiveJuridico ?? false,
+      canAccessJapReceiveAuditoria: data.canAccessJapReceiveAuditoria ?? false,
+    };
+    const createPayload = {
       userId: data.userId,
       moduleName: data.moduleName,
-      permission: {
-        canAccess: permission.canAccess,
-        canCreateRequests: permission.canCreateRequests,
-        canViewAllCostCenters: permission.canViewAllCostCenters,
-        canViewAllRequests: permission.canViewAllRequests,
-        canApprove: permission.canApprove,
-        canExecutePayments: permission.canExecutePayments,
-        canAccessDashboard: permission.canAccessDashboard,
-        canAccessCompliance: permission.canAccessCompliance,
-        canAccessScheduling: permission.canAccessScheduling,
-        canAccessAccountsPayable: permission.canAccessAccountsPayable,
-        canAccessAccountsPaid: permission.canAccessAccountsPaid,
-        canAccessCardExpenses: permission.canAccessCardExpenses,
-      },
-    });
+      ...updatePayload,
+    };
 
-    return permission;
+    type UpsertUpdate = Parameters<typeof prisma.modulePermission.upsert>[0]['update'];
+    type UpsertCreate = Parameters<typeof prisma.modulePermission.upsert>[0]['create'];
+
+    const runUpsert = (payload: UpsertUpdate, createPayloadFull: UpsertCreate) =>
+      prisma.modulePermission.upsert({
+        where: {
+          userId_moduleName: { userId: data.userId, moduleName: data.moduleName },
+        },
+        update: payload,
+        create: createPayloadFull,
+      });
+
+    try {
+      const permission = await runUpsert(updatePayload as UpsertUpdate, createPayload as UpsertCreate);
+      this.invalidateCache(data.userId, data.moduleName);
+      logger.info('✅ Permissão de módulo atualizada', {
+        userId: data.userId,
+        moduleName: data.moduleName,
+        permission: {
+          canAccess: permission.canAccess,
+          canCreateRequests: permission.canCreateRequests,
+          canViewAllCostCenters: permission.canViewAllCostCenters,
+          canViewAllRequests: permission.canViewAllRequests,
+          canApprove: permission.canApprove,
+          canExecutePayments: permission.canExecutePayments,
+          canAccessDashboard: permission.canAccessDashboard,
+          canAccessCompliance: permission.canAccessCompliance,
+          canAccessScheduling: permission.canAccessScheduling,
+          canAccessAccountsPayable: permission.canAccessAccountsPayable,
+          canAccessAccountsPaid: permission.canAccessAccountsPaid,
+          canAccessCardExpenses: permission.canAccessCardExpenses,
+        },
+      });
+      return { permission };
+    } catch (firstErr: any) {
+      // Fallback: para japfinance, se a coluna can_access_jap_receive_admin não existir: atualizar só se o registro já existir (update não envia a coluna)
+      if (data.moduleName === 'japfinance' || data.moduleName === 'japreceive') {
+        const existing = await prisma.modulePermission.findUnique({
+          where: { userId_moduleName: { userId: data.userId, moduleName: data.moduleName } },
+        });
+        if (existing) {
+          try {
+            const { canAccessJapReceiveAdmin: _omit, ...updateWithoutAdmin } = updatePayload;
+            const permission = await prisma.modulePermission.update({
+              where: { userId_moduleName: { userId: data.userId, moduleName: data.moduleName } },
+              data: updateWithoutAdmin as Parameters<typeof prisma.modulePermission.update>[0]['data'],
+            });
+            this.invalidateCache(data.userId, data.moduleName);
+            logger.warn('Permissão salva sem canAccessJapReceiveAdmin (coluna inexistente). Execute migration_add_can_access_jap_receive_admin.sql');
+            return {
+              permission,
+              warning: 'Permissões salvas. Para usar "Administrador vs Cobrador" do JAPReceive, execute no banco: ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_admin BOOLEAN NOT NULL DEFAULT false;',
+            };
+          } catch (_updateErr) {
+            // update falhou; segue para lançar o erro original
+          }
+        }
+        // Registro não existe ou update falhou: lança erro com instrução da migration
+        const migrationMsg =
+          'A coluna can_access_jap_receive_admin não existe no banco. Execute no SQL (ex.: Supabase): ALTER TABLE module_permissions ADD COLUMN IF NOT EXISTS can_access_jap_receive_admin BOOLEAN NOT NULL DEFAULT false;';
+        throw Object.assign(new Error(migrationMsg), { code: 'MIGRATION_REQUIRED', originalError: firstErr });
+      }
+      throw firstErr;
+    }
   }
 
   /**
-   * Obter permissões de um usuário para todos os módulos (japfinance e jappay)
+   * Obter permissões de um usuário para todos os módulos financeiros.
    * Útil quando o frontend precisa das permissões em uma única chamada
    */
   static async getUsersModulePermissions(userId: string): Promise<{
     japfinance: ModulePermission | null;
     jappay: ModulePermission | null;
+    japreceive: ModulePermission | null;
   }> {
-    const [japfinance, jappay] = await Promise.all([
+    const [japfinance, jappay, japreceive] = await Promise.all([
       this.getUserModulePermissions(userId, 'japfinance'),
       this.getUserModulePermissions(userId, 'jappay'),
+      this.getUserModulePermissions(userId, 'japreceive'),
     ]);
-    return { japfinance, jappay };
+    return { japfinance, jappay, japreceive };
   }
 
   /**
    * Listar todas as permissões de módulo
    */
-  static async listModulePermissions(moduleName?: 'japfinance' | 'jappay') {
+  static async listModulePermissions(moduleName?: SupportedModuleName) {
     const where = moduleName ? { moduleName } : {};
 
     const permissions = await prisma.modulePermission.findMany({
@@ -834,7 +891,7 @@ export class ModulePermissionService {
    * Deletar permissão de módulo.
    * Se o registro não existir (P2025), não lança erro — permite idempotência.
    */
-  static async deleteModulePermission(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<{ deleted: boolean }> {
+  static async deleteModulePermission(userId: string, moduleName: SupportedModuleName): Promise<{ deleted: boolean }> {
     try {
       await prisma.modulePermission.delete({
         where: {
@@ -877,7 +934,7 @@ export class ModulePermissionService {
       }
 
       // Criar permissão padrão: acesso ao módulo e criar solicitações
-      const permission = await this.upsertModulePermission({
+      const { permission } = await this.upsertModulePermission({
         userId,
         moduleName: 'jappay',
         canAccess: true,
@@ -940,7 +997,7 @@ export class ModulePermissionService {
       }
 
       // Criar permissão padrão: acesso ao módulo
-      const permission = await this.upsertModulePermission({
+      const { permission } = await this.upsertModulePermission({
         userId,
         moduleName: 'japfinance',
         canAccess: true,

@@ -52,10 +52,12 @@ export const DesignTokens = {
 
   // Botões
   button: {
-    primary: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 hover:text-white transition-colors shadow-sm',
+    primary:
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl bg-zinc-900 text-white text-base font-medium hover:bg-zinc-800 hover:text-white transition-colors shadow-sm',
     secondary:
-      'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 transition-colors shadow-sm',
-    ghost: 'inline-flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl border-0 bg-zinc-100 text-zinc-800 text-base font-medium hover:bg-zinc-200/80 transition-colors shadow-sm',
+    ghost:
+      'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-3 py-2 rounded-lg text-zinc-600 text-base font-medium hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     danger: 'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-red-600 text-white text-base font-medium hover:bg-red-700 hover:text-white transition-colors shadow-sm',
     icon: 'p-1.5 rounded-lg text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 transition-colors',
     // Botão ativo/selecionado com fundo escuro — texto branco com ! para vencer utilities de tipografia (ex.: bodySmall)
@@ -150,9 +152,9 @@ export const DesignTokens = {
     },
     button: {
       primary:
-        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-base font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm',
+        'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl bg-japhub-gray-dark text-white text-base font-medium hover:bg-japhub-gray-dark/90 transition-colors shadow-sm',
       secondary:
-        'inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-zinc-200',
+        'inline-flex items-center justify-center gap-2 min-h-[2.75rem] px-4 py-2.5 rounded-xl border-0 bg-white text-japhub-gray-dark text-base font-medium hover:bg-japhub-gray-light transition-colors shadow-sm border border-zinc-200',
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',

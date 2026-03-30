@@ -62,7 +62,7 @@ Antes de começar, vamos entender alguns termos que você vai encontrar:
 ### **Git e GitHub**
 - **Git**: Sistema de controle de versão (salva histórico do código)
 - **GitHub**: Plataforma online onde o código fica armazenado
-- **Clone**: Baixar o código do GitHub para sua máquina
+- **Comando: Git Clone**: Baixar o código do GitHub para sua máquina
 
 ---
 

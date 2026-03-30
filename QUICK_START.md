@@ -1,5 +1,7 @@
 # ⚡ Quick Start - Otimizações de Performance
 
+Passos mínimos para ambiente novo. O código já está no projeto (`node-cache` no package.json); use isto ao configurar outro ambiente. Guia completo em `INSTRUCOES_OTIMIZACAO.md`.
+
 ## 🚀 Comandos Rápidos
 
 ### 1️⃣ Instalar Dependência

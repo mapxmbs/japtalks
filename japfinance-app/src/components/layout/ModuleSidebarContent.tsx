@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react';
 import { NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Wallet, Building2, ChevronRight, ChevronDown, Home } from 'lucide-react';
+import { Wallet, Building2, ChevronRight, ChevronDown, Home, Package } from 'lucide-react';
 import clsx from 'clsx';
 import {
   redirectTo,
@@ -15,6 +15,7 @@ import { Module } from '../../hooks/useModuleSidebar';
 import { SingleModuleView } from './SingleModuleView';
 import { Skeleton } from '../ui/Skeleton';
 import { icons } from '../../config/icons';
+import { isSidebarRouteActive } from '../../utils/sidebarRoutes';
 
 interface ModuleSidebarContentProps {
   collapsed: boolean;
@@ -66,6 +67,7 @@ export const ModuleSidebarContent = ({
   }, [onNavigate]);
 
   const pathname = location.pathname.replace(/^\/japfinance/, '') || '/';
+  const search = location.search;
   const showBackButton = pathname !== '/modules' && pathname !== '';
 
   const handleBack = () => {
@@ -119,21 +121,50 @@ export const ModuleSidebarContent = ({
           ) : (
             <>
               {filteredModules.map((module) => {
-                const isJappay = module.id === 'jappay';
-                const Icon = isJappay ? Wallet : Building2;
+                const Icon = module.id === 'jappay' ? Wallet : module.id === 'japreceive' ? Package : Building2;
                 const isActive = currentModule?.id === module.id;
                 const isExpanded = !!expandedModules[module.id];
+                const routes = getModuleRoutes(module);
+                const siblingPaths = routes.filter((r) => r.hasAccess !== false).map((r) => r.to);
+                const activeChildLabel = routes.find(
+                  (r) =>
+                    r.hasAccess !== false &&
+                    isSidebarRouteActive(pathname, search, r.to, siblingPaths),
+                )?.label;
+                const collapsedDetail =
+                  collapsed && activeChildLabel ? `Atual: ${activeChildLabel}` : undefined;
                 return (
                   <React.Fragment key={module.id}>
-                    <HubSidebarNavItemTooltip label={module.label} disabled={!collapsed}>
+                    <HubSidebarNavItemTooltip
+                      label={module.label}
+                      detail={collapsedDetail}
+                      disabled={!collapsed}
+                    >
                       <button
                         type="button"
                         onClick={() => {
                           if (collapsed) return;
                           toggleModule(module.id);
                         }}
-                        className={clsx(hubSidebarNavItemClass({ collapsed, active: isActive }), 'text-left w-full')}
-                        title={collapsed ? module.label : isExpanded ? 'Recolher' : 'Ampliar'}
+                        className={clsx(
+                          hubSidebarNavItemClass({ collapsed, active: isActive }),
+                          'text-left w-full',
+                          collapsed && activeChildLabel && 'ring-2 ring-inset ring-white/35',
+                        )}
+                        title={
+                          collapsed && activeChildLabel
+                            ? `${module.label} — ${activeChildLabel}`
+                            : collapsed
+                              ? module.label
+                              : isExpanded
+                                ? 'Recolher'
+                                : 'Ampliar'
+                        }
+                        aria-label={
+                          collapsed && activeChildLabel
+                            ? `${module.label}, página atual: ${activeChildLabel}`
+                            : module.label
+                        }
                       >
                         <Icon className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
                         {!collapsed ? (

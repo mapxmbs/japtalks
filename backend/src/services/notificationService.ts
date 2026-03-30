@@ -61,6 +61,36 @@ export class NotificationService {
     lastUpdated: Date;
     moduleName: string;
   } | null = null;
+  private static slackColumnsAvailableCache: boolean | null = null;
+
+  private static async hasSlackColumns(): Promise<boolean> {
+    if (this.slackColumnsAvailableCache !== null) return this.slackColumnsAvailableCache;
+    try {
+      const rows = await prisma.$queryRaw<Array<{ has_user_id: boolean; has_notify: boolean }>>`
+        SELECT
+          EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'users'
+              AND column_name = 'slack_user_id'
+          ) AS has_user_id,
+          EXISTS (
+            SELECT 1
+            FROM information_schema.columns
+            WHERE table_schema = 'public'
+              AND table_name = 'users'
+              AND column_name = 'slack_notify'
+          ) AS has_notify
+      `;
+      const ok = !!rows?.[0]?.has_user_id && !!rows?.[0]?.has_notify;
+      this.slackColumnsAvailableCache = ok;
+      return ok;
+    } catch {
+      this.slackColumnsAvailableCache = false;
+      return false;
+    }
+  }
 
   /**
    * Criar notificação individual
@@ -130,24 +160,43 @@ export class NotificationService {
    */
   private static async trySlackDm(userId: string, text: string, blocks?: object[], attachments?: object[]): Promise<void> {
     try {
+      const hasSlackColumns = await this.hasSlackColumns();
+      if (!hasSlackColumns) return;
+
       const [user, setting] = await Promise.all([
         prisma.user.findUnique({
           where: { id: userId },
-          select: { email: true, slackUserId: true, slackNotify: true },
+          select: { email: true },
         }),
         prisma.systemSetting.findUnique({ where: { key: 'slack_org_bot_token' } }),
       ]);
-      if (!user?.slackNotify) return;
+      if (!user) return;
+
+      const slackRows = await prisma.$queryRaw<Array<{ slackUserId: string | null; slackNotify: boolean }>>`
+        SELECT
+          slack_user_id AS "slackUserId",
+          slack_notify  AS "slackNotify"
+        FROM users
+        WHERE id = ${userId}
+        LIMIT 1
+      `;
+      const slackProfile = slackRows?.[0];
+      if (!slackProfile?.slackNotify) return;
+
       const botToken = (setting?.value as { token?: string })?.token;
       if (!botToken) return;
 
-      let slackUserId = user.slackUserId;
+      let slackUserId = slackProfile.slackUserId;
 
       // Lookup automático por e-mail se ainda não tiver slackUserId
       if (!slackUserId && user.email) {
         slackUserId = await SlackService.lookupUserByEmail(botToken, user.email);
         if (slackUserId) {
-          await prisma.user.update({ where: { id: userId }, data: { slackUserId } });
+          await prisma.$executeRaw`
+            UPDATE users
+            SET slack_user_id = ${slackUserId}
+            WHERE id = ${userId}
+          `;
           logger.info('Slack: slackUserId vinculado automaticamente', { userId, slackUserId });
         }
       }
