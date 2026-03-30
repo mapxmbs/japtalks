@@ -1,11 +1,18 @@
-import React, { useState, useMemo } from 'react';
-import { Save, Plus, ArrowDownAZ, Shield } from 'lucide-react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import { Save, Plus, ArrowDownAZ, Shield, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
-import type { MockRole, PermissionKey } from '@/data/mockConfiguracoes';
-import { MOCK_ROLES as INITIAL_ROLES, PERMISSION_OPTIONS } from '@/data/mockConfiguracoes';
+import {
+  permissionsService,
+  PermissionKey,
+  PermissionMatrix,
+  JAP_ROLES,
+  JAP_ROLE_LABELS,
+  PERMISSION_OPTIONS,
+} from '@/services/permissions.service';
+import { invalidatePermissionsCache } from '@/hooks/useJapPermissions';
 import clsx from 'clsx';
 
 const PERM_FILTERS = [
@@ -13,72 +20,116 @@ const PERM_FILTERS = [
   { id: 'permissao', label: 'Permissão', icon: Shield },
 ] as const;
 
-/** Permissões gerais do módulo: apenas admin da plataforma e Head (Maira). Em produção: JWT + claims Supabase. */
-const HEAD_EMAILS = ['maira.dpi@japura.com.br', 'admin@japura.com.br'];
-
 function useCanEditPermissoes(): boolean {
   const { user } = useAuthGuard();
   const email = (user?.email ?? '').toLowerCase();
   const role = String((user as { role?: string } | null)?.role ?? '').toUpperCase();
-  return HEAD_EMAILS.some((e) => email === e.toLowerCase()) || role === 'HEAD' || role === 'ADMIN';
+  return email === 'maira.dpi@japura.com.br' || email === 'admin@japura.com.br' || role === 'HEAD' || role === 'ADMIN';
+}
+
+type DraftMatrix = Record<string, Record<PermissionKey, boolean>>;
+
+function buildEmptyMatrix(): DraftMatrix {
+  const m: DraftMatrix = {};
+  for (const role of JAP_ROLES) {
+    m[role] = {} as Record<PermissionKey, boolean>;
+    for (const opt of PERMISSION_OPTIONS) {
+      m[role][opt.id] = false;
+    }
+  }
+  return m;
 }
 
 export function ConfigPermissoesPage() {
   const canEdit = useCanEditPermissoes();
-  const [roles, setRoles] = useState<MockRole[]>(() => INITIAL_ROLES.map((r) => ({ ...r, permissions: [...r.permissions] })));
-  const [draftPermissions, setDraftPermissions] = useState<Record<string, PermissionKey[]>>(() =>
-    INITIAL_ROLES.reduce<Record<string, PermissionKey[]>>((acc, r) => {
-      acc[r.id] = [...r.permissions];
-      return acc;
-    }, {})
-  );
+
+  const [savedMatrix, setSavedMatrix] = useState<DraftMatrix>(buildEmptyMatrix);
+  const [draftMatrix, setDraftMatrix] = useState<DraftMatrix>(buildEmptyMatrix);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState<string | null>(null);
+
   const [search, setSearch] = useState('');
   const [activeFilter, setActiveFilter] = useState<string>('');
 
-  const getDraft = (roleId: string): PermissionKey[] => draftPermissions[roleId] ?? roles.find((r) => r.id === roleId)?.permissions ?? [];
+  const loadMatrix = useCallback(() => {
+    setLoading(true);
+    permissionsService
+      .getMatrix()
+      .then((res) => {
+        const api = res.data.data as PermissionMatrix;
+        const m = buildEmptyMatrix();
+        for (const role of JAP_ROLES) {
+          if (api[role]) {
+            for (const opt of PERMISSION_OPTIONS) {
+              m[role][opt.id] = Boolean(api[role][opt.id]);
+            }
+          }
+        }
+        setSavedMatrix(m);
+        setDraftMatrix(JSON.parse(JSON.stringify(m)));
+      })
+      .catch(() => toast.error('Erro ao carregar permissões'))
+      .finally(() => setLoading(false));
+  }, []);
 
-  const toggleDraft = (roleId: string, permissionId: PermissionKey) => {
+  useEffect(() => {
+    loadMatrix();
+  }, [loadMatrix]);
+
+  const toggle = (role: string, key: PermissionKey) => {
     if (!canEdit) return;
-    const current = getDraft(roleId);
-    const has = current.includes(permissionId);
-    const next = has ? current.filter((p) => p !== permissionId) : [...current, permissionId];
-    setDraftPermissions((prev) => ({ ...prev, [roleId]: next }));
+    setDraftMatrix((prev) => ({
+      ...prev,
+      [role]: { ...prev[role], [key]: !prev[role][key] },
+    }));
   };
 
-  const saveRole = (roleId: string) => {
-    const perms = getDraft(roleId);
-    setRoles((prev) =>
-      prev.map((r) => (r.id === roleId ? { ...r, permissions: perms } : r))
-    );
-    setDraftPermissions((prev) => ({ ...prev, [roleId]: perms }));
-    toast.success('Permissões salvas.');
+  const saveRole = async (role: string) => {
+    if (saving) return;
+    setSaving(role);
+    try {
+      await permissionsService.saveRole(role, draftMatrix[role] as Record<PermissionKey, boolean>);
+      setSavedMatrix((prev) => ({ ...prev, [role]: { ...draftMatrix[role] } }));
+      invalidatePermissionsCache();
+      toast.success(`Permissões do papel ${JAP_ROLE_LABELS[role as keyof typeof JAP_ROLE_LABELS] ?? role} salvas.`);
+    } catch {
+      toast.error('Erro ao salvar permissões.');
+    } finally {
+      setSaving(null);
+    }
   };
 
-  const hasDraftChange = (roleId: string) => {
-    const saved = roles.find((r) => r.id === roleId)?.permissions ?? [];
-    const draft = getDraft(roleId);
-    if (saved.length !== draft.length) return true;
-    const setSaved = new Set(saved);
-    return draft.some((p) => !setSaved.has(p)) || saved.some((p) => !draft.includes(p));
+  const hasDraftChange = (role: string) => {
+    const saved = savedMatrix[role] ?? {};
+    const draft = draftMatrix[role] ?? {};
+    return PERMISSION_OPTIONS.some((opt) => Boolean(saved[opt.id]) !== Boolean(draft[opt.id]));
   };
+
+  const permissionCountFor = (role: string) =>
+    PERMISSION_OPTIONS.filter((o) => draftMatrix[role]?.[o.id]).length;
 
   const displayRoles = useMemo(() => {
-    let list = [...roles];
+    let list = [...JAP_ROLES] as string[];
     if (search) {
       const q = search.toLowerCase();
       list = list.filter(
         (r) =>
-          r.name.toLowerCase().includes(q) ||
-          r.key.toLowerCase().includes(q)
+          r.toLowerCase().includes(q) ||
+          (JAP_ROLE_LABELS[r as keyof typeof JAP_ROLE_LABELS] ?? '').toLowerCase().includes(q)
       );
     }
     if (activeFilter === 'az') {
-      list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+      list.sort((a, b) =>
+        (JAP_ROLE_LABELS[a as keyof typeof JAP_ROLE_LABELS] ?? a).localeCompare(
+          JAP_ROLE_LABELS[b as keyof typeof JAP_ROLE_LABELS] ?? b,
+          'pt-BR'
+        )
+      );
     } else if (activeFilter === 'permissao') {
-      list.sort((a, b) => getDraft(b.id).length - getDraft(a.id).length);
+      list.sort((a, b) => permissionCountFor(b) - permissionCountFor(a));
     }
     return list;
-  }, [roles, search, activeFilter, draftPermissions]);
+  }, [search, activeFilter, draftMatrix]);
 
   return (
     <div className={DesignTokens.spacing.section}>
@@ -89,10 +140,21 @@ export function ConfigPermissoesPage() {
         searchPlaceholder="Buscar papel ou permissão..."
         searchValue={search}
         onSearchChange={setSearch}
-        showPrimaryAction={canEdit}
+        showPrimaryAction={false}
         primaryActionLabel="Novo papel"
         onPrimaryAction={() => toast('Funcionalidade em breve.')}
         primaryActionIcon={Plus}
+        rightActions={
+          <button
+            type="button"
+            onClick={loadMatrix}
+            disabled={loading}
+            className={DesignTokens.button.icon}
+            title="Atualizar permissões"
+          >
+            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+          </button>
+        }
       />
 
       {!canEdit && (
@@ -101,80 +163,92 @@ export function ConfigPermissoesPage() {
         </p>
       )}
 
-      <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
-        <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gap}`}>
-        {displayRoles.map((r) => {
-          const draft = getDraft(r.id);
-          const hasChange = hasDraftChange(r.id);
-          return (
-            <div
-              key={r.id}
-              className={`${DesignTokens.card.base} ${DesignTokens.card.paddingSmall}`}
-            >
-              <div className={`flex items-start justify-between ${DesignTokens.spacing.gapSmall} mb-4`}>
-                <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary}`}>{r.name}</h3>
-                <span
-                  className={clsx(
-                    DesignTokens.border.radiusSmall,
-                    DesignTokens.bg.dark,
-                    'inline-flex px-2.5 py-1',
-                    DesignTokens.typography.bodySmall,
-                    'font-medium text-white'
-                  )}
-                >
-                  {r.key}
-                </span>
-              </div>
-              <div className={DesignTokens.spacing.gapSmall}>
-                <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Definir permissões</p>
-                <ul className="space-y-2">
-                  {PERMISSION_OPTIONS.map((opt) => {
-                    const checked = draft.includes(opt.id);
-                    return (
-                      <li key={opt.id} className={`flex items-start ${DesignTokens.spacing.gapSmall}`}>
-                        <input
-                          type="checkbox"
-                          id={`${r.id}-${opt.id}`}
-                          checked={checked}
-                          onChange={() => toggleDraft(r.id, opt.id)}
-                          disabled={!canEdit}
-                          className={`mt-1 h-4 w-4 ${DesignTokens.border.radiusSmall} ${DesignTokens.border.default} ${DesignTokens.text.primary} focus:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed`}
-                        />
-                        <label
-                          htmlFor={`${r.id}-${opt.id}`}
-                          className={clsx(
-                            `${DesignTokens.typography.body} ${DesignTokens.text.secondary} select-none`,
-                            canEdit ? 'cursor-pointer' : 'cursor-default'
-                          )}
-                        >
-                          {opt.label}
-                        </label>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {canEdit && (
-                  <div className={`pt-3 ${DesignTokens.border.default} border-t`}>
-                    <button
-                      type="button"
-                      onClick={() => saveRole(r.id)}
-                      disabled={!hasChange}
+      {loading ? (
+        <div className="flex items-center justify-center py-16">
+          <RefreshCw className="h-6 w-6 animate-spin text-zinc-400" />
+          <span className="ml-2 text-zinc-400">Carregando permissões...</span>
+        </div>
+      ) : (
+        <div className={`${DesignTokens.card.base} ${DesignTokens.card.padding}`}>
+          <div className={`grid grid-cols-1 lg:grid-cols-2 ${DesignTokens.spacing.gap}`}>
+            {displayRoles.map((role) => {
+              const label = JAP_ROLE_LABELS[role as keyof typeof JAP_ROLE_LABELS] ?? role;
+              const hasChange = hasDraftChange(role);
+              const isSaving = saving === role;
+
+              return (
+                <div key={role} className={`${DesignTokens.card.base} ${DesignTokens.card.paddingSmall}`}>
+                  <div className={`flex items-start justify-between ${DesignTokens.spacing.gapSmall} mb-4`}>
+                    <h3 className={`${DesignTokens.typography.cardTitle} ${DesignTokens.text.primary}`}>{label}</h3>
+                    <span
                       className={clsx(
-                        DesignTokens.button.primary,
-                        'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:!text-zinc-400 disabled:hover:bg-zinc-100 disabled:[&_svg]:!text-zinc-400'
+                        DesignTokens.border.radiusSmall,
+                        DesignTokens.bg.dark,
+                        'inline-flex px-2.5 py-1',
+                        DesignTokens.typography.bodySmall,
+                        'font-medium text-white'
                       )}
                     >
-                      <Save className="h-4 w-4 shrink-0" aria-hidden />
-                      Salvar
-                    </button>
+                      {role}
+                    </span>
                   </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
+                  <div className={DesignTokens.spacing.gapSmall}>
+                    <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>
+                      Definir permissões
+                    </p>
+                    <ul className="space-y-2">
+                      {PERMISSION_OPTIONS.map((opt) => {
+                        const checked = Boolean(draftMatrix[role]?.[opt.id]);
+                        return (
+                          <li key={opt.id} className={`flex items-start ${DesignTokens.spacing.gapSmall}`}>
+                            <input
+                              type="checkbox"
+                              id={`${role}-${opt.id}`}
+                              checked={checked}
+                              onChange={() => toggle(role, opt.id)}
+                              disabled={!canEdit}
+                              className={`mt-1 h-4 w-4 ${DesignTokens.border.radiusSmall} ${DesignTokens.border.default} ${DesignTokens.text.primary} focus:ring-zinc-500 disabled:opacity-50 disabled:cursor-not-allowed`}
+                            />
+                            <label
+                              htmlFor={`${role}-${opt.id}`}
+                              className={clsx(
+                                `${DesignTokens.typography.body} ${DesignTokens.text.secondary} select-none`,
+                                canEdit ? 'cursor-pointer' : 'cursor-default'
+                              )}
+                            >
+                              {opt.label}
+                            </label>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                    {canEdit && (
+                      <div className={`pt-3 ${DesignTokens.border.default} border-t`}>
+                        <button
+                          type="button"
+                          onClick={() => saveRole(role)}
+                          disabled={!hasChange || isSaving}
+                          className={clsx(
+                            DesignTokens.button.primary,
+                            'disabled:opacity-50 disabled:cursor-not-allowed disabled:bg-zinc-100 disabled:!text-zinc-400 disabled:hover:bg-zinc-100 disabled:[&_svg]:!text-zinc-400'
+                          )}
+                        >
+                          {isSaving ? (
+                            <RefreshCw className="h-4 w-4 shrink-0 animate-spin" aria-hidden />
+                          ) : (
+                            <Save className="h-4 w-4 shrink-0" aria-hidden />
+                          )}
+                          {isSaving ? 'Salvando...' : 'Salvar'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

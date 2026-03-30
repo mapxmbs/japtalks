@@ -23,30 +23,9 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
-
-/** Apenas estes usuários podem criar projetos (top-level). Módulos podem ser criados por qualquer membro do projeto. */
-const ALLOWED_PROJECT_CREATORS = ['helena', 'maira', 'admin', 'administrador'];
-function canUserCreateProject(user: { name?: string | null; email?: string | null } | null): boolean {
-  if (!user) return true;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  return ALLOWED_PROJECT_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
-}
-
-/** Projeto macro: só admin / head / gerência (devs não criam macro). */
-const MACRO_ROLE_CREATORS = ['helena', 'maira', 'admin', 'administrador', 'head', 'coo', 'gerente', 'pm'];
-function canUserCreateMacroProject(
-  user: { name?: string | null; email?: string | null; role?: string | null } | null
-): boolean {
-  if (!user) return false;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  const role = (user.role ?? '').toLowerCase();
-  if (role === 'admin' || role === 'head' || role === 'gerente') return true;
-  return MACRO_ROLE_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
-}
 
 type ViewMode = 'grid' | 'lista';
 
@@ -163,8 +142,9 @@ export function Projetos() {
   const [novoModalMacroIdFixo, setNovoModalMacroIdFixo] = useState<string | undefined>(undefined);
   const [archiveTarget, setArchiveTarget] = useState<ProjectWithCount | null>(null);
   const { user } = useAuthGuard();
-  const canCreateProject = canUserCreateProject(user);
-  const canCreateMacro = canUserCreateMacroProject(user);
+  const japPerms = useJapPermissions();
+  const canCreateProject = japPerms.canCreateProjects || japPerms.canManagePlatform;
+  const canCreateMacro = japPerms.canManagePlatform || japPerms.canCreateProjects;
 
   const setFilter = (filter: FilterTab) => {
     setSearchParams((p) => {

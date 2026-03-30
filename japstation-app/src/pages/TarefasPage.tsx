@@ -8,6 +8,7 @@ import { tasksService, type TaskListItem } from '@/services/tasks.service';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useJapPermissions } from '@/hooks/useJapPermissions';
 import toast from 'react-hot-toast';
 
 const TABS = [
@@ -58,6 +59,7 @@ export const TarefasPage = () => {
   const bulkStatusRef = useRef<HTMLDivElement>(null);
 
   const { user } = useAuthGuard();
+  const japPerms = useJapPermissions();
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<{ id: string; nome: string; codigoInterno: string }[]>([]);
   const [teamMembers, setTeamMembers] = useState<{ id: string; name: string | null }[]>([]);
@@ -406,7 +408,7 @@ export const TarefasPage = () => {
         searchPlaceholder="Buscar por título, projeto ou responsável..."
         searchValue={search}
         onSearchChange={setSearch}
-        showPrimaryAction={true}
+        showPrimaryAction={japPerms.canEditDesignated || japPerms.canCreateProjects || japPerms.canManagePlatform}
         primaryActionLabel="Nova tarefa"
         onPrimaryAction={() => setShowNewTaskModal(true)}
       />
@@ -534,13 +536,15 @@ export const TarefasPage = () => {
                     </div>
                   )}
                 </div>
-                <button
-                  onClick={handleBulkDelete}
-                  className={clsx(DesignTokens.button.danger, 'text-sm')}
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Excluir
-                </button>
+                {(japPerms.canDeleteItems || japPerms.canManagePlatform) && (
+                  <button
+                    onClick={handleBulkDelete}
+                    className={clsx(DesignTokens.button.danger, 'text-sm')}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Excluir
+                  </button>
+                )}
               </div>
             </div>
           )}

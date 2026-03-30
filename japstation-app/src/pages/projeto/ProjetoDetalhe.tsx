@@ -31,6 +31,7 @@ import { Skeleton } from '@/components/ui/Skeleton';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { usePageMeta } from '@/context/PageMetaContext';
 import { DesignTokens } from '@/constants/designTokens';
 import { ProjetoEscopoSection } from '@/components/projeto/ProjetoEscopoSection';
@@ -78,25 +79,6 @@ const SAUDE_OPTIONS: { value: JapProjectSaude; label: string; color: string }[] 
   { value: 'EM_RISCO', label: 'Em risco', color: 'bg-red-500' },
 ];
 
-/** Usuários com permissão total (admins) */
-const ADMIN_USERS = ['helena', 'maira', 'admin', 'administrador'];
-function isUserAdmin(user: { name?: string | null; email?: string | null; role?: string | null } | null): boolean {
-  if (!user) return false;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  const role = (user.role ?? '').toLowerCase();
-  return ADMIN_USERS.some((admin) => name.includes(admin) || email.includes(admin)) || role === 'admin';
-}
-
-/** Verificar se usuário é gerente */
-function isUserGerente(user: { name?: string | null; email?: string | null; role?: string | null } | null): boolean {
-  if (!user) return false;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  const role = (user.role ?? '').toLowerCase();
-  const MANAGER_USERS = ['gerente', 'manager', 'pm', 'project manager'];
-  return MANAGER_USERS.some((manager) => name.includes(manager) || email.includes(manager)) || role === 'gerente';
-}
 
 const TABS = [
   { path: '', label: 'Visão Geral' },
@@ -127,21 +109,18 @@ export default function ProjetoDetalhe() {
   const [overviewTasksTick, setOverviewTasksTick] = useState(0);
   const { user } = useAuthGuard();
   const pageMeta = usePageMeta();
-  const isAdmin = isUserAdmin(user);
-  const isGerente = isUserGerente(user);
+  const japPerms = useJapPermissions();
+
   const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
-  const canCreateModulo = Boolean(project && (isAdmin || isMembro));
-  
-  // Lógica de permissão de edição:
-  // - Módulos: todos os membros podem editar
-  // - Projetos pai: apenas admin ou gerente podem editar
-  const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
-  const canEdit = project ? (isModulo ? isMembro : (isAdmin || isGerente)) : false;
-  
-  // Verificar se o usuário é o PM (dono) do projeto
   const isPM = user?.id && project?.pmId === user.id;
-  // Pode alterar saúde: PM do projeto, admin ou gerente
-  const canChangeSaude = isPM || isAdmin || isGerente;
+  const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
+
+  // Permissões baseadas no papel JapStation do usuário
+  const canEdit = japPerms.canManagePlatform || japPerms.canEditDesignated ||
+    (isModulo ? Boolean(isMembro) : japPerms.canCreateProjects);
+  const canCreateModulo = Boolean(project && (japPerms.canCreateProjects || japPerms.canEditDesignated || isMembro));
+  const canChangeSaude = isPM || japPerms.canManagePlatform || japPerms.canEditDesignated;
+  const canDelete = japPerms.canDeleteItems || japPerms.canManagePlatform;
 
   useEffect(() => {
     const onTasksChanged = (e: Event) => {
@@ -522,17 +501,19 @@ export default function ProjetoDetalhe() {
                 </span>
               )}
             </div>
-            <button
-              type="button"
-              onClick={() => setShowEditModal(true)}
-              className={clsx(
-                'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white p-0 text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50'
-              )}
-              title="Editar projeto"
-              aria-label="Editar projeto"
-            >
-              <Pencil className="h-5 w-5 flex-shrink-0" />
-            </button>
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setShowEditModal(true)}
+                className={clsx(
+                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white p-0 text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50'
+                )}
+                title="Editar projeto"
+                aria-label="Editar projeto"
+              >
+                <Pencil className="h-5 w-5 flex-shrink-0" />
+              </button>
+            )}
           </div>
         </div>
 

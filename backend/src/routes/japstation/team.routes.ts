@@ -236,6 +236,7 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
       name: a.user.name,
       email: a.user.email,
       role: a.user.role,
+      japRole: a.japRole ?? 'MEMBRO',
       hasAccess: a.hasAccess,
       isActive: a.user.isActive,
       addedAt: a.createdAt.toISOString(),
@@ -249,38 +250,43 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
 // POST /api/japstation/team/access — concede acesso JapStation a um usuário (admin)
 router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const { email, role } = req.body;
+    const { email, japRole } = req.body;
     if (!email) return res.status(400).json({ success: false, message: 'E-mail é obrigatório' });
     const user = await prisma.user.findUnique({ where: { email } });
     if (!user) return res.status(404).json({ success: false, message: 'Usuário não encontrado. Peça para o usuário se cadastrar primeiro.' });
+    const JAP_ROLES = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
+    const roleToSet = (japRole && JAP_ROLES.includes(japRole)) ? japRole : 'MEMBRO';
     const access = await prisma.appAccess.upsert({
       where: { userId_appName: { userId: user.id, appName: 'japstation' } },
-      create: { userId: user.id, appName: 'japstation', hasAccess: true },
-      update: { hasAccess: true },
+      create: { userId: user.id, appName: 'japstation', hasAccess: true, japRole: roleToSet },
+      update: { hasAccess: true, japRole: roleToSet },
     });
-    if (role && ['GERENTE', 'MEMBRO', 'VISUALIZADOR'].includes(role)) {
-      // Não adicionamos a projetos específicos aqui, só liberamos o módulo
-    }
     return res.status(201).json({
       success: true,
-      data: { id: access.id, userId: user.id, name: user.name, email: user.email, hasAccess: true, addedAt: access.createdAt.toISOString() },
+      data: { id: access.id, userId: user.id, name: user.name, email: user.email, japRole: access.japRole, hasAccess: true, addedAt: access.createdAt.toISOString() },
     });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao conceder acesso' });
   }
 });
 
-// PATCH /api/japstation/team/access/:userId — ativa/desativa acesso (admin)
+// PATCH /api/japstation/team/access/:userId — ativa/desativa acesso e/ou papel (admin)
 router.patch('/access/:userId', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const { userId } = req.params;
-    const { hasAccess } = req.body;
-    if (hasAccess === undefined) return res.status(400).json({ success: false, message: 'Campo hasAccess obrigatório' });
+    const { hasAccess, japRole } = req.body;
+    if (hasAccess === undefined && japRole === undefined) {
+      return res.status(400).json({ success: false, message: 'Informe hasAccess ou japRole' });
+    }
+    const JAP_ROLES = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'];
+    const data: Record<string, any> = {};
+    if (hasAccess !== undefined) data['hasAccess'] = Boolean(hasAccess);
+    if (japRole !== undefined && JAP_ROLES.includes(japRole)) data['japRole'] = japRole;
     const access = await prisma.appAccess.update({
       where: { userId_appName: { userId: userId!, appName: 'japstation' } },
-      data: { hasAccess: Boolean(hasAccess) },
+      data,
     });
-    return res.json({ success: true, data: { userId: access.userId, hasAccess: access.hasAccess } });
+    return res.json({ success: true, data: { userId: access.userId, hasAccess: access.hasAccess, japRole: access.japRole } });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar acesso' });
   }
