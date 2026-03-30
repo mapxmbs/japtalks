@@ -1,20 +1,21 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { 
   Plus, Search, Filter, LayoutGrid, List, CheckCircle, Circle, Clock, AlertCircle, Lock, 
   MoreHorizontal, Calendar, X, ChevronDown, Eye, Pencil, Trash2, FileText, Users, Paperclip,
   MessageSquare, Send, Download, Upload, UserPlus, ChevronRight, Hash, Tag, Flag, Maximize2, Minimize2, History,
-  CheckSquare, User, ArrowDownUp, ArrowUpNarrowWide, ArrowDownWideNarrow, Layers
+  CheckSquare, User, ArrowDownUp, ArrowUpNarrowWide, ArrowDownWideNarrow, Layers, RefreshCw
 } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { DesignTokens } from '@/constants/designTokens';
 import type { JapTask, JapProjectMember } from '@/types/japstation';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { tasksService } from '@/services/tasks.service';
 import {
-  loadPersistedTasksRaw,
   savePersistedTasksRaw,
   japTasksToPersistedShape,
 } from '@/utils/japstationProjectTasksStorage';
@@ -160,19 +161,6 @@ function nextNumeroFromTasks(ts: Task[]): number {
   return Math.max(...ts.map((t) => t.numero)) + 1;
 }
 
-function buildInitialTasksForProject(
-  projectId: string,
-  seedJapTasks?: JapTask[] | null
-): Task[] {
-  const raw = loadPersistedTasksRaw(projectId);
-  if (raw !== undefined) {
-    return raw as Task[];
-  }
-  if (seedJapTasks && seedJapTasks.length > 0) {
-    return japTasksToPersistedShape(seedJapTasks) as Task[];
-  }
-  return [];
-}
 
 interface TarefasTabProps {
   projectId: string;
@@ -199,12 +187,9 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   
   const [view, setView] = useState<ViewMode>('lista');
   const [search, setSearch] = useState('');
-  const [tasks, setTasks] = useState<Task[]>(() =>
-    buildInitialTasksForProject(projectId, seedJapTasks)
-  );
-  const [nextNumero, setNextNumero] = useState(() =>
-    nextNumeroFromTasks(buildInitialTasksForProject(projectId, seedJapTasks))
-  );
+  const [loadingTasks, setLoadingTasks] = useState(true);
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [nextNumero, setNextNumero] = useState(1);
   /** Padrão: todas as demandas do projeto (visão completa). Outras pills refinam. */
   const [activeFilterTab, setActiveFilterTab] = useState<FilterTabId>('todas');
   /** Uma coluna ativa; só dois estados: asc ↔ desc (alterna a cada clique na mesma coluna) */
@@ -222,12 +207,34 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   const [filterDataInicio, setFilterDataInicio] = useState<string>('');
   const [filterDataFim, setFilterDataFim] = useState<string>('');
 
-  // Ao trocar de projeto, recarrega tarefas (localStorage ou seed)
+  // Carregar tarefas da API
+  const loadTasks = useCallback(() => {
+    setLoadingTasks(true);
+    tasksService.listar({ projetoId: projectId })
+      .then((res) => {
+        const apiTasks = (res.data as any).data ?? [];
+        const converted = japTasksToPersistedShape(apiTasks) as Task[];
+        const numbered = converted.map((t, i) => ({ ...t, numero: i + 1 }));
+        setTasks(numbered);
+        setNextNumero(numbered.length + 1);
+        // Manter localStorage sincronizado para Visão Geral
+        savePersistedTasksRaw(projectId, numbered);
+      })
+      .catch(() => {
+        // Fallback para seed do projeto
+        if (seedJapTasks && seedJapTasks.length > 0) {
+          const fallback = (japTasksToPersistedShape(seedJapTasks) as Task[]).map((t, i) => ({ ...t, numero: i + 1 }));
+          setTasks(fallback);
+          setNextNumero(fallback.length + 1);
+          savePersistedTasksRaw(projectId, fallback);
+        }
+      })
+      .finally(() => setLoadingTasks(false));
+  }, [projectId, seedJapTasks]);
+
   useEffect(() => {
-    const initial = buildInitialTasksForProject(projectId, seedJapTasks);
-    setTasks(initial);
-    setNextNumero(nextNumeroFromTasks(initial));
-  }, [projectId]);
+    loadTasks();
+  }, [loadTasks]);
 
   // Persistir alterações para a Visão Geral e outras abas reagirem
   useEffect(() => {
@@ -485,51 +492,75 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     setFilterDataFim('');
   };
 
-  const handleCreateTask = () => {
+  const handleCreateTask = async () => {
     if (!newTask.titulo.trim()) return;
-    
-    const task: Task = {
-      id: `task-${Date.now()}`,
-      numero: nextNumero,
-      titulo: newTask.titulo.trim(),
-      descricao: newTask.descricao.trim() || undefined,
-      status: newTaskStatus,
-      prioridade: newTask.prioridade,
-      prazo: newTask.prazo || undefined,
-      responsavel: newTask.responsavelId ? responsaveis.find(r => r.id === newTask.responsavelId) : undefined,
-      criadoPorId: currentUserId,
-      tags: newTask.tags ? newTask.tags.split(',').map(t => t.trim()).filter(Boolean) : undefined,
-      createdAt: new Date().toISOString().split('T')[0],
-      notas: [],
-      arquivos: [],
-      membros: newTask.responsavelId ? [{ 
-        id: newTask.responsavelId, 
-        name: responsaveis.find(r => r.id === newTask.responsavelId)?.name || '', 
-        role: 'Responsável' 
-      }] : [],
-    };
-
-    setTasks([task, ...tasks]);
-    setNextNumero(nextNumero + 1);
-    setNewTask({ titulo: '', descricao: '', prioridade: 'MEDIA', prazo: '', responsavelId: '', tags: '' });
-    setNewTaskStatus('NAO_INICIADA');
-    setShowNewTaskModal(false);
-  };
-
-  const handleStatusChange = (taskId: string, newStatus: TaskStatus) => {
-    setTasks(tasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t));
-    if (selectedTask?.id === taskId) {
-      setSelectedTask({ ...selectedTask, status: newStatus });
+    try {
+      const res = await tasksService.criar({
+        projetoId: projectId,
+        titulo: newTask.titulo.trim(),
+        descricao: newTask.descricao.trim() || undefined,
+        status: newTaskStatus,
+        prioridade: newTask.prioridade,
+        prazo: newTask.prazo || undefined,
+        responsavelId: newTask.responsavelId || undefined,
+        tags: newTask.tags ? newTask.tags.split(',').map((t) => t.trim()).filter(Boolean) : [],
+      });
+      const created = res.data.data;
+      const task: Task = {
+        id: created.id,
+        numero: nextNumero,
+        titulo: created.titulo,
+        descricao: created.descricao ?? undefined,
+        status: (created.status as TaskStatus) ?? 'NAO_INICIADA',
+        prioridade: (created.prioridade as TaskPriority) ?? 'MEDIA',
+        prazo: created.prazo ? created.prazo.split('T')[0] : undefined,
+        responsavel: created.responsavelId ? responsaveis.find(r => r.id === created.responsavelId) : undefined,
+        criadoPorId: currentUserId,
+        tags: created.tags ?? [],
+        createdAt: created.criadoEm.split('T')[0],
+        notas: [], arquivos: [], membros: [],
+      };
+      const updated = [task, ...tasks];
+      setTasks(updated);
+      setNextNumero(nextNumero + 1);
+      savePersistedTasksRaw(projectId, updated);
+      setNewTask({ titulo: '', descricao: '', prioridade: 'MEDIA', prazo: '', responsavelId: '', tags: '' });
+      setNewTaskStatus('NAO_INICIADA');
+      setShowNewTaskModal(false);
+      toast.success('Tarefa criada.');
+    } catch {
+      toast.error('Erro ao criar tarefa.');
     }
   };
 
-  const handleDeleteTask = (taskId: string) => {
-    if (confirm('Tem certeza que deseja excluir esta tarefa?')) {
-      setTasks(tasks.filter(t => t.id !== taskId));
+  const handleStatusChange = async (taskId: string, newStatus: TaskStatus) => {
+    // Optimistic update
+    const prev = tasks;
+    const updated = tasks.map(t => t.id === taskId ? { ...t, status: newStatus } : t);
+    setTasks(updated);
+    if (selectedTask?.id === taskId) setSelectedTask({ ...selectedTask, status: newStatus });
+    savePersistedTasksRaw(projectId, updated);
+    try {
+      await tasksService.atualizarStatus(taskId, newStatus);
+    } catch {
+      setTasks(prev);
+      savePersistedTasksRaw(projectId, prev);
+      toast.error('Erro ao atualizar status.');
+    }
+  };
+
+  const handleDeleteTask = async (taskId: string) => {
+    if (!confirm('Tem certeza que deseja excluir esta tarefa?')) return;
+    try {
+      await tasksService.deletar(taskId);
+      const updated = tasks.filter(t => t.id !== taskId);
+      setTasks(updated);
       setOpenMenuId(null);
-      if (selectedTask?.id === taskId) {
-        setSelectedTask(null);
-      }
+      if (selectedTask?.id === taskId) setSelectedTask(null);
+      savePersistedTasksRaw(projectId, updated);
+      toast.success('Tarefa excluída.');
+    } catch {
+      toast.error('Erro ao excluir tarefa.');
     }
   };
 
@@ -549,9 +580,8 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
     setOpenMenuId(null);
   };
 
-  const handleSaveEdit = () => {
+  const handleSaveEdit = async () => {
     if (!selectedTask || !editForm.titulo.trim()) return;
-    
     const updatedTask: Task = {
       ...selectedTask,
       titulo: editForm.titulo.trim(),
@@ -560,12 +590,27 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
       prioridade: editForm.prioridade,
       prazo: editForm.prazo || undefined,
       responsavel: editForm.responsavelId ? responsaveis.find(r => r.id === editForm.responsavelId) : undefined,
-      tags: editForm.tags ? editForm.tags.split(',').map(tag => tag.trim()).filter(Boolean) : undefined,
+      tags: editForm.tags ? editForm.tags.split(',').map((tag) => tag.trim()).filter(Boolean) : undefined,
     };
-    
-    setTasks(tasks.map(t => t.id === selectedTask.id ? updatedTask : t));
-    setSelectedTask(updatedTask);
-    setEditMode(false);
+    try {
+      await tasksService.atualizar(selectedTask.id, {
+        titulo: updatedTask.titulo,
+        descricao: updatedTask.descricao,
+        status: updatedTask.status,
+        prioridade: updatedTask.prioridade,
+        prazo: updatedTask.prazo,
+        responsavelId: updatedTask.responsavel?.id || null,
+        tags: updatedTask.tags ?? [],
+      });
+      const updated = tasks.map(t => t.id === selectedTask.id ? updatedTask : t);
+      setTasks(updated);
+      setSelectedTask(updatedTask);
+      setEditMode(false);
+      savePersistedTasksRaw(projectId, updated);
+      toast.success('Tarefa atualizada.');
+    } catch {
+      toast.error('Erro ao salvar tarefa.');
+    }
   };
 
   const handleAddNote = () => {
@@ -1818,7 +1863,12 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
           {renderTarefasScreenActions()}
           {renderControls()}
           <div className="mt-6">
-          {filteredTasks.length === 0 ? (
+          {loadingTasks ? (
+            <div className="flex items-center justify-center py-12 gap-2 text-zinc-400">
+              <RefreshCw className="h-5 w-5 animate-spin" />
+              <span>Carregando tarefas...</span>
+            </div>
+          ) : filteredTasks.length === 0 ? (
             <div className="text-center py-12">
               <CheckCircle className="h-12 w-12 text-zinc-300 mx-auto mb-3" />
               <p className={DesignTokens.typography.bodySecondary}>Nenhuma tarefa encontrada.</p>

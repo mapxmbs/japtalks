@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Plus, Trash2, ArrowDownAZ, Shield } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -8,9 +8,9 @@ import { PageToolbar } from '@/components/layout/PageToolbar';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useConfig } from '@/context/ConfigContext';
-import { buildMockProjects } from '@/data/mockProjetos';
+import { projetosService } from '@/services/projetos.service';
+import { JAP_ROLES, JAP_ROLE_LABELS } from '@/services/permissions.service';
 import type { MockCustomField, CustomFieldScope, MemberRoleKey } from '@/data/mockConfiguracoes';
-import { MOCK_ROLES } from '@/data/mockConfiguracoes';
 import clsx from 'clsx';
 
 const CAMPO_FILTERS = [
@@ -45,8 +45,8 @@ export function ConfigCamposPage() {
     required: boolean;
     scope: CustomFieldScope;
     projectIds: string[];
-    canView: MemberRoleKey[];
-    canEdit: MemberRoleKey[];
+    canView: string[];
+    canEdit: string[];
   }>({
     name: '',
     type: 'text',
@@ -56,6 +56,17 @@ export function ConfigCamposPage() {
     canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'VISUALIZADOR'],
     canEdit: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'],
   });
+
+  const [projectOptions, setProjectOptions] = useState<{ id: string; nome: string }[]>([]);
+
+  useEffect(() => {
+    projetosService.listar()
+      .then((res) => {
+        const projs = (res.data as any).data ?? [];
+        setProjectOptions(projs.filter((p: any) => !p.arquivado));
+      })
+      .catch(() => setProjectOptions([]));
+  }, []);
 
   const canAccessCampos = useMemo(() => {
     if (!user) return false;
@@ -72,8 +83,6 @@ export function ConfigCamposPage() {
       name.includes('gerente')
     );
   }, [user]);
-
-  const projectOptions = buildMockProjects().filter((p) => !(p as { arquivado?: boolean }).arquivado);
 
   if (!canAccessCampos) {
     return <Navigate to="/configuracoes" replace />;
@@ -96,8 +105,8 @@ export function ConfigCamposPage() {
       required: form.required,
       scope: form.scope,
       projectIds: form.scope === 'todos' ? [] : [...form.projectIds],
-      canView: [...form.canView],
-      canEdit: [...form.canEdit],
+      canView: [...form.canView] as MemberRoleKey[],
+      canEdit: [...form.canEdit] as MemberRoleKey[],
     };
     addCustomField(newField);
     addActivityLog({
@@ -134,7 +143,7 @@ export function ConfigCamposPage() {
     toast.success('Campo removido.');
   };
 
-  const toggleRole = (arr: 'canView' | 'canEdit', key: MemberRoleKey) => {
+  const toggleRole = (arr: 'canView' | 'canEdit', key: string) => {
     setForm((f) => ({
       ...f,
       [arr]: f[arr].includes(key) ? f[arr].filter((r) => r !== key) : [...f[arr], key],
@@ -208,9 +217,9 @@ export function ConfigCamposPage() {
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{f.required ? 'Sim' : 'Não'}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{scopeLabel(f)}</td>
                   <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>
-                    <span className={DesignTokens.typography.bodySmall}>{f.canView.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canView.map((r) => JAP_ROLE_LABELS[r as keyof typeof JAP_ROLE_LABELS] ?? r).join(', ')}</span>
                     <span className="text-zinc-400"> / </span>
-                    <span className={DesignTokens.typography.bodySmall}>{f.canEdit.map((r) => MOCK_ROLES.find((x) => x.key === r)?.name ?? r).join(', ')}</span>
+                    <span className={DesignTokens.typography.bodySmall}>{f.canEdit.map((r) => JAP_ROLE_LABELS[r as keyof typeof JAP_ROLE_LABELS] ?? r).join(', ')}</span>
                   </td>
                   <td className="py-3 px-4 text-right">
                     <button
@@ -299,7 +308,9 @@ export function ConfigCamposPage() {
                         className={clsx('rounded', DesignTokens.border.default)}
                       />
                       <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{p.nome}</span>
-                      <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>({p.codigoInterno})</span>
+                      {(p as any).codigoInterno && (
+                        <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>({(p as any).codigoInterno})</span>
+                      )}
                     </label>
                   ))}
                 </div>
@@ -309,15 +320,15 @@ export function ConfigCamposPage() {
             <div>
               <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode ver`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {MOCK_ROLES.map((r) => (
-                  <label key={r.id} className="inline-flex items-center gap-1.5">
+                {JAP_ROLES.map((r) => (
+                  <label key={r} className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
-                      checked={form.canView.includes(r.key)}
-                      onChange={() => toggleRole('canView', r.key)}
+                      checked={form.canView.includes(r)}
+                      onChange={() => toggleRole('canView', r)}
                       className={clsx('rounded', DesignTokens.border.default)}
                     />
-                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{r.name}</span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{JAP_ROLE_LABELS[r]}</span>
                   </label>
                 ))}
               </div>
@@ -325,15 +336,15 @@ export function ConfigCamposPage() {
             <div>
               <label className={clsx('block', DesignTokens.typography.label)}>{`Quem pode editar`}</label>
               <div className="mt-2 flex flex-wrap gap-2">
-                {MOCK_ROLES.map((r) => (
-                  <label key={r.id} className="inline-flex items-center gap-1.5">
+                {JAP_ROLES.map((r) => (
+                  <label key={r} className="inline-flex items-center gap-1.5">
                     <input
                       type="checkbox"
-                      checked={form.canEdit.includes(r.key)}
-                      onChange={() => toggleRole('canEdit', r.key)}
+                      checked={form.canEdit.includes(r)}
+                      onChange={() => toggleRole('canEdit', r)}
                       className={clsx('rounded', DesignTokens.border.default)}
                     />
-                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{r.name}</span>
+                    <span className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{JAP_ROLE_LABELS[r]}</span>
                   </label>
                 ))}
               </div>
