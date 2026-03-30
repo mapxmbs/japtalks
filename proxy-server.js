@@ -112,6 +112,7 @@ app.use('/japstation', createProxyMiddleware({
   target: `http://${HOST}:5179`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('JAPStation (japstation-app)', 5179, 'Rode: cd japstation-app && npm run dev (porta 5179).'),
 }));
 
 // Auth-app (login + seletor de apps) - por último para pegar /
