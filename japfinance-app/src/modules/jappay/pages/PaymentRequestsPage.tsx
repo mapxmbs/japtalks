@@ -3612,7 +3612,6 @@ export const PaymentRequestsPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
-        onUpdated={() => fetchRequests()}
       />
 
       <PaymentRequestHistoryModal

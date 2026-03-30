@@ -952,7 +952,6 @@ export const PaymentRequestsTablePage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
-        onUpdated={() => fetchRequests()}
       />
 
       {selectedRequestForEdit && (

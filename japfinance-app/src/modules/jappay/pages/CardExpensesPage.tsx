@@ -1011,7 +1011,6 @@ export const CardExpensesPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
-        onUpdated={() => fetchRequests(currentPage)}
       />
 
       <PaymentRequestHistoryModal
