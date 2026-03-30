@@ -152,17 +152,22 @@ export const TimePage = () => {
     setModalProfile(null);
     setModalLoading(true);
 
-    Promise.all([
+    Promise.allSettled([
       teamService.getMemberTasks(userId),
       teamService.getMemberProfile(userId),
-    ]).then(([tasksRes, profileRes]) => {
-      const tasks = (tasksRes.data as { data?: MemberTaskItem[] })?.data ?? [];
-      setModalTasks(Array.isArray(tasks) ? tasks : []);
-      const profile = (profileRes.data as { data?: MemberProfileStats })?.data ?? null;
-      setModalProfile(profile);
-    }).catch(() => {
-      setModalTasks([]);
-      setModalProfile(null);
+    ]).then(([tasksResult, profileResult]) => {
+      if (tasksResult.status === 'fulfilled') {
+        const tasks = (tasksResult.value.data as { data?: MemberTaskItem[] })?.data ?? [];
+        setModalTasks(Array.isArray(tasks) ? tasks : []);
+      } else {
+        setModalTasks([]);
+      }
+      if (profileResult.status === 'fulfilled') {
+        const profile = (profileResult.value.data as { data?: MemberProfileStats })?.data ?? null;
+        setModalProfile(profile);
+      } else {
+        setModalProfile(null);
+      }
     }).finally(() => setModalLoading(false));
   };
 

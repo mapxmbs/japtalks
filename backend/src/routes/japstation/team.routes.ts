@@ -218,8 +218,8 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// GET /api/japstation/team/access — lista usuários com acesso ao JapStation (admin)
-router.get('/access', requireJapStationAdmin, async (_req: AuthRequest, res: Response) => {
+// GET /api/japstation/team/access — lista usuários com acesso ao JapStation (qualquer membro)
+router.get('/access', async (_req: AuthRequest, res: Response) => {
   try {
     const accesses = await prisma.appAccess.findMany({
       where: { appName: 'japstation' },
@@ -303,6 +303,7 @@ router.delete('/access/:userId', requireJapStationAdmin, async (req: AuthRequest
 router.get('/:userId/profile', async (req: AuthRequest, res: Response) => {
   try {
     const { userId } = req.params;
+    if (!userId) return res.status(400).json({ success: false, message: 'userId obrigatório' });
     const currentUserId = req.user!.id;
     const isAdmin = req.user!.role === 'admin';
 
