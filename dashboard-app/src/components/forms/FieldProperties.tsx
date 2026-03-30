@@ -919,9 +919,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           properties: { ...field.properties, accept: e.target.value } 
                         })}
                         className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
-                        placeholder="image/*, .pdf, .doc"
+                        placeholder="Deixe vazio para aceitar qualquer tipo"
                       />
-                      <p className="text-sm text-zinc-400 mt-1">Ex: image/*, .pdf, .docx</p>
+                      <p className="text-sm text-zinc-400 mt-1">
+                        Vazio = qualquer arquivo (até o tamanho máximo). Para restringir: ex. image/*, .pdf, .mp4, video/*
+                      </p>
                     </div>
                     <div>
                       <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Tamanho máximo (MB)</label>

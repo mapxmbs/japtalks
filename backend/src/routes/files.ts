@@ -42,7 +42,18 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       });
     }
 
-    const { paymentRequestId, paymentScheduleId, formSubmissionId, maintenanceId, vehicleId, vehicleInspectionId, fuelEntryId, label, subscriptionRenewalId } = req.body;
+    const {
+      paymentRequestId,
+      paymentScheduleId,
+      formSubmissionId,
+      maintenanceId,
+      vehicleId,
+      vehicleInspectionId,
+      fuelEntryId,
+      label,
+      subscriptionRenewalId,
+      formFieldUpload,
+    } = req.body;
 
     const uploadOptions: {
       paymentRequestId?: string;
@@ -54,6 +65,7 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
       fuelEntryId?: string;
       label?: string;
       subscriptionRenewalId?: string;
+      relaxedMimeValidation?: boolean;
     } = {};
     
     if (paymentRequestId) uploadOptions.paymentRequestId = String(paymentRequestId);
@@ -65,6 +77,11 @@ router.post('/upload', uploadLimiter, upload.single('file'), async (req: Authent
     if (fuelEntryId) uploadOptions.fuelEntryId = String(fuelEntryId);
     if (label != null && String(label).trim()) uploadOptions.label = String(label).trim();
     if (subscriptionRenewalId) uploadOptions.subscriptionRenewalId = String(subscriptionRenewalId);
+    const relaxed =
+      formFieldUpload === true ||
+      formFieldUpload === 'true' ||
+      formFieldUpload === '1';
+    if (relaxed) uploadOptions.relaxedMimeValidation = true;
 
     const result = await FileService.uploadFile(req.file, req.user.id, uploadOptions);
 
