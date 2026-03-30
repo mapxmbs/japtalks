@@ -1281,15 +1281,16 @@ export const PaymentRequestsPage = () => {
 
       // Validar campos de pessoa física para ALUGUEL COMERCIAL com tipo PF
       if (isAluguelComercialPF) {
-        if (!(payloadAny.physicalPersonName || '').trim()) {
+        const payloadAnyLocal = payload as any;
+        if (!(payloadAnyLocal.physicalPersonName || '').trim()) {
           toast.error('Nome do locador (pessoa física) é obrigatório');
           return;
         }
-        if (!(payloadAny.cpf || '').trim()) {
+        if (!(payloadAnyLocal.cpf || '').trim()) {
           toast.error('CPF do locador é obrigatório');
           return;
         }
-        if (!validateCPF(payloadAny.cpf)) {
+        if (!validateCPF(payloadAnyLocal.cpf)) {
           setCpfError('CPF inválido. Verifique os dígitos verificadores.');
           toast.error('CPF inválido. Verifique os dígitos verificadores.');
           return;
