@@ -129,7 +129,8 @@ app.use('/', createProxyMiddleware({
 }));
 
 const server = http.createServer({ maxHeaderSize: MAX_HTTP_HEADER_SIZE }, app);
-server.listen(PORT, () => {
-  console.log(`\n✅ Proxy JAPHub rodando em http://localhost:${PORT}`);
-  console.log('   Login e módulos: use sempre esta URL.\n');
+server.listen(PORT, '0.0.0.0', () => {
+  console.log(`\n✅ Proxy JAPHub na porta ${PORT} (entrada única)`);
+  console.log(`   → http://127.0.0.1:${PORT}  ou  http://localhost:${PORT}`);
+  console.log('   Login na raiz; JAPFinance em /japfinance/; API em /api\n');
 });

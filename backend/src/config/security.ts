@@ -9,7 +9,16 @@ export const securityConfig = {
       'http://localhost:5177',
       'http://localhost:5178',
       'http://localhost:5179',
-      'http://localhost:8080'
+      'http://localhost:8080',
+      'http://127.0.0.1:3000',
+      'http://127.0.0.1:5173',
+      'http://127.0.0.1:5174',
+      'http://127.0.0.1:5175',
+      'http://127.0.0.1:5176',
+      'http://127.0.0.1:5177',
+      'http://127.0.0.1:5178',
+      'http://127.0.0.1:5179',
+      'http://127.0.0.1:8080',
     ],
     production: [
       'https://admin.japhub.com.br',
