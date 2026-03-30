@@ -53,9 +53,9 @@ export const getAllowedOrigins = () => {
     }
   }
   
-  // Caso contrário, usar as origens padrão baseadas no ambiente
-  const isDev = process.env['NODE_ENV'] === 'development';
-  return isDev ? securityConfig.cors.development : securityConfig.cors.production;
+  // Localmente o nodemon costuma não definir NODE_ENV → não pode cair em produção (bloqueia localhost no login).
+  const isProduction = process.env['NODE_ENV'] === 'production';
+  return isProduction ? securityConfig.cors.production : securityConfig.cors.development;
 };
 
 /** Verifica se a origin é permitida (lista fixa + CORS_ORIGINS + *.vercel.app em produção) */

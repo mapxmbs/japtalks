@@ -67,7 +67,14 @@ const getDefaultApiBase = (): string => {
   if (isBrowser && origin) {
     try {
       const url = new URL(origin);
-      if (url.port === '5175' || url.port === '5177' || url.port === '5179') return `${origin}/api`;
+      if (
+        url.port === '5175' ||
+        url.port === '5176' ||
+        url.port === '5177' ||
+        url.port === '5179'
+      ) {
+        return `${origin}/api`;
+      }
     } catch (_) {}
   }
 
