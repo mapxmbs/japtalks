@@ -2,7 +2,7 @@ import { PaymentRequest, PaymentRequestStatus, PaymentRequestType } from '../ser
 import { formatCurrencyBRL } from './transformers';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import * as XLSX from 'xlsx';
+import ExcelJS from 'exceljs';
 import jsPDF from 'jspdf';
 import autoTable, { UserOptions } from 'jspdf-autotable';
 
@@ -43,8 +43,34 @@ export const exportToExcel = async (
 ) => {
   const { title = 'Relatório de Solicitações' } = options;
   
-  const workbook = XLSX.utils.book_new();
-  
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'JapHub';
+  workbook.created = new Date();
+
+  const addObjectSheet = (
+    name: string,
+    rows: Record<string, string | number>[],
+    widths?: number[]
+  ) => {
+    const sheet = workbook.addWorksheet(name);
+    if (rows.length === 0) return;
+    const keys = Object.keys(rows[0]!);
+    sheet.columns = keys.map((key, i) => ({
+      header: key,
+      key,
+      width: widths?.[i] ?? 15,
+    }));
+    sheet.addRows(rows);
+    const hr = sheet.getRow(1);
+    hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    hr.fill = {
+      type: 'pattern',
+      pattern: 'solid',
+      fgColor: { argb: 'FF2563EB' },
+    };
+    hr.alignment = { horizontal: 'center', vertical: 'middle' };
+  };
+
   // Função auxiliar para formatar data sem problemas de timezone
   const formatDateWithoutTimezone = (dateString: string | null | undefined): string => {
     if (!dateString) return 'N/A';
@@ -76,24 +102,11 @@ export const exportToExcel = async (
     'Descrição': request.description || '',
   }));
   
-  const listSheet = XLSX.utils.json_to_sheet(listData);
-  const colWidths = [
-    { wch: 10 }, // ID
-    { wch: 20 }, // Solicitante
-    { wch: 15 }, // Data de Criação
-    { wch: 12 }, // Tipo
-    { wch: 18 }, // Status
-    { wch: 15 }, // Valor
-    { wch: 18 }, // Data de Vencimento
-    { wch: 18 }, // Data de Pagamento
-    { wch: 25 }, // Fornecedor
-    { wch: 18 }, // CNPJ
-    { wch: 20 }, // Centro de Custo
-    { wch: 18 }, // Método de Pagamento
-    { wch: 40 }, // Descrição
-  ];
-  listSheet['!cols'] = colWidths;
-  XLSX.utils.book_append_sheet(workbook, listSheet, 'Listagem Completa');
+  addObjectSheet(
+    'Listagem Completa',
+    listData,
+    [10, 20, 15, 12, 18, 15, 18, 18, 25, 18, 20, 18, 40]
+  );
   
   // Aba 2: Resumo Executivo
   const summary = calculateSummary(data);
@@ -105,9 +118,7 @@ export const exportToExcel = async (
     { 'Métrica': 'Concluídas', 'Valor': summary.completed },
     { 'Métrica': 'Reprovadas', 'Valor': summary.rejected },
   ];
-  const summarySheet = XLSX.utils.json_to_sheet(summaryData);
-  summarySheet['!cols'] = [{ wch: 25 }, { wch: 15 }];
-  XLSX.utils.book_append_sheet(workbook, summarySheet, 'Resumo Executivo');
+  addObjectSheet('Resumo Executivo', summaryData, [25, 15]);
   
   // Aba 3: Por Status
   const byStatus = groupByStatus(data);
@@ -116,9 +127,7 @@ export const exportToExcel = async (
     'Quantidade': items.length,
     'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
   }));
-  const statusSheet = XLSX.utils.json_to_sheet(statusData);
-  statusSheet['!cols'] = [{ wch: 20 }, { wch: 12 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(workbook, statusSheet, 'Por Status');
+  addObjectSheet('Por Status', statusData, [20, 12, 18]);
   
   // Aba 4: Por Centro de Custo
   const byCostCenter = groupByCostCenter(data);
@@ -129,9 +138,7 @@ export const exportToExcel = async (
       'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
     }))
     .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
-  const costCenterSheet = XLSX.utils.json_to_sheet(costCenterData);
-  costCenterSheet['!cols'] = [{ wch: 25 }, { wch: 12 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(workbook, costCenterSheet, 'Por Centro de Custo');
+  addObjectSheet('Por Centro de Custo', costCenterData, [25, 12, 18]);
   
   // Aba 5: Por Fornecedor
   const bySupplier = groupBySupplier(data);
@@ -143,9 +150,7 @@ export const exportToExcel = async (
       'Valor Total (R$)': items.reduce((sum, r) => sum + r.grossAmount, 0),
     }))
     .sort((a, b) => b['Valor Total (R$)'] - a['Valor Total (R$)']);
-  const supplierSheet = XLSX.utils.json_to_sheet(supplierData);
-  supplierSheet['!cols'] = [{ wch: 30 }, { wch: 12 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(workbook, supplierSheet, 'Por Fornecedor');
+  addObjectSheet('Por Fornecedor', supplierData, [30, 12, 18]);
   
   // Aba 6: Fluxo de Caixa
   const cashFlow = calculateCashFlow(data);
@@ -155,13 +160,12 @@ export const exportToExcel = async (
     { 'Período': 'Próximos 30 dias', 'Valor (R$)': cashFlow.next30Days },
     { 'Período': 'Total', 'Valor (R$)': cashFlow.total },
   ];
-  const cashFlowSheet = XLSX.utils.json_to_sheet(cashFlowData);
-  cashFlowSheet['!cols'] = [{ wch: 20 }, { wch: 18 }];
-  XLSX.utils.book_append_sheet(workbook, cashFlowSheet, 'Fluxo de Caixa');
-  
-  // Gerar arquivo
-  const excelBuffer = XLSX.write(workbook, { bookType: 'xlsx', type: 'array' });
-  const blob = new Blob([excelBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  addObjectSheet('Fluxo de Caixa', cashFlowData, [20, 18]);
+
+  const excelBuffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([excelBuffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
   
   const filename = `${title.replace(/\s+/g, '_')}_${format(new Date(), 'yyyy-MM-dd')}.xlsx`;
   downloadFile(blob, filename);

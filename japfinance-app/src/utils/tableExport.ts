@@ -1,3 +1,4 @@
+import ExcelJS from 'exceljs';
 import { PaymentRequest } from '../services/types';
 import { formatCurrencyBRL } from './transformers';
 import { format } from 'date-fns';
@@ -51,26 +52,79 @@ const convertToCSV = (data: PaymentRequest[]): string => {
     ...rows.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')),
   ].join('\n');
 
-  // Adicionar BOM para Excel reconhecer UTF-8
   return '\uFEFF' + csvContent;
 };
 
-// Converter dados para Excel (formato CSV com extensão .xlsx não funciona, então usamos CSV)
-// Para Excel real, seria necessário usar uma biblioteca como xlsx ou exceljs
 export const exportToCSV = async (data: PaymentRequest[], filename: string = 'export') => {
   const csv = convertToCSV(data);
   downloadFile(csv, `${filename}.csv`, 'text/csv;charset=utf-8;');
 };
 
 export const exportToExcel = async (data: PaymentRequest[], filename: string = 'export') => {
-  // Por enquanto, exportamos como CSV (Excel pode abrir CSV)
-  // Para Excel real (.xlsx), seria necessário instalar: npm install xlsx
-  // e usar a biblioteca para criar um arquivo Excel binário
-  const csv = convertToCSV(data);
-  downloadFile(csv, `${filename}.csv`, 'application/vnd.ms-excel');
+  const headers = [
+    'ID',
+    'Solicitante',
+    'Data de Criação',
+    'Tipo',
+    'Status',
+    'Valor (R$)',
+    'Vencimento',
+    'Fornecedor',
+    'CNPJ',
+    'Centro de Custo',
+    'Descrição',
+  ];
+
+  const rowValues = data.map((request) => [
+    request.id.slice(-8).toUpperCase(),
+    request.requester?.name || 'N/A',
+    format(new Date(request.createdAt), 'dd/MM/yyyy', { locale: ptBR }),
+    request.requestType,
+    request.status,
+    formatCurrencyBRL(request.grossAmount),
+    format(new Date(request.dueDate), 'dd/MM/yyyy', { locale: ptBR }),
+    request.supplierName || 'N/A',
+    request.supplierCnpj || 'N/A',
+    request.costCenter,
+    request.description || '',
+  ]);
+
+  const workbook = new ExcelJS.Workbook();
+  workbook.creator = 'JapHub';
+  const sheet = workbook.addWorksheet('Solicitações', {
+    views: [{ state: 'frozen', xSplit: 0, ySplit: 1 }],
+  });
+  sheet.addRow(headers);
+  rowValues.forEach((r) => sheet.addRow(r));
+
+  const hr = sheet.getRow(1);
+  hr.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+  hr.fill = {
+    type: 'pattern',
+    pattern: 'solid',
+    fgColor: { argb: 'FF2563EB' },
+  };
+  hr.alignment = { horizontal: 'center', vertical: 'middle' };
+
+  headers.forEach((h, i) => {
+    const col = i + 1;
+    const maxLen = Math.max(
+      h.length,
+      ...rowValues.map((row) => String(row[i] ?? '').length)
+    );
+    sheet.getColumn(col).width = Math.min(maxLen + 2, 50);
+  });
+
+  const buffer = await workbook.xlsx.writeBuffer();
+  const blob = new Blob([buffer], {
+    type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${filename}.xlsx`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  URL.revokeObjectURL(url);
 };
-
-
-
-
-

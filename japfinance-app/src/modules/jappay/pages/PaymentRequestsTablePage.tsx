@@ -2,7 +2,6 @@ import { useCallback, useEffect, useState, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../../services/japFinanceApi';
-import { List } from 'lucide-react';
 import {
   ListPaymentRequestsQuery,
   PaymentRequest,
@@ -15,16 +14,16 @@ import { EditRequestModal } from '../../../components/requests/EditRequestModal'
 import { PaymentRequestsTable } from '../../../components/requests/PaymentRequestsTable';
 import { TableToolbar } from '../../../components/requests/TableToolbar';
 import { BulkActionsBar } from '../../../components/requests/BulkActionsBar';
-import { ActiveFiltersChips } from '../../../components/requests/ActiveFiltersChips';
+import {
+  ActiveFiltersChips,
+  collectActivePaymentRequestFilterChips,
+} from '../../../components/requests/ActiveFiltersChips';
 import { ColumnConfigModal } from '../../../components/requests/ColumnConfigModal';
 import { BulkCancelModal } from '../../../components/requests/BulkCancelModal';
 import { BulkStatusChangeModal } from '../../../components/requests/BulkStatusChangeModal';
 import { exportToExcel, exportToCSV } from '../../../utils/tableExport';
 import { useTablePreferences } from '../../../hooks/useTablePreferences';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
-import { Button } from '../../../components/ui/Button';
-import { TablePageLayout } from '../../../components/layout/TablePageLayout';
-import { useAuthGuard } from '../../../hooks/useAuthGuard';
 import { useSearchHistory } from '../../../hooks/useSearchHistory';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 
@@ -55,7 +54,6 @@ const STATUS_FILTERS: Record<StatusFilterKey, { label: string; statuses?: Paymen
 export const PaymentRequestsTablePage = () => {
   const navigate = useNavigate();
   const { canCreateRequests } = useModulePermissions();
-  const { user } = useAuthGuard();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilterKey>('all');
   const [searchTerm, setSearchTerm] = useState('');
@@ -82,7 +80,7 @@ export const PaymentRequestsTablePage = () => {
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
   const searchTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const { recentSearches, addSearch } = useSearchHistory('payment_requests');
+  const { addSearch } = useSearchHistory('payment_requests');
   const [showColumnConfig, setShowColumnConfig] = useState(false);
   const [showBulkCancel, setShowBulkCancel] = useState(false);
   const [showBulkStatusChange, setShowBulkStatusChange] = useState(false);
@@ -844,54 +842,39 @@ export const PaymentRequestsTablePage = () => {
     });
   }, [requests, statusFilter, sortBy]);
 
-  return (
-    <TablePageLayout user={user} title="Solicitações de Pagamento">
-      <div className="flex h-full flex-col">
-        {/* Toolbar compacta */}
-        <div className="border-b border-zinc-200 bg-white px-4 py-2">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex-1">
-              <TableToolbar
-                searchTerm={searchTerm}
-                onSearchChange={setSearchTerm}
-                statusFilter={statusFilter}
-                onStatusFilterChange={handleStatusFilterChange}
-                advancedFilters={advancedFilters}
-                onAdvancedFiltersChange={(filters) => {
-                  // Cancelar busca de contadores em andamento
-                  if (countsTimeoutRef.current) {
-                    clearTimeout(countsTimeoutRef.current);
-                    countsTimeoutRef.current = null;
-                  }
-                  
-                  setAdvancedFilters(filters);
-                  setPage(1);
-                  cacheRef.current.clear();
-                }}
-                onExport={handleExport}
-                onGenerateReport={() => setShowReportGenerator(true)}
-                onColumnConfig={() => setShowColumnConfig(true)}
-                canCreate={canCreateRequests()}
-                recentSearches={recentSearches}
-                resultCount={total}
-                statusCounts={statusCounts}
-                selectedCount={selectedIds.size}
-              />
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => navigate('/jappay/requests')}
-              className="shrink-0"
-            >
-              <List className="mr-1.5 h-3.5 w-3.5" />
-              Lista
-            </Button>
-          </div>
-        </div>
+  const advancedFilterChipCount = collectActivePaymentRequestFilterChips(advancedFilters).length;
+  const showFiltersAndBulkStrip = advancedFilterChipCount > 0 || selectedIds.size > 0;
 
-        {/* Filtros ativos e ações em massa */}
-        <div className="border-b border-zinc-200 bg-white px-4 py-1.5">
+  return (
+    <div className="space-y-6">
+      <TableToolbar
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        statusFilter={statusFilter}
+        onStatusFilterChange={handleStatusFilterChange}
+        advancedFilters={advancedFilters}
+        onAdvancedFiltersChange={(filters) => {
+          if (countsTimeoutRef.current) {
+            clearTimeout(countsTimeoutRef.current);
+            countsTimeoutRef.current = null;
+          }
+
+          setAdvancedFilters(filters);
+          setPage(1);
+          cacheRef.current.clear();
+        }}
+        onExport={handleExport}
+        onGenerateReport={() => setShowReportGenerator(true)}
+        onColumnConfig={() => setShowColumnConfig(true)}
+        canCreate={canCreateRequests()}
+        onNavigateToCards={() => navigate('/jappay/requests')}
+        onNewRequest={() => navigate('/jappay/requests')}
+        statusCounts={statusCounts}
+        selectedCount={selectedIds.size}
+      />
+
+      {showFiltersAndBulkStrip && (
+        <section className="rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-card md:p-4">
           <ActiveFiltersChips
             filters={advancedFilters}
             onRemoveFilter={(key) => {
@@ -914,38 +897,39 @@ export const PaymentRequestsTablePage = () => {
           />
 
           {selectedIds.size > 0 && (
-            <BulkActionsBar
-              selectedCount={selectedIds.size}
-              onDeselectAll={() => setSelectedIds(new Set())}
-              onBulkCancel={() => setShowBulkCancel(true)}
-              onBulkStatusChange={() => setShowBulkStatusChange(true)}
-              onExport={handleExport}
-            />
+            <div className={advancedFilterChipCount > 0 ? 'mt-3' : undefined}>
+              <BulkActionsBar
+                selectedCount={selectedIds.size}
+                onDeselectAll={() => setSelectedIds(new Set())}
+                onBulkCancel={() => setShowBulkCancel(true)}
+                onBulkStatusChange={() => setShowBulkStatusChange(true)}
+                onExport={handleExport}
+              />
+            </div>
           )}
-        </div>
+        </section>
+      )}
 
-        {/* Tabela - ocupa todo o espaço restante */}
-        <div className="flex-1 overflow-auto px-4 py-2">
-          <PaymentRequestsTable
-            requests={sortedRequests}
-            isLoading={isLoading}
-            visibleColumns={visibleColumns}
-            selectedIds={selectedIds}
-            sortBy={sortBy}
-            sortOrder={sortOrder}
-            onRowClick={handleRowClick}
-            onSelectAll={handleSelectAll}
-            onSelectRow={handleSelectRow}
-            onSort={handleSort}
-            onEdit={handleEdit}
-            onCancel={handleCancel}
-            page={page}
-            limit={limit}
-            total={total}
-            onPageChange={handlePageChange}
-            onLimitChange={setLimit}
-          />
-        </div>
+      <div className="min-h-0">
+        <PaymentRequestsTable
+          requests={sortedRequests}
+          isLoading={isLoading}
+          visibleColumns={visibleColumns}
+          selectedIds={selectedIds}
+          sortBy={sortBy}
+          sortOrder={sortOrder}
+          onRowClick={handleRowClick}
+          onSelectAll={handleSelectAll}
+          onSelectRow={handleSelectRow}
+          onSort={handleSort}
+          onEdit={handleEdit}
+          onCancel={handleCancel}
+          page={page}
+          limit={limit}
+          total={total}
+          onPageChange={handlePageChange}
+          onLimitChange={setLimit}
+        />
       </div>
 
       <PaymentRequestDetailsModal
@@ -1016,7 +1000,7 @@ export const PaymentRequestsTablePage = () => {
           fetchAllData={fetchAllDataForReport}
         />
       )}
-    </TablePageLayout>
+    </div>
   );
 };
 

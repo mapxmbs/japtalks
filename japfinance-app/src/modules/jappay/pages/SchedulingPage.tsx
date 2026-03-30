@@ -26,7 +26,6 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestCardSkeleton } from '../../../components/requests/PaymentRequestCardSkeleton';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -71,6 +70,7 @@ export const SchedulingPage = () => {
     countsByStatus: Array<{ status: string; count: number; amount: number }>;
   } | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [selectedRequestForHistory, setSelectedRequestForHistory] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -85,8 +85,6 @@ export const SchedulingPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  const hasInitialExpandedCard = useRef(false);
 
   const {
     register,
@@ -161,12 +159,6 @@ export const SchedulingPage = () => {
     }
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
-  useEffect(() => {
-    if (requests.length > 0 && !hasInitialExpandedCard.current) {
-      hasInitialExpandedCard.current = true;
-      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
-    }
-  }, [requests.length]);
 
   // Função para buscar todos os dados para relatório (ignorando paginação)
   const fetchAllDataForReport = useCallback(async (): Promise<PaymentRequest[]> => {
@@ -575,7 +567,7 @@ export const SchedulingPage = () => {
         <>
           {/* Loading indicator quando troca de página */}
           {isLoading && requests.length > 0 && (
-            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
+            <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
               <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                 <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -583,31 +575,27 @@ export const SchedulingPage = () => {
               Carregando...
             </div>
           )}
-          <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+          <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
             {requests.map((request) => {
               const isExpanded = expandedCards.has(request.id);
               return (
-                <CollapsibleRequestCard
-                  key={request.id}
-                  request={request}
-                  expanded={isExpanded}
-                  onToggle={() => {
-                    setExpandedCards((prev) => {
-                      const next = new Set(prev);
-                      if (next.has(request.id)) next.delete(request.id);
-                      else next.add(request.id);
-                      return next;
-                    });
-                  }}
-                >
                   <PaymentRequestCard
+                    key={request.id}
                     request={request}
+                    expanded={isExpanded}
+                    onToggle={() => {
+                      setExpandedCards((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(request.id)) next.delete(request.id);
+                        else next.add(request.id);
+                        return next;
+                      });
+                    }}
                     onSchedule={() => onOpenSchedule(request)}
                     onOpenDetails={() => setSelectedRequestForDetails(request)}
                     onViewHistory={() => setSelectedRequestForHistory(request)}
                     viewContext="scheduling"
                   />
-                </CollapsibleRequestCard>
               );
             })}
           </div>
@@ -713,7 +701,7 @@ export const SchedulingPage = () => {
                           notes: watch('notes'),
                         });
                       }}
-                      className="flex items-center gap-1.5 text-xs text-neutral-600 hover:text-neutral-700 transition-colors"
+                      className="flex items-center gap-1.5 text-xs text-japhub-gray-dark hover:text-japhub-text transition-colors"
                       title="Cancelar edição"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -737,7 +725,7 @@ export const SchedulingPage = () => {
                   <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
                   {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
                    (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
-                    <div className="mt-2 space-y-1 text-xs text-neutral-600">
+                    <div className="mt-2 space-y-1 text-xs text-japhub-gray-dark">
                       {(selectedRequest.bankName || watch('bankName')) && (
                         <p>Banco: <span className="font-medium text-japhub-text">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
                       )}
@@ -787,7 +775,7 @@ export const SchedulingPage = () => {
                 <div className="flex items-center justify-between">
                   <span>Data programada</span>
                   {selectedRequest.dueDate && selectedRequest.paymentMethod !== 'ENCONTRO_DE_CONTAS' && (
-                    <span className="text-xs text-neutral-500">
+                    <span className="text-xs text-japhub-gray-medium">
                       {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',

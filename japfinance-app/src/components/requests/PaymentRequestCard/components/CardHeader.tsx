@@ -1,7 +1,9 @@
 import { memo, useMemo } from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../../../services/types';
 import { StatusBadge } from '../../../ui/StatusBadge';
-import { AlertCircle, Calendar, Clock, CreditCard, FileCheck } from 'lucide-react';
+import { AlertCircle, Calendar, Clock, FileCheck } from 'lucide-react';
 import { useInstallmentInfo } from '../../hooks/useInstallmentInfo';
 import { usePaymentRequestUrgency } from '../../hooks/usePaymentRequestUrgency';
 import { formatDateLocal } from '../../../../utils/transformers';
@@ -11,12 +13,12 @@ interface CardHeaderProps {
   request: PaymentRequest;
 }
 
+const tagBase = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium border';
+
 export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const installmentInfo = useInstallmentInfo(request);
   const urgency = usePaymentRequestUrgency(request);
 
-  // Status de exibição: mostra "PAGO", "PARCIALMENTE PAGO" ou "PAGAMENTO PROGRAMADO"
-  // conforme o estado real de pagamento (parcelas pagas, schedules executados, etc.)
   const displayStatus = useMemo(
     () => getDisplayStatus(request),
     [request.status, request.schedules, request.isAlreadyPaid, request.installments]
@@ -25,33 +27,26 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const nextInstallment = installmentInfo?.nextInstallment;
   const isInstallmentDate = !!nextInstallment;
   
-  // Determinar data de vencimento para exibição
   const dueDateString = isInstallmentDate && nextInstallment?.dueDate
     ? nextInstallment.dueDate
     : request.dueDate
     ? request.dueDate
     : null;
 
-  // Formatar data para exibição
   const formattedDate = dueDateString 
     ? formatDateLocal(dueDateString)
     : null;
 
-  // Verificar se há data programada diferente da data limite
   const scheduledSchedule = request.schedules?.find(s => 
     s.status === 'SCHEDULED' || s.status === 'PENDING'
   );
   
   const scheduledDateString = scheduledSchedule?.scheduledDate || null;
 
-  // Comparar datas (apenas o dia, ignorando hora)
   const isScheduledDateDifferent = scheduledDateString && dueDateString && (() => {
     if (!scheduledDateString || !dueDateString) return false;
-    
-    // Extrair apenas a parte da data (YYYY-MM-DD)
     const scheduledDateOnly = scheduledDateString.split('T')[0];
     const dueDateOnly = dueDateString.split('T')[0];
-    
     return scheduledDateOnly !== dueDateOnly;
   })();
 
@@ -60,47 +55,40 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     : null;
 
   return (
-    <header className="flex items-center gap-2 flex-wrap">
-      <StatusBadge value={displayStatus} />
+    <header className="flex items-center gap-1.5 flex-wrap pb-1">
+      <StatusBadge value={displayStatus} size="sm" />
       {urgency && (
-        <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${urgency.className}`}>
+        <span className={clsx(tagBase, urgency.className)}>
           <Clock className="h-3 w-3" aria-hidden="true" />
           {urgency.label}
         </span>
       )}
-      {/* Badge especial para entrada */}
       {nextInstallment && nextInstallment.isDownPayment && formattedDate && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-blue-100 text-blue-700">
+        <span className={clsx(tagBase, 'bg-info-50/60 text-info-700 border-info-200/80')}>
           <Calendar className="h-3 w-3" aria-hidden="true" />
           Entrada {request.paymentMethod === 'PIX' ? 'prazo' : 'vence'} em {formattedDate}
         </span>
       )}
-      {/* Data de vencimento - Compacta (apenas se não for entrada) */}
       {dueDateString && (!nextInstallment || !nextInstallment.isDownPayment) && (
-        <div className="flex items-center gap-1 text-xs text-neutral-500">
+        <span className={clsx(DesignTokens.typography.bodySmall, '!text-[11px] !text-japhub-gray-medium flex items-center gap-1')}>
           <Calendar className="h-3 w-3" />
-          <span>
-            {request.paymentMethod === 'PIX' ? 'Prazo' : 'Vence'} em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
-          </span>
-        </div>
+          {request.paymentMethod === 'PIX' ? 'Prazo' : 'Vence'} em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
+        </span>
       )}
-      {/* Badge de data programada quando diferente da data limite */}
       {isScheduledDateDifferent && formattedScheduledDate && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-info-100 text-info-700 border border-info-200">
+        <span className={clsx(tagBase, 'bg-info-50/60 text-info-700 border-info-200/80')}>
           <Calendar className="h-3 w-3" aria-hidden="true" />
           Programado para {formattedScheduledDate}
         </span>
       )}
-      {/* Badge Não previsto */}
       {request.isUnplannedExpense && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-orange-100 text-orange-700 border border-orange-200">
+        <span className={clsx(tagBase, 'bg-warning-50/60 text-warning-700 border-warning-200/80')}>
           <AlertCircle className="h-3 w-3" aria-hidden="true" />
           Não previsto
         </span>
       )}
-      {/* Badge NF Lançada */}
       {request.invoiceLaunched && (
-        <span className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium bg-success-100 text-success-700 border border-success-200">
+        <span className={clsx(tagBase, 'bg-success-50/60 text-success-700 border-success-200/80')}>
           <FileCheck className="h-3 w-3" aria-hidden="true" />
           NF Lançada
         </span>
@@ -108,7 +96,6 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
     </header>
   );
 }, (prevProps, nextProps) => {
-  // Comparar schedules para detectar mudanças na data programada
   const prevSchedule = prevProps.request.schedules?.find(s => 
     s.status === 'SCHEDULED' || s.status === 'PENDING'
   );
@@ -117,12 +104,10 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
   );
   const scheduleChanged = prevSchedule?.scheduledDate !== nextSchedule?.scheduledDate;
 
-  // Comparar se houve mudança no status de pagamento das schedules (afeta a badge exibida)
   const prevHasPaid = prevProps.request.schedules?.some(s => s.status === 'PAID') ?? false;
   const nextHasPaid = nextProps.request.schedules?.some(s => s.status === 'PAID') ?? false;
   const paidStatusChanged = prevHasPaid !== nextHasPaid;
 
-  // Comparar se houve mudança nas parcelas pagas (afeta badge PARTIALLY_PAID vs PAID)
   const prevPaidInstallments = prevProps.request.installments?.filter(i => i.paidAt !== null).length ?? 0;
   const nextPaidInstallments = nextProps.request.installments?.filter(i => i.paidAt !== null).length ?? 0;
   const installmentsChanged = prevPaidInstallments !== nextPaidInstallments;
@@ -141,4 +126,3 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
 });
 
 CardHeader.displayName = 'CardHeader';
-

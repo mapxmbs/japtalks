@@ -9,6 +9,13 @@
 :root {
   --header-height: 160px;
   --hub-topbar-strip-height: 96px;
+  /* Pilha z-index (alinhada a DesignTokens.layer) */
+  --japhub-z-sidebar-backdrop: 30;
+  --japhub-z-sidebar: 40;
+  --japhub-z-sidebar-toggle: 45;
+  --japhub-z-loading: 180;
+  --japhub-z-modal: 220;
+  --japhub-z-toast: 340;
 }
 
 /* Área principal — scrollbar discreta (tons cinza Japurá) */

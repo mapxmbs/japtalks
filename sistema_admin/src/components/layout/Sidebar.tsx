@@ -76,7 +76,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
     <>
 
-      <div className="lg:hidden fixed top-4 left-4 z-50">
+      <div className={clsx('fixed left-[max(1rem,env(safe-area-inset-left))] top-[max(1rem,env(safe-area-inset-top))] lg:hidden', DesignTokens.layer.sidebarFloatingToggle)}>
 
         <button
 
@@ -97,21 +97,14 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
 
 
       <aside
-
-        className={`
-
-          flex flex-col flex-shrink-0 h-full transform transition-[width] duration-200 ease-out
-
-          ${collapsed ? 'w-[4.5rem]' : 'w-72'}
-
-          fixed inset-y-0 left-0 z-40
-
-          ${isOpen ? 'translate-x-0' : '-translate-x-full'}
-
-          lg:relative lg:translate-x-0 lg:z-[20]
-
-        `}
-
+        className={clsx(
+          'flex h-full flex-shrink-0 flex-col transform transition-[width] duration-200 ease-out',
+          collapsed ? 'w-[4.5rem]' : 'w-72',
+          'fixed inset-y-0 left-0 max-lg:max-h-[100dvh]',
+          DesignTokens.layer.sidebar,
+          isOpen ? 'translate-x-0' : '-translate-x-full',
+          'lg:relative lg:z-[20] lg:translate-x-0',
+        )}
       >
 
         <div
@@ -279,13 +272,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onToggle }) => {
       {isOpen && (
 
         <div
-
-          className="fixed inset-0 z-30 bg-japhub-sidebar/60 lg:hidden"
-
+          className={clsx(
+            'fixed inset-0 bg-japhub-sidebar/60 lg:hidden',
+            DesignTokens.layer.sidebarBackdrop,
+          )}
           onClick={() => onToggle(false)}
-
           aria-hidden="true"
-
         />
 
       )}

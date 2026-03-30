@@ -16,7 +16,6 @@ import {
   ListPaymentRequestsQuery,
 } from '../../../services/types';
 import { PaymentRequestCard } from '../../../components/requests/PaymentRequestCard';
-import { CollapsibleRequestCard } from '../../../components/requests/CollapsibleRequestCard';
 import { PaymentRequestDetailsModal } from '../../../components/requests/PaymentRequestDetailsModal';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import { Button } from '../../../components/ui/Button';
@@ -48,6 +47,7 @@ export const ComplianceReviewPage = () => {
     countsByStatus: Array<{ status: string; count: number; amount: number }>;
   } | null>(null);
   const [selectedRequest, setSelectedRequest] = useState<PaymentRequest | null>(null);
+  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
@@ -59,8 +59,6 @@ export const ComplianceReviewPage = () => {
   const [advancedFilters, setAdvancedFilters] = useState<Partial<ListPaymentRequestsQuery>>({});
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false);
   const [showReportGenerator, setShowReportGenerator] = useState(false);
-  const [expandedCards, setExpandedCards] = useState<Set<string>>(new Set());
-  const hasInitialExpandedCard = useRef(false);
 
   // Estados para edição de data de vencimento no modal de compliance
   const [isEditingDueDate, setIsEditingDueDate] = useState(false);
@@ -134,12 +132,6 @@ export const ComplianceReviewPage = () => {
     }
   }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
 
-  useEffect(() => {
-    if (requests.length > 0 && !hasInitialExpandedCard.current) {
-      hasInitialExpandedCard.current = true;
-      setExpandedCards((prev) => new Set(prev).add(requests[0].id));
-    }
-  }, [requests.length]);
 
   // Calcular totais para as abas usando o summary da API
   const tabCounts = useMemo(() => {
@@ -380,7 +372,7 @@ export const ComplianceReviewPage = () => {
   }, [summaryData]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageToolbar
         filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={tabFilter}
@@ -458,7 +450,7 @@ export const ComplianceReviewPage = () => {
     <>
       {/* Loading indicator quando troca de página */}
       {isLoading && requests.length > 0 && (
-        <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-lg border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
+        <div className={clsx('flex items-center justify-center py-3 bg-zinc-50 rounded-md border border-zinc-200', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
           <svg className="animate-spin -ml-1 mr-3 h-5 w-5 text-japhub-primary" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -466,30 +458,26 @@ export const ComplianceReviewPage = () => {
           Carregando...
         </div>
       )}
-      <div className={`space-y-4 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
+      <div className={`space-y-3 ${isLoading ? 'opacity-50 pointer-events-none' : ''}`}>
         {sortedRequests.map((request) => {
           const isExpanded = expandedCards.has(request.id);
           return (
-            <CollapsibleRequestCard
-              key={request.id}
-              request={request}
-              expanded={isExpanded}
-              onToggle={() => {
-                setExpandedCards((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(request.id)) next.delete(request.id);
-                  else next.add(request.id);
-                  return next;
-                });
-              }}
-            >
               <PaymentRequestCard
+                key={request.id}
                 request={request}
+                expanded={isExpanded}
+                onToggle={() => {
+                  setExpandedCards((prev) => {
+                    const next = new Set(prev);
+                    if (next.has(request.id)) next.delete(request.id);
+                    else next.add(request.id);
+                    return next;
+                  });
+                }}
                 onCompliance={openComplianceModal}
                 onOpenDetails={() => setSelectedRequestForDetails(request)}
                 viewContext="compliance"
               />
-            </CollapsibleRequestCard>
           );
         })}
       </div>
@@ -587,7 +575,7 @@ export const ComplianceReviewPage = () => {
                       <button
                         type="button"
                         onClick={() => setIsEditingDueDate(true)}
-                        className="p-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors ml-auto"
+                        className="p-1.5 rounded-lg bg-blue-100 text-japhub-gray-dark hover:bg-blue-200 transition-colors ml-auto"
                         title="Alterar data de vencimento"
                       >
                         <Pencil className="h-3.5 w-3.5" />
@@ -612,7 +600,7 @@ export const ComplianceReviewPage = () => {
 
                     return (
                       <div key={instKey} className={`flex items-center gap-2 rounded-lg border ${isPaid ? 'border-green-200 bg-green-50/50' : 'border-zinc-200 bg-white'} px-3 py-2`}>
-                        <span className="text-xs font-semibold text-neutral-500 min-w-[60px]">
+                        <span className="text-xs font-semibold text-japhub-gray-medium min-w-[60px]">
                           {inst.installmentNumber}ª parcela
                         </span>
                         {isPaid ? (
@@ -666,7 +654,7 @@ export const ComplianceReviewPage = () => {
                             <button
                               type="button"
                               onClick={() => setEditingInstallmentId(instKey)}
-                              className="p-1 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors ml-auto"
+                              className="p-1 rounded-lg bg-blue-100 text-japhub-gray-dark hover:bg-blue-200 transition-colors ml-auto"
                               title="Alterar vencimento desta parcela"
                             >
                               <Pencil className="h-3 w-3" />
@@ -725,7 +713,7 @@ export const ComplianceReviewPage = () => {
                     <div className="flex flex-col">
                       <span>{item.label}</span>
                       {shouldDisableCnpjField && (
-                        <span className="text-xs text-neutral-500 italic">
+                        <span className="text-xs text-japhub-gray-medium italic">
                           Não se aplica (CNPJ não informado)
                         </span>
                       )}

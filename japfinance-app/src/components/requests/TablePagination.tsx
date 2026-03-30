@@ -1,4 +1,6 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { Button } from '../ui/Button';
 import { useState, useCallback } from 'react';
 
@@ -41,16 +43,26 @@ export const TablePagination = ({
   }, [isChanging, onLimitChange]);
 
   return (
-    <div className="flex items-center justify-between border-t border-neutral-200 px-3 py-1.5">
+    <div
+      className={clsx(
+        'flex items-center justify-between border-t border-zinc-200/90 px-3 py-2.5',
+        'bg-zinc-200/25'
+      )}
+    >
       <div className="flex items-center gap-3">
-        <span className="text-xs text-japhub-gray-medium">
+        <span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums text-zinc-700')}>
           {start}-{end} de {total}
         </span>
         <select
           value={limit}
           onChange={handleLimitChange}
           disabled={isChanging}
-          className="rounded border border-neutral-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-wait"
+          className={clsx(
+            DesignTokens.typography.bodySmall,
+            'rounded-lg border border-zinc-200/90 bg-white px-2 py-1 text-zinc-900',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
+            'disabled:cursor-wait disabled:opacity-50'
+          )}
         >
           <option value={10}>10</option>
           <option value={25}>25</option>
@@ -69,7 +81,7 @@ export const TablePagination = ({
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </Button>
-        <span className="text-xs text-japhub-gray-medium min-w-[60px] text-center">
+        <span className={clsx(DesignTokens.typography.bodySmall, 'min-w-[60px] text-center tabular-nums text-zinc-600')}>
           {page}/{totalPages}
         </span>
         <Button

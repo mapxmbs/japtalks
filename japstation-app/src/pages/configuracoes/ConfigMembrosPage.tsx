@@ -1,48 +1,41 @@
-import React, { useState, useMemo, useEffect, useCallback } from 'react';
+﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Plus, Trash2, Eye, Power, ArrowDownAZ, Shield, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
-import { teamService, type AccessMember } from '@/services/team.service';
-import { JAP_ROLES, JAP_ROLE_LABELS } from '@/services/permissions.service';
+import { teamService, type AccessMember, type AccessCandidate } from '@/services/team.service';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
 import clsx from 'clsx';
+import {
+  JAPSTATION_GRANT_ROLE_OPTIONS,
+  JAPSTATION_PLATFORM_ROLE_LABELS,
+} from '@/data/mockConfiguracoes';
 
 const MEMBER_FILTERS = [
   { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
-  { id: 'permissao', label: 'Papel', icon: Shield },
+  { id: 'permissao', label: 'Permiss├úo', icon: Shield },
 ] as const;
 
-const JAP_ROLE_COLORS: Record<string, string> = {
-  HEAD: 'bg-violet-100 text-violet-800',
-  DIRETORA: 'bg-blue-100 text-blue-800',
-  DESENVOLVEDOR: 'bg-cyan-100 text-cyan-800',
-  ESTAGIARIO: 'bg-yellow-100 text-yellow-800',
-  SUPORTE: 'bg-orange-100 text-orange-800',
-  VISUALIZADOR: 'bg-zinc-200 text-zinc-700',
-  MEMBRO: 'bg-zinc-200 text-zinc-700',
-};
+const DEFAULT_GRANT_ROLE_SLUG = 'desenvolvedor';
 
-function japRoleLabel(role: string) {
-  return JAP_ROLE_LABELS[role as keyof typeof JAP_ROLE_LABELS] ?? role ?? 'Membro';
+function formatPlatformRole(role: string): string {
+  const k = (role || '').toLowerCase();
+  return JAPSTATION_PLATFORM_ROLE_LABELS[k] ?? role;
 }
 
 export function ConfigMembrosPage() {
   const { user } = useAuthGuard();
 
-  const isAdminOrGerente = React.useMemo(() => {
-    if (!user) return false;
-    const role = (user.role || '').toUpperCase();
-    const email = (user.email || '').toLowerCase();
-    const name = (user.name || '').toLowerCase();
-    if (email === 'admin@japura.com.br' || email.includes('admin')) return true;
-    return role === 'ADMIN' || role === 'GERENTE' || role === 'HEAD' ||
-      role === 'ADMINISTRADOR' || name.includes('admin') || name.includes('gerente');
-  }, [user]);
+  const canManageMembros = React.useMemo(() => isJapStationElevatedUser(user), [user]);
+  const isPlatformAdmin = React.useMemo(
+    () => (user?.role || '').toLowerCase() === 'admin',
+    [user?.role]
+  );
 
   const [members, setMembers] = useState<AccessMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,18 +45,15 @@ export function ConfigMembrosPage() {
   const [deleteTarget, setDeleteTarget] = useState<AccessMember | null>(null);
   const [viewMember, setViewMember] = useState<AccessMember | null>(null);
   const [toggleTarget, setToggleTarget] = useState<AccessMember | null>(null);
-  const [addEmail, setAddEmail] = useState('');
-  const [addJapRole, setAddJapRole] = useState<string>('MEMBRO');
+  const [candidates, setCandidates] = useState<AccessCandidate[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [selectedRole, setSelectedRole] = useState<string>(DEFAULT_GRANT_ROLE_SLUG);
   const [saving, setSaving] = useState(false);
-
-  // role edit inline
-  const [editingRole, setEditingRole] = useState<string | null>(null);
-  const [editRoleValue, setEditRoleValue] = useState<string>('');
 
   const loadMembers = useCallback(() => {
     setLoading(true);
-    teamService
-      .listAccess()
+    teamService.listAccess()
       .then((res) => {
         const data = (res.data as { data?: AccessMember[] })?.data ?? [];
         setMembers(Array.isArray(data) ? data : []);
@@ -76,25 +66,41 @@ export function ConfigMembrosPage() {
   }, []);
 
   useEffect(() => {
-    if (isAdminOrGerente) loadMembers();
-  }, [isAdminOrGerente, loadMembers]);
+    if (canManageMembros) loadMembers();
+  }, [canManageMembros, loadMembers]);
 
-  if (!isAdminOrGerente) {
+  useEffect(() => {
+    if (!showAddModal || !canManageMembros) return;
+    setLoadingCandidates(true);
+    teamService
+      .listAccessCandidates()
+      .then((res) => {
+        const data = (res.data as { data?: AccessCandidate[] })?.data ?? [];
+        setCandidates(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        toast.error('Erro ao carregar usu├írios dispon├¡veis.');
+        setCandidates([]);
+      })
+      .finally(() => setLoadingCandidates(false));
+  }, [showAddModal, canManageMembros]);
+
+  if (!canManageMembros) {
     return <Navigate to="/configuracoes" replace />;
   }
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addEmail.trim()) {
-      toast.error('Informe o e-mail do usuário.');
+    if (!selectedUserId) {
+      toast.error('Selecione um usu├írio.');
       return;
     }
     setSaving(true);
     try {
-      await teamService.grantAccess(addEmail.trim(), addJapRole);
+      await teamService.grantAccess({ userId: selectedUserId, role: selectedRole });
       toast.success('Acesso concedido com sucesso!');
-      setAddEmail('');
-      setAddJapRole('MEMBRO');
+      setSelectedUserId('');
+      setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
       setShowAddModal(false);
       loadMembers();
     } catch (err: any) {
@@ -130,19 +136,6 @@ export function ConfigMembrosPage() {
     }
   };
 
-  const handleSaveRole = async (userId: string) => {
-    try {
-      await teamService.updateAccess(userId, true, editRoleValue);
-      setMembers((prev) =>
-        prev.map((m) => (m.userId === userId ? { ...m, japRole: editRoleValue } : m))
-      );
-      toast.success('Papel atualizado.');
-      setEditingRole(null);
-    } catch {
-      toast.error('Erro ao atualizar papel.');
-    }
-  };
-
   const isCurrentUser = (m: AccessMember) => m.userId === user?.id;
 
   const displayMembers = useMemo(() => {
@@ -156,7 +149,7 @@ export function ConfigMembrosPage() {
     if (activeFilter === 'az') {
       list.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
     } else if (activeFilter === 'permissao') {
-      list.sort((a, b) => (a.japRole || '').localeCompare(b.japRole || '', 'pt-BR'));
+      list.sort((a, b) => a.role.localeCompare(b.role, 'pt-BR'));
     }
     return list;
   }, [members, search, activeFilter]);
@@ -170,7 +163,7 @@ export function ConfigMembrosPage() {
         searchPlaceholder="Buscar membro..."
         searchValue={search}
         onSearchChange={setSearch}
-        showPrimaryAction={true}
+        showPrimaryAction={canManageMembros}
         primaryActionLabel="Adicionar membro"
         onPrimaryAction={() => setShowAddModal(true)}
         primaryActionIcon={Plus}
@@ -178,11 +171,10 @@ export function ConfigMembrosPage() {
           <button
             type="button"
             onClick={loadMembers}
-            disabled={loading}
             className={DesignTokens.button.icon}
             title="Recarregar"
           >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+            <RefreshCw className="h-4 w-4" />
           </button>
         }
       />
@@ -190,7 +182,9 @@ export function ConfigMembrosPage() {
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'overflow-hidden')}>
         {loading ? (
           <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12 rounded-lg" />
+            ))}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -199,9 +193,9 @@ export function ConfigMembrosPage() {
                 <tr className={`border-0 ${DesignTokens.bg.tertiary}`}>
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Nome</th>
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</th>
-                  <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Papel JapStation</th>
+                  <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil</th>
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Acesso</th>
-                  <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Ações</th>
+                  <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>A├º├Áes</th>
                 </tr>
               </thead>
               <tbody>
@@ -214,107 +208,76 @@ export function ConfigMembrosPage() {
                       </p>
                     </td>
                   </tr>
-                ) : displayMembers.map((m) => (
-                  <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.hasAccess && 'opacity-60')}>
-                    <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
-                    <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
-                    <td className="py-3 px-4">
-                      {editingRole === m.userId ? (
-                        <div className="flex items-center gap-2">
-                          <select
-                            value={editRoleValue}
-                            onChange={(e) => setEditRoleValue(e.target.value)}
-                            className="text-sm border border-zinc-300 rounded-md px-2 py-1 bg-white focus:ring-1 focus:ring-zinc-400"
-                            autoFocus
-                          >
-                            {JAP_ROLES.map((r) => (
-                              <option key={r} value={r}>{japRoleLabel(r)}</option>
-                            ))}
-                            <option value="MEMBRO">Membro</option>
-                          </select>
-                          <button
-                            type="button"
-                            onClick={() => handleSaveRole(m.userId)}
-                            className="text-xs text-emerald-600 font-medium hover:underline"
-                          >
-                            Salvar
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingRole(null)}
-                            className="text-xs text-zinc-400 hover:underline"
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ) : (
-                        <button
-                          type="button"
-                          title="Clique para editar papel"
-                          onClick={() => {
-                            if (!isCurrentUser(m)) {
-                              setEditingRole(m.userId);
-                              setEditRoleValue(m.japRole || 'MEMBRO');
-                            }
-                          }}
-                          disabled={isCurrentUser(m)}
+                ) : (
+                  displayMembers.map((m) => (
+                    <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.hasAccess && 'opacity-60')}>
+                      <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
+                      <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
+                      <td className="py-3 px-4">
+                        <span
                           className={clsx(
-                            'inline-flex px-2.5 py-1 rounded text-xs font-medium transition-opacity',
-                            JAP_ROLE_COLORS[m.japRole] ?? 'bg-zinc-200 text-zinc-700',
-                            !isCurrentUser(m) && 'hover:opacity-80 cursor-pointer',
-                            isCurrentUser(m) && 'cursor-default'
+                            DesignTokens.border.radiusSmall,
+                            DesignTokens.bg.dark,
+                            'inline-flex px-2.5 py-1',
+                            DesignTokens.typography.onDarkSurface
                           )}
                         >
-                          {japRoleLabel(m.japRole || 'MEMBRO')}
-                        </button>
-                      )}
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={clsx(
-                        DesignTokens.border.radiusSmall, 'px-2.5 py-1',
-                        DesignTokens.typography.bodySmall, 'font-medium',
-                        m.hasAccess ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
-                      )}>
-                        {m.hasAccess ? 'Ativo' : 'Desativado'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className={`flex items-center justify-end ${DesignTokens.spacing.gapSmall}`}>
-                        <button
-                          type="button"
-                          onClick={() => setViewMember(m)}
-                          className={DesignTokens.button.icon}
-                          title="Visualizar"
+                          {formatPlatformRole(m.role)}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={clsx(
+                            DesignTokens.border.radiusSmall,
+                            'px-2.5 py-1',
+                            DesignTokens.typography.bodySmall,
+                            'font-medium',
+                            m.hasAccess ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
+                          )}
                         >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        {!isCurrentUser(m) && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setToggleTarget(m)}
-                              className={clsx(
-                                DesignTokens.button.icon,
-                                m.hasAccess ? 'hover:bg-amber-50 hover:text-amber-600' : 'hover:bg-emerald-50 hover:text-emerald-600'
-                              )}
-                              title={m.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
-                            >
-                              <Power className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(m)}
-                              className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
-                              title="Revogar acesso"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {m.hasAccess ? 'Ativo' : 'Desativado'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className={`flex items-center justify-end ${DesignTokens.spacing.gapSmall}`}>
+                          <button
+                            type="button"
+                            onClick={() => setViewMember(m)}
+                            className={DesignTokens.button.icon}
+                            title="Visualizar"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          {!isCurrentUser(m) && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setToggleTarget(m)}
+                                className={clsx(
+                                  DesignTokens.button.icon,
+                                  m.hasAccess
+                                    ? 'hover:bg-amber-50 hover:text-amber-600'
+                                    : 'hover:bg-emerald-50 hover:text-emerald-600'
+                                )}
+                                title={m.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
+                              >
+                                <Power className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(m)}
+                                className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
+                                title="Revogar acesso"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -323,42 +286,83 @@ export function ConfigMembrosPage() {
 
       {/* Modal: adicionar membro */}
       {showAddModal && (
-        <Modal open title="Adicionar membro" onClose={() => { setShowAddModal(false); setAddEmail(''); setAddJapRole('MEMBRO'); }}>
+        <Modal
+          open
+          title="Adicionar membro"
+          onClose={() => {
+            setShowAddModal(false);
+            setSelectedUserId('');
+            setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
+          }}
+        >
           <form onSubmit={handleAdd} className={DesignTokens.spacing.gap}>
             <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
-              O usuário precisa estar cadastrado na plataforma. Informe o e-mail para conceder acesso ao JapStation.
+              Escolha um usu├írio j├í cadastrado na plataforma que ainda n├úo tenha acesso ativo ao JapStation e defina o perfil
+              (permiss├úo na plataforma). Apenas administradores e heads podem incluir membros aqui.
             </p>
             <div>
-              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</label>
-              <input
-                type="email"
-                value={addEmail}
-                onChange={(e) => setAddEmail(e.target.value)}
-                className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
-                placeholder="usuario@empresa.com"
-                required
-                autoFocus
-              />
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Usu├írio</label>
+              {loadingCandidates ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>CarregandoÔÇª</p>
+              ) : (
+                <select
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
+                  required
+                >
+                  <option value="">SelecioneÔÇª</option>
+                  {candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.email ? ` ÔÇö ${c.email}` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {!loadingCandidates && candidates.length === 0 && (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>
+                  N├úo h├í usu├írios ativos pendentes de acesso. Todos j├í possuem entrada ao JapStation ou n├úo h├í outros cadastros.
+                </p>
+              )}
             </div>
             <div>
-              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Papel no JapStation</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil no JapStation</label>
               <select
-                value={addJapRole}
-                onChange={(e) => setAddJapRole(e.target.value)}
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value)}
                 className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
               >
-                <option value="MEMBRO">Membro (padrão)</option>
-                {JAP_ROLES.map((r) => (
-                  <option key={r} value={r}>{japRoleLabel(r)}</option>
+                {JAPSTATION_GRANT_ROLE_OPTIONS.filter((opt) => isPlatformAdmin || opt.value !== 'head').map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
                 ))}
               </select>
+              {!isPlatformAdmin && (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1', DesignTokens.text.tertiary)}>
+                  Somente administradores podem atribuir perfil Head.
+                </p>
+              )}
             </div>
             <div className={`flex justify-end ${DesignTokens.spacing.gapSmall} pt-2`}>
-              <button type="button" onClick={() => { setShowAddModal(false); setAddEmail(''); setAddJapRole('MEMBRO'); }} className={DesignTokens.button.secondary}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddModal(false);
+                  setSelectedUserId('');
+                  setSelectedRole(DEFAULT_GRANT_ROLE_SLUG);
+                }}
+                className={DesignTokens.button.secondary}
+              >
                 Cancelar
               </button>
-              <button type="submit" disabled={saving} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
-                {saving ? 'Adicionando...' : 'Adicionar'}
+              <button
+                type="submit"
+                disabled={saving || !selectedUserId || candidates.length === 0}
+                className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}
+              >
+                {saving ? 'Adicionando...' : 'Conceder acesso'}
               </button>
             </div>
           </form>
@@ -378,13 +382,19 @@ export function ConfigMembrosPage() {
               <p className={`mt-0.5 ${DesignTokens.text.secondary}`}>{viewMember.email}</p>
             </div>
             <div>
-              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Papel JapStation</p>
-              <span className={clsx(
-                'inline-flex px-2.5 py-1 mt-1 rounded text-xs font-medium',
-                JAP_ROLE_COLORS[viewMember.japRole] ?? 'bg-zinc-200 text-zinc-700'
-              )}>
-                {japRoleLabel(viewMember.japRole || 'MEMBRO')}
-              </span>
+              <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Perfil</p>
+              <p className="mt-1">
+                <span
+                  className={clsx(
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.dark,
+                    'inline-flex px-2.5 py-1',
+                    DesignTokens.typography.onDarkSurface
+                  )}
+                >
+                  {formatPlatformRole(viewMember.role)}
+                </span>
+              </p>
             </div>
             <div>
               <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Acesso JapStation</p>
@@ -410,7 +420,7 @@ export function ConfigMembrosPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title="Revogar acesso"
-        message={deleteTarget ? <>Revogar acesso de <strong>{deleteTarget.name}</strong> ao JapStation? Esta ação pode ser revertida adicionando o usuário novamente.</> : ''}
+        message={deleteTarget ? <>Revogar acesso de <strong>{deleteTarget.name}</strong> ao JapStation? Esta a├º├úo pode ser revertida adicionando o usu├írio novamente.</> : ''}
         confirmLabel="Revogar"
         variant="danger"
       />
@@ -422,8 +432,8 @@ export function ConfigMembrosPage() {
         title={toggleTarget?.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
         message={toggleTarget ? (
           toggleTarget.hasAccess
-            ? <>Desativar acesso de <strong>{toggleTarget.name}</strong>? O membro não poderá acessar o JapStation.</>
-            : <>Ativar acesso de <strong>{toggleTarget.name}</strong>? O membro poderá acessar o JapStation novamente.</>
+            ? <>Desativar acesso de <strong>{toggleTarget.name}</strong>? O membro n├úo poder├í acessar o JapStation.</>
+            : <>Ativar acesso de <strong>{toggleTarget.name}</strong>? O membro poder├í acessar o JapStation novamente.</>
         ) : ''}
         confirmLabel={toggleTarget?.hasAccess ? 'Desativar' : 'Ativar'}
         variant={toggleTarget?.hasAccess ? 'danger' : 'default'}

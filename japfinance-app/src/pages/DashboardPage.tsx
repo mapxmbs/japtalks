@@ -1,7 +1,7 @@
 import { Link, useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
-import { Wallet, Building2, TrendingUp, AlertTriangle, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, Filter } from 'lucide-react';
+import { Wallet, Building2, TrendingUp, AlertTriangle, PlusCircle, FileText, ShieldCheck, CreditCard, Clock, Filter, Activity, BarChart3, Users } from 'lucide-react';
 import { MetricCard } from '../components/ui/MetricCard';
 import { MetricCardSkeleton } from '../components/ui/MetricCardSkeleton';
 
@@ -10,7 +10,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Button } from '../components/ui/Button';
 import { japFinanceApi } from '../services/japFinanceApi';
 import { useEffect, useState, useMemo, useCallback } from 'react';
-import { DashboardMetrics, PaymentRequest, PaymentRequestStatus } from '../services/types';
+import { DashboardMetrics, PaymentRequest, PaymentRequestStatus, PaymentMethod } from '../services/types';
 import { formatCurrencyBRL, formatPercent, createLocalDate } from '../utils/transformers';
 import { getDisplayStatus } from '../utils/status';
 import toast from 'react-hot-toast';
@@ -35,6 +35,74 @@ const PERIOD_FILTERS = [
   { id: 'thisYear', label: 'Ano' },
 ];
 
+type AnalyticsView = 'timeline' | 'byStatus' | 'bySupplier' | 'byMethod' | 'comparison';
+
+const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  PIX: 'PIX',
+  BOLETO: 'Boleto',
+  CARD: 'Cartão',
+  TED: 'TED',
+  TRANSFER: 'Transferência',
+  TEF: 'TEF',
+  ENCONTRO_DE_CONTAS: 'Encontro de contas',
+  ARQUIVO_BANCARIO: 'Arquivo bancário',
+  DINHEIRO: 'Dinheiro',
+  DINHEIRO_LOGISTICA: 'Dinheiro (logística)',
+  DEBITO_AUTOMATICO: 'Débito automático',
+};
+
+const STATUS_DISPLAY_LABELS: Record<string, string> = {
+  DRAFT: 'Rascunho',
+  SUBMITTED: 'Recebida',
+  BUDGET_APPROVED: 'Orçamento aprovado',
+  BUDGET_WARNING: 'Orçamento com alerta',
+  BUDGET_REJECTED: 'Orçamento reprovado',
+  COMPLIANCE_PENDING: 'Compliance pendente',
+  COMPLIANCE_APPROVED: 'Compliance aprovado',
+  COMPLIANCE_REJECTED: 'Compliance reprovado',
+  AWAITING_SCHEDULING: 'Aguardando programação',
+  SCHEDULED: 'Pagamento programado',
+  PARTIALLY_PAID: 'Parcialmente pago',
+  PAID: 'Pago',
+  CLOSED: 'Encerrado',
+  CANCELED: 'Cancelado',
+};
+
+const STATUS_BAR_COLORS: Record<string, string> = {
+  PAID: 'bg-success-500',
+  CLOSED: 'bg-success-400',
+  SUBMITTED: 'bg-info-500',
+  COMPLIANCE_PENDING: 'bg-warning-500',
+  BUDGET_APPROVED: 'bg-success-300',
+  BUDGET_WARNING: 'bg-warning-400',
+  BUDGET_REJECTED: 'bg-error-500',
+  COMPLIANCE_REJECTED: 'bg-error-400',
+  AWAITING_SCHEDULING: 'bg-info-400',
+  SCHEDULED: 'bg-info-300',
+  PARTIALLY_PAID: 'bg-success-300',
+  CANCELED: 'bg-zinc-400',
+  DRAFT: 'bg-zinc-300',
+};
+
+const SUPPLIER_BAR_COLORS = [
+  'bg-japhub-gray-dark',
+  'bg-info-500',
+  'bg-success-500',
+  'bg-warning-500',
+  'bg-error-400',
+  'bg-info-400',
+  'bg-success-400',
+  'bg-warning-400',
+];
+
+const ANALYTICS_TABS: { id: AnalyticsView; label: string; icon: typeof Activity }[] = [
+  { id: 'timeline', label: 'Timeline', icon: Activity },
+  { id: 'byStatus', label: 'Por status', icon: BarChart3 },
+  { id: 'bySupplier', label: 'Por fornecedor', icon: Users },
+  { id: 'byMethod', label: 'Por método', icon: CreditCard },
+  { id: 'comparison', label: 'Comparativo', icon: TrendingUp },
+];
+
 const dashboardContainerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
 
 export const DashboardPage = () => {
@@ -44,6 +112,7 @@ export const DashboardPage = () => {
   const [previousMetrics, setPreviousMetrics] = useState<DashboardMetrics | null>(null);
   const [timelineData, setTimelineData] = useState<TimelineData | null>(null);
   const [isLoadingTimeline, setIsLoadingTimeline] = useState(false);
+  const [activeView, setActiveView] = useState<AnalyticsView>('byStatus');
   const [isLoading, setIsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastUpdated, setLastUpdated] = useState<Date | null>(null);
@@ -62,6 +131,8 @@ export const DashboardPage = () => {
   const [compliancePendingRequests, setCompliancePendingRequests] = useState<PaymentRequest[]>([]);
   const [paymentPendingRequests, setPaymentPendingRequests] = useState<PaymentRequest[]>([]);
   const [isLoadingPendingActions, setIsLoadingPendingActions] = useState(false);
+  const [showBudgetDetail, setShowBudgetDetail] = useState(false);
+  const [showApprovalDetail, setShowApprovalDetail] = useState(false);
 
   // Memoizar cálculos de permissões para evitar re-renders desnecessários
   const canViewAll = useMemo(() => {
@@ -151,6 +222,18 @@ export const DashboardPage = () => {
   const topSuppliers = useMemo(() => {
     return metrics?.topSuppliers || [];
   }, [metrics]);
+
+  const totalsByStatus = useMemo(() => metrics?.totalsByStatus ?? [], [metrics]);
+  const methodDistribution = useMemo(() => metrics?.paymentMethodDistribution ?? [], [metrics]);
+
+  const maxStatusCount = useMemo(
+    () => Math.max(...totalsByStatus.map((s) => s.count), 1),
+    [totalsByStatus],
+  );
+  const maxSupplierAmount = useMemo(
+    () => Math.max(...topSuppliers.map((s) => s.totalAmount), 1),
+    [topSuppliers],
+  );
 
   // Métricas de orçamento
   const budgetMetrics = useMemo(() => {
@@ -868,7 +951,7 @@ export const DashboardPage = () => {
       {/* Strip unificado de KPIs */}
       <section className={clsx(dashboardContainerClass, '!p-0')}>
         <div className="grid grid-cols-2 lg:grid-cols-4 divide-x divide-zinc-100">
-          <div className="p-5">
+          <Link to="/jappay/requests" className="p-5 hover:bg-zinc-50/60 transition-colors rounded-l-3xl">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-blue-500 flex-shrink-0" />
               <span className={clsx(DesignTokens.typography.sectionSubtitle)}>Total solicitado</span>
@@ -876,8 +959,8 @@ export const DashboardPage = () => {
             <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
               {formatCurrencyBRL(totalProgrammedAmount)}
             </p>
-          </div>
-          <div className="p-5">
+          </Link>
+          <Link to="/jappay/accounts-paid" className="p-5 hover:bg-zinc-50/60 transition-colors">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-emerald-500 flex-shrink-0" />
               <span className={clsx(DesignTokens.typography.sectionSubtitle)}>Valor pago</span>
@@ -885,8 +968,8 @@ export const DashboardPage = () => {
             <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
               {formatCurrencyBRL(paidFromStatus + paidFromInstallments)}
             </p>
-          </div>
-          <div className="p-5 border-t lg:border-t-0 border-zinc-100">
+          </Link>
+          <Link to="/jappay/accounts-payable" className="p-5 border-t lg:border-t-0 border-zinc-100 hover:bg-zinc-50/60 transition-colors">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-amber-500 flex-shrink-0" />
               <span className={clsx(DesignTokens.typography.sectionSubtitle)}>Aguardando</span>
@@ -894,8 +977,8 @@ export const DashboardPage = () => {
             <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
               {formatCurrencyBRL(pendingAmount)}
             </p>
-          </div>
-          <div className="p-5 border-t lg:border-t-0 border-zinc-100">
+          </Link>
+          <Link to="/jappay/accounts-payable?filter=overdue" className="p-5 border-t lg:border-t-0 border-zinc-100 hover:bg-zinc-50/60 transition-colors rounded-r-3xl">
             <div className="flex items-center gap-2 mb-1">
               <span className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
               <span className={clsx(DesignTokens.typography.sectionSubtitle)}>Alertas</span>
@@ -903,40 +986,202 @@ export const DashboardPage = () => {
             <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
               {metrics.overdueCount + metrics.dueSoonCount}
             </p>
-          </div>
+          </Link>
         </div>
       </section>
 
       {/* Barras de progresso — Orçamento e Taxa */}
       <section className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         {canViewAll && budgetMetrics ? (
-          <div className={dashboardContainerClass}>
-            <p className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1')}>Orçamento utilizado</p>
-            <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
-              {formatCurrencyBRL(budgetMetrics.usedBudget ?? 0)}{' '}
-              <span className="text-xs font-normal text-zinc-400">/ {formatCurrencyBRL(budgetMetrics.totalBudget ?? 0)}</span>
-            </p>
-            <div className="mt-2 h-1 rounded-full bg-zinc-200 overflow-hidden">
-              <div
-                className="h-full rounded-full bg-blue-500 transition-all duration-500"
-                style={{ width: `${Math.min(budgetMetrics.utilizationRate ?? 0, 100)}%` }}
-              />
-            </div>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setShowBudgetDetail(!showBudgetDetail)}
+              className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:shadow-dashboard-card-hover')}
+            >
+              <div className="flex items-center justify-between mb-1">
+                <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Orçamento utilizado</p>
+                <span className={clsx('text-[10px] font-medium px-1.5 py-0.5 rounded', showBudgetDetail ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-100 text-zinc-500')}>
+                  {formatPercent(budgetMetrics.utilizationRate ?? 0)}
+                </span>
+              </div>
+              <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
+                {formatCurrencyBRL(budgetMetrics.usedBudget ?? 0)}{' '}
+                <span className="text-xs font-normal text-zinc-400">/ {formatCurrencyBRL(budgetMetrics.totalBudget ?? 0)}</span>
+              </p>
+              <div className="mt-2 h-2.5 rounded-full bg-zinc-200 overflow-hidden">
+                <div
+                  className={clsx(
+                    'h-full rounded-full transition-all duration-500',
+                    (budgetMetrics.utilizationRate ?? 0) > 90 ? 'bg-error-500' :
+                    (budgetMetrics.utilizationRate ?? 0) > 70 ? 'bg-warning-500' : 'bg-blue-500',
+                  )}
+                  style={{ width: `${Math.min(budgetMetrics.utilizationRate ?? 0, 100)}%` }}
+                />
+              </div>
+            </button>
+
+            {showBudgetDetail && (
+              <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg border border-zinc-200')}>
+                <div className="divide-y divide-zinc-100">
+                  <div className="flex items-center justify-between py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Orçamento total</span>
+                    </div>
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.totalBudget ?? 0)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-violet-500 flex-shrink-0" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Utilizado</span>
+                    </div>
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.usedBudget ?? 0)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Disponível</span>
+                    </div>
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.availableBudget ?? 0)}</span>
+                  </div>
+                  <div className="flex items-center justify-between py-2.5">
+                    <div className="flex items-center gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
+                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Alertas</span>
+                    </div>
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{budgetMetrics.warningsCount ?? 0}</span>
+                  </div>
+                </div>
+                <Link
+                  to="/cost-centers"
+                  className={clsx('block text-center pt-2 mt-2 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}
+                >
+                  Ver centros de custo →
+                </Link>
+              </div>
+            )}
           </div>
         ) : null}
-        <div className={dashboardContainerClass}>
-          <p className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1')}>Taxa de aprovação</p>
-          <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
-            {formatPercent(conversionRate)}
-          </p>
-          <div className="mt-2 h-1 rounded-full bg-zinc-200 overflow-hidden">
-            <div
-              className="h-full rounded-full bg-emerald-500 transition-all duration-500"
-              style={{ width: `${Math.min(conversionRate, 100)}%` }}
-            />
-          </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setShowApprovalDetail(!showApprovalDetail)}
+            className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:shadow-dashboard-card-hover')}
+          >
+            <div className="flex items-center justify-between mb-1">
+              <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Taxa de aprovação</p>
+              <span className={clsx('text-[10px] font-medium px-1.5 py-0.5 rounded', showApprovalDetail ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-100 text-zinc-500')}>
+                {approvedCount}/{metrics.totalRequests}
+              </span>
+            </div>
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
+              {formatPercent(conversionRate)}
+            </p>
+            <div className="mt-2 h-2.5 rounded-full bg-zinc-200 overflow-hidden">
+              <div
+                className={clsx(
+                  'h-full rounded-full transition-all duration-500',
+                  conversionRate >= 80 ? 'bg-success-500' :
+                  conversionRate >= 50 ? 'bg-warning-500' : 'bg-error-500',
+                )}
+                style={{ width: `${Math.min(conversionRate, 100)}%` }}
+              />
+            </div>
+          </button>
+
+          {showApprovalDetail && (
+            <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg border border-zinc-200')}>
+              <div className="divide-y divide-zinc-100">
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
+                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Total de solicitações</span>
+                  </div>
+                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{metrics.totalRequests}</span>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
+                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Aprovadas / concluídas</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{approvedCount}</span>
+                    <span className={clsx('text-[10px] tabular-nums px-1 py-0.5 rounded bg-success-50 text-success-700 font-medium')}>{formatCurrencyBRL(paidFromStatus + paidFromInstallments)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
+                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Em aprovação</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>
+                      {totalsByStatus.filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)}
+                    </span>
+                    <span className={clsx('text-[10px] tabular-nums px-1 py-0.5 rounded bg-warning-50 text-warning-700 font-medium')}>{formatCurrencyBRL(inApprovalAmount + submittedAmount)}</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="flex items-center gap-2">
+                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
+                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Rejeitadas</span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>
+                      {totalsByStatus.filter((s) => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)}
+                    </span>
+                    <span className={clsx('text-[10px] tabular-nums px-1 py-0.5 rounded bg-error-50 text-error-700 font-medium')}>{formatCurrencyBRL(rejectedAmount)}</span>
+                  </div>
+                </div>
+              </div>
+              <Link
+                to="/jappay/requests"
+                className={clsx('block text-center pt-2 mt-2 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}
+              >
+                Ver solicitações →
+              </Link>
+            </div>
+          )}
         </div>
       </section>
+
+      {/* Performance / SLA */}
+      {canViewAll && (
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className={dashboardContainerClass}>
+            <div className="flex items-center gap-2 mb-1">
+              <Clock className="w-3.5 h-3.5 text-japhub-gray-medium" strokeWidth={1.5} />
+              <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Tempo médio</p>
+            </div>
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
+              {averageProcessingTime > 0 ? `${averageProcessingTime.toFixed(1)} dias` : '—'}
+            </p>
+            <p className={clsx('text-[10px] mt-0.5', DesignTokens.japhub.text.secondary)}>Da solicitação ao pagamento</p>
+          </div>
+          <div className={dashboardContainerClass}>
+            <div className="flex items-center gap-2 mb-1">
+              <Wallet className="w-3.5 h-3.5 text-japhub-gray-medium" strokeWidth={1.5} />
+              <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Ticket médio</p>
+            </div>
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
+              {averageAmount > 0 ? formatCurrencyBRL(averageAmount) : '—'}
+            </p>
+            <p className={clsx('text-[10px] mt-0.5', DesignTokens.japhub.text.secondary)}>Valor médio por solicitação</p>
+          </div>
+          <div className={dashboardContainerClass}>
+            <div className="flex items-center gap-2 mb-1">
+              <FileText className="w-3.5 h-3.5 text-japhub-gray-medium" strokeWidth={1.5} />
+              <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Volume</p>
+            </div>
+            <p className={clsx(DesignTokens.typography.value, 'tabular-nums tracking-tight')}>
+              {metrics.totalRequests}
+            </p>
+            <p className={clsx('text-[10px] mt-0.5', DesignTokens.japhub.text.secondary)}>Solicitações no período</p>
+          </div>
+        </section>
+      )}
 
       {/* Previsão de Caixa + Orçamento — containers lado a lado */}
       {canViewAll && (cashFlowProjection || budgetMetrics) && (
@@ -1038,14 +1283,16 @@ export const DashboardPage = () => {
 
 
       {/* Ações Pendentes + Top Fornecedores */}
-      {(hasApprovePermission || hasExecutePermission || (canViewAll && topSuppliers.length > 0)) && (
+      {canViewAll && (
         <div className="grid gap-3 grid-cols-1 lg:grid-cols-3">
-          {hasApprovePermission && (
-            <section className={dashboardContainerClass}>
-              <div className="flex items-center justify-between mb-1">
+          <section className={dashboardContainerClass}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <ShieldCheck className="w-4 h-4 text-japhub-gray-medium" strokeWidth={1.5} />
                 <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Compliance Pendente</p>
+              </div>
                 {compliancePendingRequests.length > 0 && (
-                  <span className="rounded-full bg-zinc-900 text-white text-xs font-semibold px-2.5 py-0.5">
+                  <span className="rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold min-w-[20px] h-5 flex items-center justify-center px-1.5">
                     {compliancePendingRequests.length}
                   </span>
                 )}
@@ -1053,11 +1300,11 @@ export const DashboardPage = () => {
               {isLoadingPendingActions ? (
                 <div className="space-y-2">
                   {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-xl" />
+                    <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-lg" />
                   ))}
                 </div>
               ) : compliancePendingRequests.length === 0 ? (
-                <div className="rounded-xl bg-zinc-50/80 py-3 text-center">
+                <div className="rounded-lg bg-zinc-50/80 py-4 text-center">
                   <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400')}>Nenhuma pendência de compliance.</p>
                 </div>
               ) : (
@@ -1067,46 +1314,45 @@ export const DashboardPage = () => {
                       const urgency = calculateUrgency(request);
                       const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
-                        <li
-                          key={request.id}
-                          className="flex items-start justify-between gap-3 py-2 cursor-pointer"
-                          onClick={() => navigate('/jappay/compliance')}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/jappay/compliance'); } }}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate')}>{displayTitle}</p>
-                            <p className={clsx('text-xs', DesignTokens.text.tertiary)}>
-                              {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
-                            </p>
-                            {urgency && (
-                              <span className="inline-block mt-0.5 text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100">
-                                {urgency.label}
-                              </span>
-                            )}
-                          </div>
-                          <StatusBadge value={getDisplayStatus(request)} />
+                        <li key={request.id}>
+                          <Link
+                            to="/jappay/compliance"
+                            className="flex items-start justify-between gap-3 py-2.5 hover:bg-zinc-50/60 -mx-2 px-2 rounded-lg transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate font-medium')}>{displayTitle}</p>
+                              <p className={clsx('text-xs', DesignTokens.text.tertiary)}>
+                                {formatCurrencyBRL(request.amount || 0)} · {request.costCenter}
+                              </p>
+                              {urgency && (
+                                <span className="inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-japhub-gray-dark">
+                                  {urgency.label}
+                                </span>
+                              )}
+                            </div>
+                            <StatusBadge value={getDisplayStatus(request)} size="sm" />
+                          </Link>
                         </li>
                       );
                     })}
                   </ul>
                   {compliancePendingRequests.length > 3 && (
-                    <Link to="/jappay/compliance" className={clsx('block text-center pt-1.5', DesignTokens.typography.bodySmall, 'font-medium hover:!text-zinc-900')}>
+                    <Link to="/jappay/compliance" className={clsx('block text-center pt-2 mt-1 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}>
                       Ver todas ({compliancePendingRequests.length}) →
                     </Link>
                   )}
                 </>
               )}
-            </section>
-          )}
+          </section>
 
-          {hasExecutePermission && (
-            <section className={dashboardContainerClass}>
-              <div className="flex items-center justify-between mb-1">
+          <section className={dashboardContainerClass}>
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <Clock className="w-4 h-4 text-japhub-gray-medium" strokeWidth={1.5} />
                 <p className={clsx(DesignTokens.typography.sectionSubtitle)}>Pagamentos Pendentes</p>
+              </div>
                 {paymentPendingRequests.length > 0 && (
-                  <span className="rounded-full bg-zinc-900 text-white text-xs font-semibold px-2.5 py-0.5">
+                  <span className="rounded-full bg-japhub-gray-dark text-white text-[10px] font-bold min-w-[20px] h-5 flex items-center justify-center px-1.5">
                     {paymentPendingRequests.length}
                   </span>
                 )}
@@ -1114,11 +1360,11 @@ export const DashboardPage = () => {
               {isLoadingPendingActions ? (
                 <div className="space-y-2">
                   {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-xl" />
+                    <div key={i} className="animate-pulse bg-zinc-100 h-12 rounded-lg" />
                   ))}
                 </div>
               ) : paymentPendingRequests.length === 0 ? (
-                <div className="rounded-xl bg-zinc-50/80 py-3 text-center">
+                <div className="rounded-lg bg-zinc-50/80 py-4 text-center">
                   <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400')}>Nenhum pagamento pendente.</p>
                 </div>
               ) : (
@@ -1128,73 +1374,359 @@ export const DashboardPage = () => {
                       const urgency = calculateUrgency(request);
                       const displayTitle = request.expenseType || request.itemCategory || 'Solicitação';
                       return (
-                        <li
-                          key={request.id}
-                          className="flex items-start justify-between gap-3 py-2 cursor-pointer"
-                          onClick={() => navigate('/jappay/scheduling')}
-                          role="button"
-                          tabIndex={0}
-                          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); navigate('/jappay/scheduling'); } }}
-                        >
-                          <div className="flex-1 min-w-0">
-                            <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate')}>{displayTitle}</p>
-                            <p className={clsx('text-xs', DesignTokens.text.tertiary)}>
-                              {formatCurrencyBRL(request.amount || 0)} • {request.costCenter}
-                            </p>
-                            {urgency && (
-                              <span className="inline-block mt-0.5 text-xs font-medium px-2 py-0.5 rounded-full bg-zinc-100">
-                                {urgency.label}
-                              </span>
-                            )}
-                          </div>
-                          <StatusBadge value={getDisplayStatus(request)} />
+                        <li key={request.id}>
+                          <Link
+                            to="/jappay/scheduling"
+                            className="flex items-start justify-between gap-3 py-2.5 hover:bg-zinc-50/60 -mx-2 px-2 rounded-lg transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate font-medium')}>{displayTitle}</p>
+                              <p className={clsx('text-xs', DesignTokens.text.tertiary)}>
+                                {formatCurrencyBRL(request.amount || 0)} · {request.costCenter}
+                              </p>
+                              {urgency && (
+                                <span className="inline-block mt-0.5 text-[10px] font-medium px-1.5 py-0.5 rounded bg-zinc-100 text-japhub-gray-dark">
+                                  {urgency.label}
+                                </span>
+                              )}
+                            </div>
+                            <StatusBadge value={getDisplayStatus(request)} size="sm" />
+                          </Link>
                         </li>
                       );
                     })}
                   </ul>
                   {paymentPendingRequests.length > 3 && (
-                    <Link to="/jappay/scheduling" className={clsx('block text-center pt-1.5', DesignTokens.typography.bodySmall, 'font-medium hover:!text-zinc-900')}>
+                    <Link to="/jappay/scheduling" className={clsx('block text-center pt-2 mt-1 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}>
                       Ver todas ({paymentPendingRequests.length}) →
                     </Link>
                   )}
                 </>
               )}
-            </section>
-          )}
+          </section>
 
-          {canViewAll && topSuppliers.length > 0 && (
-            <section className={dashboardContainerClass}>
-              <p className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1')}>
+          <section className={dashboardContainerClass}>
+            <div className="flex items-center gap-2 mb-3">
+              <Users className="w-4 h-4 text-japhub-gray-medium" strokeWidth={1.5} />
+              <p className={clsx(DesignTokens.typography.sectionSubtitle)}>
                 Top Fornecedores
               </p>
+            </div>
+            {topSuppliers.length === 0 ? (
+              <div className="rounded-lg bg-zinc-50/80 py-4 text-center">
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-400')}>Nenhum fornecedor no período.</p>
+              </div>
+            ) : (
               <ul className="divide-y divide-zinc-100">
                 {topSuppliers.slice(0, 5).map((supplier, index) => (
-                  <li key={supplier.supplierName} className="flex items-center justify-between gap-3 py-2">
+                  <li key={supplier.supplierName} className="flex items-center justify-between gap-3 py-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
-                      <span className={clsx('text-xs font-bold w-5 text-center flex-shrink-0', DesignTokens.text.tertiary)}>{index + 1}</span>
+                      <span className="flex-shrink-0 w-5 h-5 rounded-md bg-japhub-gray-dark text-white text-[10px] font-bold flex items-center justify-center">
+                        {index + 1}
+                      </span>
                       <div className="min-w-0">
                         <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate')}>{supplier.supplierName}</p>
+                        <p className={clsx('text-[10px]', DesignTokens.text.tertiary)}>{supplier.count} solicitações</p>
                       </div>
                     </div>
                     <p className={clsx(DesignTokens.typography.bodySmall, 'font-semibold !text-zinc-900 tabular-nums flex-shrink-0')}>{formatCurrencyBRL(supplier.totalAmount)}</p>
                   </li>
                 ))}
               </ul>
-            </section>
-          )}
+            )}
+          </section>
         </div>
       )}
 
-      {/* Evolução Temporal */}
+      {/* Análise JAPPay */}
       {canViewAll && (
-        <section className={dashboardContainerClass}>
-          <p className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1')}>
-            Evolução Temporal
-          </p>
-          {isLoadingTimeline ? (
-            <div className="animate-pulse bg-zinc-200 rounded-xl" style={{ height: 350 }} />
-          ) : (
-            <TimelineChart data={timelineData} isLoading={isLoadingTimeline} />
+        <section className={clsx(dashboardContainerClass, 'min-h-[420px]')}>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
+            <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>
+              Análise JAPPay
+            </h2>
+            <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mb-1">
+              {ANALYTICS_TABS.map((tab) => {
+                const TabIcon = tab.icon;
+                const isActive = activeView === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveView(tab.id)}
+                    className={clsx(
+                      DesignTokens.projectTab.pill,
+                      '!h-8 !text-xs !px-2.5',
+                      isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
+                    )}
+                  >
+                    <TabIcon className="w-3.5 h-3.5" />
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {activeView === 'timeline' && (
+            isLoadingTimeline ? (
+              <div className="animate-pulse">
+                <div className="bg-zinc-100 rounded-lg" style={{ height: 320 }} />
+              </div>
+            ) : (
+              <TimelineChart data={timelineData} isLoading={isLoadingTimeline} className="min-w-0" />
+            )
+          )}
+
+          {activeView === 'byStatus' && (
+            <div className="space-y-4">
+              {totalsByStatus.length > 0 && (
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-zinc-100">
+                  <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                    <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Total</p>
+                    <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{metrics.totalRequests}</p>
+                    <p className={clsx('text-[10px] tabular-nums mt-0.5', DesignTokens.japhub.text.secondary)}>{formatCurrencyBRL(totalProgrammedAmount)}</p>
+                  </div>
+                  <div className="rounded-lg px-3 py-2.5 bg-success-50">
+                    <p className="text-xs font-medium text-success-700">Pagas</p>
+                    <p className="text-lg font-bold text-success-700 tabular-nums">
+                      {totalsByStatus.find((s) => s.status === 'PAID')?.count ?? 0}
+                    </p>
+                    <p className="text-[10px] tabular-nums mt-0.5 text-success-600">{formatCurrencyBRL(paidFromStatus + paidFromInstallments)}</p>
+                  </div>
+                  <div className="rounded-lg px-3 py-2.5 bg-warning-50">
+                    <p className="text-xs font-medium text-warning-700">Em aprovação</p>
+                    <p className="text-lg font-bold text-warning-700 tabular-nums">
+                      {totalsByStatus
+                        .filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING'].includes(s.status))
+                        .reduce((sum, s) => sum + s.count, 0)}
+                    </p>
+                    <p className="text-[10px] tabular-nums mt-0.5 text-warning-600">{formatCurrencyBRL(inApprovalAmount)}</p>
+                  </div>
+                  <div className="rounded-lg px-3 py-2.5 bg-error-50">
+                    <p className="text-xs font-medium text-error-700">Vencidas</p>
+                    <p className="text-lg font-bold text-error-700 tabular-nums">{metrics.overdueCount}</p>
+                    <p className="text-[10px] tabular-nums mt-0.5 text-error-600">{formatCurrencyBRL(pendingAmount)}</p>
+                  </div>
+                </div>
+              )}
+
+              {totalsByStatus.length === 0 ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium py-6 text-center')}>
+                  Nenhum dado de status disponível.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {totalsByStatus
+                    .filter((s) => s.count > 0)
+                    .sort((a, b) => b.count - a.count)
+                    .map((item) => (
+                      <div key={item.status}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>
+                            {STATUS_DISPLAY_LABELS[item.status] || item.status}
+                          </span>
+                          <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
+                            {item.count}
+                          </span>
+                        </div>
+                        <div className="w-full h-5 bg-zinc-100 rounded-lg overflow-hidden">
+                          <div
+                            className={clsx('h-full rounded-lg transition-all duration-500', STATUS_BAR_COLORS[item.status] || 'bg-japhub-gray-dark')}
+                            style={{ width: `${Math.max((item.count / maxStatusCount) * 100, 4)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeView === 'bySupplier' && (
+            <div className="space-y-4">
+              {topSuppliers.length > 0 && (() => {
+                const totalAmount = topSuppliers.reduce((sum, s) => sum + s.totalAmount, 0);
+                const totalCount = topSuppliers.reduce((sum, s) => sum + s.count, 0);
+                return (
+                  <div className="grid grid-cols-3 gap-3 pb-4 border-b border-zinc-100">
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Fornecedores</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{topSuppliers.length}</p>
+                    </div>
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Solicitações</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{totalCount}</p>
+                    </div>
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalAmount)}</p>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {topSuppliers.length === 0 ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium py-6 text-center')}>
+                  Nenhum fornecedor encontrado no período.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {topSuppliers.slice(0, 8).map((supplier, idx) => (
+                    <div key={supplier.supplierName || idx}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="flex-shrink-0 w-5 h-5 rounded-md bg-japhub-gray-dark text-white text-[10px] font-bold flex items-center justify-center">
+                            {idx + 1}
+                          </span>
+                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate')}>
+                            {supplier.supplierName || 'Sem nome'}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2.5 flex-shrink-0">
+                          <span className={clsx('text-xs tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
+                            {supplier.count} sol.
+                          </span>
+                          <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
+                            {formatCurrencyBRL(supplier.totalAmount)}
+                          </span>
+                        </div>
+                      </div>
+                      <div className="w-full h-5 bg-zinc-100 rounded-lg overflow-hidden">
+                        <div
+                          className={clsx('h-full rounded-lg transition-all duration-500', SUPPLIER_BAR_COLORS[idx % SUPPLIER_BAR_COLORS.length])}
+                          style={{ width: `${Math.max((supplier.totalAmount / maxSupplierAmount) * 100, 4)}%` }}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeView === 'byMethod' && (
+            <div className="space-y-4">
+              {methodDistribution.length > 0 && (() => {
+                const totalAmount = methodDistribution.reduce((sum, m) => sum + m.totalAmount, 0);
+                const totalCount = methodDistribution.reduce((sum, m) => sum + m.count, 0);
+                return (
+                  <div className="grid grid-cols-3 gap-3 pb-4 border-b border-zinc-100">
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Métodos</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{methodDistribution.length}</p>
+                    </div>
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Pagamentos</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{totalCount}</p>
+                    </div>
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
+                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalAmount)}</p>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {methodDistribution.length === 0 ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium py-6 text-center')}>
+                  Nenhum dado de método de pagamento disponível.
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  {methodDistribution
+                    .sort((a, b) => b.totalAmount - a.totalAmount)
+                    .map((item, idx) => (
+                      <div key={item.method}>
+                        <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center gap-2">
+                            <CreditCard className="w-4 h-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={1.5} />
+                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>
+                              {PAYMENT_METHOD_LABELS[item.method] || item.method}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2.5 flex-shrink-0">
+                            <span className={clsx('text-xs tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
+                              {item.count} · {formatPercent(item.percentage)}
+                            </span>
+                            <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
+                              {formatCurrencyBRL(item.totalAmount)}
+                            </span>
+                          </div>
+                        </div>
+                        <div className="w-full h-5 bg-zinc-100 rounded-lg overflow-hidden">
+                          <div
+                            className={clsx('h-full rounded-lg transition-all duration-500', SUPPLIER_BAR_COLORS[idx % SUPPLIER_BAR_COLORS.length])}
+                            style={{ width: `${Math.max(item.percentage, 4)}%` }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {activeView === 'comparison' && (
+            <div className="space-y-4">
+              {previousMetrics ? (
+                <>
+                  <div className="grid grid-cols-2 gap-3 pb-4 border-b border-zinc-100">
+                    <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Período atual</p>
+                      <p className="text-sm font-semibold text-japhub-gray-dark">{dateRange.startDate} — {dateRange.endDate}</p>
+                    </div>
+                    <div className="rounded-lg px-3 py-2.5 bg-zinc-50">
+                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Período anterior</p>
+                      <p className="text-sm font-semibold text-zinc-500">Mesmo intervalo anterior</p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {[
+                      { label: 'Total de solicitações', current: metrics.totalRequests, previous: previousMetrics.totalRequests, format: 'number' as const },
+                      { label: 'Valor bruto solicitado', current: totalProgrammedAmount, previous: previousMetrics.amounts.gross || 0, format: 'currency' as const },
+                      { label: 'Valor pago', current: paidFromStatus + paidFromInstallments, previous: (previousMetrics.amounts.paidFromStatus || 0) + (previousMetrics.amounts.paidFromInstallments || 0), format: 'currency' as const },
+                      { label: 'Pagamentos concluídos', current: approvedCount, previous: previousMetrics.totalsByStatus?.filter((s) => COMPLETED_STATUSES.includes(s.status as any)).reduce((a, c) => a + c.count, 0) || 0, format: 'number' as const },
+                      { label: 'Alertas críticos', current: metrics.overdueCount + metrics.dueSoonCount, previous: previousMetrics.overdueCount + previousMetrics.dueSoonCount, format: 'number' as const },
+                    ].map((row) => {
+                      const trend = calculateTrend(row.current, row.previous);
+                      const currentFormatted = row.format === 'currency' ? formatCurrencyBRL(row.current) : row.current.toString();
+                      const previousFormatted = row.format === 'currency' ? formatCurrencyBRL(row.previous) : row.previous.toString();
+                      return (
+                        <div key={row.label} className="flex items-center justify-between py-3 border-b border-zinc-50 last:border-0">
+                          <div className="min-w-0 flex-1">
+                            <p className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>{row.label}</p>
+                            <div className="flex items-center gap-3 mt-1">
+                              <span className="text-lg font-bold text-japhub-gray-dark tabular-nums">{currentFormatted}</span>
+                              <span className={clsx('text-xs tabular-nums', DesignTokens.japhub.text.secondary)}>vs {previousFormatted}</span>
+                            </div>
+                          </div>
+                          {trend && (
+                            <span className={clsx(
+                              'text-sm font-bold tabular-nums px-2.5 py-1 rounded-lg',
+                              trend.tone === 'up' ? 'bg-success-50 text-success-700' :
+                              trend.tone === 'down' ? 'bg-error-50 text-error-700' :
+                              'bg-zinc-50 text-zinc-500',
+                            )}>
+                              {trend.value}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </>
+              ) : (
+                <div className="py-8 text-center">
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
+                    Dados do período anterior não disponíveis para comparação.
+                  </p>
+                  <p className={clsx('text-xs mt-1', DesignTokens.japhub.text.secondary)}>
+                    Selecione um período com histórico anterior.
+                  </p>
+                </div>
+              )}
+            </div>
           )}
         </section>
       )}

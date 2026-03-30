@@ -1,11 +1,14 @@
-import { useRef } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../services/types';
 import { TableRow } from './TableRow';
 import { TableHeaderCell } from './TableHeaderCell';
 import { TableSkeleton } from './TableSkeleton';
 import { TableEmptyState } from './TableEmptyState';
 import { TablePagination } from './TablePagination';
+import { TableExpandedRowContent } from './TableExpandedRowContent';
 
 interface Column {
   id: string;
@@ -31,6 +34,7 @@ const COLUMN_WIDTHS: Record<string, string> = {
 const TableColGroup = ({ visibleColumns }: { visibleColumns: Column[] }) => (
   <colgroup>
     <col style={{ width: '40px' }} />
+    <col style={{ width: '36px' }} />
     {visibleColumns.map((col) => (
       <col key={col.id} style={{ width: COLUMN_WIDTHS[col.id] || '120px' }} />
     ))}
@@ -77,24 +81,29 @@ export const PaymentRequestsTable = ({
   onPageChange,
   onLimitChange,
 }: PaymentRequestsTableProps) => {
+  const [expandedRequestId, setExpandedRequestId] = useState<string | null>(null);
+
   const allSelected = requests.length > 0 && requests.every((r) => selectedIds.has(r.id));
   const someSelected = requests.some((r) => selectedIds.has(r.id));
-  
-  // Refs para virtualização
+
   const parentRef = useRef<HTMLDivElement>(null);
   const tableRef = useRef<HTMLTableElement>(null);
-  
-  // Virtualização apenas se houver mais de 20 itens (melhora performance)
-  const shouldVirtualize = requests.length > 20;
-  
-  // Configurar virtualizador de linhas
+
+  const shouldVirtualize = requests.length > 20 && expandedRequestId === null;
+
   const rowVirtualizer = useVirtualizer({
     count: requests.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 60, // Altura estimada da linha (ajustar conforme necessário)
-    overscan: 5, // Renderizar 5 linhas extras para scroll suave
+    estimateSize: () => 56,
+    overscan: 5,
     enabled: shouldVirtualize,
   });
+
+  const colSpan = visibleColumns.length + 3;
+
+  const toggleExpand = (id: string) => {
+    setExpandedRequestId((prev) => (prev === id ? null : id));
+  };
 
   if (isLoading && requests.length === 0) {
     return <TableSkeleton />;
@@ -105,13 +114,29 @@ export const PaymentRequestsTable = ({
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white shadow-sm flex flex-col h-full">
-      <div className="overflow-x-auto flex-shrink-0">
-        <table ref={tableRef} className="w-full" style={{ tableLayout: 'fixed' }}>
+    <div
+      className={clsx(
+        'flex h-full flex-col overflow-hidden',
+        'rounded-2xl border border-zinc-200/90',
+        'bg-gradient-to-b from-zinc-100/90 to-zinc-50/50',
+        'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
+      )}
+    >
+      <div className="flex-shrink-0 overflow-x-auto">
+        <table ref={tableRef} className="w-full font-sans" style={{ tableLayout: 'fixed' }}>
           <TableColGroup visibleColumns={visibleColumns} />
-          <thead className="bg-neutral-50 border-b border-neutral-200 sticky top-0 z-10">
+          <thead
+            className={clsx(
+              'sticky top-0 z-10 border-b border-zinc-200/90',
+              'bg-zinc-200/35 backdrop-blur-sm'
+            )}
+          >
             <tr>
-              <th className="px-2 py-1.5 border-r border-neutral-300">
+              <th
+                scope="col"
+                className="border-r border-zinc-200/80 px-2 py-2.5"
+                onClick={(e) => e.stopPropagation()}
+              >
                 <input
                   type="checkbox"
                   checked={allSelected}
@@ -119,8 +144,11 @@ export const PaymentRequestsTable = ({
                     if (input) input.indeterminate = someSelected && !allSelected;
                   }}
                   onChange={(e) => onSelectAll(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-neutral-300 text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="h-3.5 w-3.5 rounded border-zinc-400 text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-1"
                 />
+              </th>
+              <th scope="col" className="w-9 border-r border-zinc-200/80 px-1 py-2.5">
+                <span className="sr-only">Ampliar linha</span>
               </th>
               {visibleColumns.map((column, index, array) => (
                 <TableHeaderCell
@@ -132,38 +160,45 @@ export const PaymentRequestsTable = ({
                   isLastColumn={index === array.length - 1}
                 />
               ))}
-              <th className="px-2 py-1.5 text-right text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium border-r-0">
+              <th
+                scope="col"
+                className={clsx(
+                  'border-r-0 px-2 py-2.5 text-right',
+                  DesignTokens.typography.bodySmall,
+                  'font-semibold uppercase tracking-wide text-zinc-600'
+                )}
+              >
                 Ações
               </th>
             </tr>
           </thead>
         </table>
       </div>
-      
-      {/* Corpo virtualizado */}
+
       <div
         ref={parentRef}
-        className="flex-1 overflow-auto"
-        style={{ maxHeight: 'calc(100vh - 300px)' }}
+        className="min-h-[320px] flex-1 overflow-auto bg-zinc-50/80"
+        style={{ maxHeight: 'min(72vh, 900px)' }}
       >
-        <table className="w-full" style={{ tableLayout: 'fixed' }}>
+        <table className="w-full font-sans" style={{ tableLayout: 'fixed' }}>
           <TableColGroup visibleColumns={visibleColumns} />
-          <tbody className="divide-y divide-neutral-200">
+          <tbody>
             {shouldVirtualize ? (
               <>
-                {/* Espaçador superior */}
                 <tr>
-                  <td colSpan={visibleColumns.length + 2} style={{ height: rowVirtualizer.getVirtualItems()[0]?.start ?? 0, padding: 0 }} />
+                  <td colSpan={colSpan} style={{ height: rowVirtualizer.getVirtualItems()[0]?.start ?? 0, padding: 0 }} />
                 </tr>
-                {/* Renderizar apenas linhas visíveis */}
                 {rowVirtualizer.getVirtualItems().map((virtualRow) => {
                   const request = requests[virtualRow.index];
                   return (
                     <TableRow
-                      key={virtualRow.key}
+                      key={request.id}
                       request={request}
                       visibleColumns={visibleColumns}
                       isSelected={selectedIds.has(request.id)}
+                      isExpanded={false}
+                      onToggleExpand={() => toggleExpand(request.id)}
+                      rowIndex={virtualRow.index}
                       onSelect={(checked) => onSelectRow(request.id, checked)}
                       onClick={() => onRowClick(request)}
                       onEdit={() => onEdit(request)}
@@ -171,10 +206,9 @@ export const PaymentRequestsTable = ({
                     />
                   );
                 })}
-                {/* Espaçador inferior */}
                 <tr>
                   <td
-                    colSpan={visibleColumns.length + 2}
+                    colSpan={colSpan}
                     style={{
                       height:
                         rowVirtualizer.getTotalSize() -
@@ -185,19 +219,35 @@ export const PaymentRequestsTable = ({
                 </tr>
               </>
             ) : (
-              // Renderização normal para poucos itens
-              requests.map((request) => (
-                <TableRow
-                  key={request.id}
-                  request={request}
-                  visibleColumns={visibleColumns}
-                  isSelected={selectedIds.has(request.id)}
-                  onSelect={(checked) => onSelectRow(request.id, checked)}
-                  onClick={() => onRowClick(request)}
-                  onEdit={() => onEdit(request)}
-                  onCancel={() => onCancel(request)}
-                />
-              ))
+              requests.map((request, index) => {
+                const isExpanded = expandedRequestId === request.id;
+                return (
+                  <Fragment key={request.id}>
+                    <TableRow
+                      request={request}
+                      visibleColumns={visibleColumns}
+                      isSelected={selectedIds.has(request.id)}
+                      isExpanded={isExpanded}
+                      onToggleExpand={() => toggleExpand(request.id)}
+                      rowIndex={index}
+                      onSelect={(checked) => onSelectRow(request.id, checked)}
+                      onClick={() => onRowClick(request)}
+                      onEdit={() => onEdit(request)}
+                      onCancel={() => onCancel(request)}
+                    />
+                    {isExpanded && (
+                      <tr className="bg-zinc-100/50">
+                        <td colSpan={colSpan} className="p-0">
+                          <TableExpandedRowContent
+                            request={request}
+                            onOpenDetails={() => onRowClick(request)}
+                          />
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })
             )}
           </tbody>
         </table>
@@ -215,8 +265,3 @@ export const PaymentRequestsTable = ({
     </div>
   );
 };
-
-
-
-
-

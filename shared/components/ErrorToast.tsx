@@ -88,7 +88,7 @@ export const ErrorToast: React.FC<ErrorToastProps> = ({
   const colorClass = errorColors[error.type] || errorColors[ErrorType.UNKNOWN_ERROR];
 
   return (
-    <div className="fixed top-4 right-4 z-50 max-w-sm w-full">
+    <div className="fixed top-4 right-4 z-[340] max-w-sm w-full pr-[max(0.5rem,env(safe-area-inset-right))] pt-[max(0.5rem,env(safe-area-inset-top))]">
       <div
         className={`${colorClass} border rounded-lg shadow-lg p-4 transform transition-all duration-300 ${
           isVisible ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'

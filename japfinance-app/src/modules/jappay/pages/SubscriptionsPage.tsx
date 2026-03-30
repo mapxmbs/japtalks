@@ -334,7 +334,7 @@ export const SubscriptionsPage = () => {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       {/* Ações — título no header do layout */}
       <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -451,7 +451,7 @@ export const SubscriptionsPage = () => {
       {/* Lista Agrupada por Cartão */}
       {filteredAndSortedData.length === 0 ? (
         <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-12 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-neutral-100 mb-6">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-zinc-100 mb-6">
             <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
           </div>
           <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-2', 'font-sans')}>
@@ -494,7 +494,7 @@ export const SubscriptionsPage = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="bg-blue-100 rounded-lg p-2">
-                      <CreditCard className="w-5 h-5 text-blue-600" />
+                      <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
                     </div>
                     <div>
                       <h3 className={clsx(DesignTokens.typography.cardTitle, '!text-base', '!text-japhub-text')}>{group.card.name}</h3>
@@ -590,7 +590,7 @@ export const SubscriptionsPage = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleViewDetails(subscription)}
-                                className="text-zinc-600 hover:text-blue-600"
+                                className="text-zinc-600 hover:text-japhub-gray-dark"
                                 title="Ver detalhes"
                               >
                                 <Eye className="w-4 h-4" />
@@ -599,7 +599,7 @@ export const SubscriptionsPage = () => {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditSubscription(subscription)}
-                                className="text-zinc-600 hover:text-blue-600"
+                                className="text-zinc-600 hover:text-japhub-gray-dark"
                                 title="Editar"
                               >
                                 <Edit className="w-4 h-4" />
