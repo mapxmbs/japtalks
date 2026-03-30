@@ -14,6 +14,8 @@
     "dev:all": "powershell -ExecutionPolicy Bypass -File ./start-all-with-auth.ps1",
     "dev:unified": "powershell -ExecutionPolicy Bypass -File ./start-unified.ps1",
     "dev:proxy": "node proxy-server.js",
+    "dev:gateway": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japfinance,proxy -c blue,magenta,green,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japfinance-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
+    "dev:japstation": "node scripts/kill-dev-ports.js && concurrently -n backend,auth,japstation,proxy -c blue,magenta,white,yellow \"npm run dev:backend\" \"npm run dev:auth\" \"cd japstation-app && npm run dev\" \"node scripts/wait-for-backend.js && node proxy-server.js\"",
     "build": "npm run build:sistema_admin && npm run build:backend",
     "build:all": "npm run build:shared && npm run build:backend && npm run build:sistema_admin && npm run build:dashboard && npm run build:submission && npm run build:auth && npm run build:japfinance",
     "build:shared": "cd shared && npm run build",

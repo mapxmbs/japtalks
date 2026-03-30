@@ -391,6 +391,7 @@ export const TarefasPage = () => {
         projetoId: newTask.projetoId,
         titulo: newTask.titulo,
         descricao: newTask.descricao,
+        responsavelId: newTask.responsavelId || null,
         status: newTask.status,
         prioridade: newTask.prioridade,
         prazo: newTask.prazo,
@@ -738,7 +739,7 @@ export const TarefasPage = () => {
                       type="text"
                       value={editForm.titulo || ''}
                       onChange={(e) => setEditForm({ ...editForm, titulo: e.target.value })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                   <div>
@@ -746,7 +747,7 @@ export const TarefasPage = () => {
                     <textarea
                       value={editForm.descricao || ''}
                       onChange={(e) => setEditForm({ ...editForm, descricao: e.target.value })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={clsx(DesignTokens.form.control, "resize-none")}
                       rows={4}
                     />
                   </div>
@@ -756,7 +757,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.status || ''}
                         onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                        className={DesignTokens.form.control}
                       >
                         {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -768,7 +769,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.prioridade || ''}
                         onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                        className={DesignTokens.form.control}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -783,7 +784,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.dataInicio || ''}
                         onChange={(e) => setEditForm({ ...editForm, dataInicio: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                        className={DesignTokens.form.control}
                       />
                     </div>
                     <div>
@@ -792,7 +793,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.prazo || ''}
                         onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                        className={DesignTokens.form.control}
                       />
                     </div>
                   </div>

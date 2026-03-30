@@ -17,14 +17,18 @@ const MAX_HTTP_HEADER_SIZE = 262144;
 
 function proxyErrorHandler(serviceName, port, hint) {
   return (err, req, res) => {
-    console.error(`[proxy ${req.path} -> ${port}]`, err.code || err.message);
+    const path = req.url || req.path || '/';
+    console.error(`[proxy ${path} -> ${port}]`, err.code || err.message);
+    if (!res || typeof res.writeHead !== 'function') {
+      if (res && typeof res.end === 'function') res.end();
+      return;
+    }
     if (res.writableEnded || res.headersSent) return;
     res.writeHead(502, { 'Content-Type': 'text/html; charset=utf-8' });
     res.end(
-      `<pre>Proxy 5175: ${serviceName} (localhost:${port}) não está respondendo.\n\n` +
-      `Rode o script unificado: <strong> .\\start-unified.ps1 </strong>\n\n` +
-      (hint ? `${hint}\n\n` : '') +
-      `Ou inicie manualmente:\ncd sistema_admin && npm start   (para /admin)\ncd submission-app && npm run dev   (para /submission JAPForm)\ncd japfinance-app && npm run dev   (para /japfinance)</pre>`
+      `<pre>Proxy 5175: ${serviceName} (localhost:${port}) não está respondendo.\n` +
+      (hint ? `${hint}\n` : '') +
+      `Verifique se o serviço está rodando.</pre>`
     );
   };
 }
@@ -105,6 +109,7 @@ app.use('/japfleet', createProxyMiddleware({
   target: `http://${HOST}:5178`,
   changeOrigin: true,
   ws: true,
+  onError: proxyErrorHandler('JAPFleet (japfleet)', 5178, 'Rode: cd japfleet && npm run dev'),
 }));
 
 // JapStation - gestão de projetos (5179, base /japstation/)
@@ -112,7 +117,7 @@ app.use('/japstation', createProxyMiddleware({
   target: `http://${HOST}:5179`,
   changeOrigin: true,
   ws: true,
-  onError: proxyErrorHandler('JAPStation (japstation-app)', 5179, 'Rode: cd japstation-app && npm run dev (porta 5179).'),
+  onError: proxyErrorHandler('JapStation (japstation-app)', 5179, 'Rode: cd japstation-app && npm run dev'),
 }));
 
 // Auth-app (login + seletor de apps) - por último para pegar /
