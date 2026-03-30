@@ -1,0 +1,22 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "defina_em_cursor_ou_cole_aqui"
+      }
+    },
+    "figma": {
+      "url": "https://mcp.figma.com/mcp"
+    },
+    "vercel": {
+      "command": "npx",
+      "args": ["-y", "vercel-mcp@latest"]
+    },
+    "postgres": {
+      "command": "bash",
+      "args": ["/CAMINHO/ABSOLUTO/DO/REPO/scripts/mcp-postgres.sh"]
+    }
+  }
+}
