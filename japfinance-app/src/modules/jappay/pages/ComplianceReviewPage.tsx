@@ -753,6 +753,7 @@ export const ComplianceReviewPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
+        onUpdated={() => fetchRequests(currentPage)}
       />
 
       <ReportGenerator

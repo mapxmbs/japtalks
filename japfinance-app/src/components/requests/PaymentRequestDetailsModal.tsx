@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
-import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
+import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2, Pencil } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
+import { CurrencyInput } from '../ui/CurrencyInput';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { StatusBadge } from '../ui/StatusBadge';
@@ -15,6 +16,7 @@ interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
   isOpen: boolean;
   onClose: () => void;
+  onUpdated?: () => void;
 }
 
 // Função helper para formatar tamanho de arquivo
@@ -137,7 +139,7 @@ const parseISSFromDescription = (description: string): ParsedISSData | null => {
   };
 };
 
-export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: PaymentRequestDetailsModalProps) => {
+export const PaymentRequestDetailsModal = ({ request, isOpen, onClose, onUpdated }: PaymentRequestDetailsModalProps) => {
   const [fullRequest, setFullRequest] = useState<PaymentRequest | null>(null);
   const [isLoadingRequest, setIsLoadingRequest] = useState(false);
   const [currentRequestId, setCurrentRequestId] = useState<string | null>(null);
@@ -151,10 +153,16 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   
   const currentUser = useMemo(() => getUser(), []);
   const isRequester = currentUser?.id && request?.requesterId && currentUser.id === request.requesterId;
+  const isAdmin = currentUser?.role === 'admin';
   
   const STATUSES_BLOCK_DELETE = ['COMPLIANCE_APPROVED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
   const canDeleteAttachments = isRequester && request?.status && !STATUSES_BLOCK_DELETE.includes(request.status);
   
+  // Estados para edição inline de valor (apenas admins)
+  const [isEditingAmount, setIsEditingAmount] = useState(false);
+  const [editedAmount, setEditedAmount] = useState<number | undefined>(undefined);
+  const [isSavingAmount, setIsSavingAmount] = useState(false);
+
   // Estados para edição de vencimentos
   const [isEditingDueDates, setIsEditingDueDates] = useState(false);
   const [editedDueDates, setEditedDueDates] = useState<Map<string, string>>(new Map()); // installmentId → dueDate (YYYY-MM-DD)
@@ -454,6 +462,46 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
   const handleCancelEditingDueDates = () => {
     setIsEditingDueDates(false);
     setEditedDueDates(new Map());
+  };
+
+  const handleStartEditingAmount = () => {
+    const currentRequest = fullRequest || request;
+    if (!currentRequest) return;
+    setEditedAmount(currentRequest.amount ?? currentRequest.grossAmount ?? 0);
+    setIsEditingAmount(true);
+  };
+
+  const handleCancelEditingAmount = () => {
+    setIsEditingAmount(false);
+    setEditedAmount(undefined);
+  };
+
+  const handleSaveAmount = async () => {
+    const currentRequest = fullRequest || request;
+    if (!currentRequest || editedAmount === undefined || editedAmount <= 0) {
+      toast.error('Informe um valor válido.');
+      return;
+    }
+    const originalAmount = currentRequest.amount ?? currentRequest.grossAmount ?? 0;
+    if (editedAmount === originalAmount) {
+      setIsEditingAmount(false);
+      return;
+    }
+    try {
+      setIsSavingAmount(true);
+      await japFinanceApi.updateRequest(currentRequest.id, { amount: editedAmount });
+      toast.success('Valor atualizado com sucesso!');
+      const updated = await japFinanceApi.getRequest(currentRequest.id, 'modal');
+      setFullRequest(updated);
+      setIsEditingAmount(false);
+      setEditedAmount(undefined);
+      onUpdated?.();
+    } catch (error: any) {
+      console.error('Erro ao salvar valor:', error);
+      toast.error(error?.response?.data?.message || 'Não foi possível atualizar o valor.');
+    } finally {
+      setIsSavingAmount(false);
+    }
   };
 
   const handleDueDateChange = (installmentId: string, newDate: string) => {
@@ -1232,13 +1280,55 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             <div className="space-y-4">
               {/* Valor - Destacado */}
               <div className="rounded-lg border border-info-200 bg-info-50/50 p-4">
-                <div className="flex items-center gap-2 mb-2">
-                  <DollarSign className="h-5 w-5 text-info-600" />
-                  <span className="text-sm font-medium text-japhub-gray-medium">Valor Total</span>
+                <div className="flex items-center justify-between gap-2 mb-2">
+                  <div className="flex items-center gap-2">
+                    <DollarSign className="h-5 w-5 text-info-600" />
+                    <span className="text-sm font-medium text-japhub-gray-medium">Valor Total</span>
+                  </div>
+                  {isAdmin && !isEditingAmount && (
+                    <button
+                      type="button"
+                      onClick={handleStartEditingAmount}
+                      title="Ajustar valor"
+                      className="rounded-md p-1 text-info-500 hover:bg-info-100 hover:text-info-700 transition-colors"
+                    >
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                  )}
                 </div>
-                <p className="text-2xl font-bold text-japhub-text">
-                  {formatCurrencyBRL(currentRequest.amount ?? currentRequest.grossAmount)}
-                </p>
+                {isEditingAmount ? (
+                  <div className="space-y-2">
+                    <CurrencyInput
+                      value={editedAmount}
+                      onChange={setEditedAmount}
+                      className="w-full rounded-lg border border-info-300 bg-white px-3 py-2 text-lg font-bold text-japhub-text shadow-sm focus:border-info-500 focus:outline-none focus:ring-2 focus:ring-info-500/20"
+                      min={0.01}
+                    />
+                    <div className="flex gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveAmount}
+                        disabled={isSavingAmount}
+                        className="flex items-center gap-1.5 rounded-md bg-info-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-info-700 disabled:opacity-60 transition-colors"
+                      >
+                        <Save className="h-3.5 w-3.5" />
+                        {isSavingAmount ? 'Salvando...' : 'Salvar'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleCancelEditingAmount}
+                        disabled={isSavingAmount}
+                        className="flex items-center gap-1.5 rounded-md border border-neutral-200 px-3 py-1.5 text-xs font-medium text-japhub-text hover:bg-neutral-50 disabled:opacity-60 transition-colors"
+                      >
+                        Cancelar
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-2xl font-bold text-japhub-text">
+                    {formatCurrencyBRL(currentRequest.amount ?? currentRequest.grossAmount)}
+                  </p>
+                )}
               </div>
               
               {/* Valor Pago - Mostrar sempre que houver valor pago */}

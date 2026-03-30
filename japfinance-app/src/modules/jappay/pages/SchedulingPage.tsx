@@ -967,6 +967,7 @@ export const SchedulingPage = () => {
         request={selectedRequestForDetails}
         isOpen={!!selectedRequestForDetails}
         onClose={() => setSelectedRequestForDetails(null)}
+        onUpdated={() => fetchRequests(currentPage)}
       />
 
       <PaymentRequestHistoryModal
