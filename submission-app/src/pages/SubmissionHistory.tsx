@@ -13,12 +13,11 @@ import clsx from 'clsx'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
-import { DesignTokens, redirectTo, JapHubLoadingView, JapHubSpinningMark } from '@japhub/shared'
+import { DesignTokens, redirectTo } from '@japhub/shared'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
 import { formApi } from '../services/formApi'
 import { AppLayout } from '../components/layout/AppLayout'
 import { Loading } from '../components/layout/Loading'
-import { icons } from '../config/icons'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 // Componentes da Fase 2
 import { SubmissionList } from '../components/submissions/SubmissionList'
@@ -30,6 +29,7 @@ import { Pagination } from '../components/submissions/Pagination'
 import { MobileNavigation } from '../components/submissions/MobileNavigation'
 import { TouchGestures } from '../components/submissions/TouchGestures'
 import { FormSubmission } from '../types/form'
+import { icons } from '../config/icons'
 import { 
   ClipboardList,
   Clock, 
@@ -101,6 +101,8 @@ export const SubmissionHistory: React.FC = () => {
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
   const [showDetails, setShowDetails] = useState(false)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
+  const [detailFormFields, setDetailFormFields] = useState<Array<{ id: string; type: any; label: string; required: boolean; helpText?: string; options?: string[] }>>([])
+  const [loadingFormFields, setLoadingFormFields] = useState(false)
 
   // Hook de busca
   const { addSearch } = useSearchHistory()
@@ -141,9 +143,29 @@ export const SubmissionHistory: React.FC = () => {
     autoFetch: true
   })
 
-  const handleViewDetails = (submission: FormSubmission) => {
+  const handleViewDetails = async (submission: FormSubmission) => {
     setSelectedSubmission(submission)
+    setDetailFormFields([])
     setShowDetails(true)
+    if (submission.formId) {
+      setLoadingFormFields(true)
+      try {
+        const form = await formApi.getForm(submission.formId)
+        const fields = form?.formSchema?.fields?.map((f: any) => ({
+          id: f.id,
+          type: f.type,
+          label: f.label || f.id,
+          required: f.required ?? false,
+          helpText: f.helpText,
+          options: f.options,
+        })) ?? []
+        setDetailFormFields(fields)
+      } catch (_) {
+        // silencioso: campos ficarão vazios e o fallback de ID será usado
+      } finally {
+        setLoadingFormFields(false)
+      }
+    }
   }
 
   const handleCloseDetails = () => {
@@ -379,13 +401,15 @@ export const SubmissionHistory: React.FC = () => {
           {/* Loading State */}
           {isLoading && !isRefreshing && (
             <div className="flex items-center justify-center py-16 bg-japhub-gray-light/50 rounded-xl">
-              <JapHubLoadingView
-                variant="embedded"
-                logoSrc={icons.logoJaphub}
-                message="Carregando"
-                className="min-h-0 w-full bg-transparent py-0"
-                textClassName={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}
-              />
+              <div className="text-center">
+                <img
+                  src={icons.logoJaphub}
+                  alt=""
+                  className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+                  aria-hidden
+                />
+                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}>Carregando</p>
+              </div>
             </div>
           )}
 
@@ -475,7 +499,7 @@ export const SubmissionHistory: React.FC = () => {
           {isLoadingMore && (
             <div className="flex justify-center py-6">
               <div className="flex items-center gap-3 text-japhub-gray-medium">
-                <JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} />
+                <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark" />
                 <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando mais...</span>
               </div>
             </div>
@@ -494,6 +518,8 @@ export const SubmissionHistory: React.FC = () => {
             onResubmit={handleResubmit}
             onDownload={handleDownload}
             isDownloadingPdf={downloadingPdf}
+            formFields={detailFormFields}
+            isLoadingFormFields={loadingFormFields}
           />
         )}
 

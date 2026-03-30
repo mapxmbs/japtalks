@@ -364,6 +364,7 @@ model AppAccess {
   userId    String   @map("user_id")
   appName   String   @map("app_name")
   hasAccess Boolean  @default(false) @map("has_access")
+  japRole   String?  @default("MEMBRO") @map("jap_role")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
@@ -371,6 +372,18 @@ model AppAccess {
 
   @@unique([userId, appName])
   @@map("app_access")
+}
+
+/// Matriz de permissões por papel no JapStation (HEAD, DIRETORA, DESENVOLVEDOR, etc.)
+model JapRolePermission {
+  id            String   @id @default(uuid())
+  role          String
+  permissionKey String   @map("permission_key")
+  enabled       Boolean  @default(true)
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([role, permissionKey])
+  @@map("jap_role_permissions")
 }
 
 // Permissões de módulos (JAPFinance/JAPPay)
@@ -2131,6 +2144,7 @@ model JapTask {
   camposCustomizados    Json?     @map("campos_customizados")
   tags                  String[]
   taskPaiId             String?   @map("task_pai_id")
+  numeroSeq             Int?      @map("numero_seq")
   criadoEm              DateTime  @default(now()) @map("criado_em")
   atualizadoEm          DateTime  @updatedAt @map("atualizado_em")
   projeto               JapProject    @relation(fields: [projetoId], references: [id], onDelete: Cascade)
@@ -2211,10 +2225,14 @@ model JapComment {
 
 model JapNote {
   id           String   @id @default(uuid())
+  titulo       String   @default("")
   conteudo     String
   autorId      String   @map("autor_id")
   projetoId    String   @map("projeto_id")
   visibilidade JapNoteVisibilidade @default(TODOS)
+  pinned       Boolean  @default(false)
+  categoria    String?
+  relevancia   String   @default("MEDIA")
   criadoEm     DateTime @default(now()) @map("criado_em")
   atualizadoEm DateTime @updatedAt @map("atualizado_em")
   projeto      JapProject @relation(fields: [projetoId], references: [id], onDelete: Cascade)

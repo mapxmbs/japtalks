@@ -24,7 +24,33 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
     const isAdmin = req.user!.role === 'admin';
 
-    const { status, prioridade, search, responsavel } = req.query as Record<string, string | undefined>;
+    const { status, prioridade, search, responsavel, projetoId: projetoIdFilter } = req.query as Record<string, string | undefined>;
+
+    // Se for filtro por projeto específico, usar direto
+    if (projetoIdFilter) {
+      const where: any = { projetoId: projetoIdFilter };
+      if (status) where.status = status;
+      if (prioridade) where.prioridade = prioridade;
+      if (responsavel === 'me') where.responsavelId = userId;
+      if (search) {
+        where.OR = [
+          { titulo: { contains: search, mode: 'insensitive' } },
+          { descricao: { contains: search, mode: 'insensitive' } },
+        ];
+      }
+      const tasks = await prisma.japTask.findMany({
+        where,
+        include: {
+          projeto: { select: { id: true, nome: true, codigoInterno: true, projetoPaiId: true, projetoPai: { select: { id: true, nome: true } } } },
+          milestone: { select: { id: true, nome: true, ordem: true } },
+          responsavel: { select: { id: true, name: true, email: true } },
+          subtarefas: { select: { id: true } },
+        },
+        orderBy: [{ criadoEm: 'asc' }],
+        take: 1000,
+      });
+      return res.json({ success: true, data: tasks });
+    }
 
     const projectIds = isAdmin
       ? (await prisma.japProject.findMany({ select: { id: true } })).map(p => p.id)
@@ -407,6 +433,20 @@ router.delete('/:id/dependencies/:dependeDeId', async (req: AuthRequest, res: Re
       return res.status(404).json({ success: false, message: 'Dependência não encontrada' });
     }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover dependência' });
+  }
+});
+
+// DELETE /api/japstation/tasks/:id
+router.delete('/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const task = await prisma.japTask.findUnique({ where: { id } });
+    if (!task) return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    await prisma.japTask.delete({ where: { id } });
+    return res.json({ success: true, message: 'Tarefa removida' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir tarefa' });
   }
 });
 

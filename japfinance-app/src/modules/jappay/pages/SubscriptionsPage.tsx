@@ -11,8 +11,7 @@ import { CardFormModal } from '../../../components/subscriptions/CardFormModal';
 import { SubscriptionDetailsModal } from '../../../components/subscriptions/SubscriptionDetailsModal';
 import { FilterTab } from '../../../components/ui/FilterTabs';
 import clsx from 'clsx';
-import { PageToolbar, DesignTokens, JapHubLoadingView } from '@japhub/shared';
-import { icons } from '../../../config/icons';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 
 type StatusFilter = 'all' | 'active' | 'canceled';
 
@@ -325,14 +324,11 @@ export const SubscriptionsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-[400px] flex items-center justify-center">
-        <JapHubLoadingView
-          variant="embedded"
-          logoSrc={icons.logoJaphub}
-          message="Carregando assinaturas..."
-          className="min-h-[280px] w-full max-w-md bg-transparent py-0"
-          textClassName={clsx(DesignTokens.typography.bodySecondary)}
-        />
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+          <p className={clsx(DesignTokens.typography.bodySecondary)}>Carregando assinaturas...</p>
+        </div>
       </div>
     );
   }

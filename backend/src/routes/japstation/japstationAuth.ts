@@ -63,5 +63,5 @@ export function requireJapStationElevated(req: AuthRequest, res: Response, next:
   next();
 }
 
-/** @deprecated Use `requireJapStationElevated` — o nome antigo não refletia que head também pode. */
+/** @deprecated Use `requireJapStationElevated` — mantido para compatibilidade. */
 export const requireJapStationAdmin = requireJapStationElevated;

@@ -43,8 +43,6 @@
 |---------|-----------|----------|
 | `/api/japstation` | Projetos de inovação | `/projects`, `/tasks`, `/dashboard`, `/reports`, … |
 
-**Documentação detalhada:** permissões (`japstationAuth`: `requireJapStationAccess`, `requireJapStationElevated`), Prisma `jap_*`, telas de **Configurações** no front (mock) vs API — ver **[`backend/JAPSTATION_BACKEND_MANUAL.md`](../../backend/JAPSTATION_BACKEND_MANUAL.md)** (v3.7+). Acesso ao app: `app_access.appName = japstation`; roles de plataforma `admin` e `head` ignoram essa tabela para entrar no módulo.
-
 ### JAPFinance / JAPPay
 | Prefixo | Descrição | Exemplos |
 |---------|-----------|----------|

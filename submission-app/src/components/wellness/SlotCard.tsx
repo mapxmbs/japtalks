@@ -16,6 +16,7 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
   const isAvailable = slot.status === 'available'
   const isBookedByUser = slot.status === 'booked_by_user'
   const isBooked = slot.status === 'booked'
+  const isUnavailable = slot.status === 'unavailable'
 
   return (
     <button
@@ -27,7 +28,9 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
           ? 'border-emerald-200 bg-emerald-50 hover:bg-emerald-100 hover:border-emerald-300 hover:shadow-md cursor-pointer'
           : isBookedByUser
             ? 'border-blue-200 bg-blue-50 cursor-default'
-            : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-70'
+            : isUnavailable
+              ? 'border-gray-100 bg-gray-50/50 cursor-not-allowed opacity-40'
+              : 'border-gray-200 bg-gray-50 cursor-not-allowed opacity-70'
         }
       `}
     >
@@ -49,6 +52,11 @@ export const SlotCard: React.FC<SlotCardProps> = ({ slot, onClick }) => {
         {isBooked && (
           <span className="text-[10px] font-bold uppercase tracking-wider text-gray-500 bg-gray-200 px-1.5 py-0.5 rounded">
             Ocupado
+          </span>
+        )}
+        {isUnavailable && (
+          <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 bg-gray-100 px-1.5 py-0.5 rounded">
+            Indisponível
           </span>
         )}
       </div>

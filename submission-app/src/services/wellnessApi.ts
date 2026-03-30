@@ -32,7 +32,7 @@ export interface SlotData {
   durationMinutes: number
   date: string
   dayOfWeek: number
-  status: 'available' | 'booked' | 'booked_by_user'
+  status: 'available' | 'booked' | 'booked_by_user' | 'unavailable'
   booking?: {
     id: string
     userName: string

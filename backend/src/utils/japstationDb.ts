@@ -1,9 +1,9 @@
-import { Prisma } from '@prisma/client';
+﻿import { Prisma } from '@prisma/client';
 import { logger } from './logger';
 
 /**
- * Prisma quando a tabela física não existe (migrações / db push não aplicados).
- * Mensagem típica: The table `public.jap_projects` does not exist in the current database.
+ * Prisma quando a tabela f├¡sica n├úo existe (migra├º├Áes / db push n├úo aplicados).
+ * Mensagem t├¡pica: The table `public.jap_projects` does not exist in the current database.
  */
 export function isJapStationTableMissingError(error: unknown): boolean {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2021') {
@@ -15,12 +15,12 @@ export function isJapStationTableMissingError(error: unknown): boolean {
 
 export function warnJapStationSchemaMissing(context: string): void {
   logger.warn(
-    'JapStation: tabelas jap_* ausentes no banco. Aplique o schema: `cd backend && npx prisma db push` (ou migrações). Resposta vazia temporária.',
+    'JapStation: tabelas jap_* ausentes no banco. Aplique o schema: `cd backend && npx prisma db push` (ou migra├º├Áes). Resposta vazia tempor├íria.',
     { context }
   );
 }
 
-/** Payload do GET /api/japstation/dashboard quando não há projetos ou schema incompleto. */
+/** Payload do GET /api/japstation/dashboard quando n├úo h├í projetos ou schema incompleto. */
 export function emptyJapStationDashboardResponse() {
   return {
     success: true,

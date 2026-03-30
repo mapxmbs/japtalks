@@ -5,6 +5,7 @@ import { requireJapStationAccess, requireJapStationElevated, isJapStationElevate
 import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapMemberRole } from '@prisma/client';
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
+import { japStationNotesRoutes } from './notes.routes';
 
 const router = Router();
 
@@ -436,5 +437,8 @@ router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) =>
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover membro' });
   }
 });
+
+// Mount nested notes routes
+router.use('/:projectId/notes', japStationNotesRoutes);
 
 export const japStationProjectsRoutes = router;
