@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import {
   Pencil,
+  Trash2,
   ChevronDown,
   CheckSquare,
   CheckCircle,
@@ -30,7 +31,9 @@ import { CamposCustomizadosTab } from '@/pages/projeto/tabs/CamposCustomizadosTa
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 import { usePageMeta } from '@/context/PageMetaContext';
 import { DesignTokens } from '@/constants/designTokens';
 import { ProjetoEscopoSection } from '@/components/projeto/ProjetoEscopoSection';
@@ -117,6 +120,8 @@ export default function ProjetoDetalhe() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteProjectDialog, setShowDeleteProjectDialog] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
   const [showNovoModuloModal, setShowNovoModuloModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyTab, setHistoryTab] = useState<string>('');
@@ -129,6 +134,8 @@ export default function ProjetoDetalhe() {
   const pageMeta = usePageMeta();
   const isAdmin = isUserAdmin(user);
   const isGerente = isUserGerente(user);
+  /** Admin ou Head (JWT) — alinhado ao backend para exclusão de projeto */
+  const canDeleteProject = isJapStationElevatedUser(user);
   const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
   const canCreateModulo = Boolean(project && (isAdmin || isMembro));
   
@@ -314,6 +321,21 @@ export default function ProjetoDetalhe() {
       setShowEditModal(false);
     }).catch(() => toast.error('Erro ao atualizar projeto.'));
   };
+
+  const handleConfirmDeleteProject = useCallback(() => {
+    if (!id) return;
+    setDeletingProject(true);
+    projetosService
+      .excluir(id)
+      .then(() => {
+        toast.success('Projeto excluído.');
+        navigate('/projetos');
+      })
+      .catch(() => {
+        toast.error('Não foi possível excluir o projeto. Verifique sua permissão.');
+      })
+      .finally(() => setDeletingProject(false));
+  }, [id, navigate]);
 
   if (!id) return <Navigate to="/projetos" replace />;
   if (loading) {
@@ -533,6 +555,19 @@ export default function ProjetoDetalhe() {
             >
               <Pencil className="h-5 w-5 flex-shrink-0" />
             </button>
+            {canDeleteProject && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteProjectDialog(true)}
+                className={clsx(
+                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white p-0 text-red-600 transition-colors hover:border-red-300 hover:bg-red-50'
+                )}
+                title="Excluir projeto"
+                aria-label="Excluir projeto"
+              >
+                <Trash2 className="h-5 w-5 flex-shrink-0" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -661,6 +696,31 @@ export default function ProjetoDetalhe() {
           opcoesMacro={macroOptions}
         />
       )}
+
+      <ConfirmDialog
+        open={showDeleteProjectDialog}
+        onClose={() => {
+          if (!deletingProject) setShowDeleteProjectDialog(false);
+        }}
+        onConfirm={handleConfirmDeleteProject}
+        title="Excluir projeto"
+        message={
+          <>
+            <p>
+              Excluir <strong>{project.nome}</strong>? Esta ação não pode ser desfeita. Tarefas, marcos e dados
+              vinculados a este projeto serão removidos.
+            </p>
+            {modulos.length > 0 ? (
+              <p className="mt-2 text-amber-800">
+                Este projeto tem {modulos.length} módulo(s): ao excluir o pai, os módulos permanecem no sistema como
+                projetos sem vínculo de hierarquia.
+              </p>
+            ) : null}
+          </>
+        }
+        confirmLabel={deletingProject ? 'Excluindo…' : 'Excluir definitivamente'}
+        variant="danger"
+      />
 
       {showNovoModuloModal && project && (
         <ModalNovoProjeto

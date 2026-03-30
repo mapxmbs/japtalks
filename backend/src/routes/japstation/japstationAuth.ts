@@ -2,9 +2,20 @@ import { Response, NextFunction } from 'express';
 import { prisma } from '../../lib/prisma';
 import type { AuthRequest } from '../../middleware/auth';
 
+/** Roles de plataforma com poderes elevados no JapStation (listar tudo, excluir projeto, etc.). */
+const JAPSTATION_ELEVATED_ROLES = new Set(['admin', 'head']);
+
+/**
+ * Indica se o `User.role` da plataforma é admin ou head (case-insensitive).
+ */
+export function isJapStationElevatedRole(role: string | null | undefined): boolean {
+  const r = (role ?? '').toLowerCase().trim();
+  return JAPSTATION_ELEVATED_ROLES.has(r);
+}
+
 /**
  * Requer que o usuário esteja autenticado e tenha acesso ao módulo JapStation
- * (admin OU app_access com appName 'japstation' e hasAccess true).
+ * (admin/head OU app_access com appName 'japstation' e hasAccess true).
  */
 export async function requireJapStationAccess(
   req: AuthRequest,
@@ -15,7 +26,7 @@ export async function requireJapStationAccess(
     res.status(401).json({ success: false, message: 'Usuário não autenticado' });
     return;
   }
-  if (req.user.role === 'admin') {
+  if (isJapStationElevatedRole(req.user.role)) {
     next();
     return;
   }
@@ -35,16 +46,22 @@ export async function requireJapStationAccess(
 }
 
 /**
- * Apenas admin (para DELETE projeto, etc.).
+ * Admin ou Head — exclusão de projeto e outras ações destrutivas globais.
  */
-export function requireJapStationAdmin(req: AuthRequest, res: Response, next: NextFunction): void {
+export function requireJapStationElevated(req: AuthRequest, res: Response, next: NextFunction): void {
   if (!req.user?.id) {
     res.status(401).json({ success: false, message: 'Usuário não autenticado' });
     return;
   }
-  if (req.user.role !== 'admin') {
-    res.status(403).json({ success: false, message: 'Apenas administradores podem executar esta ação' });
+  if (!isJapStationElevatedRole(req.user.role)) {
+    res.status(403).json({
+      success: false,
+      message: 'Apenas administradores ou heads podem executar esta ação',
+    });
     return;
   }
   next();
 }
+
+/** @deprecated Use `requireJapStationElevated` — o nome antigo não refletia que head também pode. */
+export const requireJapStationAdmin = requireJapStationElevated;

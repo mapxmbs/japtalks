@@ -25,6 +25,7 @@ import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 
 /** Apenas estes usuários podem criar projetos (top-level). Módulos podem ser criados por qualquer membro do projeto. */
 const ALLOWED_PROJECT_CREATORS = ['helena', 'maira', 'admin', 'administrador'];
@@ -41,10 +42,11 @@ function canUserCreateMacroProject(
   user: { name?: string | null; email?: string | null; role?: string | null } | null
 ): boolean {
   if (!user) return false;
+  if (isJapStationElevatedUser(user)) return true;
   const name = (user.name ?? '').toLowerCase();
   const email = (user.email ?? '').toLowerCase();
   const role = (user.role ?? '').toLowerCase();
-  if (role === 'admin' || role === 'head' || role === 'gerente') return true;
+  if (role === 'gerente') return true;
   return MACRO_ROLE_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
 }
 
