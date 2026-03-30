@@ -29,7 +29,9 @@ import {
   Send,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { redirectTo } from '@japhub/shared'
+import { redirectTo, JapHubLoadingView } from '@japhub/shared'
+
+const DASHBOARD_LOGO_URL = `${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/icons/LOGO%20JAPHUB%20SVG.svg`
 import { tableV2Api, type InboxSubmission, type InboxResponse, type InboxFormField } from '../services/tableV2Api'
 import { dashboardApi, type SubmissionCommentResponse } from '../services/dashboardApi'
 import { useSubmissionStream } from '../hooks/useSubmissionStream'
@@ -302,12 +304,13 @@ export const DirectInboxPage: React.FC = () => {
   // ── Auth loading ──────────────────────────────────────────────────────────
   if (authLoading) {
     return (
-      <div className="fixed inset-0 z-[100] bg-japhub-gray-light flex items-center justify-center font-sans">
-        <div className="text-center">
-          <img src={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/icons/LOGO%20JAPHUB%20SVG.svg`} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" />
-          <p className="text-japhub-text text-sm font-medium">Carregando</p>
-        </div>
-      </div>
+      <JapHubLoadingView
+        overlay
+        logoSrc={DASHBOARD_LOGO_URL}
+        message="Carregando"
+        className="bg-japhub-gray-light"
+        textClassName="text-japhub-text"
+      />
     )
   }
 
@@ -339,12 +342,13 @@ export const DirectInboxPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="fixed inset-0 z-[100] bg-japhub-gray-light flex items-center justify-center font-sans">
-        <div className="text-center">
-          <img src={`${(import.meta.env.BASE_URL || '/').replace(/\/$/, '')}/icons/LOGO%20JAPHUB%20SVG.svg`} alt="" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" />
-          <p className="text-japhub-text text-sm font-medium">Carregando</p>
-        </div>
-      </div>
+      <JapHubLoadingView
+        overlay
+        logoSrc={DASHBOARD_LOGO_URL}
+        message="Carregando"
+        className="bg-japhub-gray-light"
+        textClassName="text-japhub-text"
+      />
     )
   }
 

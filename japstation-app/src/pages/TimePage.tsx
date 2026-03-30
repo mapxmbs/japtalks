@@ -3,38 +3,16 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Users, BarChart3, ChevronRight, X, CheckCircle2, FolderKanban, MessageSquare, Calendar, TrendingUp, Clock, Cake, Building2, Smile } from 'lucide-react';
 import clsx from 'clsx';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
-import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem } from '@/services/team.service';
+import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem, type MemberProfileStats } from '@/services/team.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 
 const TABS = [
   { id: 'visao', label: 'Visão geral', icon: Users },
   { id: 'carga', label: 'Carga de trabalho', icon: BarChart3 },
-] as const;
-
-const ESPECIALIDADES = [
-  'Todas',
-  'Backend',
-  'Frontend',
-  'UI/UX',
-  'DevOps',
-  'QA',
-  'PM',
-  'Data',
-] as const;
-
-const CARGOS = [
-  'Todas',
-  'Head',
-  'COO',
-  'Desenvolvedor Senior',
-  'Desenvolvedor Pleno',
-  'Desenvolvedor Junior',
-  'Desenvolvedor Trainee',
-  'Suporte',
 ] as const;
 
 const ESPECIALIDADE_COLOR: Record<string, string> = {
@@ -56,15 +34,15 @@ function roleToEspecialidade(role: string): string {
 }
 
 function roleToCargo(role: string): string {
-  const roleUpper = role.toUpperCase();
-  if (roleUpper === 'GERENTE' || roleUpper === 'HEAD') return 'Head';
-  if (roleUpper === 'COO' || roleUpper === 'ADMIN') return 'COO';
-  if (roleUpper.includes('SENIOR') || roleUpper === 'SENIOR') return 'Desenvolvedor Senior';
-  if (roleUpper.includes('PLENO') || roleUpper === 'PLENO') return 'Desenvolvedor Pleno';
-  if (roleUpper.includes('JUNIOR') || roleUpper === 'JUNIOR') return 'Desenvolvedor Junior';
-  if (roleUpper.includes('TRAINEE') || roleUpper === 'TRAINEE') return 'Desenvolvedor Trainee';
-  if (roleUpper === 'SUPORTE' || roleUpper === 'SUPPORT') return 'Suporte';
-  if (roleUpper === 'MEMBRO' || roleUpper === 'VISUALIZADOR') return 'Desenvolvedor Pleno'; // padrão
+  const r = role.toUpperCase();
+  if (r === 'GERENTE' || r === 'HEAD') return 'Head';
+  if (r === 'COO' || r === 'ADMIN') return 'COO';
+  if (r.includes('SENIOR')) return 'Desenvolvedor Senior';
+  if (r.includes('PLENO')) return 'Desenvolvedor Pleno';
+  if (r.includes('JUNIOR')) return 'Desenvolvedor Junior';
+  if (r.includes('TRAINEE')) return 'Desenvolvedor Trainee';
+  if (r === 'SUPORTE' || r === 'SUPPORT') return 'Suporte';
+  if (r === 'MEMBRO' || r === 'VISUALIZADOR') return 'Desenvolvedor Pleno';
   return role;
 }
 
@@ -72,9 +50,7 @@ function hashToColor(name: string): string {
   let h = 0;
   for (let i = 0; i < name.length; i++) h = ((h << 5) - h) + name.charCodeAt(i);
   const hue = Math.abs(h % 360);
-  const sat = 55;
-  const light = 42;
-  return `hsl(${hue}, ${sat}%, ${light}%)`;
+  return `hsl(${hue}, 55%, 42%)`;
 }
 
 function availabilityLabel(activeTasks: number): string {
@@ -89,12 +65,27 @@ function availabilityVariant(activeTasks: number): 'success' | 'warning' | 'dang
   return 'danger';
 }
 
+function calculateTimeAtCompany(startDate: string): string {
+  const start = new Date(startDate);
+  const now = new Date();
+  const diffDays = Math.floor(Math.abs(now.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+  if (diffDays < 30) return `${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}`;
+  if (diffDays < 365) {
+    const m = Math.floor(diffDays / 30);
+    return `${m} ${m === 1 ? 'mês' : 'meses'}`;
+  }
+  const y = Math.floor(diffDays / 365);
+  const rm = Math.floor((diffDays % 365) / 30);
+  return rm === 0
+    ? `${y} ${y === 1 ? 'ano' : 'anos'}`
+    : `${y} ${y === 1 ? 'ano' : 'anos'} e ${rm} ${rm === 1 ? 'mês' : 'meses'}`;
+}
+
 export const TimePage = () => {
   const { user } = useAuthGuard();
   const [searchParams] = useSearchParams();
   const view = searchParams.get('view');
   const [tab, setTab] = useState<'visao' | 'carga'>(view === 'carga' ? 'carga' : 'visao');
-  const [cargoFilter, setCargoFilter] = useState<string>('Todas');
   const [members, setMembers] = useState<TeamMember[]>([]);
   const [workload, setWorkload] = useState<WorkloadItem[]>([]);
   const [workloadPeriod, setWorkloadPeriod] = useState<'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028'>('week');
@@ -103,150 +94,12 @@ export const TimePage = () => {
   const [modalUserId, setModalUserId] = useState<string | null>(null);
   const [modalMember, setModalMember] = useState<TeamMember | null>(null);
   const [modalTasks, setModalTasks] = useState<MemberTaskItem[]>([]);
+  const [modalProfile, setModalProfile] = useState<MemberProfileStats | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
   const [memberStatus, setMemberStatus] = useState<Record<string, string>>({});
   const [search, setSearch] = useState('');
-  
-  const canEditStatus = modalUserId && user?.id && (modalUserId === user.id || modalUserId === 'u1'); // Permitir edição do próprio perfil
-  
-  // Função para calcular tempo de empresa
-  const calculateTimeAtCompany = (startDate: string): string => {
-    const start = new Date(startDate);
-    const now = new Date();
-    const diffTime = Math.abs(now.getTime() - start.getTime());
-    const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-    
-    if (diffDays < 30) {
-      return `${diffDays} ${diffDays === 1 ? 'dia' : 'dias'}`;
-    } else if (diffDays < 365) {
-      const months = Math.floor(diffDays / 30);
-      return `${months} ${months === 1 ? 'mês' : 'meses'}`;
-    } else {
-      const years = Math.floor(diffDays / 365);
-      const remainingMonths = Math.floor((diffDays % 365) / 30);
-      if (remainingMonths === 0) {
-        return `${years} ${years === 1 ? 'ano' : 'anos'}`;
-      }
-      return `${years} ${years === 1 ? 'ano' : 'anos'} e ${remainingMonths} ${remainingMonths === 1 ? 'mês' : 'meses'}`;
-    }
-  };
-  
-  // Dados mock para informações pessoais
-  const getMemberPersonalInfo = (userId: string) => {
-    const mockData: Record<string, {
-      dataAniversario: string;
-      dataInicioEmpresa: string;
-      statusInicial: string;
-    }> = {
-      u1: {
-        dataAniversario: '1985-03-15',
-        dataInicioEmpresa: '2023-06-01',
-        statusInicial: 'Focado em entregar resultados de qualidade!',
-      },
-      u2: {
-        dataAniversario: '1992-07-22',
-        dataInicioEmpresa: '2024-06-15',
-        statusInicial: 'Aprendendo muito e me sentindo produtiva!',
-      },
-      u3: {
-        dataAniversario: '1988-11-08',
-        dataInicioEmpresa: '2023-01-10',
-        statusInicial: 'Bem ocupado, mas no controle!',
-      },
-      u4: {
-        dataAniversario: '1995-04-30',
-        dataInicioEmpresa: '2024-08-01',
-        statusInicial: 'Tudo fluindo bem!',
-      },
-      u5: {
-        dataAniversario: '1990-09-12',
-        dataInicioEmpresa: '2023-03-20',
-        statusInicial: 'Muitos projetos, mas animado!',
-      },
-    };
-    return mockData[userId] || {
-      dataAniversario: '',
-      dataInicioEmpresa: '',
-      statusInicial: '',
-    };
-  };
-  
-  // Dados mock para métricas completas
-  const getMemberMetrics = (userId: string) => {
-    const mockData: Record<string, {
-      projetos: Array<{ id: string; nome: string; status: string }>;
-      tarefasConcluidas: number;
-      tarefasAbertas: number;
-      tarefasAtrasadas: number;
-      notasFeitas: number;
-      complexidadeMedia: number;
-    }> = {
-      u1: {
-        projetos: [
-          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
-          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
-          { id: 'p3', nome: 'App Mobile V2', status: 'PLANEJAMENTO' },
-        ],
-        tarefasConcluidas: 24,
-        tarefasAbertas: 5,
-        tarefasAtrasadas: 1,
-        notasFeitas: 12,
-        complexidadeMedia: 3.5,
-      },
-      u2: {
-        projetos: [
-          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
-          { id: 'p4', nome: 'Dashboard Executivo', status: 'EM_ANDAMENTO' },
-        ],
-        tarefasConcluidas: 15,
-        tarefasAbertas: 2,
-        tarefasAtrasadas: 0,
-        notasFeitas: 8,
-        complexidadeMedia: 2.0,
-      },
-      u3: {
-        projetos: [
-          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
-          { id: 'p3', nome: 'App Mobile V2', status: 'EM_ANDAMENTO' },
-        ],
-        tarefasConcluidas: 18,
-        tarefasAbertas: 6,
-        tarefasAtrasadas: 2,
-        notasFeitas: 10,
-        complexidadeMedia: 4.2,
-      },
-      u4: {
-        projetos: [
-          { id: 'p2', nome: 'Portal do Cliente', status: 'EM_ANDAMENTO' },
-        ],
-        tarefasConcluidas: 12,
-        tarefasAbertas: 4,
-        tarefasAtrasadas: 0,
-        notasFeitas: 6,
-        complexidadeMedia: 3.0,
-      },
-      u5: {
-        projetos: [
-          { id: 'p1', nome: 'API de Pagamentos', status: 'EM_ANDAMENTO' },
-          { id: 'p3', nome: 'App Mobile V2', status: 'EM_ANDAMENTO' },
-          { id: 'p4', nome: 'Dashboard Executivo', status: 'PLANEJAMENTO' },
-        ],
-        tarefasConcluidas: 20,
-        tarefasAbertas: 8,
-        tarefasAtrasadas: 3,
-        notasFeitas: 15,
-        complexidadeMedia: 4.5,
-      },
-    };
-    return mockData[userId] || {
-      projetos: [],
-      tarefasConcluidas: 0,
-      tarefasAbertas: 0,
-      tarefasAtrasadas: 0,
-      notasFeitas: 0,
-      complexidadeMedia: 0,
-    };
-  };
+
+  const canEditStatus = modalUserId && user?.id && modalUserId === user.id;
 
   const loadMembers = useCallback(() => {
     setLoadingVisao(true);
@@ -276,9 +129,7 @@ export const TimePage = () => {
   }, [tab, loadMembers, loadWorkload, workloadPeriod]);
 
   const filteredMembers = useMemo(() => {
-    // Na visão geral, sempre mostrar todos os membros (filtro de cargo foi removido)
     return members.filter((m) => {
-      // Filtro por busca
       if (search.trim()) {
         const q = search.trim().toLowerCase();
         if (
@@ -290,7 +141,6 @@ export const TimePage = () => {
           return false;
         }
       }
-      
       return true;
     });
   }, [members, search]);
@@ -299,30 +149,35 @@ export const TimePage = () => {
     const member = members.find(m => m.id === userId);
     setModalUserId(userId);
     setModalMember(member || null);
+    setModalProfile(null);
     setModalLoading(true);
-    teamService.getMemberTasks(userId).then((res) => {
-      const data = (res.data as { data?: MemberTaskItem[] })?.data ?? [];
-      setModalTasks(data);
-    }).catch(() => setModalTasks([])).finally(() => setModalLoading(false));
+
+    Promise.allSettled([
+      teamService.getMemberTasks(userId),
+      teamService.getMemberProfile(userId),
+    ]).then(([tasksResult, profileResult]) => {
+      if (tasksResult.status === 'fulfilled') {
+        const tasks = (tasksResult.value.data as { data?: MemberTaskItem[] })?.data ?? [];
+        setModalTasks(Array.isArray(tasks) ? tasks : []);
+      } else {
+        setModalTasks([]);
+      }
+      if (profileResult.status === 'fulfilled') {
+        const profile = (profileResult.value.data as { data?: MemberProfileStats })?.data ?? null;
+        setModalProfile(profile);
+      } else {
+        setModalProfile(null);
+      }
+    }).finally(() => setModalLoading(false));
   };
 
   const tasksByProject = modalTasks.reduce<Record<string, MemberTaskItem[]>>((acc, t) => {
-    const key = t.projetoId;
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(t);
+    if (!acc[t.projetoId]) acc[t.projetoId] = [];
+    acc[t.projetoId].push(t);
     return acc;
   }, {});
 
-  const filterOptions = TABS.map(t => ({ 
-    id: t.id, 
-    label: t.label,
-    icon: t.icon
-  }));
-
-  const cargoFilterOptions = CARGOS.map(c => ({
-    id: c,
-    label: c,
-  }));
+  const filterOptions = TABS.map(t => ({ id: t.id, label: t.label, icon: t.icon }));
 
   const periodFilterOptions = [
     { id: 'week', label: 'Semana atual' },
@@ -354,9 +209,7 @@ export const TimePage = () => {
                     onClick={() => setWorkloadPeriod(p.id as 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028')}
                     className={clsx(
                       DesignTokens.projectTab.pill,
-                      isActive
-                        ? DesignTokens.projectTab.pillActive
-                        : DesignTokens.projectTab.pillInactive
+                      isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive
                     )}
                   >
                     <span className="truncate">{p.label}</span>
@@ -367,22 +220,16 @@ export const TimePage = () => {
           ) : null
         }
       />
-      
-      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'min-h-[320px]', DesignTokens.animation.transition)}>
 
+      <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'min-h-[320px]', DesignTokens.animation.transition)}>
         <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
           Especialidade principal e secundárias. Ocupação baseada em quantidade de tarefas, projetos e nível de complexidade. Disponível (até 70%), Parcialmente ocupado (70–100%), Sobrecarregado (&gt;100%).
         </p>
 
         {tab === 'visao' && (
           <>
-
             {loadingVisao ? (
-              <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <Skeleton key={i} className={clsx('h-44', DesignTokens.border.radius, DesignTokens.bg.tertiary)} />
-                ))}
-              </div>
+              <LoadingView variant="embedded" message="Carregando time…" className="min-h-[320px]" />
             ) : filteredMembers.length === 0 ? (
               <div className={clsx('py-12 text-center', DesignTokens.border.radius, DesignTokens.bg.tertiary)}>
                 <p className={clsx(DesignTokens.text.secondary, 'font-medium')}>Nenhum membro encontrado.</p>
@@ -402,17 +249,18 @@ export const TimePage = () => {
                       onClick={() => openModal(m.id)}
                       className={clsx('text-left', DesignTokens.card.base, DesignTokens.card.paddingSmall, DesignTokens.card.hover)}
                     >
-                      <div className={clsx('flex items-start gap-3')}>
+                      <div className="flex items-start gap-3">
                         <div
-                          className={clsx('w-12 h-12 rounded-full flex items-center justify-center', DesignTokens.text.white, 'font-semibold text-lg flex-shrink-0')}
+                          className={clsx('w-12 h-12 rounded-full flex items-center justify-center text-white font-semibold text-lg flex-shrink-0')}
                           style={{ backgroundColor: hashToColor(m.name) }}
                         >
                           {m.name.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="min-w-0 flex-1">
-                          <p className={clsx('font-medium', DesignTokens.text.primary, 'truncate')}>{m.name}</p>
-                          <p className={clsx(DesignTokens.typography.cardSubtitle)}>{m.role}</p>
-                          <div className={clsx('flex flex-wrap gap-1 mt-2')}>
+                          <p className={clsx('font-medium', DesignTokens.text.primary, 'truncate')}>{m.apelido || m.name}</p>
+                          {m.apelido && <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary, 'truncate')}>{m.name}</p>}
+                          <p className={DesignTokens.typography.cardSubtitle}>{m.role}</p>
+                          <div className="flex flex-wrap gap-1 mt-2">
                             <span className={clsx('px-2 py-0.5 rounded text-xs font-medium', ESPECIALIDADE_COLOR[esp] ?? ESPECIALIDADE_COLOR.default)}>
                               {esp}
                             </span>
@@ -450,11 +298,7 @@ export const TimePage = () => {
         {tab === 'carga' && (
           <>
             {loadingCarga ? (
-              <div className={clsx('space-y-3 min-h-[200px]')}>
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className={clsx('h-12', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)} />
-                ))}
-              </div>
+              <LoadingView variant="embedded" message="Carregando carga de trabalho…" className="min-h-[240px]" />
             ) : workload.length === 0 ? (
               <div className={clsx('py-12 text-center', DesignTokens.border.radius, DesignTokens.bg.tertiary)}>
                 <p className={clsx(DesignTokens.text.secondary, 'font-medium')}>Nenhum dado de carga para o período.</p>
@@ -462,7 +306,7 @@ export const TimePage = () => {
               </div>
             ) : (
               <>
-                <div className={clsx('space-y-3 mb-8')}>
+                <div className="space-y-3 mb-8">
                   {workload.map((w) => {
                     const pct = Math.min(100, w.percentual);
                     return (
@@ -484,8 +328,7 @@ export const TimePage = () => {
                     );
                   })}
                 </div>
-
-                <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white', 'shadow-sm')}>
+                <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
                   <table className={clsx('w-full', DesignTokens.typography.bodySmall)}>
                     <thead>
                       <tr className={clsx(DesignTokens.bg.tertiary, 'border-0')}>
@@ -499,7 +342,7 @@ export const TimePage = () => {
                     </thead>
                     <tbody>
                       {workload.map((w) => (
-                        <tr key={w.userId} className={clsx('border-0 hover:bg-zinc-50/80')}>
+                        <tr key={w.userId} className="border-0 hover:bg-zinc-50/80">
                           <td className={clsx('py-3 px-4 font-medium', DesignTokens.text.primary)}>{w.name}</td>
                           <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalTarefas}</td>
                           <td className={clsx('py-3 px-4 text-right', DesignTokens.text.secondary)}>{w.totalProjetos}</td>
@@ -521,29 +364,27 @@ export const TimePage = () => {
         )}
       </div>
 
-      {/* Modal centralizado: perfil completo do membro */}
+      {/* Modal de perfil do membro */}
       {modalUserId !== null && modalMember && (
-        <div
-          className={DesignTokens.modal.overlay}
-          onClick={() => setModalUserId(null)}
-        >
+        <div className={DesignTokens.modal.overlay} onClick={() => setModalUserId(null)}>
           <div
             className={clsx(DesignTokens.modal.container, 'max-w-3xl')}
             onClick={(e) => e.stopPropagation()}
           >
             {/* Header */}
             <div className={clsx('flex items-center justify-between', DesignTokens.modal.header)}>
-              <div className={clsx('flex items-center gap-3')}>
+              <div className="flex items-center gap-3">
                 <div
-                  className={clsx('w-10 h-10 rounded-full flex items-center justify-center', DesignTokens.text.white, 'font-semibold text-sm')}
+                  className="w-10 h-10 rounded-full flex items-center justify-center text-white font-semibold text-sm"
                   style={{ backgroundColor: hashToColor(modalMember.name) }}
                 >
                   {modalMember.name.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
-                  <h2 className={DesignTokens.typography.sectionTitle}>{modalMember.name}</h2>
+                  <h2 className={DesignTokens.typography.sectionTitle}>{modalMember.apelido || modalMember.name}</h2>
+                  {modalMember.apelido && <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>{modalMember.name}</p>}
                   <p className={DesignTokens.typography.cardSubtitle}>{modalMember.email}</p>
-                  <div className={clsx('flex items-center gap-1.5 mt-1')}>
+                  <div className="flex items-center gap-1.5 mt-1">
                     <Badge variant="default" className="text-[10px] px-1.5 py-0.5">{roleToCargo(modalMember.role)}</Badge>
                     <span className={clsx('px-1.5 py-0.5 rounded text-[10px] font-medium', ESPECIALIDADE_COLOR[roleToEspecialidade(modalMember.especialidadePrincipal)] ?? ESPECIALIDADE_COLOR.default)}>
                       {roleToEspecialidade(modalMember.especialidadePrincipal)}
@@ -561,194 +402,169 @@ export const TimePage = () => {
               </button>
             </div>
 
-            {/* Content */}
+            {/* Conteúdo */}
             <div className={clsx('flex-1 overflow-y-auto', DesignTokens.card.paddingSmall)}>
               {modalLoading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="h-24 rounded-lg" />
-                  ))}
-                </div>
+                <LoadingView variant="embedded" message="Carregando perfil…" className="min-h-[200px] py-6" />
               ) : (
                 <>
-                  {(() => {
-                    const metrics = getMemberMetrics(modalUserId);
-                    const personalInfo = getMemberPersonalInfo(modalUserId);
-                    const currentStatus = memberStatus[modalUserId] || personalInfo.statusInicial;
-                    const tempoEmpresa = personalInfo.dataInicioEmpresa 
-                      ? calculateTimeAtCompany(personalInfo.dataInicioEmpresa)
-                      : null;
-                    
-                    return (
-                      <>
-                        {/* Informações pessoais */}
-                        <div className={clsx('mb-4 space-y-3')}>
-                          <div className={clsx('flex items-center gap-4', DesignTokens.typography.bodySmall)}>
-                            {personalInfo.dataAniversario && (
-                              <div className={clsx('flex items-center gap-1.5')}>
-                                <Cake className="w-3.5 h-3.5" />
-                                <span>
-                                  Aniversário: {new Date(personalInfo.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
-                                </span>
-                              </div>
-                            )}
-                            {tempoEmpresa && (
-                              <div className={clsx('flex items-center gap-1.5')}>
-                                <Building2 className="w-3.5 h-3.5" />
-                                <span>Tempo de empresa: {tempoEmpresa}</span>
-                              </div>
-                            )}
-                          </div>
-                          
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-start gap-2')}>
-                              <Smile className={clsx('w-4 h-4', DesignTokens.text.success, 'mt-0.5 flex-shrink-0')} />
-                              <div className="flex-1 min-w-0">
-                                <label className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1 block')}>
-                                  Status
-                                </label>
-                                {canEditStatus ? (
-                                  <textarea
-                                    value={currentStatus}
-                                    onChange={(e) => setMemberStatus({ ...memberStatus, [modalUserId]: e.target.value })}
-                                    placeholder="Como você está se sentindo?"
-                                    className={clsx('w-full', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'bg-transparent border-0 p-0 resize-none focus:outline-none focus:ring-0')}
-                                    rows={2}
-                                  />
-                                ) : (
-                                  <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>{currentStatus || 'Sem status definido'}</p>
-                                )}
-                              </div>
-                            </div>
-                          </div>
+                  {/* Informações pessoais */}
+                  <div className="mb-4 space-y-3">
+                    <div className={clsx('flex items-center gap-4', DesignTokens.typography.bodySmall)}>
+                      {modalProfile?.dataAniversario && (
+                        <div className="flex items-center gap-1.5">
+                          <Cake className="w-3.5 h-3.5" />
+                          <span>
+                            Aniversário: {new Date(modalProfile.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                          </span>
                         </div>
-                        
-                        {/* Métricas principais */}
-                        <div className={clsx('grid grid-cols-3 gap-3 mb-4')}>
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-center gap-1.5 mb-1.5')}>
-                              <CheckCircle2 className={clsx('w-3.5 h-3.5', DesignTokens.text.success)} />
-                              <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Concluídas</span>
-                            </div>
-                            <p className={DesignTokens.typography.value}>{metrics.tarefasConcluidas}</p>
-                          </div>
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-center gap-1.5 mb-1.5')}>
-                              <Clock className={clsx('w-3.5 h-3.5', DesignTokens.text.warning)} />
-                              <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Abertas</span>
-                            </div>
-                            <p className={DesignTokens.typography.value}>{metrics.tarefasAbertas}</p>
-                          </div>
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-center gap-1.5 mb-1.5')}>
-                              <MessageSquare className={clsx('w-3.5 h-3.5', DesignTokens.text.secondary)} />
-                              <span className={DesignTokens.typography.sectionSubtitle}>Notas Feitas</span>
-                            </div>
-                            <p className={DesignTokens.typography.value}>{metrics.notasFeitas}</p>
-                          </div>
+                      )}
+                      {modalProfile?.dataInicioEmpresa && (
+                        <div className="flex items-center gap-1.5">
+                          <Building2 className="w-3.5 h-3.5" />
+                          <span>Tempo de empresa: {calculateTimeAtCompany(modalProfile.dataInicioEmpresa)}</span>
                         </div>
+                      )}
+                    </div>
 
-                        {/* Projetos */}
-                        <div className="mb-4">
-                          <h3 className={clsx(DesignTokens.typography.cardTitle, 'mb-2 flex items-center gap-1.5')}>
-                            <FolderKanban className="w-5 h-5" />
-                            Projetos ({metrics.projetos.length})
-                          </h3>
-                          <div className={clsx('grid grid-cols-1 md:grid-cols-2 gap-2')}>
-                            {metrics.projetos.map((proj) => (
-                              <Link
-                                key={proj.id}
-                                to={`/projetos/${proj.id}`}
-                                className={clsx('block p-2.5', DesignTokens.border.radiusSmall, 'border-0 bg-zinc-50/60 shadow-sm', DesignTokens.animation.transition, 'hover:bg-zinc-100/80 hover:shadow-md')}
-                              >
-                                <div className="flex items-center justify-between">
-                                  <span className={clsx(DesignTokens.typography.body, 'font-medium')}>{proj.nome}</span>
-                                  <Badge variant={proj.status === 'EM_ANDAMENTO' ? 'warning' : 'default'} className="text-[10px] px-1.5 py-0.5">
-                                    {proj.status}
-                                  </Badge>
-                                </div>
-                              </Link>
-                            ))}
-                          </div>
-                        </div>
-
-                        {/* Tarefas abertas */}
-                        <div className="mb-4">
-                          <h3 className={clsx(DesignTokens.typography.cardTitle, 'mb-2 flex items-center gap-1.5')}>
-                            <CheckCircle2 className="w-5 h-5" />
-                            Tarefas Abertas ({modalTasks.length})
-                          </h3>
-                          {Object.keys(tasksByProject).length === 0 ? (
-                            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Nenhuma tarefa aberta.</p>
+                    {/* Status */}
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-start gap-2">
+                        <Smile className={clsx('w-4 h-4', DesignTokens.text.success, 'mt-0.5 flex-shrink-0')} />
+                        <div className="flex-1 min-w-0">
+                          <label className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-1 block')}>Status</label>
+                          {canEditStatus ? (
+                            <textarea
+                              value={memberStatus[modalUserId] ?? (modalProfile?.statusMessage || '')}
+                              onChange={(e) => setMemberStatus({ ...memberStatus, [modalUserId]: e.target.value })}
+                              placeholder="Como você está se sentindo?"
+                              className={clsx('w-full', DesignTokens.typography.bodySmall, DesignTokens.text.primary, 'bg-transparent border-0 p-0 resize-none focus:outline-none focus:ring-0')}
+                              rows={2}
+                            />
                           ) : (
-                            <div className="space-y-2">
-                              {Object.entries(tasksByProject).map(([projetoId, tasks]) => {
-                                const proj = tasks[0]?.projeto;
-                                const nome = proj?.nome ?? projetoId;
-                                return (
-                                  <div key={projetoId} className={clsx(DesignTokens.border.radiusSmall, 'p-2.5')}>
-                                    <Link
-                                      to={`/projetos/${projetoId}`}
-                                      className={clsx(DesignTokens.typography.bodySmall, 'font-semibold hover:underline flex items-center gap-1 mb-2')}
-                                    >
-                                      {nome}
-                                      <ChevronRight className="w-3 h-3" />
-                                    </Link>
-                                    <ul className="space-y-1.5">
-                                      {tasks.map((t) => (
-                                        <li key={t.id}>
-                                          <Link
-                                            to={`/projetos/${projetoId}`}
-                                            className={clsx('block px-2 py-1.5 rounded border-0 bg-zinc-50/80 hover:bg-zinc-100/80', DesignTokens.typography.bodySmall)}
-                                          >
-                                            {t.titulo}
-                                            {t.milestone && (
-                                              <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>· {t.milestone.nome}</span>
-                                            )}
-                                            {t.prazo && (
-                                              <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>
-                                                · Prazo: {new Date(t.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
-                                              </span>
-                                            )}
-                                          </Link>
-                                        </li>
-                                      ))}
-                                    </ul>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.primary)}>
+                              {modalProfile?.statusMessage || 'Sem status definido'}
+                            </p>
                           )}
                         </div>
+                      </div>
+                    </div>
+                  </div>
 
-                        {/* Estatísticas adicionais */}
-                        <div className={clsx('grid grid-cols-2 gap-3')}>
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-center gap-1.5 mb-1.5')}>
-                              <TrendingUp className={clsx('w-3.5 h-3.5', DesignTokens.text.secondary)} />
-                              <span className={DesignTokens.typography.sectionSubtitle}>Complexidade Média</span>
+                  {/* Métricas */}
+                  <div className="grid grid-cols-3 gap-3 mb-4">
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <CheckCircle2 className={clsx('w-3.5 h-3.5', DesignTokens.text.success)} />
+                        <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Concluídas</span>
+                      </div>
+                      <p className={DesignTokens.typography.value}>{modalProfile?.tarefasConcluidas ?? '—'}</p>
+                    </div>
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <Clock className={clsx('w-3.5 h-3.5', DesignTokens.text.warning)} />
+                        <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Abertas</span>
+                      </div>
+                      <p className={DesignTokens.typography.value}>{modalTasks.length}</p>
+                    </div>
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <MessageSquare className={clsx('w-3.5 h-3.5', DesignTokens.text.secondary)} />
+                        <span className={DesignTokens.typography.sectionSubtitle}>Notas Feitas</span>
+                      </div>
+                      <p className={DesignTokens.typography.value}>{modalProfile?.notasFeitas ?? '—'}</p>
+                    </div>
+                  </div>
+
+                  {/* Projetos */}
+                  {(modalProfile?.projetos ?? []).length > 0 && (
+                    <div className="mb-4">
+                      <h3 className={clsx(DesignTokens.typography.cardTitle, 'mb-2 flex items-center gap-1.5')}>
+                        <FolderKanban className="w-5 h-5" />
+                        Projetos ({modalProfile!.projetos.length})
+                      </h3>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                        {modalProfile!.projetos.map((proj) => (
+                          <Link
+                            key={proj.id}
+                            to={`/projetos/${proj.id}`}
+                            className={clsx('block p-2.5', DesignTokens.border.radiusSmall, 'border-0 bg-zinc-50/60 shadow-sm', DesignTokens.animation.transition, 'hover:bg-zinc-100/80 hover:shadow-md')}
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className={clsx(DesignTokens.typography.body, 'font-medium')}>{proj.nome}</span>
+                              <Badge variant={proj.status === 'EM_ANDAMENTO' ? 'warning' : 'default'} className="text-[10px] px-1.5 py-0.5">
+                                {proj.status}
+                              </Badge>
                             </div>
-                            <div className={clsx('flex items-center gap-2')}>
-                              <ProgressBar
-                                value={(metrics.complexidadeMedia / 5) * 100}
-                                max={100}
-                                showLabel={true}
-                                variant={metrics.complexidadeMedia >= 4 ? 'danger' : metrics.complexidadeMedia >= 3 ? 'warning' : 'default'}
-                              />
-                              <span className={clsx(DesignTokens.typography.bodySmall, 'font-bold')}>{metrics.complexidadeMedia.toFixed(1)}/5</span>
+                          </Link>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Tarefas abertas */}
+                  <div className="mb-4">
+                    <h3 className={clsx(DesignTokens.typography.cardTitle, 'mb-2 flex items-center gap-1.5')}>
+                      <CheckCircle2 className="w-5 h-5" />
+                      Tarefas Abertas ({modalTasks.length})
+                    </h3>
+                    {Object.keys(tasksByProject).length === 0 ? (
+                      <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>Nenhuma tarefa aberta.</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {Object.entries(tasksByProject).map(([projetoId, tasks]) => {
+                          const nome = tasks[0]?.projeto?.nome ?? projetoId;
+                          return (
+                            <div key={projetoId} className={clsx(DesignTokens.border.radiusSmall, 'p-2.5')}>
+                              <Link
+                                to={`/projetos/${projetoId}`}
+                                className={clsx(DesignTokens.typography.bodySmall, 'font-semibold hover:underline flex items-center gap-1 mb-2')}
+                              >
+                                {nome}
+                                <ChevronRight className="w-3 h-3" />
+                              </Link>
+                              <ul className="space-y-1.5">
+                                {tasks.map((t) => (
+                                  <li key={t.id}>
+                                    <Link
+                                      to={`/projetos/${projetoId}`}
+                                      className={clsx('block px-2 py-1.5 rounded border-0 bg-zinc-50/80 hover:bg-zinc-100/80', DesignTokens.typography.bodySmall)}
+                                    >
+                                      {t.titulo}
+                                      {t.milestone && <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>· {t.milestone.nome}</span>}
+                                      {t.prazo && (
+                                        <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>
+                                          · Prazo: {new Date(t.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                        </span>
+                                      )}
+                                    </Link>
+                                  </li>
+                                ))}
+                              </ul>
                             </div>
-                          </div>
-                          <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
-                            <div className={clsx('flex items-center gap-1.5 mb-1.5')}>
-                              <Clock className={clsx('w-3.5 h-3.5', DesignTokens.text.error)} />
-                              <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Atrasadas</span>
-                            </div>
-                            <p className={DesignTokens.typography.value}>{metrics.tarefasAtrasadas}</p>
-                          </div>
-                        </div>
-                      </>
-                    );
-                  })()}
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Stats adicionais */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <TrendingUp className={clsx('w-3.5 h-3.5', DesignTokens.text.secondary)} />
+                        <span className={DesignTokens.typography.sectionSubtitle}>Tarefas Atrasadas</span>
+                      </div>
+                      <p className={DesignTokens.typography.value}>{modalProfile?.tarefasAtrasadas ?? '—'}</p>
+                    </div>
+                    <div className={clsx(DesignTokens.bg.secondary, DesignTokens.border.radiusSmall, DesignTokens.card.paddingSmall)}>
+                      <div className="flex items-center gap-1.5 mb-1.5">
+                        <Calendar className={clsx('w-3.5 h-3.5', DesignTokens.text.secondary)} />
+                        <span className={DesignTokens.typography.sectionSubtitle}>Projetos Ativos</span>
+                      </div>
+                      <p className={DesignTokens.typography.value}>{modalMember.projectCount}</p>
+                    </div>
+                  </div>
                 </>
               )}
             </div>

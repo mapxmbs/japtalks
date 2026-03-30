@@ -9,6 +9,14 @@ Documento para alinhar deploy e ambientes locais **sem** versionar segredos. Use
 
 Referência segura de chaves: `backend/.env.example`.
 
+## Alinhamento com a `main` (UI, JapStation, manual)
+
+A branch **JapStation** incorporou a `main` no commit **`973d1ea2`** (inclui `fix(ui)` com **onDarkSurface**, barras do JapStation, **JapHubLoadingView**, manual `JAPSTATION_BACKEND_MANUAL.md`, etc.), **sem** aplicar o revert posterior (`de9cde18`) que desfazia esse conjunto na `main`.
+
+### Vercel — `dashboard-app`
+
+Foi adicionado **`dashboard-app/.npmrc`** com `legacy-peer-deps=true` para o `npm install` aceitar **jspdf@4** com **jspdf-autotable@5** (peer declarado só até jspdf 3). O **`tsconfig.json`** do dashboard exclui `*.test.tsx` do `tsc` de produção para não quebrar o build.
+
 ## Dependências e segurança (npm)
 
 ### Raiz do monorepo (`package.json`)

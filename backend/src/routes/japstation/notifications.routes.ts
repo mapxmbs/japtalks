@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -15,9 +16,14 @@ router.get('/unread-count', async (req: AuthRequest, res: Response) => {
     const count = await prisma.japNotification.count({
       where: { userId, lida: false },
     });
-    res.json({ success: true, data: { count } });
+    return res.json({ success: true, data: { count } });
   } catch (e: any) {
-    res.status(500).json({ success: false, message: e?.message || 'Erro ao obter contagem' });
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/notifications/unread-count');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: { count: 0 } });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter contagem' });
   }
 });
 
@@ -39,13 +45,22 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       }),
       prisma.japNotification.count({ where }),
     ]);
-    res.json({
+    return res.json({
       success: true,
       data: items,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (e: any) {
-    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar notificações' });
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/notifications');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({
+        success: true,
+        data: [],
+        pagination: { page: 1, limit: 20, total: 0, pages: 0 },
+      });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar notificações' });
   }
 });
 
@@ -57,9 +72,14 @@ router.patch('/read-all', async (req: AuthRequest, res: Response) => {
       where: { userId, lida: false },
       data: { lida: true },
     });
-    res.json({ success: true, message: 'Todas marcadas como lidas' });
+    return res.json({ success: true, message: 'Todas marcadas como lidas' });
   } catch (e: any) {
-    res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar' });
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('PATCH /japstation/notifications/read-all');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, message: 'Nenhuma notificação (schema JapStation incompleto)' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar' });
   }
 });
 

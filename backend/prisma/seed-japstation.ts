@@ -1,17 +1,42 @@
 /**
  * Seed JapStation: dados fictícios para visualização (projetos, tarefas, marcos, atividade, notificações).
  * Garante acesso ao app para admin e usuário de teste.
- * Rodar: npx ts-node prisma/seed-japstation.ts (ou chamar de seed.ts)
+ * Reexecutável: remove projetos com codigo_interno JAP-DEMO-* (e logs/notificações ligados) antes de inserir.
+ * Rodar: npm run db:seed:japstation (na pasta backend; seed principal antes)
  */
 import { PrismaClient } from '@prisma/client';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-const prisma = new PrismaClient();
+const databaseUrl = process.env['DIRECT_URL'] || process.env['DATABASE_URL'];
+if (!databaseUrl) {
+  throw new Error('Defina DATABASE_URL ou DIRECT_URL no .env (Supabase: DIRECT_URL para seed/migrations).');
+}
+
+const prisma = new PrismaClient({
+  datasources: {
+    db: { url: databaseUrl },
+  },
+});
+
+/** Remove demo anterior para o seed ser idempotente (FKs em activity_log / notification sem cascade no projeto). */
+async function removeDemoJapProjects() {
+  const demos = await prisma.japProject.findMany({
+    where: { codigoInterno: { startsWith: 'JAP-DEMO-' } },
+    select: { id: true },
+  });
+  const ids = demos.map((p) => p.id);
+  if (ids.length === 0) return;
+  await prisma.japActivityLog.deleteMany({ where: { projetoId: { in: ids } } });
+  await prisma.japNotification.deleteMany({ where: { projetoId: { in: ids } } });
+  await prisma.japProject.deleteMany({ where: { id: { in: ids } } });
+  console.log('🧹 Removidos', ids.length, 'projeto(s) demo anterior(es).');
+}
 
 async function main() {
   console.log('🌱 Seed JapStation: dados fictícios...');
+  await removeDemoJapProjects();
 
   const admin = await prisma.user.findUnique({ where: { email: 'admin@japura.com.br' } });
   const teste = await prisma.user.findUnique({ where: { email: 'teste@japura.com.br' } });

@@ -24,10 +24,15 @@ model User {
   picture      String?
   locale       String?
   lastLoginAt  DateTime? @map("last_login_at")
-  slackUserId  String?   @map("slack_user_id")
-  slackNotify  Boolean   @default(true) @map("slack_notify")
-  createdAt    DateTime  @default(now()) @map("created_at")
-  updatedAt    DateTime  @updatedAt @map("updated_at")
+  slackUserId      String?   @map("slack_user_id")
+  slackNotify      Boolean   @default(true) @map("slack_notify")
+  // Perfil JapStation
+  apelido          String?   @map("apelido")
+  dataAniversario  DateTime? @map("data_aniversario")
+  dataInicioEmpresa DateTime? @map("data_inicio_empresa")
+  statusMessage    String?   @map("status_message")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   // Relacionamentos
   createdForms               Form[]                    @relation("FormCreator")

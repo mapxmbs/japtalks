@@ -305,11 +305,9 @@ export const FormFieldComponent: React.FC<FormFieldComponentProps> = ({
             <p className="text-sm text-japhub-gray-medium font-medium">
               {isPreview ? 'Clique para selecionar' : `Upload de arquivo${field.properties?.multiple !== false ? 's' : ''}`}
             </p>
-            {field.properties?.accept && (
-              <p className="text-sm text-gray-400 mt-0.5">
-                Aceita: {field.properties.accept}
-              </p>
-            )}
+            <p className="text-sm text-gray-400 mt-0.5">
+              Qualquer tipo de arquivo · Máx. {field.properties?.maxSize ?? 10}MB
+            </p>
           </div>
         );
 

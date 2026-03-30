@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import {
   Pencil,
+  Trash2,
   ChevronDown,
   CheckSquare,
   CheckCircle,
@@ -27,10 +28,12 @@ import { NotasTab } from '@/pages/projeto/tabs/NotasTab';
 import { ArquivosTab } from '@/pages/projeto/tabs/ArquivosTab';
 import { LogTab } from '@/pages/projeto/tabs/LogTab';
 import { CamposCustomizadosTab } from '@/pages/projeto/tabs/CamposCustomizadosTab';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 import { usePageMeta } from '@/context/PageMetaContext';
 import { DesignTokens } from '@/constants/designTokens';
 import { ProjetoEscopoSection } from '@/components/projeto/ProjetoEscopoSection';
@@ -117,6 +120,8 @@ export default function ProjetoDetalhe() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteProjectDialog, setShowDeleteProjectDialog] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
   const [showNovoModuloModal, setShowNovoModuloModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyTab, setHistoryTab] = useState<string>('');
@@ -129,15 +134,13 @@ export default function ProjetoDetalhe() {
   const pageMeta = usePageMeta();
   const isAdmin = isUserAdmin(user);
   const isGerente = isUserGerente(user);
+  /** Admin ou Head (JWT) — alinhado ao backend para exclusão de projeto */
+  const canDeleteProject = isJapStationElevatedUser(user);
   const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
   const canCreateModulo = Boolean(project && (isAdmin || isMembro));
   
-  // Lógica de permissão de edição:
-  // - Módulos: todos os membros podem editar
-  // - Projetos pai: apenas admin ou gerente podem editar
   const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
-  const canEdit = project ? (isModulo ? isMembro : (isAdmin || isGerente)) : false;
-  
+
   // Verificar se o usuário é o PM (dono) do projeto
   const isPM = user?.id && project?.pmId === user.id;
   // Pode alterar saúde: PM do projeto, admin ou gerente
@@ -235,14 +238,17 @@ export default function ProjetoDetalhe() {
     if (!id) return;
     setLoading(true);
     setError(null);
-    projetosService
-      .buscarPorId(id)
-      .then((res) => {
-        const data = (res.data as { data?: JapProject })?.data;
+    Promise.all([projetosService.buscarPorId(id), projetosService.getLogs(id)])
+      .then(([resProj, resLogs]) => {
+        const data = (resProj.data as { data?: JapProject })?.data;
         setProject(data ?? null);
+        if (!data) setError('Projeto não encontrado.');
+        const raw = (resLogs.data as { data?: JapActivityLogItem[] })?.data ?? [];
+        setProjectLogs(Array.isArray(raw) ? raw : []);
       })
       .catch(() => {
         setProject(null);
+        setProjectLogs([]);
         setError('Projeto não encontrado.');
       })
       .finally(() => setLoading(false));
@@ -252,21 +258,24 @@ export default function ProjetoDetalhe() {
     fetchProject();
   }, [fetchProject]);
 
+  /** Macros só para o modal de edição — evita pedido extra no primeiro paint. */
   useEffect(() => {
-    if (id) {
-      projetosService.getLogs(id).then((res) => {
-        const data = (res.data as { data?: JapActivityLogItem[] })?.data ?? [];
-        setProjectLogs(Array.isArray(data) ? data : []);
-      }).catch(() => setProjectLogs([]));
-    }
-  }, [id]);
-
-  useEffect(() => {
-    projetosService.listar({ filter: 'macros' }).then((res) => {
-      const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
-      setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-    }).catch(() => setMacroOptions([]));
-  }, []);
+    if (!showEditModal) return;
+    let cancelled = false;
+    projetosService
+      .listar({ filter: 'macros' })
+      .then((res) => {
+        if (cancelled) return;
+        const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
+        setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+      })
+      .catch(() => {
+        if (!cancelled) setMacroOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showEditModal]);
 
   const handleStatusChange = (newStatus: JapProjectStatus) => {
     if (!id || !project) return;
@@ -315,14 +324,24 @@ export default function ProjetoDetalhe() {
     }).catch(() => toast.error('Erro ao atualizar projeto.'));
   };
 
+  const handleConfirmDeleteProject = useCallback(() => {
+    if (!id) return;
+    setDeletingProject(true);
+    projetosService
+      .excluir(id)
+      .then(() => {
+        toast.success('Projeto excluído.');
+        navigate('/projetos');
+      })
+      .catch(() => {
+        toast.error('Não foi possível excluir o projeto. Verifique sua permissão.');
+      })
+      .finally(() => setDeletingProject(false));
+  }, [id, navigate]);
+
   if (!id) return <Navigate to="/projetos" replace />;
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-3/4" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
+    return <LoadingView variant="embedded" message="Carregando projeto…" />;
   }
   if (error || !project) {
     return (
@@ -460,17 +479,23 @@ export default function ProjetoDetalhe() {
   return (
     <div className={DesignTokens.spacing.section}>
       {/*
-        Linha 1: abas (scroll) + avatares/editar à direita — mesma altura, otimiza espaço.
-        Linha 2 (só Visão Geral): fase + saúde — separados das abas para não sobrepor.
+        Uma única barrinha: abas + (na Visão Geral) fase/saúde no mesmo eixo rolável;
+        membro/editar/excluir fixos à direita (PageToolbar-style).
       */}
-      <div className="isolate flex w-full min-w-0 flex-col gap-2 pb-1">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3">
+      <div className="isolate flex w-full min-w-0 items-center gap-2 pb-1">
+        <div
+          className="relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
+          style={{ scrollbarWidth: 'thin' }}
+        >
           <div
-            className="relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
-            style={{ scrollbarWidth: 'thin' }}
+            className={clsx(
+              'flex w-max max-w-none min-h-10 items-center',
+              DesignTokens.spacing.gapSmall,
+              'px-0.5'
+            )}
           >
             <nav
-              className={clsx('flex w-max max-w-none items-center', DesignTokens.spacing.gapSmall, 'px-0.5')}
+              className={clsx('flex shrink-0 items-center', DesignTokens.spacing.gapSmall)}
               aria-label="Abas do projeto"
             >
               {TABS.map((tab) => (
@@ -484,7 +509,7 @@ export default function ProjetoDetalhe() {
                       DesignTokens.border.radiusSmall,
                       DesignTokens.animation.transition,
                       isActive
-                        ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                        ? clsx(DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'shadow-md')
                         : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
                     )
                   }
@@ -493,13 +518,132 @@ export default function ProjetoDetalhe() {
                 </NavLink>
               ))}
             </nav>
-          </div>
 
-          <div
-            className={clsx(
-              'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
+            {isVisaoGeral && (
+              <>
+                <div
+                  className="mx-0.5 hidden h-6 w-px shrink-0 bg-zinc-200/90 sm:block"
+                  aria-hidden
+                />
+                <div className="relative shrink-0">
+                  <select
+                    value={project.status}
+                    onChange={(e) => handleStatusChange(e.target.value as JapProjectStatus)}
+                    className={clsx(
+                      'appearance-none py-2 pl-3 pr-9 h-10 max-w-[11rem] min-[480px]:max-w-[14rem] sm:max-w-[18rem]',
+                      DesignTokens.border.radius,
+                      DesignTokens.border.strong,
+                      DesignTokens.bg.primary,
+                      DesignTokens.typography.label,
+                      DesignTokens.text.primary,
+                      'focus:border-zinc-500 focus:outline-none'
+                    )}
+                  >
+                    {STATUS_OPTIONS.map((s) => (
+                      <option key={s} value={s}>
+                        {STATUS_LABELS[s]}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className={clsx(
+                      'pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
+                      DesignTokens.text.tertiary
+                    )}
+                  />
+                </div>
+                {(() => {
+                  const statusAtual = statusSaudeAtual;
+                  const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
+                  const temOverrideManual = saudeManual !== null;
+
+                  return (
+                    <div className="relative shrink-0">
+                      {canChangeSaude ? (
+                        <select
+                          value={temOverrideManual ? statusAtual : statusSaudeCalculado}
+                          onChange={(e) => {
+                            const novoValor = e.target.value;
+                            if (novoValor === 'AUTO') {
+                              setSaudeManual(null);
+                              projetosService
+                                .atualizar(id!, { saude: statusSaudeCalculado as any })
+                                .then((res) => {
+                                  const data = (res.data as { data?: JapProject })?.data;
+                                  if (data) {
+                                    setProject({ ...project!, saude: statusSaudeCalculado });
+                                    toast.success('Status resetado para cálculo automático.');
+                                  }
+                                })
+                                .catch(() => {
+                                  toast.error('Erro ao resetar status.');
+                                });
+                            } else {
+                              handleSaudeChange(novoValor as JapProjectSaude);
+                            }
+                          }}
+                          className={clsx(
+                            'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
+                            optAtual.color,
+                            'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
+                            optAtual.value === 'NO_TRILHO'
+                              ? 'focus:ring-emerald-300'
+                              : optAtual.value === 'ATENCAO'
+                                ? 'focus:ring-amber-300'
+                                : 'focus:ring-red-300'
+                          )}
+                          title={
+                            temOverrideManual
+                              ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
+                              : 'Status calculado automaticamente. Clique para definir manualmente.'
+                          }
+                        >
+                          {temOverrideManual && (
+                            <option value="AUTO" className="bg-white text-zinc-900">
+                              Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
+                            </option>
+                          )}
+                          {SAUDE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div
+                          className={clsx(
+                            'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
+                            optAtual.color,
+                            'shadow-md opacity-100'
+                          )}
+                          title={
+                            temOverrideManual
+                              ? 'Status definido manualmente pelo dono do projeto'
+                              : 'Status calculado automaticamente baseado em atrasos'
+                          }
+                        >
+                          {optAtual.label}
+                          {temOverrideManual && (
+                            <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
+                          )}
+                        </div>
+                      )}
+                      {canChangeSaude && (
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
+                      )}
+                    </div>
+                  );
+                })()}
+              </>
             )}
-          >
+          </div>
+        </div>
+
+        <div
+          className={clsx(
+            'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
+          )}
+        >
             <div className="flex max-w-[11rem] flex-shrink-0 items-center gap-1.5 sm:max-w-none" title="Membros do projeto">
               {membros.slice(0, 5).map((m) => (
                 <Avatar
@@ -533,125 +677,21 @@ export default function ProjetoDetalhe() {
             >
               <Pencil className="h-5 w-5 flex-shrink-0" />
             </button>
+            {canDeleteProject && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteProjectDialog(true)}
+                className={clsx(
+                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white p-0 text-red-600 transition-colors hover:border-red-300 hover:bg-red-50'
+                )}
+                title="Excluir projeto"
+                aria-label="Excluir projeto"
+              >
+                <Trash2 className="h-5 w-5 flex-shrink-0" />
+              </button>
+            )}
           </div>
         </div>
-
-        {isVisaoGeral && (
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <div className="relative shrink-0">
-                <select
-                  value={project.status}
-                  onChange={(e) => handleStatusChange(e.target.value as JapProjectStatus)}
-                  className={clsx(
-                    'appearance-none py-2 pl-3 pr-9 h-10 max-w-[11rem] min-[480px]:max-w-[14rem] sm:max-w-[18rem]',
-                    DesignTokens.border.radius,
-                    DesignTokens.border.strong,
-                    DesignTokens.bg.primary,
-                    DesignTokens.typography.label,
-                    DesignTokens.text.primary,
-                    'focus:border-zinc-500 focus:outline-none'
-                  )}
-                >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className={clsx(
-                    'pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
-                    DesignTokens.text.tertiary
-                  )}
-                />
-              </div>
-              {(() => {
-                const statusAtual = statusSaudeAtual;
-                const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
-                const temOverrideManual = saudeManual !== null;
-
-                return (
-                  <div className="relative shrink-0">
-                    {canChangeSaude ? (
-                      <select
-                        value={temOverrideManual ? statusAtual : statusSaudeCalculado}
-                        onChange={(e) => {
-                          const novoValor = e.target.value;
-                          if (novoValor === 'AUTO') {
-                            setSaudeManual(null);
-                            projetosService
-                              .atualizar(id!, { saude: statusSaudeCalculado as any })
-                              .then((res) => {
-                                const data = (res.data as { data?: JapProject })?.data;
-                                if (data) {
-                                  setProject({ ...project!, saude: statusSaudeCalculado });
-                                  toast.success('Status resetado para cálculo automático.');
-                                }
-                              })
-                              .catch(() => {
-                                toast.error('Erro ao resetar status.');
-                              });
-                          } else {
-                            handleSaudeChange(novoValor as JapProjectSaude);
-                          }
-                        }}
-                        className={clsx(
-                          'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
-                          optAtual.color,
-                          'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
-                          optAtual.value === 'NO_TRILHO'
-                            ? 'focus:ring-emerald-300'
-                            : optAtual.value === 'ATENCAO'
-                              ? 'focus:ring-amber-300'
-                              : 'focus:ring-red-300'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
-                            : 'Status calculado automaticamente. Clique para definir manualmente.'
-                        }
-                      >
-                        {temOverrideManual && (
-                          <option value="AUTO" className="bg-white text-zinc-900">
-                            Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
-                          </option>
-                        )}
-                        {SAUDE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div
-                        className={clsx(
-                          'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
-                          optAtual.color,
-                          'shadow-md opacity-100'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? 'Status definido manualmente pelo dono do projeto'
-                            : 'Status calculado automaticamente baseado em atrasos'
-                        }
-                      >
-                        {optAtual.label}
-                        {temOverrideManual && (
-                          <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
-                        )}
-                      </div>
-                    )}
-                    {canChangeSaude && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
-                    )}
-                  </div>
-                );
-              })()}
-            </div>
-          </div>
-        )}
-      </div>
 
       {showEditModal && (
         <ModalEditarProjeto
@@ -661,6 +701,31 @@ export default function ProjetoDetalhe() {
           opcoesMacro={macroOptions}
         />
       )}
+
+      <ConfirmDialog
+        open={showDeleteProjectDialog}
+        onClose={() => {
+          if (!deletingProject) setShowDeleteProjectDialog(false);
+        }}
+        onConfirm={handleConfirmDeleteProject}
+        title="Excluir projeto"
+        message={
+          <>
+            <p>
+              Excluir <strong>{project.nome}</strong>? Esta ação não pode ser desfeita. Tarefas, marcos e dados
+              vinculados a este projeto serão removidos.
+            </p>
+            {modulos.length > 0 ? (
+              <p className="mt-2 text-amber-800">
+                Este projeto tem {modulos.length} módulo(s): ao excluir o pai, os módulos permanecem no sistema como
+                projetos sem vínculo de hierarquia.
+              </p>
+            ) : null}
+          </>
+        }
+        confirmLabel={deletingProject ? 'Excluindo…' : 'Excluir definitivamente'}
+        variant="danger"
+      />
 
       {showNovoModuloModal && project && (
         <ModalNovoProjeto

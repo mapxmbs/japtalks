@@ -505,7 +505,7 @@ export function ArquivosTab({ projectId, onShowHistory }: ArquivosTabProps) {
               <button
                 onClick={handleCreateFolder}
                 disabled={!newFolderName.trim()}
-                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
               >
                 Criar pasta
               </button>

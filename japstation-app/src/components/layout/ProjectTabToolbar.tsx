@@ -39,19 +39,21 @@ export function ProjectTabToolbar({
   const pt = DesignTokens.projectTab;
   const hasSearch =
     searchPlaceholder != null && onSearchChange != null && searchValue != null;
+  const hasTop = topRow != null && topRow !== false;
+  const hasTrail = hasSearch || Boolean(trailing);
 
   return (
     <div className={pt.toolbarWrap} role="toolbar">
-      {topRow != null && topRow !== false && (
+      {hasTop && (
         <div className={pt.pillsScroll} style={PILLS_SCROLL_STYLE}>
           <div className={pt.pillsRow}>{topRow}</div>
         </div>
       )}
-      {(hasSearch || trailing) && (
+      {hasTrail && (
         <div
           className={clsx(
-            pt.controlsRow,
-            !hasSearch && trailing && 'sm:justify-end'
+            hasTop ? pt.trailCluster : pt.trailClusterSolo,
+            !hasSearch && trailing && 'justify-end'
           )}
         >
           {hasSearch && (
@@ -59,7 +61,7 @@ export function ProjectTabToolbar({
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
-                className={clsx(DesignTokens.form.controlSm, 'h-10 w-full pl-10 pr-4 text-sm')}
+                className={clsx(DesignTokens.form.controlSm, 'h-10 w-full min-w-0 pl-10 pr-3 text-sm')}
                 placeholder={searchPlaceholder}
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}
@@ -68,7 +70,7 @@ export function ProjectTabToolbar({
             </div>
           )}
           {trailing ? (
-            <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{trailing}</div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">{trailing}</div>
           ) : null}
         </div>
       )}

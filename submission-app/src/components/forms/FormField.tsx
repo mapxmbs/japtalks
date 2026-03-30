@@ -1118,15 +1118,12 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   }, [value])
 
   const maxSizeMB = field.properties?.maxSize || 10
-  const acceptedTypes = field.properties?.accept
-    ? field.properties.accept.split(',').map((t: string) => t.trim())
-    : undefined
 
   const processFiles = async (files: File[]) => {
     if (files.length === 0) return
 
     for (const file of files) {
-      const validation = fileUploadService.validateFile(file, maxSizeMB, acceptedTypes)
+      const validation = fileUploadService.validateFile(file, maxSizeMB, undefined)
       if (!validation.valid) {
         toast.error(`${file.name}: ${validation.error || 'Arquivo inválido'}`)
         return
@@ -1135,7 +1132,9 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
 
     try {
       setUploading(true)
-      const newUploaded = await fileUploadService.uploadFiles(files)
+      const newUploaded = await fileUploadService.uploadFiles(files, undefined, {
+        relaxedMimeValidation: true,
+      })
 
       if (isMultiple) {
         const merged = [...uploadedFiles, ...newUploaded]
@@ -1290,7 +1289,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
                 id={fileInputId}
                 onChange={handleFileSelect}
                 required={field.required && !hasFiles}
-                accept={field.properties?.accept}
+                accept={undefined}
                 multiple={isMultiple}
                 className="hidden"
               />
@@ -1310,7 +1309,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
                 {field.properties?.maxSize
                   ? `Tamanho máximo: ${field.properties.maxSize}MB`
                   : 'Tamanho máximo: 10MB'}
-                {field.properties?.accept && ` · Formatos: ${field.properties.accept}`}
+                {' · Qualquer tipo de arquivo'}
               </p>
             </>
           )}

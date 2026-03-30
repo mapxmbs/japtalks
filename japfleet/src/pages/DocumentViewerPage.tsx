@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { JapHubLoadingView } from '@japhub/shared';
+import { icons } from '@/config/icons';
 import { vehicleApi } from '@/services/vehicleApi';
 
 /**
@@ -48,11 +50,12 @@ export const DocumentViewerPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="text-center">
-        <div className="inline-block w-10 h-10 border-2 border-gray-300 border-t-blue-600 rounded-full animate-spin mb-4" />
-        <p className="text-gray-700 font-medium">Abrindo documento...</p>
-      </div>
-    </div>
+    <JapHubLoadingView
+      variant="fullscreen"
+      logoSrc={icons.logoJaphub}
+      message="Abrindo documento..."
+      className="min-h-screen bg-gray-50"
+      textClassName="text-gray-700 font-medium"
+    />
   );
 };
