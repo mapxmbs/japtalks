@@ -7,6 +7,7 @@ import { japStationTeamRoutes } from './team.routes';
 import { japStationReportsRoutes } from './reports.routes';
 import { japStationNotificationsRoutes } from './notifications.routes';
 import { japStationPermissionsRoutes } from './permissions.routes';
+import { japStationTrainingsRoutes } from './trainings.routes';
 
 const router = Router();
 
@@ -18,5 +19,6 @@ router.use('/team', japStationTeamRoutes);
 router.use('/reports', japStationReportsRoutes);
 router.use('/notifications', japStationNotificationsRoutes);
 router.use('/permissions', japStationPermissionsRoutes);
+router.use('/trainings', japStationTrainingsRoutes);
 
 export const japStationRoutes = router;

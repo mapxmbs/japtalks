@@ -93,6 +93,8 @@ model User {
   japNotifications           JapNotification[]
   japTasksResponsavel        JapTask[]                 @relation("JapTaskResponsavel")
   japTasksRevisadoPor        JapTask[]                 @relation("JapTaskRevisadoPor")
+  japTrainingBlocksCreated   JapTrainingBlock[]        @relation("JapTrainingBlockCreator")
+  japTrainingParticipations  JapTrainingParticipant[]
   // Wellness
   wellnessBookings           WellnessBooking[]         @relation("WellnessBookingUser")
   // Setores
@@ -2296,6 +2298,48 @@ model JapShareLink {
   criadoEm  DateTime @default(now()) @map("criado_em")
 
   @@map("jap_share_links")
+}
+
+// ===== TREINAMENTOS (JapStation) =====
+
+enum JapTrainingBlockStatus {
+  AGENDADO
+  REALIZADO
+  CANCELADO
+}
+
+model JapTrainingBlock {
+  id              String                 @id @default(uuid())
+  titulo          String
+  descricao       String                 @default("")
+  ministranteNome String                 @default("") @map("ministrante_nome")
+  dataInicio      DateTime               @map("data_inicio")
+  dataFim         DateTime?              @map("data_fim")
+  linkGravacao    String                 @default("") @map("link_gravacao")
+  gruposConvidados Json                  @default("[]") @map("grupos_convidados")
+  lojas           Json                   @default("[]")
+  status          JapTrainingBlockStatus @default(AGENDADO)
+  criadoPorId     String                 @map("criado_por_id")
+  criadoEm        DateTime               @default(now()) @map("criado_em")
+  atualizadoEm    DateTime               @updatedAt @map("atualizado_em")
+
+  criadoPor       User                   @relation("JapTrainingBlockCreator", fields: [criadoPorId], references: [id], onDelete: Restrict)
+  participantes   JapTrainingParticipant[]
+
+  @@map("jap_training_blocks")
+}
+
+model JapTrainingParticipant {
+  blocoId     String   @map("bloco_id")
+  userId      String   @map("user_id")
+  presente    Boolean?
+  convidadoEm DateTime @default(now()) @map("convidado_em")
+
+  bloco JapTrainingBlock @relation(fields: [blocoId], references: [id], onDelete: Cascade)
+  user  User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([blocoId, userId])
+  @@map("jap_training_participants")
 }
 
 // ===== WELLNESS - Espaço Bem Estar =====

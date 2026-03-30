@@ -30,17 +30,17 @@ import { Modal } from '@/components/ui/Modal';
 import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { JapTreinamentoBloco, TreinamentoParticipante, TreinamentoStatus } from '@/types/treinamentos';
-import {
-  buildSeedTreinamentos,
-  MOCK_LOJAS_TREINAMENTO,
-  MOCK_MEMBERS_TREINAMENTO,
-  SUGESTAO_GRUPOS,
-} from '@/data/mockTreinamentos';
-import { loadTreinamentosBlocos, saveTreinamentosBlocos } from '@/lib/treinamentosStorage';
+import { SUGESTAO_GRUPOS } from '@/data/mockTreinamentos';
+import { trainingsService, type JapUser, type EngajamentoData } from '@/services/trainings.service';
 
-function nextId() {
-  return `tr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
+const MOCK_LOJAS_TREINAMENTO = [
+  'Loja Centro',
+  'Loja Norte',
+  'Loja Sul',
+  'CD Matriz',
+  'E-commerce',
+  'Filial Leste',
+] as const;
 
 /** ISO → YYYY-MM-DD para `input type="date"` (calendário local). */
 function isoToDateInputValue(iso: string): string {
@@ -450,9 +450,8 @@ export function TreinamentosBlocosPage() {
   const activeFilter: FilterId =
     view === 'proximos' ? 'proximos' : view === 'historico' ? 'historico' : 'todos';
 
-  const [blocos, setBlocos] = useState<JapTreinamentoBloco[]>(() =>
-    loadTreinamentosBlocos(buildSeedTreinamentos())
-  );
+  const [blocos, setBlocos] = useState<JapTreinamentoBloco[]>([]);
+  const [loading, setLoading] = useState(true);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -464,12 +463,40 @@ export function TreinamentosBlocosPage() {
   const [rankingParticipantesAberto, setRankingParticipantesAberto] = useState(false);
   const [rankingLojasAberto, setRankingLojasAberto] = useState(false);
   const [rankingGruposAberto, setRankingGruposAberto] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [allUsers, setAllUsers] = useState<JapUser[]>([]);
+  const [engajamento, setEngajamento] = useState<EngajamentoData | null>(null);
+
+  const fetchBlocos = useCallback(() => {
+    setLoading(true);
+    trainingsService
+      .listar()
+      .then((res) => setBlocos(res.data?.data ?? []))
+      .catch(() => toast.error('Erro ao carregar treinamentos'))
+      .finally(() => setLoading(false));
+  }, []);
 
   useEffect(() => {
-    saveTreinamentosBlocos(blocos);
-  }, [blocos]);
+    fetchBlocos();
+    trainingsService.listarUsuarios().then((res) => setAllUsers(res.data?.data ?? [])).catch(() => {});
+    trainingsService.engajamento().then((res) => setEngajamento(res.data?.data ?? null)).catch(() => {});
+  }, [fetchBlocos]);
 
-  const stats = useMemo(() => computeStats(blocos), [blocos]);
+  const stats = useMemo(() => {
+    if (engajamento) {
+      return {
+        totalBlocosAtivos: engajamento.kpis.totalBlocosAtivos,
+        totalRealizados: engajamento.kpis.totalRealizados,
+        usuariosTreinados: engajamento.kpis.usuariosTreinados,
+        taxaMediaPresenca: engajamento.kpis.taxaMediaPresenca,
+        topFaltosos: engajamento.topFaltosos,
+        topParticipantes: engajamento.topParticipantes.map((p) => ({ id: p.userId, name: p.name, presencas: p.presencas, convites: p.convites })),
+        topLojas: engajamento.topLojas,
+        topGrupos: engajamento.topGrupos,
+      };
+    }
+    return computeStats(blocos);
+  }, [blocos, engajamento]);
 
   const selected = useMemo(
     () => (selectedId ? blocos.find((b) => b.id === selectedId) ?? null : null),
@@ -551,21 +578,8 @@ export function TreinamentosBlocosPage() {
     setModalOpen(true);
   };
 
-  const persistParticipantes = (ids: string[]): TreinamentoParticipante[] => {
-    return ids.map((id) => {
-      const m = MOCK_MEMBERS_TREINAMENTO.find((x) => x.id === id);
-      const exist = editing?.participantes.find((p) => p.userId === id);
-      return {
-        userId: id,
-        name: m?.name ?? exist?.name ?? id,
-        email: m?.email ?? exist?.email,
-        presente: exist?.presente ?? null,
-      };
-    });
-  };
-
-  const handleSaveModal = () => {
-    if (!podeEditar) return;
+  const handleSaveModal = async () => {
+    if (!podeEditar || saving) return;
     const titulo = (form.titulo ?? '').trim();
     if (!titulo) {
       toast.error('Informe o título do treinamento.');
@@ -578,60 +592,72 @@ export function TreinamentosBlocosPage() {
     const dataInicio = dateInputValueToIso(form.dataInicio as string);
     const dataFim =
       (form.dataFim ?? '').trim() !== '' ? dateInputValueToIso(form.dataFim as string) : null;
-    const participantes = persistParticipantes(form.participanteIds ?? []);
+    const ids = form.participanteIds ?? [];
 
-    if (editing) {
-      setBlocos((prev) =>
-        prev.map((b) =>
-          b.id === editing.id
-            ? {
-                ...b,
-                titulo,
-                descricao: (form.descricao ?? '').trim(),
-                ministranteNome: (form.ministranteNome ?? '').trim(),
-                dataInicio,
-                dataFim,
-                linkGravacao: (form.linkGravacao ?? '').trim(),
-                gruposConvidados: form.gruposConvidados ?? [],
-                lojas: form.lojas ?? [],
-                participantes,
-                status: (form.status as TreinamentoStatus) ?? b.status,
-              }
-            : b
-        )
-      );
-      toast.success('Bloco de treinamento atualizado.');
-    } else {
-      const nome = (user?.name || user?.email || 'Usuário').toString();
-      const novo: JapTreinamentoBloco = {
-        id: nextId(),
-        titulo,
-        descricao: (form.descricao ?? '').trim(),
-        ministranteNome: (form.ministranteNome ?? '').trim(),
-        dataInicio,
-        dataFim,
-        linkGravacao: (form.linkGravacao ?? '').trim(),
-        gruposConvidados: form.gruposConvidados ?? [],
-        lojas: form.lojas ?? [],
-        participantes,
-        status: (form.status as TreinamentoStatus) ?? 'AGENDADO',
-        criadoPorNome: nome,
-        criadoEm: new Date().toISOString(),
-      };
-      setBlocos((prev) => [novo, ...prev]);
-      setSelectedId(novo.id);
-      toast.success('Bloco de treinamento criado.');
+    setSaving(true);
+    try {
+      if (editing) {
+        const existingIds = editing.participantes.map((p) => p.userId);
+        const addParticipantUserIds = ids.filter((id) => !existingIds.includes(id));
+        const removeParticipantUserIds = existingIds.filter((id) => !ids.includes(id));
+        const res = await trainingsService.atualizar(editing.id, {
+          titulo,
+          descricao: (form.descricao ?? '').trim(),
+          ministranteNome: (form.ministranteNome ?? '').trim(),
+          dataInicio,
+          dataFim,
+          linkGravacao: (form.linkGravacao ?? '').trim(),
+          gruposConvidados: form.gruposConvidados ?? [],
+          lojas: form.lojas ?? [],
+          status: (form.status as TreinamentoStatus) ?? editing.status,
+          addParticipantUserIds: addParticipantUserIds.length ? addParticipantUserIds : undefined,
+          removeParticipantUserIds: removeParticipantUserIds.length ? removeParticipantUserIds : undefined,
+        });
+        if (res.data?.data) {
+          setBlocos((prev) => prev.map((b) => (b.id === editing.id ? res.data.data : b)));
+        }
+        toast.success('Bloco de treinamento atualizado.');
+      } else {
+        const res = await trainingsService.criar({
+          titulo,
+          descricao: (form.descricao ?? '').trim(),
+          ministranteNome: (form.ministranteNome ?? '').trim(),
+          dataInicio,
+          dataFim,
+          linkGravacao: (form.linkGravacao ?? '').trim(),
+          gruposConvidados: form.gruposConvidados ?? [],
+          lojas: form.lojas ?? [],
+          status: (form.status as TreinamentoStatus) ?? 'AGENDADO',
+          participantUserIds: ids,
+        });
+        if (res.data?.data) {
+          setBlocos((prev) => [res.data.data, ...prev]);
+          setSelectedId(res.data.data.id);
+        }
+        toast.success('Bloco de treinamento criado.');
+      }
+      setModalOpen(false);
+      trainingsService.engajamento().then((r) => setEngajamento(r.data?.data ?? null)).catch(() => {});
+    } catch {
+      toast.error('Erro ao salvar treinamento.');
+    } finally {
+      setSaving(false);
     }
-    setModalOpen(false);
   };
 
-  const handleDelete = () => {
+  const handleDelete = async () => {
     if (!deleteTarget || !podeEditar) return;
     const id = deleteTarget.id;
-    setBlocos((prev) => prev.filter((b) => b.id !== id));
-    if (selectedId === id) setSelectedId(null);
+    try {
+      await trainingsService.excluir(id);
+      setBlocos((prev) => prev.filter((b) => b.id !== id));
+      if (selectedId === id) setSelectedId(null);
+      toast.success('Treinamento removido.');
+      trainingsService.engajamento().then((r) => setEngajamento(r.data?.data ?? null)).catch(() => {});
+    } catch {
+      toast.error('Erro ao excluir treinamento.');
+    }
     setDeleteTarget(null);
-    toast.success('Treinamento removido.');
   };
 
   const togglePresenca = useCallback(
@@ -648,8 +674,12 @@ export function TreinamentosBlocosPage() {
           };
         })
       );
+      trainingsService.marcarPresenca(blocoId, userId, presente).catch(() => {
+        toast.error('Erro ao salvar presença');
+        fetchBlocos();
+      });
     },
-    [podeEditar]
+    [podeEditar, fetchBlocos]
   );
 
   const addGrupo = () => {
@@ -710,7 +740,13 @@ export function TreinamentosBlocosPage() {
           'ring-1 ring-zinc-200/90',
         )}
       >
-        {!podeEditar && (
+        {loading && (
+          <div className="flex items-center justify-center py-12">
+            <div className="h-8 w-8 animate-spin rounded-full border-4 border-zinc-200 border-t-zinc-600" />
+            <span className={clsx(DesignTokens.typography.bodySecondary, 'ml-3')}>Carregando treinamentos…</span>
+          </div>
+        )}
+        {!podeEditar && !loading && (
           <p className={clsx(DesignTokens.typography.bodySecondary, 'mb-6')}>
             Seu perfil é somente leitura — você visualiza os blocos, mas não cria nem edita.
           </p>
@@ -1381,7 +1417,7 @@ export function TreinamentosBlocosPage() {
                   DesignTokens.spacing.pySmall,
                 )}
               >
-                {MOCK_MEMBERS_TREINAMENTO.filter((m) => m.active !== false).map((m) => {
+                {allUsers.map((m) => {
                   const on = (form.participanteIds ?? []).includes(m.id);
                   return (
                     <li key={m.id}>
@@ -1399,7 +1435,7 @@ export function TreinamentosBlocosPage() {
                           onChange={() => toggleParticipante(m.id)}
                           className="h-4 w-4 rounded border-zinc-400 text-zinc-900"
                         />
-                        <span className={clsx('font-medium', DesignTokens.text.primary)}>{m.name}</span>
+                        <span className={clsx('font-medium', DesignTokens.text.primary)}>{m.name ?? 'Sem nome'}</span>
                         <span className={clsx('truncate', DesignTokens.text.secondary)}>{m.email}</span>
                       </label>
                     </li>
@@ -1429,8 +1465,8 @@ export function TreinamentosBlocosPage() {
           <button type="button" onClick={() => setModalOpen(false)} className={clsx(DesignTokens.button.secondary)}>
             Cancelar
           </button>
-          <button type="button" onClick={handleSaveModal} className={clsx(DesignTokens.button.primary)}>
-            Salvar
+          <button type="button" onClick={handleSaveModal} disabled={saving} className={clsx(DesignTokens.button.primary, saving && 'opacity-60')}>
+            {saving ? 'Salvando…' : 'Salvar'}
           </button>
         </div>
       </Modal>
@@ -1441,7 +1477,7 @@ export function TreinamentosBlocosPage() {
         title="Excluir treinamento?"
         message={
           deleteTarget
-            ? `O bloco “${deleteTarget.titulo}” será removido. Esta ação não pode ser desfeita (dados locais do navegador).`
+            ? `O bloco “${deleteTarget.titulo}” será removido. Esta ação não pode ser desfeita (permanentemente).`
             : ''
         }
         confirmLabel="Excluir"
