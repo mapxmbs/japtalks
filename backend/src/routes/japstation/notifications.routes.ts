@@ -85,4 +85,30 @@ router.patch('/:id/read', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// DELETE /api/japstation/notifications/:id — excluir notificação
+router.delete('/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const userId = req.user!.id;
+    const notif = await prisma.japNotification.findFirst({ where: { id, userId } });
+    if (!notif) return res.status(404).json({ success: false, message: 'Notificação não encontrada' });
+    await prisma.japNotification.delete({ where: { id } });
+    return res.json({ success: true, message: 'Notificação excluída' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir' });
+  }
+});
+
+// DELETE /api/japstation/notifications — excluir todas do usuário
+router.delete('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    await prisma.japNotification.deleteMany({ where: { userId } });
+    return res.json({ success: true, message: 'Notificações excluídas' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir' });
+  }
+});
+
 export const japStationNotificationsRoutes = router;

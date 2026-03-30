@@ -31,11 +31,10 @@ import { Badge } from '@/components/ui/Badge';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import type { JapTreinamentoBloco, TreinamentoParticipante, TreinamentoStatus } from '@/types/treinamentos';
 import {
-  buildSeedTreinamentos,
-  MOCK_LOJAS_TREINAMENTO,
-  MOCK_MEMBERS_TREINAMENTO,
+  LOJAS_TREINAMENTO,
   SUGESTAO_GRUPOS,
 } from '@/data/mockTreinamentos';
+import { teamService } from '@/services/team.service';
 import { loadTreinamentosBlocos, saveTreinamentosBlocos } from '@/lib/treinamentosStorage';
 
 function nextId() {
@@ -451,8 +450,24 @@ export function TreinamentosBlocosPage() {
     view === 'proximos' ? 'proximos' : view === 'historico' ? 'historico' : 'todos';
 
   const [blocos, setBlocos] = useState<JapTreinamentoBloco[]>(() =>
-    loadTreinamentosBlocos(buildSeedTreinamentos())
+    loadTreinamentosBlocos([])
   );
+  const [teamMembers, setTeamMembers] = useState<{ id: string; name: string; email?: string; active?: boolean }[]>([]);
+
+  useEffect(() => {
+    teamService.listar().then((res) => {
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setTeamMembers(
+          res.data.data.map((m: any) => ({
+            id: m.userId ?? m.id,
+            name: m.name ?? m.email ?? 'Sem nome',
+            email: m.email,
+            active: m.hasAccess !== false,
+          }))
+        );
+      }
+    }).catch(() => {});
+  }, []);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
@@ -553,7 +568,7 @@ export function TreinamentosBlocosPage() {
 
   const persistParticipantes = (ids: string[]): TreinamentoParticipante[] => {
     return ids.map((id) => {
-      const m = MOCK_MEMBERS_TREINAMENTO.find((x) => x.id === id);
+      const m = teamMembers.find((x) => x.id === id);
       const exist = editing?.participantes.find((p) => p.userId === id);
       return {
         userId: id,
@@ -1348,7 +1363,7 @@ export function TreinamentosBlocosPage() {
             <div>
               <label className={clsx(DesignTokens.typography.label)}>Lojas envolvidas</label>
               <div className={clsx('mt-2 flex flex-wrap gap-2', DesignTokens.spacing.gapSmall)}>
-                {MOCK_LOJAS_TREINAMENTO.map((loja) => {
+                {LOJAS_TREINAMENTO.map((loja) => {
                   const on = (form.lojas ?? []).includes(loja);
                   return (
                     <button
@@ -1381,7 +1396,7 @@ export function TreinamentosBlocosPage() {
                   DesignTokens.spacing.pySmall,
                 )}
               >
-                {MOCK_MEMBERS_TREINAMENTO.filter((m) => m.active !== false).map((m) => {
+                {teamMembers.filter((m) => m.active !== false).map((m) => {
                   const on = (form.participanteIds ?? []).includes(m.id);
                   return (
                     <li key={m.id}>
