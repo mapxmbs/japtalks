@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationAdmin } from './japstationAuth';
+import { JAPSTATION_GRANTABLE_ROLE_SET } from './japstationUserRoles';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
@@ -278,7 +279,7 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
   }
 });
 
-// POST /api/japstation/team/access — concede acesso JapStation (admin/head); body: { userId } ou { email }; role opcional (user|manager|head)
+// POST /api/japstation/team/access — concede acesso JapStation (admin/head); body: { userId } ou { email }; role opcional (ver japstationUserRoles)
 router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
   try {
     const body = req.body as { email?: string; userId?: string; role?: string };
@@ -305,15 +306,14 @@ router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Res
       });
     }
 
-    const GRANTABLE = new Set(['user', 'manager', 'head']);
     let nextRole = user.role;
     const isTargetAdmin = user.role?.toLowerCase() === 'admin';
     if (!isTargetAdmin && role !== undefined && role !== null && String(role).trim() !== '') {
       const r = String(role).toLowerCase().trim();
-      if (!GRANTABLE.has(r)) {
+      if (!JAPSTATION_GRANTABLE_ROLE_SET.has(r)) {
         return res.status(400).json({
           success: false,
-          message: 'Perfil inválido. Use user (Membro), manager (Gerente) ou head.',
+          message: 'Perfil inválido para concessão de acesso ao JapStation.',
         });
       }
       if (r === 'head' && req.user!.role?.toLowerCase() !== 'admin') {
