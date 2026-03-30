@@ -229,6 +229,27 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// GET /api/japstation/team/access/candidates — usuários ativos ainda sem acesso JapStation (admin/head)
+router.get('/access/candidates', requireJapStationAdmin, async (_req: AuthRequest, res: Response) => {
+  try {
+    const users = await prisma.user.findMany({
+      where: {
+        isActive: true,
+        NOT: {
+          appAccess: {
+            some: { appName: 'japstation', hasAccess: true },
+          },
+        },
+      },
+      select: { id: true, name: true, email: true, role: true },
+      orderBy: { name: 'asc' },
+    });
+    return res.json({ success: true, data: users });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar candidatos' });
+  }
+});
+
 // GET /api/japstation/team/access — lista usuários com acesso ao JapStation (qualquer membro)
 router.get('/access', async (_req: AuthRequest, res: Response) => {
   try {
@@ -257,24 +278,78 @@ router.get('/access', async (_req: AuthRequest, res: Response) => {
   }
 });
 
-// POST /api/japstation/team/access — concede acesso JapStation a um usuário (admin)
+// POST /api/japstation/team/access — concede acesso JapStation (admin/head); body: { userId } ou { email }; role opcional (user|manager|head)
 router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
   try {
-    const { email, role } = req.body;
-    if (!email) return res.status(400).json({ success: false, message: 'E-mail é obrigatório' });
-    const user = await prisma.user.findUnique({ where: { email } });
-    if (!user) return res.status(404).json({ success: false, message: 'Usuário não encontrado. Peça para o usuário se cadastrar primeiro.' });
-    const access = await prisma.appAccess.upsert({
-      where: { userId_appName: { userId: user.id, appName: 'japstation' } },
-      create: { userId: user.id, appName: 'japstation', hasAccess: true },
-      update: { hasAccess: true },
-    });
-    if (role && ['GERENTE', 'MEMBRO', 'VISUALIZADOR'].includes(role)) {
-      // Não adicionamos a projetos específicos aqui, só liberamos o módulo
+    const body = req.body as { email?: string; userId?: string; role?: string };
+    const { email, userId, role } = body;
+    if (!email?.trim() && !userId?.trim()) {
+      return res.status(400).json({ success: false, message: 'Informe userId ou e-mail' });
     }
+    const user = userId?.trim()
+      ? await prisma.user.findUnique({ where: { id: userId.trim() } })
+      : await prisma.user.findUnique({ where: { email: email!.trim().toLowerCase() } });
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Usuário não encontrado. Cadastre o usuário na plataforma antes de liberar o JapStation.',
+      });
+    }
+    const existing = await prisma.appAccess.findUnique({
+      where: { userId_appName: { userId: user.id, appName: 'japstation' } },
+    });
+    if (existing?.hasAccess) {
+      return res.status(409).json({
+        success: false,
+        message: 'Usuário já possui acesso ativo ao JapStation.',
+      });
+    }
+
+    const GRANTABLE = new Set(['user', 'manager', 'head']);
+    let nextRole = user.role;
+    const isTargetAdmin = user.role?.toLowerCase() === 'admin';
+    if (!isTargetAdmin && role !== undefined && role !== null && String(role).trim() !== '') {
+      const r = String(role).toLowerCase().trim();
+      if (!GRANTABLE.has(r)) {
+        return res.status(400).json({
+          success: false,
+          message: 'Perfil inválido. Use user (Membro), manager (Gerente) ou head.',
+        });
+      }
+      if (r === 'head' && req.user!.role?.toLowerCase() !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas administradores podem definir perfil Head.',
+        });
+      }
+      nextRole = r;
+    }
+
+    const [access, updatedUser] = await prisma.$transaction([
+      prisma.appAccess.upsert({
+        where: { userId_appName: { userId: user.id, appName: 'japstation' } },
+        create: { userId: user.id, appName: 'japstation', hasAccess: true },
+        update: { hasAccess: true },
+      }),
+      prisma.user.update({
+        where: { id: user.id },
+        data: { role: nextRole },
+        select: { id: true, name: true, email: true, role: true, isActive: true },
+      }),
+    ]);
+
     return res.status(201).json({
       success: true,
-      data: { id: access.id, userId: user.id, name: user.name, email: user.email, hasAccess: true, addedAt: access.createdAt.toISOString() },
+      data: {
+        id: access.id,
+        userId: updatedUser.id,
+        name: updatedUser.name,
+        email: updatedUser.email,
+        role: updatedUser.role,
+        hasAccess: true,
+        isActive: updatedUser.isActive,
+        addedAt: access.createdAt.toISOString(),
+      },
     });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao conceder acesso' });

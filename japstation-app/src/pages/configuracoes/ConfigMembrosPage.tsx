@@ -5,7 +5,8 @@ import toast from 'react-hot-toast';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
-import { teamService, type AccessMember } from '@/services/team.service';
+import { teamService, type AccessMember, type AccessCandidate } from '@/services/team.service';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { Skeleton } from '@/components/ui/Skeleton';
@@ -16,18 +17,26 @@ const MEMBER_FILTERS = [
   { id: 'permissao', label: 'Permissão', icon: Shield },
 ] as const;
 
+const PLATFORM_ROLE_LABEL: Record<string, string> = {
+  admin: 'Administrador',
+  head: 'Head',
+  manager: 'Gerente',
+  user: 'Membro',
+};
+
+function formatPlatformRole(role: string): string {
+  const k = (role || '').toLowerCase();
+  return PLATFORM_ROLE_LABEL[k] ?? role;
+}
+
 export function ConfigMembrosPage() {
   const { user } = useAuthGuard();
 
-  const isAdminOrGerente = React.useMemo(() => {
-    if (!user) return false;
-    const role = (user.role || '').toUpperCase();
-    const email = (user.email || '').toLowerCase();
-    const name = (user.name || '').toLowerCase();
-    if (email === 'admin@japura.com.br' || email.includes('admin')) return true;
-    return role === 'ADMIN' || role === 'GERENTE' || role === 'HEAD' ||
-           role === 'ADMINISTRADOR' || name.includes('admin') || name.includes('gerente');
-  }, [user]);
+  const canManageMembros = React.useMemo(() => isJapStationElevatedUser(user), [user]);
+  const isPlatformAdmin = React.useMemo(
+    () => (user?.role || '').toLowerCase() === 'admin',
+    [user?.role]
+  );
 
   const [members, setMembers] = useState<AccessMember[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +46,10 @@ export function ConfigMembrosPage() {
   const [deleteTarget, setDeleteTarget] = useState<AccessMember | null>(null);
   const [viewMember, setViewMember] = useState<AccessMember | null>(null);
   const [toggleTarget, setToggleTarget] = useState<AccessMember | null>(null);
-  const [addEmail, setAddEmail] = useState('');
+  const [candidates, setCandidates] = useState<AccessCandidate[]>([]);
+  const [loadingCandidates, setLoadingCandidates] = useState(false);
+  const [selectedUserId, setSelectedUserId] = useState('');
+  const [selectedRole, setSelectedRole] = useState<'user' | 'manager' | 'head'>('user');
   const [saving, setSaving] = useState(false);
 
   const loadMembers = useCallback(() => {
@@ -55,24 +67,41 @@ export function ConfigMembrosPage() {
   }, []);
 
   useEffect(() => {
-    if (isAdminOrGerente) loadMembers();
-  }, [isAdminOrGerente, loadMembers]);
+    if (canManageMembros) loadMembers();
+  }, [canManageMembros, loadMembers]);
 
-  if (!isAdminOrGerente) {
+  useEffect(() => {
+    if (!showAddModal || !canManageMembros) return;
+    setLoadingCandidates(true);
+    teamService
+      .listAccessCandidates()
+      .then((res) => {
+        const data = (res.data as { data?: AccessCandidate[] })?.data ?? [];
+        setCandidates(Array.isArray(data) ? data : []);
+      })
+      .catch(() => {
+        toast.error('Erro ao carregar usuários disponíveis.');
+        setCandidates([]);
+      })
+      .finally(() => setLoadingCandidates(false));
+  }, [showAddModal, canManageMembros]);
+
+  if (!canManageMembros) {
     return <Navigate to="/configuracoes" replace />;
   }
 
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!addEmail.trim()) {
-      toast.error('Informe o e-mail do usuário.');
+    if (!selectedUserId) {
+      toast.error('Selecione um usuário.');
       return;
     }
     setSaving(true);
     try {
-      await teamService.grantAccess(addEmail.trim());
+      await teamService.grantAccess({ userId: selectedUserId, role: selectedRole });
       toast.success('Acesso concedido com sucesso!');
-      setAddEmail('');
+      setSelectedUserId('');
+      setSelectedRole('user');
       setShowAddModal(false);
       loadMembers();
     } catch (err: any) {
@@ -135,7 +164,7 @@ export function ConfigMembrosPage() {
         searchPlaceholder="Buscar membro..."
         searchValue={search}
         onSearchChange={setSearch}
-        showPrimaryAction={true}
+        showPrimaryAction={canManageMembros}
         primaryActionLabel="Adicionar membro"
         onPrimaryAction={() => setShowAddModal(true)}
         primaryActionIcon={Plus}
@@ -194,7 +223,7 @@ export function ConfigMembrosPage() {
                             DesignTokens.typography.onDarkSurface
                           )}
                         >
-                          {m.role}
+                          {formatPlatformRole(m.role)}
                         </span>
                       </td>
                       <td className="py-3 px-4">
@@ -258,29 +287,81 @@ export function ConfigMembrosPage() {
 
       {/* Modal: adicionar membro */}
       {showAddModal && (
-        <Modal open title="Adicionar membro" onClose={() => { setShowAddModal(false); setAddEmail(''); }}>
+        <Modal
+          open
+          title="Adicionar membro"
+          onClose={() => {
+            setShowAddModal(false);
+            setSelectedUserId('');
+            setSelectedRole('user');
+          }}
+        >
           <form onSubmit={handleAdd} className={DesignTokens.spacing.gap}>
             <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
-              O usuário precisa estar cadastrado na plataforma. Informe o e-mail para conceder acesso ao JapStation.
+              Escolha um usuário já cadastrado na plataforma que ainda não tenha acesso ativo ao JapStation e defina o perfil
+              (permissão na plataforma). Apenas administradores e heads podem incluir membros aqui.
             </p>
             <div>
-              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</label>
-              <input
-                type="email"
-                value={addEmail}
-                onChange={(e) => setAddEmail(e.target.value)}
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Usuário</label>
+              {loadingCandidates ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>Carregando…</p>
+              ) : (
+                <select
+                  value={selectedUserId}
+                  onChange={(e) => setSelectedUserId(e.target.value)}
+                  className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
+                  required
+                >
+                  <option value="">Selecione…</option>
+                  {candidates.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name}
+                      {c.email ? ` — ${c.email}` : ''}
+                    </option>
+                  ))}
+                </select>
+              )}
+              {!loadingCandidates && candidates.length === 0 && (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>
+                  Não há usuários ativos pendentes de acesso. Todos já possuem entrada ao JapStation ou não há outros cadastros.
+                </p>
+              )}
+            </div>
+            <div>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil no JapStation</label>
+              <select
+                value={selectedRole}
+                onChange={(e) => setSelectedRole(e.target.value as 'user' | 'manager' | 'head')}
                 className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
-                placeholder="usuario@empresa.com"
-                required
-                autoFocus
-              />
+              >
+                <option value="user">Membro</option>
+                <option value="manager">Gerente</option>
+                {isPlatformAdmin ? <option value="head">Head</option> : null}
+              </select>
+              {!isPlatformAdmin && (
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-1', DesignTokens.text.tertiary)}>
+                  Somente administradores podem atribuir perfil Head.
+                </p>
+              )}
             </div>
             <div className={`flex justify-end ${DesignTokens.spacing.gapSmall} pt-2`}>
-              <button type="button" onClick={() => { setShowAddModal(false); setAddEmail(''); }} className={DesignTokens.button.secondary}>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowAddModal(false);
+                  setSelectedUserId('');
+                  setSelectedRole('user');
+                }}
+                className={DesignTokens.button.secondary}
+              >
                 Cancelar
               </button>
-              <button type="submit" disabled={saving} className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}>
-                {saving ? 'Adicionando...' : 'Adicionar'}
+              <button
+                type="submit"
+                disabled={saving || !selectedUserId || candidates.length === 0}
+                className={clsx(DesignTokens.button.primary, 'disabled:opacity-50')}
+              >
+                {saving ? 'Adicionando...' : 'Conceder acesso'}
               </button>
             </div>
           </form>
@@ -310,7 +391,7 @@ export function ConfigMembrosPage() {
                     DesignTokens.typography.onDarkSurface
                   )}
                 >
-                  {viewMember.role}
+                  {formatPlatformRole(viewMember.role)}
                 </span>
               </p>
             </div>

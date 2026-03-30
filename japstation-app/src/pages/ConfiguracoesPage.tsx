@@ -12,6 +12,7 @@ import { ConfigPerfilPage } from '@/pages/configuracoes/ConfigPerfilPage';
 import { ConfigCamposPage } from '@/pages/configuracoes/ConfigCamposPage';
 import { LoadingView } from '@/components/ui/LoadingView';
 import { teamService } from '@/services/team.service';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 
 type Section = {
   id: string;
@@ -23,16 +24,18 @@ type Section = {
   iconColor: string;
 };
 
+/** Só admin/head (papel elevado na plataforma). */
+const JAPSTATION_MEMBROS_SECTION: Section = {
+  id: 'membros',
+  path: 'membros',
+  label: 'Membros',
+  icon: Users,
+  desc: 'Quem acessa o JapStation, perfis e convites (admin e head).',
+  iconBg: 'bg-violet-100',
+  iconColor: 'text-violet-700',
+};
+
 const ADMIN_SECTIONS: Section[] = [
-  {
-    id: 'membros',
-    path: 'membros',
-    label: 'Membros',
-    icon: Users,
-    desc: 'Quem acessa o JapStation, perfis e status de convite.',
-    iconBg: 'bg-violet-100',
-    iconColor: 'text-violet-700',
-  },
   {
     id: 'permissoes',
     path: 'permissoes',
@@ -279,11 +282,15 @@ function ProfilePopover({ user, info, onClose }: { user: any; info: PersonalInfo
 function ConfiguracoesHome() {
   const { user, isReady } = useAuthGuard();
   const isAdminOrGerente = useIsAdminOrGerente();
+  const canManageJapStationMembros = useMemo(() => isJapStationElevatedUser(user), [user]);
   const personalInfo = usePersonalInfo(user?.id);
   const [search, setSearch] = useState('');
   const [showProfile, setShowProfile] = useState(false);
 
-  const adminSections = isAdminOrGerente ? ADMIN_SECTIONS : [];
+  const adminSections = [
+    ...(canManageJapStationMembros ? [JAPSTATION_MEMBROS_SECTION] : []),
+    ...(isAdminOrGerente ? ADMIN_SECTIONS : []),
+  ];
   const userSections = USER_SECTIONS;
 
   const filteredAdmin = adminSections.filter(

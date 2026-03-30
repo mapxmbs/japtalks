@@ -81,6 +81,14 @@ export interface AccessMember {
   addedAt: string;
 }
 
+/** Usuário da plataforma ainda sem acesso ativo ao JapStation (lista para convite). */
+export interface AccessCandidate {
+  id: string;
+  name: string;
+  email: string | null;
+  role: string;
+}
+
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
 
@@ -105,8 +113,12 @@ export const teamService = {
   listAccess: () =>
     japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access'),
 
-  grantAccess: (email: string) =>
-    japApi.post<{ success: boolean; data: AccessMember }>('/team/access', { email }),
+  /** Candidatos a receber acesso (admin/head). */
+  listAccessCandidates: () =>
+    japApi.get<{ success: boolean; data: AccessCandidate[] }>('/team/access/candidates'),
+
+  grantAccess: (payload: { userId: string; role?: string } | { email: string; role?: string }) =>
+    japApi.post<{ success: boolean; data: AccessMember }>('/team/access', payload),
 
   updateAccess: (userId: string, hasAccess: boolean) =>
     japApi.patch<{ success: boolean; data: { userId: string; hasAccess: boolean } }>(`/team/access/${userId}`, { hasAccess }),
