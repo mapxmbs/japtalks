@@ -12,3 +12,18 @@
 3. Antes de deploy, rodar **`npx prisma migrate status`** e **`npx prisma validate`**.
 
 Os `.sql` antigos desta pasta podem ser referência histórica; alinhar com o time se ainda precisam ser aplicados manualmente em algum ambiente.
+
+## Migração falha ou histórico só no banco
+
+Se `npx prisma migrate status` listar uma migração como **failed** ou referir um nome que **não existe** neste repositório:
+
+1. Corrigir o SQL à mão no banco (staging) com o time.
+2. Marcar o estado na tabela `_prisma_migrations` com os comandos oficiais, por exemplo:
+   - `npx prisma migrate resolve --rolled-back "NOME_DA_MIGRACAO"`
+   - ou `npx prisma migrate resolve --applied "NOME_DA_MIGRACAO"` após aplicar o patch manualmente.
+
+Ver: [Troubleshooting development](https://www.prisma.io/docs/orm/prisma-migrate/workflows/troubleshooting-development).
+
+## Baseline em base já existente (sem apagar dados)
+
+Quando o schema já reflete a produção mas não há pastas de migrate versionadas, o time pode usar **`prisma db pull`** + **`prisma migrate diff`** para gerar um script único de baseline e depois `migrate resolve` — **sempre** em ambiente de teste primeiro.

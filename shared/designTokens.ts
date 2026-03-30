@@ -63,11 +63,28 @@ export const DesignTokens = {
     activeSecondary: 'bg-zinc-800 !text-white hover:bg-zinc-700 hover:!text-white',
   },
 
+  /**
+   * Pilha de z-index (sidebars ~40, modais/portais acima — evita conflito com drawer mobile).
+   * Ver também `hub-layout.css` (--japhub-z-*).
+   */
+  layer: {
+    sidebarBackdrop: 'z-[30]',
+    sidebar: 'z-[40]',
+    sidebarFloatingToggle: 'z-[45]',
+    dropdown: 'z-[60]',
+    /** Loading full-screen — abaixo de modais para diálogos poderem sobrepor */
+    loadingOverlay: 'z-[180]',
+    modalBackdrop: 'z-[220]',
+    modalContent: 'z-[221]',
+    toast: 'z-[340]',
+  },
+
   // Modals (sem moldura fina no container / header / footer)
   modal: {
-    overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4',
+    overlay:
+      'fixed inset-0 bg-black/50 backdrop-blur-sm z-[220] flex items-center justify-center p-4 sm:p-6',
     container:
-      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden flex flex-col relative z-10',
+      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90dvh] overflow-y-auto overflow-x-hidden flex flex-col relative z-[221]',
     header: 'px-6 py-4 bg-zinc-50/80',
     body: 'px-6 py-6 overflow-y-auto flex-1 min-h-0 min-w-0 w-full',
     footer: 'px-6 py-4 bg-zinc-50/60 flex items-center justify-end gap-3 border-0',

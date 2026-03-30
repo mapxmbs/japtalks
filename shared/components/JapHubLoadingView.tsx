@@ -100,17 +100,22 @@ export const JapHubLoadingView: React.FC<JapHubLoadingViewProps> = ({
   const embedded = variant === 'embedded';
 
   const shell = clsx(
-    'flex flex-col items-center justify-center px-4 font-sans',
-    overlay && 'fixed inset-0 z-[100] min-h-0',
-    !overlay && embedded && 'min-h-[min(55vh,380px)] w-full bg-transparent py-12',
-    !overlay && !embedded && 'min-h-screen w-full bg-neutral-100',
+    'flex flex-col items-center justify-center font-sans',
+    /* safe-area: iPhone notch / home indicator */
+    'px-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-[max(0.5rem,env(safe-area-inset-top))]',
+    overlay &&
+      'fixed inset-0 z-[180] min-h-0 min-w-0 bg-neutral-100/95 backdrop-blur-[1px]',
+    !overlay &&
+      embedded &&
+      'min-h-[min(55vh,380px)] w-full max-w-full bg-transparent px-4 py-12',
+    !overlay && !embedded && 'min-h-[100dvh] min-h-screen w-full max-w-full bg-neutral-100',
     overlay && 'bg-neutral-100',
     className
   );
 
   return (
     <div className={shell} role="status" aria-live="polite" aria-label={message}>
-      <div className="text-center">
+      <div className="mx-auto w-full max-w-md text-center">
         <div className={clsx('mx-auto mb-4 flex justify-center', logoClassName)}>
           <JapHubSpinningMark size="lg" logoSrc={logoSrc} />
         </div>

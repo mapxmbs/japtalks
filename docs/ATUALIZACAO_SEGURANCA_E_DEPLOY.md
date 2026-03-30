@@ -17,6 +17,12 @@ A branch **JapStation** incorporou a `main` no commit **`973d1ea2`** (inclui `fi
 
 Foi adicionado **`dashboard-app/.npmrc`** com `legacy-peer-deps=true` para o `npm install` aceitar **jspdf@4** com **jspdf-autotable@5** (peer declarado só até jspdf 3). O **`tsconfig.json`** do dashboard exclui `*.test.tsx` do `tsc` de produção para não quebrar o build.
 
+### Layout, modais e mobile
+
+- **`DesignTokens.layer`** e **`shared/hub-layout.css`** definem a pilha de **z-index** (sidebar ~40, loading ~180, modais ~220, toasts ~340) para modais não ficarem por baixo da sidebar e vice-versa.
+- **JapStation**: em ecrãs **`lg`**, a sidebar continua em flex; abaixo de **`lg`**, menu em **gaveta** com botão no topbar e backdrop (mesmo padrão que o Sistema Admin).
+- **Telas de carregamento** (`JapHubLoadingView`): `100dvh`, safe-area e conteúdo centrado.
+
 ## Dependências e segurança (npm)
 
 ### Raiz do monorepo (`package.json`)

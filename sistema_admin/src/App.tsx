@@ -81,7 +81,7 @@ const LayoutWithStaticFooter: React.FC<LayoutWithStaticFooterProps> = ({
             title={headerMeta?.title}
             subtitle={headerMeta?.subtitle}
           />
-          <div className="main-container pt-3 pb-6 lg:pt-4 lg:pb-8 px-6 lg:px-8 xl:px-10">
+          <div className="main-container pt-3 pb-6 sm:pt-4 sm:pb-8 lg:px-8 xl:px-10">
             <Suspense fallback={<PageLoadingFallback />}>
               <Routes>
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />
