@@ -180,18 +180,28 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
 
   useEffect(() => {
     let cancelled = false
+    let ownedBlobUrl: string | null = null
     setLoadingPreview(true)
     setPreviewUrl(null)
 
     const load = async () => {
       try {
-        const url = await filesApi.getFileThumbnailUrl(file.fileId)
+        let url: string
+        // Sempre baixar o arquivo original para o overlay: PDFs precisam do blob
+        // e imagens devem exibir em resolução completa (thumbnail é só 256 px)
+        const blob = await filesApi.downloadFileBlob(file.fileId)
+        if (cancelled) return
+        url = URL.createObjectURL(blob)
+        ownedBlobUrl = url
         if (!cancelled) setPreviewUrl(url)
       } catch { /* ignore */ }
       if (!cancelled) setLoadingPreview(false)
     }
     load()
-    return () => { cancelled = true }
+    return () => {
+      cancelled = true
+      if (ownedBlobUrl) URL.revokeObjectURL(ownedBlobUrl)
+    }
   }, [file.fileId])
 
   useEffect(() => {
@@ -555,7 +565,11 @@ export const SubmissionDetailModal: React.FC<SubmissionDetailModalProps> = ({
       }
     }
 
-    if (typeof value === 'object') return <span className="text-sm text-japhub-text font-mono break-all">{JSON.stringify(value)}</span>
+    if (typeof value === 'object') {
+      let str: string
+      try { str = JSON.stringify(value) } catch { str = '[objeto complexo]' }
+      return <span className="text-sm text-japhub-text font-mono break-all">{str}</span>
+    }
 
     const strVal = String(value)
     if (strVal.length > 200) {

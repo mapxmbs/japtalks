@@ -25,7 +25,7 @@ export default defineConfig(({ command }) => ({
       'react/jsx-runtime': path.resolve(__dirname, 'node_modules/react/jsx-runtime'),
     },
     preserveSymlinks: true,
-    dedupe: ['react', 'react-dom', 'jspdf', 'jspdf-autotable', 'xlsx'],
+    dedupe: ['react', 'react-dom', 'jspdf', 'jspdf-autotable', 'exceljs'],
   },
   optimizeDeps: {
     // Excluir o pacote shared da otimização automática
@@ -36,7 +36,7 @@ export default defineConfig(({ command }) => ({
     include: [
       'jspdf',
       'jspdf-autotable',
-      'xlsx',
+      'exceljs',
     ],
   },
   server: {
@@ -57,7 +57,7 @@ export default defineConfig(({ command }) => ({
         manualChunks(id) {
           if (id.includes('node_modules')) {
             if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts'
-            if (id.includes('jspdf') || id.includes('xlsx')) return 'vendor-export'
+            if (id.includes('jspdf') || id.includes('exceljs')) return 'vendor-export'
             if (id.includes('framer-motion')) return 'vendor-animation'
             if (id.includes('date-fns') || id.includes('lucide-react') || id.includes('clsx')) return 'vendor-ui'
             return 'vendor'

@@ -1,35 +1,8 @@
 import React, { createContext, useContext, useCallback, useState } from 'react';
-import type { Project, ProjectMember, Milestone, Task, TaskStatus, TaskPriority } from '@/types/project';
-import { MOCK_PROJECTS } from '@/data/mockProject';
+import type { Project, ProjectMember, Milestone, Task } from '@/types/project';
 
-/** Marcos iniciais por projeto (id do projeto → marcos) */
-const INITIAL_MILESTONES: Record<string, Milestone[]> = {
-  '1': [
-    { id: 'ms1', name: 'Inicialização', order: 1, completedTasks: 3, totalTasks: 3, status: 'concluido' },
-    { id: 'ms2', name: 'PABX', order: 2, completedTasks: 2, totalTasks: 2, status: 'concluido' },
-    { id: 'ms3', name: 'Portabilidade', order: 3, completedTasks: 4, totalTasks: 5, status: 'aberto' },
-    { id: 'ms4', name: 'Finalização', order: 4, completedTasks: 1, totalTasks: 3, status: 'aberto' },
-  ],
-};
-
-/** Tarefas iniciais por projeto */
-const INITIAL_TASKS: Record<string, Task[]> = {
-  '1': [
-    { id: 't1', title: 'Finalizar implantação', status: 'nao_iniciada', priority: 'alta', milestoneId: 'ms4', responsibleId: 'm3', responsibleName: 'Maite Santos', dueDate: '2026-01-28', attachmentsCount: 3 },
-    { id: 't2', title: 'Enviar documentos de portabilidade', status: 'concluida', priority: 'media', milestoneId: 'ms3', responsibleId: 'm2', responsibleName: 'Marcus Nery', dueDate: '2026-01-20' },
-    { id: 't3', title: 'Testar linhas portadas', status: 'concluida', priority: 'alta', milestoneId: 'ms3', responsibleId: 'm2', responsibleName: 'Marcus Nery', dueDate: '2026-01-22' },
-  ],
-};
-
-/** Usuários disponíveis para adicionar a projetos (pool da empresa) */
-export const MOCK_AVAILABLE_USERS: ProjectMember[] = [
-  { id: 'pm1', name: 'Marilia Ymaê', email: 'marilia@empresa.com', especialidadePrincipal: 'Product Manager / PO', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-  { id: 'm2', name: 'Marcus Nery', email: 'marcus@empresa.com', especialidadePrincipal: 'Backend Developer', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-  { id: 'm3', name: 'Maite Santos', email: 'maite@empresa.com', especialidadePrincipal: 'QA / Tester', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-  { id: 'm4', name: 'Renan Amorim', email: 'renan@empresa.com', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-  { id: 'u5', name: 'Ana Costa', email: 'ana@empresa.com', especialidadePrincipal: 'Frontend Developer', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-  { id: 'u6', name: 'Pedro Lima', email: 'pedro@empresa.com', especialidadePrincipal: 'DevOps / Infra', activeTasks: 0, totalActive: 0, overdue: 0, planned: 0 },
-];
+/** Usuários disponíveis para adicionar a projetos — legado (ProjectHeader); preferir API de time */
+export const MOCK_AVAILABLE_USERS: ProjectMember[] = [];
 
 type ProjectsState = {
   projects: Project[];
@@ -66,9 +39,9 @@ function recalcProjectProgress(project: Project, tasks: Task[]): Partial<Project
 }
 
 export const ProjectsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [projects, setProjects] = useState<Project[]>(() => JSON.parse(JSON.stringify(MOCK_PROJECTS)));
-  const [milestonesByProject, setMilestonesByProject] = useState<Record<string, Milestone[]>>(() => ({ ...INITIAL_MILESTONES }));
-  const [tasksByProject, setTasksByProject] = useState<Record<string, Task[]>>(() => ({ ...INITIAL_TASKS }));
+  const [projects, setProjects] = useState<Project[]>([]);
+  const [milestonesByProject, setMilestonesByProject] = useState<Record<string, Milestone[]>>({});
+  const [tasksByProject, setTasksByProject] = useState<Record<string, Task[]>>({});
 
   const getProject = useCallback((id: string) => projects.find((p) => p.id === id), [projects]);
   const getMilestones = useCallback((projectId: string) => milestonesByProject[projectId] ?? [], [milestonesByProject]);

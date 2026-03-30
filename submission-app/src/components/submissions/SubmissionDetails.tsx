@@ -45,6 +45,7 @@ interface SubmissionDetailsProps {
     helpText?: string
     options?: string[]
   }>
+  isLoadingFormFields?: boolean
   className?: string
   variant?: 'modal' | 'page'
 }
@@ -58,6 +59,7 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   onDownload,
   isDownloadingPdf = false,
   formFields = [],
+  isLoadingFormFields = false,
   className = '',
   variant = 'modal'
 }) => {
@@ -262,11 +264,18 @@ export const SubmissionDetails: React.FC<SubmissionDetailsProps> = ({
   const renderResponsesTab = () => (
     <Card background="gray" className="p-6 border border-gray-200">
       <h3 className={clsx(DesignTokens.typography.sectionTitle, 'mb-4 text-japhub-black')}>Respostas do Formulário</h3>
-      <SubmissionResponses
-        responses={submission.submissionData}
-        formFields={formFields}
-        showValidation={false}
-      />
+      {isLoadingFormFields ? (
+        <div className="flex items-center gap-3 py-6 text-japhub-gray-medium">
+          <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark flex-shrink-0" />
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando perguntas...</span>
+        </div>
+      ) : (
+        <SubmissionResponses
+          responses={submission.submissionData}
+          formFields={formFields}
+          showValidation={false}
+        />
+      )}
     </Card>
   )
 

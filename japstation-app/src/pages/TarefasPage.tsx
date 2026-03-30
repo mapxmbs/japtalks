@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check, Loader2 } from 'lucide-react';
+import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -8,7 +8,10 @@ import { tasksService, type TaskListItem } from '@/services/tasks.service';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useJapPermissions } from '@/hooks/useJapPermissions';
 import toast from 'react-hot-toast';
+import { formatDateBR } from '@/utils/formatDate';
+import { LoadingView } from '@/components/ui/LoadingView';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
@@ -20,7 +23,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
-
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary },
@@ -58,6 +60,7 @@ export const TarefasPage = () => {
   const bulkStatusRef = useRef<HTMLDivElement>(null);
 
   const { user } = useAuthGuard();
+  const japPerms = useJapPermissions();
   const [loading, setLoading] = useState(true);
   const [projects, setProjects] = useState<{ id: string; nome: string; codigoInterno: string }[]>([]);
   const [teamMembers, setTeamMembers] = useState<{ id: string; name: string | null }[]>([]);
@@ -102,17 +105,30 @@ export const TarefasPage = () => {
   }, []);
 
   useEffect(() => {
-    fetchTasks();
-  }, [fetchTasks]);
-
-  useEffect(() => {
-    projetosService.listar({ filter: 'todos' }).then(res => {
-      const data = (res.data as any)?.data ?? [];
-      setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-    }).catch(() => {});
-    teamService.listar().then(res => {
-      setTeamMembers((res.data as any)?.data ?? []);
-    }).catch(() => {});
+    let cancelled = false;
+    setLoading(true);
+    Promise.all([
+      tasksService.listar(),
+      projetosService.listar({ filter: 'todos' }),
+      teamService.listar(),
+    ])
+      .then(([tasksRes, projRes, teamRes]) => {
+        if (cancelled) return;
+        setTasks(tasksRes.data?.data ?? []);
+        const data = (projRes.data as { data?: any[] })?.data ?? [];
+        setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+        setTeamMembers((teamRes.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
+      })
+      .catch(() => {
+        if (!cancelled) {
+          toast.error('Erro ao carregar tarefas');
+          setTasks([]);
+        }
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => { cancelled = true; };
   }, []);
 
   const userId = user?.id;
@@ -406,7 +422,7 @@ export const TarefasPage = () => {
         searchPlaceholder="Buscar por título, projeto ou responsável..."
         searchValue={search}
         onSearchChange={setSearch}
-        showPrimaryAction={true}
+        showPrimaryAction={japPerms.canEditDesignated || japPerms.canCreateProjects || japPerms.canManagePlatform}
         primaryActionLabel="Nova tarefa"
         onPrimaryAction={() => setShowNewTaskModal(true)}
       />
@@ -534,22 +550,31 @@ export const TarefasPage = () => {
                     </div>
                   )}
                 </div>
-                <button
-                  onClick={handleBulkDelete}
-                  className={clsx(DesignTokens.button.danger, 'text-sm')}
-                >
-                  <Trash2 className="w-4 h-4" />
-                  Excluir
-                </button>
+                {(japPerms.canDeleteItems || japPerms.canManagePlatform) && (
+                  <button
+                    onClick={handleBulkDelete}
+                    className={clsx(DesignTokens.button.danger, 'text-sm')}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                    Excluir
+                  </button>
+                )}
               </div>
             </div>
           )}
           {loading && tasks.length === 0 ? (
-            <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
-              <div className={clsx("text-center", DesignTokens.text.tertiary)}>
-                <Loader2 className="w-10 h-10 mx-auto mb-3 opacity-40 animate-spin" />
-                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "font-medium")}>Carregando tarefas...</p>
-              </div>
+            <div
+              className={clsx(
+                DesignTokens.border.radius,
+                DesignTokens.border.strong,
+                'border-dashed',
+                DesignTokens.border.default,
+                DesignTokens.bg.secondary,
+                'min-h-[240px]',
+                DesignTokens.animation.transition
+              )}
+            >
+              <LoadingView variant="embedded" message="Carregando tarefas…" className="min-h-[220px] py-8" />
             </div>
           ) : listToShow.length === 0 ? (
             <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
@@ -633,7 +658,7 @@ export const TarefasPage = () => {
                         {task.dataInicio && (
                           <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, DesignTokens.text.tertiary)}>
                             <Calendar className="w-3 h-3" />
-                            <span>Início: {new Date(task.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
+                            <span>Início: {formatDateBR(task.dataInicio)}</span>
                           </p>
                         )}
                       </div>
@@ -647,7 +672,7 @@ export const TarefasPage = () => {
                             : clsx(DesignTokens.text.secondary, DesignTokens.bg.tertiary)
                         )}>
                           <Calendar className="w-3.5 h-3.5" />
-                          {new Date(task.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          {formatDateBR(task.prazo)}
                         </span>
                       )}
                       <span className={clsx(
@@ -851,7 +876,7 @@ export const TarefasPage = () => {
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Prazo</p>
                           <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                             {selectedTask.prazo 
-                              ? new Date(selectedTask.prazo + 'T12:00:00').toLocaleDateString('pt-BR')
+                              ? formatDateBR(selectedTask.prazo)
                               : '—'}
                           </p>
                         </div>
@@ -878,7 +903,7 @@ export const TarefasPage = () => {
                         <div>
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data de Início</p>
                           <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
-                            {new Date(selectedTask.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}
+                            {formatDateBR(selectedTask.dataInicio)}
                           </p>
                         </div>
                       </div>
@@ -942,7 +967,7 @@ export const TarefasPage = () => {
                   {selectedTask.criadoEm && (
                     <div className={clsx("pt-4", DesignTokens.border.default, "border-t")}>
                       <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
-                        Criada em {new Date(selectedTask.criadoEm + 'T12:00:00').toLocaleDateString('pt-BR')}
+                        Criada em {formatDateBR(selectedTask.criadoEm)}
                       </p>
                     </div>
                   )}

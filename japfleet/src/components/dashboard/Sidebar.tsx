@@ -29,7 +29,7 @@ const menuItems = [
 export const Sidebar: React.FC<SidebarProps> = ({ user }) => {
   const handleLogout = () => {
     clearAuth();
-    redirectTo.login();
+    redirectTo.login({ endSession: true });
   };
 
   return (

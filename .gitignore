@@ -85,10 +85,17 @@ CLAUDE.md
 /sketch
 /governanca
 /api-integracao
-/docs
+# Documentação em /docs (exceto guia de deploy versionado)
+/docs/*
+!/docs/ATUALIZACAO_SEGURANCA_E_DEPLOY.md
 
 # Env backups
 **/.env.*.backup
 
 # Git worktrees
 .worktrees/
+
+# Planilhas e relatórios (dados sensíveis)
+*.xlsx
+*.xls
+*.csv

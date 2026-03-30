@@ -17,7 +17,7 @@ import { reportsService } from '@/services/reports.service';
 import type { ExecutiveData, ExecutiveProject, ProjectReportData, TeamPerfItem } from '@/services/reports.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { projetosService } from '@/services/projetos.service';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -121,9 +121,7 @@ export const RelatoriosPage = () => {
   const handleShareLink = () => {
     reportsService.shareLink('executive', undefined, 7).then((res) => {
       const d = (res.data as { data?: { token?: string; url?: string } })?.data;
-      const base = typeof import.meta !== 'undefined' && import.meta.env?.VITE_API_URL
-        ? import.meta.env.VITE_API_URL.replace(/\/$/, '')
-        : window.location.origin;
+      const base = window.location.origin;
       const path = d?.url ?? (d?.token ? `/api/japstation/reports/share/${d.token}` : '');
       const full = path.startsWith('http') ? path : `${base}${path.startsWith('/') ? '' : '/'}${path}`;
       setShareUrl(full);
@@ -209,11 +207,7 @@ export const RelatoriosPage = () => {
         {tab === 'executivo' && (
           <>
             {loading ? (
-              <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-6')}>
-                {[1, 2, 3, 4].map((i) => (
-                  <Skeleton key={i} className={clsx('h-24', DesignTokens.border.radius)} />
-                ))}
-              </div>
+              <LoadingView variant="embedded" message="Carregando relatório executivo…" className="min-h-[280px]" />
             ) : execData ? (
               <>
                 <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-8')}>
@@ -334,10 +328,7 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <div className={DesignTokens.spacing.section}>
-                <Skeleton className={clsx('h-48', DesignTokens.border.radius)} />
-                <Skeleton className={clsx('h-32', DesignTokens.border.radius)} />
-              </div>
+              <LoadingView variant="embedded" message="Carregando relatório do projeto…" className="min-h-[280px]" />
             ) : projectReport ? (
               <>
                 {pieData && (
@@ -433,7 +424,7 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <Skeleton className={clsx('h-64', DesignTokens.border.radius)} />
+              <LoadingView variant="embedded" message="Carregando desempenho do time…" className="min-h-[280px]" />
             ) : (
               <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
                 <table className={clsx('w-full', DesignTokens.typography.label)}>

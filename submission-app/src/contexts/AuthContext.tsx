@@ -24,7 +24,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     clearAuth()
     setUser(null)
     googleAuthService.signOut()
-    redirectTo.login()
+    redirectTo.login({ endSession: true })
   }, [])
 
   useEffect(() => {
@@ -121,7 +121,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         console.error('Erro ao verificar autenticação:', error)
         if (error.response?.status === 401) {
           clearAuth()
-          redirectTo.login()
+          redirectTo.login({ endSession: true })
         } else {
           toast.error('Erro ao verificar permissões')
           setUser(null)
@@ -144,7 +144,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const remaining = getTokenTimeRemaining(token)
 
-      if (remaining < 5 * 60) {
+      if (remaining < 60 * 60) {
         try {
           const newToken = await ensureValidToken()
           if (!newToken) {
@@ -154,7 +154,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           logout()
         }
       }
-    }, 60 * 1000)
+    }, 5 * 60 * 1000)
 
     return () => clearInterval(interval)
   }, [user, logout])

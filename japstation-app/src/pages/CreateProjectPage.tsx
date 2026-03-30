@@ -9,7 +9,7 @@ import { DesignTokens } from '@/constants/designTokens';
 export const CreateProjectPage: React.FC = () => {
   const navigate = useNavigate();
   const [name, setName] = useState('');
-  const [code, setCode] = useState('');
+  const [descricaoCurta, setDescricaoCurta] = useState('');
   const [startDate, setStartDate] = useState('');
   const [plannedEndDate, setPlannedEndDate] = useState('');
   const [pmId, setPmId] = useState('');
@@ -38,7 +38,7 @@ export const CreateProjectPage: React.FC = () => {
     try {
       const payload: CreateProjectPayload = {
         nome: name.trim(),
-        descricaoCurta: code.trim() || null,
+        descricaoCurta: descricaoCurta.trim() || null,
         dataInicio: startDate || null,
         dataTerminoPlanejada: plannedEndDate || null,
         pmId,
@@ -71,13 +71,13 @@ export const CreateProjectPage: React.FC = () => {
           />
         </div>
         <div>
-          <label className="block text-sm font-medium text-japhub-text mb-1">Código interno</label>
+          <label className="block text-sm font-medium text-japhub-text mb-1">Descrição curta</label>
           <input
             type="text"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
+            value={descricaoCurta}
+            onChange={(e) => setDescricaoCurta(e.target.value)}
             className="w-full max-w-md border border-gray-200 rounded-xl px-4 py-2 text-japhub-text"
-            placeholder="Ex: JAP-2026-007"
+            placeholder="Resumo em uma linha (opcional)"
           />
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

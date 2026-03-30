@@ -59,15 +59,6 @@ const App = () => {
         <Suspense fallback={<LoadingView />}>
           <Routes>
             <Route
-              path="/jappay/requests/table"
-              element={
-                <ModulePermissionGuard requireAccess moduleName="jappay">
-                  <PaymentRequestsTablePage />
-                </ModulePermissionGuard>
-              }
-            />
-            
-            <Route
               path="*"
               element={
                 <FinanceLayout user={user}>
@@ -91,6 +82,14 @@ const App = () => {
                             <DashboardPage />
                           </ModulePermissionGuard>
                         } 
+                      />
+                      <Route
+                        path="/jappay/requests/table"
+                        element={
+                          <ModulePermissionGuard requireAccess moduleName="jappay">
+                            <PaymentRequestsTablePage />
+                          </ModulePermissionGuard>
+                        }
                       />
                       <Route
                         path="/jappay/requests"

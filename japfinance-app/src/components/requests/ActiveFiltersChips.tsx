@@ -1,4 +1,6 @@
 import { X } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { ListPaymentRequestsQuery } from '../../services/types';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
@@ -9,8 +11,13 @@ interface ActiveFiltersChipsProps {
   onClearAll: () => void;
 }
 
-export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: ActiveFiltersChipsProps) => {
-  const activeFilters: Array<{ key: keyof ListPaymentRequestsQuery; label: string }> = [];
+type ChipEntry = { key: keyof ListPaymentRequestsQuery; label: string };
+
+/** Usado para decidir se a faixa de chips (card) deve ser renderizada. */
+export function collectActivePaymentRequestFilterChips(
+  filters: Partial<ListPaymentRequestsQuery>
+): ChipEntry[] {
+  const activeFilters: ChipEntry[] = [];
 
   if (filters.dueStart && filters.dueEnd) {
     activeFilters.push({
@@ -91,21 +98,31 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
     });
   }
 
+  return activeFilters;
+}
+
+export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: ActiveFiltersChipsProps) => {
+  const activeFilters = collectActivePaymentRequestFilterChips(filters);
+
   if (activeFilters.length === 0) {
     return null;
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {activeFilters.map((filter) => (
         <span
           key={filter.key}
-          className="inline-flex items-center gap-1 rounded-full border border-info-200 bg-info-50 px-2 py-0.5 text-xs text-info-900"
+          className={clsx(
+            'inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs',
+            DesignTokens.japhub.text.primary,
+          )}
         >
-          <span className="truncate max-w-[200px]">{filter.label}</span>
+          <span className="truncate max-w-[220px]">{filter.label}</span>
           <button
+            type="button"
             onClick={() => onRemoveFilter(filter.key)}
-            className="text-info-700 hover:text-info-900 shrink-0"
+            className="shrink-0 rounded-full p-0.5 text-japhub-gray-medium hover:bg-zinc-200/80 hover:text-japhub-text"
             aria-label="Remover filtro"
           >
             <X className="h-3 w-3" />
@@ -114,8 +131,9 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
       ))}
       {activeFilters.length > 1 && (
         <button
+          type="button"
           onClick={onClearAll}
-          className="text-xs font-semibold text-info-700 hover:text-info-900"
+          className={clsx(DesignTokens.typography.bodySmall, 'font-semibold text-japhub-gray-dark hover:underline')}
         >
           Limpar todos
         </button>
@@ -123,10 +141,3 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
     </div>
   );
 };
-
-
-
-
-
-
-

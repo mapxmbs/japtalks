@@ -43,6 +43,8 @@ export function useSubmissionStream({
 }: UseSubmissionStreamOptions) {
   const eventSourceRef = useRef<EventSource | null>(null)
   const retryDelayRef = useRef(INITIAL_RETRY_DELAY)
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const mountedRef = useRef(true)
 
   const onNewRef = useRef(onNew)
   const onUpdatedRef = useRef(onUpdated)
@@ -51,57 +53,81 @@ export function useSubmissionStream({
   onUpdatedRef.current = onUpdated
   onDeletedRef.current = onDeleted
 
-  const connect = useCallback(async () => {
-    if (!formId || !enabled) return
-
-    const token = await ensureValidToken() || localStorage.getItem('japhub_token')
-    if (!token) return
-
-    const baseUrl = apiUrl.build('/v2')
-    const url = `${baseUrl}/forms/${formId}/stream?token=${encodeURIComponent(token)}`
-
-    const es = new EventSource(url)
-    eventSourceRef.current = es
-
-    es.addEventListener('submission:new', (e) => {
-      try {
-        const data: SubmissionEvent = JSON.parse(e.data)
-        onNewRef.current?.(data)
-      } catch { /* ignore parse errors */ }
-    })
-
-    es.addEventListener('submission:updated', (e) => {
-      try {
-        const data: SubmissionEvent = JSON.parse(e.data)
-        onUpdatedRef.current?.(data)
-      } catch { /* ignore */ }
-    })
-
-    es.addEventListener('submission:deleted', (e) => {
-      try {
-        const data: SubmissionEvent = JSON.parse(e.data)
-        onDeletedRef.current?.(data)
-      } catch { /* ignore */ }
-    })
-
-    es.addEventListener('connected', () => {
-      retryDelayRef.current = INITIAL_RETRY_DELAY
-    })
-
-    es.onerror = () => {
-      es.close()
+  const cleanup = useCallback(() => {
+    if (retryTimerRef.current) {
+      clearTimeout(retryTimerRef.current)
+      retryTimerRef.current = null
+    }
+    if (eventSourceRef.current) {
+      eventSourceRef.current.close()
       eventSourceRef.current = null
+    }
+  }, [])
+
+  const connect = useCallback(async () => {
+    if (!formId || !enabled || !mountedRef.current) return
+
+    cleanup()
+
+    try {
+      const token = await ensureValidToken() || localStorage.getItem('japhub_token')
+      if (!token || !mountedRef.current) return
+
+      const baseUrl = apiUrl.build('/v2')
+      const url = `${baseUrl}/forms/${formId}/stream?token=${encodeURIComponent(token)}`
+
+      const es = new EventSource(url)
+      eventSourceRef.current = es
+
+      es.addEventListener('submission:new', (e) => {
+        try {
+          const data: SubmissionEvent = JSON.parse(e.data)
+          onNewRef.current?.(data)
+        } catch { /* ignore parse errors */ }
+      })
+
+      es.addEventListener('submission:updated', (e) => {
+        try {
+          const data: SubmissionEvent = JSON.parse(e.data)
+          onUpdatedRef.current?.(data)
+        } catch { /* ignore */ }
+      })
+
+      es.addEventListener('submission:deleted', (e) => {
+        try {
+          const data: SubmissionEvent = JSON.parse(e.data)
+          onDeletedRef.current?.(data)
+        } catch { /* ignore */ }
+      })
+
+      es.addEventListener('connected', () => {
+        retryDelayRef.current = INITIAL_RETRY_DELAY
+      })
+
+      es.onerror = () => {
+        es.close()
+        if (eventSourceRef.current === es) {
+          eventSourceRef.current = null
+        }
+        if (!mountedRef.current) return
+        const delay = retryDelayRef.current
+        retryDelayRef.current = Math.min(delay * 2, MAX_RETRY_DELAY)
+        retryTimerRef.current = setTimeout(connect, delay)
+      }
+    } catch {
+      if (!mountedRef.current) return
       const delay = retryDelayRef.current
       retryDelayRef.current = Math.min(delay * 2, MAX_RETRY_DELAY)
-      setTimeout(connect, delay)
+      retryTimerRef.current = setTimeout(connect, delay)
     }
-  }, [formId, enabled])
+  }, [formId, enabled, cleanup])
 
   useEffect(() => {
+    mountedRef.current = true
     connect()
     return () => {
-      eventSourceRef.current?.close()
-      eventSourceRef.current = null
+      mountedRef.current = false
+      cleanup()
     }
-  }, [connect])
+  }, [connect, cleanup])
 }

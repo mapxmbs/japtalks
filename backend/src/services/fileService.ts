@@ -99,6 +99,8 @@ export class FileService {
       label?: string;
       subscriptionRenewalId?: string;
       subscriptionId?: string; // Comprovante de criação da assinatura (1:1)
+      /** JapForm: campo sem lista "Tipos aceitos" — aceita qualquer MIME dentro do limite de tamanho */
+      relaxedMimeValidation?: boolean;
     }
   ): Promise<FileUploadResult> {
     try {
@@ -109,39 +111,47 @@ export class FileService {
 
       // Validar tipo - normalizar mimetype (remover espaços, converter para lowercase)
       const normalizedMimeType = file.mimetype.toLowerCase().trim();
-      const normalizedAllowedTypes = ALLOWED_MIME_TYPES.map(type => type.toLowerCase().trim());
       const fileExtension = path.extname(file.originalname).toLowerCase();
-      
-      // Verificar se o mimetype está na lista permitida
-      let isValidMimeType = normalizedAllowedTypes.includes(normalizedMimeType);
-      let finalMimeType = file.mimetype;
-      
-      // Se não estiver, tentar validar pela extensão do arquivo
-      if (!isValidMimeType) {
-        const expectedMimeType = EXTENSION_TO_MIME_TYPE[fileExtension];
-        
-        if (expectedMimeType && normalizedAllowedTypes.includes(expectedMimeType.toLowerCase())) {
-          // Se a extensão corresponde a um tipo permitido, aceitar mesmo com mimetype diferente
-          logger.info('✅ Arquivo aceito pela extensão', {
+
+      let isValidMimeType: boolean;
+      let finalMimeType: string;
+
+      if (options?.relaxedMimeValidation) {
+        isValidMimeType = true;
+        finalMimeType =
+          normalizedMimeType ||
+          EXTENSION_TO_MIME_TYPE[fileExtension] ||
+          'application/octet-stream';
+      } else {
+        const normalizedAllowedTypes = ALLOWED_MIME_TYPES.map(type => type.toLowerCase().trim());
+        isValidMimeType = normalizedAllowedTypes.includes(normalizedMimeType);
+        finalMimeType = file.mimetype;
+
+        if (!isValidMimeType) {
+          const expectedMimeType = EXTENSION_TO_MIME_TYPE[fileExtension];
+
+          if (expectedMimeType && normalizedAllowedTypes.includes(expectedMimeType.toLowerCase())) {
+            logger.info('✅ Arquivo aceito pela extensão', {
+              originalName: file.originalname,
+              extension: fileExtension,
+              receivedMimeType: file.mimetype,
+              expectedMimeType: expectedMimeType
+            });
+            isValidMimeType = true;
+            finalMimeType = expectedMimeType;
+          }
+        }
+
+        if (!isValidMimeType) {
+          logger.warn('❌ Tipo de arquivo rejeitado', {
+            received: file.mimetype,
+            normalized: normalizedMimeType,
             originalName: file.originalname,
             extension: fileExtension,
-            receivedMimeType: file.mimetype,
-            expectedMimeType: expectedMimeType
+            allowed: ALLOWED_MIME_TYPES,
           });
-          isValidMimeType = true;
-          finalMimeType = expectedMimeType; // Usar o mimetype correto baseado na extensão
+          throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}. Tipos permitidos: ${ALLOWED_MIME_TYPES.join(', ')}`);
         }
-      }
-      
-      if (!isValidMimeType) {
-        logger.warn('❌ Tipo de arquivo rejeitado', {
-          received: file.mimetype,
-          normalized: normalizedMimeType,
-          originalName: file.originalname,
-          extension: fileExtension,
-          allowed: ALLOWED_MIME_TYPES,
-        });
-        throw new Error(`Tipo de arquivo não permitido: ${file.mimetype}. Tipos permitidos: ${ALLOWED_MIME_TYPES.join(', ')}`);
       }
 
       // Gerar nome único

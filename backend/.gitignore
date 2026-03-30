@@ -6,6 +6,7 @@ yarn-error.log*
 
 # Environment variables
 .env
+env
 .env.local
 .env.development.local
 .env.test.local
@@ -76,8 +77,9 @@ jspm_packages/
 # TernJS port file
 .tern-port
 
-# Prisma
-prisma/migrations/
+# Prisma (README da pasta de migrações é versionado; demais entradas novas costumam ser locais)
+prisma/migrations/**
+!prisma/migrations/README.md
 
 # Debug dumps (JotForm raw JSON)
 debug/

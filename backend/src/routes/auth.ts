@@ -78,7 +78,7 @@ router.post('/login', async (req: Request, res: Response) => {
         role: user.role 
       },
       jwtSecret,
-      { expiresIn: '30m' }
+      { expiresIn: '8h' }
     );
 
     // Gerar refresh token
@@ -86,7 +86,7 @@ router.post('/login', async (req: Request, res: Response) => {
     const refreshToken = jwt.sign(
       { userId: user.id, id: user.id, type: 'refresh' },
       jwtRefreshSecret,
-      { expiresIn: '7d' }
+      { expiresIn: '30d' }
     );
 
     // Dados do usuário para resposta (sem senha)
@@ -240,14 +240,22 @@ router.post('/refresh', async (req: Request, res: Response) => {
           role: user.role
         },
         jwtSecret,
-        { expiresIn: '30m' }
+        { expiresIn: '8h' }
+      );
+
+      // Rotacionar refresh token para manter sessão ativa indefinidamente
+      const newRefreshToken = jwt.sign(
+        { userId: user.id, id: user.id, type: 'refresh' },
+        jwtRefreshSecret,
+        { expiresIn: '30d' }
       );
       
       logger.info(`Token renovado para usuário ${user.email}`);
       
       return res.json({
         success: true,
-        accessToken: newAccessToken
+        accessToken: newAccessToken,
+        refreshToken: newRefreshToken
       });
     } catch (jwtError) {
       return res.status(401).json({

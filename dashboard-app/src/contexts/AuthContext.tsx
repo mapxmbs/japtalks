@@ -95,13 +95,13 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             if (!newToken) {
               clearAuth()
               toast.error('Sua sessão expirou')
-              redirectTo.login()
+              redirectTo.login({ endSession: true })
               return
             }
           } catch {
             clearAuth()
             toast.error('Sua sessão expirou')
-            redirectTo.login()
+            redirectTo.login({ endSession: true })
             return
           }
         }
@@ -157,7 +157,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         if (error.response?.status === 401) {
           clearAuth()
-          redirectTo.login()
+          redirectTo.login({ endSession: true })
         } else {
           setError('Erro ao verificar autenticação')
           toast.error('Erro ao verificar permissões')
@@ -182,21 +182,21 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
 
       const remaining = getTokenTimeRemaining(token);
 
-      if (remaining < 5 * 60) {
+      if (remaining < 60 * 60) {
         try {
           const newToken = await ensureValidToken();
           if (!newToken) {
             clearAuth();
             toast.error('Sua sessão expirou');
-            redirectTo.login();
+            redirectTo.login({ endSession: true });
           }
         } catch {
           clearAuth();
           toast.error('Sua sessão expirou');
-          redirectTo.login();
+          redirectTo.login({ endSession: true });
         }
       }
-    }, 60 * 1000);
+    }, 5 * 60 * 1000);
 
     return () => clearInterval(interval);
   }, [user]);
@@ -207,7 +207,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const cleanup = setupVisibilityRefresh(() => {
       clearAuth();
       toast.error('Sua sessão expirou');
-      redirectTo.login();
+      redirectTo.login({ endSession: true });
     });
 
     return cleanup;
@@ -303,7 +303,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setUser(null)
       setError(null)
       googleAuthService.signOut()
-      redirectTo.login()
+      redirectTo.login({ endSession: true })
     } catch (error) {
       console.error('Erro no logout:', error)
       setError('Erro no logout')

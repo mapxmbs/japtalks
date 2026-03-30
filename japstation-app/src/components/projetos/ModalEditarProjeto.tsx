@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
 import { Modal } from '@/components/ui/Modal';
-import { teamService, type TeamMember } from '@/services/team.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
 import {
   SETORES,
@@ -83,7 +83,6 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   const [team, setTeam] = useState<TeamMember[]>([]);
 
   const [nome, setNome] = useState(project.nome);
-  const [codigoInterno, setCodigoInterno] = useState(project.codigoInterno ?? '');
   const [descricaoCurta, setDescricaoCurta] = useState(project.descricaoCurta ?? '');
   const [setores, setSetores] = useState<Set<string>>(new Set(project.setores ?? []));
   const [categoria, setCategoria] = useState(project.categoria ?? '');
@@ -125,10 +124,9 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   }, [project.id, project.projetoMacroId]);
 
   useEffect(() => {
-    teamService.listar().then((res) => {
-      const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      setTeam(data);
-    }).catch(() => setTeam([]));
+    fetchTeamForProjectForm()
+      .then((data) => setTeam(data))
+      .catch(() => setTeam([]));
   }, []);
 
   const toggleSetor = useCallback((s: string) => {
@@ -186,7 +184,6 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
     e.preventDefault();
     onSave({
       nome: nome.trim(),
-      codigoInterno: codigoInterno.trim() || undefined,
       descricaoCurta: descricaoCurta.trim() || null,
       setores: [...setores],
       categoria: categoria || null,
@@ -224,10 +221,6 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
           <div>
             <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Nome *</label>
             <input type="text" value={nome} onChange={(e) => setNome(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} required />
-          </div>
-          <div>
-            <label className={clsx('block mb-1.5', DesignTokens.typography.label)}>Código interno</label>
-            <input type="text" value={codigoInterno} onChange={(e) => setCodigoInterno(e.target.value)} className={clsx(DesignTokens.form.controlSm, DesignTokens.typography.body)} />
           </div>
           {showMacroSelector && (
             <div>

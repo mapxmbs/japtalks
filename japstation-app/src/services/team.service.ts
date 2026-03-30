@@ -9,6 +9,10 @@ export interface TeamMember {
   role: string;
   especialidadePrincipal: string;
   especialidadesSecundarias: string[];
+  apelido: string | null;
+  dataAniversario: string | null;
+  dataInicioEmpresa: string | null;
+  statusMessage: string | null;
 }
 
 export interface TeamListResponse {
@@ -21,8 +25,8 @@ export interface WorkloadItem {
   name: string;
   totalTarefas: number;
   totalProjetos: number;
-  complexidadeMedia: number; // 1-5 (BAIXA=1, MEDIA=3, ALTA=5)
-  percentual: number; // Calculado baseado em tarefas, projetos e complexidade
+  complexidadeMedia: number;
+  percentual: number;
   status: string;
 }
 
@@ -42,12 +46,129 @@ export interface MemberTaskItem {
   milestone?: { id: string; nome: string } | null;
 }
 
+export interface MemberProfile {
+  id: string;
+  name: string;
+  email: string | null;
+  apelido: string | null;
+  dataAniversario: string | null;
+  dataInicioEmpresa: string | null;
+  statusMessage: string | null;
+}
+
+export interface MemberProfileStats extends MemberProfile {
+  tarefasConcluidas: number;
+  tarefasAtrasadas: number;
+  notasFeitas: number;
+  projetos: Array<{ id: string; nome: string; status: string }>;
+}
+
+export interface UpdateProfilePayload {
+  apelido?: string;
+  dataAniversario?: string;
+  dataInicioEmpresa?: string;
+  statusMessage?: string;
+}
+
+export interface AccessMember {
+  id: string;
+  userId: string;
+  name: string;
+  email: string | null;
+  role: string;
+  japRole: string;
+  hasAccess: boolean;
+  isActive: boolean;
+  addedAt: string;
+}
+
+/** Usuário da plataforma ainda sem acesso ativo ao JapStation (lista para convite). */
+export interface AccessCandidate {
+  id: string;
+  name: string;
+  email: string | null;
+  role: string;
+}
+
+function accessRowsToTeamMembers(rows: AccessMember[]): TeamMember[] {
+  return rows
+    .filter((a) => a.hasAccess && a.isActive)
+    .map((a) => ({
+      id: a.userId,
+      name: a.name,
+      email: a.email,
+      activeTasks: 0,
+      projectCount: 0,
+      role: a.role,
+      especialidadePrincipal: a.role,
+      especialidadesSecundarias: [] as string[],
+      apelido: null,
+      dataAniversario: null,
+      dataInicioEmpresa: null,
+      statusMessage: null,
+    }))
+    .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR', { sensitivity: 'base' }));
+}
+
+/**
+ * Lista utilizadores com acesso ativo ao JapStation (para PM/membros ao criar/editar projeto).
+ * Usa GET /team/directory; se falhar, faz fallback em GET /team/access.
+ */
+export async function fetchTeamForProjectForm(): Promise<TeamMember[]> {
+  try {
+    const res = await japApi.get<TeamListResponse>('/team/directory');
+    if (res.data?.success !== true) throw new Error('directory not ok');
+    return Array.isArray(res.data.data) ? res.data.data : [];
+  } catch (first) {
+    try {
+      const res = await japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access');
+      if (res.data?.success !== true) throw first;
+      return accessRowsToTeamMembers(res.data.data ?? []);
+    } catch {
+      throw first;
+    }
+  }
+}
+
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
+
+  listDirectory: () => japApi.get<TeamListResponse>('/team/directory'),
 
   workload: (period?: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
     japApi.get<WorkloadResponse>('/team/workload', { params: period ? { period } : {} }),
 
   getMemberTasks: (userId: string) =>
     japApi.get<{ success: boolean; data: MemberTaskItem[] }>(`/team/${userId}/tasks`),
+
+  // Perfil do próprio usuário autenticado
+  getOwnProfile: () =>
+    japApi.get<{ success: boolean; data: MemberProfile }>('/team/profile'),
+
+  updateOwnProfile: (payload: UpdateProfilePayload) =>
+    japApi.patch<{ success: boolean; data: MemberProfile }>('/team/profile', payload),
+
+  // Perfil + stats de outro membro
+  getMemberProfile: (userId: string) =>
+    japApi.get<{ success: boolean; data: MemberProfileStats }>(`/team/${userId}/profile`),
+
+  // Gestão de acessos (admin)
+  listAccess: () =>
+    japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access'),
+
+  /** Candidatos a receber acesso (admin/head) — usuários sem acesso ativo. */
+  listAccessCandidates: () =>
+    japApi.get<{ success: boolean; data: AccessCandidate[] }>('/team/access/candidates'),
+
+  grantAccess: (payload: { userId: string; role?: string } | { email: string; role?: string }) =>
+    japApi.post<{ success: boolean; data: AccessMember }>('/team/access', payload),
+
+  updateAccess: (userId: string, hasAccess: boolean, japRole?: string) =>
+    japApi.patch<{ success: boolean; data: { userId: string; hasAccess: boolean; japRole: string } }>(
+      `/team/access/${userId}`,
+      { hasAccess, ...(japRole !== undefined && { japRole }) }
+    ),
+
+  revokeAccess: (userId: string) =>
+    japApi.delete<{ success: boolean; message: string }>(`/team/access/${userId}`),
 };

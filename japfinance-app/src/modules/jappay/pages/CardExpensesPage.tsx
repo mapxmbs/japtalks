@@ -592,7 +592,7 @@ export const CardExpensesPage = () => {
   }, [statusFilter, isLoading]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
       <PageToolbar
         filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={statusFilter}
@@ -706,12 +706,12 @@ export const CardExpensesPage = () => {
               const totalDespesas = monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0);
               
               return (
-                <div key={monthYear} className="mb-6 rounded-2xl border border-zinc-200 bg-white shadow-md overflow-hidden">
+                <div key={monthYear} className="mb-6 rounded-lg border border-zinc-200 bg-white overflow-hidden">
                   {/* Header do Mês — clicável para expandir/recolher */}
                   <button
                     type="button"
                     onClick={() => toggleMonth(monthYear)}
-                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-2xl"
+                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-lg"
                     aria-expanded={isMonthExpanded}
                   >
                     <div className="flex items-center gap-3">
@@ -773,7 +773,7 @@ export const CardExpensesPage = () => {
                       return (
                         <div key={groupKey} className="mb-4">
                           {/* Card de Fatura — padrão Japurá */}
-                          <div className="rounded-2xl border border-zinc-200 bg-white shadow-md transition-all hover:shadow-lg">
+                          <div className="rounded-lg border border-zinc-200 bg-white transition-all hover:shadow-lg">
                             {/* Header da Fatura */}
                             <div className="p-5">
                               <div className="flex items-start justify-between gap-4">
@@ -867,7 +867,7 @@ export const CardExpensesPage = () => {
 
                             {/* Lista de Despesas - Cards ao invés de Tabela */}
                             {isExpanded && (
-                              <div className="border-t border-zinc-200 bg-neutral-50/50">
+                              <div className="border-t border-zinc-200 bg-zinc-50/50">
                                 <div className="p-5">
                                   <div className="flex items-center justify-between mb-4">
                                     <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-sm', '!text-japhub-gray-medium', 'uppercase tracking-wide')}>
@@ -962,7 +962,7 @@ export const CardExpensesPage = () => {
                                                     variant="ghost"
                                                     size="sm"
                                                     onClick={() => setSelectedRequestForHistory(request)}
-                                                    className="text-japhub-gray-medium hover:text-japhub-text hover:bg-neutral-100"
+                                                    className="text-japhub-gray-medium hover:text-japhub-text hover:bg-zinc-100"
                                                     aria-label="Ver histórico"
                                                     title="Ver histórico"
                                                   >

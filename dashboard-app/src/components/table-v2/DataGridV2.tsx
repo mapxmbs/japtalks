@@ -91,17 +91,27 @@ const COLUMN_TYPE_ICON: Record<string, React.FC<{ className?: string }>> = {
 // Helpers
 // ============================================================================
 
-function toSearchableText(val: unknown): string {
-  if (val == null) return ''
+function toSearchableText(val: unknown, depth = 0): string {
+  if (val == null || depth > 5) return ''
   if (typeof val === 'string') return val.toLowerCase()
   if (typeof val === 'number' || typeof val === 'boolean') return String(val).toLowerCase()
   if (Array.isArray(val)) {
-    return val.map((item) => toSearchableText(item)).join(' ')
+    return val.map((item) => toSearchableText(item, depth + 1)).join(' ')
   }
   if (typeof val === 'object') {
-    return Object.values(val as Record<string, unknown>).map((v) => toSearchableText(v)).join(' ')
+    try {
+      return Object.values(val as Record<string, unknown>).map((v) => toSearchableText(v, depth + 1)).join(' ')
+    } catch { return '' }
   }
   return String(val).toLowerCase()
+}
+
+function safeStringify(value: unknown): string {
+  try {
+    return JSON.stringify(value)
+  } catch {
+    return '[objeto complexo]'
+  }
 }
 
 // ============================================================================
@@ -602,7 +612,7 @@ const CellDisplay = React.memo<CellDisplayProps>(({ value, col, isExpanded }) =>
 
   return (
     <span className={`text-sm text-japhub-text block ${isExpanded ? 'break-words' : 'truncate'}`}>
-      {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+      {typeof value === 'object' ? safeStringify(value) : String(value)}
     </span>
   )
 })

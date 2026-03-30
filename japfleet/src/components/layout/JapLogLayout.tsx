@@ -41,7 +41,7 @@ export const JapLogLayout = ({ children, user }: JapLogLayoutProps) => {
     }
     clearAuth();
     toast.success('Sessão encerrada');
-    redirectTo.apps('vehicle');
+    redirectTo.login({ endSession: true });
   }, []);
   const location = useLocation();
   const mainRef = useRef<HTMLElement>(null);

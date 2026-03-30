@@ -24,6 +24,10 @@ const PAGE_METADATA: Record<string, { title: string; subtitle: string }> = {
     title: 'Dashboard JAPPay',
     subtitle: 'Visão geral do período, indicadores e ações rápidas.',
   },
+  '/jappay/requests/table': {
+    title: 'Solicitações de Pagamento',
+    subtitle: 'Visão tabular, filtros avançados, exportação e ações em massa.',
+  },
   '/jappay/requests': {
     title: 'Solicitações de Pagamento',
     subtitle: 'Centralize requisições, valide duplicidades e garanta informações completas.',
@@ -115,19 +119,28 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
   const current = useMemo(() => {
     const pathname = location.pathname.replace(/^\/japfinance/, '') || '/';
 
-    // JAPReceive: título dinâmico baseado no query param ?section=
+    const pathMatches = (metaPath: string): boolean => {
+      if (metaPath === '/') {
+        return pathname === '/' || pathname === '';
+      }
+      return pathname === metaPath || pathname.startsWith(`${metaPath}/`);
+    };
+
     if (pathname === '/japreceive' || pathname.startsWith('/japreceive/')) {
       const section = searchParams.get('section');
       if (section && JAPRECEIVE_SECTION_METADATA[section]) {
         return JAPRECEIVE_SECTION_METADATA[section];
       }
-      return PAGE_METADATA['/japreceive'];
     }
 
-    const match = Object.entries(PAGE_METADATA).find(([path]) =>
-      path === '/' ? pathname === '/' || pathname === '' : pathname.startsWith(path),
-    );
-    return match?.[1] ?? PAGE_METADATA['/'];
+    let best: { path: string; meta: { title: string; subtitle: string } } | null = null;
+    for (const [path, meta] of Object.entries(PAGE_METADATA)) {
+      if (!pathMatches(path)) continue;
+      if (!best || path.length > best.path.length) {
+        best = { path, meta };
+      }
+    }
+    return best?.meta ?? PAGE_METADATA['/'];
   }, [location.pathname, searchParams]);
 
   return (
@@ -143,14 +156,13 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
       <div className="flex min-h-0 min-w-0 flex-1 overflow-x-hidden">
         <ModuleSidebar />
         <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-          {/* Header fixo na coluna (não rola com o conteúdo) — alinhado ao JapStation */}
-          <Topbar
-            title={current.title}
-            subtitle={current.subtitle}
-            user={user}
-            onLogout={handleLogout}
-          />
           <main className="main-scroll-clean min-h-0 flex-1 overflow-x-hidden overflow-y-auto bg-japhub-gray-light">
+            <Topbar
+              title={current.title}
+              subtitle={current.subtitle}
+              user={user}
+              onLogout={handleLogout}
+            />
             <div className="main-container px-6 pb-6 pt-3 lg:px-8 lg:pb-8 lg:pt-4 xl:px-10">
               <div className="mx-auto w-full max-w-[1440px] space-y-6 md:space-y-8">{children}</div>
             </div>
@@ -161,4 +173,5 @@ export const FinanceLayout = ({ children, user }: FinanceLayoutProps) => {
     </div>
   );
 };
+
 

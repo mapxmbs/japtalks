@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
+import React, { useMemo } from 'react';
 import { X, CheckSquare, FolderKanban, Layers, Calendar } from 'lucide-react';
 import { Modal } from '@/components/ui/Modal';
 import { DesignTokens } from '@/constants/designTokens';
 import clsx from 'clsx';
+import type { DashboardMarco } from '@/services/inicio.service';
 
 interface EntregaItem {
   id: string;
@@ -16,56 +17,28 @@ interface EntregaItem {
 interface ModalProximasEntregasProps {
   open: boolean;
   onClose: () => void;
+  /** Marcos vindos do GET /dashboard (próximos 14 dias); sem dados fictícios */
+  marcos?: DashboardMarco[];
 }
 
-export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasProps) {
-  const [entregas, setEntregas] = useState<EntregaItem[]>([]);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (!open) return;
-    
-    setLoading(true);
-    // Buscar entregas do mês vigente
-    const hoje = new Date();
-    const primeiroDiaMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
-    const ultimoDiaMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0);
-    
-    // TODO: Substituir por chamada real à API
-    // Por enquanto, usando dados mockados
-    setTimeout(() => {
-      const mockAll: EntregaItem[] = [
-        {
-          id: 't1',
-          tipo: 'tarefa',
-          titulo: 'Implementar autenticação JWT',
-          projeto: 'API de Pagamentos',
-          prazo: new Date(hoje.getFullYear(), hoje.getMonth(), 15).toISOString().split('T')[0],
-          responsavel: 'João Santos',
-        },
-        {
-          id: 'p1',
-          tipo: 'projeto',
-          titulo: 'Portal do Cliente V2',
-          prazo: new Date(hoje.getFullYear(), hoje.getMonth(), 20).toISOString().split('T')[0],
-        },
-        {
-          id: 'm1',
-          tipo: 'modulo',
-          titulo: 'Módulo de Dashboard',
-          projeto: 'App Mobile V2',
-          prazo: new Date(hoje.getFullYear(), hoje.getMonth(), 25).toISOString().split('T')[0],
-        },
-      ];
-      const mockEntregas = mockAll.filter((e) => {
-        const prazoDate = new Date(e.prazo);
-        return prazoDate >= primeiroDiaMes && prazoDate <= ultimoDiaMes;
-      });
-
-      setEntregas(mockEntregas);
-      setLoading(false);
-    }, 300);
-  }, [open]);
+export function ModalProximasEntregas({ open, onClose, marcos = [] }: ModalProximasEntregasProps) {
+  const entregas = useMemo<EntregaItem[]>(() => {
+    if (!open) return [];
+    return marcos
+      .filter((m) => m.dataFim)
+      .map((m) => {
+        const raw = m.dataFim!;
+        const prazo = raw.includes('T') ? raw.split('T')[0] : raw;
+        return {
+          id: m.id,
+          tipo: 'modulo' as const,
+          titulo: m.nome,
+          projeto: m.projeto?.nome ?? m.projetoId,
+          prazo,
+        };
+      })
+      .sort((a, b) => new Date(a.prazo).getTime() - new Date(b.prazo).getTime());
+  }, [open, marcos]);
 
   const getTipoIcon = (tipo: string) => {
     switch (tipo) {
@@ -87,7 +60,7 @@ export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasPr
       case 'projeto':
         return 'Projeto';
       case 'modulo':
-        return 'Módulo';
+        return 'Marco';
       default:
         return '';
     }
@@ -115,7 +88,7 @@ export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasPr
         <div>
           <h2 className={DesignTokens.typography.modalTitle}>Próximas Entregas</h2>
           <p className={clsx(DesignTokens.typography.cardSubtitle, 'mt-0.5')}>
-            {mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1)}
+            Marcos do painel (próx. 14 dias) · {mesAtual.charAt(0).toUpperCase() + mesAtual.slice(1)}
           </p>
         </div>
         <button
@@ -129,18 +102,14 @@ export function ModalProximasEntregas({ open, onClose }: ModalProximasEntregasPr
       </div>
 
       <div className={DesignTokens.modal.body}>
-        {loading ? (
-          <div className={clsx('flex items-center justify-center py-12')}>
-            <div className={clsx(DesignTokens.typography.body, DesignTokens.text.tertiary)}>Carregando...</div>
-          </div>
-        ) : entregas.length === 0 ? (
+        {entregas.length === 0 ? (
           <div className={clsx('flex flex-col items-center justify-center py-12 text-center')}>
             <Calendar className={clsx('w-12 h-12', DesignTokens.text.muted, 'mb-3')} />
             <p className={clsx(DesignTokens.typography.sectionTitle, 'mb-2')}>
-              Nenhuma entrega no mês atual
+              Nenhum marco com prazo neste período
             </p>
             <p className={clsx(DesignTokens.typography.bodySecondary, 'max-w-md')}>
-              Não há tarefas, projetos ou módulos com prazo de entrega no mês vigente.
+              O painel lista marcos com data de fim entre hoje e os próximos 14 dias.
             </p>
           </div>
         ) : (

@@ -255,12 +255,24 @@ export const APP_CONFIG = {
  * Helpers para redirecionamentos entre aplicações
  * Centraliza toda a lógica de navegação entre apps
  */
+export type RedirectToLoginOptions = {
+  /**
+   * Quando true, o auth-app encerra também a sessão do hub (localStorage na origem do login).
+   * Use após `clearAuth()` no módulo ou 401, senão o login detecta sessão residual e redireciona para /apps.
+   */
+  endSession?: boolean;
+};
+
 export const redirectTo = {
   /**
    * Redireciona para a página de login
    */
-  login: (): void => {
-    window.location.href = `${resolveAuthBaseUrl()}/login`;
+  login: (options?: RedirectToLoginOptions): void => {
+    const url = new URL(`${resolveAuthBaseUrl()}/login`);
+    if (options?.endSession) {
+      url.searchParams.set('logout', '1');
+    }
+    window.location.href = url.toString();
   },
 
   /**
@@ -595,8 +607,8 @@ export const logout = async (): Promise<void> => {
   localStorage.removeItem(STORAGE_KEYS.REFRESH_TOKEN);
   localStorage.removeItem(STORAGE_KEYS.USER);
   
-  // Redirecionar para login
-  redirectTo.login();
+  // Redirecionar para login (encerra sessão no hub SSO)
+  redirectTo.login({ endSession: true });
 };
 
 /**

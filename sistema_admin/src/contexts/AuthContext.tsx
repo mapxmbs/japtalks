@@ -218,7 +218,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setSessionTimeout(null);
     }
 
-    redirectTo.apps('admin');
+    redirectTo.login({ endSession: true });
   };
 
   const value: AuthContextType = {

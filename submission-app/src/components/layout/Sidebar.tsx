@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
-import { Clock, Menu, FileText, Table2, Megaphone } from 'lucide-react'
+import { Clock, Menu, FileText, Table2, Megaphone, Heart } from 'lucide-react'
 import clsx from 'clsx'
 import {
   redirectTo,
@@ -140,6 +140,18 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen: controlledOpen, onTogg
             >
               <Table2 className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
               {!collapsed && <span className="truncate">Minhas Tabelas</span>}
+            </Link>
+
+            {!collapsed && <p className={clsx(hubSidebarNavSectionLabelClass(false), 'pt-2')}>Bem Estar</p>}
+            {collapsed && <div className="my-2 mx-3 border-t border-white/10" />}
+            <Link
+              to="/wellness"
+              onClick={() => setMobileMenuOpen(false)}
+              className={hubSidebarNavItemClass({ collapsed, active: location.pathname === '/wellness' })}
+              title={collapsed ? 'Espaço Bem Estar' : undefined}
+            >
+              <Heart className="w-6 h-6 flex-shrink-0" strokeWidth={2} />
+              {!collapsed && <span className="truncate">Espaço Bem Estar</span>}
             </Link>
 
             {pinnedForms && pinnedForms.length > 0 && (

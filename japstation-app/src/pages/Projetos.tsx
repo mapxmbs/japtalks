@@ -19,34 +19,14 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
+import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
-
-/** Apenas estes usuários podem criar projetos (top-level). Módulos podem ser criados por qualquer membro do projeto. */
-const ALLOWED_PROJECT_CREATORS = ['helena', 'maira', 'admin', 'administrador'];
-function canUserCreateProject(user: { name?: string | null; email?: string | null } | null): boolean {
-  if (!user) return true;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  return ALLOWED_PROJECT_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
-}
-
-/** Projeto macro: só admin / head / gerência (devs não criam macro). */
-const MACRO_ROLE_CREATORS = ['helena', 'maira', 'admin', 'administrador', 'head', 'coo', 'gerente', 'pm'];
-function canUserCreateMacroProject(
-  user: { name?: string | null; email?: string | null; role?: string | null } | null
-): boolean {
-  if (!user) return false;
-  const name = (user.name ?? '').toLowerCase();
-  const email = (user.email ?? '').toLowerCase();
-  const role = (user.role ?? '').toLowerCase();
-  if (role === 'admin' || role === 'head' || role === 'gerente') return true;
-  return MACRO_ROLE_CREATORS.some((allow) => name.includes(allow) || email.includes(allow));
-}
 
 type ViewMode = 'grid' | 'lista';
 
@@ -155,6 +135,7 @@ export function Projetos() {
   const macroIdFromUrl = searchParams.get('macro') || '';
   const [view, setView] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
   const [projects, setProjects] = useState<ProjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -163,8 +144,9 @@ export function Projetos() {
   const [novoModalMacroIdFixo, setNovoModalMacroIdFixo] = useState<string | undefined>(undefined);
   const [archiveTarget, setArchiveTarget] = useState<ProjectWithCount | null>(null);
   const { user } = useAuthGuard();
-  const canCreateProject = canUserCreateProject(user);
-  const canCreateMacro = canUserCreateMacroProject(user);
+  const japPerms = useJapPermissions();
+  const canCreateProject = japPerms.canCreateProjects || japPerms.canManagePlatform;
+  const canCreateMacro = japPerms.canManagePlatform || japPerms.canCreateProjects;
 
   const setFilter = (filter: FilterTab) => {
     setSearchParams((p) => {
@@ -184,7 +166,7 @@ export function Projetos() {
     setLoading(true);
     setError(null);
     projetosService
-      .listar({ filter: apiFilter, search: search || undefined })
+      .listar({ filter: apiFilter, search: debouncedSearch || undefined })
       .then((res) => {
         if (cancelled) return;
         const data = (res.data as ListProjectsResponse).data ?? [];
@@ -200,7 +182,7 @@ export function Projetos() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [apiFilter, search]);
+  }, [apiFilter, debouncedSearch]);
 
   /** Só projetos “de lista” (módulos ficam dentro do detalhe do pai). */
   const projectsTopLevel = useMemo(
@@ -390,18 +372,7 @@ export function Projetos() {
         onPrimaryAction={openNovoModal}
       />
 
-      {loading && (
-        <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
-              <Skeleton className="h-5 w-3/4 mb-2" />
-              <Skeleton className="h-3 w-1/2 mb-4" />
-              <Skeleton className="h-2 w-full mb-4" />
-              <Skeleton className="h-8 w-full rounded-full" />
-            </div>
-          ))}
-        </div>
-      )}
+      {loading && <LoadingView variant="embedded" message="Carregando projetos…" />}
 
       {!loading && error && (
         <EmptyState

@@ -111,10 +111,10 @@ export const generatePaymentReportData = (
 /**
  * Exporta relatório de pagamentos realizados
  */
-export const exportPaymentReport = (
+export const exportPaymentReport = async (
   reportData: PaymentReportData,
   format: 'excel' | 'pdf' | 'csv'
-): void => {
+): Promise<void> => {
   if (reportData.rows.length === 0) {
     throw new Error('Não há pagamentos no período selecionado para exportar');
   }
@@ -198,7 +198,6 @@ export const exportPaymentReport = (
     ? `Relatório de Pagamentos Realizados - ${formatDateLocal(reportData.startDate || new Date().toISOString())}`
     : `Relatório de Pagamentos Realizados - ${formatDateLocal(reportData.startDate || '')} a ${formatDateLocal(reportData.endDate || '')}`;
 
-  // Exportar
-  exportData(formattedData, columns, format, filename, title);
+  await exportData(formattedData, columns, format, filename, title);
 };
 

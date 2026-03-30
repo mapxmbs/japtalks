@@ -17,6 +17,7 @@ import clsx from 'clsx';
 import { redirectTo } from '@japhub/shared';
 import { icons } from '@/config/icons';
 import { DesignTokens } from '@/constants/designTokens';
+import { useMobileNav } from '@/context/MobileNavContext';
 
 const SIDEBAR_COLLAPSED_KEY = 'japstation-sidebar-collapsed';
 const SIDEBAR_WIDTH_EXPANDED = 288; // 18rem
@@ -112,9 +113,7 @@ function NavItemTooltip({
           className={clsx(
             'absolute left-full z-[100] ml-2 whitespace-nowrap rounded-md px-2.5 py-1.5 shadow-lg',
             DesignTokens.bg.dark,
-            DesignTokens.typography.bodySmall,
-            'font-medium',
-            DesignTokens.text.white,
+            DesignTokens.typography.onDarkSurface,
           )}
           role="tooltip"
         >
@@ -128,6 +127,7 @@ function NavItemTooltip({
 export function Sidebar(_props: SidebarProps = {}) {
   const location = useLocation();
   const navigate = useNavigate();
+  const { mobileNavOpen, closeMobileNav } = useMobileNav();
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_COLLAPSED_KEY) === 'true';
@@ -159,8 +159,23 @@ export function Sidebar(_props: SidebarProps = {}) {
 
   return (
     <>
+      {mobileNavOpen ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-[30] bg-black/45 backdrop-blur-[1px] lg:hidden"
+          aria-label="Fechar menu"
+          onClick={() => closeMobileNav()}
+        />
+      ) : null}
       <aside
-        className="relative z-10 flex h-full flex-shrink-0 flex-col"
+        className={clsx(
+          'flex h-full flex-shrink-0 flex-col',
+          'max-lg:fixed max-lg:top-0 max-lg:bottom-0 max-lg:left-0 max-lg:z-40 max-lg:max-h-[100dvh]',
+          'max-lg:transition-transform max-lg:duration-200 max-lg:ease-out',
+          !mobileNavOpen && 'max-lg:pointer-events-none max-lg:-translate-x-full',
+          mobileNavOpen && 'max-lg:pointer-events-auto max-lg:translate-x-0',
+          'lg:relative lg:z-10 lg:translate-x-0 lg:pointer-events-auto',
+        )}
         style={{
           width: collapsed ? SIDEBAR_WIDTH_COLLAPSED : SIDEBAR_WIDTH_EXPANDED,
           transition: collapsed ? 'width 200ms ease-out' : 'width 200ms ease-out, opacity 0ms 200ms',
@@ -313,6 +328,7 @@ export function Sidebar(_props: SidebarProps = {}) {
                     <NavLink
                       to={item.to}
                       end={item.end}
+                      onClick={() => closeMobileNav()}
                       className={clsx(
                         'relative flex w-full items-center', DesignTokens.border.radius, 'text-base font-medium', DesignTokens.animation.transition,
                         DesignTokens.spacing.pyMedium, 'focus:outline-none focus-visible:outline-none',

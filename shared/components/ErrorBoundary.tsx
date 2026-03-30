@@ -1,9 +1,13 @@
 /**
- * Error Boundary para capturar erros React
+ * Error Boundary para capturar erros React.
+ * Tenta auto-recovery uma vez antes de mostrar a tela de erro.
  */
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { ApiError, ErrorType } from '../types/ApiError';
+
+const MAX_AUTO_RETRIES = 2;
+const AUTO_RETRY_WINDOW_MS = 30_000;
 
 interface Props {
   children: ReactNode;
@@ -18,6 +22,9 @@ interface State {
 }
 
 export class ErrorBoundary extends Component<Props, State> {
+  private errorTimestamps: number[] = [];
+  private autoRetryTimer: ReturnType<typeof setTimeout> | null = null;
+
   constructor(props: Props) {
     super(props);
     this.state = {
@@ -36,21 +43,35 @@ export class ErrorBoundary extends Component<Props, State> {
   }
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo) {
-    this.setState({
-      error,
-      errorInfo
-    });
+    this.setState({ error, errorInfo });
 
-    // Log do erro
     console.error('ErrorBoundary capturou um erro:', error, errorInfo);
 
-    // Callback personalizado
     if (this.props.onError) {
       this.props.onError(error, errorInfo);
+    }
+
+    const now = Date.now();
+    this.errorTimestamps = this.errorTimestamps.filter(
+      (t) => now - t < AUTO_RETRY_WINDOW_MS
+    );
+    this.errorTimestamps.push(now);
+
+    if (this.errorTimestamps.length <= MAX_AUTO_RETRIES) {
+      this.autoRetryTimer = setTimeout(() => {
+        this.setState({ hasError: false, error: null, errorInfo: null });
+      }, 1000);
+    }
+  }
+
+  componentWillUnmount() {
+    if (this.autoRetryTimer) {
+      clearTimeout(this.autoRetryTimer);
     }
   }
 
   private handleRetry = () => {
+    this.errorTimestamps = [];
     this.setState({
       hasError: false,
       error: null,
@@ -66,6 +87,23 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       if (this.props.fallback) {
         return this.props.fallback;
+      }
+
+      const now = Date.now();
+      const recentErrors = this.errorTimestamps.filter(
+        (t) => now - t < AUTO_RETRY_WINDOW_MS
+      );
+      const isAutoRecovering = recentErrors.length <= MAX_AUTO_RETRIES;
+
+      if (isAutoRecovering) {
+        return (
+          <div className="min-h-screen flex items-center justify-center bg-gray-50">
+            <div className="text-center">
+              <div className="w-8 h-8 border-4 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+              <p className="text-gray-500 text-sm">Recuperando...</p>
+            </div>
+          </div>
+        );
       }
 
       return (
@@ -95,14 +133,14 @@ export class ErrorBoundary extends Component<Props, State> {
               </p>
             </div>
 
-            {process.env.NODE_ENV === 'development' && this.state.error && (
+            {this.state.error && (
               <div className="mb-6 p-4 bg-gray-100 rounded-lg text-left">
                 <h3 className="font-medium text-japhub-text mb-2">Detalhes do erro:</h3>
-                <pre className="text-sm text-gray-600 overflow-auto">
+                <pre className="text-sm text-gray-600 overflow-auto max-h-32">
                   {this.state.error.toString()}
                 </pre>
                 {this.state.errorInfo && (
-                  <pre className="text-sm text-gray-500 mt-2 overflow-auto">
+                  <pre className="text-sm text-gray-500 mt-2 overflow-auto max-h-32">
                     {this.state.errorInfo.componentStack}
                   </pre>
                 )}

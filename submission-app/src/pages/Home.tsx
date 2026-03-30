@@ -14,6 +14,7 @@ import {
   X,
   ChevronDown,
   ChevronUp,
+  Heart,
 } from 'lucide-react'
 import { useGetWithConfig, useApiWithConfig } from '../hooks/useApiWithConfig'
 import { MOCK_FORMS, MOCK_STATES } from '../data/mockData'
@@ -376,9 +377,19 @@ export const Home: React.FC = () => {
                               <h3 className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.primary, '!normal-case mb-2')}>
                                 Formulários em migração
                               </h3>
-                              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'max-w-md mx-auto')}>
+                              <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'max-w-md mx-auto mb-5')}>
                                 Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
                               </p>
+                              <Link
+                                to="/wellness"
+                                className={clsx(
+                                  'inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold transition-colors',
+                                  'bg-emerald-600 text-white hover:bg-emerald-700',
+                                )}
+                              >
+                                <Heart className="w-4 h-4" />
+                                Agendar sessão — Espaço Bem Estar
+                              </Link>
                             </div>
                           ) : (
                           <div className="border-t border-gray-100 divide-y divide-gray-100">

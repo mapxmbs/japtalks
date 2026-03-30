@@ -26,6 +26,9 @@ const SIDEBAR_COLLAPSED_KEY = 'japhub-sidebar-collapsed'
 const SIDEBAR_W_EXPANDED = 288
 const SIDEBAR_W_COLLAPSED = 72
 
+/** Evita voltar para /forms (rota removida) quando o histórico ainda aponta para ela. */
+const FORMS_SUBPAGE_BACK = /^\/forms\/[^/]+\/(table|inbox|dashboard)\/?$/i
+
 type NavDef = {
   label: string
   to: string
@@ -116,6 +119,14 @@ export const Sidebar: React.FC = () => {
   }, [collapsed])
 
   const toggleCollapsed = () => setCollapsed((c) => !c)
+
+  const handleSidebarBack = () => {
+    if (FORMS_SUBPAGE_BACK.test(location.pathname)) {
+      navigate('/forms/manage')
+      return
+    }
+    navigate(-1)
+  }
 
   return (
     <>
@@ -335,7 +346,7 @@ export const Sidebar: React.FC = () => {
               {location.pathname !== '/' && (
                 <button
                   type="button"
-                  onClick={() => navigate(-1)}
+                  onClick={handleSidebarBack}
                   className={clsx(
                     'flex w-full items-center',
                     DesignTokens.border.radius,

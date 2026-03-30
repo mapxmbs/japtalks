@@ -20,6 +20,7 @@ import { DesignTokens } from '@/constants/designTokens';
 import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import type { JapProjectStatus } from '@/types/japstation';
+import { LoadingView } from '@/components/ui/LoadingView';
 
 export default function Inicio() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -42,35 +43,36 @@ export default function Inicio() {
   });
   const [membrosAtivos, setMembrosAtivos] = useState<number>(0);
 
-  const fetchDashboard = useCallback(() => {
-    inicioService.getDashboard().then((res) => {
-      const d = (res.data as { data?: DashboardData })?.data;
-      // #region agent log
-      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_DATA',data:{hasData:!!d,cards:d?.cards,proximosMarcos:d?.proximosMarcos?.length,feedAtividade:d?.feedAtividade?.length,rawKeys:d?Object.keys(d):null},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
-      setData(d ?? null);
-    }).catch((err) => {
-      // #region agent log
-      fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:fetchDashboard',message:'DASHBOARD_ERR',data:{errMsg:err?.message,status:err?.response?.status},timestamp:Date.now(),hypothesisId:'B'})}).catch(()=>{});
-      // #endregion
-      setData(null);
-    }).finally(() => setLoading(false));
+  const refreshDashboard = useCallback(() => {
+    inicioService
+      .getDashboard()
+      .then((res) => {
+        const d = (res.data as { data?: DashboardData })?.data;
+        setData(d ?? null);
+      })
+      .catch(() => {
+        setData(null);
+      });
   }, []);
 
   useEffect(() => {
-    fetchDashboard();
-    const interval = setInterval(fetchDashboard, 2 * 60 * 1000);
-    return () => clearInterval(interval);
-  }, [fetchDashboard]);
-
-  // Buscar status dos projetos
-  useEffect(() => {
-    projetosService.listar({ filter: 'meus' })
-      .then((res) => {
-        const projetos = (res.data as { data?: any[] })?.data ?? [];
-        // #region agent log
-        fetch('http://127.0.0.1:7773/ingest/de758d4a-329f-432a-814a-c79f616a38f6',{method:'POST',headers:{'Content-Type':'application/json','X-Debug-Session-Id':'19b26c'},body:JSON.stringify({sessionId:'19b26c',location:'Inicio.tsx:projetosList',message:'PROJETOS_LIST',data:{count:projetos.length,first:projetos[0]?{id:projetos[0].id,nome:projetos[0].nome,status:projetos[0].status}:null},timestamp:Date.now(),hypothesisId:'C'})}).catch(()=>{});
-        // #endregion
+    let cancelled = false;
+    setLoading(true);
+    Promise.allSettled([
+      inicioService.getDashboard(),
+      projetosService.listar({ filter: 'meus' }),
+      teamService.listar(),
+    ]).then((results) => {
+      if (cancelled) return;
+      const [dashRes, projRes, teamRes] = results;
+      if (dashRes.status === 'fulfilled') {
+        const d = (dashRes.value.data as { data?: DashboardData })?.data;
+        setData(d ?? null);
+      } else {
+        setData(null);
+      }
+      if (projRes.status === 'fulfilled') {
+        const projetos = (projRes.value.data as { data?: any[] })?.data ?? [];
         const statusCount: Record<JapProjectStatus, number> = {
           BACKLOG_IDEIAS: 0,
           ANALISE_MAPEAMENTO_DOR: 0,
@@ -88,29 +90,26 @@ export default function Inicio() {
         };
         projetos.forEach((p: { status?: JapProjectStatus }) => {
           const st = p.status;
-          if (st && st in statusCount) {
-            statusCount[st]++;
-          }
+          if (st && st in statusCount) statusCount[st]++;
         });
         setProjetosStatus(statusCount);
-      })
-      .catch(() => {
-        // Usar dados mockados em caso de erro
-      });
-  }, []);
-
-  // Buscar membros ativos
-  useEffect(() => {
-    teamService.listar()
-      .then((res) => {
-        const members = (res.data as { data?: any[] })?.data ?? [];
+      }
+      if (teamRes.status === 'fulfilled') {
+        const members = (teamRes.value.data as { data?: any[] })?.data ?? [];
         const ativos = members.filter((m: any) => m.active !== false).length;
         setMembrosAtivos(ativos);
-      })
-      .catch(() => {
+      } else {
         setMembrosAtivos(0);
-      });
-  }, []);
+      }
+    }).finally(() => {
+      if (!cancelled) setLoading(false);
+    });
+    const interval = setInterval(refreshDashboard, 2 * 60 * 1000);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [refreshDashboard]);
 
   const cards = data?.cards ?? null;
   /** MetricCardWithList espera `projeto` como string e `data` formatada; não `DashboardMarco` completo. */
@@ -132,6 +131,14 @@ export default function Inicio() {
   // Containers padronizados usando design tokens
   const containerClass = `rounded-3xl ${DesignTokens.bg.primary} ${DesignTokens.card.padding} lg:${DesignTokens.card.paddingLarge} shadow-dashboard-container ${DesignTokens.animation.transition}`;
   const containerClassSmall = `${DesignTokens.bg.primary} rounded-2xl shadow-dashboard-container ${DesignTokens.card.paddingSmall} lg:p-5 ${DesignTokens.animation.transition}`;
+
+  if (loading) {
+    return (
+      <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
+        <LoadingView variant="embedded" message="Carregando painel…" />
+      </div>
+    );
+  }
 
   return (
     <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
@@ -227,13 +234,13 @@ export default function Inicio() {
         <section className={containerClass}>
           <AtividadeRecenteSection
             items={data?.feedAtividade ?? []}
-            loading={loading}
+            loading={false}
             maxItems={6}
           />
         </section>
         <div className={`${DesignTokens.spacing.section} lg:${DesignTokens.spacing.sectionLarge}`}>
           <section className={containerClass}>
-            <ProximasEntregasSection marcos={data?.proximosMarcos ?? []} loading={loading} />
+            <ProximasEntregasSection marcos={data?.proximosMarcos ?? []} loading={false} />
           </section>
           <section className={containerClass}>
             <LogPreviewSection entries={(data?.feedAtividade ?? []).slice(0, 5)} />
@@ -244,6 +251,7 @@ export default function Inicio() {
       <ModalProximasEntregas
         open={showProximasEntregas}
         onClose={() => setShowProximasEntregas(false)}
+        marcos={data?.proximosMarcos ?? []}
       />
     </div>
   );

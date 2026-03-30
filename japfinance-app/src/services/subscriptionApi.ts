@@ -30,7 +30,7 @@ api.interceptors.response.use(
   (error) => {
     if (error.response?.status === 401) {
       clearAuth();
-      redirectTo.login();
+      redirectTo.login({ endSession: true });
     }
     return Promise.reject(error);
   },

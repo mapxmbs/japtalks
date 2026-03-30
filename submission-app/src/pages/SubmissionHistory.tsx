@@ -101,6 +101,8 @@ export const SubmissionHistory: React.FC = () => {
   const [selectedSubmission, setSelectedSubmission] = useState<FormSubmission | null>(null)
   const [showDetails, setShowDetails] = useState(false)
   const [downloadingPdf, setDownloadingPdf] = useState(false)
+  const [detailFormFields, setDetailFormFields] = useState<Array<{ id: string; type: any; label: string; required: boolean; helpText?: string; options?: string[] }>>([])
+  const [loadingFormFields, setLoadingFormFields] = useState(false)
 
   // Hook de busca
   const { addSearch } = useSearchHistory()
@@ -141,9 +143,29 @@ export const SubmissionHistory: React.FC = () => {
     autoFetch: true
   })
 
-  const handleViewDetails = (submission: FormSubmission) => {
+  const handleViewDetails = async (submission: FormSubmission) => {
     setSelectedSubmission(submission)
+    setDetailFormFields([])
     setShowDetails(true)
+    if (submission.formId) {
+      setLoadingFormFields(true)
+      try {
+        const form = await formApi.getForm(submission.formId)
+        const fields = form?.formSchema?.fields?.map((f: any) => ({
+          id: f.id,
+          type: f.type,
+          label: f.label || f.id,
+          required: f.required ?? false,
+          helpText: f.helpText,
+          options: f.options,
+        })) ?? []
+        setDetailFormFields(fields)
+      } catch (_) {
+        // silencioso: campos ficarão vazios e o fallback de ID será usado
+      } finally {
+        setLoadingFormFields(false)
+      }
+    }
   }
 
   const handleCloseDetails = () => {
@@ -496,6 +518,8 @@ export const SubmissionHistory: React.FC = () => {
             onResubmit={handleResubmit}
             onDownload={handleDownload}
             isDownloadingPdf={downloadingPdf}
+            formFields={detailFormFields}
+            isLoadingFormFields={loadingFormFields}
           />
         )}
 

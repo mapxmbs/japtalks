@@ -181,7 +181,7 @@ export const SearchBar = ({
         onKeyDown={handleKeyDown}
         placeholder={dynamicPlaceholder}
         disabled={isLoading}
-        className="w-full rounded-lg border border-neutral-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-sm transition-all duration-200 focus:border-japhub-gray-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full rounded-xl border border-zinc-200 bg-white py-1.5 pl-8 pr-10 text-xs text-japhub-text shadow-card transition-all duration-200 focus:border-zinc-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 disabled:opacity-50 disabled:cursor-not-allowed"
         aria-label={dynamicPlaceholder}
         aria-expanded={showSuggestions}
         aria-haspopup="listbox"
@@ -246,7 +246,7 @@ export const SearchBar = ({
       {/* Dropdown de sugestões */}
       {showSuggestions && (
         <div 
-          className="absolute z-50 w-full mt-1 bg-white border border-neutral-200 rounded-lg shadow-lg max-h-60 overflow-y-auto"
+          className="absolute z-50 w-full mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-card-hover"
           role="listbox"
           aria-label="Buscas recentes"
         >

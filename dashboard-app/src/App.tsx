@@ -1,4 +1,4 @@
-import { Routes, Route, useLocation } from 'react-router-dom'
+import { Routes, Route, useLocation, Navigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useEffect, lazy, Suspense } from 'react'
 import { AuthProvider } from './contexts/AuthContext'
@@ -48,6 +48,7 @@ function AnimatedRoutes() {
         <Suspense fallback={<Loading />}>
           <Routes location={location}>
             <Route path="/" element={<MainDashboard />} />
+            <Route path="/forms" element={<Navigate to="/forms/manage" replace />} />
             <Route path="/forms/manage" element={<ManageForms />} />
             <Route path="/forms/sectors" element={<Sectors />} />
             <Route path="/forms/states" element={<States />} />

@@ -70,6 +70,9 @@ export const projetosService = {
 
   getMembers: (id: string) =>
     japApi.get<{ success: boolean; data: { userId: string; role: string; user: { id: string; name: string | null; email: string | null }; activeTasks: number }[] }>(`/projects/${id}/members`),
+
+  excluir: (id: string) =>
+    japApi.delete<{ success: boolean; message?: string }>(`/projects/${id}`),
 };
 
 export interface JapActivityLogItem {

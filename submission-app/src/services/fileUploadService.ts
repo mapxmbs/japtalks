@@ -20,13 +20,19 @@ export interface FileUploadError {
   code?: string;
 }
 
+export interface FileUploadRequestOptions {
+  /** Quando true, backend aceita qualquer MIME (JapForm com "Tipos aceitos" vazio) */
+  relaxedMimeValidation?: boolean;
+}
+
 class FileUploadService {
   /**
    * Faz upload de um arquivo para o backend
    */
   async uploadFile(
-    file: File, 
-    formSubmissionId?: string
+    file: File,
+    formSubmissionId?: string,
+    requestOptions?: FileUploadRequestOptions
   ): Promise<UploadedFile> {
     try {
       const token = localStorage.getItem('japhub_token');
@@ -40,6 +46,9 @@ class FileUploadService {
       
       if (formSubmissionId) {
         formData.append('formSubmissionId', formSubmissionId);
+      }
+      if (requestOptions?.relaxedMimeValidation) {
+        formData.append('formFieldUpload', 'true');
       }
 
       const response = await fetch(`${API_BASE_URL}/files/upload`, {
@@ -73,11 +82,12 @@ class FileUploadService {
    * Faz upload de múltiplos arquivos
    */
   async uploadFiles(
-    files: File[], 
-    formSubmissionId?: string
+    files: File[],
+    formSubmissionId?: string,
+    requestOptions?: FileUploadRequestOptions
   ): Promise<UploadedFile[]> {
-    const uploadPromises = files.map(file => 
-      this.uploadFile(file, formSubmissionId)
+    const uploadPromises = files.map(file =>
+      this.uploadFile(file, formSubmissionId, requestOptions)
     );
     
     return Promise.all(uploadPromises);
@@ -100,7 +110,7 @@ class FileUploadService {
       };
     }
 
-    // Validar tipo
+    // Validar tipo (lista vazia = sem restrição no cliente)
     if (acceptedTypes && acceptedTypes.length > 0) {
       const fileExtension = '.' + file.name.split('.').pop()?.toLowerCase();
 

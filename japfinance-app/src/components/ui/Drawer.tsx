@@ -1,6 +1,8 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
-import { Button } from './Button';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface DrawerProps {
   isOpen: boolean;
@@ -28,75 +30,79 @@ export const Drawer = ({
   side = 'right',
   size = 'md',
 }: DrawerProps) => {
-  // Prevenir scroll do body quando drawer está aberto
+  const drawerRef = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
     if (isOpen) {
+      const prev = document.body.style.overflow;
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      return () => {
+        document.body.style.overflow = prev;
+      };
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
   }, [isOpen]);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
-  return (
+  if (!isOpen || typeof document === 'undefined') return null;
+
+  return createPortal(
     <>
-      {/* Overlay */}
       <div
-        className="fixed inset-0 bg-black/50 z-40 transition-opacity"
+        className="fixed inset-0 z-[100] bg-black/45 backdrop-blur-[3px] transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      {/* Drawer */}
       <div
-        className={`fixed top-0 ${side === 'right' ? 'right-0' : 'left-0'} h-full ${sizeClasses[size]} bg-white shadow-xl z-50 flex flex-col transform transition-transform duration-300 ease-in-out`}
+        ref={drawerRef}
+        className={clsx(
+          'fixed z-[110] flex flex-col bg-white shadow-2xl',
+          'min-h-0 max-h-[100dvh] h-[100dvh]',
+          side === 'right' ? 'right-0 top-0' : 'left-0 top-0',
+          sizeClasses[size],
+        )}
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-title"
       >
-        {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-neutral-200">
-          <h2 id="drawer-title" className="text-lg font-semibold text-japhub-text">
+        {/* Borda esquerda só no painel — sem arredondar o topo (evita “triângulo”/sombra quebrada) */}
+        <div className="absolute left-0 top-0 bottom-0 w-px bg-zinc-200/80" aria-hidden />
+
+        <div className="flex items-center justify-between px-5 py-3.5 border-b border-zinc-200/90 flex-shrink-0 bg-white">
+          <h2
+            id="drawer-title"
+            className={clsx('text-base font-semibold', DesignTokens.japhub.text.primary)}
+          >
             {title}
           </h2>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg hover:bg-neutral-100 transition-colors"
+            className={clsx(
+              'p-2 rounded-full border border-zinc-200 bg-white',
+              'hover:bg-zinc-50 transition-colors',
+            )}
             aria-label="Fechar"
           >
             <X className="h-4 w-4 text-japhub-gray-medium" />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
-          {children}
-        </div>
+        <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain px-5 py-4">{children}</div>
 
-        {/* Footer */}
         {footer && (
-          <div className="border-t border-neutral-200 px-4 py-3 bg-neutral-50">
-            {footer}
-          </div>
+          <div className="border-t border-zinc-200/90 px-5 py-3 bg-zinc-50 flex-shrink-0">{footer}</div>
         )}
       </div>
-    </>
+    </>,
+    document.body,
   );
 };
-
-
-
-
-
-
-
-
-
-
-
-
-
