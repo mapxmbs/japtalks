@@ -7,7 +7,7 @@ import { Sidebar } from './components/layout/Sidebar';
 import { Header } from './components/layout/Header';
 import { Footer } from './components/layout/Footer';
 import { ProtectedRoute } from './components/auth/ProtectedRoute';
-import { ErrorBoundary } from '@japhub/shared';
+import { ErrorBoundary, JapHubLoadingView } from '@japhub/shared';
 import { Toaster } from 'react-hot-toast';
 import { installGlobalAxiosInterceptors } from './utils/apiConfig';
 import { icons } from './config/icons';
@@ -41,17 +41,13 @@ const ROUTE_HEADER_TITLES: Record<string, { title: string; subtitle?: string }> 
 };
 
 const PageLoadingFallback = () => (
-  <div className="flex items-center justify-center min-h-[40vh]">
-    <div className="text-center">
-      <img
-        src={icons.logoJaphub}
-        alt=""
-        className="w-10 h-10 mx-auto mb-3 opacity-90 animate-spin"
-        aria-hidden
-      />
-      <p className="text-sm text-zinc-500 font-medium">Carregando...</p>
-    </div>
-  </div>
+  <JapHubLoadingView
+    variant="embedded"
+    logoSrc={icons.logoJaphub}
+    message="Carregando..."
+    className="min-h-[40vh] w-full bg-transparent py-8"
+    textClassName="text-sm text-zinc-500 font-medium"
+  />
 );
 
 /** Padrão global: header rola com o conteúdo em todas as telas; só o footer é estático. */

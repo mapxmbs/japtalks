@@ -13,11 +13,12 @@ import clsx from 'clsx'
 import { Link, useNavigate } from 'react-router-dom'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
-import { DesignTokens, redirectTo } from '@japhub/shared'
+import { DesignTokens, redirectTo, JapHubLoadingView, JapHubSpinningMark } from '@japhub/shared'
 import { generateSubmissionPdf } from '../utils/submissionPdf'
 import { formApi } from '../services/formApi'
 import { AppLayout } from '../components/layout/AppLayout'
 import { Loading } from '../components/layout/Loading'
+import { icons } from '../config/icons'
 import { useSubmissionHistory } from '../hooks/useSubmissionHistory'
 // Componentes da Fase 2
 import { SubmissionList } from '../components/submissions/SubmissionList'
@@ -29,7 +30,6 @@ import { Pagination } from '../components/submissions/Pagination'
 import { MobileNavigation } from '../components/submissions/MobileNavigation'
 import { TouchGestures } from '../components/submissions/TouchGestures'
 import { FormSubmission } from '../types/form'
-import { icons } from '../config/icons'
 import { 
   ClipboardList,
   Clock, 
@@ -379,15 +379,13 @@ export const SubmissionHistory: React.FC = () => {
           {/* Loading State */}
           {isLoading && !isRefreshing && (
             <div className="flex items-center justify-center py-16 bg-japhub-gray-light/50 rounded-xl">
-              <div className="text-center">
-                <img
-                  src={icons.logoJaphub}
-                  alt=""
-                  className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
-                  aria-hidden
-                />
-                <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}>Carregando</p>
-              </div>
+              <JapHubLoadingView
+                variant="embedded"
+                logoSrc={icons.logoJaphub}
+                message="Carregando"
+                className="min-h-0 w-full bg-transparent py-0"
+                textClassName={clsx(DesignTokens.typography.bodySmall, 'font-medium text-japhub-text')}
+              />
             </div>
           )}
 
@@ -477,7 +475,7 @@ export const SubmissionHistory: React.FC = () => {
           {isLoadingMore && (
             <div className="flex justify-center py-6">
               <div className="flex items-center gap-3 text-japhub-gray-medium">
-                <div className="w-5 h-5 border-2 border-japhub-gray-dark/30 rounded-full animate-spin border-t-japhub-gray-dark" />
+                <JapHubSpinningMark size="sm" logoSrc={icons.logoJaphub} />
                 <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium')}>Carregando mais...</span>
               </div>
             </div>

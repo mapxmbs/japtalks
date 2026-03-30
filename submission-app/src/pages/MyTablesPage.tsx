@@ -9,7 +9,8 @@ import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
 import { Loading } from '../components/layout/Loading'
 import clsx from 'clsx'
-import { DesignTokens, redirectTo, APP_CONFIG, buildAuthenticatedUrl } from '@japhub/shared'
+import { DesignTokens, redirectTo, APP_CONFIG, buildAuthenticatedUrl, JapHubLoadingView } from '@japhub/shared'
+import { icons } from '../config/icons'
 import {
   Table2,
   Eye,
@@ -214,9 +215,14 @@ export const MyTablesPage: React.FC = () => {
 
         {/* Loading */}
         {loading && !data && (
-          <div className="flex flex-col items-center justify-center py-16 gap-3">
-            <RefreshCw className="w-6 h-6 text-blue-500 animate-spin" />
-            <p className={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}>Carregando tabelas...</p>
+          <div className="py-8">
+            <JapHubLoadingView
+              variant="embedded"
+              logoSrc={icons.logoJaphub}
+              message="Carregando tabelas..."
+              className="min-h-[200px] w-full bg-transparent py-0"
+              textClassName={clsx(DesignTokens.typography.bodySmall, 'text-gray-500')}
+            />
           </div>
         )}
 

@@ -9,7 +9,7 @@ import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
 import clsx from 'clsx'
-import { DesignTokens, redirectTo, ApiError } from '@japhub/shared'
+import { DesignTokens, redirectTo, ApiError, JapHubLoadingView } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -270,14 +270,17 @@ export const FormFill: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
-        <div className="text-center">
-          <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
-          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
-            Carregando
-          </p>
-        </div>
-      </div>
+      <JapHubLoadingView
+        variant="fullscreen"
+        logoSrc={icons.logoJaphub}
+        message="Carregando"
+        className="bg-japhub-gray-light"
+        textClassName={clsx(
+          DesignTokens.typography.bodySmall,
+          DesignTokens.japhub.text.primary,
+          'font-medium',
+        )}
+      />
     )
   }
 
