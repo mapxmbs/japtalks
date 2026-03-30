@@ -180,19 +180,31 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
 
   useEffect(() => {
     let cancelled = false
+    let ownedBlobUrl: string | null = null
     setLoadingPreview(true)
     setPreviewUrl(null)
 
     const load = async () => {
       try {
-        const url = await filesApi.getFileThumbnailUrl(file.fileId)
+        let url: string
+        if (isPdf) {
+          const blob = await filesApi.downloadFileBlob(file.fileId)
+          if (cancelled) return
+          url = URL.createObjectURL(blob)
+          ownedBlobUrl = url
+        } else {
+          url = await filesApi.getFileThumbnailUrl(file.fileId)
+        }
         if (!cancelled) setPreviewUrl(url)
       } catch { /* ignore */ }
       if (!cancelled) setLoadingPreview(false)
     }
     load()
-    return () => { cancelled = true }
-  }, [file.fileId])
+    return () => {
+      cancelled = true
+      if (ownedBlobUrl) URL.revokeObjectURL(ownedBlobUrl)
+    }
+  }, [file.fileId, isPdf])
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
