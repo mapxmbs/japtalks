@@ -1,9 +1,9 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 3.5  
+**Versão:** 3.6  
 **Data:** Março 2026  
-**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; permissões de plataforma **admin + head** documentadas; rotas **implementadas** separadas de **roadmap**.
+**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; permissões de plataforma **admin + head** documentadas; rotas **implementadas** separadas de **roadmap**. Inclui §3.0 (diagrama `jap_*`, cascatas, seed de teste).
 
 Este documento descreve onde o JapStation se conecta ao JAPHub, entidades Prisma (`JapProject`, `JapTask`, …), rotas `/api/japstation/*`, **como as permissões funcionam no backend hoje** (passo a passo), **lacunas conhecidas** entre módulos e **o que ainda é só produto/mock** no front.
 
@@ -174,6 +174,56 @@ Implementado no **front**; **campos a adicionar no Prisma/Supabase** quando for 
 ## 3. Entidades e modelo de dados (Prisma)
 
 Os modelos **`JapProject`**, **`JapTask`**, **`JapMilestone`**, **`JapNote`**, **`JapComment`**, etc. **já estão** em `backend/prisma/schema.prisma` (tabelas `jap_*`). Use esta secção como referência do **estado atual** e do que ainda é **só produto/UI** (arquivos, papéis-template, macros no `JapProject`, perfil `JapStationMember`). Relacionamentos com `User` usam o modelo `User` existente.
+
+### 3.0 Diagrama de relações (`jap_*`), cascatas e dados de teste
+
+**Núcleo:** `JapProject` é o aggregate root. Quase tudo “pendura” do projeto ou de tarefas do projeto. **`pmId`** é obrigatório e aponta para **`User`** (PM do projeto).
+
+```mermaid
+erDiagram
+  User ||--o{ JapProject : "pmId (PM)"
+  User ||--o{ JapProjectMember : "membro"
+  JapProject ||--o{ JapProjectMember : "membros"
+  JapProject ||--o{ JapMilestone : "marcos"
+  JapProject ||--o{ JapTask : "tarefas"
+  JapProject ||--o{ JapNote : "notas"
+  JapProject ||--o{ JapComment : "comentários (projeto)"
+  JapProject ||--o{ JapProjectUserPref : "prefs"
+  JapMilestone ||--o{ JapTask : "milestone opcional"
+  JapTask ||--o{ JapTask : "subtarefas (taskPai)"
+  JapTask ||--o{ JapTaskDependency : "depende de"
+  JapTask ||--o{ JapTaskCollaborator : "colaboradores"
+  JapTask ||--o{ JapTimeEntry : "tempo"
+  JapTask ||--o{ JapComment : "comentários (tarefa)"
+  User ||--o{ JapTask : "responsável / revisadoPor"
+  User ||--o{ JapActivityLog : "autor"
+  User ||--o{ JapNotification : "destinatário"
+  JapProject ||--o{ JapActivityLog : "contexto opcional"
+  JapProject ||--o{ JapNotification : "contexto opcional"
+  JapProject ||--o{ JapProject : "módulos (projetoPai)"
+```
+
+**Comportamento ao apagar / cascata (resumo):**
+
+| Origem | Alvo | Comportamento no schema |
+|--------|------|-------------------------|
+| Apagar **`User`** | `JapProject` onde é PM | **Bloqueado** enquanto for PM (`Restrict` implícito — não há `onDelete` no lado do projeto). Na prática: troca o PM ou apaga projetos antes. |
+| Apagar **`JapProject`** | Marcos, membros, prefs, tarefas (e filhos), notas, comentários ligados ao projeto | **`Cascade`** — some em cadeia. |
+| Apagar **`JapTask`** | Dependências, colaboradores, time entries, comentários da tarefa | **`Cascade`**. |
+| Apagar **`JapProject`** | `JapActivityLog` / `JapNotification` com `projetoId` | **Sem `onDelete: Cascade`** no Prisma — ao remover projeto, limpar antes logs/notificações desse projeto **ou** o Postgres pode impedir o delete. O seed de demo remove logs e notificações antes de apagar projetos `JAP-DEMO-*`. |
+| **`JapShareLink`** | — | **Sem FK** para projeto/tarefa; `refId` é texto (integridade só na aplicação). |
+
+**Enums usados no seed e na API:** `JapProjectStatus`, `JapProjectSaude`, `JapMilestoneStatus`, `JapTaskStatus`, `JapPrioridade`, `JapVisibilidade`, `JapMemberRole`, `JapNoteVisibilidade` — valores exatos em `schema.prisma` (não usar strings arbitrárias na gravação).
+
+**Popular tabelas de teste (demo):**
+
+1. Na pasta **`backend`**, com **`DATABASE_URL`** e de preferência **`DIRECT_URL`** (conexão direta ao Postgres no Supabase — o mesmo padrão do `prisma/seed.ts`, para evitar falha com pooler em scripts).
+2. Seed base (cria `admin@japura.com.br`, `teste@japura.com.br`, etc.):  
+   `npm run db:seed`
+3. Seed JapStation (projetos `JAP-DEMO-01` … `03`, marcos, tarefas, feed, notificações, `app_access` para `japstation`):  
+   `npm run db:seed:japstation`
+
+O script **`prisma/seed-japstation.ts`** é **reexecutável**: antes de inserir, remove projetos cujo `codigo_interno` começa por **`JAP-DEMO-`**, juntamente com logs e notificações ligados a esses IDs (para não violar FK). Login sugerido após seed: **admin@japura.com.br** / **admin123** (ver mensagem final do script).
 
 ### 3.1 User (estender ou usar tabela separada de "perfil JapStation")
 
