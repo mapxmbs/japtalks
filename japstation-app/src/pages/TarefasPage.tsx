@@ -742,7 +742,7 @@ export const TarefasPage = () => {
                       type="text"
                       value={editForm.titulo || ''}
                       onChange={(e) => setEditForm({ ...editForm, titulo: e.target.value })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                   <div>
@@ -750,7 +750,7 @@ export const TarefasPage = () => {
                     <textarea
                       value={editForm.descricao || ''}
                       onChange={(e) => setEditForm({ ...editForm, descricao: e.target.value })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={clsx(DesignTokens.form.control, "resize-none")}
                       rows={4}
                     />
                   </div>
@@ -760,7 +760,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.status || ''}
                         onChange={(e) => setEditForm({ ...editForm, status: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                       >
                         {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -772,7 +772,7 @@ export const TarefasPage = () => {
                       <select
                         value={editForm.prioridade || ''}
                         onChange={(e) => setEditForm({ ...editForm, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                       >
                         {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                           <option key={key} value={key}>{cfg.label}</option>
@@ -787,7 +787,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.dataInicio || ''}
                         onChange={(e) => setEditForm({ ...editForm, dataInicio: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                       />
                     </div>
                     <div>
@@ -796,7 +796,7 @@ export const TarefasPage = () => {
                         type="date"
                         value={editForm.prazo || ''}
                         onChange={(e) => setEditForm({ ...editForm, prazo: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                       />
                     </div>
                   </div>
@@ -1043,7 +1043,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.status || ''}
                   onChange={(e) => setFilters({ ...filters, status: e.target.value || undefined })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                 >
                   <option value="">Todos</option>
                   {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
@@ -1056,7 +1056,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.prioridade || ''}
                   onChange={(e) => setFilters({ ...filters, prioridade: e.target.value || undefined })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                 >
                   <option value="">Todas</option>
                   {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
@@ -1069,7 +1069,7 @@ export const TarefasPage = () => {
                 <select
                   value={filters.projetoId || ''}
                   onChange={(e) => setFilters({ ...filters, projetoId: e.target.value || undefined })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
                 >
                   <option value="">Todos</option>
                   {projects.map((projeto) => (
@@ -1087,7 +1087,7 @@ export const TarefasPage = () => {
                       type="date"
                       value={filters.dataInicio || ''}
                       onChange={(e) => setFilters({ ...filters, dataInicio: e.target.value || undefined })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                   <div>
@@ -1096,7 +1096,7 @@ export const TarefasPage = () => {
                       type="date"
                       value={filters.dataFim || ''}
                       onChange={(e) => setFilters({ ...filters, dataFim: e.target.value || undefined })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                 </div>
@@ -1111,7 +1111,7 @@ export const TarefasPage = () => {
                       type="date"
                       value={filters.prazoInicio || ''}
                       onChange={(e) => setFilters({ ...filters, prazoInicio: e.target.value || undefined })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                   <div>
@@ -1120,7 +1120,7 @@ export const TarefasPage = () => {
                       type="date"
                       value={filters.prazoFim || ''}
                       onChange={(e) => setFilters({ ...filters, prazoFim: e.target.value || undefined })}
-                      className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                      className={DesignTokens.form.control}
                     />
                   </div>
                 </div>
@@ -1207,10 +1207,9 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
         onClick={() => !disabled && setIsOpen(!isOpen)}
         disabled={disabled}
         className={clsx(
-          'w-full', DesignTokens.border.radius, DesignTokens.border.default, 'px-3 py-2', DesignTokens.typography.body, 'text-left flex items-center justify-between',
-          'focus:outline-none focus:ring-2 focus:ring-zinc-400',
-          disabled ? clsx(DesignTokens.bg.tertiary, 'cursor-not-allowed') : clsx(DesignTokens.bg.primary, 'hover:border-zinc-400'),
-          required && !value && 'border-red-300 bg-red-50'
+          DesignTokens.form.control, 'text-left flex items-center justify-between',
+          disabled && 'opacity-60 cursor-not-allowed',
+          required && !value && '!bg-red-50 ring-2 ring-red-200'
         )}
       >
         <span className={clsx('truncate', !selectedOption && DesignTokens.text.muted)}>
@@ -1234,8 +1233,8 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
       </button>
 
       {isOpen && (
-        <div className={clsx("absolute z-50 w-full mt-1", DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.border.radius, "shadow-lg max-h-60 overflow-hidden")}>
-          <div className={clsx("p-2", DesignTokens.border.default)}>
+        <div className={clsx("absolute z-50 w-full mt-1 bg-white rounded-xl shadow-xl ring-1 ring-zinc-200 max-h-60 overflow-hidden")}>
+          <div className="p-2">
             <div className="relative">
               <Search className={clsx("absolute left-2 top-1/2 transform -translate-y-1/2 h-4 w-4", DesignTokens.text.muted)} />
               <input
@@ -1243,7 +1242,7 @@ const SearchableDropdown: React.FC<SearchableDropdownProps> = ({
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Pesquisar..."
-                className={clsx("w-full pl-8 pr-3 py-1.5", DesignTokens.typography.body, DesignTokens.border.default, DesignTokens.border.radiusSmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+                className={clsx(DesignTokens.form.controlSm, "!pl-8")}
                 autoFocus
               />
             </div>
@@ -1328,7 +1327,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               type="text"
               value={form.titulo || ''}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               required
             />
           </div>
@@ -1337,7 +1336,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
             <textarea
               value={form.descricao || ''}
               onChange={(e) => setForm({ ...form, descricao: e.target.value })}
-              className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "resize-none focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={clsx(DesignTokens.form.control, "resize-none")}
               rows={4}
             />
           </div>
@@ -1347,7 +1346,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <select
                 value={form.status || 'NAO_INICIADA'}
                 onChange={(e) => setForm({ ...form, status: e.target.value })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               >
                 {Object.entries(STATUS_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1359,7 +1358,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               <select
                 value={form.prioridade || 'MEDIA'}
                 onChange={(e) => setForm({ ...form, prioridade: e.target.value as 'BAIXA' | 'MEDIA' | 'ALTA' })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               >
                 {Object.entries(PRIORITY_CONFIG).map(([key, cfg]) => (
                   <option key={key} value={key}>{cfg.label}</option>
@@ -1374,7 +1373,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
                 type="date"
                 value={form.dataInicio || ''}
                 onChange={(e) => setForm({ ...form, dataInicio: e.target.value || null })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               />
             </div>
             <div>
@@ -1383,7 +1382,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
                 type="date"
                 value={form.prazo || ''}
                 onChange={(e) => setForm({ ...form, prazo: e.target.value || null })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               />
             </div>
           </div>
@@ -1409,7 +1408,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
             <select
               value={form.responsavelIdForm || ''}
               onChange={(e) => setForm({ ...form, responsavelIdForm: e.target.value || undefined, responsavelId: e.target.value || null })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
             >
               <option value="">Selecione...</option>
               {teamMembers.map((r) => (
@@ -1423,7 +1422,7 @@ const NewTaskModal: React.FC<NewTaskModalProps> = ({ onClose, onSave, projects, 
               type="text"
               value={form.tags?.join(', ') || ''}
               onChange={(e) => setForm({ ...form, tags: e.target.value ? e.target.value.split(',').map(t => t.trim()) : [] })}
-                        className={clsx("w-full", DesignTokens.border.radius, DesignTokens.border.default, "px-3 py-2", DesignTokens.typography.bodySmall, "focus:outline-none focus:ring-2 focus:ring-zinc-400")}
+              className={DesignTokens.form.control}
               placeholder="Ex: frontend, urgente, bug"
             />
           </div>
