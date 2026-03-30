@@ -1,5 +1,7 @@
 import { ArrowUpDown, ArrowUp, ArrowDown } from 'lucide-react';
 import { useState, useCallback } from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface Column {
   id: string;
@@ -38,27 +40,30 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort, isLastColum
 
   return (
     <th
-      className={`px-2 py-1.5 text-left text-[10px] font-semibold uppercase tracking-wide text-japhub-gray-medium ${
-        !isLastColumn ? 'border-r border-neutral-300' : ''
-      } ${
-        canSort && !isSorting ? 'cursor-pointer select-none hover:bg-neutral-100' : ''
-      } ${
-        isSorting ? 'opacity-50 cursor-wait' : ''
-      } ${column.pinned ? 'sticky left-0 bg-neutral-50 z-10' : ''}`}
+      scope="col"
+      className={clsx(
+        'px-2 py-2.5 text-left',
+        DesignTokens.typography.bodySmall,
+        'font-semibold uppercase tracking-wide text-zinc-600',
+        !isLastColumn && 'border-r border-zinc-200/80',
+        canSort && !isSorting && 'cursor-pointer select-none hover:bg-zinc-300/30',
+        isSorting && 'cursor-wait opacity-50',
+        column.pinned && 'sticky left-0 z-10 bg-zinc-200/50 backdrop-blur-sm'
+      )}
       onClick={handleClick}
     >
       <div className="flex items-center gap-1">
         <span className="truncate">{column.label}</span>
         {canSort && (
-          <span className="text-japhub-gray-medium shrink-0">
+          <span className="shrink-0 text-zinc-500">
             {isSorted ? (
               sortOrder === 'asc' ? (
-                <ArrowUp className="h-3 w-3" />
+                <ArrowUp className="h-3 w-3" strokeWidth={2} />
               ) : (
-                <ArrowDown className="h-3 w-3" />
+                <ArrowDown className="h-3 w-3" strokeWidth={2} />
               )
             ) : (
-              <ArrowUpDown className="h-3 w-3 opacity-50" />
+              <ArrowUpDown className="h-3 w-3 opacity-60" strokeWidth={2} />
             )}
           </span>
         )}

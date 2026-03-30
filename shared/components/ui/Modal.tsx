@@ -48,14 +48,14 @@ export const Modal: React.FC<ModalProps> = ({
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[100] overflow-y-auto">
+    <div className="fixed inset-0 z-[220] overflow-y-auto">
       <div
         className="fixed inset-0 bg-black bg-opacity-50 backdrop-blur-sm transition-opacity"
         onClick={onClose}
         aria-hidden="true"
       />
 
-      <div className="flex min-h-full items-center justify-center p-4">
+      <div className="flex min-h-full min-h-[100dvh] items-center justify-center p-4 sm:p-6">
         <div
           className={`
             relative w-full ${sizeClasses[size]} transform overflow-hidden rounded-xl bg-white shadow-2xl transition-all

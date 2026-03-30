@@ -92,11 +92,17 @@
   .spacing-lg { gap: 2rem; }   /* 2rem = 32px */
   .spacing-xl { gap: 3rem; }   /* 3rem = 48px */
 
-  /* Container principal centralizado com max-width */
+  /* Container principal — responsivo; não invade a sidebar (flex min-w-0 no pai). */
   .main-container {
-    @apply max-w-screen-2xl mx-auto;
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    @apply mx-auto w-full max-w-screen-2xl;
+    padding-left: max(1rem, env(safe-area-inset-left));
+    padding-right: max(1rem, env(safe-area-inset-right));
+  }
+  @media (min-width: 640px) {
+    .main-container {
+      padding-left: 1.5rem;
+      padding-right: 1.5rem;
+    }
   }
 
   /* Barra de pesquisa: padding à esquerda evita lupa sobrepor texto (padrão em todos os módulos) */

@@ -26,6 +26,12 @@ export const DesignTokens = {
     body: 'text-base text-zinc-900',
     bodySecondary: 'text-base text-zinc-600',
     bodySmall: 'text-sm text-zinc-600',
+    /**
+     * Texto legível sobre fundo escuro (`bg-zinc-900`, `DesignTokens.bg.dark`).
+     * Usar em badges, tooltips e botões escuros — `!text-white` evita que `bodySmall` (`text-zinc-600`)
+     * ganhe a especificidade no mesmo elemento e deixe o texto ilegível.
+     */
+    onDarkSurface: 'text-sm font-medium !text-white',
     label: 'text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
@@ -57,11 +63,28 @@ export const DesignTokens = {
     activeSecondary: 'bg-zinc-800 !text-white hover:bg-zinc-700 hover:!text-white',
   },
 
+  /**
+   * Pilha de z-index (sidebars ~40, modais/portais acima — evita conflito com drawer mobile).
+   * Ver também `hub-layout.css` (--japhub-z-*).
+   */
+  layer: {
+    sidebarBackdrop: 'z-[30]',
+    sidebar: 'z-[40]',
+    sidebarFloatingToggle: 'z-[45]',
+    dropdown: 'z-[60]',
+    /** Loading full-screen — abaixo de modais para diálogos poderem sobrepor */
+    loadingOverlay: 'z-[180]',
+    modalBackdrop: 'z-[220]',
+    modalContent: 'z-[221]',
+    toast: 'z-[340]',
+  },
+
   // Modals (sem moldura fina no container / header / footer)
   modal: {
-    overlay: 'fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4',
+    overlay:
+      'fixed inset-0 bg-black/50 backdrop-blur-sm z-[220] flex items-center justify-center p-4 sm:p-6',
     container:
-      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90vh] overflow-y-auto overflow-x-hidden flex flex-col relative z-10',
+      'bg-white rounded-2xl shadow-2xl border-0 ring-0 w-full max-w-4xl max-h-[90dvh] overflow-y-auto overflow-x-hidden flex flex-col relative z-[221]',
     header: 'px-6 py-4 bg-zinc-50/80',
     body: 'px-6 py-6 overflow-y-auto flex-1 min-h-0 min-w-0 w-full',
     footer: 'px-6 py-4 bg-zinc-50/60 flex items-center justify-end gap-3 border-0',
@@ -201,25 +224,36 @@ export const DesignTokens = {
   },
 
   /**
-   * Cartão + toolbar das abas internas do projeto (referência: Tarefas).
-   * Pills sem borda fina; busca em linha própria com ícones à direita.
+   * Cartão + toolbar das abas internas do projeto (referência: Tarefas / ProjetoDetalhe).
+   * Uma única barrinha: pills roláveis à esquerda; busca + trailing fixos à direita (com separador).
    */
   projectTab: {
     card: 'rounded-3xl bg-white p-6 lg:p-8 shadow-dashboard-container transition-all duration-200',
-    toolbarWrap: 'w-full space-y-3 pb-4',
-    pillsScroll: 'overflow-x-auto -mx-1 px-1 pb-1',
-    pillsRow: 'flex items-center gap-2 min-w-max',
+    toolbarWrap: 'isolate flex w-full min-w-0 items-center gap-2 pb-4',
+    pillsScroll:
+      'relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] -mx-1 px-1',
+    pillsRow: 'flex min-h-10 w-max min-w-0 items-center gap-2',
     pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-[background-color,color,box-shadow,transform] duration-200 text-sm font-medium active:scale-[0.98] outline-none ring-0',
     pillActive: 'bg-zinc-900 text-white shadow-md',
     pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md',
+    /** @deprecated use trailCluster — mantido para compat se algum import externo referenciar */
     controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
-    searchWrap: 'relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md',
+    trailCluster: 'flex shrink-0 flex-wrap items-center gap-2 border-l border-zinc-200/90 pl-2 sm:flex-nowrap sm:pl-3',
+    trailClusterSolo: 'ml-auto flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap',
+    searchWrap: 'relative w-[10rem] min-w-0 shrink-0 sm:w-44',
+    /**
+     * Campo de busca na toolbar (ícone à esquerda). Altura h-10 alinhada a `pill` / abas externas;
+     * não combinar com `form.controlSm` (usa py-2 e pode “empurrar” o visual).
+     */
+    toolbarSearchInput:
+      'box-border h-10 min-h-10 w-full min-w-0 rounded-lg border-0 bg-zinc-100 pl-10 pr-3 py-0 text-sm font-medium leading-5 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70',
     iconBtn:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-800 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 shadow-sm px-1',
-    viewSegmentBtn: 'inline-flex items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
+    viewSegmentBtn:
+      'inline-flex h-full min-h-0 min-w-0 flex-1 items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
     viewSegmentBtnActive: 'bg-zinc-900 text-white',
     viewSegmentBtnIdle: 'text-zinc-600 hover:bg-zinc-200/60',
   },

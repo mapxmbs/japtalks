@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate } from 'react-router-dom';
 import {
   Pencil,
+  Trash2,
   ChevronDown,
   CheckSquare,
   CheckCircle,
@@ -30,6 +31,7 @@ import { CamposCustomizadosTab } from '@/pages/projeto/tabs/CamposCustomizadosTa
 import { Skeleton } from '@/components/ui/Skeleton';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import { usePageMeta } from '@/context/PageMetaContext';
@@ -99,6 +101,8 @@ export default function ProjetoDetalhe() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showEditModal, setShowEditModal] = useState(false);
+  const [showDeleteProjectDialog, setShowDeleteProjectDialog] = useState(false);
+  const [deletingProject, setDeletingProject] = useState(false);
   const [showNovoModuloModal, setShowNovoModuloModal] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyTab, setHistoryTab] = useState<string>('');
@@ -293,6 +297,21 @@ export default function ProjetoDetalhe() {
       setShowEditModal(false);
     }).catch(() => toast.error('Erro ao atualizar projeto.'));
   };
+
+  const handleConfirmDeleteProject = useCallback(() => {
+    if (!id) return;
+    setDeletingProject(true);
+    projetosService
+      .excluir(id)
+      .then(() => {
+        toast.success('Projeto excluído.');
+        navigate('/projetos');
+      })
+      .catch(() => {
+        toast.error('Não foi possível excluir o projeto. Verifique sua permissão.');
+        setDeletingProject(false);
+      });
+  }, [id, navigate]);
 
   if (!id) return <Navigate to="/projetos" replace />;
   if (loading) {
@@ -512,6 +531,19 @@ export default function ProjetoDetalhe() {
                 aria-label="Editar projeto"
               >
                 <Pencil className="h-5 w-5 flex-shrink-0" />
+              </button>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => setShowDeleteProjectDialog(true)}
+                className={clsx(
+                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white p-0 text-red-600 transition-colors hover:border-red-300 hover:bg-red-50'
+                )}
+                title="Excluir projeto"
+                aria-label="Excluir projeto"
+              >
+                <Trash2 className="h-5 w-5 flex-shrink-0" />
               </button>
             )}
           </div>
@@ -897,6 +929,33 @@ export default function ProjetoDetalhe() {
           </div>
         </>
       )}
+
+      <ConfirmDialog
+        open={showDeleteProjectDialog}
+        onClose={() => {
+          if (!deletingProject) setShowDeleteProjectDialog(false);
+        }}
+        onConfirm={handleConfirmDeleteProject}
+        title="Excluir projeto"
+        message={
+          project ? (
+            <>
+              <p>
+                Excluir <strong>{project.nome}</strong>? Esta ação não pode ser desfeita. Tarefas, marcos e dados
+                vinculados a este projeto serão removidos.
+              </p>
+              {(project.modulos ?? []).length > 0 && (
+                <p className="mt-2 text-amber-800">
+                  Este projeto tem {(project.modulos ?? []).length} módulo(s). Ao excluir o pai, os módulos permanecem
+                  no sistema como projetos independentes.
+                </p>
+              )}
+            </>
+          ) : ''
+        }
+        confirmLabel={deletingProject ? 'Excluindo...' : 'Excluir'}
+        variant="danger"
+      />
 
       {/* Modal de Histórico */}
       {showHistoryModal && (

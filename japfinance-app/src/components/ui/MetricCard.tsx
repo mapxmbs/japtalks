@@ -51,11 +51,11 @@ export const MetricCard = ({
       aria-label={`${title}: ${value}`}
       title={caption || title}
     >
-      <div className={clsx('flex items-start justify-between', DesignTokens.spacing.gap, 'mb-3')}>
+      <div className={clsx('flex items-start justify-between', DesignTokens.spacing.gap, 'mb-2')}>
         <p className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.secondary, 'flex-1 min-w-0')}>
           {title}
         </p>
-        <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-light p-2.5 flex items-center justify-center flex-shrink-0')}>
+        <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-light p-2 flex items-center justify-center flex-shrink-0')}>
           {typeof Icon === 'function' ? (
             <Icon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
           ) : isValidElement(Icon) ? (
