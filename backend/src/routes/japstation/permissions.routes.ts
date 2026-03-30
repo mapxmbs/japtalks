@@ -9,7 +9,7 @@ router.use(authenticateToken);
 router.use(requireJapStationAccess);
 
 /** Papéis reconhecidos no JapStation */
-const JAP_ROLES = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR'] as const;
+const JAP_ROLES = ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'ESTAGIARIO', 'SUPORTE', 'VISUALIZADOR', 'MEMBRO'] as const;
 
 /** Chaves de permissão válidas */
 const PERMISSION_KEYS = [
@@ -28,11 +28,12 @@ type PermKey = typeof PERMISSION_KEYS[number];
 /** Padrões caso a tabela esteja vazia */
 const DEFAULTS: Record<JapRole, PermKey[]> = {
   HEAD: ['gerencia_plataforma', 'configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'excluir_itens', 'somente_leitura'],
-  DIRETORA: ['criar_projetos', 'visualizar_tudo', 'somente_leitura'],
+  DIRETORA: ['configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'somente_leitura'],
   DESENVOLVEDOR: ['editar_projeto_designado', 'somente_leitura'],
   ESTAGIARIO: ['somente_leitura'],
   SUPORTE: ['visualizar_tudo', 'somente_leitura'],
   VISUALIZADOR: ['somente_leitura'],
+  MEMBRO: ['editar_projeto_designado', 'somente_leitura'],
 };
 
 // GET /api/japstation/permissions — retorna matriz completa por papel

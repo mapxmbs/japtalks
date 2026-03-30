@@ -1,4 +1,4 @@
-﻿import React, { useState, useMemo, useEffect, useCallback } from 'react';
+import React, { useState, useMemo, useEffect, useCallback } from 'react';
 import { Navigate } from 'react-router-dom';
 import { Plus, Trash2, Eye, Power, ArrowDownAZ, Shield, RefreshCw } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -18,7 +18,7 @@ import {
 
 const MEMBER_FILTERS = [
   { id: 'az', label: 'A-Z', icon: ArrowDownAZ },
-  { id: 'permissao', label: 'Permiss├úo', icon: Shield },
+  { id: 'permissao', label: 'Permissão', icon: Shield },
 ] as const;
 
 const DEFAULT_GRANT_ROLE_SLUG = 'desenvolvedor';
@@ -79,7 +79,7 @@ export function ConfigMembrosPage() {
         setCandidates(Array.isArray(data) ? data : []);
       })
       .catch(() => {
-        toast.error('Erro ao carregar usu├írios dispon├¡veis.');
+        toast.error('Erro ao carregar usuários disponíveis.');
         setCandidates([]);
       })
       .finally(() => setLoadingCandidates(false));
@@ -92,7 +92,7 @@ export function ConfigMembrosPage() {
   const handleAdd = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedUserId) {
-      toast.error('Selecione um usu├írio.');
+      toast.error('Selecione um usuário.');
       return;
     }
     setSaving(true);
@@ -195,7 +195,7 @@ export function ConfigMembrosPage() {
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>E-mail</th>
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Perfil</th>
                   <th className={`text-left py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Acesso</th>
-                  <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>A├º├Áes</th>
+                  <th className={`text-right py-3 px-4 ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Ações</th>
                 </tr>
               </thead>
               <tbody>
@@ -297,13 +297,13 @@ export function ConfigMembrosPage() {
         >
           <form onSubmit={handleAdd} className={DesignTokens.spacing.gap}>
             <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary)}>
-              Escolha um usu├írio j├í cadastrado na plataforma que ainda n├úo tenha acesso ativo ao JapStation e defina o perfil
-              (permiss├úo na plataforma). Apenas administradores e heads podem incluir membros aqui.
+              Escolha um usuário já cadastrado na plataforma que ainda não tenha acesso ativo ao JapStation e defina o perfil
+              (permissão na plataforma). Apenas administradores e heads podem incluir membros aqui.
             </p>
             <div>
-              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Usu├írio</label>
+              <label className={`block ${DesignTokens.typography.label} ${DesignTokens.text.primary}`}>Usuário</label>
               {loadingCandidates ? (
-                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>CarregandoÔÇª</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>Carregando…</p>
               ) : (
                 <select
                   value={selectedUserId}
@@ -311,18 +311,18 @@ export function ConfigMembrosPage() {
                   className={`mt-1 w-full ${DesignTokens.border.radius} ${DesignTokens.border.strong} px-3 py-2 ${DesignTokens.typography.body} ${DesignTokens.bg.primary}`}
                   required
                 >
-                  <option value="">SelecioneÔÇª</option>
+                  <option value="">Selecione…</option>
                   {candidates.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
-                      {c.email ? ` ÔÇö ${c.email}` : ''}
+                      {c.email ? ` — ${c.email}` : ''}
                     </option>
                   ))}
                 </select>
               )}
               {!loadingCandidates && candidates.length === 0 && (
                 <p className={clsx(DesignTokens.typography.bodySmall, 'mt-2', DesignTokens.text.secondary)}>
-                  N├úo h├í usu├írios ativos pendentes de acesso. Todos j├í possuem entrada ao JapStation ou n├úo h├í outros cadastros.
+                  Não há usuários ativos pendentes de acesso. Todos já possuem entrada ao JapStation ou não há outros cadastros.
                 </p>
               )}
             </div>
@@ -420,7 +420,7 @@ export function ConfigMembrosPage() {
         onClose={() => setDeleteTarget(null)}
         onConfirm={handleDelete}
         title="Revogar acesso"
-        message={deleteTarget ? <>Revogar acesso de <strong>{deleteTarget.name}</strong> ao JapStation? Esta a├º├úo pode ser revertida adicionando o usu├írio novamente.</> : ''}
+        message={deleteTarget ? <>Revogar acesso de <strong>{deleteTarget.name}</strong> ao JapStation? Esta ação pode ser revertida adicionando o usuário novamente.</> : ''}
         confirmLabel="Revogar"
         variant="danger"
       />
@@ -432,8 +432,8 @@ export function ConfigMembrosPage() {
         title={toggleTarget?.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
         message={toggleTarget ? (
           toggleTarget.hasAccess
-            ? <>Desativar acesso de <strong>{toggleTarget.name}</strong>? O membro n├úo poder├í acessar o JapStation.</>
-            : <>Ativar acesso de <strong>{toggleTarget.name}</strong>? O membro poder├í acessar o JapStation novamente.</>
+            ? <>Desativar acesso de <strong>{toggleTarget.name}</strong>? O membro não poderá acessar o JapStation.</>
+            : <>Ativar acesso de <strong>{toggleTarget.name}</strong>? O membro poderá acessar o JapStation novamente.</>
         ) : ''}
         confirmLabel={toggleTarget?.hasAccess ? 'Desativar' : 'Ativar'}
         variant={toggleTarget?.hasAccess ? 'danger' : 'default'}

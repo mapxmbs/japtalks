@@ -7,6 +7,7 @@ import { teamService, type TeamMember, type WorkloadItem, type MemberTaskItem, t
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
 import { formatDateBR } from '@/utils/formatDate';
@@ -230,11 +231,7 @@ export const TimePage = () => {
         {tab === 'visao' && (
           <>
             {loadingVisao ? (
-              <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
-                {[1, 2, 3, 4, 5, 6].map((i) => (
-                  <Skeleton key={i} className={clsx('h-44', DesignTokens.border.radius, DesignTokens.bg.tertiary)} />
-                ))}
-              </div>
+              <LoadingView variant="embedded" message="Carregando time…" className="min-h-[320px]" />
             ) : filteredMembers.length === 0 ? (
               <div className={clsx('py-12 text-center', DesignTokens.border.radius, DesignTokens.bg.tertiary)}>
                 <p className={clsx(DesignTokens.text.secondary, 'font-medium')}>Nenhum membro encontrado.</p>
@@ -303,11 +300,7 @@ export const TimePage = () => {
         {tab === 'carga' && (
           <>
             {loadingCarga ? (
-              <div className="space-y-3 min-h-[200px]">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <Skeleton key={i} className={clsx('h-12', DesignTokens.border.radiusSmall, DesignTokens.bg.tertiary)} />
-                ))}
-              </div>
+              <LoadingView variant="embedded" message="Carregando carga de trabalho…" className="min-h-[240px]" />
             ) : workload.length === 0 ? (
               <div className={clsx('py-12 text-center', DesignTokens.border.radius, DesignTokens.bg.tertiary)}>
                 <p className={clsx(DesignTokens.text.secondary, 'font-medium')}>Nenhum dado de carga para o período.</p>
@@ -414,11 +407,7 @@ export const TimePage = () => {
             {/* Conteúdo */}
             <div className={clsx('flex-1 overflow-y-auto', DesignTokens.card.paddingSmall)}>
               {modalLoading ? (
-                <div className="space-y-4">
-                  {[1, 2, 3, 4].map((i) => (
-                    <Skeleton key={i} className="h-24 rounded-lg" />
-                  ))}
-                </div>
+                <LoadingView variant="embedded" message="Carregando perfil…" className="min-h-[200px] py-6" />
               ) : (
                 <>
                   {/* Informações pessoais */}

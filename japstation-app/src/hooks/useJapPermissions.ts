@@ -55,28 +55,31 @@ export function useJapPermissions(): UseJapPermissionsReturn {
   }, [user]);
 
   const perms = data?.permissions ?? null;
+  const role = data?.role ?? null;
+  const isElevated = role === 'HEAD' || role === 'DIRETORA' || role === 'ADMIN' || role === 'ADMINISTRADOR';
 
   const can = useCallback(
     (key: PermissionKey) => {
+      if (isElevated) return true;
       if (!perms) return false;
       return Boolean(perms[key]);
     },
-    [perms]
+    [perms, isElevated]
   );
 
   return {
-    role: data?.role ?? null,
+    role,
     permissions: perms,
     loading,
     can,
-    isHead: data?.role === 'HEAD',
-    canManagePlatform: can('gerencia_plataforma'),
-    canAccessSettings: can('configuracoes'),
-    canCreateProjects: can('criar_projetos'),
-    canViewAll: can('visualizar_tudo'),
-    canEditDesignated: can('editar_projeto_designado'),
-    canDeleteItems: can('excluir_itens'),
-    isReadOnly: !can('editar_projeto_designado') && !can('criar_projetos') && !can('gerencia_plataforma'),
+    isHead: role === 'HEAD',
+    canManagePlatform: isElevated || can('gerencia_plataforma'),
+    canAccessSettings: isElevated || can('configuracoes'),
+    canCreateProjects: isElevated || can('criar_projetos'),
+    canViewAll: isElevated || can('visualizar_tudo'),
+    canEditDesignated: isElevated || can('editar_projeto_designado'),
+    canDeleteItems: isElevated || can('excluir_itens'),
+    isReadOnly: !isElevated && !can('editar_projeto_designado') && !can('criar_projetos') && !can('gerencia_plataforma'),
   };
 }
 

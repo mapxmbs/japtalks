@@ -238,11 +238,12 @@ export default function ProjetoDetalhe() {
   }, [fetchProject]);
 
   useEffect(() => {
+    if (!showEditModal) return;
     projetosService.listar({ filter: 'macros' }).then((res) => {
       const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
       setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
     }).catch(() => setMacroOptions([]));
-  }, []);
+  }, [showEditModal]);
 
   const handleStatusChange = (newStatus: JapProjectStatus) => {
     if (!id || !project) return;
@@ -302,8 +303,8 @@ export default function ProjetoDetalhe() {
       })
       .catch(() => {
         toast.error('Não foi possível excluir o projeto. Verifique sua permissão.');
-        setDeletingProject(false);
-      });
+      })
+      .finally(() => setDeletingProject(false));
   }, [id, navigate]);
 
   if (!id) return <Navigate to="/projetos" replace />;

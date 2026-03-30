@@ -10,9 +10,9 @@ import { ConfigPermissoesPage } from '@/pages/configuracoes/ConfigPermissoesPage
 import { ConfigIntegracoesPage } from '@/pages/configuracoes/ConfigIntegracoesPage';
 import { ConfigPerfilPage } from '@/pages/configuracoes/ConfigPerfilPage';
 import { ConfigCamposPage } from '@/pages/configuracoes/ConfigCamposPage';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { teamService } from '@/services/team.service';
-import { formatDateBR } from '@/utils/formatDate';
+import { isJapStationElevatedUser } from '@/utils/japstationRoles';
 
 type Section = {
   id: string;
@@ -24,16 +24,18 @@ type Section = {
   iconColor: string;
 };
 
+/** Só admin/head (papel elevado na plataforma). */
+const JAPSTATION_MEMBROS_SECTION: Section = {
+  id: 'membros',
+  path: 'membros',
+  label: 'Membros',
+  icon: Users,
+  desc: 'Quem acessa o JapStation, perfis e convites (admin e head).',
+  iconBg: 'bg-violet-100',
+  iconColor: 'text-violet-700',
+};
+
 const ADMIN_SECTIONS: Section[] = [
-  {
-    id: 'membros',
-    path: 'membros',
-    label: 'Membros',
-    icon: Users,
-    desc: 'Quem acessa o JapStation, perfis e status de convite.',
-    iconBg: 'bg-violet-100',
-    iconColor: 'text-violet-700',
-  },
   {
     id: 'permissoes',
     path: 'permissoes',
@@ -239,7 +241,7 @@ function ProfilePopover({ user, info, onClose }: { user: any; info: PersonalInfo
             <div>
               <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Aniversário</p>
               <p className={clsx(DesignTokens.typography.body, 'text-zinc-900')}>
-                {formatDateBR(info.dataAniversario, { day: '2-digit', month: 'long' })}
+                {new Date(info.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
               </p>
             </div>
           </div>
@@ -280,11 +282,15 @@ function ProfilePopover({ user, info, onClose }: { user: any; info: PersonalInfo
 function ConfiguracoesHome() {
   const { user, isReady } = useAuthGuard();
   const isAdminOrGerente = useIsAdminOrGerente();
+  const canManageJapStationMembros = useMemo(() => isJapStationElevatedUser(user), [user]);
   const personalInfo = usePersonalInfo(user?.id);
   const [search, setSearch] = useState('');
   const [showProfile, setShowProfile] = useState(false);
 
-  const adminSections = isAdminOrGerente ? ADMIN_SECTIONS : [];
+  const adminSections = [
+    ...(canManageJapStationMembros ? [JAPSTATION_MEMBROS_SECTION] : []),
+    ...(isAdminOrGerente ? ADMIN_SECTIONS : []),
+  ];
   const userSections = USER_SECTIONS;
 
   const filteredAdmin = adminSections.filter(
@@ -302,13 +308,8 @@ function ConfiguracoesHome() {
 
   if (!isReady) {
     return (
-      <div className={clsx(DesignTokens.projectTab.card, 'space-y-6')}>
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
-          ))}
-        </div>
+      <div className={clsx(DesignTokens.projectTab.card)}>
+        <LoadingView variant="embedded" message="Carregando configurações…" />
       </div>
     );
   }

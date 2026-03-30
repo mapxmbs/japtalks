@@ -220,6 +220,36 @@ router.patch('/profile', async (req: AuthRequest, res: Response) => {
 });
 
 // GET /api/japstation/team/access/candidates — usuários ativos ainda sem acesso JapStation (admin/head)
+// GET /api/japstation/team/directory — membros com acesso ativo (para seleção PM/membros em forms)
+router.get('/directory', async (_req: AuthRequest, res: Response) => {
+  try {
+    const accesses = await prisma.appAccess.findMany({
+      where: { appName: 'japstation', hasAccess: true },
+      include: { user: { select: { id: true, name: true, email: true, role: true } } },
+    });
+    const data = accesses
+      .filter((a) => a.user)
+      .map((a) => ({
+        id: a.user.id,
+        name: a.user.name ?? 'Sem nome',
+        email: a.user.email,
+        activeTasks: 0,
+        projectCount: 0,
+        role: a.user.role ?? 'member',
+        especialidadePrincipal: a.user.role ?? 'member',
+        especialidadesSecundarias: [] as string[],
+        apelido: null,
+        dataAniversario: null,
+        dataInicioEmpresa: null,
+        statusMessage: null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }));
+    return res.json({ success: true, data });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar diretório' });
+  }
+});
+
 router.get('/access/candidates', requireJapStationAdmin, async (_req: AuthRequest, res: Response) => {
   try {
     const users = await prisma.user.findMany({
