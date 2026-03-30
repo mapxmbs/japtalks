@@ -1,9 +1,10 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
-import { requireJapStationAccess, requireJapStationAdmin } from './japstationAuth';
+import { requireJapStationAccess, requireJapStationElevated, isJapStationElevatedRole } from './japstationAuth';
 import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapMemberRole } from '@prisma/client';
 import { logger } from '../../utils/logger';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 import { japStationNotesRoutes } from './notes.routes';
 
 const router = Router();
@@ -32,10 +33,10 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         ],
       });
     }
-    const isAdmin = req.user!.role === 'admin';
+    const seesAllProjects = isJapStationElevatedRole(req.user!.role);
     if (filter === 'arquivo') {
       where.status = 'CANCELADO';
-      if (!isAdmin) {
+      if (!seesAllProjects) {
         andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
       }
     } else if (filter === 'favoritos') {
@@ -44,7 +45,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
         { userPrefs: { some: { userId, favorito: true } } }
       );
     } else {
-      if (!isAdmin) {
+      if (!seesAllProjects) {
         andParts.push({ OR: [{ pmId: userId }, { membros: { some: { userId } } }] });
       }
     }
@@ -79,6 +80,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     });
     return res.json({ success: true, data });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/projects');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [] });
+    }
     logger.error('JapStation list projects', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar projetos' });
   }
@@ -275,8 +281,8 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// DELETE /api/japstation/projects/:id — apenas ADMIN
-router.delete('/:id', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
+// DELETE /api/japstation/projects/:id — admin ou head
+router.delete('/:id', requireJapStationElevated, async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });

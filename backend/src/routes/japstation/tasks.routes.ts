@@ -8,6 +8,7 @@ import {
 } from '../../services/japstation/rules.service';
 import type { JapTaskStatus, JapPrioridade } from '@prisma/client';
 import { logger } from '../../utils/logger';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -84,6 +85,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
 
     return res.json({ success: true, data: tasks });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/tasks');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [] });
+    }
     logger.error('JapStation list tasks', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar tarefas' });
   }
