@@ -102,13 +102,17 @@ export function ModalNovoProjeto({
   }, [projetoMacroIdInicial, criarComoProjetoMacro]);
 
   useEffect(() => {
-    teamService.listar().then((res) => {
-      const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      setTeam(data);
-      if (!pmId && data.length > 0) setPmId(data[0].id);
-    }).catch(() => {
-      setTeam([]);
-    });
+    teamService
+      .listDirectory()
+      .then((res) => {
+        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
+        setTeam(data);
+        if (!pmId && data.length > 0) setPmId(data[0].id);
+      })
+      .catch(() => {
+        setTeam([]);
+        toast.error('Não foi possível carregar participantes do JapStation.');
+      });
   }, []);
 
   const addTag = useCallback(() => {

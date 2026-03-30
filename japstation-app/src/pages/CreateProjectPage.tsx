@@ -19,12 +19,15 @@ export const CreateProjectPage: React.FC = () => {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
   useEffect(() => {
-    teamService.listar().then((res) => {
-      const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      setTeamMembers(data);
-    }).catch(() => {
-      toast.error('Erro ao carregar membros do time.');
-    });
+    teamService
+      .listDirectory()
+      .then((res) => {
+        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
+        setTeamMembers(data);
+      })
+      .catch(() => {
+        toast.error('Erro ao carregar participantes do JapStation.');
+      });
   }, []);
 
   const toggleMember = (id: string) => {

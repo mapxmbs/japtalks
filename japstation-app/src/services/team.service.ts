@@ -92,6 +92,9 @@ export interface AccessCandidate {
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
 
+  /** Utilizadores com acesso ao JapStation (para PM e membros ao criar/editar projeto). */
+  listDirectory: () => japApi.get<TeamListResponse>('/team/directory'),
+
   workload: (period?: 'week' | '2weeks' | 'month' | 'currentYear' | '2027' | '2028') =>
     japApi.get<WorkloadResponse>('/team/workload', { params: period ? { period } : {} }),
 

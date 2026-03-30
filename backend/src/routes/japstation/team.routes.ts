@@ -1,7 +1,7 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
-import { requireJapStationAccess, requireJapStationAdmin } from './japstationAuth';
+import { requireJapStationAccess, requireJapStationAdmin, isJapStationElevatedRole } from './japstationAuth';
 import { JAPSTATION_GRANTABLE_ROLE_SET } from './japstationUserRoles';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
@@ -175,6 +175,108 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       return res.json({ success: true, data: [], period: (req.query['period'] as string) || 'week' });
     }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter carga' });
+  }
+});
+
+type DirectoryUserRow = {
+  id: string;
+  name: string;
+  email: string | null;
+  activeTasks: number;
+  projectCount: number;
+  role: string;
+  apelido: string | null;
+  dataAniversario: Date | null;
+  dataInicioEmpresa: Date | null;
+  statusMessage: string | null;
+};
+
+// GET /api/japstation/team/directory — todos com acesso ao JapStation (PM / membros ao criar projeto)
+// Diferente de GET /: só quem já está em jap_project_members; aqui = app_access japstation ativo + admin/head ativos.
+router.get('/directory', async (_req: AuthRequest, res: Response) => {
+  try {
+    const map = new Map<string, DirectoryUserRow>();
+
+    const fromAccess = await prisma.appAccess.findMany({
+      where: {
+        appName: 'japstation',
+        hasAccess: true,
+        user: { isActive: true },
+      },
+      include: {
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            role: true,
+            apelido: true,
+            dataAniversario: true,
+            dataInicioEmpresa: true,
+            statusMessage: true,
+          },
+        },
+      },
+    });
+    for (const a of fromAccess) {
+      const u = a.user;
+      if (!map.has(u.id)) {
+        map.set(u.id, {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          activeTasks: 0,
+          projectCount: 0,
+          role: u.role ?? 'user',
+          apelido: u.apelido,
+          dataAniversario: u.dataAniversario,
+          dataInicioEmpresa: u.dataInicioEmpresa,
+          statusMessage: u.statusMessage,
+        });
+      }
+    }
+
+    const activeUsers = await prisma.user.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        apelido: true,
+        dataAniversario: true,
+        dataInicioEmpresa: true,
+        statusMessage: true,
+      },
+    });
+    for (const u of activeUsers) {
+      if (!isJapStationElevatedRole(u.role)) continue;
+      if (map.has(u.id)) continue;
+      map.set(u.id, {
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        activeTasks: 0,
+        projectCount: 0,
+        role: u.role ?? 'user',
+        apelido: u.apelido,
+        dataAniversario: u.dataAniversario,
+        dataInicioEmpresa: u.dataInicioEmpresa,
+        statusMessage: u.statusMessage,
+      });
+    }
+
+    const data = Array.from(map.values())
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }))
+      .map((u) => ({
+        ...u,
+        especialidadePrincipal: u.role,
+        especialidadesSecundarias: [] as string[],
+      }));
+
+    return res.json({ success: true, data });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar diretório' });
   }
 });
 

@@ -124,10 +124,13 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   }, [project.id, project.projetoMacroId]);
 
   useEffect(() => {
-    teamService.listar().then((res) => {
-      const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-      setTeam(data);
-    }).catch(() => setTeam([]));
+    teamService
+      .listDirectory()
+      .then((res) => {
+        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
+        setTeam(data);
+      })
+      .catch(() => setTeam([]));
   }, []);
 
   const toggleSetor = useCallback((s: string) => {
