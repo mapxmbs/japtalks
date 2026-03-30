@@ -4,6 +4,8 @@
 **Tecnologia:** Node.js + Express + TypeScript + Prisma  
 **Propósito:** API REST unificada para todo o ecossistema JAPHub
 
+Documentação **JapStation:** [`JAPSTATION_BACKEND_MANUAL.md`](./JAPSTATION_BACKEND_MANUAL.md) · [`prisma/JAPSTATION_MIGRATION.md`](./prisma/JAPSTATION_MIGRATION.md).
+
 ---
 
 ## 🎯 O que é?

@@ -4,6 +4,7 @@
 
 - Existem arquivos **`.sql` soltos** aqui (legado), além de documentação em `prisma/*.md` e scripts em `prisma/_archive/`.
 - O **Prisma Migrate** espera subpastas nomeadas com timestamp, cada uma com `migration.sql` (ex.: `20250301120000_exemplo/migration.sql`).
+- **JapStation — convites ao módulo:** as rotas `/api/japstation/team/access*` usam **`AppAccess`** e **`User`** já presentes no schema; não acrescentam tabelas novas. Ver [`../JAPSTATION_MIGRATION.md`](../JAPSTATION_MIGRATION.md).
 
 ## O que fazer ao desenvolver
 

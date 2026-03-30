@@ -1,9 +1,9 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 3.7  
+**Versão:** 3.8  
 **Data:** Março 2026  
-**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; permissões de plataforma **admin + head** documentadas; **§2.8** descreve toda a UI de **Configurações** (rotas, gates, matriz mock) e relação com o backend; rotas **implementadas** separadas de **roadmap**. Inclui §3.0 (diagrama `jap_*`, cascatas, seed de teste).
+**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; **§2.5.1** e **§2.8.3** documentam convite de membros ao módulo (`/team/access*`) + slugs `User.role` iguais à matriz de **Permissões**; **§2.8** atualiza gates da home (Membros só **admin/head**). Rotas **implementadas** separadas de **roadmap**. Inclui §3.0 (diagrama `jap_*`, cascatas, seed incl. utilizador teste DPI).
 
 Este documento descreve onde o JapStation se conecta ao JAPHub, entidades Prisma (`JapProject`, `JapTask`, …), rotas `/api/japstation/*`, **como as permissões funcionam no backend hoje** (passo a passo), **lacunas conhecidas** entre módulos e **o que ainda é só produto/mock** no front.
 
@@ -151,6 +151,23 @@ Definidos no front em `mockConfiguracoes.ts` (protótipo; **espelho desejado no 
 
 **Supabase sugerido:** tabelas `japstation_roles` (id, key, name), `japstation_permissions` (id, key, label), `japstation_role_permissions` (role_id, permission_id), e `user_japstation_profile` (user_id, role_id, active).
 
+#### 2.5.1 Slugs em `User.role` ao conceder acesso ao JapStation (matriz ↔ API)
+
+Ao convidar alguém em **Configurações → Membros**, o `POST /api/japstation/team/access` grava **`users.role`** com um destes valores (minúsculas), alinhados às chaves **`MemberRoleKey`** da matriz em `mockConfiguracoes.ts`:
+
+| `MemberRoleKey` | Valor em `users.role` |
+|-----------------|------------------------|
+| `HEAD` | `head` |
+| `DIRETORA` | `diretora` |
+| `DESENVOLVEDOR` | `desenvolvedor` |
+| `ESTAGIARIO` | `estagiario` |
+| `SUPORTE` | `suporte` |
+| `VISUALIZADOR` | `visualizador` |
+
+**Não** há perfil “Gerente” nesta matriz organizacional (diferente de **`JapMemberRole.GERENTE`** no **projeto** — §2.6).
+
+**Código:** mapeamento `MEMBER_KEY_TO_USER_ROLE_SLUG` e opções do select em `japstation-app/src/data/mockConfiguracoes.ts`; allowlist do POST em `backend/src/routes/japstation/japstationUserRoles.ts` (`JAPSTATION_GRANTABLE_USER_ROLES`). Apenas **`admin`** da plataforma pode atribuir **`head`** a outro utilizador; **head** pode conceder os demais slugs.
+
 ### 2.6 Papéis **dentro do projeto** (`jap_project_members`)
 
 Enum Prisma **`JapMemberRole`**: `ADMIN` | `GERENTE` | `MEMBRO` | `VISUALIZADOR`.
@@ -170,45 +187,50 @@ Implementado no **front**; **campos a adicionar no Prisma/Supabase** quando for 
 
 **Regra:** criar **projeto macro** só Head/admin/gerência (não dev comum).
 
-### 2.8 Tela **Configurações** no front (rotas, quem acessa, mocks)
+### 2.8 Tela **Configurações** no front (rotas, quem acessa, API vs mock)
 
-Tudo abaixo está implementado em `japstation-app` (React). **Não há** hoje rotas `GET/PATCH /api/japstation/config/*` no backend que persistam membros da plataforma, matriz de permissões por perfil organizacional, campos customizados globais ou integrações — são **protótipo + estado local/mock** (e `ConfigContext` onde usado). O backend continua a governar apenas: **JWT**, **`app_access` (`japstation`)**, **`User.role`** (`admin` / `head` para elevados) e **papéis no projeto** (`jap_project_members`).
+Implementado em `japstation-app` (React). **Persistido no backend:** convites ao módulo (**`AppAccess`** + **`User.role`**) via **`/api/japstation/team/access*`** (detalhe em **§2.8.3** e tabela **§4.0**). **Matriz Permissões**, **campos customizados** e **integrações** seguem em grande parte **mock** / estado local até existir `/api/japstation/config/*`.
 
 #### 2.8.1 Rotas (relativas a `/configuracoes`)
 
 | Caminho | Componente | Quem acessa |
 |---------|------------|-------------|
-| `''` (índice) | `ConfiguracoesHome` | Qualquer usuário com acesso ao app JapStation |
-| `membros` | `ConfigMembrosPage` | **Gate:** `Navigate` para `/configuracoes` se **não** passar em `isAdminOrGerente` (mesma heurística da home admin — ver abaixo) |
-| `permissoes` | `ConfigPermissoesPage` | **Todos** podem **ver** a matriz; **edição** (checkboxes + Salvar) só com `useCanEditPermissoes()` |
-| `campos` | `ConfigCamposPage` | **Gate:** igual a Membros (`canAccessCampos` = mesma lógica que `isAdminOrGerente` em Membros) |
-| `integracoes` | `ConfigIntegracoesPage` | Sem gate de papel — qualquer usuário autenticado no app |
-| `perfil` | `ConfigPerfilPage` | Sem gate de papel — qualquer usuário autenticado no app |
+| `''` (índice) | `ConfiguracoesHome` | Qualquer utilizador com acesso ao app JapStation |
+| `membros` | `ConfigMembrosPage` | **Gate:** `Navigate` para `/configuracoes` se **não** for **`isJapStationElevatedUser`** (`admin` ou `head` no JWT — `japstation-app/src/utils/japstationRoles.ts`), alinhado ao backend (`requireJapStationElevated` nas rotas de escrita de acesso) |
+| `permissoes` | `ConfigPermissoesPage` | **Todos** podem **ver** a matriz; **edição** só com `useCanEditPermissoes()` |
+| `campos` | `ConfigCamposPage` | **Gate:** `useIsAdminOrGerente()` (heurística UI — admin/gerente/head/nome) |
+| `integracoes` | `ConfigIntegracoesPage` | Sem gate extra |
+| `perfil` | `ConfigPerfilPage` | Sem gate extra |
 
 Arquivo de rotas: `ConfiguracoesPage.tsx` (`<Routes>` interno).
 
-#### 2.8.2 Home de configurações — duas faixas de cards
+#### 2.8.2 Home de configurações — faixas de cards
 
-- **Equipe e governança** (`ADMIN_SECTIONS`): cards **Membros**, **Permissões**, **Campos customizados** — exibidos só se `useIsAdminOrGerente()` em `ConfiguracoesPage.tsx` retornar `true`.
-- **Sua conta** (`USER_SECTIONS`): **Meu perfil**, **Integrações** — sempre visíveis (para quem tem acesso ao JapStation).
+- **Membros (acesso ao módulo JapStation):** card **`JAPSTATION_MEMBROS_SECTION`** — só se **`isJapStationElevatedUser(user)`** (mesmo critério do backend para conceder/revogar acesso).
+- **Permissões** e **Campos customizados:** `useIsAdminOrGerente()` (lista `ADMIN_SECTIONS`).
 
-**Critério `useIsAdminOrGerente` / `isAdminOrGerente` / `canAccessCampos` (síntese):** e-mail `admin@japura.com.br` **ou** e-mail contendo `admin` **ou** `role` (uppercase) em `ADMIN`, `GERENTE`, `HEAD`, `ADMINISTRADOR` **ou** nome contendo `admin` / `gerente`.  
-**Não é idêntico** ao backend (`admin`/`head` em lowercase no JWT): é heurística de **UI** para liberar atalhos administrativos no módulo.
+**Sua conta** (`USER_SECTIONS`): **Meu perfil**, **Integrações** — visíveis a quem tem sessão no app.
 
-#### 2.8.3 Página **Permissões** — edição restrita (matriz por perfil)
+**Critério `useIsAdminOrGerente`:** e-mail/nome/`role` heurísticos (inclui `GERENTE`, `HEAD`, etc.) — **não** é o mesmo que “elevado JapStation” para o card Membros.
+
+#### 2.8.3 Página **Membros** — **API real** (`team/access`)
+
+Arquivo: `ConfigMembrosPage.tsx`.
+
+- **Lista:** `GET /api/japstation/team/access` — utilizadores com registo `app_access` para `appName: 'japstation'` (colunas espelham `User` + `hasAccess`).
+- **Candidatos a convite:** `GET /api/japstation/team/access/candidates` (**só** `requireJapStationElevated` / admin ou head) — utilizadores **ativos** que **não** têm `hasAccess: true` em `japstation`.
+- **Conceder acesso:** `POST /api/japstation/team/access` — body `{ userId: string, role?: string }` ou `{ email, role? }`; `role` deve ser um dos slugs em **§2.5.1** / `japstationUserRoles.ts`. Cria/atualiza `AppAccess` e atualiza `User.role` (exceto se o alvo já for `admin` — papel preservado).
+- **Conflito:** `409` se já existir acesso ativo ao JapStation.
+- **Ativar/desativar / revogar:** `PATCH /api/japstation/team/access/:userId` (`hasAccess`), `DELETE ...` (remove linha) — middleware **`requireJapStationElevated`**.
+
+#### 2.8.4 Página **Permissões** — matriz mock (edição restrita)
 
 Arquivo: `ConfigPermissoesPage.tsx`.
 
-- **`useCanEditPermissoes()`:** `true` se e-mail (lowercase) estiver em **`HEAD_EMAILS`** = `maira.dpi@japura.com.br`, `admin@japura.com.br` **ou** `role` for `HEAD` ou `ADMIN` (uppercase).
-- Se `canEdit` for `false`: matriz em **somente leitura** (checkboxes desabilitados), aviso âmbar “Acesso e edição restritos ao perfil Head.”
-- Dados: `MOCK_ROLES`, `PERMISSION_OPTIONS` — estado local; “Salvar” atualiza mock + toast (sem API).
+- **`useCanEditPermissoes()`:** e-mail em `HEAD_EMAILS` (`maira.dpi@japura.com.br`, `admin@japura.com.br`) **ou** `role` `HEAD` / `ADMIN`.
+- Dados: `MOCK_ROLES`, `PERMISSION_OPTIONS` — estado local; “Salvar” = toast (sem API).
 
-**Discrepância intencional a documentar para QA/produto:** um usuário pode **ver** o card “Permissões” na home por `useIsAdminOrGerente` (ex.: `GERENTE`), mas **não** conseguir **editar** a matriz se não for HEAD e-mails / HEAD / ADMIN. Alinhar produto no futuro (unificar gates ou documentar “gerente vê, só head edita”).
-
-#### 2.8.4 Página **Membros** (mock)
-
-- Lista `MOCK_MEMBERS`: nome, e-mail, `MemberRoleKey`, `active`, datas.
-- Ações UI: adicionar, editar, excluir, ativar/desativar, filtros — **sem** sincronização com `User` ou `app_access` no backend até existir API.
+**Nota QA:** um **gerente** pode ver o card Permissões na home (`useIsAdminOrGerente`) mas **não** editar a matriz sem ser HEAD/ADMIN — comportamento intencional até unificar gates.
 
 #### 2.8.5 Página **Campos customizados** (mock + `ConfigContext`)
 
@@ -231,7 +253,7 @@ Arquivo: `ConfigPermissoesPage.tsx`.
 Quando existir persistência:
 
 1. Expor CRUD seguro em `/api/japstation/config/...` com `requireJapStationAccess` e, para alterações globais de governança, **`requireJapStationElevated`** ou política explícita (head + admin).
-2. **Não confundir:** membros **do módulo** (matriz mock) com **`jap_project_members`** (por projeto) nem com **`AppAccess`** (acesso ao app no JAPHub).
+2. **Não confundir:** matriz **Permissões** (mock) e **`jap_project_members`** (por projeto) com **`AppAccess` + convite em `/team/access`** (quem entra no app JapStation) e com **`User.role`** ao atribuir perfil organizacional no convite.
 3. Replicar no servidor as regras hoje só no front (`HEAD_EMAILS`, matriz `PermissionKey`) para que o cliente não seja a única barreira.
 
 ---
@@ -289,6 +311,8 @@ erDiagram
    `npm run db:seed:japstation`
 
 O script **`prisma/seed-japstation.ts`** é **reexecutável**: antes de inserir, remove projetos cujo `codigo_interno` começa por **`JAP-DEMO-`**, juntamente com logs e notificações ligados a esses IDs (para não violar FK). Login sugerido após seed: **admin@japura.com.br** / **admin123** (ver mensagem final do script).
+
+**Utilizador de teste DPI (convite JapStation):** **`maira.dpi@japura.com.br`** / **`maira123`** — criado no `seed.ts` com `app_access` a **`frontend`** e **`dashboard`** apenas (**sem** `japstation`), para validar concessão de acesso em **Configurações → Membros** (elevado) ou no Sistema Admin.
 
 ### 3.1 User (estender ou usar tabela separada de "perfil JapStation")
 
@@ -697,6 +721,14 @@ model JapKnowledgeMaterial {
 | DELETE | `/tasks/:id/dependencies/:dependeDeId` | — | Remove dependência. |
 | GET | `/team` | — | Membros agregados dos projetos acessíveis. **Escopo admin** ≠ head (§2.4.4). |
 | GET | `/team/workload` | — | Carga por período (`period=week|2weeks|month`). |
+| GET | `/team/profile` | — | Perfil do utilizador autenticado (JapStation). |
+| PATCH | `/team/profile` | — | Atualiza campos permitidos do próprio perfil. |
+| GET | `/team/access` | — | Lista utilizadores com `AppAccess` `japstation` (Configurações → Membros). |
+| GET | `/team/access/candidates` | **`requireJapStationElevated`** | Candidatos ativos **sem** acesso ao JapStation (modal de convite). |
+| POST | `/team/access` | **`requireJapStationElevated`** | Concede acesso: `{ userId, role? }` ou `{ email, role? }`; slugs §2.5.1. |
+| PATCH | `/team/access/:userId` | **`requireJapStationElevated`** | Ex.: `{ hasAccess }` — ativar/desativar linha. |
+| DELETE | `/team/access/:userId` | **`requireJapStationElevated`** | Remove linha `app_access` JapStation. |
+| GET | `/team/:userId/profile` | — | Perfil de outro membro (dentro do escopo de acesso). |
 | GET | `/team/:userId/tasks` | — | Tarefas abertas do membro. |
 | GET | `/reports/share/:token` | **Pública (sem JWT)** | Primeiro handler em `reports.routes.ts`; lê `jap_share_links`. |
 | GET | `/reports/executive` | — | Dashboard executivo autenticado. |
@@ -1346,6 +1378,13 @@ Os 4 níveis definidos em `shared/designTokens.ts` devem ser usados consistentem
 - **§4.3–4.8** — especificações antigas marcadas como **roadmap** ou **redirecionadas** para paths reais (`/team` vs `/members`).
 - **§6** e **§10.6** alinhados ao código; **§8** referencia `japstationAuth.ts`.
 
+### 10.11 Gestão de acesso ao módulo (`/team/access*`, v3.8)
+
+- **Backend:** `backend/src/routes/japstation/team.routes.ts` — `GET/PATCH /team/profile`, `GET /team/access`, `GET /team/access/candidates`, `POST /team/access`, `PATCH|DELETE /team/access/:userId`, `GET /team/:userId/profile`.
+- **Regras:** escrita com **`requireJapStationElevated`**; slugs de `role` no POST em **`japstationUserRoles.ts`**; só **`admin`** da plataforma pode atribuir **`head`** a outro utilizador.
+- **Front:** `ConfigMembrosPage.tsx` + `services/team.service.ts` (ou equivalente); card **Membros** na home só para **`isJapStationElevatedUser`**.
+- **Prisma:** sem migration nova — reutiliza **`AppAccess`** (`appName: japstation`) e **`User.role`**.
+
 ---
 
 ## 11. Verificação de Compatibilidade e Quebras
@@ -1358,8 +1397,8 @@ Os 4 níveis definidos em `shared/designTokens.ts` devem ser usados consistentem
 - Modelos Prisma existentes não foram alterados (apenas adições opcionais)
 
 **⚠️ Pendências de implementação:**
-- Rotas de configurações do módulo (`/api/japstation/config/*`)
-- Modelo `JapStationMember` com campos de perfil pessoal
+- Rotas de configurações do módulo (`/api/japstation/config/*`) para matriz Permissões, campos customizados, integrações persistidas
+- Modelo `JapStationMember` com campos de perfil pessoal (opcional; parte do perfil já em `GET/PATCH /team/profile`)
 - Rotas de integrações (`/api/japstation/config/integrations/*`)
 - **Treinamentos:** tabelas `jap_training_blocks` / `jap_training_participants`, rotas **§4.15**, listagem de usuários JAPHub para picker, envio Slack ao convidar (**§5.12**)
 - [ ] **Base de Conhecimento (§3.17, §4.16, §10.8):** migration Prisma para `JapKnowledgeMaterial` + enum `JapKnowledgeCategory`; CRUD `/api/japstation/knowledge` com filtros por categoria e busca full-text; permissão visualizador somente leitura
@@ -1388,12 +1427,9 @@ Para completar a implementação, é necessário:
 
 - [ ] Criar modelo `JapStationMember` no schema Prisma com campos:
   - `apelido`, `dataAniversario`, `dataInicioEmpresa`, `status`, `active`
-- [ ] Criar rotas de configurações (`/api/japstation/config/*`):
-  - [ ] `GET /api/japstation/config/members` - Listar membros (**`requireJapStationElevated`** ou política equivalente — §2.4)
-  - [ ] `POST /api/japstation/config/members` - Adicionar membro (idem)
-  - [ ] `PATCH /api/japstation/config/members/:userId` - Atualizar membro (idem)
-  - [ ] `PATCH /api/japstation/config/members/:userId/toggle-active` - Ativar/desativar (idem)
-  - [ ] `DELETE /api/japstation/config/members/:userId` - Excluir membro (idem)
+- [x] **Acesso ao app JapStation (lista / convite / revogação):** implementado em **`/api/japstation/team/access*`** (§4.0, §10.11) — não exige `/config/members`.
+- [ ] Criar rotas de configurações (`/api/japstation/config/*`) para o que ainda é mock:
+  - [ ] (Opcional) alias documental: se no futuro existir `GET /api/japstation/config/members`, alinhar com ou substituir `GET /team/access`
   - [ ] `GET /api/japstation/config/profile` - Obter perfil pessoal (próprio usuário)
   - [ ] `PUT /api/japstation/config/profile` - Atualizar perfil pessoal (próprio usuário)
   - [ ] `GET /api/japstation/config/integrations` - Listar integrações (todos)
@@ -1402,7 +1438,7 @@ Para completar a implementação, é necessário:
 - [ ] Implementar middleware de verificação de permissões para rotas de configurações
 - [ ] **Treinamentos (§3.16, §4.15, §10.7):** migration Prisma; `GET` usuários JAPHub para seletor; CRUD `/api/japstation/trainings`; ao incluir participante novo, disparar **Slack** (conteúdo mínimo em §4.15.3); falha Slack não bloqueia persistência
 
-**Nota:** O frontend já está preparado para consumir essas rotas quando forem implementadas.
+**Nota:** O front já consome **`/team/access*`**; rotas **`/api/japstation/config/*`** permanecem para matriz, integrações e perfil persistidos quando existirem.
 
 ---
 
@@ -1422,7 +1458,8 @@ Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no 
 | Matriz perfil × permissão | `mockConfiguracoes.ts` | Tabelas `japstation_roles`, `japstation_permissions`, `japstation_role_permissions`, `user_japstation_profile` |
 | Head canônica | Regra de produto | Seed ou `profiles.is_japstation_head` / claim JWT para `maira.dpi@japura.com.br` |
 | Macros | Front + mock | Colunas `eh_projeto_macro`, `projeto_macro_id` em `jap_projects` + índices |
-| Config membros globais | `ConfigMembrosPage` | Rotas `/api/japstation/config/members` ou tabela + RLS |
+| Acesso ao app JapStation (lista/convite) | `ConfigMembrosPage` + `team.routes.ts` | **Implementado:** `GET/POST/PATCH/DELETE /team/access*` sobre `app_access` + `users.role` (§2.8.3, §4.0) |
+| Matriz Permissões (persistência) | `ConfigPermissoesPage` mock | Tabelas `japstation_*` ou `/api/japstation/config/*` quando existir |
 | Arquivos (aba UI) | Sem modelo no Prisma | Tabela `jap_files` (ou storage Supabase + metadados) quando especificado |
 | Papéis-template (aba UI) | Sem `jap_roles` | Tabela de templates por `projeto_id` quando especificado |
 | Treinamentos | Front + `localStorage` | Tabelas **§3.16** + rotas **§4.15**; Slack conforme **§5.12** |
@@ -1435,4 +1472,4 @@ Objetivo: espelhar o que já está no **Prisma** (`jap_*`) e o que está só no 
 ---
 
 **Última atualização:** Março 2026  
-**Versão do documento:** 3.4
+**Versão do documento:** 3.8
