@@ -866,7 +866,7 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
             placeholder="Buscar tarefa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={clsx(DesignTokens.form.controlSm, 'h-10 w-full min-w-0 pl-10 pr-3 text-sm')}
+            className={DesignTokens.projectTab.toolbarSearchInput}
             aria-label="Buscar tarefa"
           />
         </div>

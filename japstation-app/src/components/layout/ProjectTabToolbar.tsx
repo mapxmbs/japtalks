@@ -61,7 +61,7 @@ export function ProjectTabToolbar({
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
               <input
                 type="text"
-                className={clsx(DesignTokens.form.controlSm, 'h-10 w-full min-w-0 pl-10 pr-3 text-sm')}
+                className={DesignTokens.projectTab.toolbarSearchInput}
                 placeholder={searchPlaceholder}
                 value={searchValue}
                 onChange={(e) => onSearchChange(e.target.value)}

@@ -505,12 +505,10 @@ export default function ProjetoDetalhe() {
                   end={!tab.path}
                   className={({ isActive }) =>
                     clsx(
-                      'flex-shrink-0 h-10 inline-flex items-center px-3 text-sm font-medium',
-                      DesignTokens.border.radiusSmall,
-                      DesignTokens.animation.transition,
+                      DesignTokens.projectTab.pill,
                       isActive
-                        ? clsx(DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'shadow-md')
-                        : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
+                        ? DesignTokens.projectTab.pillActive
+                        : DesignTokens.projectTab.pillInactive
                     )
                   }
                 >

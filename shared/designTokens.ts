@@ -241,12 +241,19 @@ export const DesignTokens = {
     trailCluster: 'flex shrink-0 flex-wrap items-center gap-2 border-l border-zinc-200/90 pl-2 sm:flex-nowrap sm:pl-3',
     trailClusterSolo: 'ml-auto flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap',
     searchWrap: 'relative w-[10rem] min-w-0 shrink-0 sm:w-44',
+    /**
+     * Campo de busca na toolbar (ícone à esquerda). Altura h-10 alinhada a `pill` / abas externas;
+     * não combinar com `form.controlSm` (usa py-2 e pode “empurrar” o visual).
+     */
+    toolbarSearchInput:
+      'box-border h-10 min-h-10 w-full min-w-0 rounded-lg border-0 bg-zinc-100 pl-10 pr-3 py-0 text-sm font-medium leading-5 text-zinc-900 placeholder:text-zinc-400 shadow-none transition-colors focus:border-0 focus:bg-white focus:outline-none focus:ring-2 focus:ring-zinc-300/70',
     iconBtn:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-900 text-white shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-800 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     viewSegment: 'flex h-10 items-stretch overflow-hidden rounded-xl border-0 bg-zinc-100 shadow-sm px-1',
-    viewSegmentBtn: 'inline-flex items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
+    viewSegmentBtn:
+      'inline-flex h-full min-h-0 min-w-0 flex-1 items-center justify-center px-2.5 transition-[background-color,color,box-shadow,transform] duration-200 rounded-lg active:scale-[0.98] outline-none ring-0',
     viewSegmentBtnActive: 'bg-zinc-900 text-white',
     viewSegmentBtnIdle: 'text-zinc-600 hover:bg-zinc-200/60',
   },
