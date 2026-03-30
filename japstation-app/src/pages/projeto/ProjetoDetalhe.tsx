@@ -478,45 +478,52 @@ export default function ProjetoDetalhe() {
   return (
     <div className={DesignTokens.spacing.section}>
       {/*
-        Linha 1: só abas (scroll) — mesma ideia do leadingSlot do PageToolbar.
-        Linha 2: barra única — fase + saúde (Visão Geral) à esquerda; membro/editar/excluir à direita (separador),
-        para não deixar ações “flutuando” fora da barrinha padrão.
+        Uma única barrinha: abas + (na Visão Geral) fase/saúde no mesmo eixo rolável;
+        membro/editar/excluir fixos à direita (PageToolbar-style).
       */}
-      <div className="isolate flex w-full min-w-0 flex-col gap-2 pb-1">
+      <div className="isolate flex w-full min-w-0 items-center gap-2 pb-1">
         <div
-          className="relative z-0 min-h-10 min-w-0 w-full overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
+          className="relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
           style={{ scrollbarWidth: 'thin' }}
         >
-          <nav
-            className={clsx('flex w-max max-w-none items-center', DesignTokens.spacing.gapSmall, 'px-0.5')}
-            aria-label="Abas do projeto"
+          <div
+            className={clsx(
+              'flex w-max max-w-none min-h-10 items-center',
+              DesignTokens.spacing.gapSmall,
+              'px-0.5'
+            )}
           >
-            {TABS.map((tab) => (
-              <NavLink
-                key={tab.path}
-                to={tab.path ? `${base}/${tab.path}` : base}
-                end={!tab.path}
-                className={({ isActive }) =>
-                  clsx(
-                    'flex-shrink-0 h-10 inline-flex items-center px-3 text-sm font-medium',
-                    DesignTokens.border.radiusSmall,
-                    DesignTokens.animation.transition,
-                    isActive
-                      ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                      : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
-                  )
-                }
-              >
-                {tab.label}
-              </NavLink>
-            ))}
-          </nav>
-        </div>
+            <nav
+              className={clsx('flex shrink-0 items-center', DesignTokens.spacing.gapSmall)}
+              aria-label="Abas do projeto"
+            >
+              {TABS.map((tab) => (
+                <NavLink
+                  key={tab.path}
+                  to={tab.path ? `${base}/${tab.path}` : base}
+                  end={!tab.path}
+                  className={({ isActive }) =>
+                    clsx(
+                      'flex-shrink-0 h-10 inline-flex items-center px-3 text-sm font-medium',
+                      DesignTokens.border.radiusSmall,
+                      DesignTokens.animation.transition,
+                      isActive
+                        ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                        : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
+                    )
+                  }
+                >
+                  {tab.label}
+                </NavLink>
+              ))}
+            </nav>
 
-        <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
             {isVisaoGeral && (
               <>
+                <div
+                  className="mx-0.5 hidden h-6 w-px shrink-0 bg-zinc-200/90 sm:block"
+                  aria-hidden
+                />
                 <div className="relative shrink-0">
                   <select
                     value={project.status}
@@ -545,96 +552,97 @@ export default function ProjetoDetalhe() {
                   />
                 </div>
                 {(() => {
-                const statusAtual = statusSaudeAtual;
-                const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
-                const temOverrideManual = saudeManual !== null;
+                  const statusAtual = statusSaudeAtual;
+                  const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
+                  const temOverrideManual = saudeManual !== null;
 
-                return (
-                  <div className="relative shrink-0">
-                    {canChangeSaude ? (
-                      <select
-                        value={temOverrideManual ? statusAtual : statusSaudeCalculado}
-                        onChange={(e) => {
-                          const novoValor = e.target.value;
-                          if (novoValor === 'AUTO') {
-                            setSaudeManual(null);
-                            projetosService
-                              .atualizar(id!, { saude: statusSaudeCalculado as any })
-                              .then((res) => {
-                                const data = (res.data as { data?: JapProject })?.data;
-                                if (data) {
-                                  setProject({ ...project!, saude: statusSaudeCalculado });
-                                  toast.success('Status resetado para cálculo automático.');
-                                }
-                              })
-                              .catch(() => {
-                                toast.error('Erro ao resetar status.');
-                              });
-                          } else {
-                            handleSaudeChange(novoValor as JapProjectSaude);
+                  return (
+                    <div className="relative shrink-0">
+                      {canChangeSaude ? (
+                        <select
+                          value={temOverrideManual ? statusAtual : statusSaudeCalculado}
+                          onChange={(e) => {
+                            const novoValor = e.target.value;
+                            if (novoValor === 'AUTO') {
+                              setSaudeManual(null);
+                              projetosService
+                                .atualizar(id!, { saude: statusSaudeCalculado as any })
+                                .then((res) => {
+                                  const data = (res.data as { data?: JapProject })?.data;
+                                  if (data) {
+                                    setProject({ ...project!, saude: statusSaudeCalculado });
+                                    toast.success('Status resetado para cálculo automático.');
+                                  }
+                                })
+                                .catch(() => {
+                                  toast.error('Erro ao resetar status.');
+                                });
+                            } else {
+                              handleSaudeChange(novoValor as JapProjectSaude);
+                            }
+                          }}
+                          className={clsx(
+                            'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
+                            optAtual.color,
+                            'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
+                            optAtual.value === 'NO_TRILHO'
+                              ? 'focus:ring-emerald-300'
+                              : optAtual.value === 'ATENCAO'
+                                ? 'focus:ring-amber-300'
+                                : 'focus:ring-red-300'
+                          )}
+                          title={
+                            temOverrideManual
+                              ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
+                              : 'Status calculado automaticamente. Clique para definir manualmente.'
                           }
-                        }}
-                        className={clsx(
-                          'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
-                          optAtual.color,
-                          'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
-                          optAtual.value === 'NO_TRILHO'
-                            ? 'focus:ring-emerald-300'
-                            : optAtual.value === 'ATENCAO'
-                              ? 'focus:ring-amber-300'
-                              : 'focus:ring-red-300'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
-                            : 'Status calculado automaticamente. Clique para definir manualmente.'
-                        }
-                      >
-                        {temOverrideManual && (
-                          <option value="AUTO" className="bg-white text-zinc-900">
-                            Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
-                          </option>
-                        )}
-                        {SAUDE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div
-                        className={clsx(
-                          'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
-                          optAtual.color,
-                          'shadow-md opacity-100'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? 'Status definido manualmente pelo dono do projeto'
-                            : 'Status calculado automaticamente baseado em atrasos'
-                        }
-                      >
-                        {optAtual.label}
-                        {temOverrideManual && (
-                          <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
-                        )}
-                      </div>
-                    )}
-                    {canChangeSaude && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
-                    )}
-                  </div>
-                );
-              })()}
+                        >
+                          {temOverrideManual && (
+                            <option value="AUTO" className="bg-white text-zinc-900">
+                              Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
+                            </option>
+                          )}
+                          {SAUDE_OPTIONS.map((opt) => (
+                            <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      ) : (
+                        <div
+                          className={clsx(
+                            'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
+                            optAtual.color,
+                            'shadow-md opacity-100'
+                          )}
+                          title={
+                            temOverrideManual
+                              ? 'Status definido manualmente pelo dono do projeto'
+                              : 'Status calculado automaticamente baseado em atrasos'
+                          }
+                        >
+                          {optAtual.label}
+                          {temOverrideManual && (
+                            <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
+                          )}
+                        </div>
+                      )}
+                      {canChangeSaude && (
+                        <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
+                      )}
+                    </div>
+                  );
+                })()}
               </>
             )}
           </div>
+        </div>
 
-          <div
-            className={clsx(
-              'ml-auto flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
-            )}
-          >
+        <div
+          className={clsx(
+            'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
+          )}
+        >
             <div className="flex max-w-[11rem] flex-shrink-0 items-center gap-1.5 sm:max-w-none" title="Membros do projeto">
               {membros.slice(0, 5).map((m) => (
                 <Avatar
@@ -683,7 +691,6 @@ export default function ProjetoDetalhe() {
             )}
           </div>
         </div>
-      </div>
 
       {showEditModal && (
         <ModalEditarProjeto
