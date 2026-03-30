@@ -1204,9 +1204,9 @@ export const PaymentRequestsPage = () => {
         ? issGuias.reduce((sum, g) => sum + g.valor, 0)
         : Number(totalAmount);
 
-      // Validar valor mínimo
-      if (valorFinal < 1) {
-        toast.error('O valor mínimo da solicitação é R$ 1,00');
+      // Validar que o valor seja positivo (maior que zero)
+      if (valorFinal <= 0) {
+        toast.error('O valor da solicitação deve ser maior que R$ 0,00');
         return;
       }
 
