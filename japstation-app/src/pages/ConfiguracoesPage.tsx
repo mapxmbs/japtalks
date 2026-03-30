@@ -10,7 +10,7 @@ import { ConfigPermissoesPage } from '@/pages/configuracoes/ConfigPermissoesPage
 import { ConfigIntegracoesPage } from '@/pages/configuracoes/ConfigIntegracoesPage';
 import { ConfigPerfilPage } from '@/pages/configuracoes/ConfigPerfilPage';
 import { ConfigCamposPage } from '@/pages/configuracoes/ConfigCamposPage';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { teamService } from '@/services/team.service';
 
 type Section = {
@@ -301,13 +301,8 @@ function ConfiguracoesHome() {
 
   if (!isReady) {
     return (
-      <div className={clsx(DesignTokens.projectTab.card, 'space-y-6')}>
-        <Skeleton className="h-10 w-full rounded-lg" />
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {[1, 2, 3, 4].map((i) => (
-            <Skeleton key={i} className="h-28 rounded-2xl" />
-          ))}
-        </div>
+      <div className={clsx(DesignTokens.projectTab.card)}>
+        <LoadingView variant="embedded" message="Carregando configurações…" />
       </div>
     );
   }

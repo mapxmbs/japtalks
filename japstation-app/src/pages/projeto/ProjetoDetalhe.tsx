@@ -28,7 +28,7 @@ import { NotasTab } from '@/pages/projeto/tabs/NotasTab';
 import { ArquivosTab } from '@/pages/projeto/tabs/ArquivosTab';
 import { LogTab } from '@/pages/projeto/tabs/LogTab';
 import { CamposCustomizadosTab } from '@/pages/projeto/tabs/CamposCustomizadosTab';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -238,14 +238,17 @@ export default function ProjetoDetalhe() {
     if (!id) return;
     setLoading(true);
     setError(null);
-    projetosService
-      .buscarPorId(id)
-      .then((res) => {
-        const data = (res.data as { data?: JapProject })?.data;
+    Promise.all([projetosService.buscarPorId(id), projetosService.getLogs(id)])
+      .then(([resProj, resLogs]) => {
+        const data = (resProj.data as { data?: JapProject })?.data;
         setProject(data ?? null);
+        if (!data) setError('Projeto não encontrado.');
+        const raw = (resLogs.data as { data?: JapActivityLogItem[] })?.data ?? [];
+        setProjectLogs(Array.isArray(raw) ? raw : []);
       })
       .catch(() => {
         setProject(null);
+        setProjectLogs([]);
         setError('Projeto não encontrado.');
       })
       .finally(() => setLoading(false));
@@ -255,21 +258,24 @@ export default function ProjetoDetalhe() {
     fetchProject();
   }, [fetchProject]);
 
+  /** Macros só para o modal de edição — evita pedido extra no primeiro paint. */
   useEffect(() => {
-    if (id) {
-      projetosService.getLogs(id).then((res) => {
-        const data = (res.data as { data?: JapActivityLogItem[] })?.data ?? [];
-        setProjectLogs(Array.isArray(data) ? data : []);
-      }).catch(() => setProjectLogs([]));
-    }
-  }, [id]);
-
-  useEffect(() => {
-    projetosService.listar({ filter: 'macros' }).then((res) => {
-      const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
-      setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-    }).catch(() => setMacroOptions([]));
-  }, []);
+    if (!showEditModal) return;
+    let cancelled = false;
+    projetosService
+      .listar({ filter: 'macros' })
+      .then((res) => {
+        if (cancelled) return;
+        const data = (res.data as { data?: { id: string; nome: string; codigoInterno?: string }[] })?.data ?? [];
+        setMacroOptions(data.map((p) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+      })
+      .catch(() => {
+        if (!cancelled) setMacroOptions([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [showEditModal]);
 
   const handleStatusChange = (newStatus: JapProjectStatus) => {
     if (!id || !project) return;
@@ -335,12 +341,7 @@ export default function ProjetoDetalhe() {
 
   if (!id) return <Navigate to="/projetos" replace />;
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-3/4" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
+    return <LoadingView variant="embedded" message="Carregando projeto…" />;
   }
   if (error || !project) {
     return (

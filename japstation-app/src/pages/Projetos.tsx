@@ -19,7 +19,8 @@ import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
 import { Avatar } from '@/components/ui/Avatar';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
+import { useDebouncedValue } from '@/hooks/useDebouncedValue';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
@@ -157,6 +158,7 @@ export function Projetos() {
   const macroIdFromUrl = searchParams.get('macro') || '';
   const [view, setView] = useState<ViewMode>('grid');
   const [search, setSearch] = useState('');
+  const debouncedSearch = useDebouncedValue(search, 350);
   const [projects, setProjects] = useState<ProjectWithCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -186,7 +188,7 @@ export function Projetos() {
     setLoading(true);
     setError(null);
     projetosService
-      .listar({ filter: apiFilter, search: search || undefined })
+      .listar({ filter: apiFilter, search: debouncedSearch || undefined })
       .then((res) => {
         if (cancelled) return;
         const data = (res.data as ListProjectsResponse).data ?? [];
@@ -202,7 +204,7 @@ export function Projetos() {
         if (!cancelled) setLoading(false);
       });
     return () => { cancelled = true; };
-  }, [apiFilter, search]);
+  }, [apiFilter, debouncedSearch]);
 
   /** Só projetos “de lista” (módulos ficam dentro do detalhe do pai). */
   const projectsTopLevel = useMemo(
@@ -392,18 +394,7 @@ export function Projetos() {
         onPrimaryAction={openNovoModal}
       />
 
-      {loading && (
-        <div className={clsx('grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3', DesignTokens.spacing.gap)}>
-          {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
-              <Skeleton className="h-5 w-3/4 mb-2" />
-              <Skeleton className="h-3 w-1/2 mb-4" />
-              <Skeleton className="h-2 w-full mb-4" />
-              <Skeleton className="h-8 w-full rounded-full" />
-            </div>
-          ))}
-        </div>
-      )}
+      {loading && <LoadingView variant="embedded" message="Carregando projetos…" />}
 
       {!loading && error && (
         <EmptyState
