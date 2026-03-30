@@ -176,7 +176,7 @@ export const CardFormModal = ({
                 Tem certeza que deseja deletar o cartão <strong>{card?.name}</strong> (**** {card?.lastDigits})?
               </p>
               <p className="text-xs text-red-600 mt-2">
-                ⚠️ Esta ação não pode ser desfeita. Se o cartão tiver assinaturas ativas, a exclusão será bloqueada.
+                Atenção: esta ação não pode ser desfeita. Se o cartão tiver assinaturas ativas, a exclusão será bloqueada.
               </p>
             </div>
           </div>

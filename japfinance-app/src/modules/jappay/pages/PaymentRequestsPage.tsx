@@ -2,7 +2,19 @@ import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import { useForm } from 'react-hook-form';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import clsx from 'clsx';
-import { PlusCircle, Filter, Table2, FileText, AlertCircle, FileSpreadsheet } from 'lucide-react';
+import {
+  PlusCircle,
+  Filter,
+  Table2,
+  FileText,
+  AlertCircle,
+  FileSpreadsheet,
+  ClipboardList,
+  Tag,
+  User,
+  Building2,
+  Wallet,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { DesignTokens, PageToolbar } from '@japhub/shared';
 import { japFinanceApi, costCentersApi, filesApi } from '../../../services/japFinanceApi';
@@ -464,9 +476,9 @@ export const PaymentRequestsPage = () => {
 
   // Buscar itens quando centro de custo ou busca mudar
   const fetchExpenseItems = useCallback(async (search: string = '') => {
-    console.log('📦 fetchExpenseItems chamado:', { search, selectedCostCenter });
+    console.log('[fetchExpenseItems]', { search, selectedCostCenter });
     if (!selectedCostCenter) {
-      console.log('⚠️ Sem centro de custo selecionado');
+      console.log('[fetchExpenseItems] Sem centro de custo selecionado');
       setExpenseItems([]);
       return;
     }
@@ -475,22 +487,22 @@ export const PaymentRequestsPage = () => {
       setIsLoadingExpenseItems(true);
       const costCenter = costCenters.find((cc) => cc.code === selectedCostCenter);
       if (!costCenter) {
-        console.log('⚠️ Centro de custo não encontrado:', selectedCostCenter);
+        console.log('[fetchExpenseItems] Centro de custo não encontrado:', selectedCostCenter);
         setExpenseItems([]);
         return;
       }
 
-      console.log('🔄 Buscando itens...', { costCenterId: costCenter.id, search });
+      console.log('[fetchExpenseItems] Buscando itens', { costCenterId: costCenter.id, search });
       const data = await costCentersApi.listExpenseItems({
         costCenterId: costCenter.id,
         search,
         limit: 20,
         activeOnly: true, // Apenas itens da última planilha importada
       });
-      console.log('✅ Itens carregados:', data.length);
+      console.log('[fetchExpenseItems] Itens carregados:', data.length);
       setExpenseItems(data);
     } catch (error) {
-      console.error('❌ Erro ao carregar itens:', error);
+      console.error('[fetchExpenseItems] Erro ao carregar itens:', error);
     } finally {
       setIsLoadingExpenseItems(false);
     }
@@ -541,7 +553,7 @@ export const PaymentRequestsPage = () => {
   // Carregar itens quando centro de custo mudar (carregar todos inicialmente)
   useEffect(() => {
     if (selectedCostCenter) {
-      console.log('🔄 Centro de custo mudou, carregando todos os itens');
+      console.log('[fetchExpenseItems] Centro de custo mudou, recarregando itens');
       fetchExpenseItems(''); // Busca vazia = retorna todos os itens
     } else {
       setExpenseItems([]);
@@ -1755,7 +1767,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 1: Informações Básicas */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              📋 Informações Básicas
+              <ClipboardList className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Informações Básicas
             </h3>
             <div className="grid gap-3 md:grid-cols-2">
               <label className="flex flex-col gap-1 text-sm">
@@ -1943,7 +1956,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 2: Item e Categoria */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              🏷️ Item e Categoria
+              <Tag className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Item e Categoria
             </h3>
             
             {/* Para departamentos INSUMOS: opção de escolher entre item único ou lote */}
@@ -2062,21 +2076,21 @@ export const PaymentRequestsPage = () => {
                         }))}
                         value={watch('item') || ''}
                         onChange={(value) => {
-                          console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                          console.log('[Autocomplete item] onChange', { value, selectedCostCenter });
                           setValue('item', value, { shouldValidate: true });
                           if (selectedCostCenter) {
                             debouncedFetchExpenseItems(value);
                           }
                         }}
                         onFocus={() => {
-                          console.log('👁️ Campo Item focado, buscando itens...');
+                          console.log('[Autocomplete item] foco, buscando itens');
                           if (selectedCostCenter && expenseItems.length === 0) {
                             fetchExpenseItems('');
                           }
                         }}
                         onSelect={(option) => {
                           if (option) {
-                            console.log('✅ Item selecionado:', option);
+                            console.log('[Autocomplete item] selecionado:', option);
                             setSelectedExpenseItem(option);
                             setValue('item', option.item, { shouldValidate: true });
                             setValue('itemId', option.id);
@@ -2180,21 +2194,21 @@ export const PaymentRequestsPage = () => {
                   }))}
                   value={watch('item') || ''}
                   onChange={(value) => {
-                    console.log('🔍 Autocomplete onChange:', { value, selectedCostCenter });
+                    console.log('[Autocomplete item] onChange', { value, selectedCostCenter });
                     setValue('item', value, { shouldValidate: true });
                     if (selectedCostCenter) {
                       debouncedFetchExpenseItems(value);
                     }
                   }}
                   onFocus={() => {
-                    console.log('👁️ Campo Item focado, buscando itens...');
+                    console.log('[Autocomplete item] foco, buscando itens');
                     if (selectedCostCenter && expenseItems.length === 0) {
                       fetchExpenseItems('');
                     }
                   }}
                   onSelect={(option) => {
                     if (option) {
-                      console.log('✅ Item selecionado:', option);
+                      console.log('[Autocomplete item] selecionado:', option);
                       setSelectedExpenseItem(option);
                       setValue('item', option.item, { shouldValidate: true });
                       setValue('itemId', option.id);
@@ -2356,7 +2370,7 @@ export const PaymentRequestsPage = () => {
 
             // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF
             if (isPhysicalPersonItem) {
-              const sectionTitle = isPensao ? '👤 Dados do Beneficiário (Pessoa Física)' : '👤 Dados do Autônomo (RPA)';
+              const sectionTitle = isPensao ? 'Dados do Beneficiário (Pessoa Física)' : 'Dados do Autônomo (RPA)';
               const sectionDescription = isPensao
                 ? 'Para <strong>Pensão</strong>, preencha os dados da pessoa física beneficiária.'
                 : 'Para <strong>RPA (Recibo de Pagamento a Autônomo)</strong>, preencha os dados da pessoa física ao invés de fornecedor.';
@@ -2364,6 +2378,7 @@ export const PaymentRequestsPage = () => {
                 <div className="space-y-4 pb-4 border-b border-zinc-200">
                   <div className="flex items-center justify-between">
                     <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
+                      <User className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
                       {sectionTitle}
                     </h3>
                   </div>
@@ -2489,7 +2504,8 @@ export const PaymentRequestsPage = () => {
               <div className="space-y-4 pb-4 border-b border-zinc-200">
                 <div className="flex items-center justify-between">
                   <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-                    🏢 Dados do Fornecedor
+                    <Building2 className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+                    Dados do Fornecedor
                   </h3>
                 </div>
                 
@@ -2638,7 +2654,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 4: Valores e Pagamento */}
           <div className="space-y-4 pb-4 border-b border-zinc-200">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              💰 Valores e Pagamento
+              <Wallet className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Valores e Pagamento
             </h3>
             
             {/* Checkbox para lançar pagamento já realizado */}
@@ -3023,7 +3040,8 @@ export const PaymentRequestsPage = () => {
               {issItemInfo.isGeneric && (
                 <div className="space-y-3">
                   <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-                    📋 Tipo de ISS
+                    <ClipboardList className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+                    Tipo de ISS
                   </h3>
                   <div className="flex gap-3">
                     <button
@@ -3040,7 +3058,7 @@ export const PaymentRequestsPage = () => {
                       }`}
                     >
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-lg">🏢</span>
+                        <Building2 className="h-6 w-6 text-zinc-600" aria-hidden />
                         <span>ISS Próprio</span>
                         <span className="text-xs font-normal text-zinc-500">(a recolher)</span>
                       </div>
@@ -3059,7 +3077,7 @@ export const PaymentRequestsPage = () => {
                       }`}
                     >
                       <div className="flex flex-col items-center gap-1">
-                        <span className="text-lg">📄</span>
+                        <FileText className="h-6 w-6 text-zinc-600" aria-hidden />
                         <span>ISS Retido</span>
                         <span className="text-xs font-normal text-zinc-500">(retido na fonte)</span>
                       </div>
@@ -3079,7 +3097,8 @@ export const PaymentRequestsPage = () => {
           {/* Seção 5: Detalhes e Anexos */}
           <div className="space-y-4">
             <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
-              📄 Detalhes e Anexos
+              <FileText className="h-4 w-4 shrink-0 text-zinc-500" aria-hidden />
+              Detalhes e Anexos
             </h3>
             <label className="flex flex-col gap-1 text-sm">
               <span className="flex items-center gap-2">

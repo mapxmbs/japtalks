@@ -1,6 +1,21 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CreditCard, Plus, Edit, Trash2, Calendar, DollarSign, Package, X, ArrowUpDown, CheckCircle2, XCircle, Building2, Eye } from 'lucide-react';
+import {
+  CreditCard,
+  Plus,
+  Edit,
+  Trash2,
+  Calendar,
+  DollarSign,
+  Package,
+  X,
+  ArrowUpDown,
+  CheckCircle2,
+  XCircle,
+  Building2,
+  Eye,
+  Bell,
+} from 'lucide-react';
 import toast from 'react-hot-toast';
 import { subscriptionApi, GroupedSubscription, Card, Subscription } from '../../../services/subscriptionApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
@@ -119,7 +134,7 @@ export const SubscriptionsPage = () => {
     if (hasAnyDueSoon) {
       playNotificationSound();
       toast('Você tem assinatura(s) vencendo. Acesse Ver detalhes para renovar ou cancelar.', {
-        icon: '🔔',
+        icon: <Bell className="h-5 w-5 text-zinc-600" aria-hidden />,
         duration: 6000,
       });
       setHasPlayedDueSoonSound(true);

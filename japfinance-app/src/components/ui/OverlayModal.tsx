@@ -1,6 +1,8 @@
 import { ReactNode, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface OverlayModalProps {
   isOpen: boolean;
@@ -23,7 +25,6 @@ export const OverlayModal = ({
 }: OverlayModalProps) => {
   const widthClass = size === 'xl' ? 'max-w-4xl' : size === 'lg' ? 'max-w-2xl' : 'max-w-xl';
 
-  // Prevenir scroll do body e adicionar handler de Escape
   useEffect(() => {
     if (!isOpen) return;
 
@@ -37,12 +38,11 @@ export const OverlayModal = ({
     const previousPaddingRight = document.body.style.paddingRight;
     const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
 
-    // Bloqueia o scroll sem reposicionar o body para evitar "faixa" sem overlay no topo
     document.body.style.overflow = 'hidden';
     if (scrollbarWidth > 0) {
       document.body.style.paddingRight = `${scrollbarWidth}px`;
     }
-    
+
     document.addEventListener('keydown', handler);
 
     return () => {
@@ -55,8 +55,8 @@ export const OverlayModal = ({
   if (!isOpen) return null;
 
   return createPortal(
-    <div 
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-[2px] px-4"
+    <div
+      className={DesignTokens.modal.overlay}
       onClick={(e) => {
         if (e.target === e.currentTarget) {
           onClose();
@@ -65,34 +65,42 @@ export const OverlayModal = ({
       role="dialog"
       aria-modal="true"
       aria-labelledby="modal-title"
-      aria-describedby={description ? "modal-description" : undefined}
+      aria-describedby={description ? 'modal-description' : undefined}
     >
-      <div className={`relative w-full ${widthClass} overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg max-h-[90vh] flex flex-col`}>
-        <div className="flex items-start justify-between border-b border-zinc-200 px-6 py-5 flex-shrink-0">
-          <div>
-            <h3 id="modal-title" className="font-sans text-2xl font-semibold text-japhub-text">{title}</h3>
+      <div
+        className={clsx(
+          'w-full flex flex-col max-h-[90dvh] min-h-0',
+          DesignTokens.layer.modalContent,
+          widthClass,
+          DesignTokens.bg.primary,
+          DesignTokens.border.radiusLarge,
+          'shadow-2xl border-0 ring-0 overflow-hidden',
+        )}
+      >
+        <div className={clsx(DesignTokens.modal.header, 'flex items-start justify-between gap-4 flex-shrink-0')}>
+          <div className="min-w-0">
+            <h3 id="modal-title" className={DesignTokens.typography.modalTitle}>
+              {title}
+            </h3>
             {description && (
-              <p id="modal-description" className="mt-1 text-sm text-japhub-gray-medium">{description}</p>
+              <p id="modal-description" className={clsx(DesignTokens.typography.bodySmall, 'mt-1')}>
+                {description}
+              </p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-full border border-zinc-200 bg-white p-2 text-japhub-text transition-all duration-200 hover:border-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+            className={clsx(DesignTokens.button.icon, 'flex-shrink-0')}
             aria-label="Fechar modal"
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" strokeWidth={2} />
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto px-6 py-5 scrollbar-thin">{children}</div>
-        {footer && (
-          <div className="flex justify-end gap-2 border-t border-zinc-200 bg-japhub-gray-light px-6 py-4 flex-shrink-0">
-            {footer}
-          </div>
-        )}
+        <div className={clsx(DesignTokens.modal.body, 'scrollbar-thin')}>{children}</div>
+        {footer && <div className={clsx(DesignTokens.modal.footer, 'flex-shrink-0')}>{footer}</div>}
       </div>
     </div>,
-    document.body
+    document.body,
   );
 };
-

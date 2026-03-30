@@ -347,7 +347,7 @@ export const SchedulingPage = () => {
         if (unpaidInstallments.length > 0) {
           const schedules = unpaidInstallments.map(inst => {
             if (!inst.id) {
-              console.error('⚠️ Parcela sem ID encontrada:', inst);
+              console.error('[Scheduling] Parcela sem ID encontrada:', inst);
               return null;
             }
             return {

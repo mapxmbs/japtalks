@@ -1,5 +1,18 @@
 import { useState, useRef, useCallback } from 'react';
-import { Plus, Trash2, CheckCircle2, Upload, Clipboard, AlertCircle, Loader2, Sparkles, Building2, User } from 'lucide-react';
+import {
+  Plus,
+  Trash2,
+  CheckCircle2,
+  Upload,
+  Clipboard,
+  AlertCircle,
+  Loader2,
+  Building2,
+  User,
+  ClipboardList,
+  Paperclip,
+  Info,
+} from 'lucide-react';
 import { Button } from '../ui/Button';
 import { CurrencyInput } from '../ui/CurrencyInput';
 import { UploadedFile } from '../ui/FileUpload';
@@ -263,7 +276,8 @@ export const ISSGuidesList = ({
       <div className="flex items-center justify-between">
         <div>
           <h4 className="text-sm font-semibold text-amber-900 flex items-center gap-2">
-            📋 Guias de {issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
+            <ClipboardList className="h-4 w-4 shrink-0 text-amber-800" aria-hidden />
+            Guias de {issType === 'ISS_PROPRIO' ? 'ISS Próprio' : 'ISS Retido'}
           </h4>
           <p className="text-xs text-amber-700 mt-0.5">
             {issType === 'ISS_PROPRIO' 
@@ -310,7 +324,7 @@ export const ISSGuidesList = ({
             {isProcessingPDF ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Sparkles className="h-4 w-4" />
+              <Upload className="h-4 w-4" aria-hidden />
             )}
             Importar PDF
           </Button>
@@ -330,7 +344,7 @@ export const ISSGuidesList = ({
 
       {/* Dica sobre importação de PDF */}
       <div className="flex items-start gap-2 p-2 bg-blue-50 rounded-lg border border-blue-200">
-        <Sparkles className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" />
+        <Info className="h-4 w-4 text-blue-600 mt-0.5 flex-shrink-0" aria-hidden />
         <p className="text-xs text-blue-700">
           <strong>Dica:</strong> Use "Importar PDF" para extrair automaticamente os dados da guia. 
           Você pode editar os valores manualmente após a importação.
@@ -416,7 +430,9 @@ export const ISSGuidesList = ({
                     </th>
                   )}
                   <th className="px-2 py-2 text-center text-xs font-semibold text-amber-800 uppercase tracking-wider w-12">
-                    📎
+                    <span className="inline-flex items-center justify-center" title="Anexos">
+                      <Paperclip className="h-3.5 w-3.5 mx-auto" aria-hidden />
+                    </span>
                   </th>
                   <th className="px-2 py-2 w-8"></th>
                 </tr>

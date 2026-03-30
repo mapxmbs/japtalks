@@ -1,6 +1,6 @@
 import { useEffect, useState, useMemo } from 'react';
 import { useForm } from 'react-hook-form';
-import { AlertTriangle, File as FileIcon, Trash2, Loader2 } from 'lucide-react';
+import { AlertTriangle, File as FileIcon, Trash2, Loader2, Building2, FileText } from 'lucide-react';
 import { OverlayModal } from '../ui/OverlayModal';
 import { Button } from '../ui/Button';
 import { FileUpload, UploadedFile } from '../ui/FileUpload';
@@ -964,7 +964,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                             : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300'
                         }`}
                       >
-                        🏢 ISS Próprio
+                        <span className="flex flex-col items-center gap-1">
+                          <Building2 className="h-5 w-5 text-zinc-600" aria-hidden />
+                          <span>ISS Próprio</span>
+                        </span>
                       </button>
                       <button
                         type="button"
@@ -978,7 +981,10 @@ export const EditRequestModal = ({ request, isOpen, onClose, onUpdated }: EditRe
                             : 'border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300'
                         }`}
                       >
-                        📄 ISS Retido
+                        <span className="flex flex-col items-center gap-1">
+                          <FileText className="h-5 w-5 text-zinc-600" aria-hidden />
+                          <span>ISS Retido</span>
+                        </span>
                       </button>
                     </div>
                   </div>
