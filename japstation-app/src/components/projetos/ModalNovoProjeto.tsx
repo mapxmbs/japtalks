@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import toast from 'react-hot-toast';
 import { Modal } from '@/components/ui/Modal';
 import { projetosService, type CreateProjectPayload } from '@/services/projetos.service';
-import { teamService, type TeamMember } from '@/services/team.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import { japApi } from '@/services/api';
 import {
   SETORES,
@@ -102,10 +102,8 @@ export function ModalNovoProjeto({
   }, [projetoMacroIdInicial, criarComoProjetoMacro]);
 
   useEffect(() => {
-    teamService
-      .listDirectory()
-      .then((res) => {
-        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
+    fetchTeamForProjectForm()
+      .then((data) => {
         setTeam(data);
         if (!pmId && data.length > 0) setPmId(data[0].id);
       })

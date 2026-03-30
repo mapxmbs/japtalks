@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import clsx from 'clsx';
 import { Modal } from '@/components/ui/Modal';
-import { teamService, type TeamMember } from '@/services/team.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import type { JapProject, JapProjectStatus, JapProjectSaude } from '@/types/japstation';
 import {
   SETORES,
@@ -124,12 +124,8 @@ export function ModalEditarProjeto({ project, onClose, onSave, opcoesMacro = [] 
   }, [project.id, project.projetoMacroId]);
 
   useEffect(() => {
-    teamService
-      .listDirectory()
-      .then((res) => {
-        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-        setTeam(data);
-      })
+    fetchTeamForProjectForm()
+      .then((data) => setTeam(data))
       .catch(() => setTeam([]));
   }, []);
 

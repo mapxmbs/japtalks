@@ -89,6 +89,47 @@ export interface AccessCandidate {
   role: string;
 }
 
+function accessRowsToTeamMembers(rows: AccessMember[]): TeamMember[] {
+  return rows
+    .filter((a) => a.hasAccess && a.isActive)
+    .map((a) => ({
+      id: a.userId,
+      name: a.name,
+      email: a.email,
+      activeTasks: 0,
+      projectCount: 0,
+      role: a.role,
+      especialidadePrincipal: a.role,
+      especialidadesSecundarias: [] as string[],
+      apelido: null,
+      dataAniversario: null,
+      dataInicioEmpresa: null,
+      statusMessage: null,
+    }))
+    .sort((x, y) => x.name.localeCompare(y.name, 'pt-BR', { sensitivity: 'base' }));
+}
+
+/**
+ * Lista utilizadores que podem ser PM/membros de projeto (só com acesso ativo ao módulo JapStation).
+ * Usa GET /team/directory; se falhar (ex.: deploy antigo), faz fallback em GET /team/access.
+ */
+export async function fetchTeamForProjectForm(): Promise<TeamMember[]> {
+  try {
+    const res = await japApi.get<TeamListResponse>('/team/directory');
+    if (res.data?.success !== true) throw new Error('directory not ok');
+    const list = Array.isArray(res.data.data) ? res.data.data : [];
+    return list;
+  } catch (first) {
+    try {
+      const res = await japApi.get<{ success: boolean; data: AccessMember[] }>('/team/access');
+      if (res.data?.success !== true) throw first;
+      return accessRowsToTeamMembers(res.data.data ?? []);
+    } catch {
+      throw first;
+    }
+  }
+}
+
 export const teamService = {
   listar: () => japApi.get<TeamListResponse>('/team'),
 

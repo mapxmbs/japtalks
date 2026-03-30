@@ -63,11 +63,11 @@ const getDefaultApiBase = (): string => {
     origin.startsWith('http://10.') ||
     origin.startsWith('http://172.');
 
-  // Quando acessando pelo proxy (5175) ou auth direto (5177), API na mesma origem
+  // Apps Vite locais: mesma origem + /api (proxy no vite.config → backend 3001)
   if (isBrowser && origin) {
     try {
       const url = new URL(origin);
-      if (url.port === '5175' || url.port === '5177') return `${origin}/api`;
+      if (url.port === '5175' || url.port === '5177' || url.port === '5179') return `${origin}/api`;
     } catch (_) {}
   }
 

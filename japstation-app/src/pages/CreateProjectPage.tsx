@@ -3,7 +3,7 @@ import { useNavigate, Link } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import clsx from 'clsx';
 import { projetosService, type CreateProjectPayload } from '@/services/projetos.service';
-import { teamService, type TeamMember } from '@/services/team.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import { DesignTokens } from '@/constants/designTokens';
 
 export const CreateProjectPage: React.FC = () => {
@@ -19,12 +19,8 @@ export const CreateProjectPage: React.FC = () => {
   const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
   useEffect(() => {
-    teamService
-      .listDirectory()
-      .then((res) => {
-        const data = (res.data as { data?: TeamMember[] })?.data ?? [];
-        setTeamMembers(data);
-      })
+    fetchTeamForProjectForm()
+      .then((data) => setTeamMembers(data))
       .catch(() => {
         toast.error('Erro ao carregar participantes do JapStation.');
       });
