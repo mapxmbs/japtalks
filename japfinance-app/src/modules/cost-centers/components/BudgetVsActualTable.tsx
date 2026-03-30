@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import {
   BarChart3,
   Search,
@@ -765,28 +766,30 @@ function DrillDownModal({
     ? `${itemName} — ${MONTH_FULL[month]} ${year}`
     : `${MONTH_FULL[month]} ${year}`;
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <div className="fixed inset-0 bg-black/50" onClick={onClose} aria-hidden />
-      <div className="relative z-10 w-full max-w-3xl max-h-[80vh] flex flex-col bg-white rounded-xl border border-zinc-200 shadow-lg overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between border-b border-zinc-200 px-6 py-4">
+  return createPortal(
+    <div className={DesignTokens.modal.overlay} onClick={onClose} role="dialog" aria-modal="true" aria-labelledby="drilldown-modal-title">
+      <div
+        className={clsx(DesignTokens.modal.container, '!max-w-3xl !max-h-[80vh]')}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className={clsx(DesignTokens.modal.header, 'flex items-center justify-between')}>
           <div>
-            <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text')}>
-              Solicitações — Realizado
+            <h3 id="drilldown-modal-title" className={clsx(DesignTokens.typography.modalTitle, '!text-japhub-text')}>
+              Solicitações — realizado
             </h3>
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium', 'mt-0.5')}>{title}</p>
+            <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{title}</p>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-japhub-gray-medium hover:bg-japhub-gray-light hover:text-japhub-text transition-colors"
+            className={DesignTokens.button.icon}
+            aria-label="Fechar"
           >
-            <X className="h-5 w-5" />
+            <X className="h-5 w-5" strokeWidth={2} />
           </button>
         </div>
 
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6">
+        <div className={clsx(DesignTokens.modal.body, 'max-h-[min(70vh,520px)]')}>
           {isLoading ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 text-japhub-text animate-spin" />
@@ -834,7 +837,7 @@ function DrillDownModal({
                     {requests.map((r: any) => (
                       <tr key={r.id} className="border-b border-neutral-100 hover:bg-japhub-gray-light/30 transition-colors">
                         <td className="px-4 py-2.5">
-                          <span className="inline-flex rounded-full px-2 py-0.5 text-xs font-semibold bg-info-100 text-info-700">
+                          <span className="inline-flex rounded-lg px-2 py-0.5 text-xs font-semibold bg-info-100 text-info-700">
                             {STATUS_LABELS[r.status] || r.status}
                           </span>
                         </td>
@@ -863,6 +866,7 @@ function DrillDownModal({
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

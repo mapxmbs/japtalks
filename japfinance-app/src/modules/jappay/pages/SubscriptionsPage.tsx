@@ -409,7 +409,7 @@ export const SubscriptionsPage = () => {
             <select
               value={cardFilter}
               onChange={(e) => setCardFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             >
               <option value="all">Cartões</option>
               {activeCards.map((card) => (
@@ -421,7 +421,7 @@ export const SubscriptionsPage = () => {
             <select
               value={sectorFilter}
               onChange={(e) => setSectorFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
             >
               <option value="all">Setores</option>
               {visibleSectors.map((sector) => (
@@ -439,7 +439,7 @@ export const SubscriptionsPage = () => {
           <select
             value={sortBy}
             onChange={(e) => handleSort(e.target.value as SortOption)}
-            className="px-3 py-1.5 border border-zinc-300 rounded-full text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 appearance-none pr-8"
+            className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 appearance-none pr-8"
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -470,7 +470,7 @@ export const SubscriptionsPage = () => {
       {/* Lista Agrupada por Cartão */}
       {filteredAndSortedData.length === 0 ? (
         <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-12 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-zinc-100 mb-6">
+          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-zinc-100 mb-6">
             <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
           </div>
           <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-2', 'font-sans')}>
@@ -577,11 +577,11 @@ export const SubscriptionsPage = () => {
                             <div className="flex items-center gap-2">
                               <h4 className={clsx(DesignTokens.typography.body, 'font-medium', '!text-japhub-text')}>{subscription.serviceName}</h4>
                               {subscription.status === 'ACTIVE' ? (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-full">
+                                <span className="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-lg">
                                   Ativa
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-full">
+                                <span className="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-lg">
                                   Cancelada
                                 </span>
                               )}

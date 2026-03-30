@@ -5,6 +5,7 @@ import { useNotifications } from '../../hooks/useNotifications';
 import { formatDistanceToNow } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { useNavigate } from 'react-router-dom';
+import { DesignTokens } from '@japhub/shared';
 
 interface NotificationCardProps {
   isOpen: boolean;
@@ -295,7 +296,8 @@ export const NotificationCard: React.FC<NotificationCardProps> = memo(({
       <div
         ref={cardRef}
         className={clsx(
-          'fixed z-50 w-[90vw] sm:w-96 max-w-md',
+          'fixed w-[90vw] sm:w-96 max-w-md',
+          DesignTokens.layer.dropdown,
           'bg-white rounded-xl shadow-2xl border border-neutral-200',
           'animate-fade-in',
           'overflow-hidden',

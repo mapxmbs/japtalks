@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo } from 'react';
+import clsx from 'clsx';
 import { X, Calendar, User, Building2, FileText, Download, Clock, CheckCircle2, Check, AlertTriangle, XCircle, DollarSign, Hash, MapPin, CreditCard, FileCheck, Copy, Image as ImageIcon, FileSpreadsheet, FileCode, Eye, Receipt, Layers, Printer, Edit, Save, Clipboard, Trash2 } from 'lucide-react';
 import { PaymentRequest, FileAttachment } from '../../services/types';
 import { OverlayModal } from '../ui/OverlayModal';
@@ -9,7 +10,7 @@ import { formatCurrencyBRL, formatCNPJ, formatCPF, getDueDateLabel, formatDateLo
 import { filesApi, japFinanceApi } from '../../services/japFinanceApi';
 import toast from 'react-hot-toast';
 import { getBudgetStatusStyle, getComplianceStatusStyle, getDisplayStatus } from '../../utils/status';
-import { getUser } from '@japhub/shared';
+import { getUser, DesignTokens } from '@japhub/shared';
 
 interface PaymentRequestDetailsModalProps {
   request: PaymentRequest | null;
@@ -328,7 +329,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
       if (uniqueMap.size > 0) {
         const cached = Array.from(uniqueMap.values());
         setAttachments(cached);
-        console.log(`✅ ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
+        console.log(`[PaymentRequestDetailsModal] ${cached.length} anexo(s) carregado(s) do cache para ${currentRequest.id}`);
       } else {
         // Buscar da API: arquivos do request + arquivos dos schedules
         try {
@@ -361,7 +362,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           setAttachments(allFiles);
           
           if (allFiles.length > 0) {
-            console.log(`✅ ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
+            console.log(`[PaymentRequestDetailsModal] ${allFiles.length} anexo(s) buscado(s) da API para ${currentRequest.id}`);
           } else {
             console.log(`ℹ️ Nenhum anexo encontrado para ${currentRequest.id}`);
           }
@@ -2377,28 +2378,33 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         
         {/* Modal de Preview de Imagem */}
         {previewingImage && (
-          <div 
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
+          <div
+            className="fixed inset-0 z-[230] flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm"
             onClick={() => {
               setPreviewingImage(null);
               URL.revokeObjectURL(previewingImage);
             }}
+            role="presentation"
           >
             <div className="relative max-h-full max-w-4xl">
               <button
+                type="button"
                 onClick={() => {
                   setPreviewingImage(null);
                   URL.revokeObjectURL(previewingImage);
                 }}
-                className="absolute -right-12 top-0 flex h-10 w-10 items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20"
+                className={clsx(
+                  DesignTokens.button.icon,
+                  'absolute -right-2 top-0 sm:-right-12 bg-white/15 text-white hover:bg-white/25 border-0',
+                )}
                 aria-label="Fechar preview"
               >
-                <X className="h-6 w-6" />
+                <X className="h-6 w-6" strokeWidth={2} />
               </button>
               <img
                 src={previewingImage}
-                alt="Preview"
-                className="max-h-[90vh] max-w-full rounded-lg object-contain shadow-2xl"
+                alt="Pré-visualização"
+                className="max-h-[90vh] max-w-full rounded-xl object-contain shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               />
             </div>

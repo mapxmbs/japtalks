@@ -54,7 +54,7 @@ export const FilterTabs = ({
               onClick={() => handleChange(tab.id)}
               disabled={isChanging}
               className={clsx(
-                'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-full transition-all duration-200 text-sm font-medium active:scale-[0.98]',
+                'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-xl text-sm font-medium transition-colors duration-200',
                 stretch && 'flex-1 justify-center',
                 isActive
                   ? 'bg-zinc-900 text-white shadow-md'

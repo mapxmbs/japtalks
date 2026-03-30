@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, X } from 'lucide-react';
 import { Button } from '../ui/Button';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 
@@ -203,7 +204,12 @@ export const QuickDateFilter = ({
       </Button>
 
       {isOpen && (
-        <div className="absolute top-full right-0 mt-1 z-50 w-72 rounded-lg border border-neutral-200 bg-white shadow-lg p-3">
+        <div
+          className={clsx(
+            'absolute top-full right-0 mt-1 w-72 rounded-lg border border-neutral-200 bg-white shadow-lg p-3',
+            DesignTokens.layer.dropdown,
+          )}
+        >
           <div className="space-y-3">
             {/* Períodos Rápidos */}
             <div>

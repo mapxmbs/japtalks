@@ -116,7 +116,7 @@ const PeriodSection = ({
           type="button"
           onClick={() => onPeriodSelect(period.id)}
           className={clsx(
-            'px-3 py-1.5 text-xs rounded-full border transition-all font-medium',
+            'px-3 py-1.5 text-xs rounded-xl border transition-all font-medium',
             selectedPeriod === period.id
               ? 'border-japhub-gray-dark bg-japhub-gray-dark text-white shadow-sm'
               : 'border-zinc-200 bg-white text-japhub-gray-medium hover:border-zinc-300 hover:bg-zinc-50',

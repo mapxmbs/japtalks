@@ -2,6 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { Calendar, ChevronDown, X } from 'lucide-react';
 import { Button } from './Button';
 import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 export type DateRangePreset = 'today' | 'thisWeek' | 'thisMonth' | 'last30Days' | 'custom';
 
@@ -232,9 +233,10 @@ export const DateRangePicker = ({
       <div
         ref={ref}
         className={clsx(
-          "absolute top-full mt-2 z-50 w-80 rounded-xl border border-neutral-200 bg-white shadow-lg p-4",
-          "max-w-[calc(100vw-2rem)]",
-          isMobile ? "right-0 left-auto" : "left-0"
+          'absolute top-full mt-2 w-80 rounded-xl border border-neutral-200 bg-white shadow-lg p-4',
+          DesignTokens.layer.dropdown,
+          'max-w-[calc(100vw-2rem)]',
+          isMobile ? 'right-0 left-auto' : 'left-0',
         )}
       >
         <div className="space-y-4">

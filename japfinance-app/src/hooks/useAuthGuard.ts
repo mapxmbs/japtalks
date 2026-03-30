@@ -106,7 +106,7 @@ export const useAuthGuard = (): AuthGuardState => {
         }
 
         if (isTokenExpired(token)) {
-          console.log('🔄 [useAuthGuard] Token expirado, tentando renovar...');
+          console.log('[useAuthGuard] Token expirado, tentando renovar...');
           try {
             const newToken = await ensureValidToken();
             if (!newToken) {

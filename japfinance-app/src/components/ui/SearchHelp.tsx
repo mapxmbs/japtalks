@@ -1,4 +1,7 @@
-import { X, Hash, Building2, FileText, Tag, User, Search, Info } from 'lucide-react';
+import { Hash, Building2, FileText, Tag, User, Info } from 'lucide-react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
+import { OverlayModal } from './OverlayModal';
 import { Button } from './Button';
 
 interface SearchHelpProps {
@@ -19,115 +22,82 @@ const SEARCHABLE_FIELDS = [
 ];
 
 export const SearchHelp = ({ isOpen, onClose }: SearchHelpProps) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" onClick={onClose}>
-      <div
-        className="bg-white rounded-lg shadow-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Header */}
-        <div className="sticky top-0 bg-white border-b border-neutral-200 px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="p-2 bg-blue-50 rounded-lg">
-              <Search className="h-5 w-5 text-blue-600" />
-            </div>
-            <div>
-              <h2 className="text-lg font-semibold text-japhub-text">Ajuda sobre Busca</h2>
-              <p className="text-sm text-japhub-gray-medium">Campos pesquisáveis e dicas de uso</p>
+    <OverlayModal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Ajuda sobre busca"
+      description="Campos pesquisáveis e dicas de uso"
+      size="lg"
+      footer={
+        <Button type="button" onClick={onClose} variant="primary">
+          Entendi
+        </Button>
+      }
+    >
+      <div className="space-y-6">
+        <div className="rounded-xl border border-blue-100 bg-blue-50/80 p-4">
+          <div className="flex items-start gap-3">
+            <Info className="h-5 w-5 shrink-0 text-blue-600 mt-0.5" aria-hidden />
+            <div className="space-y-1">
+              <p className={clsx(DesignTokens.typography.label, 'text-blue-900')}>Busca inteligente</p>
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-blue-800')}>
+                A busca funciona em múltiplos campos ao mesmo tempo. Digite qualquer termo e o sistema procura em todos os
+                campos relevantes.
+              </p>
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="text-japhub-gray-medium hover:text-japhub-text transition-colors"
-            aria-label="Fechar ajuda"
-          >
-            <X className="h-5 w-5" />
-          </button>
         </div>
 
-        {/* Content */}
-        <div className="p-6 space-y-6">
-          {/* Introdução */}
-          <div className="bg-blue-50 border border-blue-100 rounded-lg p-4">
-            <div className="flex items-start gap-3">
-              <Info className="h-5 w-5 text-blue-600 shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-blue-900">
-                  Busca Inteligente
-                </p>
-                <p className="text-sm text-blue-700">
-                  A busca funciona em múltiplos campos simultaneamente. Digite qualquer termo e o sistema buscará em todos os campos relevantes.
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Campos pesquisáveis */}
-          <div>
-            <h3 className="text-sm font-semibold text-japhub-text mb-3">Campos Pesquisáveis</h3>
-            <div className="grid gap-3">
-              {SEARCHABLE_FIELDS.map((field, index) => {
-                const Icon = field.icon;
-                return (
-                  <div
-                    key={index}
-                    className="flex items-start gap-3 p-3 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition-colors"
-                  >
-                    <div className="p-1.5 bg-neutral-100 rounded-lg shrink-0">
-                      <Icon className="h-4 w-4 text-japhub-gray-medium" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-japhub-text">{field.label}</p>
-                      <p className="text-xs text-japhub-gray-medium mt-0.5">{field.description}</p>
-                      {field.example && (
-                        <p className="text-xs text-japhub-text mt-1 font-mono bg-neutral-50 px-2 py-1 rounded">
-                          Ex: {field.example}
-                        </p>
-                      )}
-                    </div>
+        <div>
+          <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3')}>Campos pesquisáveis</h3>
+          <div className="grid gap-3">
+            {SEARCHABLE_FIELDS.map((field, index) => {
+              const Icon = field.icon;
+              return (
+                <div
+                  key={index}
+                  className="flex items-start gap-3 rounded-xl border border-zinc-200 bg-white p-3 transition-colors hover:bg-zinc-50/80"
+                >
+                  <div className="shrink-0 rounded-lg bg-zinc-100 p-1.5">
+                    <Icon className="h-4 w-4 text-japhub-gray-medium" aria-hidden />
                   </div>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Dicas */}
-          <div>
-            <h3 className="text-sm font-semibold text-japhub-text mb-3">Dicas de Uso</h3>
-            <ul className="space-y-2 text-sm text-japhub-text">
-              <li className="flex items-start gap-2">
-                <span className="text-blue-600 shrink-0">•</span>
-                <span><strong>UUID completo:</strong> Digite o ID completo para busca exata</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-blue-600 shrink-0">•</span>
-                <span><strong>CNPJ:</strong> Aceita formatação (12.345.678/0001-90) ou apenas números (12345678000190)</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-blue-600 shrink-0">•</span>
-                <span><strong>Busca parcial:</strong> Funciona em todos os campos de texto</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-blue-600 shrink-0">•</span>
-                <span><strong>Filtros combinados:</strong> A busca funciona junto com outros filtros (status, datas, valores)</span>
-              </li>
-              <li className="flex items-start gap-2">
-                <span className="text-blue-600 shrink-0">•</span>
-                <span><strong>Atalho:</strong> Pressione Ctrl+K para focar no campo de busca</span>
-              </li>
-            </ul>
+                  <div className="min-w-0 flex-1">
+                    <p className={clsx(DesignTokens.typography.label, 'text-japhub-text')}>{field.label}</p>
+                    <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5')}>{field.description}</p>
+                    {field.example && (
+                      <p className="mt-1 rounded-lg bg-zinc-50 px-2 py-1 font-mono text-xs text-japhub-text">
+                        Ex.: {field.example}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="sticky bottom-0 bg-neutral-50 border-t border-neutral-200 px-6 py-4 flex justify-end">
-          <Button onClick={onClose} variant="primary">
-            Entendi
-          </Button>
+        <div>
+          <h3 className={clsx(DesignTokens.typography.sectionSubtitle, 'mb-3')}>Dicas de uso</h3>
+          <ul className={clsx(DesignTokens.typography.bodySmall, 'list-inside space-y-2 text-japhub-text')}>
+            <li>
+              <strong>UUID completo:</strong> use o ID completo para busca exata.
+            </li>
+            <li>
+              <strong>CNPJ:</strong> aceita formatação ou só números.
+            </li>
+            <li>
+              <strong>Busca parcial:</strong> funciona em campos de texto.
+            </li>
+            <li>
+              <strong>Filtros combinados:</strong> a busca combina com status, datas e valores.
+            </li>
+            <li>
+              <strong>Atalho:</strong> Ctrl+K foca o campo de busca.
+            </li>
+          </ul>
         </div>
       </div>
-    </div>
+    </OverlayModal>
   );
 };

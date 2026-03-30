@@ -6,6 +6,8 @@ import { getDisplayStatus } from '../../utils/status';
 import { TableStatusBadge } from './TableStatusBadge';
 import { TableTypeBadge } from './TableTypeBadge';
 import { Tooltip } from '../ui/Tooltip';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 
 interface MobileTableRowProps {
   request: PaymentRequest;
@@ -101,7 +103,7 @@ const MobileTableRowComponent = ({
                 ref={menuButtonRef}
                 type="button"
                 onClick={() => setShowActionsMenu(!showActionsMenu)}
-                className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 aria-label="Mais ações"
                 aria-expanded={showActionsMenu}
                 aria-haspopup="true"
@@ -112,11 +114,15 @@ const MobileTableRowComponent = ({
             {showActionsMenu && (
               <>
                 <div
-                  className="fixed inset-0 z-40"
+                  className={clsx('fixed inset-0', DesignTokens.layer.sidebarBackdrop)}
                   onClick={() => setShowActionsMenu(false)}
+                  aria-hidden
                 />
                 <div
-                  className="fixed w-48 rounded-lg border border-neutral-200 bg-white shadow-xl z-50"
+                  className={clsx(
+                    'fixed w-48 rounded-lg border border-neutral-200 bg-white shadow-xl',
+                    DesignTokens.layer.dropdown,
+                  )}
                   style={{
                     top: `${menuPosition.top}px`,
                     right: `${menuPosition.right}px`,

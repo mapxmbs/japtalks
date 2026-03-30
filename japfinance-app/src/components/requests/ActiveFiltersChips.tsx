@@ -114,7 +114,7 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
         <span
           key={filter.key}
           className={clsx(
-            'inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs',
+            'inline-flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-1 text-xs',
             DesignTokens.japhub.text.primary,
           )}
         >
@@ -122,7 +122,7 @@ export const ActiveFiltersChips = ({ filters, onRemoveFilter, onClearAll }: Acti
           <button
             type="button"
             onClick={() => onRemoveFilter(filter.key)}
-            className="shrink-0 rounded-full p-0.5 text-japhub-gray-medium hover:bg-zinc-200/80 hover:text-japhub-text"
+            className="shrink-0 rounded-lg p-0.5 text-japhub-gray-medium hover:bg-zinc-200/80 hover:text-japhub-text"
             aria-label="Remover filtro"
           >
             <X className="h-3 w-3" />

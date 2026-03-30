@@ -1,5 +1,7 @@
 import { Search, X, Clock, HelpCircle, Hash, Building2 } from 'lucide-react';
 import { ChangeEvent, useState, useEffect, useRef, useMemo } from 'react';
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
 import { SearchHelp } from './SearchHelp';
 
 interface SearchBarProps {
@@ -245,8 +247,11 @@ export const SearchBar = ({
 
       {/* Dropdown de sugestões */}
       {showSuggestions && (
-        <div 
-          className="absolute z-50 w-full mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-card-hover"
+        <div
+          className={clsx(
+            'absolute w-full mt-1 max-h-60 overflow-y-auto rounded-xl border border-zinc-200 bg-white shadow-card-hover',
+            DesignTokens.layer.dropdown,
+          )}
           role="listbox"
           aria-label="Buscas recentes"
         >

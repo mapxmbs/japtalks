@@ -255,7 +255,7 @@ export const FileUpload = ({
           <label
             htmlFor={inputId}
             className={`
-              inline-flex items-center gap-2 rounded-full border border-neutral-300 px-3 py-1.5 text-xs font-semibold transition duration-150
+              inline-flex items-center gap-2 rounded-lg border border-neutral-300 px-3 py-1.5 text-xs font-semibold transition duration-150
               ${uploading || (uploadedFiles.length + files.length) >= maxFiles 
                 ? 'cursor-not-allowed border-neutral-200 bg-neutral-100 text-neutral-400 pointer-events-none' 
                 : 'cursor-pointer border-neutral-300 text-japhub-text hover:border-info-300 hover:text-info-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1'
