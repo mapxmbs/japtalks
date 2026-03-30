@@ -136,6 +136,17 @@ export const JAPSTATION_PLATFORM_ROLE_LABELS: Record<string, string> = {
   analyst: 'Analista',
 };
 
+/** Rótulos para exibir `AppAccess.japRole` (valor uppercase do banco) na lista de membros. */
+export const JAPSTATION_JAP_ROLE_LABELS: Record<string, string> = {
+  HEAD: 'Head',
+  DIRETORA: 'Diretora',
+  DESENVOLVEDOR: 'Desenvolvedor',
+  ESTAGIARIO: 'Estagiário',
+  SUPORTE: 'Suporte',
+  VISUALIZADOR: 'Visualizador',
+  MEMBRO: 'Membro',
+};
+
 export const MOCK_CUSTOM_FIELDS: MockCustomField[] = [
   { id: 'f1', name: 'Prioridade negócio', type: 'select', required: false, scope: 'todos', projectIds: [], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'VISUALIZADOR'], canEdit: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'] },
   { id: 'f2', name: 'Custo estimado', type: 'number', required: false, scope: 'varios', projectIds: ['mock-p1', 'mock-p2'], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'], canEdit: ['HEAD', 'DIRETORA'] },
