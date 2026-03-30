@@ -1118,22 +1118,12 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
   }, [value])
 
   const maxSizeMB = field.properties?.maxSize || 10
-  const rawAccept = field.properties?.accept?.trim()
-  const acceptedTypes =
-    rawAccept && rawAccept.length > 0
-      ? rawAccept.split(',').map((t: string) => t.trim()).filter(Boolean)
-      : undefined
-  const restrictFileTypes = Boolean(acceptedTypes && acceptedTypes.length > 0)
 
   const processFiles = async (files: File[]) => {
     if (files.length === 0) return
 
     for (const file of files) {
-      const validation = fileUploadService.validateFile(
-        file,
-        maxSizeMB,
-        restrictFileTypes ? acceptedTypes : undefined
-      )
+      const validation = fileUploadService.validateFile(file, maxSizeMB, undefined)
       if (!validation.valid) {
         toast.error(`${file.name}: ${validation.error || 'Arquivo inválido'}`)
         return
@@ -1143,7 +1133,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
     try {
       setUploading(true)
       const newUploaded = await fileUploadService.uploadFiles(files, undefined, {
-        relaxedMimeValidation: !restrictFileTypes,
+        relaxedMimeValidation: true,
       })
 
       if (isMultiple) {
@@ -1299,7 +1289,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
                 id={fileInputId}
                 onChange={handleFileSelect}
                 required={field.required && !hasFiles}
-                accept={restrictFileTypes ? field.properties?.accept?.trim() : undefined}
+                accept={undefined}
                 multiple={isMultiple}
                 className="hidden"
               />
@@ -1319,9 +1309,7 @@ const FileUploadField: React.FC<FileUploadFieldProps> = ({
                 {field.properties?.maxSize
                   ? `Tamanho máximo: ${field.properties.maxSize}MB`
                   : 'Tamanho máximo: 10MB'}
-                {restrictFileTypes
-                  ? ` · Formatos: ${field.properties?.accept?.trim()}`
-                  : ' · Qualquer tipo de arquivo'}
+                {' · Qualquer tipo de arquivo'}
               </p>
             </>
           )}

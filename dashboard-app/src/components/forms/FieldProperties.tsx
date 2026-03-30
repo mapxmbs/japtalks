@@ -911,7 +911,9 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                       </div>
                     </label>
                     <div>
-                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">Tipos aceitos</label>
+                      <label className="block text-sm font-medium text-japhub-gray-medium mb-1">
+                        Tipos (legado / informativo)
+                      </label>
                       <input
                         type="text"
                         value={field.properties?.accept || ''}
@@ -919,10 +921,11 @@ export const FieldProperties: React.FC<FieldPropertiesProps> = ({
                           properties: { ...field.properties, accept: e.target.value } 
                         })}
                         className="w-full px-2.5 py-1.5 text-sm border border-zinc-200 rounded-md focus:outline-none focus:border-zinc-400 focus:ring-1 focus:ring-zinc-400 transition-all"
-                        placeholder="Deixe vazio para aceitar qualquer tipo"
+                        placeholder="Opcional — não restringe o envio"
                       />
                       <p className="text-sm text-zinc-400 mt-1">
-                        Vazio = qualquer arquivo (até o tamanho máximo). Para restringir: ex. image/*, .pdf, .mp4, video/*
+                        O formulário público aceita qualquer tipo de arquivo; só vale o tamanho máximo abaixo. Este texto pode
+                        permanecer de migrações antigas sem bloquear MP4 ou outros formatos.
                       </p>
                     </div>
                     <div>
