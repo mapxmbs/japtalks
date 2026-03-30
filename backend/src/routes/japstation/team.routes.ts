@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationAdmin } from './japstationAuth';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -86,9 +87,14 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       especialidadePrincipal: u.role,
       especialidadesSecundarias: [] as string[],
     }));
-    res.json({ success: true, data });
+    return res.json({ success: true, data });
   } catch (e: any) {
-    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar time' });
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/team');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [] });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar time' });
   }
 });
 
@@ -160,9 +166,14 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       else if (pct >= 70) status = 'PARCIALMENTE_OCUPADO';
       return { ...u, totalTarefas, totalProjetos, complexidadeMedia: Math.round(complexidadeMedia * 10) / 10, percentual: pct, status };
     });
-    res.json({ success: true, data, period });
+    return res.json({ success: true, data, period });
   } catch (e: any) {
-    res.status(500).json({ success: false, message: e?.message || 'Erro ao obter carga' });
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/team/workload');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [], period: (req.query['period'] as string) || 'week' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter carga' });
   }
 });
 
@@ -387,6 +398,11 @@ router.get('/:userId/tasks', async (req: AuthRequest, res: Response) => {
     });
     return res.json({ success: true, data: tasks });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/team/:userId/tasks');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [] });
+    }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar tarefas' });
   }
 });

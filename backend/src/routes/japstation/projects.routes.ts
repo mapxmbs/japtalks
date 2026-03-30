@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationElevated, isJapStationElevatedRole } from './japstationAuth';
 import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapMemberRole } from '@prisma/client';
 import { logger } from '../../utils/logger';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -78,6 +79,11 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     });
     return res.json({ success: true, data });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/projects');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [] });
+    }
     logger.error('JapStation list projects', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar projetos' });
   }

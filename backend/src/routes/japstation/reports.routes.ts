@@ -4,6 +4,7 @@ import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
 import { randomBytes } from 'crypto';
 import { logger } from '../../utils/logger';
+import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -143,6 +144,23 @@ router.get('/executive', async (req: AuthRequest, res: Response) => {
       },
     });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/reports/executive');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({
+        success: true,
+        data: {
+          projetosAtivos: 0,
+          progressPercent: 0,
+          projetosNoPrazo: 0,
+          projetosAtrasados: 0,
+          tarefasEntreguesNoMes: 0,
+          projects: [],
+          totalTasks: 0,
+          completedTasks: 0,
+        },
+      });
+    }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter dashboard' });
   }
 });
@@ -170,6 +188,11 @@ router.get('/project/:id', async (req: AuthRequest, res: Response) => {
     }
     return res.json({ success: true, data: project });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/reports/project/:id');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.status(404).json({ success: false, message: 'JapStation: tabelas não criadas no banco' });
+    }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter relatório' });
   }
 });
@@ -234,6 +257,11 @@ router.get('/team', async (req: AuthRequest, res: Response) => {
     });
     return res.json({ success: true, data, period });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('GET /japstation/reports/team');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.json({ success: true, data: [], period: (req.query['period'] as string) || 'month' });
+    }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter desempenho' });
   }
 });
@@ -264,6 +292,14 @@ router.post('/share-link', async (req: AuthRequest, res: Response) => {
       },
     });
   } catch (e: any) {
+    if (isJapStationTableMissingError(e)) {
+      warnJapStationSchemaMissing('POST /japstation/reports/share-link');
+      res.setHeader('X-JapStation-Db', 'schema-missing');
+      return res.status(503).json({
+        success: false,
+        message: 'JapStation: crie as tabelas no banco (prisma db push) antes de gerar links.',
+      });
+    }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao gerar link' });
   }
 });
