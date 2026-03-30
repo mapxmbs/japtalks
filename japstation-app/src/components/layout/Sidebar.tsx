@@ -112,9 +112,7 @@ function NavItemTooltip({
           className={clsx(
             'absolute left-full z-[100] ml-2 whitespace-nowrap rounded-md px-2.5 py-1.5 shadow-lg',
             DesignTokens.bg.dark,
-            DesignTokens.typography.bodySmall,
-            'font-medium',
-            DesignTokens.text.white,
+            DesignTokens.typography.onDarkSurface,
           )}
           role="tooltip"
         >

@@ -154,7 +154,9 @@ export function ConfigMembrosPage() {
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding, 'overflow-hidden')}>
         {loading ? (
           <div className="space-y-3">
-            {[1, 2, 3, 4, 5].map((i) => <Skeleton key={i} className="h-12 rounded-lg" />)}
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12 rounded-lg" />
+            ))}
           </div>
         ) : (
           <div className="overflow-x-auto">
@@ -178,61 +180,76 @@ export function ConfigMembrosPage() {
                       </p>
                     </td>
                   </tr>
-                ) : displayMembers.map((m) => (
-                  <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.hasAccess && 'opacity-60')}>
-                    <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
-                    <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
-                    <td className="py-3 px-4">
-                      <span className={clsx(DesignTokens.border.radiusSmall, DesignTokens.bg.dark, 'inline-flex px-2.5 py-1', DesignTokens.typography.bodySmall, 'font-medium text-white')}>
-                        {m.role}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4">
-                      <span className={clsx(
-                        DesignTokens.border.radiusSmall, 'px-2.5 py-1',
-                        DesignTokens.typography.bodySmall, 'font-medium',
-                        m.hasAccess ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
-                      )}>
-                        {m.hasAccess ? 'Ativo' : 'Desativado'}
-                      </span>
-                    </td>
-                    <td className="py-3 px-4 text-right">
-                      <div className={`flex items-center justify-end ${DesignTokens.spacing.gapSmall}`}>
-                        <button
-                          type="button"
-                          onClick={() => setViewMember(m)}
-                          className={DesignTokens.button.icon}
-                          title="Visualizar"
+                ) : (
+                  displayMembers.map((m) => (
+                    <tr key={m.id} className={clsx('border-0 hover:bg-zinc-50/80', !m.hasAccess && 'opacity-60')}>
+                      <td className={`py-3 px-4 ${DesignTokens.typography.body} ${DesignTokens.text.primary} font-medium`}>{m.name}</td>
+                      <td className={`py-3 px-4 ${DesignTokens.text.secondary}`}>{m.email}</td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={clsx(
+                            DesignTokens.border.radiusSmall,
+                            DesignTokens.bg.dark,
+                            'inline-flex px-2.5 py-1',
+                            DesignTokens.typography.onDarkSurface
+                          )}
                         >
-                          <Eye className="h-4 w-4" />
-                        </button>
-                        {!isCurrentUser(m) && (
-                          <>
-                            <button
-                              type="button"
-                              onClick={() => setToggleTarget(m)}
-                              className={clsx(
-                                DesignTokens.button.icon,
-                                m.hasAccess ? 'hover:bg-amber-50 hover:text-amber-600' : 'hover:bg-emerald-50 hover:text-emerald-600'
-                              )}
-                              title={m.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
-                            >
-                              <Power className="h-4 w-4" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDeleteTarget(m)}
-                              className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
-                              title="Revogar acesso"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </button>
-                          </>
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          {m.role}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={clsx(
+                            DesignTokens.border.radiusSmall,
+                            'px-2.5 py-1',
+                            DesignTokens.typography.bodySmall,
+                            'font-medium',
+                            m.hasAccess ? 'bg-emerald-100 text-emerald-800' : 'bg-zinc-200 text-zinc-800'
+                          )}
+                        >
+                          {m.hasAccess ? 'Ativo' : 'Desativado'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right">
+                        <div className={`flex items-center justify-end ${DesignTokens.spacing.gapSmall}`}>
+                          <button
+                            type="button"
+                            onClick={() => setViewMember(m)}
+                            className={DesignTokens.button.icon}
+                            title="Visualizar"
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          {!isCurrentUser(m) && (
+                            <>
+                              <button
+                                type="button"
+                                onClick={() => setToggleTarget(m)}
+                                className={clsx(
+                                  DesignTokens.button.icon,
+                                  m.hasAccess
+                                    ? 'hover:bg-amber-50 hover:text-amber-600'
+                                    : 'hover:bg-emerald-50 hover:text-emerald-600'
+                                )}
+                                title={m.hasAccess ? 'Desativar acesso' : 'Ativar acesso'}
+                              >
+                                <Power className="h-4 w-4" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(m)}
+                                className={`${DesignTokens.button.icon} hover:bg-red-50 hover:text-red-600`}
+                                title="Revogar acesso"
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </button>
+                            </>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -284,9 +301,18 @@ export function ConfigMembrosPage() {
             </div>
             <div>
               <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Perfil</p>
-              <span className={clsx(DesignTokens.border.radiusSmall, DesignTokens.bg.dark, 'inline-flex px-2.5 py-1 mt-1', DesignTokens.typography.bodySmall, 'font-medium text-white')}>
-                {viewMember.role}
-              </span>
+              <p className="mt-1">
+                <span
+                  className={clsx(
+                    DesignTokens.border.radiusSmall,
+                    DesignTokens.bg.dark,
+                    'inline-flex px-2.5 py-1',
+                    DesignTokens.typography.onDarkSurface
+                  )}
+                >
+                  {viewMember.role}
+                </span>
+              </p>
             </div>
             <div>
               <p className={`${DesignTokens.typography.sectionSubtitle} ${DesignTokens.text.tertiary}`}>Acesso JapStation</p>

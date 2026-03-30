@@ -509,7 +509,7 @@ export default function ProjetoDetalhe() {
                       DesignTokens.border.radiusSmall,
                       DesignTokens.animation.transition,
                       isActive
-                        ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
+                        ? clsx(DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'shadow-md')
                         : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
                     )
                   }

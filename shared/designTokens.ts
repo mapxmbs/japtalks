@@ -26,6 +26,12 @@ export const DesignTokens = {
     body: 'text-base text-zinc-900',
     bodySecondary: 'text-base text-zinc-600',
     bodySmall: 'text-sm text-zinc-600',
+    /**
+     * Texto legível sobre fundo escuro (`bg-zinc-900`, `DesignTokens.bg.dark`).
+     * Usar em badges, tooltips e botões escuros — `!text-white` evita que `bodySmall` (`text-zinc-600`)
+     * ganhe a especificidade no mesmo elemento e deixe o texto ilegível.
+     */
+    onDarkSurface: 'text-sm font-medium !text-white',
     label: 'text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
