@@ -1,14 +1,14 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
-import { requireJapStationAccess } from './japstationAuth';
+import { requireJapStationAccess, requireJapStationAdmin } from './japstationAuth';
 
 const router = Router();
 
 router.use(authenticateToken);
 router.use(requireJapStationAccess);
 
-// GET /api/japstation/team — todos os membros com ocupação calculada (de todos os projetos que o user acessa)
+// GET /api/japstation/team — todos os membros com ocupação calculada
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
@@ -24,14 +24,46 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: { in: projectIds } },
       include: {
-        user: { select: { id: true, name: true, email: true } },
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            apelido: true,
+            dataAniversario: true,
+            dataInicioEmpresa: true,
+            statusMessage: true,
+          },
+        },
       },
     });
-    const uniqueUsers = new Map<string, { id: string; name: string; email: string | null; activeTasks: number; projectCount: number; role: string }>();
+    const uniqueUsers = new Map<string, {
+      id: string;
+      name: string;
+      email: string | null;
+      activeTasks: number;
+      projectCount: number;
+      role: string;
+      apelido: string | null;
+      dataAniversario: Date | null;
+      dataInicioEmpresa: Date | null;
+      statusMessage: string | null;
+    }>();
     for (const m of members) {
       const u = m.user;
       if (!uniqueUsers.has(u.id)) {
-        uniqueUsers.set(u.id, { id: u.id, name: u.name, email: u.email, activeTasks: 0, projectCount: 0, role: m.role });
+        uniqueUsers.set(u.id, {
+          id: u.id,
+          name: u.name,
+          email: u.email,
+          activeTasks: 0,
+          projectCount: 0,
+          role: m.role,
+          apelido: u.apelido,
+          dataAniversario: u.dataAniversario,
+          dataInicioEmpresa: u.dataInicioEmpresa,
+          statusMessage: u.statusMessage,
+        });
       }
       const rec = uniqueUsers.get(u.id)!;
       rec.projectCount++;
@@ -60,7 +92,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
   }
 });
 
-// GET /api/japstation/team/workload — dados de carga (query: period=week|2weeks|month)
+// GET /api/japstation/team/workload — dados de carga por período
 router.get('/workload', async (req: AuthRequest, res: Response) => {
   try {
     const period = (req.query['period'] as string) || 'week';
@@ -93,30 +125,25 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       },
       select: { responsavelId: true, prioridade: true, projetoId: true },
     });
-    
-    // Calcular por usuário: tarefas, projetos e complexidade
+
     const tasksByUser = new Map<string, typeof tasks>();
     const projectsByUser = new Map<string, Set<string>>();
     const complexityByUser = new Map<string, number[]>();
-    
+
     for (const t of tasks) {
       const uid = t.responsavelId ?? '';
       if (!tasksByUser.has(uid)) tasksByUser.set(uid, []);
       tasksByUser.get(uid)!.push(t);
-      
       if (!projectsByUser.has(uid)) projectsByUser.set(uid, new Set());
       projectsByUser.get(uid)!.add(t.projetoId);
-      
-      // Converter prioridade para valor numérico (BAIXA=1, MEDIA=3, ALTA=5)
-      let complexity = 3; // padrão MEDIA
+      let complexity = 3;
       if (t.prioridade === 'BAIXA') complexity = 1;
       else if (t.prioridade === 'MEDIA') complexity = 3;
       else if (t.prioridade === 'ALTA') complexity = 5;
-      
       if (!complexityByUser.has(uid)) complexityByUser.set(uid, []);
       complexityByUser.get(uid)!.push(complexity);
     }
-    
+
     const data = Array.from(uniqueUsers.values()).map((u) => {
       const totalTarefas = tasksByUser.get(u.userId)?.length ?? 0;
       const totalProjetos = projectsByUser.get(u.userId)?.size ?? 0;
@@ -124,27 +151,14 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
       const complexidadeMedia = complexities.length > 0
         ? complexities.reduce((a, b) => a + b, 0) / complexities.length
         : 0;
-      
-      // Calcular percentual baseado em: tarefas (peso 40%), projetos (peso 30%), complexidade (peso 30%)
-      // Normalização: tarefas máx 10, projetos máx 5, complexidade máx 5
       const tarefasScore = Math.min(100, (totalTarefas / 10) * 100);
       const projetosScore = Math.min(100, (totalProjetos / 5) * 100);
       const complexidadeScore = (complexidadeMedia / 5) * 100;
-      
       const pct = Math.round((tarefasScore * 0.4) + (projetosScore * 0.3) + (complexidadeScore * 0.3));
-      
       let status = 'DISPONIVEL';
       if (pct > 100) status = 'SOBRECARREGADO';
       else if (pct >= 70) status = 'PARCIALMENTE_OCUPADO';
-      
-      return {
-        ...u,
-        totalTarefas,
-        totalProjetos,
-        complexidadeMedia: Math.round(complexidadeMedia * 10) / 10,
-        percentual: pct,
-        status,
-      };
+      return { ...u, totalTarefas, totalProjetos, complexidadeMedia: Math.round(complexidadeMedia * 10) / 10, percentual: pct, status };
     });
     res.json({ success: true, data, period });
   } catch (e: any) {
@@ -152,10 +166,201 @@ router.get('/workload', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// GET /api/japstation/team/profile — perfil do próprio usuário autenticado
+router.get('/profile', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        apelido: true,
+        dataAniversario: true,
+        dataInicioEmpresa: true,
+        statusMessage: true,
+      },
+    });
+    if (!user) return res.status(404).json({ success: false, message: 'Usuário não encontrado' });
+    return res.json({ success: true, data: user });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter perfil' });
+  }
+});
+
+// PATCH /api/japstation/team/profile — atualiza perfil do próprio usuário
+router.patch('/profile', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    const { apelido, dataAniversario, dataInicioEmpresa, statusMessage } = req.body;
+    const updated = await prisma.user.update({
+      where: { id: userId },
+      data: {
+        ...(apelido !== undefined && { apelido: apelido || null }),
+        ...(dataAniversario !== undefined && { dataAniversario: dataAniversario ? new Date(dataAniversario) : null }),
+        ...(dataInicioEmpresa !== undefined && { dataInicioEmpresa: dataInicioEmpresa ? new Date(dataInicioEmpresa) : null }),
+        ...(statusMessage !== undefined && { statusMessage: statusMessage || null }),
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        apelido: true,
+        dataAniversario: true,
+        dataInicioEmpresa: true,
+        statusMessage: true,
+      },
+    });
+    return res.json({ success: true, data: updated });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar perfil' });
+  }
+});
+
+// GET /api/japstation/team/access — lista usuários com acesso ao JapStation (admin)
+router.get('/access', requireJapStationAdmin, async (_req: AuthRequest, res: Response) => {
+  try {
+    const accesses = await prisma.appAccess.findMany({
+      where: { appName: 'japstation' },
+      include: {
+        user: {
+          select: { id: true, name: true, email: true, role: true, isActive: true, createdAt: true },
+        },
+      },
+      orderBy: { createdAt: 'asc' },
+    });
+    const data = accesses.map((a) => ({
+      id: a.id,
+      userId: a.userId,
+      name: a.user.name,
+      email: a.user.email,
+      role: a.user.role,
+      hasAccess: a.hasAccess,
+      isActive: a.user.isActive,
+      addedAt: a.createdAt.toISOString(),
+    }));
+    return res.json({ success: true, data });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar acessos' });
+  }
+});
+
+// POST /api/japstation/team/access — concede acesso JapStation a um usuário (admin)
+router.post('/access', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const { email, role } = req.body;
+    if (!email) return res.status(400).json({ success: false, message: 'E-mail é obrigatório' });
+    const user = await prisma.user.findUnique({ where: { email } });
+    if (!user) return res.status(404).json({ success: false, message: 'Usuário não encontrado. Peça para o usuário se cadastrar primeiro.' });
+    const access = await prisma.appAccess.upsert({
+      where: { userId_appName: { userId: user.id, appName: 'japstation' } },
+      create: { userId: user.id, appName: 'japstation', hasAccess: true },
+      update: { hasAccess: true },
+    });
+    if (role && ['GERENTE', 'MEMBRO', 'VISUALIZADOR'].includes(role)) {
+      // Não adicionamos a projetos específicos aqui, só liberamos o módulo
+    }
+    return res.status(201).json({
+      success: true,
+      data: { id: access.id, userId: user.id, name: user.name, email: user.email, hasAccess: true, addedAt: access.createdAt.toISOString() },
+    });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao conceder acesso' });
+  }
+});
+
+// PATCH /api/japstation/team/access/:userId — ativa/desativa acesso (admin)
+router.patch('/access/:userId', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const { hasAccess } = req.body;
+    if (hasAccess === undefined) return res.status(400).json({ success: false, message: 'Campo hasAccess obrigatório' });
+    const access = await prisma.appAccess.update({
+      where: { userId_appName: { userId: userId!, appName: 'japstation' } },
+      data: { hasAccess: Boolean(hasAccess) },
+    });
+    return res.json({ success: true, data: { userId: access.userId, hasAccess: access.hasAccess } });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar acesso' });
+  }
+});
+
+// DELETE /api/japstation/team/access/:userId — revoga acesso (admin)
+router.delete('/access/:userId', requireJapStationAdmin, async (req: AuthRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+    await prisma.appAccess.delete({
+      where: { userId_appName: { userId: userId!, appName: 'japstation' } },
+    });
+    return res.json({ success: true, message: 'Acesso revogado com sucesso' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao revogar acesso' });
+  }
+});
+
+// GET /api/japstation/team/:userId/profile — perfil + stats de outro membro
+router.get('/:userId/profile', async (req: AuthRequest, res: Response) => {
+  try {
+    const { userId } = req.params;
+    const currentUserId = req.user!.id;
+    const isAdmin = req.user!.role === 'admin';
+
+    const user = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        apelido: true,
+        dataAniversario: true,
+        dataInicioEmpresa: true,
+        statusMessage: true,
+      },
+    });
+    if (!user) return res.status(404).json({ success: false, message: 'Usuário não encontrado' });
+
+    const projectIds = isAdmin
+      ? (await prisma.japProject.findMany({ select: { id: true } })).map((p) => p.id)
+      : (await prisma.japProjectMember.findMany({ where: { userId: currentUserId }, select: { projetoId: true } })).map((m) => m.projetoId);
+
+    const [tarefasConcluidas, tarefasAtrasadas, notasFeitas, projetos] = await Promise.all([
+      prisma.japTask.count({
+        where: { projetoId: { in: projectIds }, responsavelId: userId!, status: 'CONCLUIDA' },
+      }),
+      prisma.japTask.count({
+        where: {
+          projetoId: { in: projectIds },
+          responsavelId: userId!,
+          status: { in: ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] },
+          prazo: { lt: new Date() },
+        },
+      }),
+      prisma.japNote.count({ where: { autorId: userId! } }),
+      prisma.japProjectMember.findMany({
+        where: { userId: userId!, projetoId: { in: projectIds } },
+        include: { projeto: { select: { id: true, nome: true, status: true } } },
+        distinct: ['projetoId'],
+      }),
+    ]);
+
+    const stats = {
+      tarefasConcluidas,
+      tarefasAtrasadas,
+      notasFeitas,
+      projetos: projetos.map((p) => ({ id: p.projeto.id, nome: p.projeto.nome, status: p.projeto.status })),
+    };
+
+    return res.json({ success: true, data: { ...user, ...stats } });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter perfil do membro' });
+  }
+});
+
 // GET /api/japstation/team/:userId/tasks — tarefas abertas do membro
 router.get('/:userId/tasks', async (req: AuthRequest, res: Response) => {
   try {
-    const userId = req.params['userId'];
+    const { userId } = req.params;
     if (!userId) return res.status(400).json({ success: false, message: 'userId obrigatório' });
     const currentUserId = req.user!.id;
     const isAdmin = req.user!.role === 'admin';

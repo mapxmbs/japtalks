@@ -11,6 +11,7 @@ import { ConfigIntegracoesPage } from '@/pages/configuracoes/ConfigIntegracoesPa
 import { ConfigPerfilPage } from '@/pages/configuracoes/ConfigPerfilPage';
 import { ConfigCamposPage } from '@/pages/configuracoes/ConfigCamposPage';
 import { Skeleton } from '@/components/ui/Skeleton';
+import { teamService } from '@/services/team.service';
 
 type Section = {
   id: string;
@@ -146,15 +147,23 @@ function usePersonalInfo(userId: string | undefined) {
 
   useEffect(() => {
     if (!userId) return;
-    const mockData: Record<string, PersonalInfo> = {
-      '1': {
-        apelido: 'Admin',
-        dataAniversario: '1985-03-15',
-        dataInicioEmpresa: '2023-06-01',
-        status: 'Focado em entregar resultados de qualidade!',
-      },
-    };
-    setInfo(mockData[userId] || { apelido: '', dataAniversario: '', dataInicioEmpresa: '', status: '' });
+    teamService.getOwnProfile()
+      .then((res) => {
+        const data = (res.data as { data?: any })?.data;
+        if (data) {
+          setInfo({
+            apelido: data.apelido || '',
+            dataAniversario: data.dataAniversario ? data.dataAniversario.slice(0, 10) : '',
+            dataInicioEmpresa: data.dataInicioEmpresa ? data.dataInicioEmpresa.slice(0, 10) : '',
+            status: data.statusMessage || '',
+          });
+        } else {
+          setInfo({ apelido: '', dataAniversario: '', dataInicioEmpresa: '', status: '' });
+        }
+      })
+      .catch(() => {
+        setInfo({ apelido: '', dataAniversario: '', dataInicioEmpresa: '', status: '' });
+      });
   }, [userId]);
 
   return info;
