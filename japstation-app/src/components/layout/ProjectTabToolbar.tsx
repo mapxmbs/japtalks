@@ -39,19 +39,21 @@ export function ProjectTabToolbar({
   const pt = DesignTokens.projectTab;
   const hasSearch =
     searchPlaceholder != null && onSearchChange != null && searchValue != null;
+  const hasTop = topRow != null && topRow !== false;
+  const hasTrail = hasSearch || Boolean(trailing);
 
   return (
     <div className={pt.toolbarWrap} role="toolbar">
-      {topRow != null && topRow !== false && (
+      {hasTop && (
         <div className={pt.pillsScroll} style={PILLS_SCROLL_STYLE}>
           <div className={pt.pillsRow}>{topRow}</div>
         </div>
       )}
-      {(hasSearch || trailing) && (
+      {hasTrail && (
         <div
           className={clsx(
-            pt.controlsRow,
-            !hasSearch && trailing && 'sm:justify-end'
+            hasTop ? pt.trailCluster : pt.trailClusterSolo,
+            !hasSearch && trailing && 'justify-end'
           )}
         >
           {hasSearch && (
@@ -68,7 +70,7 @@ export function ProjectTabToolbar({
             </div>
           )}
           {trailing ? (
-            <div className="flex flex-shrink-0 flex-wrap items-center gap-2">{trailing}</div>
+            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">{trailing}</div>
           ) : null}
         </div>
       )}

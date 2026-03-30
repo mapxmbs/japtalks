@@ -28,7 +28,7 @@ import { NotasTab } from '@/pages/projeto/tabs/NotasTab';
 import { ArquivosTab } from '@/pages/projeto/tabs/ArquivosTab';
 import { LogTab } from '@/pages/projeto/tabs/LogTab';
 import { CamposCustomizadosTab } from '@/pages/projeto/tabs/CamposCustomizadosTab';
-import { Skeleton } from '@/components/ui/Skeleton';
+import { LoadingView } from '@/components/ui/LoadingView';
 import { ModalNovoProjeto } from '@/components/projetos/ModalNovoProjeto';
 import { ModalEditarProjeto } from '@/components/projetos/ModalEditarProjeto';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -218,15 +218,17 @@ export default function ProjetoDetalhe() {
     if (!id) return;
     setLoading(true);
     setError(null);
-    projetosService
-      .buscarPorId(id)
-      .then((res) => {
-        const data = (res.data as { data?: JapProject })?.data;
+    Promise.all([projetosService.buscarPorId(id), projetosService.getLogs(id)])
+      .then(([projRes, logsRes]) => {
+        const data = (projRes.data as { data?: JapProject })?.data;
         setProject(data ?? null);
+        const logs = (logsRes.data as { data?: JapActivityLogItem[] })?.data ?? [];
+        setProjectLogs(Array.isArray(logs) ? logs : []);
       })
       .catch(() => {
         setProject(null);
         setError('Projeto não encontrado.');
+        setProjectLogs([]);
       })
       .finally(() => setLoading(false));
   }, [id]);
@@ -234,15 +236,6 @@ export default function ProjetoDetalhe() {
   useEffect(() => {
     fetchProject();
   }, [fetchProject]);
-
-  useEffect(() => {
-    if (id) {
-      projetosService.getLogs(id).then((res) => {
-        const data = (res.data as { data?: JapActivityLogItem[] })?.data ?? [];
-        setProjectLogs(Array.isArray(data) ? data : []);
-      }).catch(() => setProjectLogs([]));
-    }
-  }, [id]);
 
   useEffect(() => {
     projetosService.listar({ filter: 'macros' }).then((res) => {
@@ -315,12 +308,7 @@ export default function ProjetoDetalhe() {
 
   if (!id) return <Navigate to="/projetos" replace />;
   if (loading) {
-    return (
-      <div className="space-y-6">
-        <Skeleton className="h-10 w-3/4" />
-        <Skeleton className="h-24 w-full" />
-      </div>
-    );
+    return <LoadingView variant="embedded" message="Carregando projeto…" />;
   }
   if (error || !project) {
     return (
@@ -478,12 +466,10 @@ export default function ProjetoDetalhe() {
                   end={!tab.path}
                   className={({ isActive }) =>
                     clsx(
-                      'flex-shrink-0 h-10 inline-flex items-center px-3 text-sm font-medium',
-                      DesignTokens.border.radiusSmall,
-                      DesignTokens.animation.transition,
+                      DesignTokens.projectTab.pill,
                       isActive
-                        ? clsx(DesignTokens.bg.dark, DesignTokens.text.white, 'shadow-md')
-                        : clsx(DesignTokens.bg.primary, DesignTokens.border.default, DesignTokens.text.secondary, 'shadow-sm hover:shadow-md hover:text-zinc-700')
+                        ? DesignTokens.projectTab.pillActive
+                        : DesignTokens.projectTab.pillInactive
                     )
                   }
                 >

@@ -10,6 +10,7 @@ import { teamService } from '@/services/team.service';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import { useJapPermissions } from '@/hooks/useJapPermissions';
 import toast from 'react-hot-toast';
+import { formatDateBR } from '@/utils/formatDate';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
@@ -21,7 +22,6 @@ const TABS = [
 ] as const;
 
 type TabId = (typeof TABS)[number]['id'];
-
 
 const STATUS_CONFIG: Record<string, { label: string; color: string; bg: string }> = {
   NAO_INICIADA: { label: 'Não Iniciada', color: DesignTokens.text.secondary, bg: DesignTokens.bg.tertiary },
@@ -637,7 +637,7 @@ export const TarefasPage = () => {
                         {task.dataInicio && (
                           <p className={clsx("flex items-center", DesignTokens.spacing.gapSmall, DesignTokens.text.tertiary)}>
                             <Calendar className="w-3 h-3" />
-                            <span>Início: {new Date(task.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}</span>
+                            <span>Início: {formatDateBR(task.dataInicio)}</span>
                           </p>
                         )}
                       </div>
@@ -651,7 +651,7 @@ export const TarefasPage = () => {
                             : clsx(DesignTokens.text.secondary, DesignTokens.bg.tertiary)
                         )}>
                           <Calendar className="w-3.5 h-3.5" />
-                          {new Date(task.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
+                          {formatDateBR(task.prazo)}
                         </span>
                       )}
                       <span className={clsx(
@@ -855,7 +855,7 @@ export const TarefasPage = () => {
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Prazo</p>
                           <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
                             {selectedTask.prazo 
-                              ? new Date(selectedTask.prazo + 'T12:00:00').toLocaleDateString('pt-BR')
+                              ? formatDateBR(selectedTask.prazo)
                               : '—'}
                           </p>
                         </div>
@@ -882,7 +882,7 @@ export const TarefasPage = () => {
                         <div>
                           <p className={clsx(DesignTokens.typography.label, DesignTokens.text.tertiary)}>Data de Início</p>
                           <p className={clsx(DesignTokens.typography.body, DesignTokens.text.primary, "font-semibold")}>
-                            {new Date(selectedTask.dataInicio + 'T12:00:00').toLocaleDateString('pt-BR')}
+                            {formatDateBR(selectedTask.dataInicio)}
                           </p>
                         </div>
                       </div>
@@ -946,7 +946,7 @@ export const TarefasPage = () => {
                   {selectedTask.criadoEm && (
                     <div className={clsx("pt-4", DesignTokens.border.default, "border-t")}>
                       <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.tertiary)}>
-                        Criada em {new Date(selectedTask.criadoEm + 'T12:00:00').toLocaleDateString('pt-BR')}
+                        Criada em {formatDateBR(selectedTask.criadoEm)}
                       </p>
                     </div>
                   )}

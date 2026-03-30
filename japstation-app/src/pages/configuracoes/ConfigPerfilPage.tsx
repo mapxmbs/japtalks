@@ -7,6 +7,7 @@ import { PageToolbar } from '@/components/layout/PageToolbar';
 import { teamService } from '@/services/team.service';
 import { Skeleton } from '@/components/ui/Skeleton';
 import clsx from 'clsx';
+import { formatDateBR } from '@/utils/formatDate';
 
 interface PersonalInfo {
   apelido: string;
@@ -101,7 +102,7 @@ export function ConfigPerfilPage() {
     .toUpperCase();
 
   const formattedBirthday = form.dataAniversario
-    ? new Date(form.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })
+    ? formatDateBR(form.dataAniversario, { day: '2-digit', month: 'long' })
     : null;
 
   return (

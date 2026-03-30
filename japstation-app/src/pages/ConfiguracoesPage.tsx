@@ -12,6 +12,7 @@ import { ConfigPerfilPage } from '@/pages/configuracoes/ConfigPerfilPage';
 import { ConfigCamposPage } from '@/pages/configuracoes/ConfigCamposPage';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { teamService } from '@/services/team.service';
+import { formatDateBR } from '@/utils/formatDate';
 
 type Section = {
   id: string;
@@ -238,7 +239,7 @@ function ProfilePopover({ user, info, onClose }: { user: any; info: PersonalInfo
             <div>
               <p className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-500')}>Aniversário</p>
               <p className={clsx(DesignTokens.typography.body, 'text-zinc-900')}>
-                {new Date(info.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: 'long' })}
+                {formatDateBR(info.dataAniversario, { day: '2-digit', month: 'long' })}
               </p>
             </div>
           </div>

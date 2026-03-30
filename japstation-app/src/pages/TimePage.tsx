@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
+import { formatDateBR } from '@/utils/formatDate';
 
 const TABS = [
   { id: 'visao', label: 'Visão geral', icon: Users },
@@ -427,7 +428,7 @@ export const TimePage = () => {
                         <div className="flex items-center gap-1.5">
                           <Cake className="w-3.5 h-3.5" />
                           <span>
-                            Aniversário: {new Date(modalProfile.dataAniversario + 'T12:00:00').toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' })}
+                            Aniversário: {formatDateBR(modalProfile.dataAniversario, { day: '2-digit', month: '2-digit' })}
                           </span>
                         </div>
                       )}
@@ -546,7 +547,7 @@ export const TimePage = () => {
                                       {t.milestone && <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>· {t.milestone.nome}</span>}
                                       {t.prazo && (
                                         <span className={clsx('text-[10px]', DesignTokens.text.tertiary, 'ml-1')}>
-                                          · Prazo: {new Date(t.prazo + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                          · Prazo: {formatDateBR(t.prazo)}
                                         </span>
                                       )}
                                     </Link>
