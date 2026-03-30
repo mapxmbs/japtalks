@@ -687,12 +687,16 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
   );
 
   const screenActionBarPill = DesignTokens.projectTab.pill;
+  const pt = DesignTokens.projectTab;
+  const pillsScrollStyle: React.CSSProperties = {
+    scrollbarWidth: 'thin',
+    scrollbarColor: '#d4d4d8 transparent',
+  };
 
   const renderTarefasScreenActions = () => (
-    <div className="w-full space-y-3 pb-4" role="toolbar" aria-label="Ações e filtros de tarefas">
-      {/* Linha 1: Filtros principais - scroll horizontal se necessário */}
-      <div className="overflow-x-auto -mx-1 px-1 pb-1" style={{ scrollbarWidth: 'thin', scrollbarColor: '#d4d4d8 transparent' }}>
-        <div className="flex items-center gap-2 min-w-max">
+    <div className={clsx(pt.toolbarWrap)} role="toolbar" aria-label="Ações e filtros de tarefas">
+      <div className={pt.pillsScroll} style={pillsScrollStyle}>
+        <div className={pt.pillsRow}>
           <button
             type="button"
             onClick={() => {
@@ -854,23 +858,20 @@ export function TarefasTab({ projectId, seedJapTasks, members = [], onShowHistor
         </div>
       </div>
 
-      {/* Linha 2: Busca + Controles - sempre organizada */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        {/* Busca */}
-        <div className="relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400 pointer-events-none" />
+      <div className={pt.trailCluster}>
+        <div className={pt.searchWrap}>
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-400" />
           <input
             type="text"
             placeholder="Buscar tarefa..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className={clsx(DesignTokens.form.controlSm, 'h-10 pl-10 pr-4 text-sm')}
+            className={clsx(DesignTokens.form.controlSm, 'h-10 w-full min-w-0 pl-10 pr-3 text-sm')}
             aria-label="Buscar tarefa"
           />
         </div>
 
-        {/* Controles - sempre organizados, sem sobreposição */}
-        <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
+        <div className="flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap">
           {/* Filtrar */}
           <div className="relative">
             <button
