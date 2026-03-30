@@ -187,14 +187,12 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
     const load = async () => {
       try {
         let url: string
-        if (isPdf) {
-          const blob = await filesApi.downloadFileBlob(file.fileId)
-          if (cancelled) return
-          url = URL.createObjectURL(blob)
-          ownedBlobUrl = url
-        } else {
-          url = await filesApi.getFileThumbnailUrl(file.fileId)
-        }
+        // Sempre baixar o arquivo original para o overlay: PDFs precisam do blob
+        // e imagens devem exibir em resolução completa (thumbnail é só 256 px)
+        const blob = await filesApi.downloadFileBlob(file.fileId)
+        if (cancelled) return
+        url = URL.createObjectURL(blob)
+        ownedBlobUrl = url
         if (!cancelled) setPreviewUrl(url)
       } catch { /* ignore */ }
       if (!cancelled) setLoadingPreview(false)
@@ -204,7 +202,7 @@ const FilePreviewOverlay: React.FC<FilePreviewOverlayProps> = ({ file, allFiles,
       cancelled = true
       if (ownedBlobUrl) URL.revokeObjectURL(ownedBlobUrl)
     }
-  }, [file.fileId, isPdf])
+  }, [file.fileId])
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
