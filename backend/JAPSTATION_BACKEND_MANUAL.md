@@ -1,9 +1,9 @@
 # JapStation — Manual do Backend
 
 **Módulo:** Gestão de Projetos de Inovação  
-**Versão:** 3.6  
+**Versão:** 3.7  
 **Data:** Março 2026  
-**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; permissões de plataforma **admin + head** documentadas; rotas **implementadas** separadas de **roadmap**. Inclui §3.0 (diagrama `jap_*`, cascatas, seed de teste).
+**Status:** Manual alinhado ao **código real** em `backend/src/routes/japstation/*` e `japstationAuth.ts`; permissões de plataforma **admin + head** documentadas; **§2.8** descreve toda a UI de **Configurações** (rotas, gates, matriz mock) e relação com o backend; rotas **implementadas** separadas de **roadmap**. Inclui §3.0 (diagrama `jap_*`, cascatas, seed de teste).
 
 Este documento descreve onde o JapStation se conecta ao JAPHub, entidades Prisma (`JapProject`, `JapTask`, …), rotas `/api/japstation/*`, **como as permissões funcionam no backend hoje** (passo a passo), **lacunas conhecidas** entre módulos e **o que ainda é só produto/mock** no front.
 
@@ -144,9 +144,10 @@ Definidos no front em `mockConfiguracoes.ts` (protótipo; **espelho desejado no 
 | `criar_projetos` | Criar projetos |
 | `visualizar_tudo` | Visualizar tudo |
 | `editar_projeto_designado` | Editar itens em projetos designados |
+| `excluir_itens` | Excluir itens (tarefas, notas, arquivos, etc.) |
 | `somente_leitura` | Somente leitura |
 
-**Matriz inicial mock** (`MOCK_ROLES`): Head tem todas; Diretora cria projeto + ver tudo; Desenvolvedor edita designado + leitura; Visualizador só leitura; Estagiário/Suporte sem flags até configurar.
+**Matriz inicial mock** (`MOCK_ROLES` em `japstation-app/src/data/mockConfiguracoes.ts`): **Head** tem todas as chaves acima (incluindo `excluir_itens`); **Diretora** — `criar_projetos`, `visualizar_tudo`, `somente_leitura`; **Desenvolvedor** — `editar_projeto_designado`, `somente_leitura`; **Visualizador** — só `somente_leitura`; **Estagiário** / **Suporte** — lista vazia até configurar na UI.
 
 **Supabase sugerido:** tabelas `japstation_roles` (id, key, name), `japstation_permissions` (id, key, label), `japstation_role_permissions` (role_id, permission_id), e `user_japstation_profile` (user_id, role_id, active).
 
@@ -168,6 +169,70 @@ Implementado no **front**; **campos a adicionar no Prisma/Supabase** quando for 
 - **Listagem:** aba “Todos” = só projetos **pai** que **não** são macro; aba “Macros” = só `eh_projeto_macro`; dentro do macro = projetos com `projeto_macro_id = macro` e sem `projetoPaiId`.
 
 **Regra:** criar **projeto macro** só Head/admin/gerência (não dev comum).
+
+### 2.8 Tela **Configurações** no front (rotas, quem acessa, mocks)
+
+Tudo abaixo está implementado em `japstation-app` (React). **Não há** hoje rotas `GET/PATCH /api/japstation/config/*` no backend que persistam membros da plataforma, matriz de permissões por perfil organizacional, campos customizados globais ou integrações — são **protótipo + estado local/mock** (e `ConfigContext` onde usado). O backend continua a governar apenas: **JWT**, **`app_access` (`japstation`)**, **`User.role`** (`admin` / `head` para elevados) e **papéis no projeto** (`jap_project_members`).
+
+#### 2.8.1 Rotas (relativas a `/configuracoes`)
+
+| Caminho | Componente | Quem acessa |
+|---------|------------|-------------|
+| `''` (índice) | `ConfiguracoesHome` | Qualquer usuário com acesso ao app JapStation |
+| `membros` | `ConfigMembrosPage` | **Gate:** `Navigate` para `/configuracoes` se **não** passar em `isAdminOrGerente` (mesma heurística da home admin — ver abaixo) |
+| `permissoes` | `ConfigPermissoesPage` | **Todos** podem **ver** a matriz; **edição** (checkboxes + Salvar) só com `useCanEditPermissoes()` |
+| `campos` | `ConfigCamposPage` | **Gate:** igual a Membros (`canAccessCampos` = mesma lógica que `isAdminOrGerente` em Membros) |
+| `integracoes` | `ConfigIntegracoesPage` | Sem gate de papel — qualquer usuário autenticado no app |
+| `perfil` | `ConfigPerfilPage` | Sem gate de papel — qualquer usuário autenticado no app |
+
+Arquivo de rotas: `ConfiguracoesPage.tsx` (`<Routes>` interno).
+
+#### 2.8.2 Home de configurações — duas faixas de cards
+
+- **Equipe e governança** (`ADMIN_SECTIONS`): cards **Membros**, **Permissões**, **Campos customizados** — exibidos só se `useIsAdminOrGerente()` em `ConfiguracoesPage.tsx` retornar `true`.
+- **Sua conta** (`USER_SECTIONS`): **Meu perfil**, **Integrações** — sempre visíveis (para quem tem acesso ao JapStation).
+
+**Critério `useIsAdminOrGerente` / `isAdminOrGerente` / `canAccessCampos` (síntese):** e-mail `admin@japura.com.br` **ou** e-mail contendo `admin` **ou** `role` (uppercase) em `ADMIN`, `GERENTE`, `HEAD`, `ADMINISTRADOR` **ou** nome contendo `admin` / `gerente`.  
+**Não é idêntico** ao backend (`admin`/`head` em lowercase no JWT): é heurística de **UI** para liberar atalhos administrativos no módulo.
+
+#### 2.8.3 Página **Permissões** — edição restrita (matriz por perfil)
+
+Arquivo: `ConfigPermissoesPage.tsx`.
+
+- **`useCanEditPermissoes()`:** `true` se e-mail (lowercase) estiver em **`HEAD_EMAILS`** = `maira.dpi@japura.com.br`, `admin@japura.com.br` **ou** `role` for `HEAD` ou `ADMIN` (uppercase).
+- Se `canEdit` for `false`: matriz em **somente leitura** (checkboxes desabilitados), aviso âmbar “Acesso e edição restritos ao perfil Head.”
+- Dados: `MOCK_ROLES`, `PERMISSION_OPTIONS` — estado local; “Salvar” atualiza mock + toast (sem API).
+
+**Discrepância intencional a documentar para QA/produto:** um usuário pode **ver** o card “Permissões” na home por `useIsAdminOrGerente` (ex.: `GERENTE`), mas **não** conseguir **editar** a matriz se não for HEAD e-mails / HEAD / ADMIN. Alinhar produto no futuro (unificar gates ou documentar “gerente vê, só head edita”).
+
+#### 2.8.4 Página **Membros** (mock)
+
+- Lista `MOCK_MEMBERS`: nome, e-mail, `MemberRoleKey`, `active`, datas.
+- Ações UI: adicionar, editar, excluir, ativar/desativar, filtros — **sem** sincronização com `User` ou `app_access` no backend até existir API.
+
+#### 2.8.5 Página **Campos customizados** (mock + `ConfigContext`)
+
+- Tipos: `text`, `number`, `date`, `select`, `checkbox`.
+- **`CustomFieldScope`:** `um_projeto` | `varios` | `todos` + `projectIds` quando aplicável.
+- **`canView` / `canEdit`:** listas de `MemberRoleKey` por campo (HEAD, DIRETORA, DESENVOLVEDOR, …).
+- Seeds de exemplo: `MOCK_CUSTOM_FIELDS` no mesmo arquivo de mock.
+
+#### 2.8.6 **Integrações** e **Meu perfil** (mock)
+
+- **Integrações:** `MOCK_INTEGRATIONS` — Slack, Google Calendar, Google Drive (`enabled` por linha); toggles locais.
+- **Perfil:** apelido, aniversário, data início empresa, mensagem de status — mock por `user.id` em `ConfigPerfilPage` / popover da home.
+
+#### 2.8.7 Log de atividades (config)
+
+`MOCK_ACTIVITY_LOG` descreve eventos de exemplo (`entityType`: `campo` | `membro` | `projeto` | `tarefa` | `permissao` | `integracao`). Uso em protótipos; sem tabela Prisma dedicada “config audit” no JapStation ainda.
+
+#### 2.8.8 Evolutivo backend (checklist)
+
+Quando existir persistência:
+
+1. Expor CRUD seguro em `/api/japstation/config/...` com `requireJapStationAccess` e, para alterações globais de governança, **`requireJapStationElevated`** ou política explícita (head + admin).
+2. **Não confundir:** membros **do módulo** (matriz mock) com **`jap_project_members`** (por projeto) nem com **`AppAccess`** (acesso ao app no JAPHub).
+3. Replicar no servidor as regras hoje só no front (`HEAD_EMAILS`, matriz `PermissionKey`) para que o cliente não seja a única barreira.
 
 ---
 
