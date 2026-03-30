@@ -13,7 +13,6 @@
 | submission-app | 5174 | React + Vite + TS | JAPForm — preencher e enviar formulários | Usuários |
 | japfinance-app | 5176 | React + Vite + TS | JAPFinance/JAPPay/JAPBudget — contas a pagar | Financeiro |
 | japfleet (JAPLog) | 5178 | React + Vite + TS | Gestão de frota — mapa, checklist, manutenções, rotas, pneus | Frota/Logística |
-| japstation-app | 5179 | React + Vite + TS | JapStation — projetos de inovação, tarefas, time, relatórios, configurações | Equipe inovação / diretoria |
 | sistema_admin | 3000 | React + CRA + TS | Gestão de usuários e sistema | Super Admin |
 
 Todos os apps (exceto sistema_admin) usam **Vite**; o sistema_admin usa **Create React App (CRA)**. Interface com **Tailwind CSS** e **design system @japhub/ui**.
@@ -44,15 +43,14 @@ npm run dev:all
 - **Submission** → preenche e envia formulários publicados.
 - **JAPFinance** → solicitações de pagamento, orçamento, compliance, agendamento.
 - **JAPLog (japfleet)** → resumo, frota, manutenções, preventiva, combustível, mapa, checklist, rotas, pneus, relatórios, permissões.
-- **JapStation** → projetos e módulos, tarefas, marcos, time; **Configurações** (membros/permissões/campos mock; edição da matriz restrita a Head/e-mails canónicos); API `/api/japstation/*`.
-- **Sistema Admin** → CRUD usuários, atribuição de permissões por módulo (incl. checkbox **japstation** em `app_access`).
+- **Sistema Admin** → CRUD usuários, atribuição de permissões por módulo.
 
 ---
 
 ## Shared
 
 - Pacote **`@japhub/shared`** (build em `shared/dist`).
-- Expõe: `apiUrl`, helpers de auth, tipos e utils, **UI de loading** (`JapHubLoadingView`, `LoadingSpinner`, …) usados pelos hubs.
+- Expõe: `apiUrl`, helpers de auth, tipos e utils usados por vários apps.
 - Após alterar o shared: `cd shared && npm run build`; reinstale dependências nos apps se necessário.
 
 ---

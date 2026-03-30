@@ -1,13 +1,18 @@
 import React from 'react'
-import { JapHubLoadingView } from '@japhub/shared'
 import { icons } from '../../config/icons'
 
-export const Loading: React.FC = () => (
-  <JapHubLoadingView
-    variant="fullscreen"
-    logoSrc={icons.logoJaphub}
-    message="Carregando..."
-    className="bg-japhub-gray-light"
-    textClassName="text-japhub-text"
-  />
-)
+export const Loading: React.FC = () => {
+  return (
+    <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
+      <div className="text-center">
+        <img
+          src={icons.logoJaphub}
+          alt=""
+          className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+          aria-hidden
+        />
+        <p className="text-japhub-text text-sm font-medium">Carregando...</p>
+      </div>
+    </div>
+  )
+}

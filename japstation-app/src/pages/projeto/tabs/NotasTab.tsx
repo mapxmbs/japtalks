@@ -333,7 +333,7 @@ export function NotasTab({ projectId, onShowHistory }: NotasTabProps) {
               <button
                 onClick={handleCreateNote}
                 disabled={!newNote.titulo.trim() || !newNote.relevancia}
-                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50')}
               >
                 Criar nota
               </button>

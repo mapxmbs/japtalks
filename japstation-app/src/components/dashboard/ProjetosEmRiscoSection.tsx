@@ -25,7 +25,7 @@ export function ProjetosEmRiscoSection({ items, loading }: ProjetosEmRiscoSectio
     >
       <h2 className={clsx(DesignTokens.typography.bodySmall, 'font-bold', DesignTokens.text.tertiary, 'uppercase tracking-widest')}>Projetos em risco</h2>
       {!loading && items.length > 0 && (
-        <span className={clsx('inline-flex items-center justify-center min-w-[1.25rem] h-5', DesignTokens.spacing.px, 'rounded-full bg-red-500', DesignTokens.typography.onDarkSurface, '!font-bold')}>
+        <span className={clsx('inline-flex items-center justify-center min-w-[1.25rem] h-5', DesignTokens.spacing.px, 'rounded-full bg-red-500', DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-bold')}>
           {items.length}
         </span>
       )}

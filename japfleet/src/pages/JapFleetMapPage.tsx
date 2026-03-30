@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { getToken, apiUrl, JapHubLoadingView } from '@japhub/shared';
-import { icons } from '@/config/icons';
+import { getToken } from '@japhub/shared';
+import { apiUrl } from '@japhub/shared';
 import { MapToolbar } from '@/components/map/MapToolbar';
 import { MapView } from '@/components/map/MapView';
 import { useVehiclesCache } from '../hooks/useVehiclesCache';
@@ -53,14 +53,11 @@ export const JapFleetMapPage: React.FC = () => {
 
   if (isLoading) {
     return (
-      <div className="py-24">
-        <JapHubLoadingView
-          variant="embedded"
-          logoSrc={icons.logoJaphub}
-          message="Carregando mapa..."
-          className="min-h-[240px] w-full bg-transparent py-0"
-          textClassName="text-japhub-gray-medium"
-        />
+      <div className="flex items-center justify-center py-24">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-japhub-gray-dark mx-auto" />
+          <p className="mt-4 text-japhub-gray-medium">Carregando mapa...</p>
+        </div>
       </div>
     );
   }

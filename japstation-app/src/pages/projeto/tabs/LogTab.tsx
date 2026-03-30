@@ -11,7 +11,6 @@ import {
   ProjectTabToolbar,
   projectTabPillClass,
 } from '@/components/layout/ProjectTabToolbar';
-import { LoadingView } from '@/components/ui/LoadingView';
 
 const STYLES = {
   section: clsx(DesignTokens.border.radiusLarge, 'border-0', DesignTokens.bg.primary, DesignTokens.card.padding, 'shadow-xl', DesignTokens.animation.transition),
@@ -150,7 +149,12 @@ export function LogTab({ projectId, onShowHistory }: LogTabProps) {
   if (loading) {
     return (
       <div className={clsx(DesignTokens.card.base, DesignTokens.card.padding)}>
-        <LoadingView variant="embedded" message="Carregando registro de atividades…" className="min-h-[280px]" />
+        <div className="animate-pulse space-y-4">
+          <div className="h-6 bg-zinc-200 rounded w-1/4"></div>
+          <div className="h-16 bg-zinc-100 rounded"></div>
+          <div className="h-16 bg-zinc-100 rounded"></div>
+          <div className="h-16 bg-zinc-100 rounded"></div>
+        </div>
       </div>
     );
   }

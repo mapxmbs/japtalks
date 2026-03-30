@@ -17,7 +17,7 @@ import { reportsService } from '@/services/reports.service';
 import type { ExecutiveData, ExecutiveProject, ProjectReportData, TeamPerfItem } from '@/services/reports.service';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
-import { LoadingView } from '@/components/ui/LoadingView';
+import { Skeleton } from '@/components/ui/Skeleton';
 import { projetosService } from '@/services/projetos.service';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -207,7 +207,11 @@ export const RelatoriosPage = () => {
         {tab === 'executivo' && (
           <>
             {loading ? (
-              <LoadingView variant="embedded" message="Carregando relatório executivo…" className="min-h-[280px]" />
+              <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-6')}>
+                {[1, 2, 3, 4].map((i) => (
+                  <Skeleton key={i} className={clsx('h-24', DesignTokens.border.radius)} />
+                ))}
+              </div>
             ) : execData ? (
               <>
                 <div className={clsx('grid grid-cols-2 md:grid-cols-4', DesignTokens.spacing.gap, 'mb-8')}>
@@ -328,7 +332,10 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <LoadingView variant="embedded" message="Carregando relatório do projeto…" className="min-h-[280px]" />
+              <div className={DesignTokens.spacing.section}>
+                <Skeleton className={clsx('h-48', DesignTokens.border.radius)} />
+                <Skeleton className={clsx('h-32', DesignTokens.border.radius)} />
+              </div>
             ) : projectReport ? (
               <>
                 {pieData && (
@@ -424,7 +431,7 @@ export const RelatoriosPage = () => {
             </div>
 
             {loading ? (
-              <LoadingView variant="embedded" message="Carregando desempenho do time…" className="min-h-[280px]" />
+              <Skeleton className={clsx('h-64', DesignTokens.border.radius)} />
             ) : (
               <div className={clsx('overflow-x-auto', DesignTokens.border.radiusSmall, 'border-0 bg-white shadow-sm')}>
                 <table className={clsx('w-full', DesignTokens.typography.label)}>

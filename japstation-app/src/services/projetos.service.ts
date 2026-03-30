@@ -62,9 +62,6 @@ export const projetosService = {
   arquivar: (id: string) =>
     japApi.post<{ success: boolean; message?: string }>(`/projects/${id}/archive`),
 
-  excluir: (id: string) =>
-    japApi.delete<{ success: boolean; message?: string }>(`/projects/${id}`),
-
   setPrefs: (id: string, prefs: { favorito?: boolean; pinned?: boolean }) =>
     japApi.patch<{ success: boolean; data: { favorito: boolean; pinned: boolean } }>(`/projects/${id}/prefs`, prefs),
 

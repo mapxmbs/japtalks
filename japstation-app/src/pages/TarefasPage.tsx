@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check } from 'lucide-react';
+import { CheckSquare, ListTodo, AlertTriangle, Calendar, FolderKanban, X, Flag, Users, Tag, UserPlus, Send, Edit, CheckCircle2, Search, ChevronDown, Filter, CheckCircle, Trash2, ArrowRightLeft, Check, Loader2 } from 'lucide-react';
 import clsx from 'clsx';
 import { DesignTokens } from '@/constants/designTokens';
 import { PageToolbar } from '@/components/layout/PageToolbar';
@@ -9,7 +9,6 @@ import { projetosService } from '@/services/projetos.service';
 import { teamService } from '@/services/team.service';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import toast from 'react-hot-toast';
-import { LoadingView } from '@/components/ui/LoadingView';
 
 const TABS = [
   { id: 'minhas', label: 'Minhas tarefas', icon: CheckSquare },
@@ -103,32 +102,17 @@ export const TarefasPage = () => {
   }, []);
 
   useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    Promise.all([
-      tasksService.listar(),
-      projetosService.listar({ filter: 'todos' }),
-      teamService.listar(),
-    ])
-      .then(([tasksRes, projRes, teamRes]) => {
-        if (cancelled) return;
-        setTasks(tasksRes.data?.data ?? []);
-        const data = (projRes.data as { data?: any[] })?.data ?? [];
-        setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-        setTeamMembers((teamRes.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          toast.error('Erro ao carregar tarefas');
-          setTasks([]);
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+    fetchTasks();
+  }, [fetchTasks]);
+
+  useEffect(() => {
+    projetosService.listar({ filter: 'todos' }).then(res => {
+      const data = (res.data as any)?.data ?? [];
+      setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+    }).catch(() => {});
+    teamService.listar().then(res => {
+      setTeamMembers((res.data as any)?.data ?? []);
+    }).catch(() => {});
   }, []);
 
   const userId = user?.id;
@@ -561,18 +545,11 @@ export const TarefasPage = () => {
             </div>
           )}
           {loading && tasks.length === 0 ? (
-            <div
-              className={clsx(
-                DesignTokens.border.radius,
-                DesignTokens.border.strong,
-                'border-dashed',
-                DesignTokens.border.default,
-                DesignTokens.bg.secondary,
-                'min-h-[240px]',
-                DesignTokens.animation.transition
-              )}
-            >
-              <LoadingView variant="embedded" message="Carregando tarefas…" className="min-h-[220px] py-8" />
+            <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>
+              <div className={clsx("text-center", DesignTokens.text.tertiary)}>
+                <Loader2 className="w-10 h-10 mx-auto mb-3 opacity-40 animate-spin" />
+                <p className={clsx(DesignTokens.typography.body, DesignTokens.text.secondary, "font-medium")}>Carregando tarefas...</p>
+              </div>
             </div>
           ) : listToShow.length === 0 ? (
             <div className={clsx(DesignTokens.border.radius, DesignTokens.border.strong, "border-dashed", DesignTokens.border.default, "flex items-center justify-center", DesignTokens.bg.secondary, "min-h-[240px]", DesignTokens.animation.transition)}>

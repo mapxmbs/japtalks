@@ -118,7 +118,8 @@ export function ConfigPermissoesPage() {
                     DesignTokens.border.radiusSmall,
                     DesignTokens.bg.dark,
                     'inline-flex px-2.5 py-1',
-                    DesignTokens.typography.onDarkSurface
+                    DesignTokens.typography.bodySmall,
+                    'font-medium text-white'
                   )}
                 >
                   {r.key}

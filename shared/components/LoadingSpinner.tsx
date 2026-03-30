@@ -1,10 +1,8 @@
 /**
- * Loading padronizado JAPHub — cubo/logo a girar (via `JapHubSpinningMark`).
+ * Componente de loading padronizado
  */
 
 import React from 'react';
-import clsx from 'clsx';
-import { JapHubLoadingView, JapHubSpinningMark } from './JapHubLoadingView';
 
 interface LoadingSpinnerProps {
   size?: 'sm' | 'md' | 'lg' | 'xl';
@@ -14,17 +12,17 @@ interface LoadingSpinnerProps {
   className?: string;
 }
 
+const sizeClasses = {
+  sm: 'w-4 h-4',
+  md: 'w-8 h-8',
+  lg: 'w-12 h-12',
+  xl: 'w-16 h-16'
+};
+
 const colorClasses = {
   blue: 'text-blue-600',
   gray: 'text-gray-600',
-  white: 'text-white',
-};
-
-const sizeToMark: Record<NonNullable<LoadingSpinnerProps['size']>, 'sm' | 'md' | 'lg' | 'xl'> = {
-  sm: 'sm',
-  md: 'md',
-  lg: 'lg',
-  xl: 'xl',
+  white: 'text-white'
 };
 
 export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
@@ -32,30 +30,28 @@ export const LoadingSpinner: React.FC<LoadingSpinnerProps> = ({
   color = 'blue',
   text,
   fullScreen = false,
-  className = '',
+  className = ''
 }) => {
-  if (fullScreen) {
-    return (
-      <JapHubLoadingView
-        variant="fullscreen"
-        message={text ?? 'Carregando...'}
-        className={clsx('bg-neutral-100', className)}
-        textClassName={colorClasses[color]}
-      />
-    );
-  }
-
-  return (
-    <div className={clsx('flex flex-col items-center justify-center', className)}>
-      <JapHubSpinningMark
-        size={sizeToMark[size]}
-        color={color === 'white' ? 'white' : 'default'}
-      />
+  const spinner = (
+    <div className={`flex flex-col items-center justify-center ${className}`}>
+      <div className={`animate-spin rounded-full border-2 border-gray-300 border-t-current ${sizeClasses[size]} ${colorClasses[color]}`}></div>
       {text && (
-        <p className={clsx('mt-3 text-sm font-medium', colorClasses[color])}>{text}</p>
+        <p className={`mt-3 text-sm font-medium ${colorClasses[color]}`}>
+          {text}
+        </p>
       )}
     </div>
   );
+
+  if (fullScreen) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        {spinner}
+      </div>
+    );
+  }
+
+  return spinner;
 };
 
 /**

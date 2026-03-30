@@ -1292,7 +1292,7 @@ export function PapeisTab({ onShowHistory }: PapeisTabProps = {}) {
               <button
                 onClick={handleCreate}
                 disabled={!newPapelForm.titulo || !newPapelForm.objetivo}
-                className={clsx('px-4 py-2.5', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2')}
+                className={clsx('px-4 py-2.5', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.text.white, DesignTokens.typography.bodySmall, 'font-medium hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2')}
               >
                 <Save className="w-4 h-4" />
                 Criar Papel

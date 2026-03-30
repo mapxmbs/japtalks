@@ -26,12 +26,6 @@ export const DesignTokens = {
     body: 'text-base text-zinc-900',
     bodySecondary: 'text-base text-zinc-600',
     bodySmall: 'text-sm text-zinc-600',
-    /**
-     * Texto legível sobre fundo escuro (`bg-zinc-900`, `DesignTokens.bg.dark`).
-     * Usar em badges, tooltips e botões escuros — `!text-white` evita que `bodySmall` (`text-zinc-600`)
-     * ganhe a especificidade no mesmo elemento e deixe o texto ilegível.
-     */
-    onDarkSurface: 'text-sm font-medium !text-white',
     label: 'text-sm font-medium text-zinc-700',
 
     // Números/Valores (mantidos para compatibilidade)
@@ -207,23 +201,19 @@ export const DesignTokens = {
   },
 
   /**
-   * Cartão + toolbar das abas internas do projeto (referência: Tarefas / ProjetoDetalhe).
-   * Uma única barrinha: pills roláveis à esquerda; busca + trailing fixos à direita (com separador).
+   * Cartão + toolbar das abas internas do projeto (referência: Tarefas).
+   * Pills sem borda fina; busca em linha própria com ícones à direita.
    */
   projectTab: {
     card: 'rounded-3xl bg-white p-6 lg:p-8 shadow-dashboard-container transition-all duration-200',
-    toolbarWrap: 'isolate flex w-full min-w-0 items-center gap-2 pb-4',
-    pillsScroll:
-      'relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch] -mx-1 px-1',
-    pillsRow: 'flex min-h-10 w-max min-w-0 items-center gap-2',
+    toolbarWrap: 'w-full space-y-3 pb-4',
+    pillsScroll: 'overflow-x-auto -mx-1 px-1 pb-1',
+    pillsRow: 'flex items-center gap-2 min-w-max',
     pill: 'flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg transition-[background-color,color,box-shadow,transform] duration-200 text-sm font-medium active:scale-[0.98] outline-none ring-0',
     pillActive: 'bg-zinc-900 text-white shadow-md',
     pillInactive: 'bg-zinc-50 border-0 text-zinc-900 shadow-sm hover:bg-zinc-200/70 hover:shadow-md',
-    /** @deprecated use trailCluster — mantido para compat se algum import externo referenciar */
     controlsRow: 'flex flex-col sm:flex-row items-stretch sm:items-center gap-2',
-    trailCluster: 'flex shrink-0 flex-wrap items-center gap-2 border-l border-zinc-200/90 pl-2 sm:flex-nowrap sm:pl-3',
-    trailClusterSolo: 'ml-auto flex shrink-0 flex-wrap items-center gap-2 sm:flex-nowrap',
-    searchWrap: 'relative w-[10rem] min-w-0 shrink-0 sm:w-44',
+    searchWrap: 'relative flex-1 min-w-0 sm:min-w-[200px] sm:max-w-md',
     iconBtn:
       'inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-50 text-zinc-600 shadow-sm transition-[background-color,color,box-shadow,transform] duration-200 hover:bg-zinc-200/80 hover:shadow-md active:scale-[0.98] outline-none ring-0',
     iconBtnPrimary:

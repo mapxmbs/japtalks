@@ -15,17 +15,6 @@ export { ErrorHandler } from './services/ErrorHandler';
 // ===== COMPONENTES UI ESSENCIAIS =====
 export { ErrorBoundary, useErrorHandler } from './components/ErrorBoundary';
 export { LoadingSpinner, LoadingCard, LoadingTable, LoadingList } from './components/LoadingSpinner';
-export {
-  JapHubLoadingView,
-  JapHubSpinningMark,
-  JapHubDefaultCube,
-} from './components/JapHubLoadingView';
-export type {
-  JapHubLoadingViewProps,
-  JapHubLoadingVariant,
-  JapHubSpinningMarkProps,
-  JapHubSpinSize,
-} from './components/JapHubLoadingView';
 export { ErrorToast, useErrorToast } from './components/ErrorToast';
 
 

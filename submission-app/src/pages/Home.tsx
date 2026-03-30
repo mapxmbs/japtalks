@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import clsx from 'clsx'
-import { DesignTokens, JapHubLoadingView } from '@japhub/shared'
+import { DesignTokens } from '@japhub/shared'
 import { useAuth } from '../contexts/AuthContext'
 import { useSector } from '../contexts/SectorContext'
 import { AppLayout } from '../components/layout/AppLayout'
@@ -127,17 +127,17 @@ export const Home: React.FC = () => {
     return (
       <AppLayout headerTitle="Formulários" headerSubtitle="FORMULÁRIOS DISPONÍVEIS">
         <div className="flex min-h-[40vh] items-center justify-center">
-          <JapHubLoadingView
-            variant="embedded"
-            logoSrc={icons.logoJaphub}
-            message="Carregando"
-            className="min-h-0 w-full bg-transparent py-0"
-            textClassName={clsx(
-              DesignTokens.typography.bodySmall,
-              DesignTokens.japhub.text.primary,
-              'font-medium',
-            )}
-          />
+          <div className="text-center">
+            <img
+              src={icons.logoJaphub}
+              alt=""
+              className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin"
+              aria-hidden
+            />
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+              Carregando
+            </p>
+          </div>
         </div>
       </AppLayout>
     )
