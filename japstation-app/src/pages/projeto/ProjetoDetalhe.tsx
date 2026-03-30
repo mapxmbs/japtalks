@@ -447,210 +447,208 @@ export default function ProjetoDetalhe() {
   return (
     <div className={DesignTokens.spacing.section}>
       {/*
-        Linha 1: abas (scroll) + avatares/editar à direita — mesma altura, otimiza espaço.
-        Linha 2 (só Visão Geral): fase + saúde — separados das abas para não sobrepor.
+        Uma linha: abas (scroll) | fase + saúde | membros e ações — evita controles soltos abaixo da barra.
       */}
-      <div className="isolate flex w-full min-w-0 flex-col gap-2 pb-1">
-        <div className="flex w-full min-w-0 items-center gap-2 sm:gap-3">
-          <div
-            className="relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
-            style={{ scrollbarWidth: 'thin' }}
+      <div className="isolate flex w-full min-w-0 items-center gap-2 pb-1 sm:gap-3">
+        <div
+          className="relative z-0 min-h-10 min-w-0 flex-1 overflow-x-auto overflow-y-hidden [-webkit-overflow-scrolling:touch]"
+          style={{ scrollbarWidth: 'thin' }}
+        >
+          <nav
+            className={clsx('flex w-max max-w-none items-center', DesignTokens.spacing.gapSmall, 'px-0.5')}
+            aria-label="Abas do projeto"
           >
-            <nav
-              className={clsx('flex w-max max-w-none items-center', DesignTokens.spacing.gapSmall, 'px-0.5')}
-              aria-label="Abas do projeto"
-            >
-              {TABS.map((tab) => (
-                <NavLink
-                  key={tab.path}
-                  to={tab.path ? `${base}/${tab.path}` : base}
-                  end={!tab.path}
-                  className={({ isActive }) =>
-                    clsx(
-                      DesignTokens.projectTab.pill,
-                      isActive
-                        ? DesignTokens.projectTab.pillActive
-                        : DesignTokens.projectTab.pillInactive
-                    )
-                  }
-                >
-                  {tab.label}
-                </NavLink>
-              ))}
-            </nav>
-          </div>
-
-          <div
-            className={clsx(
-              'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
-            )}
-          >
-            <div className="flex max-w-[11rem] flex-shrink-0 items-center gap-1.5 sm:max-w-none" title="Membros do projeto">
-              {membros.slice(0, 5).map((m) => (
-                <Avatar
-                  key={m.userId}
-                  initials={m.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
-                  size="sm"
-                  className="border-2 border-white shadow-sm ring-1 ring-zinc-200/80"
-                />
-              ))}
-              {membros.length > 5 && (
-                <span
-                  className={clsx(
-                    'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-sm ring-1 ring-zinc-200/80',
-                    DesignTokens.bg.tertiary,
-                    DesignTokens.typography.bodySmall,
-                    DesignTokens.text.secondary
-                  )}
-                >
-                  +{membros.length - 5}
-                </span>
-              )}
-            </div>
-            {canEdit && (
-              <button
-                type="button"
-                onClick={() => setShowEditModal(true)}
-                className={clsx(
-                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white p-0 text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50'
-                )}
-                title="Editar projeto"
-                aria-label="Editar projeto"
+            {TABS.map((tab) => (
+              <NavLink
+                key={tab.path}
+                to={tab.path ? `${base}/${tab.path}` : base}
+                end={!tab.path}
+                className={({ isActive }) =>
+                  clsx(
+                    DesignTokens.projectTab.pill,
+                    isActive
+                      ? DesignTokens.projectTab.pillActive
+                      : DesignTokens.projectTab.pillInactive
+                  )
+                }
               >
-                <Pencil className="h-5 w-5 flex-shrink-0" />
-              </button>
-            )}
-            {canDelete && (
-              <button
-                type="button"
-                onClick={() => setShowDeleteProjectDialog(true)}
-                className={clsx(
-                  'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white p-0 text-red-600 transition-colors hover:border-red-300 hover:bg-red-50'
-                )}
-                title="Excluir projeto"
-                aria-label="Excluir projeto"
-              >
-                <Trash2 className="h-5 w-5 flex-shrink-0" />
-              </button>
-            )}
-          </div>
+                {tab.label}
+              </NavLink>
+            ))}
+          </nav>
         </div>
 
-        {isVisaoGeral && (
-          <div className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <div className="flex min-w-0 flex-wrap items-center gap-2">
-              <div className="relative shrink-0">
-                <select
-                  value={project.status}
-                  onChange={(e) => handleStatusChange(e.target.value as JapProjectStatus)}
-                  className={clsx(
-                    'appearance-none py-2 pl-3 pr-9 h-10 max-w-[11rem] min-[480px]:max-w-[14rem] sm:max-w-[18rem]',
-                    DesignTokens.border.radius,
-                    DesignTokens.border.strong,
-                    DesignTokens.bg.primary,
-                    DesignTokens.typography.label,
-                    DesignTokens.text.primary,
-                    'focus:border-zinc-500 focus:outline-none'
-                  )}
-                >
-                  {STATUS_OPTIONS.map((s) => (
-                    <option key={s} value={s}>
-                      {STATUS_LABELS[s]}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown
-                  className={clsx(
-                    'pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
-                    DesignTokens.text.tertiary
-                  )}
-                />
-              </div>
-              {(() => {
-                const statusAtual = statusSaudeAtual;
-                const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
-                const temOverrideManual = saudeManual !== null;
+        <div
+          className={clsx(
+            'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
+          )}
+          aria-label="Fase e saúde do projeto"
+        >
+          <div className="relative shrink-0">
+            <select
+              value={project.status}
+              onChange={(e) => handleStatusChange(e.target.value as JapProjectStatus)}
+              className={clsx(
+                'appearance-none py-2 pl-3 pr-9 h-10 max-w-[9.5rem] min-[400px]:max-w-[11rem] min-[480px]:max-w-[14rem] sm:max-w-[18rem]',
+                DesignTokens.border.radius,
+                DesignTokens.border.strong,
+                DesignTokens.bg.primary,
+                DesignTokens.typography.label,
+                DesignTokens.text.primary,
+                'focus:border-zinc-500 focus:outline-none'
+              )}
+            >
+              {STATUS_OPTIONS.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+            <ChevronDown
+              className={clsx(
+                'pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2',
+                DesignTokens.text.tertiary
+              )}
+            />
+          </div>
+          {(() => {
+            const statusAtual = statusSaudeAtual;
+            const optAtual = SAUDE_OPTIONS.find((opt) => opt.value === statusAtual) || SAUDE_OPTIONS[0];
+            const temOverrideManual = saudeManual !== null;
 
-                return (
-                  <div className="relative shrink-0">
-                    {canChangeSaude ? (
-                      <select
-                        value={temOverrideManual ? statusAtual : statusSaudeCalculado}
-                        onChange={(e) => {
-                          const novoValor = e.target.value;
-                          if (novoValor === 'AUTO') {
-                            setSaudeManual(null);
-                            projetosService
-                              .atualizar(id!, { saude: statusSaudeCalculado as any })
-                              .then((res) => {
-                                const data = (res.data as { data?: JapProject })?.data;
-                                if (data) {
-                                  setProject({ ...project!, saude: statusSaudeCalculado });
-                                  toast.success('Status resetado para cálculo automático.');
-                                }
-                              })
-                              .catch(() => {
-                                toast.error('Erro ao resetar status.');
-                              });
-                          } else {
-                            handleSaudeChange(novoValor as JapProjectSaude);
-                          }
-                        }}
-                        className={clsx(
-                          'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
-                          optAtual.color,
-                          'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
-                          optAtual.value === 'NO_TRILHO'
-                            ? 'focus:ring-emerald-300'
-                            : optAtual.value === 'ATENCAO'
-                              ? 'focus:ring-amber-300'
-                              : 'focus:ring-red-300'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
-                            : 'Status calculado automaticamente. Clique para definir manualmente.'
-                        }
-                      >
-                        {temOverrideManual && (
-                          <option value="AUTO" className="bg-white text-zinc-900">
-                            Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
-                          </option>
-                        )}
-                        {SAUDE_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    ) : (
-                      <div
-                        className={clsx(
-                          'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
-                          optAtual.color,
-                          'shadow-md opacity-100'
-                        )}
-                        title={
-                          temOverrideManual
-                            ? 'Status definido manualmente pelo dono do projeto'
-                            : 'Status calculado automaticamente baseado em atrasos'
-                        }
-                      >
-                        {optAtual.label}
-                        {temOverrideManual && (
-                          <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
-                        )}
-                      </div>
+            return (
+              <div className="relative shrink-0">
+                {canChangeSaude ? (
+                  <select
+                    value={temOverrideManual ? statusAtual : statusSaudeCalculado}
+                    onChange={(e) => {
+                      const novoValor = e.target.value;
+                      if (novoValor === 'AUTO') {
+                        setSaudeManual(null);
+                        projetosService
+                          .atualizar(id!, { saude: statusSaudeCalculado as any })
+                          .then((res) => {
+                            const data = (res.data as { data?: JapProject })?.data;
+                            if (data) {
+                              setProject({ ...project!, saude: statusSaudeCalculado });
+                              toast.success('Status resetado para cálculo automático.');
+                            }
+                          })
+                          .catch(() => {
+                            toast.error('Erro ao resetar status.');
+                          });
+                      } else {
+                        handleSaudeChange(novoValor as JapProjectSaude);
+                      }
+                    }}
+                    className={clsx(
+                      'appearance-none rounded-lg px-3 py-1.5 text-xs font-medium text-white transition-all duration-200 h-10 min-w-[7.5rem] pr-9 cursor-pointer',
+                      optAtual.color,
+                      'shadow-md hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2',
+                      optAtual.value === 'NO_TRILHO'
+                        ? 'focus:ring-emerald-300'
+                        : optAtual.value === 'ATENCAO'
+                          ? 'focus:ring-amber-300'
+                          : 'focus:ring-red-300'
                     )}
-                    {canChangeSaude && (
-                      <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
+                    title={
+                      temOverrideManual
+                        ? "Status definido manualmente. Selecione 'Automático' para usar o cálculo baseado em atrasos."
+                        : 'Status calculado automaticamente. Clique para definir manualmente.'
+                    }
+                  >
+                    {temOverrideManual && (
+                      <option value="AUTO" className="bg-white text-zinc-900">
+                        Automático ({SAUDE_OPTIONS.find((o) => o.value === statusSaudeCalculado)?.label})
+                      </option>
+                    )}
+                    {SAUDE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value} className="bg-white text-zinc-900">
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <div
+                    className={clsx(
+                      'inline-flex h-10 items-center rounded-lg px-3 py-1.5 text-xs font-medium text-white',
+                      optAtual.color,
+                      'shadow-md opacity-100'
+                    )}
+                    title={
+                      temOverrideManual
+                        ? 'Status definido manualmente pelo dono do projeto'
+                        : 'Status calculado automaticamente baseado em atrasos'
+                    }
+                  >
+                    {optAtual.label}
+                    {temOverrideManual && (
+                      <span className="ml-1.5 text-[10px] opacity-75">(Manual)</span>
                     )}
                   </div>
-                );
-              })()}
-            </div>
+                )}
+                {canChangeSaude && (
+                  <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/90 drop-shadow-sm" />
+                )}
+              </div>
+            );
+          })()}
+        </div>
+
+        <div
+          className={clsx(
+            'flex shrink-0 items-center gap-2 border-l border-zinc-200/90 pl-2 sm:pl-3'
+          )}
+        >
+          <div className="flex max-w-[11rem] flex-shrink-0 items-center gap-1.5 sm:max-w-none" title="Membros do projeto">
+            {membros.slice(0, 5).map((m) => (
+              <Avatar
+                key={m.userId}
+                initials={m.user?.name?.slice(0, 2).toUpperCase() ?? '?'}
+                size="sm"
+                className="border-2 border-white shadow-sm ring-1 ring-zinc-200/80"
+              />
+            ))}
+            {membros.length > 5 && (
+              <span
+                className={clsx(
+                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 border-white shadow-sm ring-1 ring-zinc-200/80',
+                  DesignTokens.bg.tertiary,
+                  DesignTokens.typography.bodySmall,
+                  DesignTokens.text.secondary
+                )}
+              >
+                +{membros.length - 5}
+              </span>
+            )}
           </div>
-        )}
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setShowEditModal(true)}
+              className={clsx(
+                'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-zinc-300 bg-white p-0 text-zinc-700 transition-colors hover:border-zinc-400 hover:bg-zinc-50'
+              )}
+              title="Editar projeto"
+              aria-label="Editar projeto"
+            >
+              <Pencil className="h-5 w-5 flex-shrink-0" />
+            </button>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => setShowDeleteProjectDialog(true)}
+              className={clsx(
+                'h-10 w-10 flex shrink-0 items-center justify-center rounded-xl border border-red-200 bg-white p-0 text-red-600 transition-colors hover:border-red-300 hover:bg-red-50'
+              )}
+              title="Excluir projeto"
+              aria-label="Excluir projeto"
+            >
+              <Trash2 className="h-5 w-5 flex-shrink-0" />
+            </button>
+          )}
+        </div>
       </div>
 
       {showEditModal && (
