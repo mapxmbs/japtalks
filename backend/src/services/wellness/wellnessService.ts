@@ -7,10 +7,13 @@ import {
   type SlotDefinition,
 } from './wellnessSlotConfig';
 
+/** Agendamentos disponíveis somente a partir desta data */
+const MIN_BOOKING_DATE = new Date(2026, 4, 1); // 01/05/2026
+
 export interface SlotWithStatus extends SlotDefinition {
   date: string; // YYYY-MM-DD
   dayOfWeek: number;
-  status: 'available' | 'booked' | 'booked_by_user';
+  status: 'available' | 'booked' | 'booked_by_user' | 'unavailable';
   booking?: {
     id: string;
     userName: string;
@@ -75,6 +78,16 @@ export class WellnessService {
           const key = `${dateStr}_${slot.startTime}_${slot.location}`;
           const booking = bookingMap.get(key);
 
+          // Slots anteriores a 01/05/2026 ficam indisponíveis
+          if (date < MIN_BOOKING_DATE) {
+            return {
+              ...slot,
+              date: dateStr,
+              dayOfWeek,
+              status: 'unavailable' as const,
+            };
+          }
+
           if (booking) {
             const isCurrentUser = booking.user.id === currentUserId;
             return {
@@ -124,6 +137,14 @@ export class WellnessService {
     location: string
   ) {
     const bookingDate = new Date(date + 'T00:00:00');
+
+    if (bookingDate < MIN_BOOKING_DATE) {
+      throw new WellnessError(
+        'BOOKINGS_NOT_OPEN',
+        'Os agendamentos do Espaço Bem Estar estão disponíveis apenas a partir de 01/05/2026.'
+      );
+    }
+
     const dayOfWeek = bookingDate.getDay();
 
     const configSlots = getSlotsForDayOfWeek(dayOfWeek);
