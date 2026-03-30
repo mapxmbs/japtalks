@@ -107,22 +107,25 @@ export const TarefasPage = () => {
   useEffect(() => {
     let cancelled = false;
     setLoading(true);
-    Promise.all([
+    Promise.allSettled([
       tasksService.listar(),
       projetosService.listar({ filter: 'todos' }),
       teamService.listar(),
     ])
       .then(([tasksRes, projRes, teamRes]) => {
         if (cancelled) return;
-        setTasks(tasksRes.data?.data ?? []);
-        const data = (projRes.data as { data?: any[] })?.data ?? [];
-        setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
-        setTeamMembers((teamRes.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
-      })
-      .catch(() => {
-        if (!cancelled) {
+        if (tasksRes.status === 'fulfilled') {
+          setTasks(tasksRes.value.data?.data ?? []);
+        } else {
           toast.error('Erro ao carregar tarefas');
           setTasks([]);
+        }
+        if (projRes.status === 'fulfilled') {
+          const data = (projRes.value.data as { data?: any[] })?.data ?? [];
+          setProjects(data.map((p: any) => ({ id: p.id, nome: p.nome, codigoInterno: p.codigoInterno })));
+        }
+        if (teamRes.status === 'fulfilled') {
+          setTeamMembers((teamRes.value.data as { data?: { id: string; name: string | null }[] })?.data ?? []);
         }
       })
       .finally(() => {
@@ -391,6 +394,7 @@ export const TarefasPage = () => {
         projetoId: newTask.projetoId,
         titulo: newTask.titulo,
         descricao: newTask.descricao,
+        responsavelId: newTask.responsavelId || null,
         status: newTask.status,
         prioridade: newTask.prioridade,
         prazo: newTask.prazo,

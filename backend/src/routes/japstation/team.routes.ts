@@ -3,7 +3,7 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess, requireJapStationAdmin, isJapStationElevatedRole } from './japstationAuth';
 import { JAPSTATION_GRANTABLE_ROLE_SET } from './japstationUserRoles';
-import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
+
 
 const router = Router();
 
