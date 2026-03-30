@@ -15,10 +15,9 @@ interface AuthenticatedRequest extends Request {
 const router = Router();
 
 // GET /api/module-permissions - Listar todas as permissões (Admin do Sistema pode usar para editar/dar permissões)
-// moduleName: 'japfinance' | 'jappay' — japfinance inclui acesso ao módulo JAPReceive (tela admin ou usuário conforme User.role)
 router.get('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
-    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
+    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | 'japreceive' | undefined;
 
     const permissions = await ModulePermissionService.listModulePermissions(moduleName);
 
@@ -36,11 +35,11 @@ router.get('/', authenticateToken, requireRole(['admin']), async (req: Authentic
 });
 
 // GET /api/module-permissions/user/:userId - Obter permissões de um usuário
-// Query opcional: moduleName (japfinance | jappay). Se omitido, retorna permissões de ambos os módulos.
+// Query opcional: moduleName (japfinance | jappay | japreceive). Se omitido, retorna permissões de todos os módulos financeiros.
 router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const { userId } = req.params;
-    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | undefined;
+    const moduleName = req.query['moduleName'] as 'japfinance' | 'jappay' | 'japreceive' | undefined;
 
     if (!userId) {
       return res.status(400).json({
@@ -64,13 +63,14 @@ router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (re
       });
     }
 
-    // Sem moduleName: retornar permissões de ambos os módulos em uma chamada
+    // Sem moduleName: retornar permissões de todos os módulos financeiros em uma chamada
     const permissions = await ModulePermissionService.getUsersModulePermissions(userId);
     return res.json({
       success: true,
       data: {
         japfinance: permissions.japfinance || null,
         jappay: permissions.jappay || null,
+        japreceive: permissions.japreceive || null,
       },
     });
   } catch (error) {
@@ -83,14 +83,12 @@ router.get('/user/:userId', authenticateToken, requireRole(['admin']), async (re
 });
 
 // POST /api/module-permissions - Criar ou atualizar permissão (Admin do Sistema)
-// Para o usuário de teste ver a tela do usuário do JAPReceive: criar/atualizar com moduleName: 'japfinance', canAccess: true.
-// A tela (admin vs usuário) é definida pelo role do usuário (admin → Administração, user → Área do usuário).
 router.post('/', authenticateToken, requireRole(['admin']), async (req: AuthenticatedRequest, res: Response) => {
   try {
     const schema = z.object({
       userId: z.string().uuid('ID do usuário inválido'),
-      moduleName: z.enum(['japfinance', 'jappay'], {
-        errorMap: () => ({ message: 'Nome do módulo deve ser "japfinance" ou "jappay"' }),
+      moduleName: z.enum(['japfinance', 'jappay', 'japreceive'], {
+        errorMap: () => ({ message: 'Nome do módulo deve ser "japfinance", "jappay" ou "japreceive"' }),
       }),
       canAccess: z.boolean().optional(),
       canCreateRequests: z.boolean().optional(),
@@ -213,14 +211,14 @@ router.delete('/user/:userId/module/:moduleName', authenticateToken, requireRole
       });
     }
 
-    if (moduleName !== 'japfinance' && moduleName !== 'jappay') {
+    if (moduleName !== 'japfinance' && moduleName !== 'jappay' && moduleName !== 'japreceive') {
       return res.status(400).json({
         success: false,
         message: 'Nome do módulo inválido',
       });
     }
 
-    const { deleted } = await ModulePermissionService.deleteModulePermission(userId, moduleName as 'japfinance' | 'jappay');
+    const { deleted } = await ModulePermissionService.deleteModulePermission(userId, moduleName as 'japfinance' | 'jappay' | 'japreceive');
 
     return res.json({
       success: true,
@@ -250,7 +248,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       });
     }
 
-    if (moduleName !== 'japfinance' && moduleName !== 'jappay') {
+    if (moduleName !== 'japfinance' && moduleName !== 'jappay' && moduleName !== 'japreceive') {
       return res.status(400).json({
         success: false,
         message: 'Nome do módulo inválido',
@@ -272,7 +270,7 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
       userId 
     });
     
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName as 'japfinance' | 'jappay');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, moduleName as 'japfinance' | 'jappay' | 'japreceive');
     logger.info('📋 DEBUG: Permissão do banco de dados', { 
       permission,
       hasPermission: !!permission 
@@ -281,15 +279,13 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // Passar permission e role para evitar queries duplicadas
     const departmentIds = await ModulePermissionService.getUserDepartmentIds(
       userId, 
-      moduleName as 'japfinance' | 'jappay',
+      moduleName as 'japfinance' | 'jappay' | 'japreceive',
       permission,
       req.user?.role
     );
 
     // Calcular todas as permissões de uma vez (sem queries adicionais)
     // Para admin, sempre conceder todas as permissões
-    const canAccess = isAdmin || permission?.canAccess || false;
-    // JAPReceive: independente de canAccess (Centros de Custo)
     const canAccessJapReceive = isAdmin || (permission && 'canAccessJapReceive' in permission ? (permission as { canAccessJapReceive?: boolean }).canAccessJapReceive : false) || false;
     const canAccessJapReceiveAdmin = isAdmin || (permission && 'canAccessJapReceiveAdmin' in permission ? (permission as { canAccessJapReceiveAdmin?: boolean }).canAccessJapReceiveAdmin : false) || false;
     const perm = permission as Record<string, boolean | undefined> | null;
@@ -301,6 +297,18 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     const canAccessJapReceiveSerasa = isAdmin || perm?.['canAccessJapReceiveSerasa'] || false;
     const canAccessJapReceiveJuridico = isAdmin || perm?.['canAccessJapReceiveJuridico'] || false;
     const canAccessJapReceiveAuditoria = isAdmin || perm?.['canAccessJapReceiveAuditoria'] || false;
+    const hasAnyJapReceiveRouteAccess =
+      canAccessJapReceiveDashboard ||
+      canAccessJapReceiveTitulos ||
+      canAccessJapReceiveRecebiveis ||
+      canAccessJapReceiveConciliacao ||
+      canAccessJapReceiveBaixas ||
+      canAccessJapReceiveSerasa ||
+      canAccessJapReceiveJuridico ||
+      canAccessJapReceiveAuditoria;
+    const canAccess = moduleName === 'japreceive'
+      ? isAdmin || permission?.canAccess || canAccessJapReceive || canAccessJapReceiveAdmin || hasAnyJapReceiveRouteAccess
+      : isAdmin || permission?.canAccess || false;
 
     // Permissões por rota
     const canAccessDashboard = isAdmin || permission?.canAccessDashboard || false;
@@ -350,22 +358,22 @@ router.get('/check/:moduleName', authenticateToken, async (req: AuthenticatedReq
     // Obter setores permitidos para relatórios/assinaturas
     const allowedSectors = await ModulePermissionService.getAllowedSectors(
       userId,
-      moduleName as 'japfinance' | 'jappay',
+      moduleName as 'japfinance' | 'jappay' | 'japreceive',
       permission,
       req.user?.role
     );
     const responseData = {
       canAccess,
-      canAccessJapReceive: moduleName === 'japfinance' ? canAccessJapReceive : undefined,
-      canAccessJapReceiveAdmin: moduleName === 'japfinance' ? canAccessJapReceiveAdmin : undefined,
-      canAccessJapReceiveDashboard: moduleName === 'japfinance' ? canAccessJapReceiveDashboard : undefined,
-      canAccessJapReceiveTitulos: moduleName === 'japfinance' ? canAccessJapReceiveTitulos : undefined,
-      canAccessJapReceiveRecebiveis: moduleName === 'japfinance' ? canAccessJapReceiveRecebiveis : undefined,
-      canAccessJapReceiveConciliacao: moduleName === 'japfinance' ? canAccessJapReceiveConciliacao : undefined,
-      canAccessJapReceiveBaixas: moduleName === 'japfinance' ? canAccessJapReceiveBaixas : undefined,
-      canAccessJapReceiveSerasa: moduleName === 'japfinance' ? canAccessJapReceiveSerasa : undefined,
-      canAccessJapReceiveJuridico: moduleName === 'japfinance' ? canAccessJapReceiveJuridico : undefined,
-      canAccessJapReceiveAuditoria: moduleName === 'japfinance' ? canAccessJapReceiveAuditoria : undefined,
+      canAccessJapReceive: moduleName === 'japreceive' ? canAccessJapReceive : undefined,
+      canAccessJapReceiveAdmin: moduleName === 'japreceive' ? canAccessJapReceiveAdmin : undefined,
+      canAccessJapReceiveDashboard: moduleName === 'japreceive' ? canAccessJapReceiveDashboard : undefined,
+      canAccessJapReceiveTitulos: moduleName === 'japreceive' ? canAccessJapReceiveTitulos : undefined,
+      canAccessJapReceiveRecebiveis: moduleName === 'japreceive' ? canAccessJapReceiveRecebiveis : undefined,
+      canAccessJapReceiveConciliacao: moduleName === 'japreceive' ? canAccessJapReceiveConciliacao : undefined,
+      canAccessJapReceiveBaixas: moduleName === 'japreceive' ? canAccessJapReceiveBaixas : undefined,
+      canAccessJapReceiveSerasa: moduleName === 'japreceive' ? canAccessJapReceiveSerasa : undefined,
+      canAccessJapReceiveJuridico: moduleName === 'japreceive' ? canAccessJapReceiveJuridico : undefined,
+      canAccessJapReceiveAuditoria: moduleName === 'japreceive' ? canAccessJapReceiveAuditoria : undefined,
       canCreateRequests,
       canViewAllCostCenters,
       canViewAllRequests,

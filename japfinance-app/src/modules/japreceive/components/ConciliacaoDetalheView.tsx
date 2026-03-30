@@ -32,6 +32,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
   const [conciliacao, setConciliacao] = useState<JapReceiveConciliacaoItem | null>(null);
   const [lancamentos, setLancamentos] = useState<JapReceiveConciliacaoLancamento[]>([]);
   const [loading, setLoading] = useState(false);
+  const [acaoEmAndamento, setAcaoEmAndamento] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [selected, setSelected] = useState<Record<string, boolean>>({});
 
@@ -54,6 +55,10 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
     return Math.round(((conciliacao.resumo.totalLancamentos - conciliacao.resumo.pendentes) / conciliacao.resumo.totalLancamentos) * 100);
   }, [conciliacao]);
 
+  const selectableIds = useMemo(
+    () => lancamentos.filter((item) => item.statusUsuario === null).map((item) => item.id),
+    [lancamentos]
+  );
   const selectedIds = useMemo(() => Object.keys(selected).filter((k) => selected[k]), [selected]);
   const resumoN8n = useMemo(() => {
     const base = {
@@ -123,14 +128,27 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
 
   const marcarSelecionados = async (statusUsuario: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE') => {
     if (selectedIds.length === 0) return;
-    await japreceiveApi.marcarConciliacaoLancamentos(conciliacaoId, { ids: selectedIds, statusUsuario });
-    await loadHeader();
-    await loadRows();
+    setAcaoEmAndamento(true);
+    try {
+      await japreceiveApi.marcarConciliacaoLancamentos(conciliacaoId, { ids: selectedIds, statusUsuario });
+      await loadHeader();
+      await loadRows();
+    } finally {
+      setAcaoEmAndamento(false);
+    }
   };
 
   const finalizar = async () => {
-    await japreceiveApi.finalizarConciliacao(conciliacaoId);
-    await loadHeader();
+    if ((conciliacao?.resumo.pendentes ?? 0) > 0) return;
+    const confirmar = window.confirm('Finalizar esta conciliação? Depois disso ela ficará marcada como concluída.');
+    if (!confirmar) return;
+    setAcaoEmAndamento(true);
+    try {
+      await japreceiveApi.finalizarConciliacao(conciliacaoId);
+      await loadHeader();
+    } finally {
+      setAcaoEmAndamento(false);
+    }
   };
 
   return (
@@ -206,23 +224,53 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
 
       <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4">
         <div className="flex flex-wrap gap-2 mb-3">
-          <button onClick={() => void marcarSelecionados('CONFIRMADO')} className="px-3 py-2 rounded-[10px] bg-green-600 text-white text-[12px]">
+          <button
+            onClick={() => void marcarSelecionados('CONFIRMADO')}
+            disabled={selectedIds.length === 0 || acaoEmAndamento}
+            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+              selectedIds.length === 0 || acaoEmAndamento ? 'bg-green-200 text-green-800 cursor-not-allowed' : 'bg-green-600 text-white'
+            }`}
+          >
             Marcar selecionados como Confirmado
           </button>
-          <button onClick={() => void marcarSelecionados('ESTORNO')} className="px-3 py-2 rounded-[10px] bg-yellow-600 text-white text-[12px]">
+          <button
+            onClick={() => void marcarSelecionados('ESTORNO')}
+            disabled={selectedIds.length === 0 || acaoEmAndamento}
+            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+              selectedIds.length === 0 || acaoEmAndamento ? 'bg-yellow-200 text-yellow-800 cursor-not-allowed' : 'bg-yellow-600 text-white'
+            }`}
+          >
             Marcar selecionados como Estorno
           </button>
-          <button onClick={() => void marcarSelecionados('DIVERGENTE')} className="px-3 py-2 rounded-[10px] bg-red-600 text-white text-[12px]">
+          <button
+            onClick={() => void marcarSelecionados('DIVERGENTE')}
+            disabled={selectedIds.length === 0 || acaoEmAndamento}
+            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+              selectedIds.length === 0 || acaoEmAndamento ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-red-600 text-white'
+            }`}
+          >
             Marcar selecionados como Divergente
           </button>
           <button
-            disabled={(conciliacao?.resumo.pendentes ?? 1) > 0}
+            disabled={(conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento}
             onClick={() => void finalizar()}
-            className={`px-3 py-2 rounded-[10px] text-[12px] ${ (conciliacao?.resumo.pendentes ?? 1) > 0 ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white' }`}
+            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+              (conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
+            }`}
           >
             Finalizar Conciliação
           </button>
         </div>
+
+        <div className="mb-3 rounded-[10px] border border-[#E5E5E5] bg-[#F8F8F8] px-3 py-2 text-[12px] text-[#5F5F5F]">
+          <strong>{lancamentos.length}</strong> lançamentos exibidos, <strong>{selectableIds.length}</strong> ainda pendentes e <strong>{selectedIds.length}</strong> selecionados.
+        </div>
+
+        {(conciliacao?.resumo.pendentes ?? 0) > 0 && (
+          <div className="mb-3 rounded-[10px] border border-orange-200 bg-orange-50 px-3 py-2 text-[12px] text-orange-800">
+            A conciliação só pode ser finalizada quando todos os lançamentos pendentes forem classificados.
+          </div>
+        )}
 
         {erro && <div className="mb-3 text-[12px] rounded-[10px] px-3 py-2 bg-red-50 text-red-700">{erro}</div>}
         {loading ? (
@@ -235,11 +283,11 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
                   <th className="p-2 text-left">
                     <input
                       type="checkbox"
-                      checked={lancamentos.length > 0 && selectedIds.length === lancamentos.length}
+                      checked={selectableIds.length > 0 && selectedIds.length === selectableIds.length}
                       onChange={(e) => {
                         const v = e.target.checked;
                         if (!v) setSelected({});
-                        else setSelected(Object.fromEntries(lancamentos.map((l) => [l.id, true])));
+                        else setSelected(Object.fromEntries(selectableIds.map((id) => [id, true])));
                       }}
                     />
                   </th>
@@ -261,6 +309,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
                       <input
                         type="checkbox"
                         checked={!!selected[l.id]}
+                        disabled={l.statusUsuario !== null || acaoEmAndamento}
                         onChange={(e) => setSelected((prev) => ({ ...prev, [l.id]: e.target.checked }))}
                       />
                     </td>

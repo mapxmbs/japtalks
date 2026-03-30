@@ -30,6 +30,7 @@ interface AuthProviderProps {
 export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const [sessionTimeout, setSessionTimeout] = useState<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
@@ -83,6 +84,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         const userStr = localStorage.getItem('japhub_user');
         
         if (!token || !userStr) {
+          setIsRedirecting(true);
           redirectTo.loginWithRedirect(window.location.href);
           return;
         }
@@ -95,6 +97,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
             if (!newToken) {
               clearAuth();
               toast.error('Sua sessão expirou');
+              setIsRedirecting(true);
               redirectTo.loginWithRedirect(window.location.href);
               return;
             }
@@ -102,6 +105,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
           } catch {
             clearAuth();
             toast.error('Sua sessão expirou');
+            setIsRedirecting(true);
             redirectTo.loginWithRedirect(window.location.href);
             return;
           }
@@ -114,7 +118,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         if (!response.data.success || !response.data.data.frontend) {
           toast.error('Você não tem permissão para acessar o Frontend Administrativo');
-          setTimeout(() => redirectTo.apps(), 2000);
+          setIsRedirecting(true);
+          setTimeout(() => redirectTo.apps(), 1200);
           return;
         }
 
@@ -140,6 +145,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         
         if (error.response?.status === 401) {
           clearAuth();
+          setIsRedirecting(true);
           redirectTo.loginWithRedirect(window.location.href);
         } else {
           toast.error('Erro ao verificar permissões');
@@ -199,6 +205,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   }, []);
 
   const login = async (_email: string, _password: string) => {
+    setIsRedirecting(true);
     redirectTo.loginWithRedirect(window.location.href);
   };
 
@@ -218,7 +225,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     user,
     login,
     logout,
-    isLoading,
+    isLoading: isLoading || isRedirecting,
     isAuthenticated: !!user,
   };
 

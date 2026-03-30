@@ -104,7 +104,7 @@ export async function getResumoCobradores(prisma: PrismaClient): Promise<Cobrado
   const periodo = getPeriodoAtual();
   const cobradores = await prisma.modulePermission.findMany({
     where: {
-      moduleName: 'japfinance',
+      moduleName: 'japreceive',
       OR: [
         { canAccessJapReceive: true },
         { canAccessJapReceiveAdmin: true },
@@ -329,7 +329,7 @@ async function getResumoCobradorPorUsuario(
 ): Promise<CobradorResumoItem | null> {
   const cobrador = await prisma.modulePermission.findFirst({
     where: {
-      moduleName: 'japfinance',
+      moduleName: 'japreceive',
       userId,
       OR: [
         { canAccessJapReceive: true },
@@ -426,7 +426,7 @@ function getWeekStartsInMonth(year: number, month: number): Date[] {
 export async function isJapReceiveCobradorTarget(prisma: PrismaClient, userId: string): Promise<boolean> {
   const row = await prisma.modulePermission.findFirst({
     where: {
-      moduleName: 'japfinance',
+      moduleName: 'japreceive',
       userId,
       OR: [{ canAccessJapReceive: true }, { canAccessJapReceiveAdmin: true }],
       user: { isActive: true },

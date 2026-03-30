@@ -225,7 +225,7 @@ const App = () => {
                       <Route
                         path="/japreceive/user/:userId"
                         element={
-                          <ModulePermissionGuard requireAccess moduleName="japfinance">
+                          <ModulePermissionGuard requireAccess moduleName="japreceive">
                             <JapReceiveViewAsGuard>
                               <JapReceiveUserPage />
                             </JapReceiveViewAsGuard>
@@ -235,7 +235,7 @@ const App = () => {
                       <Route
                         path="/japreceive"
                         element={
-                          <ModulePermissionGuard requireAccess moduleName="japfinance">
+                          <ModulePermissionGuard requireAccess moduleName="japreceive">
                             <JapReceiveLandingPage />
                           </ModulePermissionGuard>
                         }

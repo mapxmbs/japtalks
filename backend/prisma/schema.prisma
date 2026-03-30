@@ -2385,6 +2385,7 @@ model Lancamento {
   sugestaoAuto          String?  @map("sugestao_auto")
   classificacaoAuto     String?  @map("classificacao_auto")
   statusUsuario         String?  @map("status_usuario")
+  n8nStatus            String?  @map("n8n_status")
   marcadoPor            String?  @map("marcado_por")
   marcadoEm             DateTime? @map("marcado_em")
   observacao            String?  @map("observacao")

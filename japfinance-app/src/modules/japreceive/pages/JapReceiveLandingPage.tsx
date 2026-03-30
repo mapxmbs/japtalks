@@ -45,11 +45,11 @@ function isAdminPanelCollectionView(v: string | null): boolean {
  * - Dashboard, Títulos, Recebíveis, Conciliação, Baixas, Serasa, Jurídico, Auditoria: permissão por rota.
  */
 export function JapReceiveLandingPage() {
-  const { japfinance, isLoading } = useModulePermissionsForSidebar();
+  const { japreceive, isLoading } = useModulePermissionsForSidebar();
   const user = getUser();
   const isAdmin = user?.role === 'admin';
-  const canAccessJapReceiveAdmin = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
-  const canAccessCobranca = (japfinance?.canAccessJapReceive ?? false) || (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+  const canAccessJapReceiveAdmin = (japreceive?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+  const canAccessCobranca = (japreceive?.canAccessJapReceive ?? false) || (japreceive?.canAccessJapReceiveAdmin ?? false) || isAdmin;
 
   const [searchParams, setSearchParams] = useSearchParams();
   const sectionFromQuery = searchParams.get('section');
@@ -57,19 +57,19 @@ export function JapReceiveLandingPage() {
 
   const allowedSectionIds = useMemo(() => {
     if (isAdmin) return [...SECTION_ORDER];
-    if (!japfinance) return [];
+    if (!japreceive) return [];
     const ids: string[] = [];
-    if (japfinance.canAccessJapReceiveDashboard) ids.push('dashboard');
-    if (japfinance.canAccessJapReceiveTitulos) ids.push('titulos');
+    if (japreceive.canAccessJapReceiveDashboard) ids.push('dashboard');
+    if (japreceive.canAccessJapReceiveTitulos) ids.push('titulos');
     if (canAccessCobranca) ids.push('collection');
-    if (japfinance.canAccessJapReceiveRecebiveis) ids.push('recebiveis');
-    if (japfinance.canAccessJapReceiveConciliacao) ids.push('conciliacao');
-    if (japfinance.canAccessJapReceiveBaixas) ids.push('baixas');
-    if (japfinance.canAccessJapReceiveSerasa) ids.push('serasa');
-    if (japfinance.canAccessJapReceiveJuridico) ids.push('juridico');
-    if (japfinance.canAccessJapReceiveAuditoria) ids.push('auditoria');
+    if (japreceive.canAccessJapReceiveRecebiveis) ids.push('recebiveis');
+    if (japreceive.canAccessJapReceiveConciliacao) ids.push('conciliacao');
+    if (japreceive.canAccessJapReceiveBaixas) ids.push('baixas');
+    if (japreceive.canAccessJapReceiveSerasa) ids.push('serasa');
+    if (japreceive.canAccessJapReceiveJuridico) ids.push('juridico');
+    if (japreceive.canAccessJapReceiveAuditoria) ids.push('auditoria');
     return ids;
-  }, [japfinance, isAdmin, canAccessCobranca]);
+  }, [japreceive, isAdmin, canAccessCobranca]);
 
   const [activeSection, setActiveSection] = useState<string | null>(sectionFromQuery);
 

@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
   Calendar,
-  CheckCircle,
   Download,
   Eye,
   FileSpreadsheet,
@@ -20,6 +19,8 @@ import { ConciliacaoDetalheView } from './ConciliacaoDetalheView';
 
 export function ConciliacaoBancariaPanel() {
   const [processando, setProcessando] = useState(false);
+  const [acaoRapidaEmAndamento, setAcaoRapidaEmAndamento] = useState<string | null>(null);
+  const [baixandoPdfId, setBaixandoPdfId] = useState<string | null>(null);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
   const [empresa, setEmpresa] = useState<'JAPURA' | 'MSM'>('JAPURA');
   const [arquivoBancarioSelecionado, setArquivoBancarioSelecionado] = useState('');
@@ -107,21 +108,73 @@ export function ConciliacaoBancariaPanel() {
     setLancamentosByConciliacao((prev) => ({ ...prev, [id]: list }));
   };
 
+  const toggleExpandirRelatorio = async (id: string) => {
+    if (relatorioExpandido === id) {
+      setRelatorioExpandido(null);
+      return;
+    }
+    setRelatorioExpandido(id);
+    if (!lancamentosByConciliacao[id]) {
+      try {
+        await carregarLancamentos(id);
+      } catch (e: any) {
+        setErroTela(e?.response?.data?.message ?? e?.message ?? 'Erro ao carregar lançamentos da conciliação');
+      }
+    }
+  };
+
   const marcarLote = async (id: string, statusUsuario: 'CONFIRMADO' | 'ESTORNO' | 'DIVERGENTE') => {
     const lancamentos = lancamentosByConciliacao[id] ?? [];
     const idsPendentes = lancamentos.filter((l) => l.statusUsuario === null).map((l) => l.id);
     if (idsPendentes.length === 0) return;
-    await japreceiveApi.marcarConciliacaoLancamentos(id, { ids: idsPendentes, statusUsuario });
-    await carregarHistorico();
-    await carregarLancamentos(id);
+    setAcaoRapidaEmAndamento(`${id}:${statusUsuario}`);
+    try {
+      await japreceiveApi.marcarConciliacaoLancamentos(id, { ids: idsPendentes, statusUsuario });
+      await carregarHistorico();
+      await carregarLancamentos(id);
+    } finally {
+      setAcaoRapidaEmAndamento(null);
+    }
   };
 
   const finalizar = async (id: string) => {
-    await japreceiveApi.finalizarConciliacao(id);
-    await carregarHistorico();
+    const relatorio = historico.find((item) => item.id === id);
+    if (!relatorio || relatorio.resumo.pendentes > 0) return;
+    const confirmar = window.confirm(
+      `Finalizar a conciliação de ${relatorio.empresa} (${relatorio.semanaInicio} até ${relatorio.semanaFim})?`
+    );
+    if (!confirmar) return;
+    setAcaoRapidaEmAndamento(`${id}:finalizar`);
+    try {
+      await japreceiveApi.finalizarConciliacao(id);
+      await carregarHistorico();
+    } finally {
+      setAcaoRapidaEmAndamento(null);
+    }
+  };
+
+  const baixarPdf = async (id: string) => {
+    setBaixandoPdfId(id);
+    try {
+      setErroTela(null);
+      const blob = await japreceiveApi.downloadConciliacaoPdf(id);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `conciliacao-${id}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+    } catch (e: any) {
+      setErroTela(e?.response?.data?.message ?? e?.message ?? 'Erro ao baixar PDF da conciliacao');
+    } finally {
+      setBaixandoPdfId(null);
+    }
   };
 
   const ultimoRelatorio = historico[0];
+  const existeHistorico = historico.length > 0;
 
   if (detalheConciliacaoId) {
     return (
@@ -223,6 +276,13 @@ export function ConciliacaoBancariaPanel() {
           </select>
         </div>
 
+        <div className="mb-4 rounded-[12px] border border-blue-100 bg-blue-50 px-4 py-3 text-[12px] text-blue-900">
+          <p className="font-semibold">Semana de processamento sugerida</p>
+          <p className="mt-1">
+            De <strong>{semanaAtual.inicio}</strong> até <strong>{semanaAtual.fim}</strong>. Confirme se os dois arquivos enviados correspondem ao mesmo período.
+          </p>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
           {/* Upload Extrato Bancário */}
           <div>
@@ -253,6 +313,9 @@ export function ConciliacaoBancariaPanel() {
                 Anexar arquivo
               </button>
             </div>
+            <p className="mt-2 text-[12px] text-[#827F7F]">
+              {arquivoBancarioFile ? `Arquivo selecionado: ${arquivoBancarioFile.name}` : 'Nenhum arquivo bancário selecionado.'}
+            </p>
           </div>
 
           {/* Upload Relatório Sistema */}
@@ -284,6 +347,9 @@ export function ConciliacaoBancariaPanel() {
                 Anexar arquivo
               </button>
             </div>
+            <p className="mt-2 text-[12px] text-[#827F7F]">
+              {arquivoSistemaFile ? `Arquivo selecionado: ${arquivoSistemaFile.name}` : 'Nenhum relatório do sistema selecionado.'}
+            </p>
           </div>
         </div>
 
@@ -354,6 +420,12 @@ export function ConciliacaoBancariaPanel() {
             </>
           )}
         </button>
+
+        {(!arquivoBancarioFile || !arquivoSistemaFile) && (
+          <p className="mt-3 text-[12px] text-[#827F7F]">
+            Para iniciar a conciliação, selecione o extrato bancário e o relatório do sistema.
+          </p>
+        )}
       </div>
 
       {/* Histórico de Relatórios */}
@@ -390,6 +462,13 @@ export function ConciliacaoBancariaPanel() {
                       {relatorio.status === 'FINALIZADO' ? '✓ Concluído' : 'Em validação'}
                   </span>
                   <button
+                    onClick={() => void toggleExpandirRelatorio(relatorio.id)}
+                    className="px-3 py-1.5 bg-white border border-[#F0EFEE] hover:bg-[#F0EFEE] text-black text-[12px] font-medium rounded-[12px] transition-all flex items-center gap-1"
+                  >
+                    {relatorioExpandido === relatorio.id ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                    {relatorioExpandido === relatorio.id ? 'Ocultar resumo' : 'Ações rápidas'}
+                  </button>
+                  <button
                     onClick={() => setDetalheConciliacaoId(relatorio.id)}
                     className="px-3 py-1.5 bg-white border border-[#F0EFEE] hover:bg-[#F0EFEE] text-black text-[12px] font-medium rounded-[12px] transition-all flex items-center gap-1"
                   >
@@ -397,11 +476,20 @@ export function ConciliacaoBancariaPanel() {
                     Abrir detalhes
                   </button>
                   <button
-                    onClick={() => window.open(`/api/japreceive/conciliacao/${relatorio.id}/pdf`, '_blank')}
-                    className="px-3 py-1.5 bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white text-[12px] font-semibold rounded-[12px] shadow-sm transition-all flex items-center gap-1"
+                    onClick={() => relatorio.status === 'FINALIZADO' && void baixarPdf(relatorio.id)}
+                    disabled={relatorio.status !== 'FINALIZADO' || baixandoPdfId === relatorio.id}
+                    className={`px-3 py-1.5 text-[12px] font-semibold rounded-[12px] shadow-sm transition-all flex items-center gap-1 ${
+                      relatorio.status === 'FINALIZADO' && baixandoPdfId !== relatorio.id
+                        ? 'bg-gradient-to-r from-red-600 to-red-700 hover:from-red-700 hover:to-red-800 text-white'
+                        : 'bg-[#F0EFEE] text-[#827F7F] cursor-not-allowed'
+                    }`}
                   >
                     <Download className="w-3 h-3" />
-                    Baixar PDF
+                    {baixandoPdfId === relatorio.id
+                      ? 'Baixando PDF...'
+                      : relatorio.status === 'FINALIZADO'
+                        ? 'Baixar PDF'
+                        : 'PDF após finalização'}
                   </button>
                 </div>
               </div>
@@ -430,26 +518,39 @@ export function ConciliacaoBancariaPanel() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => void marcarLote(relatorio.id, 'CONFIRMADO')}
-                        className="px-3 py-1.5 rounded-[12px] bg-green-600 text-white text-[12px] font-semibold"
+                        disabled={acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0}
+                        className={`px-3 py-1.5 rounded-[12px] text-[12px] font-semibold ${
+                          acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0
+                            ? 'bg-green-200 text-green-800 cursor-not-allowed'
+                            : 'bg-green-600 text-white'
+                        }`}
                       >
                         Marcar pendentes como Confirmado
                       </button>
                       <button
                         onClick={() => void marcarLote(relatorio.id, 'ESTORNO')}
-                        className="px-3 py-1.5 rounded-[12px] bg-yellow-600 text-white text-[12px] font-semibold"
+                        disabled={acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0}
+                        className={`px-3 py-1.5 rounded-[12px] text-[12px] font-semibold ${
+                          acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0
+                            ? 'bg-yellow-200 text-yellow-800 cursor-not-allowed'
+                            : 'bg-yellow-600 text-white'
+                        }`}
                       >
                         Marcar pendentes como Estorno
                       </button>
                       <button
-                        disabled={relatorio.resumo.pendentes > 0}
+                        disabled={relatorio.resumo.pendentes > 0 || acaoRapidaEmAndamento !== null}
                         onClick={() => void finalizar(relatorio.id)}
                         className={`px-3 py-1.5 rounded-[12px] text-[12px] font-semibold ${
-                          relatorio.resumo.pendentes > 0 ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
+                          relatorio.resumo.pendentes > 0 || acaoRapidaEmAndamento !== null ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
                         }`}
                       >
                         Finalizar Conciliação
                       </button>
                     </div>
+                    <p className="mt-2 text-[12px] text-[#827F7F]">
+                      As ações rápidas atuam apenas sobre lançamentos pendentes. Para revisar item a item, abra os detalhes.
+                    </p>
                   </div>
                   <div>
                     <h4 className="text-[12px] font-bold text-black mb-2">Lançamentos (amostra)</h4>

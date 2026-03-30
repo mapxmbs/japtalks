@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { logger } from '../utils/logger';
-import { ModulePermissionService } from '../services/modulePermissionService';
+import { ModulePermissionService, type SupportedModuleName } from '../services/modulePermissionService';
 import { AuthRequest } from './auth';
 
 export interface ModulePermissionRequest extends AuthRequest {
@@ -27,7 +27,7 @@ export interface ModulePermissionRequest extends AuthRequest {
  * Middleware para verificar se o usuário tem acesso ao módulo
  * Otimizado para fazer apenas 1 query ao banco em vez de 6-7
  */
-export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
+export const requireModuleAccess = (moduleName: SupportedModuleName) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const authReq = req as ModulePermissionRequest;
     try {
@@ -158,7 +158,7 @@ export const requireModuleAccess = (moduleName: 'japfinance' | 'jappay') => {
  * Middleware para verificar permissão específica do módulo
  */
 export const requireModulePermission = (
-  moduleName: 'japfinance' | 'jappay',
+  moduleName: SupportedModuleName,
   permissionKey: 'canAccess' | 'canCreateRequests' | 'canViewAllCostCenters' | 'canViewAllRequests' | 'canApprove' | 'canExecutePayments'
 ) => {
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -449,7 +449,7 @@ export const requireJapReceiveAccess = async (req: Request, res: Response, next:
       return;
     }
     const isAdmin = authReq.user.role === 'admin';
-    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user.id, 'japreceive');
     const hasAnyJapReceiveRouteAccess =
       (permission?.canAccessJapReceiveDashboard === true) ||
       (permission?.canAccessJapReceiveTitulos === true) ||

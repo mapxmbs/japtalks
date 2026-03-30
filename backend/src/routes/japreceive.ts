@@ -35,7 +35,6 @@ import { runReguaCarteiraSemanal } from '../services/japreceive/reguaJobs';
 import {
   createConciliacaoFromFiles,
   createRegraAutoClassificacao,
-  createConciliacao,
   finalizarConciliacao,
   getContasMapeamento,
   getConciliacao,
@@ -133,7 +132,7 @@ router.use(requireJapReceiveAccess);
 async function ensureJapReceiveAdmin(req: Request, res: Response): Promise<boolean> {
   const authReq = req as { user?: { id: string; role?: string } };
   const userId = authReq.user?.id ?? '';
-  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
   if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
     res.status(403).json({ success: false, message: 'Acesso negado' });
     return false;
@@ -355,7 +354,7 @@ router.get('/admin/goto/diagnostico', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role?: string } };
     const userId = authReq.user?.id ?? '';
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
       res.status(403).json({ success: false, message: 'Acesso negado' });
       return;
@@ -380,7 +379,7 @@ router.get('/admin/goto/call-events', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role?: string } };
     const userId = authReq.user?.id ?? '';
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
       res.status(403).json({ success: false, message: 'Acesso negado' });
       return;
@@ -481,7 +480,7 @@ router.get('/me/goto-historico', async (req: Request, res: Response) => {
 router.get('/admin/jobs/carteira-semanal/diagnostico', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role: string } };
-    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japreceive');
     if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
       res.status(403).json({ success: false, message: 'Acesso negado' });
       return;
@@ -558,7 +557,7 @@ router.get('/admin/jobs/carteira-semanal/diagnostico', async (req: Request, res:
 router.post('/admin/jobs/carteira-semanal', async (req: Request, res: Response) => {
   try {
     const authReq = req as { user?: { id: string; role: string } };
-    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(authReq.user?.id ?? '', 'japreceive');
     if (authReq.user?.role !== 'admin' && !permission?.canAccessJapReceiveAdmin) {
       res.status(403).json({ success: false, message: 'Acesso negado' });
       return;
@@ -999,7 +998,7 @@ async function getPerfilScopeUserIds(userId: string): Promise<string[]> {
 
 async function canUserActOnTitulo(userId: string, role: string | undefined, tituloId: string): Promise<boolean> {
   if (role === 'admin') return true;
-  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
   if (permission?.canAccessJapReceiveAdmin) return true;
   const scopeUserIds = await getPerfilScopeUserIds(userId);
   const atribuicao = await prisma.japReceiveTituloAtribuicao.findFirst({
@@ -1126,7 +1125,7 @@ router.get('/historicos', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const isAdmin = authReq.user?.role === 'admin' || permission?.canAccessJapReceiveAdmin === true;
 
     const qCobradorId = typeof req.query['cobradorId'] === 'string' ? req.query['cobradorId'] : undefined;
@@ -1503,7 +1502,7 @@ router.get('/historicos/:tituloId/detalhes', async (req: Request, res: Response)
       return;
     }
 
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const isAdmin = authReq.user?.role === 'admin' || permission?.canAccessJapReceiveAdmin === true;
 
     const atribuicao = await prisma.japReceiveTituloAtribuicao.findFirst({
@@ -1581,7 +1580,7 @@ router.post('/titulos/atribuir', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const canAccessAdmin = authReq.user?.role === 'admin' || (permission?.canAccessJapReceiveAdmin === true);
     if (!canAccessAdmin) {
       res.status(403).json({ success: false, message: 'Sem permissão para atribuir títulos' });
@@ -1822,7 +1821,7 @@ router.get('/titulos', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const canAccessTitulos = isAdmin || (permission?.canAccessJapReceiveTitulos === true) || (permission?.canAccessJapReceiveAdmin === true);
     if (!canAccessTitulos) {
       res.status(403).json({ success: false, message: 'Sem permissão para acessar Títulos' });
@@ -2015,7 +2014,7 @@ router.get('/titulos/tipo-documento-options', async (req: Request, res: Response
       return;
     }
 
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const canAccessTitulos = isAdmin || (permission?.canAccessJapReceiveTitulos === true) || (permission?.canAccessJapReceiveAdmin === true);
     if (!canAccessTitulos) {
       res.status(403).json({ success: false, message: 'Sem permissão para acessar Títulos' });
@@ -2085,7 +2084,7 @@ router.get('/cobradores', async (req: Request, res: Response) => {
       res.status(401).json({ success: false, message: 'Não autenticado' });
       return;
     }
-    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+    const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
     const canAccessAdmin = isAdmin || (permission?.canAccessJapReceiveAdmin === true);
     if (!canAccessAdmin) {
       res.status(403).json({ success: false, message: 'Sem permissão para listar cobradores' });
@@ -2093,7 +2092,7 @@ router.get('/cobradores', async (req: Request, res: Response) => {
     }
     const rows = await prisma.modulePermission.findMany({
       where: {
-        moduleName: 'japfinance',
+        moduleName: 'japreceive',
         OR: [
           { canAccessJapReceive: true },
           { canAccessJapReceiveAdmin: true },
@@ -2273,7 +2272,7 @@ async function requireJapReceiveAdmin(req: Request, res: Response): Promise<{ us
     res.status(401).json({ success: false, message: 'Não autenticado' });
     return null;
   }
-  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japfinance');
+  const permission = await ModulePermissionService.getUserModulePermissions(userId, 'japreceive');
   const canAccessAdmin = isAdmin || (permission?.canAccessJapReceiveAdmin === true);
   if (!canAccessAdmin) {
     res.status(403).json({ success: false, message: 'Sem permissão para painel de colaboradores' });
@@ -2814,15 +2813,23 @@ router.post(
     const files = req.files as { [fieldname: string]: Express.Multer.File[] } | undefined;
     const bancoFile = files?.['arquivoBancario']?.[0];
     const sistemaFile = files?.['arquivoSistema']?.[0];
-    const conc = bancoFile && sistemaFile
-      ? await createConciliacaoFromFiles({
-          ...parsed.data,
-          arquivoBancarioNome: bancoFile.originalname,
-          arquivoSistemaNome: sistemaFile.originalname,
-          arquivoBancarioBuffer: bancoFile.buffer,
-          arquivoSistemaBuffer: sistemaFile.buffer,
-        })
-      : createConciliacao(parsed.data);
+    if (!bancoFile || !sistemaFile) {
+      res.status(400).json({ success: false, message: 'Os dois arquivos são obrigatórios para criar a conciliação.' });
+      return;
+    }
+    const authReq = req as { user?: { id?: string } };
+    const criadoPor = authReq.user?.id ?? 'system';
+    const { empresa, semanaInicio, semanaFim } = parsed.data;
+    const conc = await createConciliacaoFromFiles({
+      empresa,
+      semanaInicio,
+      semanaFim,
+      arquivoBancarioNome: bancoFile.originalname,
+      arquivoSistemaNome: sistemaFile.originalname,
+      arquivoBancarioBuffer: bancoFile.buffer,
+      arquivoSistemaBuffer: sistemaFile.buffer,
+      criadoPor,
+    });
     res.json({ success: true, data: conc });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao criar conciliação' });
@@ -2833,7 +2840,7 @@ router.get('/conciliacao/historico', async (req: Request, res: Response) => {
   try {
     const empresaRaw = typeof req.query['empresa'] === 'string' ? req.query['empresa'] : undefined;
     const empresa = empresaRaw === 'JAPURA' || empresaRaw === 'MSM' ? empresaRaw : undefined;
-    const items = listHistorico(empresa);
+    const items = await listHistorico(empresa);
     res.json({ success: true, data: items });
   } catch (e: any) {
     res.status(500).json({ success: false, message: e?.message || 'Erro ao listar histórico' });
@@ -2841,7 +2848,7 @@ router.get('/conciliacao/historico', async (req: Request, res: Response) => {
 });
 
 router.get('/conciliacao/:id', async (req: Request, res: Response) => {
-  const item = getConciliacao(req.params['id'] ?? '');
+  const item = await getConciliacao(req.params['id'] ?? '');
   if (!item) {
     res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
     return;
@@ -2880,7 +2887,7 @@ router.get('/conciliacao/:id/lancamentos', async (req: Request, res: Response) =
   if (dataDe) filters.dataDe = dataDe;
   if (dataAte) filters.dataAte = dataAte;
   if (tipo) filters.tipo = tipo;
-  const items = listLancamentos(id, filters);
+  const items = await listLancamentos(id, filters);
   res.json({ success: true, data: items });
 });
 
@@ -2893,7 +2900,7 @@ router.get('/conciliacao/:id/cross-banco', async (req: Request, res: Response) =
   }
   const data = typeof req.query['data'] === 'string' ? req.query['data'] : undefined;
   const bancoAtual = typeof req.query['bancoAtual'] === 'string' ? req.query['bancoAtual'] : undefined;
-  const sugestoes = suggestCrossBanco(id, {
+  const sugestoes = await suggestCrossBanco(id, {
     valorCentavos: Math.round(valor * 100),
     ...(data ? { data } : {}),
     ...(bancoAtual ? { bancoAtual } : {}),
@@ -2907,7 +2914,14 @@ router.patch('/conciliacao/:id/lancamentos/marcar', async (req: Request, res: Re
     res.status(400).json({ success: false, message: 'Informe ids[] e statusUsuario' });
     return;
   }
-  const updated = marcarLancamentos(req.params['id'] ?? '', body.ids, body.statusUsuario, body.observacao);
+  const authReq = req as { user?: { id?: string } };
+  const updated = await marcarLancamentos(
+    req.params['id'] ?? '',
+    body.ids,
+    body.statusUsuario,
+    body.observacao,
+    authReq.user?.id ?? 'system'
+  );
   if (!updated) {
     res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
     return;
@@ -2917,7 +2931,7 @@ router.patch('/conciliacao/:id/lancamentos/marcar', async (req: Request, res: Re
 
 router.post('/conciliacao/:id/finalizar', async (req: Request, res: Response) => {
   const authReq = req as { user?: { id?: string } };
-  const item = getConciliacao(req.params['id'] ?? '');
+  const item = await getConciliacao(req.params['id'] ?? '');
   if (!item) {
     res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
     return;
@@ -2926,7 +2940,7 @@ router.post('/conciliacao/:id/finalizar', async (req: Request, res: Response) =>
     res.status(400).json({ success: false, message: 'Ainda existem lançamentos pendentes' });
     return;
   }
-  const updated = finalizarConciliacao(req.params['id'] ?? '', authReq.user?.id ?? 'system');
+  const updated = await finalizarConciliacao(req.params['id'] ?? '', authReq.user?.id ?? 'system');
   if (!updated) {
     res.status(400).json({ success: false, message: 'Não foi possível finalizar' });
     return;
@@ -2935,7 +2949,7 @@ router.post('/conciliacao/:id/finalizar', async (req: Request, res: Response) =>
 });
 
 router.get('/conciliacao/:id/pdf', async (req: Request, res: Response) => {
-  const item = getConciliacao(req.params['id'] ?? '');
+  const item = await getConciliacao(req.params['id'] ?? '');
   if (!item) {
     res.status(404).json({ success: false, message: 'Conciliação não encontrada' });
     return;
@@ -2954,16 +2968,11 @@ router.get('/conciliacao/:id/pdf', async (req: Request, res: Response) => {
     const str = abs.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
     return `${neg ? '-R$' : 'R$'} ${str}`;
   };
-  const rep = (ch: string, n: number): string => ch.repeat(Math.max(0, n));
-  const centro = (txt: string, n: number): string => {
-    const p = Math.max(0, Math.floor((n - txt.length) / 2));
-    return `${' '.repeat(p)}${txt}`;
-  };
 
   const divPorBancoData = new Map<string, { banco: string; data: string; itens: typeof divergenteBanco }>();
   for (const d of divergenteBanco) {
-    const banco = d.bancoNomeAba || '—';
-    const data = d.dataBanco || '—';
+    const banco = d.bancoNomeAba || '-';
+    const data = d.dataBanco || '-';
     const k = `${banco}|${data}`;
     const current = divPorBancoData.get(k) ?? { banco, data, itens: [] as typeof divergenteBanco };
     current.itens.push(d);
@@ -2971,7 +2980,7 @@ router.get('/conciliacao/:id/pdf', async (req: Request, res: Response) => {
   }
   const naoEncontradoPorBanco = new Map<string, typeof naoEncontrado>();
   for (const n of naoEncontrado) {
-    const banco = n.bancoNomeAba || '—';
+    const banco = n.bancoNomeAba || '-';
     const current = naoEncontradoPorBanco.get(banco) ?? [];
     current.push(n);
     naoEncontradoPorBanco.set(banco, current);
@@ -2993,107 +3002,302 @@ router.get('/conciliacao/:id/pdf', async (req: Request, res: Response) => {
   const now = new Date();
   const dataRelatorio = `${now.toLocaleDateString('pt-BR')} ${now.toLocaleTimeString('pt-BR')}`;
   const gruposDiv = Array.from(divPorBancoData.values());
-  const L = 110;
-  let text = '';
-  text += `\n${rep('=', L)}\n`;
-  text += `${centro('CONCILIACAO BANCARIA - RELATORIO DE DIVERGENCIAS', L)}\n`;
-  text += `${centro(dataRelatorio, L)}\n`;
-  text += `${rep('=', L)}\n\n`;
-  text += ' RESUMO GERAL\n';
-  text += ` ${rep('-', 50)}\n`;
-  text += ` Total de divergencias encontradas:  ${totalDiv}\n`;
-  text += `   - Valores divergentes (linha a linha):     ${divergenteBanco.length} (${gruposDiv.length} conta+data)\n`;
-  text += `   - Nao encontrado no sistema:               ${naoEncontrado.length}\n`;
-  if (tudoConciliado) {
-    const soma = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_SOMA').length;
-    const exato = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_EXATO').length;
-    text += '\n CONCILIACAO OK - Nenhuma divergencia encontrada\n';
-    text += ` Conciliados por soma: ${soma} | Match exato (fase 2): ${exato}\n`;
-  }
-  if (totalDiv > 0) {
-    text += '\n IMPACTO FINANCEIRO:\n';
-    text += `   Valores divergentes   ->  Entrada: ${fmtValor(totalDivEntrada).padEnd(18)} Saida: ${fmtValor(totalDivSaida)}\n`;
-    text += `   Nao encontrado (banco)->  Entrada: ${fmtValor(totalNaoEncEntrada).padEnd(18)} Saida: ${fmtValor(totalNaoEncSaida)}\n`;
-  }
-  text += ` ${rep('-', 50)}\n\n`;
+  const conciliadoSoma = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_SOMA').length;
+  const conciliadoExato = item.lancamentos.filter((l) => l.n8nStatus === 'CONCILIADO_EXATO').length;
 
-  if (divergenteBanco.length > 0) {
-    text += `${rep('=', L)}\n`;
-    text += ` SECAO 1 - VALORES DIVERGENTES (${divergenteBanco.length} lancamentos em ${gruposDiv.length} conta+data)\n`;
-    text += ' Linhas do extrato bancario que nao encontraram par exato no sistema.\n';
-    text += `${rep('=', L)}\n`;
-    let seq = 0;
-    for (const g of gruposDiv) {
-      let subEnt = 0;
-      let subSai = 0;
-      for (const it of g.itens) {
-        subEnt += parseNum(it.entradaBancoCentavos);
-        subSai += parseNum(it.saidaBancoCentavos);
-      }
-      text += `\n ┌${rep('─', L - 4)}┐\n`;
-      text += ` │ ${(g.banco || '—').padEnd(30)} │ Data: ${(g.data || '—').padEnd(12)}│ ${String(g.itens.length).padStart(2, ' ')} lancamento(s) │ Ent: ${fmtValor(subEnt).padEnd(16)}│ Sai: ${fmtValor(subSai)}\n`;
-      text += ` └${rep('─', L - 4)}┘\n`;
-      for (const it of g.itens) {
-        seq++;
-        text += ` ${String(seq).padStart(6, ' ')}.  ${(it.dataBanco || '—').padEnd(12)} Ent: ${fmtValor(parseNum(it.entradaBancoCentavos)).padEnd(16)} Sai: ${fmtValor(parseNum(it.saidaBancoCentavos)).padEnd(16)} ${String(it.historicoBanco || '—').substring(0, 45)} \n`;
-        if (it.documentoBanco) {
-          text += `           Doc: ${String(it.documentoBanco).substring(0, 80)}\n`;
-        }
-      }
-    }
-    text += '\n';
-  }
-
-  if (naoEncontrado.length > 0) {
-    text += `${rep('━', L)}\n`;
-    text += ` SEÇÃO 2 ─ NÃO ENCONTRADO NO SISTEMA (${naoEncontrado.length} ocorrências)\n`;
-    text += ' Lançamentos presentes no extrato bancário que não possuem correspondência no sistema.\n';
-    text += `${rep('━', L)}\n`;
-    let seq = 0;
-    for (const banco of Array.from(naoEncontradoPorBanco.keys()).sort((a, b) => a.localeCompare(b))) {
-      const itens = naoEncontradoPorBanco.get(banco) ?? [];
-      let subEnt = 0;
-      let subSai = 0;
-      for (const it of itens) {
-        subEnt += parseNum(it.entradaBancoCentavos);
-        subSai += parseNum(it.saidaBancoCentavos);
-      }
-      text += `\n ┌${rep('─', L - 4)}┐\n`;
-      text += ` │ ${banco.padEnd(30)} │ ${String(itens.length).padStart(2, ' ')} lançamento(s)  │ Ent: ${fmtValor(subEnt).padEnd(16)}│ Sai: ${fmtValor(subSai).padEnd(16)} │\n`;
-      text += ` └${rep('─', L - 4)}┘\n`;
-      for (const it of itens) {
-        seq++;
-        text += ` ${String(seq).padStart(6, ' ')}.  ${(it.dataBanco || '—').padEnd(12)} Ent: ${fmtValor(parseNum(it.entradaBancoCentavos)).padEnd(16)} Sai: ${fmtValor(parseNum(it.saidaBancoCentavos)).padEnd(16)} ${String(it.historicoBanco || '—').substring(0, 45)} \n`;
-        if (it.documentoBanco) {
-          text += `           Doc: ${String(it.documentoBanco).substring(0, 80)}\n`;
-        }
-      }
-    }
-    text += '\n';
-  }
-
-  text += `${rep('=', L)}\n`;
-  if (totalDiv === 0) {
-    text += `${centro('CONCILIACAO OK - NENHUMA DIVERGENCIA ENCONTRADA', L)}\n`;
-  } else {
-    text += `${centro(`${totalDiv} DIVERGENCIA(S) IDENTIFICADA(S) - ENCAMINHAR AO FINANCEIRO`, L)}\n`;
-  }
-  text += `${centro('Conciliacao bancaria automatizada via n8n', L)}\n`;
-  text += `${rep('=', L)}\n`;
+  const PDFDocument = require('pdfkit') as new (options?: Record<string, unknown>) => any;
+  const doc = new PDFDocument({
+    size: 'A4',
+    margin: 36,
+    bufferPages: true,
+    info: {
+      Title: `Conciliacao ${item.id}`,
+      Author: 'JAPHub',
+      Subject: 'Relatorio de divergencias de conciliacao bancaria',
+    },
+  });
 
   res.setHeader('Content-Type', 'application/pdf');
   res.setHeader('Content-Disposition', `attachment; filename="conciliacao-${item.id}.pdf"`);
-  res.send(Buffer.from(text, 'utf-8'));
+  doc.pipe(res);
+
+  const pageWidth = doc.page.width - doc.page.margins.left - doc.page.margins.right;
+  const bottomLimit = () => doc.page.height - doc.page.margins.bottom - 24;
+  const muted = '#6B7280';
+  const border = '#E5E7EB';
+  const panel = '#F8FAFC';
+  const titleColor = '#0F172A';
+  const accent = totalDiv === 0 ? '#15803D' : '#B91C1C';
+  const accentSoft = totalDiv === 0 ? '#DCFCE7' : '#FEE2E2';
+
+  const ensureSpace = (height: number) => {
+    if (doc.y + height <= bottomLimit()) return;
+    doc.addPage();
+    doc.y = doc.page.margins.top;
+  };
+
+  const drawMetricCard = (x: number, y: number, width: number, height: number, label: string, value: string, tone: 'neutral' | 'danger' | 'success') => {
+    const tones = {
+      neutral: { fill: '#F8FAFC', stroke: '#E2E8F0', value: '#0F172A' },
+      danger: { fill: '#FEF2F2', stroke: '#FECACA', value: '#B91C1C' },
+      success: { fill: '#F0FDF4', stroke: '#BBF7D0', value: '#15803D' },
+    } as const;
+    const style = tones[tone];
+    doc.save();
+    doc.roundedRect(x, y, width, height, 10).fillAndStroke(style.fill, style.stroke);
+    doc.fillColor(muted).font('Helvetica').fontSize(9).text(label, x + 12, y + 10, { width: width - 24 });
+    doc.fillColor(style.value).font('Helvetica-Bold').fontSize(18).text(value, x + 12, y + 28, { width: width - 24 });
+    doc.restore();
+  };
+
+  const sectionTitle = (eyebrow: string, title: string, description: string) => {
+    ensureSpace(58);
+    doc.fillColor(accent).font('Helvetica-Bold').fontSize(9).text(eyebrow.toUpperCase(), doc.page.margins.left, doc.y);
+    doc.moveDown(0.3);
+    doc.fillColor(titleColor).font('Helvetica-Bold').fontSize(16).text(title, doc.page.margins.left, doc.y);
+    doc.moveDown(0.15);
+    doc.fillColor(muted).font('Helvetica').fontSize(10).text(description, doc.page.margins.left, doc.y, { width: pageWidth });
+    doc.moveDown(0.8);
+  };
+
+  const drawRow = (left: string, right: string, tone: 'default' | 'danger' | 'success' = 'default') => {
+    ensureSpace(24);
+    const rowY = doc.y;
+    const fill = tone === 'danger' ? '#FFF7F7' : tone === 'success' ? '#F5FFF7' : '#FFFFFF';
+    doc.save();
+    doc.roundedRect(doc.page.margins.left, rowY, pageWidth, 20, 6).fillAndStroke(fill, border);
+    doc.fillColor(titleColor).font('Helvetica').fontSize(9).text(left, doc.page.margins.left + 10, rowY + 6, {
+      width: pageWidth - 150,
+      ellipsis: true,
+    });
+    doc.fillColor(tone === 'danger' ? '#B91C1C' : titleColor).font('Helvetica-Bold').fontSize(9).text(right, doc.page.margins.left + pageWidth - 130, rowY + 6, {
+      width: 120,
+      align: 'right',
+    });
+    doc.restore();
+    doc.y = rowY + 26;
+  };
+
+  const renderItemList = (
+    title: string,
+    subtitle: string,
+    groups: Array<{
+      heading: string;
+      meta: string;
+      entrada: number;
+      saida: number;
+      itens: Array<{
+        principal: string;
+        secundario?: string;
+        entrada: number;
+        saida: number;
+        documento?: string | null;
+      }>;
+    }>,
+    tone: 'danger' | 'neutral'
+  ) => {
+    sectionTitle('Detalhamento', title, subtitle);
+    if (groups.length === 0) {
+      drawRow('Nenhuma ocorrencia encontrada nesta secao.', 'OK', 'success');
+      return;
+    }
+
+    groups.forEach((group, index) => {
+      ensureSpace(70);
+      const boxY = doc.y;
+      doc.save();
+      doc.roundedRect(doc.page.margins.left, boxY, pageWidth, 34, 10).fillAndStroke(panel, border);
+      doc.fillColor(titleColor).font('Helvetica-Bold').fontSize(11).text(group.heading, doc.page.margins.left + 12, boxY + 9, {
+        width: pageWidth * 0.5,
+      });
+      doc.fillColor(muted).font('Helvetica').fontSize(9).text(group.meta, doc.page.margins.left + 12, boxY + 21, {
+        width: pageWidth * 0.5,
+      });
+      doc.fillColor(titleColor).font('Helvetica-Bold').fontSize(9).text(`Entrada ${fmtValor(group.entrada)}`, doc.page.margins.left + pageWidth - 220, boxY + 10, {
+        width: 100,
+        align: 'right',
+      });
+      doc.fillColor(titleColor).font('Helvetica-Bold').fontSize(9).text(`Saida ${fmtValor(group.saida)}`, doc.page.margins.left + pageWidth - 110, boxY + 10, {
+        width: 98,
+        align: 'right',
+      });
+      doc.restore();
+      doc.y = boxY + 42;
+
+      group.itens.forEach((it, itemIndex) => {
+        const descricao = `${String(index + 1).padStart(2, '0')}.${String(itemIndex + 1).padStart(2, '0')}  ${it.principal}`;
+        const valores = `Ent ${fmtValor(it.entrada)}  |  Sai ${fmtValor(it.saida)}`;
+        drawRow(descricao, valores, tone === 'danger' ? 'danger' : 'default');
+        if (it.secundario) {
+          ensureSpace(20);
+          doc.fillColor(muted).font('Helvetica').fontSize(8.5).text(it.secundario, doc.page.margins.left + 12, doc.y - 4, {
+            width: pageWidth - 24,
+          });
+          doc.moveDown(0.4);
+        }
+        if (it.documento) {
+          ensureSpace(18);
+          doc.fillColor('#475569').font('Helvetica-Oblique').fontSize(8.5).text(`Doc: ${it.documento}`, doc.page.margins.left + 12, doc.y - 2, {
+            width: pageWidth - 24,
+          });
+          doc.moveDown(0.5);
+        }
+      });
+      doc.moveDown(0.3);
+    });
+  };
+
+  const statusGeral = tudoConciliado ? 'CONCILIACAO OK' : `${totalDiv} DIVERGENCIA(S) IDENTIFICADA(S)`;
+  const statusDetalhe = tudoConciliado
+    ? 'Nenhuma divergencia foi encontrada nesta conciliacao.'
+    : 'Encaminhar itens sinalizados para revisao financeira.';
+
+  doc.save();
+  doc.roundedRect(doc.page.margins.left, doc.page.margins.top, pageWidth, 84, 16).fillAndStroke('#0F172A', '#0F172A');
+  doc.fillColor('#FFFFFF').font('Helvetica-Bold').fontSize(20).text('Relatorio de Conciliacao Bancaria', doc.page.margins.left + 18, doc.page.margins.top + 16, {
+    width: pageWidth - 160,
+  });
+  doc.fillColor('#CBD5E1').font('Helvetica').fontSize(10).text(`Emitido em ${dataRelatorio}`, doc.page.margins.left + 18, doc.page.margins.top + 44);
+  doc.fillColor('#E2E8F0').font('Helvetica').fontSize(10).text(`${item.empresa}  |  Semana ${item.semanaInicio} a ${item.semanaFim}`, doc.page.margins.left + 18, doc.page.margins.top + 59, {
+    width: pageWidth - 180,
+  });
+  doc.roundedRect(doc.page.margins.left + pageWidth - 158, doc.page.margins.top + 18, 140, 42, 12).fillAndStroke(accentSoft, accentSoft);
+  doc.fillColor(accent).font('Helvetica-Bold').fontSize(10).text(statusGeral, doc.page.margins.left + pageWidth - 148, doc.page.margins.top + 28, {
+    width: 120,
+    align: 'center',
+  });
+  doc.fillColor(accent).font('Helvetica').fontSize(8.5).text(statusDetalhe, doc.page.margins.left + pageWidth - 148, doc.page.margins.top + 42, {
+    width: 120,
+    align: 'center',
+  });
+  doc.restore();
+  doc.y = doc.page.margins.top + 100;
+
+  sectionTitle(
+    'Resumo executivo',
+    'Panorama geral da conciliacao',
+    'Visao consolidada para leitura rapida do financeiro antes de entrar no detalhamento.'
+  );
+
+  const cardGap = 10;
+  const cardWidth = (pageWidth - cardGap * 3) / 4;
+  const cardY = doc.y;
+  drawMetricCard(doc.page.margins.left, cardY, cardWidth, 68, 'Total de divergencias', String(totalDiv), totalDiv === 0 ? 'success' : 'danger');
+  drawMetricCard(doc.page.margins.left + cardWidth + cardGap, cardY, cardWidth, 68, 'Divergente banco', String(divergenteBanco.length), divergenteBanco.length > 0 ? 'danger' : 'neutral');
+  drawMetricCard(doc.page.margins.left + (cardWidth + cardGap) * 2, cardY, cardWidth, 68, 'Nao encontrado', String(naoEncontrado.length), naoEncontrado.length > 0 ? 'danger' : 'neutral');
+  drawMetricCard(doc.page.margins.left + (cardWidth + cardGap) * 3, cardY, cardWidth, 68, 'Pendentes internos', String(item.resumo.pendentes), item.resumo.pendentes > 0 ? 'danger' : 'success');
+  doc.y = cardY + 82;
+
+  sectionTitle(
+    'Impacto financeiro',
+    'Saldos associados as divergencias',
+    'Entradas e saidas associadas aos itens que exigem revisao manual.'
+  );
+
+  const impactWidth = (pageWidth - 10) / 2;
+  const impactY = doc.y;
+  drawMetricCard(doc.page.margins.left, impactY, impactWidth, 66, 'Divergente banco', `Ent ${fmtValor(totalDivEntrada)} | Sai ${fmtValor(totalDivSaida)}`, totalDivEntrada !== 0 || totalDivSaida !== 0 ? 'danger' : 'neutral');
+  drawMetricCard(doc.page.margins.left + impactWidth + 10, impactY, impactWidth, 66, 'Nao encontrado no sistema', `Ent ${fmtValor(totalNaoEncEntrada)} | Sai ${fmtValor(totalNaoEncSaida)}`, totalNaoEncEntrada !== 0 || totalNaoEncSaida !== 0 ? 'danger' : 'neutral');
+  doc.y = impactY + 80;
+
+  drawRow('Conciliados por soma', String(conciliadoSoma), conciliadoSoma > 0 ? 'success' : 'default');
+  drawRow('Match exato', String(conciliadoExato), conciliadoExato > 0 ? 'success' : 'default');
+  drawRow('Status da conciliacao', item.status, item.status === 'FINALIZADO' ? 'success' : 'default');
+
+  const buildPdfItem = (it: typeof divergenteBanco[number]) => {
+    const secundarioBase =
+      it.historicoSistema && it.dataSistema
+        ? `Sistema ${it.dataSistema} | ${String(it.historicoSistema).substring(0, 90)}`
+        : it.historicoSistema
+          ? `Sistema | ${String(it.historicoSistema).substring(0, 90)}`
+          : it.dataSistema
+            ? `Sistema ${it.dataSistema}`
+            : null;
+
+    return {
+      principal: `${it.dataBanco || '-'}  |  ${String(it.historicoBanco || 'Sem historico').substring(0, 90)}`,
+      ...(secundarioBase ? { secundario: secundarioBase } : {}),
+      entrada: parseNum(it.entradaBancoCentavos),
+      saida: parseNum(it.saidaBancoCentavos),
+      ...(it.documentoBanco ? { documento: String(it.documentoBanco).substring(0, 120) } : {}),
+    };
+  };
+
+  const gruposDivergentes = gruposDiv.map((g) => ({
+    heading: g.banco || 'Banco nao identificado',
+    meta: `Data ${g.data || '-'} | ${g.itens.length} lancamento(s)`,
+    entrada: g.itens.reduce((acc, it) => acc + parseNum(it.entradaBancoCentavos), 0),
+    saida: g.itens.reduce((acc, it) => acc + parseNum(it.saidaBancoCentavos), 0),
+    itens: g.itens.map(buildPdfItem),
+  }));
+
+  const gruposNaoEncontrados = Array.from(naoEncontradoPorBanco.entries())
+    .sort((a, b) => a[0].localeCompare(b[0]))
+    .map(([banco, itens]) => ({
+      heading: banco || 'Banco nao identificado',
+      meta: `${itens.length} lancamento(s) presentes no extrato e ausentes no sistema`,
+      entrada: itens.reduce((acc, it) => acc + parseNum(it.entradaBancoCentavos), 0),
+      saida: itens.reduce((acc, it) => acc + parseNum(it.saidaBancoCentavos), 0),
+      itens: itens.map(buildPdfItem),
+    }));
+
+  renderItemList(
+    `Secao 1 - Valores divergentes (${divergenteBanco.length})`,
+    'Linhas do extrato bancario que nao encontraram par exato no sistema.',
+    gruposDivergentes,
+    'danger'
+  );
+
+  renderItemList(
+    `Secao 2 - Nao encontrado no sistema (${naoEncontrado.length})`,
+    'Lancamentos presentes no extrato bancario que ainda nao possuem correspondencia no sistema.',
+    gruposNaoEncontrados,
+    'neutral'
+  );
+
+  ensureSpace(70);
+  doc.moveDown(0.5);
+  const fechamentoY = doc.y;
+  doc.roundedRect(doc.page.margins.left, fechamentoY, pageWidth, 54, 12).fillAndStroke('#F8FAFC', border);
+  doc.fillColor(titleColor).font('Helvetica-Bold').fontSize(12).text('Fechamento do relatorio', doc.page.margins.left + 14, fechamentoY + 12);
+  doc.fillColor(muted).font('Helvetica').fontSize(9.5).text(
+    tudoConciliado
+      ? 'A conciliacao foi concluida sem divergencias pendentes entre extrato bancario e sistema.'
+      : `${totalDiv} divergencia(s) foram identificadas. Revise os grupos acima antes do fechamento definitivo da semana.`,
+    doc.page.margins.left + 14,
+    fechamentoY + 28,
+    { width: pageWidth - 28 }
+  );
+
+  const range = doc.bufferedPageRange();
+  for (let pageIndex = 0; pageIndex < range.count; pageIndex += 1) {
+    doc.switchToPage(pageIndex);
+    const footerY = doc.page.height - doc.page.margins.bottom + 6;
+    doc.font('Helvetica').fontSize(8).fillColor(muted).text(
+      `JAPHub | Conciliacao ${item.id}`,
+      doc.page.margins.left,
+      footerY,
+      { width: pageWidth / 2 }
+    );
+    doc.text(
+      `Pagina ${pageIndex + 1} de ${range.count}`,
+      doc.page.margins.left + pageWidth / 2,
+      footerY,
+      { width: pageWidth / 2, align: 'right' }
+    );
+  }
+
+  doc.end();
 });
 
 router.get('/contas', async (req: Request, res: Response) => {
   const empresaRaw = typeof req.query['empresa'] === 'string' ? req.query['empresa'] : undefined;
   const empresa = empresaRaw === 'JAPURA' || empresaRaw === 'MSM' ? empresaRaw : undefined;
-  res.json({ success: true, data: getContasMapeamento(empresa) });
+  res.json({ success: true, data: await getContasMapeamento(empresa) });
 });
 
 router.get('/regras', async (_req: Request, res: Response) => {
-  res.json({ success: true, data: getRegrasAutoClassificacao() });
+  res.json({ success: true, data: await getRegrasAutoClassificacao() });
 });
 
 router.post('/regras', async (req: Request, res: Response) => {
@@ -3102,7 +3306,7 @@ router.post('/regras', async (req: Request, res: Response) => {
     res.status(400).json({ success: false, message: 'padrao e classificacao são obrigatórios' });
     return;
   }
-  const item = createRegraAutoClassificacao({
+  const item = await createRegraAutoClassificacao({
     ...(body.empresa ? { empresa: body.empresa } : {}),
     padrao: body.padrao,
     classificacao: body.classificacao,
@@ -3111,3 +3315,4 @@ router.post('/regras', async (req: Request, res: Response) => {
 });
 
 export default router;
+

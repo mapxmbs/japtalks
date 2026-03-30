@@ -385,8 +385,8 @@ export const japreceiveApi = {
       semanaFim: string;
       arquivoBancarioNome: string;
       arquivoSistemaNome: string;
-      arquivoBancarioFile?: File;
-      arquivoSistemaFile?: File;
+      arquivoBancarioFile: File;
+      arquivoSistemaFile: File;
     },
     signal?: AbortSignal
   ): Promise<JapReceiveConciliacaoItem> {
@@ -396,26 +396,10 @@ export const japreceiveApi = {
     form.append('semanaFim', payload.semanaFim);
     form.append('arquivoBancarioNome', payload.arquivoBancarioNome);
     form.append('arquivoSistemaNome', payload.arquivoSistemaNome);
-    if (payload.arquivoBancarioFile) form.append('arquivoBancario', payload.arquivoBancarioFile);
-    if (payload.arquivoSistemaFile) form.append('arquivoSistema', payload.arquivoSistemaFile);
-    try {
-      const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(`${PREFIX}/conciliacao`, form, { signal });
-      return data.data;
-    } catch {
-      // Fallback: alguns proxies/dev setups têm problema com multipart; tenta JSON.
-      const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(
-        `${PREFIX}/conciliacao`,
-        {
-          empresa: payload.empresa,
-          semanaInicio: payload.semanaInicio,
-          semanaFim: payload.semanaFim,
-          arquivoBancarioNome: payload.arquivoBancarioNome,
-          arquivoSistemaNome: payload.arquivoSistemaNome,
-        },
-        { signal }
-      );
-      return data.data;
-    }
+    form.append('arquivoBancario', payload.arquivoBancarioFile);
+    form.append('arquivoSistema', payload.arquivoSistemaFile);
+    const { data } = await api.post<{ success: boolean; data: JapReceiveConciliacaoItem }>(`${PREFIX}/conciliacao`, form, { signal });
+    return data.data;
   },
 
   async getConciliacaoHistorico(
@@ -485,6 +469,14 @@ export const japreceiveApi = {
       { signal }
     );
     return data.data;
+  },
+
+  async downloadConciliacaoPdf(id: string, signal?: AbortSignal): Promise<Blob> {
+    const res = await api.get(`${PREFIX}/conciliacao/${encodeURIComponent(id)}/pdf`, {
+      signal,
+      responseType: 'blob',
+    });
+    return res.data as Blob;
   },
 
   async getCrossBancoSugestoes(

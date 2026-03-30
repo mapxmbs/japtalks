@@ -7,10 +7,10 @@ import { LoadingView } from '../../../components/ui/LoadingView';
 export function JapReceiveViewAsGuard({ children }: { children: React.ReactNode }) {
   const user = getUser();
   const isAdmin = user?.role === 'admin';
-  const { japfinance, isLoading } = useModulePermissionsForSidebar();
+  const { japreceive, isLoading } = useModulePermissionsForSidebar();
 
   if (isLoading) return <LoadingView />;
-  const canViewAs = (japfinance?.canAccessJapReceiveAdmin ?? false) || isAdmin;
+  const canViewAs = (japreceive?.canAccessJapReceiveAdmin ?? false) || isAdmin;
   if (!canViewAs) return <Navigate to="/japreceive" replace />;
   return <>{children}</>;
 }

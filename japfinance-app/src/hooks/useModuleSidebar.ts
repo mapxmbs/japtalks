@@ -137,7 +137,7 @@ const MODULES: Module[] = [
 
 export const useModuleSidebar = () => {
   const location = useLocation();
-  const { jappay, japfinance, isLoading } = useModulePermissionsForSidebar();
+  const { jappay, japfinance, japreceive, isLoading } = useModulePermissionsForSidebar();
 
   const getActiveModule = () => {
     if (location.pathname === '/') return null;
@@ -175,7 +175,7 @@ export const useModuleSidebar = () => {
       } else if (module.id === 'japreceive') {
         const user = getUser();
         const isAdmin = user?.role === 'admin';
-        hasAccess = isAdmin || (japfinance?.canAccess ?? false);
+        hasAccess = isAdmin || (japreceive?.canAccess ?? false);
       } else {
         // Para módulos sem requiredPermission (como jappay)
         if (module.id === 'jappay') {
@@ -203,7 +203,7 @@ export const useModuleSidebar = () => {
           } else if (module.id === 'japreceive') {
             const user = getUser();
             const isAdmin = user?.role === 'admin';
-            routeHasAccess = isAdmin || (japfinance?.canAccess ?? false);
+            routeHasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
           } else {
             routeHasAccess = jappay.hasPermission(route.requiredPermission as any);
           }
@@ -217,7 +217,7 @@ export const useModuleSidebar = () => {
       // Filtrar apenas módulos sem acesso (não baseado no módulo ativo)
       return module.hasAccess;
     });
-  }, [isLoading, jappay, japfinance]);
+  }, [isLoading, jappay, japfinance, japreceive]);
 
   const currentModule = activeModule ? MODULES.find((m) => m.id === activeModule) : null;
 
@@ -232,7 +232,13 @@ export const useModuleSidebar = () => {
     }
 
     if (module.id === 'japreceive') {
-      return '/japreceive';
+      const user = getUser();
+      const isAdmin = user?.role === 'admin';
+      const availableRoute = module.routes.find((route) => {
+        if (!route.requiredPermission) return true;
+        return isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
+      });
+      return availableRoute?.to || '/japreceive';
     }
 
     if (module.routes.length > 0) {
@@ -270,7 +276,9 @@ export const useModuleSidebar = () => {
                       japfinance.departmentIds && 
                       japfinance.departmentIds.length > 0) || isAdmin;
         } else if (activeModule === 'japreceive') {
-          hasAccess = (japfinance as any)?.[route.requiredPermission] ?? false;
+          const user = getUser();
+          const isAdmin = user?.role === 'admin';
+          hasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -278,7 +286,7 @@ export const useModuleSidebar = () => {
 
       return { ...route, hasAccess };
     });
-  }, [currentModule, activeModule, jappay, japfinance]);
+  }, [currentModule, activeModule, jappay, japfinance, japreceive]);
 
   // Função para obter todas as rotas de um módulo específico com informações de acesso (não filtrar)
   const getModuleRoutes = (module: Module) => {
@@ -299,7 +307,7 @@ export const useModuleSidebar = () => {
         } else if (module.id === 'japreceive') {
           const user = getUser();
           const isAdmin = user?.role === 'admin';
-          hasAccess = isAdmin || (japfinance?.canAccess ?? false);
+          hasAccess = isAdmin || ((japreceive as any)?.[route.requiredPermission] ?? false);
         } else {
           hasAccess = jappay.hasPermission(route.requiredPermission as any);
         }
@@ -319,6 +327,7 @@ export const useModuleSidebar = () => {
     isLoading,
     jappay,
     japfinance,
+    japreceive,
   };
 };
 

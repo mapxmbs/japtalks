@@ -18,7 +18,7 @@ setInterval(() => {
 
 export interface ModulePermissionData {
   userId: string;
-  moduleName: 'japfinance' | 'jappay';
+  moduleName: SupportedModuleName;
   canAccess?: boolean;
   canCreateRequests?: boolean;
   canViewAllCostCenters?: boolean;
@@ -53,16 +53,16 @@ export interface ModulePermissionData {
   allowedDepartmentIds?: string[]; // IDs dos departamentos que pode ver nas assinaturas
 }
 
+export type SupportedModuleName = 'japfinance' | 'jappay' | 'japreceive';
+
 /**
- * Serviço de permissões por módulo (japfinance, jappay).
- * - japfinance: usado também pelo módulo JAPReceive (Cobrança). canAccess = true permite ver o módulo;
- *   a tela exibida (admin vs usuário) é definida pelo User.role no frontend (admin → Administração, user → Área do usuário).
+ * Serviço de permissões por módulo (japfinance, jappay, japreceive).
  */
 export class ModulePermissionService {
   /**
    * Obter permissões de módulo de um usuário (com cache)
    */
-  static async getUserModulePermissions(userId: string, moduleName: 'japfinance' | 'jappay') {
+  static async getUserModulePermissions(userId: string, moduleName: SupportedModuleName) {
     if (!userId || !moduleName) {
       logger.warn('getUserModulePermissions chamado com userId ou moduleName inválido', { userId, moduleName });
       return null;
@@ -123,7 +123,7 @@ export class ModulePermissionService {
   /**
    * Invalidar cache de permissões para um usuário
    */
-  static invalidateCache(userId: string, moduleName?: 'japfinance' | 'jappay') {
+  static invalidateCache(userId: string, moduleName?: SupportedModuleName) {
     if (moduleName) {
       const cacheKey = `${userId}:${moduleName}`;
       const deleted = permissionCache.delete(cacheKey);
@@ -138,12 +138,15 @@ export class ModulePermissionService {
       // Invalidar todos os módulos do usuário
       const japfinanceKey = `${userId}:japfinance`;
       const jappayKey = `${userId}:jappay`;
+      const japreceiveKey = `${userId}:japreceive`;
       const deleted1 = permissionCache.delete(japfinanceKey);
       const deleted2 = permissionCache.delete(jappayKey);
+      const deleted3 = permissionCache.delete(japreceiveKey);
       logger.info('🗑️ Cache invalidado (todos os módulos)', {
         userId,
         japfinanceDeleted: deleted1,
         jappayDeleted: deleted2,
+        japreceiveDeleted: deleted3,
         cacheSize: permissionCache.size,
       });
     }
@@ -152,7 +155,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário tem acesso ao módulo
    */
-  static async hasModuleAccess(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async hasModuleAccess(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre tem acesso)
       const user = await prisma.user.findUnique({
@@ -183,7 +186,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode criar solicitações
    */
-  static async canCreateRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canCreateRequests(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode criar)
       const user = await prisma.user.findUnique({
@@ -213,7 +216,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode aprovar (compliance)
    */
-  static async canApprove(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canApprove(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode aprovar)
       const user = await prisma.user.findUnique({
@@ -243,7 +246,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode executar pagamentos (scheduling)
    */
-  static async canExecutePayments(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canExecutePayments(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode executar pagamentos)
       const user = await prisma.user.findUnique({
@@ -273,7 +276,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode ver todos os centros de custo
    */
-  static async canViewAllCostCenters(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canViewAllCostCenters(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode ver todos os centros de custo)
       const user = await prisma.user.findUnique({
@@ -303,7 +306,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode ver todas as solicitações (não apenas as próprias)
    */
-  static async canViewAllRequests(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canViewAllRequests(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       // Verificar se é admin primeiro (sempre pode ver todas as solicitações)
       const user = await prisma.user.findUnique({
@@ -338,13 +341,13 @@ export class ModulePermissionService {
    */
   static async getUserDepartmentIds(
     userId: string, 
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: any,
     userRole?: string
   ): Promise<string[]> {
     try {
-      // Módulo CENTROS DE CUSTO: usar apenas departmentIds da permissão (sem canViewAllCostCenters)
-      if (moduleName === 'japfinance') {
+      // JAPBudget e JAPReceive: usar apenas departmentIds da permissão (sem lógica de gestor/membro)
+      if (moduleName === 'japfinance' || moduleName === 'japreceive') {
         // Se já temos a permissão, usar diretamente
         if (permission) {
           return permission.departmentIds ?? [];
@@ -475,7 +478,7 @@ export class ModulePermissionService {
    */
   static async getAllowedSectors(
     userId: string,
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: any,
     userRole?: string
   ): Promise<string[]> {
@@ -510,7 +513,7 @@ export class ModulePermissionService {
    */
   static async getAllowedDepartmentIdsForSubscriptions(
     userId: string,
-    moduleName: 'japfinance' | 'jappay',
+    moduleName: SupportedModuleName,
     permission?: ModulePermission | null,
     userRole?: string
   ): Promise<'all' | string[]> {
@@ -563,7 +566,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Dashboard
    */
-  static async canAccessDashboard(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessDashboard(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -590,7 +593,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Compliance
    */
-  static async canAccessCompliance(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessCompliance(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -617,7 +620,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Scheduling
    */
-  static async canAccessScheduling(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessScheduling(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -644,7 +647,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Accounts Payable
    */
-  static async canAccessAccountsPayable(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessAccountsPayable(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -671,7 +674,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Accounts Paid
    */
-  static async canAccessAccountsPaid(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessAccountsPaid(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -698,7 +701,7 @@ export class ModulePermissionService {
   /**
    * Verificar se usuário pode acessar Card Expenses
    */
-  static async canAccessCardExpenses(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<boolean> {
+  static async canAccessCardExpenses(userId: string, moduleName: SupportedModuleName): Promise<boolean> {
     try {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -809,7 +812,7 @@ export class ModulePermissionService {
       return { permission };
     } catch (firstErr: any) {
       // Fallback: para japfinance, se a coluna can_access_jap_receive_admin não existir: atualizar só se o registro já existir (update não envia a coluna)
-      if (data.moduleName === 'japfinance') {
+      if (data.moduleName === 'japfinance' || data.moduleName === 'japreceive') {
         const existing = await prisma.modulePermission.findUnique({
           where: { userId_moduleName: { userId: data.userId, moduleName: data.moduleName } },
         });
@@ -840,24 +843,26 @@ export class ModulePermissionService {
   }
 
   /**
-   * Obter permissões de um usuário para todos os módulos (japfinance e jappay)
+   * Obter permissões de um usuário para todos os módulos financeiros.
    * Útil quando o frontend precisa das permissões em uma única chamada
    */
   static async getUsersModulePermissions(userId: string): Promise<{
     japfinance: ModulePermission | null;
     jappay: ModulePermission | null;
+    japreceive: ModulePermission | null;
   }> {
-    const [japfinance, jappay] = await Promise.all([
+    const [japfinance, jappay, japreceive] = await Promise.all([
       this.getUserModulePermissions(userId, 'japfinance'),
       this.getUserModulePermissions(userId, 'jappay'),
+      this.getUserModulePermissions(userId, 'japreceive'),
     ]);
-    return { japfinance, jappay };
+    return { japfinance, jappay, japreceive };
   }
 
   /**
    * Listar todas as permissões de módulo
    */
-  static async listModulePermissions(moduleName?: 'japfinance' | 'jappay') {
+  static async listModulePermissions(moduleName?: SupportedModuleName) {
     const where = moduleName ? { moduleName } : {};
 
     const permissions = await prisma.modulePermission.findMany({
@@ -886,7 +891,7 @@ export class ModulePermissionService {
    * Deletar permissão de módulo.
    * Se o registro não existir (P2025), não lança erro — permite idempotência.
    */
-  static async deleteModulePermission(userId: string, moduleName: 'japfinance' | 'jappay'): Promise<{ deleted: boolean }> {
+  static async deleteModulePermission(userId: string, moduleName: SupportedModuleName): Promise<{ deleted: boolean }> {
     try {
       await prisma.modulePermission.delete({
         where: {

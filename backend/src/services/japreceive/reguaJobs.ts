@@ -417,7 +417,7 @@ export async function runReguaJobContinuo(): Promise<void> {
           // Etapa manual sem perfil resolvido explicitamente: fallback para primeiro cobrador ativo.
           const fallback = await prisma.modulePermission.findFirst({
             where: {
-              moduleName: 'japfinance',
+              moduleName: 'japreceive',
               canAccessJapReceive: true,
               user: { isActive: true },
             },
