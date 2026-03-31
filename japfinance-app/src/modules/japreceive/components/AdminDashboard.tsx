@@ -225,6 +225,7 @@ export function AdminDashboard() {
             title="Total a receber"
             value={formatMoney(totalAReceber)}
             icon={DollarSign}
+            variant="success"
             layout="compact"
             isLoading={loadingStats}
             caption={stats ? `${stats.totalTitulosAbertos} títulos abertos` : undefined}
@@ -282,14 +283,19 @@ export function AdminDashboard() {
         {/* ── KPIs operacionais ── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: 'Cobradores', value: cobradores.length, icon: Users, iconColor: 'text-japhub-gray-dark', iconBg: 'bg-japhub-gray-light' },
-            { label: 'Títulos abertos', value: stats?.totalTitulosAbertos ?? 0, icon: FileText, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
-            { label: 'Tarefas pendentes', value: stats?.tarefasPendentes ?? 0, icon: Target, iconColor: 'text-warning-700', iconBg: 'bg-warning-50' },
-            { label: 'Ligações reativas', value: stats?.ligacoesReativasPendentes ?? 0, icon: Phone, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
-            { label: 'Títulos pagos', value: stats?.totalTitulosPagos ?? 0, icon: CheckCircle, iconColor: 'text-success-700', iconBg: 'bg-success-50' },
-            { label: 'Taxa promessas', value: `${taxaCumprimento}%`, icon: Target, iconColor: taxaCumprimento >= 70 ? 'text-success-700' : 'text-warning-700', iconBg: taxaCumprimento >= 70 ? 'bg-success-50' : 'bg-warning-50' },
+            { label: 'Cobradores', value: cobradores.length, icon: Users, iconColor: 'text-japhub-gray-dark', iconBg: 'bg-japhub-gray-light', section: 'collection' },
+            { label: 'Títulos abertos', value: stats?.totalTitulosAbertos ?? 0, icon: FileText, iconColor: 'text-info-700', iconBg: 'bg-info-50', section: 'titulos' },
+            { label: 'Tarefas pendentes', value: stats?.tarefasPendentes ?? 0, icon: Target, iconColor: 'text-warning-700', iconBg: 'bg-warning-50', section: 'collection' },
+            { label: 'Ligações reativas', value: stats?.ligacoesReativasPendentes ?? 0, icon: Phone, iconColor: 'text-info-700', iconBg: 'bg-info-50', section: 'collection' },
+            { label: 'Títulos pagos', value: stats?.totalTitulosPagos ?? 0, icon: CheckCircle, iconColor: 'text-success-700', iconBg: 'bg-success-50', section: 'baixas' },
+            { label: 'Taxa promessas', value: `${taxaCumprimento}%`, icon: Target, iconColor: taxaCumprimento >= 70 ? 'text-success-700' : 'text-warning-700', iconBg: taxaCumprimento >= 70 ? 'bg-success-50' : 'bg-warning-50', section: 'dashboard' },
           ].map((kpi) => (
-            <div key={kpi.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 transition-all duration-200">
+            <button
+              key={kpi.label}
+              type="button"
+              onClick={() => goTo(kpi.section)}
+              className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 transition-all duration-200 cursor-pointer text-left hover:border-japhub-gray-medium/30"
+            >
               <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${kpi.iconBg}`}>
                 <kpi.icon className={`w-4 h-4 ${kpi.iconColor}`} strokeWidth={1.5} />
               </div>
@@ -299,7 +305,7 @@ export function AdminDashboard() {
                 </p>
                 <p className="text-sm text-japhub-gray-medium truncate">{kpi.label}</p>
               </div>
-            </div>
+            </button>
           ))}
         </div>
 
