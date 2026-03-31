@@ -19,6 +19,8 @@ import {
   Target,
   StickyNote,
 } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 interface RelatorioPanelProps {
   onBack: () => void;
@@ -113,6 +115,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   const [relatorioPreviewUser, setRelatorioPreviewUser] = useState<RelatorioUser | null>(null);
   const [historicoUser, setHistoricoUser] = useState<RelatorioUser[]>(EMPTY_HISTORICO_USER);
   const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
+  const [search, setSearch] = useState('');
 
   const pendentes = reportData.filter((r) => r.situacao === 'Pendente').length;
   const vencidos = reportData.filter((r) => r.situacao === 'Vencido').length;
@@ -160,32 +163,38 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
       ? historicoUser
       : historicoUser.filter((r) => r.modulo === moduloSelecionadoUser);
 
+  const userModuleFilters = MODULOS_USER.map((m) => ({
+    id: m.id,
+    label: m.nome,
+    icon: m.icone,
+  }));
+
   // ---------- Variante USER: tela de Relatórios do usuário/cobrador ----------
   if (variant === 'user') {
     return (
-      <div className={hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6'}>
-        <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
-          {!hideInlineBack && (
-            <button type="button" onClick={onBack} className="p-2 hover:bg-japhub-gray-light rounded-lg transition-colors">
-              <ArrowLeft className="w-6 h-6 text-japhub-gray-medium" />
-            </button>
-          )}
-          <div className="flex-1">
-            <h2 className="text-2xl font-semibold text-japhub-black">RELATÓRIOS</h2>
-            <p className="text-japhub-gray-medium mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
-          </div>
-          <div className="flex items-center gap-3 bg-white rounded-xl border-2 border-japhub-gray-light p-4">
-            <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
-              <FileText className="w-5 h-5 text-white" />
-            </div>
-            <div>
-              <p className="font-semibold text-japhub-black">João Silva</p>
-              <p className="text-sm text-japhub-gray-medium">Cobrador</p>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={userModuleFilters}
+            activeFilter={moduloSelecionadoUser}
+            onFilterChange={(id) => setModuloSelecionadoUser(id as ModuloSelecionadoUser)}
+            searchPlaceholder="Buscar relatórios..."
+            searchValue={search}
+            onSearchChange={setSearch}
+            rightActions={
+              <button
+                type="button"
+                onClick={handleGerarRelatorioUser}
+                className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
+              >
+                <FileText className="w-4 h-4" />
+                Gerar Relatório
+              </button>
+            }
+          />
+        }
+        metrics={
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
               <div className="w-10 h-10 bg-japhub-gray-dark rounded-lg flex items-center justify-center">
@@ -223,39 +232,13 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <p className="text-xl font-bold text-japhub-black">{MODULOS_USER.length}</p>
           </div>
         </div>
-
-        <div className="bg-japhub-gray-light rounded-xl border-2 border-japhub-gray-medium/15 p-6 mb-8">
+        }
+      >
+        <div className="bg-japhub-gray-light rounded-xl border-2 border-japhub-gray-medium/15 p-6">
           <h3 className="text-2xl font-semibold text-japhub-black mb-6 flex items-center gap-2">
             <Filter className="w-6 h-6 text-japhub-gray-medium" />
             Gerar Novo Relatório
           </h3>
-
-          <div className="mb-6">
-            <label className="block text-sm font-semibold text-japhub-gray-medium mb-3">Selecione o Módulo</label>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
-              {MODULOS_USER.map((modulo) => {
-                const Icone = modulo.icone;
-                const selected = moduloSelecionadoUser === modulo.id;
-                return (
-                  <button
-                    key={modulo.id}
-                    type="button"
-                    onClick={() => setModuloSelecionadoUser(modulo.id)}
-                    className={`p-4 rounded-xl border-2 transition-all flex flex-col items-center gap-2 ${
-                      selected ? `${getCorClasseUser(modulo.cor, 'border')} scale-105 ${getCorClasseUser(modulo.cor, 'bgCard')}` : 'border-japhub-gray-light bg-white hover:border-japhub-gray-medium'
-                    }`}
-                  >
-                    <div className={`w-10 h-10 ${selected ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center`}>
-                      <Icone className={`w-5 h-5 ${selected ? 'text-white' : 'text-japhub-gray-medium'}`} />
-                    </div>
-                    <span className={`text-sm font-medium text-center ${selected ? getCorClasseUser(modulo.cor, 'text') : 'text-japhub-gray-medium'}`}>
-                      {modulo.nome}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
 
           <div className="mb-6">
             <label className="block text-sm font-semibold text-japhub-gray-medium mb-3">Selecione o Período</label>
@@ -482,50 +465,49 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </div>
           </div>
         )}
-      </div>
+      </JappayPageScaffold>
     );
   }
 
   // ---------- Variante ADMIN: Relatórios de Cobrança (tabela/gráfico) ----------
-  return (
-    <div className="bg-japhub-gray-light px-6 sm:px-6 pb-6 pt-0">
-      <div className="mb-6">
-        {!hideInlineBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black mb-4 transition-colors font-medium"
-          >
-            <ArrowLeft className="w-5 h-5" />
-            Voltar
-          </button>
-        )}
-        <div className="flex items-center justify-between flex-wrap gap-4">
-          <div>
-            <h1 className="text-2xl font-bold text-japhub-black">Relatórios de Cobrança</h1>
-            <p className="text-japhub-gray-medium mt-1">Dados desde 2013 (Sanpro)</p>
-          </div>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
-            >
-              <Filter className="w-4 h-4" />
-              {showFilters ? 'Ocultar Filtros' : 'Exibir Filtros'}
-            </button>
-            <button
-              type="button"
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
-            >
-              <Download className="w-4 h-4" />
-              Exportar
-            </button>
-          </div>
-        </div>
-      </div>
+  const adminViewOptions = [
+    { id: 'table' as const, label: 'Tabela', icon: Table },
+    { id: 'chart' as const, label: 'Gráfico', icon: BarChart3 },
+  ];
 
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          views={adminViewOptions}
+          activeView={viewMode}
+          onViewChange={(id) => setViewMode(id as 'table' | 'chart')}
+          searchPlaceholder="Buscar relatórios..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          rightActions={
+            <>
+              <button
+                type="button"
+                onClick={() => setShowFilters(!showFilters)}
+                className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+              >
+                <Filter className="w-4 h-4" />
+                {showFilters ? 'Ocultar Filtros' : 'Filtros'}
+              </button>
+              <button
+                type="button"
+                onClick={handleExport}
+                className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" />
+                Exportar
+              </button>
+            </>
+          }
+        />
+      }
+    >
       {showFilters && (
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 mb-6">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -617,28 +599,6 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                 ))}
               </div>
             </div>
-          </div>
-          <div className="flex items-center gap-2 bg-japhub-gray-light rounded-lg p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode('table')}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === 'table' ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:text-japhub-black'
-              }`}
-              title="Visualizar Tabela"
-            >
-              <Table className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('chart')}
-              className={`p-2 rounded-lg transition-colors ${
-                viewMode === 'chart' ? 'bg-japhub-gray-dark text-white' : 'text-japhub-gray-medium hover:text-japhub-black'
-              }`}
-              title="Visualizar Gráfico"
-            >
-              <BarChart3 className="w-5 h-5" />
-            </button>
           </div>
         </div>
       </div>
@@ -772,6 +732,6 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 }

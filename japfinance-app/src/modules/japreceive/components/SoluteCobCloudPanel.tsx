@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight } from 'lucide-react';
-import { JAPRECEIVE_PAGE_BG } from '../theme';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteClientOption, SoluteListPage } from '../../../services/japreceive/types';
 import { Button } from '../../../components/ui/Button';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 type SoluteTab = 'titulos' | 'devedores' | 'ocorrencias' | 'devolucoes';
 
@@ -24,6 +25,13 @@ interface SoluteCobCloudPanelProps {
   hideInlineBack?: boolean;
 }
 
+const TAB_FILTERS = [
+  { id: 'titulos' as const, label: 'Títulos' },
+  { id: 'devedores' as const, label: 'Devedores' },
+  { id: 'ocorrencias' as const, label: 'Ocorrências' },
+  { id: 'devolucoes' as const, label: 'Devoluções' },
+];
+
 export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCobCloudPanelProps) {
   const [clients, setClients] = useState<SoluteClientOption[]>([]);
   const [client, setClient] = useState<string>('japura');
@@ -32,6 +40,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
   const [data, setData] = useState<SoluteListPage | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -93,130 +102,94 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
   const canNext = (data?.query.length ?? 0) >= PAGE_SIZE;
   const canPrev = page > 0;
 
-  const tabLabel: Record<SoluteTab, string> = {
-    titulos: 'Títulos',
-    devedores: 'Devedores',
-    ocorrencias: 'Ocorrências',
-    devolucoes: 'Devoluções',
-  };
-
   return (
-    <div className={`space-y-4`}>
-      <div className="mx-auto max-w-[1440px]">
-        {!hideInlineBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium transition-colors hover:text-japhub-gray-dark"
-          >
-            <ArrowLeft className="size-4 shrink-0" />
-            Voltar ao painel do admin
-          </button>
-        )}
-
-        <header className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-japhub-gray-dark sm:text-2xl">Solute</h1>
-          <p className="mt-1 text-sm text-japhub-gray-medium">
-            Consulta à assessoria de cobrança (somente administradores).
-          </p>
-        </header>
-
-        {clients.length === 0 ? (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={TAB_FILTERS}
+          activeFilter={tab}
+          onFilterChange={(id) => {
+            setTab(id as SoluteTab);
+            setPage(0);
+          }}
+          searchPlaceholder="Buscar..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          customActions={
+            clients.length > 0 ? (
+              <select
+                value={client}
+                onChange={(e) => {
+                  setClient(e.target.value);
+                  setPage(0);
+                }}
+                className="h-9 rounded-lg border border-japhub-gray-light bg-white px-3 text-sm text-japhub-gray-dark"
+              >
+                {clients.map((c) => (
+                  <option key={c.key} value={c.key}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            ) : undefined
+          }
+          rightActions={
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canPrev || loading}
+                className="rounded-lg border-japhub-gray-light"
+                onClick={() => setPage((p) => Math.max(0, p - 1))}
+              >
+                <ChevronLeft className="size-4" />
+                Anterior
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={!canNext || loading}
+                className="rounded-lg border-japhub-gray-light"
+                onClick={() => setPage((p) => p + 1)}
+              >
+                Próxima
+                <ChevronRight className="size-4" />
+              </Button>
+            </>
+          }
+        />
+      }
+      notice={
+        clients.length === 0 ? (
           <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             Nenhum cliente Solute disponível ou integração inativa. Configure{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_COMPANY</code> e{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_CLIENT_*</code> no backend.
           </div>
-        ) : (
-          <>
-            <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium sm:min-w-[200px]">
-                Empresa (credor)
-                <select
-                  value={client}
-                  onChange={(e) => {
-                    setClient(e.target.value);
-                    setPage(0);
-                  }}
-                  className="rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-gray-dark"
-                >
-                  {clients.map((c) => (
-                    <option key={c.key} value={c.key}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(tabLabel) as SoluteTab[]).map((t) => (
-                  <button
-                    key={t}
-                    type="button"
-                    onClick={() => {
-                      setTab(t);
-                      setPage(0);
-                    }}
-                    className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
-                      tab === t
-                        ? 'border-black bg-black text-white'
-                        : 'border-japhub-gray-light bg-white text-japhub-gray-medium hover:bg-japhub-gray-light'
-                    }`}
-                  >
-                    {tabLabel[t]}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-japhub-gray-medium">
-                Página {page + 1}
-                {data ? ` · até ${data.query.length} registros nesta página` : ''}
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!canPrev || loading}
-                  className="rounded-lg border-japhub-gray-light"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
-                >
-                  <ChevronLeft className="size-4" />
-                  Anterior
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={!canNext || loading}
-                  className="rounded-lg border-japhub-gray-light"
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Próxima
-                  <ChevronRight className="size-4" />
-                </Button>
-              </div>
-            </div>
-
-            {error && (
-              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-                {error}
-              </div>
-            )}
-
-            {loading ? (
-              <p className="text-sm text-japhub-gray-medium">Carregando…</p>
-            ) : (
-              <div className="overflow-x-auto rounded-xl border border-japhub-gray-light bg-white">
-                <SoluteTable tab={tab} rows={data?.query ?? []} />
-              </div>
-            )}
-          </>
-        )}
-      </div>
-    </div>
+        ) : error ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+            {error}
+          </div>
+        ) : undefined
+      }
+      afterMetrics={
+        data ? (
+          <p className="text-sm text-japhub-gray-medium">
+            Página {page + 1} · até {data.query.length} registros nesta página
+          </p>
+        ) : undefined
+      }
+    >
+      {clients.length === 0 ? null : loading ? (
+        <p className="text-sm text-japhub-gray-medium">Carregando…</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border border-japhub-gray-light bg-white">
+          <SoluteTable tab={tab} rows={data?.query ?? []} />
+        </div>
+      )}
+    </JappayPageScaffold>
   );
 }
 

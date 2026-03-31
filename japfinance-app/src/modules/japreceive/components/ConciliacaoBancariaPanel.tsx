@@ -14,11 +14,19 @@ import {
   ChevronDown,
   ChevronUp,
 } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
 import { japreceiveApi, type JapReceiveConciliacaoItem, type JapReceiveConciliacaoLancamento } from '../../../services/japreceive/japreceiveApi';
 import { ConciliacaoDetalheView } from './ConciliacaoDetalheView';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+
+const EMPRESA_FILTERS = [
+  { id: 'JAPURA', label: 'JAPURÁ' },
+  { id: 'MSM', label: 'MSM' },
+];
 
 export function ConciliacaoBancariaPanel() {
   const [processando, setProcessando] = useState(false);
+  const [search, setSearch] = useState('');
   const [acaoRapidaEmAndamento, setAcaoRapidaEmAndamento] = useState<string | null>(null);
   const [baixandoPdfId, setBaixandoPdfId] = useState<string | null>(null);
   const [carregandoHistorico, setCarregandoHistorico] = useState(false);
@@ -190,17 +198,19 @@ export function ConciliacaoBancariaPanel() {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="max-w-[1440px] mx-auto space-y-5">
-        {/* Título movido para o header do FinanceLayout */}
-        {erroTela && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-            {erroTela}
-          </div>
-        )}
-
-      {/* Cards de Resumo do Último Relatório */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={EMPRESA_FILTERS}
+          activeFilter={empresa}
+          onFilterChange={(id) => setEmpresa(id as 'JAPURA' | 'MSM')}
+          searchPlaceholder="Buscar conciliações..."
+          searchValue={search}
+          onSearchChange={setSearch}
+        />
+      }
+      metrics={
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
         <div className="bg-white rounded-xl border border-japhub-gray-light p-4 transition-all duration-200">
           <div className="flex items-start justify-between mb-3">
             <div>
@@ -257,25 +267,21 @@ export function ConciliacaoBancariaPanel() {
           <p className="text-sm text-japhub-gray-medium">Entrada total divergente</p>
         </div>
       </div>
-
+      }
+      notice={
+        erroTela ? (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            {erroTela}
+          </div>
+        ) : undefined
+      }
+    >
       {/* Painel de Processamento */}
       <div className="bg-white rounded-xl border border-japhub-gray-light p-5">
         <h2 className="text-base font-bold text-japhub-gray-dark mb-4 flex items-center gap-2">
           <Upload className="w-4 h-4 text-blue-600" />
           Nova Conciliação Semanal
         </h2>
-        <div className="mb-3">
-          <label className="block text-sm font-semibold text-japhub-gray-dark mb-2">Empresa</label>
-          <select
-            value={empresa}
-            onChange={(e) => setEmpresa(e.target.value as 'JAPURA' | 'MSM')}
-            className="h-10 px-3 rounded-lg border border-japhub-gray-light text-sm bg-white"
-          >
-            <option value="JAPURA">JAPURÁ</option>
-            <option value="MSM">MSM</option>
-          </select>
-        </div>
-
         <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
           <p className="font-semibold">Semana de processamento sugerida</p>
           <p className="mt-1">
@@ -576,7 +582,6 @@ export function ConciliacaoBancariaPanel() {
           )}
         </div>
       </div>
-      </div>
-    </div>
+    </JappayPageScaffold>
   );
 }
