@@ -2,15 +2,6 @@ import { useState, useEffect, useCallback } from 'react';
 import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
-interface UpdateHistoryEntry {
-  id: string;
-  description: string;
-  author: string;
-  dateTime: string;
-}
-
-const EMPTY_UPDATE_HISTORY: UpdateHistoryEntry[] = [];
-
 interface NoticeBoardProps {
   /** Admin: Mural com criar/fixar/excluir. User: apenas leitura com histórico de atualizações. */
   mode?: 'admin' | 'user';
@@ -165,25 +156,6 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
             </div>
           )}
 
-          {/* Histórico de Atualizações (placeholder para futura integração) */}
-          {EMPTY_UPDATE_HISTORY.length > 0 && (
-            <>
-              <h3 className="text-lg font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
-              <div className="space-y-4">
-                {EMPTY_UPDATE_HISTORY.map((entry) => (
-                  <div
-                    key={entry.id}
-                    className="bg-white rounded-xl border border-japhub-gray-light p-5 shadow-sm"
-                  >
-                    <p className="text-japhub-black font-medium">{entry.description}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-2">
-                      {entry.author} • {entry.dateTime}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </>
-          )}
         </div>
       </div>
     );

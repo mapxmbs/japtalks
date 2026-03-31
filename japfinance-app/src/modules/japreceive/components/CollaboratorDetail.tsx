@@ -217,31 +217,17 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               metaCumprida ? 'bg-success-50 border-success-300' : 'bg-error-50 border-error-300'
             }`}
           >
-            {metaCumprida ? (
-              <>
-                <div className="w-12 h-12 rounded-full bg-success-500 flex items-center justify-center flex-shrink-0">
-                  <CheckCircle2 className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="font-bold text-success-900">Meta cumprida</p>
-                  <p className="text-sm text-success-800">
-                    Arrecadado R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
-                  </p>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="w-12 h-12 rounded-full bg-error-500 flex items-center justify-center flex-shrink-0">
-                  <XCircle className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <p className="font-bold text-error-900">Meta não cumprida</p>
-                  <p className="text-sm text-error-800">
-                    Arrecadado R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
-                  </p>
-                </div>
-              </>
-            )}
+            <div className={`w-12 h-12 rounded-full ${metaCumprida ? 'bg-success-500' : 'bg-error-500'} flex items-center justify-center flex-shrink-0`}>
+              {metaCumprida ? <CheckCircle2 className="w-6 h-6 text-white" /> : <XCircle className="w-6 h-6 text-white" />}
+            </div>
+            <div>
+              <p className={`font-bold ${metaCumprida ? 'text-success-900' : 'text-error-900'}`}>
+                {metaCumprida ? 'Meta cumprida' : 'Meta não cumprida'}
+              </p>
+              <p className={`text-sm ${metaCumprida ? 'text-success-800' : 'text-error-800'}`}>
+                Arrecadado R$ {collaborator.collected.toLocaleString('pt-BR')} de R$ {collaborator.meta.toLocaleString('pt-BR')} ({collaborator.performance}%)
+              </p>
+            </div>
           </div>
         </div>
       </div>

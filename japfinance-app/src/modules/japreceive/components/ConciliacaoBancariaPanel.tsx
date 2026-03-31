@@ -174,7 +174,6 @@ export function ConciliacaoBancariaPanel() {
   };
 
   const ultimoRelatorio = historico[0];
-  const existeHistorico = historico.length > 0;
 
   if (detalheConciliacaoId) {
     return (

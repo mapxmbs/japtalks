@@ -14,7 +14,23 @@ import { logger } from '../../utils/logger';
 import { getSerasaService } from './serasaService';
 
 const engine = new ReguaEngineService(prisma);
-const CORTE_SOLUTI = new Date('2025-12-31T23:59:59.999Z');
+
+function getCorteSoluti(): Date | null {
+  const raw = process.env['JAPRECEIVE_CORTE_SOLUTI']?.trim();
+  if (!raw) return null;
+
+  const parsed = new Date(raw);
+  if (!Number.isFinite(parsed.getTime())) {
+    logger.warn('[Regua] JAPRECEIVE_CORTE_SOLUTI invalido; corte SOLUTI desabilitado', {
+      rawValue: raw,
+    });
+    return null;
+  }
+
+  return parsed;
+}
+
+const CORTE_SOLUTI = getCorteSoluti();
 
 function formatCurrencyBRL(value: number): string {
   return value.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -108,6 +124,7 @@ function normalizarNomeParaMatch(nome: string): string {
   return (nome ?? '')
     .trim()
     .toUpperCase()
+    .replace(/[^A-Z0-9\s]/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/[Ç]/g, 'C')
     .replace(/[ÃÂÁÀ]/g, 'A')
@@ -119,6 +136,15 @@ function normalizarNomeParaMatch(nome: string): string {
 
 type PerfilCobrador = 'APRENDIZ' | 'APRENDIZ2' | 'REBECCA' | 'ANDRE' | 'KAMILLA' | 'JOANNE';
 const PERFIS_CARTEIRA: ReadonlyArray<PerfilCobrador> = ['APRENDIZ', 'APRENDIZ2', 'REBECCA', 'ANDRE', 'KAMILLA', 'JOANNE'];
+
+function hasWholePhrase(haystack: string, needle: string): boolean {
+  return ` ${haystack} `.includes(` ${needle} `);
+}
+
+function isSpecificEnoughForPhraseMatch(value: string): boolean {
+  const tokens = value.split(' ').filter((token) => token.length >= 3);
+  return tokens.length >= 2 || value.replace(/\s+/g, '').length >= 12;
+}
 
 /**
  * Quando existir 2º aprendiz (APRENDIZ2), volte a dividir com hash do clienteId.
@@ -133,7 +159,10 @@ function isCliente50Maiores(clienteNome: string | null | undefined): boolean {
   if (!clienteNome?.trim()) return false;
   const norm = normalizarNomeParaMatch(clienteNome);
   return NOMES_50_MAIORES.some(
-    (n) => n === norm || norm.includes(n) || n.includes(norm)
+    (n) =>
+      n === norm ||
+      (isSpecificEnoughForPhraseMatch(n) && hasWholePhrase(norm, n)) ||
+      (isSpecificEnoughForPhraseMatch(norm) && hasWholePhrase(n, norm))
   );
 }
 
@@ -150,7 +179,7 @@ async function getPerfilByTituloEtapa(
   etapa: { code: string; diaOffset: number }
 ): Promise<PerfilCobrador | null> {
   // SOLUTI não entra em fila interna.
-  if (new Date(titulo.vencimento) <= CORTE_SOLUTI) return null;
+  if (CORTE_SOLUTI && new Date(titulo.vencimento) <= CORTE_SOLUTI) return null;
 
   const is50Maiores = isCliente50Maiores(titulo.cliente?.nome);
   // 50 Maiores: apenas etapas MANUAIS (D+10 em diante) → JOANNE.
@@ -337,7 +366,7 @@ export async function runReguaJobContinuo(): Promise<void> {
           include: { cliente: { include: { contatos: true } } },
         });
         if (!titulo) continue;
-        if (new Date(titulo.vencimento) <= CORTE_SOLUTI) {
+        if (CORTE_SOLUTI && new Date(titulo.vencimento) <= CORTE_SOLUTI) {
           // SOLUTI: título fora da fila interna.
           await engine.atualizarStatusExecucao(p.id, 'CANCELADO');
           processados++;
@@ -425,9 +454,11 @@ export async function runReguaJobContinuo(): Promise<void> {
             select: { userId: true },
           });
           if (fallback?.userId) {
+            logger.warn('[Regua] Etapa manual sem perfil, usando fallback', { tituloId: p.tituloId, etapaCode: p.etapaCode, fallbackUserId: fallback.userId });
             await ensureAtribuicaoEResponsavel(p.tituloId, p.etapaCode, fallback.userId);
             await engine.atualizarStatusExecucao(p.id, 'DISPARADO');
           } else {
+            logger.warn('[Regua] Etapa manual sem perfil e sem fallback', { tituloId: p.tituloId, etapaCode: p.etapaCode });
             await engine.atualizarStatusExecucao(p.id, 'FALHOU');
           }
           processados++;
@@ -516,7 +547,7 @@ export async function runReguaCarteiraSemanal(): Promise<RunReguaCarteiraSemanal
         statusFila: { in: ['PENDENTE', 'EM_ATENDIMENTO'] },
         dataAtribuicao: { lt: segundaAtual },
         titulo: {
-          vencimento: { gt: CORTE_SOLUTI },
+          ...(CORTE_SOLUTI ? { vencimento: { gt: CORTE_SOLUTI } } : {}),
           dataLiquidacao: null,
           saldo: { gt: 0 },
         },
@@ -548,7 +579,11 @@ export async function runReguaCarteiraSemanal(): Promise<RunReguaCarteiraSemanal
       const titulos = await prisma.japReceiveTitulo.findMany({
         where: {
           // Carteira semanal: tudo que venceu na semana anterior (seg–dom) e ainda está em aberto.
-          vencimento: { gte: segunda, lte: domingo, gt: CORTE_SOLUTI },
+          vencimento: {
+            gte: segunda,
+            lte: domingo,
+            ...(CORTE_SOLUTI ? { gt: CORTE_SOLUTI } : {}),
+          },
           dataLiquidacao: null,
           saldo: { gt: 0 },
         },

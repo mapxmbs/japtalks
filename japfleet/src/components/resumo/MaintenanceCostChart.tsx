@@ -105,8 +105,8 @@ export const MaintenanceCostChart: React.FC = () => {
                 width={60}
               />
               <Tooltip
-                formatter={(value: number | undefined) => [
-                  value != null ? formatCurrency(value) : '-',
+                formatter={(value) => [
+                  typeof value === 'number' ? formatCurrency(value) : '-',
                   'Custo',
                 ]}
                 contentStyle={{

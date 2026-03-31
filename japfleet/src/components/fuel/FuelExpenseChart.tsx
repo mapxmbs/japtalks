@@ -59,8 +59,8 @@ export const FuelExpenseChart: React.FC<FuelExpenseChartProps> = ({ chartData, l
                 width={60}
               />
               <Tooltip
-                formatter={(value: number | undefined) => [
-                  value != null ? formatCurrency(value) : '-',
+                formatter={(value) => [
+                  typeof value === 'number' ? formatCurrency(value) : '-',
                   'Custo Mensal',
                 ]}
                 contentStyle={{

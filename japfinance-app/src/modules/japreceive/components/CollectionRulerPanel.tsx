@@ -123,42 +123,6 @@ const statusReativaMap: Record<StatusReativa, { label: string; color: string }> 
   'fila-espera': { label: 'Fila de Espera', color: 'bg-warning-100 text-warning-800 border-warning-200' },
 };
 
-// Atribuir Títulos – cobradores e títulos (designer AtribuirTitulosInterface)
-interface CobradorCard {
-  id: string;
-  nome: string;
-  nivel: string;
-  cobrancasAtivas: number;
-  taxaSucesso: number;
-  valorRecuperado: number;
-}
-interface TituloAtribuir {
-  id: string;
-  cliente: string;
-  doc?: string;
-  valor: number;
-  vencimento: string;
-  diasAtraso: number;
-  empresa: string;
-  estabelecimento: string;
-  situacaoTitulo: 'normal' | 'spc';
-  /** Carteira/regra (ex.: 50_MAIORES). Removido do banco; exibição opcional. */
-  regraCobranca?: string;
-  atribuido: boolean;
-  cobradorId?: string;
-}
-const EMPTY_TITULOS_DISPONIVEIS: TituloAtribuir[] = [];
-
-function resumoToCobradorCard(r: import('../../../services/japreceive/types').CobradorResumoItem): CobradorCard {
-  return {
-    id: r.id,
-    nome: r.name,
-    nivel: r.performanceLevel ?? '—',
-    cobrancasAtivas: r.pendingTitles ?? 0,
-    taxaSucesso: r.successRate ?? 0,
-    valorRecuperado: r.collected ?? 0,
-  };
-}
 
 function ligacaoReativaApiToLocal(l: import('../../../services/japreceive/types').JapReceiveLigacaoReativaItem): LigacaoReativa {
   const statusMap: Record<string, StatusReativa> = {
@@ -227,7 +191,7 @@ function formatDateTimeBR(iso: string) {
   return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 }
 
-type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'atribuir-titulos' | 'historicos' | 'revisitas';
+type TabValue = 'cobrancas-semanais' | 'ligacoes-reativas' | 'regua-automatica' | 'historicos' | 'revisitas';
 
 function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
   const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
@@ -247,22 +211,6 @@ function apiTituloToReguaTitulo(item: JapReceiveTituloListItem): ReguaTitulo {
   };
 }
 
-function apiTituloToTituloAtribuir(item: JapReceiveTituloListItem): TituloAtribuir {
-  const venc = typeof item.vencimento === 'string' ? item.vencimento : new Date(item.vencimento).toISOString().slice(0, 10);
-  return {
-    id: item.id,
-    cliente: item.cliente?.nome ?? '—',
-    doc: item.doc ?? item.cliente?.doc ?? undefined,
-    valor: item.valor,
-    vencimento: venc,
-    diasAtraso: item.diasAtraso ?? 0,
-    empresa: item.nomeEmpresa ?? item.estabelecimento ?? '—',
-    estabelecimento: item.estabelecimento ?? '—',
-    situacaoTitulo: 'normal',
-    regraCobranca: '—',
-    atribuido: false,
-  };
-}
 
 export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: CollectionRulerPanelProps) {
   const { config } = useJapReceiveConfig();
@@ -272,11 +220,8 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
   const [loadingTitulos, setLoadingTitulos] = useState(true);
   const [activeTab, setActiveTab] = useState<TabValue>('regua-automatica');
 
-  const [cobradores, setCobradores] = useState<CobradorCard[]>([]);
-  const [loadingCobradores, setLoadingCobradores] = useState(true);
   const [cobrancasSemanais, setCobrancasSemanais] = useState<CobrancaSemanal[]>([]);
   const [erroTitulos, setErroTitulos] = useState<string | null>(null);
-  const [erroCobradores, setErroCobradores] = useState<string | null>(null);
   const [erroLigacoes, setErroLigacoes] = useState<string | null>(null);
   const [erroHistoricos, setErroHistoricos] = useState<string | null>(null);
   const [loadingCall, setLoadingCall] = useState(false);
@@ -291,7 +236,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
       .then(({ items }) => {
         if (cancelled) return;
         setTitulos(items.map(apiTituloToReguaTitulo));
-        setTitulosAtribuir(items.map(apiTituloToTituloAtribuir));
       })
       .catch((err) => {
         if (!cancelled) {
@@ -327,26 +271,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     fetchCobrancasSemanais();
   }, [fetchCobrancasSemanais]);
 
-  useEffect(() => {
-    let cancelled = false;
-    setErroCobradores(null);
-    setLoadingCobradores(true);
-    japreceiveApi
-      .getCobradoresResumo()
-      .then((list) => {
-        if (!cancelled) setCobradores(Array.isArray(list) ? list.map(resumoToCobradorCard) : []);
-      })
-      .catch((err) => {
-        if (!cancelled) {
-          setCobradores([]);
-          setErroCobradores(err?.response?.data?.message || err?.message || 'Erro ao carregar cobradores.');
-        }
-      })
-      .finally(() => {
-        if (!cancelled) setLoadingCobradores(false);
-      });
-    return () => { cancelled = true; };
-  }, []);
 
   const [loadingLigacoes, setLoadingLigacoes] = useState(true);
 
@@ -704,65 +628,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     dataFimHist !== '',
   ].filter(Boolean).length;
 
-  // Atribuir Títulos – segunda tela (cobrador selecionado + títulos em lote)
-  const [cobradorSelecionado, setCobradorSelecionado] = useState<CobradorCard | null>(null);
-  const [titulosAtribuir, setTitulosAtribuir] = useState<TituloAtribuir[]>(EMPTY_TITULOS_DISPONIVEIS);
-  const [titulosSelecionados, setTitulosSelecionados] = useState<string[]>([]);
-  const [buscaAtrib, setBuscaAtrib] = useState('');
-  const [filtroValorAtrib, setFiltroValorAtrib] = useState<string>('todos');
-  const [filtroSituacaoAtrib, setFiltroSituacaoAtrib] = useState<string>('todos');
-  const [filtroRegraAtrib, setFiltroRegraAtrib] = useState<string>('todos');
-
-  const titulosDisponiveisAtrib = titulosAtribuir.filter((t) => !t.atribuido);
-  const titulosFiltradosAtrib = titulosDisponiveisAtrib.filter((titulo) => {
-    const matchBusca = !buscaAtrib.trim() || titulo.cliente.toLowerCase().includes(buscaAtrib.toLowerCase()) || (titulo.doc ?? '').includes(buscaAtrib);
-    let matchValor = true;
-    if (filtroValorAtrib === 'acima20k') matchValor = titulo.valor >= 20000;
-    else if (filtroValorAtrib === 'abaixo20k') matchValor = titulo.valor < 20000;
-    const matchSituacao = filtroSituacaoAtrib === 'todos' || titulo.situacaoTitulo === filtroSituacaoAtrib;
-    const matchRegra = filtroRegraAtrib === 'todos' || (titulo.regraCobranca ?? '—') === filtroRegraAtrib;
-    return matchBusca && matchValor && matchSituacao && matchRegra;
-  });
-
-  const handleToggleTituloAtrib = (tituloId: string) => {
-    setTitulosSelecionados((prev) => (prev.includes(tituloId) ? prev.filter((id) => id !== tituloId) : [...prev, tituloId]));
-  };
-  const handleToggleTodosAtrib = () => {
-    if (titulosSelecionados.length === titulosFiltradosAtrib.length) setTitulosSelecionados([]);
-    else setTitulosSelecionados(titulosFiltradosAtrib.map((t) => t.id));
-  };
-  const [mensagemAtribuicaoSucesso, setMensagemAtribuicaoSucesso] = useState<string | null>(null);
-  const [erroAtribuicao, setErroAtribuicao] = useState<string | null>(null);
-
-  const handleAtribuirTitulos = async () => {
-    if (!cobradorSelecionado || titulosSelecionados.length === 0) return;
-    setErroAtribuicao(null);
-    setMensagemAtribuicaoSucesso(null);
-    try {
-      const { attributed } = await japreceiveApi.postAtribuirTitulos(cobradorSelecionado.id, titulosSelecionados);
-      setTitulosAtribuir((prev) =>
-        prev.map((t) => (titulosSelecionados.includes(t.id) ? { ...t, atribuido: true, cobradorId: cobradorSelecionado.id } : t))
-      );
-      setTitulosSelecionados([]);
-      setMensagemAtribuicaoSucesso(
-        `${attributed} título(s) atribuído(s) a ${cobradorSelecionado.nome}. Quando ${cobradorSelecionado.nome} acessar a aba Cobranças Semanais (com o login dele), os títulos aparecerão lá.`
-      );
-      fetchCobrancasSemanais();
-      setTimeout(() => setMensagemAtribuicaoSucesso(null), 8000);
-    } catch {
-      setErroAtribuicao('Erro ao salvar atribuição. Verifique a conexão e tente novamente.');
-    }
-  };
-  const handleVoltarCobrador = () => {
-    setCobradorSelecionado(null);
-    setTitulosSelecionados([]);
-  };
-  const handleLimparFiltrosAtrib = () => {
-    setBuscaAtrib('');
-    setFiltroValorAtrib('todos');
-    setFiltroSituacaoAtrib('todos');
-    setFiltroRegraAtrib('todos');
-  };
 
   const getRegraColor = (regra: string) => {
     const colors: Record<string, string> = {
@@ -1221,244 +1086,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         </div>
       )}
 
-      {/* Conteúdo: Atribuir Títulos – duas telas (designer AtribuirTitulosInterface) */}
-      {activeTab === 'atribuir-titulos' && (
-        <div className={`${palette.card} rounded-lg p-4 sm:p-6 shadow-sm`}>
-          {!cobradorSelecionado ? (
-            <>
-              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-                <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Atribuir Títulos aos Cobradores</h2>
-                <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Selecione um cobrador para atribuir títulos em lote</p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {erroCobradores && (
-                  <div className="col-span-full rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                    {erroCobradores}
-                  </div>
-                )}
-                {loadingCobradores ? (
-                  <p className="text-japhub-gray-medium col-span-full py-8 text-center">Carregando cobradores...</p>
-                ) : cobradores.length === 0 ? (
-                  <p className="text-japhub-gray-medium col-span-full py-8 text-center">Nenhum cobrador encontrado.</p>
-                ) : (
-                cobradores.map((cob) => (
-                  <div
-                    key={cob.id}
-                    role="button"
-                    tabIndex={0}
-                    onClick={() => setCobradorSelecionado(cob)}
-                    onKeyDown={(e) => e.key === 'Enter' && setCobradorSelecionado(cob)}
-                    className="border border-japhub-gray-light rounded-lg p-4 hover:shadow-md transition-shadow cursor-pointer"
-                  >
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="size-12 rounded-full bg-japhub-gray-light flex items-center justify-center flex-shrink-0">
-                        <User className="size-6 text-japhub-gray-medium" />
-                      </div>
-                      <div>
-                        <h3 className="font-semibold text-japhub-black">{cob.nome}</h3>
-                        <p className="text-xs text-japhub-gray-medium">Cobrador {cob.nivel}</p>
-                      </div>
-                    </div>
-                    <div className="space-y-2 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Cobranças Ativas:</span>
-                        <span className="font-semibold text-japhub-black">{cob.cobrancasAtivas}</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Taxa Sucesso:</span>
-                        <span className="font-semibold text-success-600">{cob.taxaSucesso}%</span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-japhub-gray-medium">Recuperado:</span>
-                        <span className="font-semibold text-japhub-black">{formatCurrency(cob.valorRecuperado)}</span>
-                      </div>
-                    </div>
-                    <Button className="w-full mt-3 bg-japhub-gray-dark hover:bg-japhub-black text-white" size="sm" onClick={(e) => { e.stopPropagation(); setCobradorSelecionado(cob); }}>
-                      Atribuir Títulos
-                    </Button>
-                  </div>
-                ))
-                )}
-              </div>
-            </>
-          ) : (
-            <>
-              <div className="mb-4 pb-3 border-b border-japhub-gray-light bg-japhub-gray-light -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 sm:py-4">
-                <div className="flex items-center justify-between mb-2">
-                  <div>
-                    <h2 className="text-lg sm:text-xl font-semibold text-japhub-black">Atribuir Títulos para {cobradorSelecionado.nome}</h2>
-                    <p className="text-xs sm:text-sm text-japhub-gray-medium mt-1">Selecione os títulos e o cobrador. Os títulos atribuídos aparecerão na aba Cobranças Semanais do cobrador escolhido quando ele fizer login.</p>
-                  </div>
-                  <Button variant="outline" size="sm" onClick={handleVoltarCobrador} className="border-japhub-gray-light text-japhub-gray-medium">
-                    <ArrowLeft className="size-4 mr-2" />
-                    Voltar
-                  </Button>
-                </div>
-              </div>
-
-              {mensagemAtribuicaoSucesso && (
-                <div className="mb-4 rounded-lg border border-success-200 bg-success-50 p-3 text-sm text-success-800">
-                  {mensagemAtribuicaoSucesso}
-                </div>
-              )}
-              {erroAtribuicao && (
-                <div className="mb-4 rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-800">
-                  {erroAtribuicao}
-                </div>
-              )}
-
-              {/* Filtros */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 mb-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-japhub-gray-medium" />
-                  <input
-                    type="text"
-                    placeholder="Buscar cliente..."
-                    value={buscaAtrib}
-                    onChange={(e) => setBuscaAtrib(e.target.value)}
-                    className="w-full pl-9 pr-4 py-2 rounded-lg border border-japhub-gray-light focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-sm bg-white"
-                  />
-                </div>
-                <select value={filtroValorAtrib} onChange={(e) => setFiltroValorAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
-                  <option value="todos">Todos os Valores</option>
-                  <option value="acima20k">Acima de R$ 20.000</option>
-                  <option value="abaixo20k">Abaixo de R$ 20.000</option>
-                </select>
-                <select value={filtroSituacaoAtrib} onChange={(e) => setFiltroSituacaoAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
-                  <option value="todos">Todas as Situações</option>
-                  <option value="normal">Normal</option>
-                  <option value="spc">SPC</option>
-                </select>
-                <select value={filtroRegraAtrib} onChange={(e) => setFiltroRegraAtrib(e.target.value)} className="px-4 py-2 rounded-lg border border-japhub-gray-light bg-white text-sm focus-visible:ring-2 focus-visible:ring-neutral-400 text-japhub-black">
-                  <option value="todos">Todas as Réguas</option>
-                  <option value="D+15">D+15</option>
-                  <option value="D+20">D+20</option>
-                  <option value="D+27">D+27</option>
-                </select>
-                <Button variant="outline" className="border-japhub-gray-light text-japhub-gray-medium" onClick={handleLimparFiltrosAtrib}>
-                  <Filter className="size-4 mr-2" />
-                  Limpar Filtros
-                </Button>
-              </div>
-
-              {/* Ações em lote */}
-              <div className="flex flex-wrap items-center justify-between gap-3 mb-4 p-3 bg-japhub-gray-light rounded-lg border border-japhub-gray-light">
-                <div className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    id="select-all-atrib"
-                    checked={titulosFiltradosAtrib.length > 0 && titulosSelecionados.length === titulosFiltradosAtrib.length}
-                    onChange={handleToggleTodosAtrib}
-                    className="rounded border-japhub-gray-light text-japhub-black focus-visible:ring-neutral-400"
-                  />
-                  <label htmlFor="select-all-atrib" className="text-sm font-medium text-japhub-black cursor-pointer">
-                    Selecionar Todos ({titulosFiltradosAtrib.length})
-                  </label>
-                  {titulosSelecionados.length > 0 && (
-                    <span className="inline-flex items-center rounded-lg bg-japhub-gray-dark px-2 py-0.5 text-xs font-medium text-white">
-                      {titulosSelecionados.length} selecionado(s)
-                    </span>
-                  )}
-                </div>
-                <Button
-                  onClick={handleAtribuirTitulos}
-                  disabled={titulosSelecionados.length === 0}
-                  className="bg-japhub-gray-dark hover:bg-japhub-black text-white"
-                  size="sm"
-                >
-                  <Check className="size-4 mr-2" />
-                  Atribuir Títulos ({titulosSelecionados.length})
-                </Button>
-              </div>
-
-              {/* Lista de títulos */}
-              <div className="space-y-3">
-                {erroTitulos && (
-                  <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 text-sm text-warning-800">
-                    {erroTitulos}
-                  </div>
-                )}
-                {loadingTitulos ? (
-                  <div className="text-center py-12">
-                    <p className="text-japhub-gray-medium">Carregando títulos...</p>
-                  </div>
-                ) : titulosFiltradosAtrib.length === 0 ? (
-                  <div className="text-center py-12">
-                    <p className="text-japhub-gray-medium">Nenhum título disponível para atribuição</p>
-                  </div>
-                ) : (
-                  titulosFiltradosAtrib.map((titulo) => (
-                    <div
-                      key={titulo.id}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleToggleTituloAtrib(titulo.id)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleToggleTituloAtrib(titulo.id)}
-                      className={`border rounded-lg p-4 transition-all cursor-pointer ${
-                        titulosSelecionados.includes(titulo.id) ? 'border-black bg-japhub-gray-light shadow-md' : 'border-japhub-gray-light hover:shadow-md'
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <input
-                          type="checkbox"
-                          checked={titulosSelecionados.includes(titulo.id)}
-                          onChange={() => handleToggleTituloAtrib(titulo.id)}
-                          onClick={(e) => e.stopPropagation()}
-                          className="mt-1 rounded border-japhub-gray-light text-japhub-black focus-visible:ring-neutral-400"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 flex-wrap mb-2">
-                            <h3 className="font-semibold text-japhub-black">{titulo.cliente}</h3>
-                            <span className={`inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium ${titulo.situacaoTitulo === 'spc' ? 'bg-error-100 text-error-800 border-error-200' : 'bg-success-100 text-success-800 border-success-200'}`}>
-                              {titulo.situacaoTitulo === 'spc' ? 'SPC' : 'Normal'}
-                            </span>
-                            <span className="inline-flex rounded-lg border px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-800 border-neutral-200">
-                              {titulo.regraCobranca ?? '—'}
-                            </span>
-                          </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-sm">
-                            <div><span className="text-japhub-gray-medium">CPF/CNPJ: </span><span className="text-japhub-black font-medium">{titulo.doc ?? '—'}</span></div>
-                            <div><span className="text-japhub-gray-medium">Valor: </span><span className="text-japhub-black font-semibold">{formatCurrency(titulo.valor)}</span></div>
-                            <div><span className="text-japhub-gray-medium">Dias Atraso: </span><span className="text-error-600 font-semibold">{titulo.diasAtraso} dias</span></div>
-                            <div><span className="text-japhub-gray-medium">Vencimento: </span><span className="text-japhub-black">{formatDateBR(titulo.vencimento)}</span></div>
-                          </div>
-                          <div className="text-xs text-japhub-gray-medium mt-2">
-                            <span className="font-medium">{titulo.estabelecimento}</span> • {titulo.empresa}
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-
-              {/* Resumo */}
-              <div className="mt-6 pt-4 border-t border-japhub-gray-light">
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
-                  <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-japhub-black">{titulosDisponiveisAtrib.length}</p>
-                    <p className="text-xs text-japhub-gray-medium">Disponíveis</p>
-                  </div>
-                  <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-info-600">{titulosSelecionados.length}</p>
-                    <p className="text-xs text-japhub-gray-medium">Selecionados</p>
-                  </div>
-                  <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-japhub-black">
-                      {formatCurrency(titulosFiltradosAtrib.filter((t) => titulosSelecionados.includes(t.id)).reduce((sum, t) => sum + t.valor, 0))}
-                    </p>
-                    <p className="text-xs text-japhub-gray-medium">Valor Selecionado</p>
-                  </div>
-                  <div className="bg-japhub-gray-light rounded-lg p-3">
-                    <p className="text-2xl font-bold text-success-600">{titulosAtribuir.filter((t) => t.atribuido).length}</p>
-                    <p className="text-xs text-japhub-gray-medium">Já Atribuídos</p>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-      )}
 
       {/* Conteúdo: Históricos – regras de negócio e interface (HistoricosInterface) */}
       {activeTab === 'historicos' && (

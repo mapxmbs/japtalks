@@ -101,7 +101,7 @@ export function exportReportsCsv(
     lines.push('RANKING DE CONSUMO (km/L)');
     lines.push(row('Placa', 'Modelo', 'km/L'));
     for (const v of fuelRanking) {
-      lines.push(row(v.plate, v.model, v.kmPerLiter.toFixed(2)));
+      lines.push(row(v.plate, v.model, v.kmPerLiter != null ? v.kmPerLiter.toFixed(2) : '-'));
     }
   }
 

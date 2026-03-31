@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, BarChart3, Phone, Users } from 'lucide-react';
+import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, Phone, Users } from 'lucide-react';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe, SemanaMetaItem } from '../../../services/japreceive/types';
 
@@ -178,31 +178,6 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         <div className="mt-3 flex justify-between">
           <span className="text-sm font-medium text-japhub-gray-medium">Realizado: R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
           <span className="text-sm font-medium text-japhub-gray-medium">Meta: R$ {metaMensal.toLocaleString('pt-BR')}</span>
-        </div>
-      </div>
-
-      <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white shadow-sm">
-        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
-          <h3 className="flex items-center gap-2 text-xl font-semibold">
-            <BarChart3 className="h-5 w-5" />
-            Meta de Cobrança (valor)
-          </h3>
-        </div>
-        <div className="p-6">
-          <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
-            <h4 className="mb-4 text-lg font-semibold text-japhub-black">Meta mensal</h4>
-            <div className="mb-2 flex items-center justify-between">
-              <span className="text-sm text-japhub-gray-medium">Progresso</span>
-              <span className="text-sm font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
-            </div>
-            <div className="h-3 overflow-hidden rounded-full bg-japhub-gray-light">
-              <div className="h-full transition-all duration-500 bg-info-500" style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
-            </div>
-            <div className="mt-1 flex justify-between text-xs text-japhub-gray-medium">
-              <span>R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
-              <span>R$ {metaMensal.toLocaleString('pt-BR')}</span>
-            </div>
-          </div>
         </div>
       </div>
 

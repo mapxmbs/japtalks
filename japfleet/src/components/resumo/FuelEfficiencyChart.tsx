@@ -112,8 +112,8 @@ export const FuelEfficiencyChart: React.FC<FuelEfficiencyChartProps> = ({ fuelSt
                 width={40}
               />
               <Tooltip
-                formatter={(value: number | undefined) => [
-                  value != null ? `${value.toFixed(1)} km/L` : '-',
+                formatter={(value) => [
+                  typeof value === 'number' ? `${value.toFixed(1)} km/L` : '-',
                   'Eficiência',
                 ]}
                 contentStyle={{

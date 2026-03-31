@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { TrendingUp, DollarSign, Calendar, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, Filter, CheckCircle, HelpCircle, X, AlertTriangle, CheckSquare, Search, RefreshCw, ChevronDown, Info, Edit2, Save } from 'lucide-react';
-import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
+import { TrendingUp, DollarSign, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, X, Search, RefreshCw, Info, Edit2, Save } from 'lucide-react';
+import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard } from './UnidentifiedCard';
 
 interface Receivable {
@@ -171,18 +171,17 @@ const mockReceivables = mockReceivablesDetailed as Receivable[];
 
 export function RecebiveisPanel() {
   const [selectedPeriod, setSelectedPeriod] = useState<'dia' | 'semana' | 'mes'>('semana');
-  const [showAuditModal, setShowAuditModal] = useState(false);
   const [showTypesInfo, setShowTypesInfo] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<string>('todos');
   const [filterType, setFilterType] = useState<string>('todos');
   const [showDetailsModal, setShowDetailsModal] = useState(false);
-  const [selectedReceivable, setSelectedReceivable] = useState<any>(null);
+  const [selectedReceivable, setSelectedReceivable] = useState<Receivable | null>(null);
   const [isEditingContact, setIsEditingContact] = useState(false);
   const [editedPhone, setEditedPhone] = useState('');
   const [editedEmail, setEditedEmail] = useState('');
 
-  const openDetailsModal = (receivable: any) => {
+  const openDetailsModal = (receivable: Receivable) => {
     setSelectedReceivable(receivable);
     setEditedPhone(receivable.telefone || '');
     setEditedEmail(receivable.email || '');
@@ -191,7 +190,6 @@ export function RecebiveisPanel() {
   };
 
   const saveContactChanges = () => {
-    console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
   };
 
@@ -430,8 +428,9 @@ export function RecebiveisPanel() {
               </select>
 
               <button
-                onClick={() => setShowAuditModal(true)}
-                className="h-11 px-4 py-2.5 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                disabled
+                className="h-11 px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap opacity-50 cursor-not-allowed"
+                title="Em desenvolvimento"
               >
                 <Download className="w-4 h-4" />
                 Exportar
@@ -681,15 +680,15 @@ export function RecebiveisPanel() {
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-neutral-200">
                     <p className="text-xs text-japhub-gray-medium mb-1">VL Nominal</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlNominal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.vlNominal ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-neutral-200">
                     <p className="text-xs text-japhub-gray-medium mb-1">VL Título</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.vlTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.vlTitulo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-neutral-200">
                     <p className="text-xs text-japhub-gray-medium mb-1">Saldo Título</p>
-                    <p className="text-sm font-bold text-success-600">R$ {selectedReceivable.saldoTitulo.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                    <p className="text-sm font-bold text-success-600">R$ {(selectedReceivable.saldoTitulo ?? 0).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div className="bg-white rounded-lg p-3 border border-neutral-200">
                     <p className="text-xs text-japhub-gray-medium mb-1">Banco</p>

@@ -84,7 +84,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
                 {detailedStats.map((stat, index) => {
                   const Icon = stat.icon;
-                  const bg = stat.color === 'success' ? 'bg-japhub-gray-light' : stat.color === 'info' ? 'bg-japhub-gray-light' : 'bg-japhub-gray-light';
+                  const bg = 'bg-japhub-gray-light';
                   const text = stat.color === 'success' ? 'text-success-600' : stat.color === 'info' ? 'text-info-600' : 'text-neutral-600';
                   return (
                     <div key={index} className="bg-white border border-neutral-200 rounded-xl p-4">

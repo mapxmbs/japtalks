@@ -112,7 +112,6 @@ const mockTitulos: TituloJuridico[] = [
 export function JuridicoPanel() {
   const [selectedTitulo, setSelectedTitulo] = useState<TituloJuridico | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
-  const [showDocumentModal, setShowDocumentModal] = useState(false);
   const [filterCliente, setFilterCliente] = useState('');
   const [filterDoc, setFilterDoc] = useState('');
   const [filterTipoAcao, setFilterTipoAcao] = useState('Todos');
@@ -148,20 +147,7 @@ export function JuridicoPanel() {
     }
   };
 
-  const getTipoAcaoColor = (tipo: string) => {
-    switch (tipo) {
-      case 'Execução':
-        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-      case 'Monitória':
-        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-      case 'Cautelar':
-        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-      case 'Ordinária':
-        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-      default:
-        return 'bg-neutral-100 text-neutral-700 border-neutral-200';
-    }
-  };
+  const TIPO_ACAO_CLASS = 'bg-neutral-100 text-neutral-700 border-neutral-200';
 
   const filteredTitulos = mockTitulos.filter(titulo => {
     const matchCliente = titulo.cliente.toLowerCase().includes(filterCliente.toLowerCase());
@@ -360,7 +346,7 @@ export function JuridicoPanel() {
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEnvio}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
+                        <span className={`px-3 py-1 ${TIPO_ACAO_CLASS} text-xs font-semibold rounded-md border`}>
                           {titulo.tipoAcao}
                         </span>
                       </td>
@@ -443,7 +429,7 @@ export function JuridicoPanel() {
                   </div>
                   <div>
                     <p className="text-xs text-japhub-gray-medium mb-1">Tipo de Ação</p>
-                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
+                    <span className={`inline-block px-3 py-1 ${TIPO_ACAO_CLASS} text-xs font-semibold rounded-md border`}>
                       {selectedTitulo.tipoAcao}
                     </span>
                   </div>
@@ -494,8 +480,9 @@ export function JuridicoPanel() {
                     Documentos do Processo ({selectedTitulo.documentos})
                   </h3>
                   <button
-                    onClick={() => setShowDocumentModal(true)}
-                    className="px-3 py-1.5 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
+                    disabled
+                    className="px-3 py-1.5 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold transition-colors flex items-center gap-2 opacity-50 cursor-not-allowed"
+                    title="Em desenvolvimento"
                   >
                     <Upload className="w-3 h-3" />
                     Anexar

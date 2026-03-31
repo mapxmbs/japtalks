@@ -79,7 +79,7 @@ export function GoToHistoricoDetalheModalBody({
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
           <span className="text-[12px] text-[#827F7F]">Direção</span>
-          <p className="font-semibold text-black">{h.directionLabel ?? h.statusCobranca ?? '—'}</p>
+          <p className="font-semibold text-black">{h.directionLabel ?? h.statusCobranca}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
           <span className="text-[12px] text-[#827F7F]">Valor (título)</span>

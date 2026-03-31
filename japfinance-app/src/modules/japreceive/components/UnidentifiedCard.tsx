@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { HelpCircle, ArrowLeft, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search, Filter } from 'lucide-react';
+import { HelpCircle, ArrowLeft, Eye, X, AlertTriangle, CheckSquare, FileText, Building, CreditCard, Edit2, Save, User, Clock, CheckCircle2, Calendar, DollarSign, Search } from 'lucide-react';
 
 export function UnidentifiedCard() {
   const [showUnidentifiedModal, setShowUnidentifiedModal] = useState(false);
@@ -47,7 +47,6 @@ export function UnidentifiedCard() {
   };
 
   const saveContactChanges = () => {
-    console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
   };
 

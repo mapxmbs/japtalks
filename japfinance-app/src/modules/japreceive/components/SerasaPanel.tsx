@@ -222,11 +222,6 @@ export function SerasaPanel() {
                 <option>Com Negociação</option>
                 <option>Sem Negociação</option>
               </select>
-              <input
-                type="date"
-                placeholder="Data de entrada"
-                className="h-11 px-4 bg-white border border-japhub-gray-light rounded-lg text-sm focus-visible:border-neutral-400 focus-visible:ring-1 focus-visible:ring-neutral-400 transition-colors"
-              />
             </div>
           </div>
 
@@ -373,12 +368,13 @@ export function SerasaPanel() {
               onClick={async () => {
                 try {
                   setLoading(true);
+                  setSyncError(null);
                   const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
                   const data = await japreceiveApi.getSerasaTitulos({ status });
                   setTitulos(data);
-                  setSyncError(null);
-                } catch (error: any) {
-                  setSyncError(error?.response?.data?.message ?? error?.message ?? 'Falha na sincronização');
+                } catch (error: unknown) {
+                  const msg = error instanceof Error ? error.message : 'Falha na sincronização';
+                  setSyncError(msg);
                 } finally {
                   setLoading(false);
                 }

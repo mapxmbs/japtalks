@@ -12,29 +12,26 @@ export function useJapReceiveConfig() {
   const [error, setError] = useState<Error | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
+    const controller = new AbortController();
     setLoading(true);
     setError(null);
     japreceiveApi
-      .getConfig()
+      .getConfig(controller.signal)
       .then((res) => {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setConfig(res.success && res.data ? res.data : null);
         }
       })
       .catch((err) => {
-        if (!cancelled) {
-          setError(err instanceof Error ? err : new Error(String(err)));
-        }
+        if (controller.signal.aborted) return;
+        setError(err instanceof Error ? err : new Error(String(err)));
       })
       .finally(() => {
-        if (!cancelled) {
+        if (!controller.signal.aborted) {
           setLoading(false);
         }
       });
-    return () => {
-      cancelled = true;
-    };
+    return () => { controller.abort(); };
   }, []);
 
   return { config, loading, error };

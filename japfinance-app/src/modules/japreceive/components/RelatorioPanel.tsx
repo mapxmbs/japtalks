@@ -277,7 +277,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     <Icon className={`w-5 h-5 ${tipoFiltroUser === id ? 'text-white' : 'text-japhub-gray-medium'}`} />
                   </div>
                   <div>
-                    <p className={`font-semibold ${tipoFiltroUser === id ? 'text-japhub-black' : 'text-japhub-black'}`}>{label}</p>
+                    <p className="font-semibold text-japhub-black">{label}</p>
                     <p className="text-xs text-japhub-gray-medium">{sub}</p>
                   </div>
                 </button>

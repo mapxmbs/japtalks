@@ -6,7 +6,6 @@ import {
   Target,
   Calendar,
   AlertTriangle,
-  CheckSquare,
   CheckCircle,
   Trash2,
   Zap,

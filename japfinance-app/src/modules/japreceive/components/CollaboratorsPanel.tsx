@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { ArrowLeft, TrendingUp, TrendingDown, Users, Target } from 'lucide-react';
+import { ArrowLeft, TrendingUp, TrendingDown, Users } from 'lucide-react';
 import { CollaboratorDetail } from './CollaboratorDetail';
 import type { CollaboratorDetailData } from './CollaboratorDetail';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
