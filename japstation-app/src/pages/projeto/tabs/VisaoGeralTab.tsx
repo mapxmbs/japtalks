@@ -29,6 +29,7 @@ function getCardBorderClass(corCard?: string | null): string {
 
 function statusBadgeVariant(status: JapProjectStatus): 'default' | 'success' | 'warning' | 'danger' | 'neutral' {
   switch (status) {
+    case 'CONCLUIDO':
     case 'MONITORAMENTO_MELHORIAS':
       return 'success';
     case 'DEPLOY':
@@ -56,6 +57,7 @@ const STATUS_LABELS: Record<JapProjectStatus, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };

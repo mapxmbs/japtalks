@@ -38,6 +38,7 @@ export default function Inicio() {
     TESTES: 0,
     DEPLOY: 0,
     MONITORAMENTO_MELHORIAS: 0,
+    CONCLUIDO: 0,
     PAUSADO: 0,
     CANCELADO: 0,
   });
@@ -85,6 +86,7 @@ export default function Inicio() {
           TESTES: 0,
           DEPLOY: 0,
           MONITORAMENTO_MELHORIAS: 0,
+          CONCLUIDO: 0,
           PAUSADO: 0,
           CANCELADO: 0,
         };

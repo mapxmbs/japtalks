@@ -91,6 +91,7 @@ function statusBorderColor(_status: JapProjectStatus): string {
 
 function statusBadgeVariant(status: JapProjectStatus): 'default' | 'success' | 'warning' | 'danger' | 'neutral' {
   switch (status) {
+    case 'CONCLUIDO':
     case 'MONITORAMENTO_MELHORIAS':
       return 'success';
     case 'CANCELADO':
@@ -120,6 +121,7 @@ function statusLabel(s: JapProjectStatus): string {
     TESTES: 'Testes',
     DEPLOY: 'Deploy',
     MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+    CONCLUIDO: 'Concluído',
     PAUSADO: 'Pausado',
     CANCELADO: 'Cancelado',
   };

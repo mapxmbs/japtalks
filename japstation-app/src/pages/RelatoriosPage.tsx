@@ -48,6 +48,7 @@ const STATUS_LABEL: Record<string, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };

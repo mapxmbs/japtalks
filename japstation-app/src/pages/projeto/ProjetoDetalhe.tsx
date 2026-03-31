@@ -55,6 +55,7 @@ const STATUS_OPTIONS: JapProjectStatus[] = [
   'TESTES',
   'DEPLOY',
   'MONITORAMENTO_MELHORIAS',
+  'CONCLUIDO',
   'PAUSADO',
   'CANCELADO',
 ];
@@ -71,6 +72,7 @@ const STATUS_LABELS: Record<JapProjectStatus, string> = {
   TESTES: 'Testes',
   DEPLOY: 'Deploy',
   MONITORAMENTO_MELHORIAS: 'Monitoramento/Melhorias',
+  CONCLUIDO: 'Concluído',
   PAUSADO: 'Pausado',
   CANCELADO: 'Cancelado',
 };
