@@ -44,6 +44,38 @@ export const BudgetTopSuppliersPage = () => {
     );
   }, [suppliers, searchTerm]);
 
+  const handleExport = useCallback(() => {
+    if (!filtered.length) {
+      toast('Nenhum dado para exportar.');
+      return;
+    }
+    const header = [
+      'Fornecedor',
+      'CNPJ',
+      'Categoria',
+      'Valor total',
+      'Pagamentos',
+      'Último pagamento',
+    ];
+    const rows = filtered.map((s) => [
+      s.supplierName ?? '',
+      s.supplierCnpj ?? '',
+      s.category ?? '',
+      String(s.valorTotal ?? 0),
+      String(s.numeroPagamentos ?? 0),
+      s.ultimoPagamento ?? '',
+    ]);
+    const csv = [header, ...rows].map((row) => row.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'top-fornecedores-orcamento.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Arquivo exportado com sucesso!');
+  }, [filtered]);
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -54,7 +86,7 @@ export const BudgetTopSuppliersPage = () => {
           rightActions={
             <button
               type="button"
-              onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}
+              onClick={handleExport}
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Exportar Excel"
             >

@@ -62,6 +62,15 @@ export const BudgetAlertsPage = () => {
     { id: 'resolved', label: 'Resolvidos' },
   ];
 
+  const handleResolve = useCallback((alertId: string) => {
+    setAlerts((prev) =>
+      prev.map((a) =>
+        a.id === alertId ? { ...a, resolvidoEm: new Date().toISOString() } : a,
+      ),
+    );
+    toast.success('Alerta marcado como resolvido.');
+  }, []);
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -109,7 +118,7 @@ export const BudgetAlertsPage = () => {
               {!a.resolvidoEm ? (
                 <button
                   type="button"
-                  onClick={() => toast('Marcar como resolvido disponível quando o backend estiver ativo.')}
+                  onClick={() => handleResolve(a.id)}
                   className="rounded-lg border border-japhub-gray-medium/20 bg-white px-2.5 py-1.5 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light/50 transition-colors"
                 >
                   Resolver
