@@ -97,11 +97,22 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
     const projetoPaiId = body['projetoPaiId'] as string | undefined;
     if (projetoPaiId) {
+      const pai = await prisma.japProject.findUnique({
+        where: { id: projetoPaiId },
+        select: { pmId: true },
+      });
+      if (!pai) {
+        return res.status(400).json({ success: false, message: 'Projeto pai não encontrado.' });
+      }
+      const ehGestorDoPai = pai.pmId === userId;
       const membro = await prisma.japProjectMember.findUnique({
         where: { projetoId_userId: { projetoId: projetoPaiId, userId } },
       });
-      if (!membro) {
-        return res.status(403).json({ success: false, message: 'Apenas membros do projeto podem criar módulos.' });
+      if (!ehGestorDoPai && !membro) {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas o gestor (PM) ou membros do projeto podem criar módulos nele.',
+        });
       }
     }
     const codigoInterno = (body['codigoInterno'] as string) || `JAP-${Date.now()}`;

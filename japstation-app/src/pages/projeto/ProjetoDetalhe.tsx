@@ -115,14 +115,18 @@ export default function ProjetoDetalhe() {
   const pageMeta = usePageMeta();
   const japPerms = useJapPermissions();
 
-  const isMembro = user?.id && (project?.membros ?? []).some((m) => m.userId === user.id);
-  const isPM = user?.id && project?.pmId === user.id;
+  const isPM = Boolean(user?.id && project?.pmId === user.id);
+  const isMembro = Boolean(user?.id && (project?.membros ?? []).some((m) => m.userId === user.id));
+  /** PM ou linha em jap_project_members — gestor conta mesmo se a linha de membro estiver ausente (legado). */
+  const isNoTimeDoProjeto = isPM || isMembro;
   const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
 
   // Permissões baseadas no papel JapStation do usuário
   const canEdit = japPerms.canManagePlatform || japPerms.canEditDesignated ||
-    (isModulo ? Boolean(isMembro) : japPerms.canCreateProjects);
-  const canCreateModulo = Boolean(project && (japPerms.canCreateProjects || japPerms.canEditDesignated || isMembro));
+    (isModulo ? isNoTimeDoProjeto : japPerms.canCreateProjects);
+  const canCreateModulo = Boolean(
+    project && (japPerms.canCreateProjects || japPerms.canEditDesignated || isNoTimeDoProjeto)
+  );
   const canChangeSaude = isPM || japPerms.canManagePlatform || japPerms.canEditDesignated;
   const canDelete = japPerms.canDeleteItems || japPerms.canManagePlatform;
 
@@ -669,7 +673,7 @@ export default function ProjetoDetalhe() {
             setShowNovoModuloModal(false);
             fetchProject();
             navigate(`/projetos/${newId}`);
-          }          }
+          }}
         />
       )}
 
