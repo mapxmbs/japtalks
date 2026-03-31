@@ -43,13 +43,14 @@ import { PaymentRequestDetailsModal } from '../../../components/requests/Payment
 import { PaymentRequestHistoryModal } from '../../../components/requests/PaymentRequestHistoryModal';
 import { validateAgency, validateAccount } from '../../../utils/validators';
 import {
-  jappayPageRoot,
   jappayMetricGrid3,
   jappayMetricCardClass,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
+  jappayListBlock,
 } from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 const SCHEDULING_STATUSES: PaymentRequestStatus[] = ['AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
 
@@ -505,94 +506,97 @@ export const SchedulingPage = () => {
   }, [summaryData]);
 
   return (
-    <div className={jappayPageRoot}>
-      <PageToolbar
-        filters={schedulingTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={tabFilter}
-        onFilterChange={(id) => setTabFilter(id as SchedulingTabKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, beneficiário..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={schedulingTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={tabFilter}
+            onFilterChange={(id) => setTabFilter(id as SchedulingTabKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item, beneficiário..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {/* Filtros de data estão no AdvancedFilters */}
-
-      <section className={jappayMetricGrid3}>
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Aguardando programação"
-          value={`${summary.awaiting}`}
-          caption="Solicitações prontas para definir forma de pagamento e data."
-          icon={Clock4}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Pagamentos programados"
-          value={`${summary.scheduled}`}
-          caption="Pagamentos com data definida aguardando execução."
-          icon={CreditCard}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Valor programado"
-          value={formatCurrencyBRL(summary.totalScheduledValue)}
-          caption="Somatório de pagamentos já em fila."
-          icon={Receipt}
-        />
-      </section>
-
-      {isLoading && requests.length === 0 ? (
-        <PaymentRequestCardSkeleton count={5} />
-      ) : requests.length === 0 ? (
-        <EmptyState
-          icon={CreditCard}
-          title="Nenhum pagamento pendente"
-          description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
-        />
-      ) : (
-        <>
-          {/* Loading indicator quando troca de página */}
-          {isLoading && requests.length > 0 && <JappayListLoadingBanner message="Carregando…" />}
-          <div className={clsx(jappayCardStack, isLoading && 'pointer-events-none opacity-50')}>
-            {requests.map((request) => {
-              const isExpanded = expandedCards.has(request.id);
-              return (
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        metrics={
+          <section className={jappayMetricGrid3}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Aguardando programação"
+              value={`${summary.awaiting}`}
+              caption="Solicitações prontas para definir forma de pagamento e data."
+              icon={Clock4}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Pagamentos programados"
+              value={`${summary.scheduled}`}
+              caption="Pagamentos com data definida aguardando execução."
+              icon={CreditCard}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Valor programado"
+              value={formatCurrencyBRL(summary.totalScheduledValue)}
+              caption="Somatório de pagamentos já em fila."
+              icon={Receipt}
+            />
+          </section>
+        }
+      >
+        {isLoading && requests.length === 0 ? (
+          <PaymentRequestCardSkeleton count={5} />
+        ) : requests.length === 0 ? (
+          <EmptyState
+            icon={CreditCard}
+            title="Nenhum pagamento pendente"
+            description="Todos os pagamentos foram executados ou não há solicitações aprovadas."
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner message="Carregando…" />}
+            <div className={clsx(jappayCardStack, isLoading && requests.length > 0 && 'pointer-events-none opacity-50')}>
+              {requests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
                   <PaymentRequestCard
                     key={request.id}
                     request={request}
@@ -610,24 +614,23 @@ export const SchedulingPage = () => {
                     onViewHistory={() => setSelectedRequestForHistory(request)}
                     viewContext="scheduling"
                   />
-              );
-            })}
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
           </div>
-          
-          {/* Paginação */}
-          {total > 0 && (
-            <CardPagination
-              page={currentPage}
-              limit={20}
-              total={total}
-              onPageChange={(newPage) => {
-                setCurrentPage(newPage);
-                fetchRequests(newPage);
-              }}
-            />
-          )}
-        </>
-      )}
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={!!selectedRequest}
@@ -983,7 +986,7 @@ export const SchedulingPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 

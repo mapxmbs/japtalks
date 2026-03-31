@@ -27,13 +27,14 @@ import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { complianceInput, complianceLabel, compliancePanel, compliancePanelMuted } from '../complianceUi';
 import {
-  jappayPageRoot,
   jappayMetricGrid3,
   jappayMetricCardClass,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
+  jappayListBlock,
 } from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
   'COMPLIANCE_PENDING',
@@ -430,155 +431,161 @@ export const ComplianceReviewPage = () => {
   }, [summaryData]);
 
   return (
-    <div className={jappayPageRoot}>
-      <PageToolbar
-        filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={tabFilter}
-        onFilterChange={(id) => applyToolbarTab(id as ComplianceTabKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
-        }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      <section className={jappayMetricGrid3}>
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Revisões pendentes"
-          value={`${summary.pending}`}
-          caption="Aguardando checklist."
-          icon={ShieldCheck}
-          onActivate={goMetricPending}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Aguardando programação"
-          value={`${summary.awaitingSchedule}`}
-          caption="Abre programação de pagamento."
-          icon={FileCheck2}
-          onActivate={goMetricScheduling}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Checklist crítico"
-          value={`${summary.rejected}`}
-          caption="Só reprovadas em compliance."
-          icon={AlertTriangle}
-          onActivate={goMetricRejected}
-        />
-      </section>
-
-      {tabFilter === 'completed' && completedListFocus === 'rejected' && (
-        <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
-          Mostrando apenas solicitações <span className="font-medium text-japhub-gray-dark">reprovadas em compliance</span>.
-          Use a aba <span className="font-medium">Concluído</span> sem este filtro para ver todo o pós-compliance.
-        </p>
-      )}
-
-  {requests.length === 0 ? (
-    <EmptyState
-      icon={ShieldCheck}
-      title={
-        isLoading
-          ? 'Carregando'
-          : tabFilter === 'pending'
-            ? 'Nenhuma revisão pendente'
-            : completedListFocus === 'rejected'
-              ? 'Nenhuma reprovação em compliance'
-              : 'Nada na aba Concluído'
-      }
-      description={
-        isLoading
-          ? 'Buscando solicitações.'
-          : tabFilter === 'pending'
-            ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
-            : completedListFocus === 'rejected'
-              ? 'Não há solicitações com status reprovado em compliance no momento.'
-              : 'Não há registros com os filtros atuais na aba Concluído.'
-      }
-    />
-  ) : (
     <>
-      {/* Loading indicator quando troca de página */}
-      {isLoading && requests.length > 0 && <JappayListLoadingBanner />}
-      <div
-        className={clsx(
-          jappayCardStack,
-          isLoading && requests.length > 0 && 'pointer-events-none opacity-50'
-        )}
-      >
-        {sortedRequests.map((request) => {
-          const isExpanded = expandedCards.has(request.id);
-          return (
-            <PaymentRequestCard
-              key={request.id}
-              request={request}
-              expanded={isExpanded}
-              onToggle={() => {
-                setExpandedCards((prev) => {
-                  const next = new Set(prev);
-                  if (next.has(request.id)) next.delete(request.id);
-                  else next.add(request.id);
-                  return next;
-                });
-              }}
-              onCompliance={openComplianceModal}
-              onOpenDetails={() => setSelectedRequestForDetails(request)}
-              viewContext="compliance"
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={tabFilter}
+            onFilterChange={(id) => applyToolbarTab(id as ComplianceTabKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
+        }
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        metrics={
+          <section className={jappayMetricGrid3}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Revisões pendentes"
+              value={`${summary.pending}`}
+              caption="Aguardando checklist."
+              icon={ShieldCheck}
+              onActivate={goMetricPending}
             />
-          );
-        })}
-      </div>
-      
-      {/* Paginação */}
-      {total > 0 && (
-        <CardPagination
-          page={currentPage}
-          limit={20}
-          total={total}
-          onPageChange={(newPage) => {
-            setCurrentPage(newPage);
-            fetchRequests(newPage);
-          }}
-        />
-      )}
-    </>
-  )}
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Aguardando programação"
+              value={`${summary.awaitingSchedule}`}
+              caption="Abre programação de pagamento."
+              icon={FileCheck2}
+              onActivate={goMetricScheduling}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Checklist crítico"
+              value={`${summary.rejected}`}
+              caption="Só reprovadas em compliance."
+              icon={AlertTriangle}
+              onActivate={goMetricRejected}
+            />
+          </section>
+        }
+        afterMetrics={
+          tabFilter === 'completed' && completedListFocus === 'rejected' ? (
+            <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+              Mostrando apenas solicitações{' '}
+              <span className="font-medium text-japhub-gray-dark">reprovadas em compliance</span>. Use a aba{' '}
+              <span className="font-medium">Concluído</span> sem este filtro para ver todo o pós-compliance.
+            </p>
+          ) : undefined
+        }
+      >
+        {requests.length === 0 ? (
+          <EmptyState
+            icon={ShieldCheck}
+            title={
+              isLoading
+                ? 'Carregando'
+                : tabFilter === 'pending'
+                  ? 'Nenhuma revisão pendente'
+                  : completedListFocus === 'rejected'
+                    ? 'Nenhuma reprovação em compliance'
+                    : 'Nada na aba Concluído'
+            }
+            description={
+              isLoading
+                ? 'Buscando solicitações.'
+                : tabFilter === 'pending'
+                  ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
+                  : completedListFocus === 'rejected'
+                    ? 'Não há solicitações com status reprovado em compliance no momento.'
+                    : 'Não há registros com os filtros atuais na aba Concluído.'
+            }
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner />}
+            <div
+              className={clsx(
+                jappayCardStack,
+                isLoading && requests.length > 0 && 'pointer-events-none opacity-50'
+              )}
+            >
+              {sortedRequests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
+                  <PaymentRequestCard
+                    key={request.id}
+                    request={request}
+                    expanded={isExpanded}
+                    onToggle={() => {
+                      setExpandedCards((prev) => {
+                        const next = new Set(prev);
+                        if (next.has(request.id)) next.delete(request.id);
+                        else next.add(request.id);
+                        return next;
+                      });
+                    }}
+                    onCompliance={openComplianceModal}
+                    onOpenDetails={() => setSelectedRequestForDetails(request)}
+                    viewContext="compliance"
+                  />
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
+          </div>
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={!!selectedRequest}
@@ -890,7 +897,7 @@ export const ComplianceReviewPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 

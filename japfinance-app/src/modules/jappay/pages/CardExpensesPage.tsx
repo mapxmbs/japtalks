@@ -40,7 +40,6 @@ import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import clsx from 'clsx';
 import {
-  jappayPageRoot,
   jappayMetricGrid4,
   jappayToolbarIconClass,
   jappayNotice,
@@ -57,7 +56,9 @@ import {
   jappayCardExpenseRowStack,
   jappayCardExpenseRow,
   jappayIconTile,
+  jappayListBlock,
 } from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 type StatusFilterKey = 'all' | 'pending' | 'paid' | 'rejected';
 
@@ -625,102 +626,107 @@ export const CardExpensesPage = () => {
   }, [statusFilter, isLoading]);
 
   return (
-    <div className={jappayPageRoot}>
-      <PageToolbar
-        filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={statusFilter}
-        onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por centro de custo, fornecedor ou descrição..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
-              <span className="hidden sm:inline">Relatório</span>
-            </button>
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={statusFilter}
+            onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por centro de custo, fornecedor ou descrição..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                  <span className="hidden sm:inline">Relatório</span>
+                </button>
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {/* Aviso de Permissão */}
-      {!canViewAllRequests() && (
-        <div className={jappayNotice}>
-          <p className={clsx(DesignTokens.typography.body, 'text-japhub-gray-dark')}>
-            <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
-          </p>
-        </div>
-      )}
-
-      {/* Métricas Resumidas — grid padrão */}
-      <section className={jappayMetricGrid4}>
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Total de Despesas"
-          value={`${summary.total}`}
-          caption="Despesas registradas"
-          icon={CreditCard}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Pendentes"
-          value={`${summary.pending}`}
-          caption="Aguardando processamento"
-          icon={FileText}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Valor Total"
-          value={formatCurrencyBRL(summary.totalValue)}
-          caption="Soma de todas as despesas"
-          icon={Banknote}
-        />
-        <MetricCard
-          layout="compact"
-          className={jappayMetricCardClass}
-          title="Valor Pago"
-          value={formatCurrencyBRL(summary.paidValue)}
-          caption="Despesas processadas"
-          icon={CheckCircle2}
-        />
-      </section>
-
-      {requests.length === 0 ? (
-        <EmptyState
-          icon={CreditCard}
-          title={isLoading ? 'Carregando despesas...' : 'Nenhuma despesa de cartão encontrada'}
-          description={emptyDescription}
-        />
-      ) : (
-        <>
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        notice={
+          !canViewAllRequests() ? (
+            <div className={jappayNotice}>
+              <p className={clsx(DesignTokens.typography.body, 'text-japhub-gray-dark')}>
+                <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
+              </p>
+            </div>
+          ) : undefined
+        }
+        metrics={
+          <section className={jappayMetricGrid4}>
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Total de Despesas"
+              value={`${summary.total}`}
+              caption="Despesas registradas"
+              icon={CreditCard}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Pendentes"
+              value={`${summary.pending}`}
+              caption="Aguardando processamento"
+              icon={FileText}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Valor Total"
+              value={formatCurrencyBRL(summary.totalValue)}
+              caption="Soma de todas as despesas"
+              icon={Banknote}
+            />
+            <MetricCard
+              layout="compact"
+              className={jappayMetricCardClass}
+              title="Valor Pago"
+              value={formatCurrencyBRL(summary.paidValue)}
+              caption="Despesas processadas"
+              icon={CheckCircle2}
+            />
+          </section>
+        }
+      >
+        {requests.length === 0 ? (
+          <EmptyState
+            icon={CreditCard}
+            title={isLoading ? 'Carregando despesas...' : 'Nenhuma despesa de cartão encontrada'}
+            description={emptyDescription}
+          />
+        ) : (
+          <div className={jappayListBlock}>
           <div className={jappayStackLoose}>
             {/* Agrupar por mês primeiro */}
             {(() => {
@@ -1001,10 +1007,7 @@ export const CardExpensesPage = () => {
             });
           })()}
           </div>
-          
-          {/* Paginação */}
-          {total > 0 && (
-            <div className="mt-5">
+            {total > 0 && (
               <CardPagination
                 page={currentPage}
                 limit={20}
@@ -1014,10 +1017,10 @@ export const CardExpensesPage = () => {
                   fetchRequests(newPage);
                 }}
               />
-            </div>
-          )}
-        </>
-      )}
+            )}
+          </div>
+        )}
+      </JappayPageScaffold>
 
       <PaymentRequestDetailsModal
         request={selectedRequestForDetails}
@@ -1122,7 +1125,7 @@ export const CardExpensesPage = () => {
           </div>
         )}
       </OverlayModal>
-    </div>
+    </>
   );
 };
 

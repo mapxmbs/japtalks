@@ -49,6 +49,30 @@ export const jappaySurfaceCardHeader = clsx(
 /** Pilha de cards na lista */
 export const jappayCardStack = 'flex flex-col gap-2';
 
+/**
+ * Coluna da lista: banner de loading + pilha + paginação com espaçamento fixo entre si.
+ * Use dentro do `JappayPageScaffold` como único `children` quando a lista está ativa.
+ */
+export const jappayListBlock = 'flex min-w-0 flex-col gap-3';
+
+/** Barra abaixo das métricas (ordenar, limpar filtros, chips) */
+export const jappaySecondaryBar = clsx(
+  'flex min-w-0 flex-wrap items-center gap-2 rounded-2xl border border-japhub-gray-medium/15 bg-white px-3 py-2.5 shadow-[0_1px_3px_rgba(32,33,33,0.04)]',
+);
+
+/** Cabeçalho de cartão agrupador (assinaturas, etc.) — sempre px-4 py-4 */
+export const jappaySurfaceHeaderPadding = 'px-4 py-4';
+
+/** Corpo interno do agrupador (lista de itens) */
+export const jappaySurfaceBodyPadding = 'px-4 pb-4';
+
+/** Linha dentro de um agrupador (ex.: uma assinatura) — alinhado às linhas de despesa */
+export const jappayNestedListRow = clsx(
+  'rounded-xl border border-japhub-gray-medium/20 bg-white p-4 shadow-sm',
+  DesignTokens.animation.transition,
+  'hover:border-japhub-gray-medium/35 hover:shadow-md',
+);
+
 /** Blocos empilhados (ex.: meses em despesas de cartão) — mesmo ritmo vertical da página */
 export const jappayStackLoose = 'flex flex-col gap-5';
 

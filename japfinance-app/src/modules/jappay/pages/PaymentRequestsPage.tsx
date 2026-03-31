@@ -54,12 +54,13 @@ import {
   isRequestRejected,
 } from '../../../utils/status';
 import {
-  jappayPageRoot,
   jappayNotice,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
+  jappayListBlock,
 } from '../jappayUi';
+import { JappayPageScaffold } from '../JappayPageScaffold';
 
 // Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
 const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
@@ -1634,100 +1635,110 @@ export const PaymentRequestsPage = () => {
   };
 
   return (
-    <div className={jappayPageRoot}>
-      <PageToolbar
-        filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
-        activeFilter={statusFilter}
-        onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
-        onSearchChange={setSearchTerm}
-        searchValue={searchTerm}
-        searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item..."
-        rightActions={
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={() => navigate('/jappay/requests/table')}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Ver em tabela"
-            >
-              <Table2 className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowAdvancedFilters(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Filtros avançados"
-            >
-              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowReportGenerator(true)}
-              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-              title="Gerar relatório"
-            >
-              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
-            </button>
-            {canCreateRequests() && (
-              <button
-                type="button"
-                onClick={() => setShowCreateModal(true)}
-                className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
-                title="Nova solicitação"
-              >
-                <PlusCircle className={jappayToolbarIconClass} strokeWidth={2} />
-                <span className="hidden sm:inline">Nova</span>
-              </button>
-            )}
-          </div>
+    <>
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
+            activeFilter={statusFilter}
+            onFilterChange={(id) => setStatusFilter(id as StatusFilterKey)}
+            onSearchChange={setSearchTerm}
+            searchValue={searchTerm}
+            searchPlaceholder="Buscar por ID, fornecedor, CNPJ, item..."
+            rightActions={
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => navigate('/jappay/requests/table')}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Ver em tabela"
+                >
+                  <Table2 className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowAdvancedFilters(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Filtros avançados"
+                >
+                  <Filter className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowReportGenerator(true)}
+                  className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                  title="Gerar relatório"
+                >
+                  <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+                </button>
+                {canCreateRequests() && (
+                  <button
+                    type="button"
+                    onClick={() => setShowCreateModal(true)}
+                    className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+                    title="Nova solicitação"
+                  >
+                    <PlusCircle className={jappayToolbarIconClass} strokeWidth={2} />
+                    <span className="hidden sm:inline">Nova</span>
+                  </button>
+                )}
+              </div>
+            }
+          />
         }
-      />
-      <AdvancedFilters
-        filters={advancedFilters}
-        onApply={(filters) => {
-          setAdvancedFilters(filters);
-          setShowAdvancedFilters(false);
-        }}
-        onClear={() => {
-          setAdvancedFilters({});
-        }}
-        isOpen={showAdvancedFilters}
-        onClose={() => setShowAdvancedFilters(false)}
-      />
-
-      {!canViewAllRequests() && !canApprove() && !canExecutePayments() && (
-        <div className={jappayNotice}>
-          <AlertCircle className="h-3.5 w-3.5 flex-shrink-0 text-japhub-gray-medium" />
-          <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-dark')}>
-            Mostrando apenas suas solicitações. Você só tem acesso às solicitações que criou.
-          </p>
-        </div>
-      )}
-
-      {isLoading && requests.length === 0 ? (
-        <PaymentRequestCardSkeleton count={5} />
-      ) : requests.length === 0 && !isLoading ? (
-        <EmptyState
-          icon={FileText}
-          title="Nenhum resultado para o filtro atual"
-          description={emptyDescription}
-          action={
-            canCreateRequests()
-              ? {
-                  label: 'Registrar solicitação',
-                  onClick: () => setShowCreateModal(true)
-                }
-              : undefined
-          }
-        />
-      ) : (
-        <>
-          {/* Loading indicator quando troca de página */}
-          {isLoading && requests.length > 0 && <JappayListLoadingBanner compact message="Atualizando…" />}
-          <div className={clsx(jappayCardStack, isLoading && 'pointer-events-none opacity-50')}>
-            {requests.map((request) => {
-              const isExpanded = expandedCards.has(request.id);
-              return (
+        filters={
+          <AdvancedFilters
+            filters={advancedFilters}
+            onApply={(filters) => {
+              setAdvancedFilters(filters);
+              setShowAdvancedFilters(false);
+            }}
+            onClear={() => {
+              setAdvancedFilters({});
+            }}
+            isOpen={showAdvancedFilters}
+            onClose={() => setShowAdvancedFilters(false)}
+          />
+        }
+        notice={
+          !canViewAllRequests() && !canApprove() && !canExecutePayments() ? (
+            <div className={jappayNotice}>
+              <AlertCircle className="h-3.5 w-3.5 flex-shrink-0 text-japhub-gray-medium" />
+              <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-dark')}>
+                Mostrando apenas suas solicitações. Você só tem acesso às solicitações que criou.
+              </p>
+            </div>
+          ) : undefined
+        }
+      >
+        {isLoading && requests.length === 0 ? (
+          <PaymentRequestCardSkeleton count={5} />
+        ) : requests.length === 0 && !isLoading ? (
+          <EmptyState
+            icon={FileText}
+            title="Nenhum resultado para o filtro atual"
+            description={emptyDescription}
+            action={
+              canCreateRequests()
+                ? {
+                    label: 'Registrar solicitação',
+                    onClick: () => setShowCreateModal(true),
+                  }
+                : undefined
+            }
+          />
+        ) : (
+          <div className={jappayListBlock}>
+            {isLoading && requests.length > 0 && <JappayListLoadingBanner compact message="Atualizando…" />}
+            <div
+              className={clsx(
+                jappayCardStack,
+                isLoading && requests.length > 0 && 'pointer-events-none opacity-50',
+              )}
+            >
+              {requests.map((request) => {
+                const isExpanded = expandedCards.has(request.id);
+                return (
                   <PaymentRequestCard
                     key={request.id}
                     request={request}
@@ -1748,24 +1759,23 @@ export const PaymentRequestsPage = () => {
                     onDeleteDraft={request.status === 'DRAFT' ? () => handleDeleteDraft(request) : undefined}
                     hidePrimaryAction={true}
                   />
-              );
-            })}
+                );
+              })}
+            </div>
+            {total > 0 && (
+              <CardPagination
+                page={currentPage}
+                limit={20}
+                total={total}
+                onPageChange={(newPage) => {
+                  setCurrentPage(newPage);
+                  fetchRequests(newPage);
+                }}
+              />
+            )}
           </div>
-          
-          {/* Paginação tradicional */}
-          {total > 0 && (
-            <CardPagination
-              page={currentPage}
-              limit={20}
-              total={total}
-              onPageChange={(newPage) => {
-                setCurrentPage(newPage);
-                fetchRequests(newPage);
-              }}
-            />
-          )}
-        </>
-      )}
+        )}
+      </JappayPageScaffold>
 
       <OverlayModal
         isOpen={showCreateModal}
@@ -3865,7 +3875,7 @@ export const PaymentRequestsPage = () => {
         onClose={() => setShowReportGenerator(false)}
         fetchAllData={fetchAllDataForReport}
       />
-    </div>
+    </>
   );
 };
 
