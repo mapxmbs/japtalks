@@ -174,6 +174,8 @@ export interface JapProjectMember {
   projetoId: string;
   userId: string;
   role: JapMemberRole;
+  /** Funções no projeto (ex.: UX, Frontend), separadas por vírgula quando múltiplas */
+  atribuicao?: string | null;
   user?: JapUserRef;
   activeTasks?: number;
 }

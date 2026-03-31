@@ -895,7 +895,17 @@ export default function ProjetoDetalhe() {
                   />
                 }
               />
-              <Route path="time" element={<TimeTab projectId={id} members={membros} onShowHistory={() => handleShowHistory('time')} />} />
+              <Route
+                path="time"
+                element={
+                  <TimeTab
+                    projectId={id!}
+                    members={membros}
+                    onMembersChange={fetchProject}
+                    onShowHistory={() => handleShowHistory('time')}
+                  />
+                }
+              />
               <Route path="papeis" element={<PapeisTab onShowHistory={() => handleShowHistory('papeis')} />} />
               <Route path="notas" element={<NotasTab projectId={id} onShowHistory={() => handleShowHistory('notas')} />} />
               <Route path="arquivos" element={<ArquivosTab projectId={id} onShowHistory={() => handleShowHistory('arquivos')} />} />

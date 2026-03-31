@@ -271,6 +271,13 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         pm: { select: { id: true, name: true, email: true } },
       },
     });
+    if (body['pmId'] !== undefined) {
+      await prisma.japProjectMember.upsert({
+        where: { projetoId_userId: { projetoId: id, userId: project.pmId } },
+        create: { projetoId: id, userId: project.pmId, role: JapMemberRole.GERENTE },
+        update: { role: JapMemberRole.GERENTE },
+      });
+    }
     return res.json({ success: true, data: project });
   } catch (e: any) {
     if (e?.code === 'P2025') {
@@ -402,6 +409,47 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, message: 'Usuário já é membro do projeto' });
     }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar membro' });
+  }
+});
+
+// PATCH /api/japstation/projects/:id/members/:userId — papel e/ou atribuições (funções no projeto)
+router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const userId = req.params['userId'];
+    if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    const body = req.body as { role?: string; atribuicao?: string | null };
+    const data: { role?: JapMemberRole; atribuicao?: string | null } = {};
+    if (body.role !== undefined) {
+      data.role = body.role as JapMemberRole;
+    }
+    if (body.atribuicao !== undefined) {
+      const t = typeof body.atribuicao === 'string' ? body.atribuicao.trim() : '';
+      data.atribuicao = t.length ? t : null;
+    }
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, message: 'Informe role ou atribuicao' });
+    }
+    const member = await prisma.japProjectMember.update({
+      where: { projetoId_userId: { projetoId: id, userId } },
+      data,
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+    const openCount = await prisma.japTask.count({
+      where: {
+        projetoId: id,
+        responsavelId: userId,
+        status: { in: ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] },
+      },
+    });
+    return res.json({ success: true, data: { ...member, activeTasks: openCount } });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Membro não encontrado neste projeto' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar membro' });
   }
 });
 
