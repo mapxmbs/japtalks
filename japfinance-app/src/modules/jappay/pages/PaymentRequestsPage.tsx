@@ -1218,12 +1218,12 @@ export const PaymentRequestsPage = () => {
       const isRPA = itemNormalized.includes('RPA');
       const isPensao = itemNormalized.includes('PENSAO');
       const isPhysicalPersonItem = isRPA || isPensao;
-      // Verificar se é ALUGUEL no centro de custo COMERCIAL com tipo PF selecionado
+      // Verificar se é ALUGUEL no centro de custo COMERCIAL (ou Compras e Gastos 2025) com tipo PF selecionado
       const isAluguel = itemNormalized.includes('ALUGUEL');
       const currentCostCenterObj = costCenters.find((cc) => cc.code === payload.costCenter);
       const costCenterDescNorm = currentCostCenterObj?.description?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
       const isCostCenterComercial = costCenterDescNorm.includes('COMERCIAL') || (payload.costCenter?.toUpperCase() || '').includes('COMERCIAL');
-      const isAluguelComercial = isAluguel && isCostCenterComercial;
+      const isAluguelComercial = isAluguel && (isCostCenterComercial || isComprasGastos2025);
       const isAluguelComercialPF = isAluguelComercial && aluguelPessoaTipo === 'PF';
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
       const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
@@ -2382,12 +2382,13 @@ export const PaymentRequestsPage = () => {
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
             const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM || isDPJapura || isDPMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
-            // Verificar se é ALUGUEL no centro de custo COMERCIAL
+            // Verificar se é ALUGUEL no centro de custo COMERCIAL ou Compras e Gastos 2025
             const isAluguelLocal = itemNormalized.includes('ALUGUEL');
             const currentCostCenterObjLocal = costCenters.find((cc) => cc.code === selectedCostCenter);
             const costCenterDescNormLocal = currentCostCenterObjLocal?.description?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
             const isCostCenterComercialLocal = costCenterDescNormLocal.includes('COMERCIAL') || (selectedCostCenter?.toUpperCase() || '').includes('COMERCIAL');
-            const isAluguelComercialLocal = isAluguelLocal && isCostCenterComercialLocal;
+            const isComprasGastos2025Local = selectedDepartmentId === 'COMPRAS_GASTOS_2025';
+            const isAluguelComercialLocal = isAluguelLocal && (isCostCenterComercialLocal || isComprasGastos2025Local);
             
             // Para ISS, ocultar completamente a seção de fornecedor
             if (isISSItemLocal) {
