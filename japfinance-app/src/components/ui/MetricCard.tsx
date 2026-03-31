@@ -45,6 +45,7 @@ export const MetricCard = ({
     DesignTokens.japhub.card.baseBordered,
     DesignTokens.animation.transition,
     'flex min-w-0 flex-col overflow-hidden animate-fade-in',
+    /** Padding único nas grelhas JAPPay (`layout="compact"`); default mantém mais ar no resto do app */
     layout === 'default' ? DesignTokens.card.padding : DesignTokens.card.paddingSmall,
     interactive &&
       'cursor-pointer text-left hover:border-japhub-gray-medium/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-2',
@@ -60,7 +61,8 @@ export const MetricCard = ({
         </div>
         <div
           className={clsx(
-            'flex flex-shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light p-2',
+            'flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light',
+            '[&_svg]:h-5 [&_svg]:w-5 [&_svg]:shrink-0 [&_svg]:text-japhub-gray-dark',
           )}
         >
           {typeof Icon === 'function' ? (
@@ -77,9 +79,9 @@ export const MetricCard = ({
         ) : (
           <div
             className={clsx(
-              layout === 'default' ? DesignTokens.typography.valueSmall : 'text-base font-semibold',
+              DesignTokens.typography.valueSmall,
               DesignTokens.japhub.text.primary,
-              'leading-tight tracking-tight',
+              'tabular-nums leading-tight tracking-tight',
             )}
             title={value}
           >

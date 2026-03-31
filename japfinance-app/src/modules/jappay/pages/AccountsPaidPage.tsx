@@ -27,6 +27,7 @@ import { isRequestCompleted } from '../../../utils/status';
 import {
   jappayPageRoot,
   jappayMetricGrid3,
+  jappayMetricCardClass,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
@@ -670,22 +671,28 @@ export const AccountsPaidPage = () => {
       {/* Métricas */}
       <section className={jappayMetricGrid3}>
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="A Lançar"
           value={`${summary.toLaunchCount}`}
           caption={`${formatCurrencyBRL(summary.toLaunchValue)} • Notas fiscais pendentes de lançamento.`}
-          icon={<Receipt className="h-8 w-8" />}
+          icon={Receipt}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Lançados (NF)"
           value={`${summary.launchedCount}`}
           caption={`${formatCurrencyBRL(summary.launchedValue)} • Notas fiscais já lançadas no sistema.`}
-          icon={<CheckCircle2 className="h-8 w-8" />}
+          icon={CheckCircle2}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Valor Total Pago"
           value={formatCurrencyBRL(summary.totalPaidValue)}
           caption="Total efetivamente pago (saída de caixa)."
-          icon={<FileText className="h-8 w-8" />}
+          icon={FileText}
         />
       </section>
 

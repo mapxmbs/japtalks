@@ -1,6 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CreditCard, FileText, Eye, ChevronDown, ChevronUp, Calendar, Clock, Check, Package, FileSpreadsheet, Filter } from 'lucide-react';
+import {
+  CreditCard,
+  FileText,
+  Eye,
+  ChevronDown,
+  ChevronUp,
+  Calendar,
+  Clock,
+  Check,
+  Package,
+  FileSpreadsheet,
+  Filter,
+  Banknote,
+  CheckCircle2,
+} from 'lucide-react';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
 import toast from 'react-hot-toast';
 import { japFinanceApi } from '../../../services/japFinanceApi';
@@ -32,6 +46,8 @@ import {
   jappayNotice,
   jappaySurfaceCard,
   jappaySurfaceCardHeader,
+  jappayMetricCardClass,
+  jappayStackLoose,
 } from '../jappayUi';
 
 type StatusFilterKey = 'all' | 'pending' | 'paid' | 'rejected';
@@ -655,28 +671,36 @@ export const CardExpensesPage = () => {
       {/* Métricas Resumidas — grid padrão */}
       <section className={jappayMetricGrid4}>
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Total de Despesas"
           value={`${summary.total}`}
           caption="Despesas registradas"
-          icon={<CreditCard className="h-6 w-6" />}
+          icon={CreditCard}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Pendentes"
           value={`${summary.pending}`}
           caption="Aguardando processamento"
-          icon={<FileText className="h-6 w-6" />}
+          icon={FileText}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Valor Total"
           value={formatCurrencyBRL(summary.totalValue)}
           caption="Soma de todas as despesas"
-          icon={<CreditCard className="h-6 w-6" />}
+          icon={Banknote}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Valor Pago"
           value={formatCurrencyBRL(summary.paidValue)}
           caption="Despesas processadas"
-          icon={<CreditCard className="h-6 w-6" />}
+          icon={CheckCircle2}
         />
       </section>
 
@@ -688,7 +712,7 @@ export const CardExpensesPage = () => {
         />
       ) : (
         <>
-          <div className="space-y-8">
+          <div className={jappayStackLoose}>
             {/* Agrupar por mês primeiro */}
             {(() => {
             // Agrupar por mês

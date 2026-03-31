@@ -10,11 +10,14 @@ export const jappayPageRoot = clsx(
   'text-japhub-gray-dark',
 );
 
-/** Grade de métricas (3 colunas em desktop) */
-export const jappayMetricGrid3 = 'grid gap-2 sm:grid-cols-3 sm:gap-3';
+/** Grade de métricas (3 colunas em desktop) — altura uniforme */
+export const jappayMetricGrid3 = 'grid items-stretch gap-3 sm:grid-cols-3 sm:gap-3';
 
-/** Grade de métricas (4 colunas em desktop) */
-export const jappayMetricGrid4 = 'grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4';
+/** Grade de métricas (4 colunas em desktop) — altura uniforme */
+export const jappayMetricGrid4 = 'grid items-stretch gap-3 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4';
+
+/** Cartão de métrica nas telas JAPPay: preenche célula da grelha com altura mínima igual */
+export const jappayMetricCardClass = 'h-full min-h-[148px] flex flex-col';
 
 /** Ícones nos botões da toolbar (filtro, relatório, etc.) */
 export const jappayToolbarIconClass = 'h-4 w-4 flex-shrink-0 text-japhub-gray-dark';
@@ -46,6 +49,9 @@ export const jappaySurfaceCardHeader = clsx(
 /** Pilha de cards na lista */
 export const jappayCardStack = 'flex flex-col gap-2';
 
+/** Blocos empilhados (ex.: meses em despesas de cartão) — mesmo ritmo vertical da página */
+export const jappayStackLoose = 'flex flex-col gap-5';
+
 /** Selects compactos (toolbar / filtros secundários) */
 export const jappaySelect = clsx(
   'rounded-xl border border-japhub-gray-medium/35 bg-white px-3 py-1.5',
@@ -63,17 +69,17 @@ export const jappayFullPageLoading = clsx(
 /** Mini cartões de estatística (assinaturas, resumos) */
 export const jappayStatTile = {
   base: clsx(
-    'rounded-2xl border border-japhub-gray-medium/25 bg-white p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
+    'flex min-h-[148px] flex-col justify-center rounded-2xl border border-japhub-gray-medium/25 bg-white p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-japhub-gray-medium/40 hover:shadow-md',
   ),
   accent: clsx(
-    'rounded-2xl border border-info-200/80 bg-gradient-to-br from-info-50/80 to-japhub-gray-light/90 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
+    'flex min-h-[148px] flex-col justify-center rounded-2xl border border-info-200/80 bg-gradient-to-br from-info-50/80 to-japhub-gray-light/90 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-info-300/90 hover:shadow-md',
   ),
   success: clsx(
-    'rounded-2xl border border-success-200/80 bg-success-50/35 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
+    'flex min-h-[148px] flex-col justify-center rounded-2xl border border-success-200/80 bg-success-50/35 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-success-300/80 hover:shadow-md',
   ),

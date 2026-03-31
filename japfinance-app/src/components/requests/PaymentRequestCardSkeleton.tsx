@@ -14,7 +14,7 @@ export const PaymentRequestCardSkeleton = ({ count = 3 }: PaymentRequestCardSkel
       {Array.from({ length: count }).map((_, index) => (
         <article
           key={index}
-          className="rounded-2xl border border-japhub-gray-medium/20 bg-white p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/10"
+          className="rounded-2xl border border-japhub-gray-medium/20 bg-white px-3 py-2.5 shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/10"
           aria-hidden="true"
         >
           <div className="flex flex-col gap-3">

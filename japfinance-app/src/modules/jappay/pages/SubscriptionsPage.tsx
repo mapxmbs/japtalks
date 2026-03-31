@@ -380,19 +380,23 @@ export const SubscriptionsPage = () => {
       <div className={jappayMetricGrid4}>
         <div className={jappayStatTile.accent}>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total Mensal</p>
-          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{formatCurrencyBRL(stats.totalMonthly)}</p>
+          <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums text-japhub-text')}>
+            {formatCurrencyBRL(stats.totalMonthly)}
+          </p>
         </div>
         <div className={jappayStatTile.base}>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total Anual</p>
-          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{formatCurrencyBRL(stats.totalYearly)}</p>
+          <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums text-japhub-text')}>
+            {formatCurrencyBRL(stats.totalYearly)}
+          </p>
         </div>
         <div className={jappayStatTile.success}>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Assinaturas Ativas</p>
-          <p className={clsx(DesignTokens.typography.value, 'text-success-700')}>{stats.active}</p>
+          <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums text-success-700')}>{stats.active}</p>
         </div>
         <div className={jappayStatTile.base}>
           <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total de Assinaturas</p>
-          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{stats.total}</p>
+          <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums text-japhub-text')}>{stats.total}</p>
         </div>
       </div>
 
@@ -516,14 +520,14 @@ export const SubscriptionsPage = () => {
                       <CreditCard className="h-5 w-5 text-japhub-gray-dark" />
                     </div>
                     <div>
-                      <h3 className={clsx(DesignTokens.typography.cardTitle, '!text-base', '!text-japhub-text')}>{group.card.name}</h3>
+                      <h3 className="font-sans text-base font-semibold text-japhub-gray-dark">{group.card.name}</h3>
                       <p className={clsx(DesignTokens.typography.bodySmall)}>**** {group.card.lastDigits}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
                     <div className="text-right">
                       <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs')}>Total Mensal</p>
-                      <p className={clsx(DesignTokens.typography.valueSmall, '!text-lg', '!text-japhub-text')}>
+                      <p className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums text-japhub-text')}>
                         {formatCurrencyBRL(Number(group.total))}
                       </p>
                     </div>
@@ -578,7 +582,9 @@ export const SubscriptionsPage = () => {
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className={clsx(DesignTokens.typography.body, 'font-medium', '!text-japhub-text')}>{subscription.serviceName}</h4>
+                              <h4 className={clsx(DesignTokens.typography.bodySmall, 'font-semibold text-japhub-gray-dark')}>
+                                {subscription.serviceName}
+                              </h4>
                               {subscription.status === 'ACTIVE' ? (
                                 <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-800">
                                   Ativa

@@ -23,7 +23,6 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
 
   // Compliance Context
   if (viewContext === 'compliance') {
-    const dense = true;
     const lastCompliance = request.complianceReviews?.[0];
     const attachmentsCount = request.attachments?.length || 0;
     const hasBasicInfo = request.supplierName || request.supplierCnpj || request.documentNumber || 
@@ -31,35 +30,20 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
     
     return (
       <div
-        className={clsx(
-          'border-t border-japhub-gray-medium/20',
-          dense ? 'mt-2 space-y-2 pt-2' : 'mt-3 space-y-3 pt-3',
-          compliancePanel,
-          dense && '!p-3',
-        )}
+        className={clsx('mt-3 space-y-3 border-t border-japhub-gray-medium/20 pt-3', compliancePanel)}
       >
-        <div className={clsx('flex items-center', dense ? 'gap-1.5' : 'gap-2')}>
-          <span
-            className={clsx(
-              'flex items-center justify-center rounded-lg bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15',
-              dense ? 'h-7 w-7' : 'h-8 w-8',
-            )}
-          >
-            <ShieldCheck className={clsx('text-japhub-gray-dark', dense ? 'h-3.5 w-3.5' : 'h-4 w-4')} strokeWidth={2} />
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15">
+            <ShieldCheck className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
           </span>
-          <span
-            className={clsx(
-              'font-semibold text-japhub-gray-dark',
-              dense ? 'text-[11px] uppercase tracking-wide' : 'text-xs',
-            )}
-          >
+          <span className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
             Informações para compliance
           </span>
         </div>
         
         {/* Informações básicas - sempre exibidas quando disponíveis */}
         {hasBasicInfo && (
-          <div className={clsx('grid grid-cols-1 gap-2 md:grid-cols-2', dense ? 'gap-1.5 text-[11px] leading-snug' : 'text-xs')}>
+          <div className="grid grid-cols-1 gap-2 text-xs leading-snug md:grid-cols-2">
             {request.supplierName && (
               <div>
                 <span className="text-japhub-gray-medium">Fornecedor: </span>
@@ -244,15 +228,17 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
       : [];
     
     return (
-      <div className="mt-3 pt-3 border-t border-japhub-gray-light bg-info-50 rounded-lg p-3 space-y-2">
-        <div className="flex items-center gap-2 mb-2">
-          <CreditCard className="h-4 w-4 text-info-600" />
-          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
+      <div className="mt-3 space-y-3 border-t border-japhub-gray-medium/15 pt-3 rounded-xl bg-info-50/75 p-4 ring-1 ring-info-200/35">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 ring-1 ring-info-200/40">
+            <CreditCard className="h-4 w-4 text-info-600" />
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
             Informações para Programação
           </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
           {request.dueDate && (
             <div>
               <span className="text-japhub-gray-medium">{getDueDateLabel(request.paymentMethod || null)}: </span>
@@ -375,16 +361,18 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
     })();
     
     return (
-      <div className="mt-3 pt-3 border-t border-japhub-gray-light bg-warning-50 rounded-lg p-3 space-y-3">
-        <div className="flex items-center gap-2 mb-2">
-          <Clock className="h-4 w-4 text-warning-600" />
-          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
+      <div className="mt-3 space-y-3 border-t border-japhub-gray-medium/15 pt-3 rounded-xl bg-warning-50/75 p-4 ring-1 ring-warning-200/40">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 ring-1 ring-warning-200/40">
+            <Clock className="h-4 w-4 text-warning-600" />
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
             Informações para Pagamento
           </span>
         </div>
         
         {/* Informações Principais */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
           {scheduledDate && (
             <div>
               <span className="text-japhub-gray-medium">Data programada: </span>
@@ -542,15 +530,17 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
     }
     
     return (
-      <div className="mt-3 pt-3 border-t border-japhub-gray-light bg-success-50 rounded-lg p-3 space-y-2">
-        <div className="flex items-center gap-2 mb-2">
-          <CheckCircle2 className="h-4 w-4 text-success-600" />
-          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
+      <div className="mt-3 space-y-3 border-t border-japhub-gray-medium/15 pt-3 rounded-xl bg-success-50/70 p-4 ring-1 ring-success-200/40">
+        <div className="mb-1 flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-white/80 ring-1 ring-success-200/40">
+            <CheckCircle2 className="h-4 w-4 text-success-600" />
+          </span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-japhub-gray-dark">
             Informações de Pagamento
           </span>
         </div>
         
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs">
+        <div className="grid grid-cols-1 gap-2 text-xs md:grid-cols-2">
           {paidSchedule?.executedDate && (
             <div>
               <span className="text-japhub-gray-medium">Data de pagamento: </span>

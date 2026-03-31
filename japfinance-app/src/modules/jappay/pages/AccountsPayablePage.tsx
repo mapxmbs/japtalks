@@ -25,6 +25,7 @@ import { FileUpload, UploadedFile } from '../../../components/ui/FileUpload';
 import {
   jappayPageRoot,
   jappayMetricGrid3,
+  jappayMetricCardClass,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
@@ -435,22 +436,28 @@ export const AccountsPayablePage = () => {
       {/* Métricas */}
       <section className={jappayMetricGrid3}>
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Aguardando programação"
           value={`${summary.awaiting}`}
           caption="Solicitações prontas para definir forma de pagamento e data."
-          icon={<Clock4 className="h-8 w-8" />}
+          icon={Clock4}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Pagamentos programados"
           value={`${summary.scheduled}`}
           caption="Pagamentos com data definida aguardando execução."
-          icon={<CreditCard className="h-8 w-8" />}
+          icon={CreditCard}
         />
         <MetricCard
+          layout="compact"
+          className={jappayMetricCardClass}
           title="Valor total"
           value={formatCurrencyBRL(summary.totalValue)}
           caption="Somatório de todas as contas a pagar."
-          icon={<Receipt className="h-8 w-8" />}
+          icon={Receipt}
         />
       </section>
 

@@ -29,6 +29,7 @@ import { complianceInput, complianceLabel, compliancePanel, compliancePanelMuted
 import {
   jappayPageRoot,
   jappayMetricGrid3,
+  jappayMetricCardClass,
   jappayToolbarIconClass,
   JappayListLoadingBanner,
   jappayCardStack,
@@ -475,26 +476,29 @@ export const ComplianceReviewPage = () => {
       <section className={jappayMetricGrid3}>
         <MetricCard
           layout="compact"
+          className={jappayMetricCardClass}
           title="Revisões pendentes"
           value={`${summary.pending}`}
           caption="Aguardando checklist."
-          icon={<ShieldCheck className="h-5 w-5" strokeWidth={2} />}
+          icon={ShieldCheck}
           onActivate={goMetricPending}
         />
         <MetricCard
           layout="compact"
+          className={jappayMetricCardClass}
           title="Aguardando programação"
           value={`${summary.awaitingSchedule}`}
           caption="Abre programação de pagamento."
-          icon={<FileCheck2 className="h-5 w-5" strokeWidth={2} />}
+          icon={FileCheck2}
           onActivate={goMetricScheduling}
         />
         <MetricCard
           layout="compact"
+          className={jappayMetricCardClass}
           title="Checklist crítico"
           value={`${summary.rejected}`}
           caption="Só reprovadas em compliance."
-          icon={<AlertTriangle className="h-5 w-5" strokeWidth={2} />}
+          icon={AlertTriangle}
           onActivate={goMetricRejected}
         />
       </section>
