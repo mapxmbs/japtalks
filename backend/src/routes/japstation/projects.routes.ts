@@ -99,11 +99,14 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
     const projetoPaiId = body['projetoPaiId'] as string | undefined;
     if (projetoPaiId) {
-      const membro = await prisma.japProjectMember.findUnique({
-        where: { projetoId_userId: { projetoId: projetoPaiId, userId } },
-      });
-      if (!membro) {
-        return res.status(403).json({ success: false, message: 'Apenas membros do projeto podem criar módulos.' });
+      const elevated = isJapStationElevatedRole(req.user!.role);
+      if (!elevated) {
+        const membro = await prisma.japProjectMember.findUnique({
+          where: { projetoId_userId: { projetoId: projetoPaiId, userId } },
+        });
+        if (!membro) {
+          return res.status(403).json({ success: false, message: 'Apenas membros do projeto podem criar módulos.' });
+        }
       }
     }
     const codigoInterno = (body['codigoInterno'] as string) || `JAP-${Date.now()}`;
@@ -409,6 +412,35 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ success: false, message: 'Usuário já é membro do projeto' });
     }
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao adicionar membro' });
+  }
+});
+
+// PATCH /api/japstation/projects/:id/members/:userId — atualizar role e/ou atribuicao do membro
+router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const userId = req.params['userId'];
+    if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    const body = req.body as { role?: string; atribuicao?: string };
+    const data: any = {};
+    if (body.role !== undefined) data.role = body.role as JapMemberRole;
+    if (body.atribuicao !== undefined) data.atribuicao = body.atribuicao?.trim() || null;
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, message: 'Envie role e/ou atribuicao' });
+    }
+    const member = await prisma.japProjectMember.update({
+      where: { projetoId_userId: { projetoId: id, userId } },
+      data,
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+    return res.json({ success: true, data: member });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Membro não encontrado' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar membro' });
   }
 });
 

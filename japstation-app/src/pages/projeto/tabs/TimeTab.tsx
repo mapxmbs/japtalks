@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Users,
@@ -20,10 +20,13 @@ import {
   Layers,
   CircleCheck,
   Flame,
+  Search,
 } from 'lucide-react';
 import clsx from 'clsx';
+import toast from 'react-hot-toast';
 import { useNavigate, useParams } from 'react-router-dom';
 import { projetosService } from '@/services/projetos.service';
+import { fetchTeamForProjectForm, type TeamMember } from '@/services/team.service';
 import { Avatar } from '@/components/ui/Avatar';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Badge } from '@/components/ui/Badge';
@@ -159,8 +162,18 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   const [selectedUserId, setSelectedUserId] = useState('');
   const [selectedRole, setSelectedRole] = useState<JapMemberRole>('MEMBRO');
   const [atribuicoes, setAtribuicoes] = useState<string[]>([]);
+  const [addingMember, setAddingMember] = useState(false);
+  const [teamDirectory, setTeamDirectory] = useState<TeamMember[]>([]);
+  const [teamSearch, setTeamSearch] = useState('');
 
-  useEffect(() => {
+  // Form para editar membro
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editTarget, setEditTarget] = useState<MemberWithTasks | null>(null);
+  const [editRole, setEditRole] = useState<JapMemberRole>('MEMBRO');
+  const [editAtribuicoes, setEditAtribuicoes] = useState<string[]>([]);
+  const [savingEdit, setSavingEdit] = useState(false);
+
+  const fetchMembers = useCallback(() => {
     projetosService.getMembers(projectId).then((res) => {
       const raw = (res.data as { data?: unknown })?.data;
       const data = Array.isArray(raw) ? raw.map((r: { userId: string; role: string; atribuicao?: string; user: { id: string; name: string | null; email: string | null }; activeTasks: number }) => ({
@@ -174,6 +187,17 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
       setMembersWithTasks(data as MemberWithTasks[]);
     }).catch(() => setMembersWithTasks(members.map((m) => ({ ...m, activeTasks: 0 }))));
   }, [projectId, members]);
+
+  useEffect(() => {
+    fetchMembers();
+  }, [fetchMembers]);
+
+  useEffect(() => {
+    if (!showAddModal) return;
+    fetchTeamForProjectForm()
+      .then(setTeamDirectory)
+      .catch(() => setTeamDirectory([]));
+  }, [showAddModal]);
 
   const list = membersWithTasks.length ? membersWithTasks : members.map((m) => ({ ...m, activeTasks: 0 }));
 
@@ -211,23 +235,31 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
   }).length;
   const sobrecarregados = list.filter((m) => ((m as MemberWithTasks).activeTasks ?? 0) > 3).length;
 
-  const handleAddMember = () => {
-    if (!selectedUserId) return;
-
-    const newMember: MemberWithTasks = {
-      projetoId: projectId,
-      userId: selectedUserId,
-      role: selectedRole,
-      atribuicao: atribuicoes.length > 0 ? atribuicoes.join(', ') : undefined,
-      user: { id: selectedUserId, name: selectedUserId, email: null },
-      activeTasks: 0,
-    };
-
-    setMembersWithTasks([...list, newMember]);
-    setShowAddModal(false);
-    setSelectedUserId('');
-    setSelectedRole('MEMBRO');
-    setAtribuicoes([]);
+  const handleAddMember = async () => {
+    if (!selectedUserId) {
+      toast.error('Selecione um usuário.');
+      return;
+    }
+    setAddingMember(true);
+    try {
+      await projetosService.addMember(projectId, {
+        userId: selectedUserId,
+        role: selectedRole,
+        atribuicao: atribuicoes.length > 0 ? atribuicoes.join(', ') : undefined,
+      });
+      toast.success('Membro adicionado com sucesso.');
+      setShowAddModal(false);
+      setSelectedUserId('');
+      setSelectedRole('MEMBRO');
+      setAtribuicoes([]);
+      setTeamSearch('');
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao adicionar membro.';
+      toast.error(msg);
+    } finally {
+      setAddingMember(false);
+    }
   };
 
   const toggleAtribuicao = (opt: string) => {
@@ -238,11 +270,53 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
     );
   };
 
-  const handleRemoveMember = (userId: string) => {
-    if (confirm('Tem certeza que deseja remover este membro do projeto?')) {
-      setMembersWithTasks(list.filter(m => m.userId !== userId));
+  const handleRemoveMember = async (userId: string) => {
+    if (!confirm('Tem certeza que deseja remover este membro do projeto?')) return;
+    try {
+      await projetosService.removeMember(projectId, userId);
+      toast.success('Membro removido.');
       setOpenMenuId(null);
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao remover membro.';
+      toast.error(msg);
     }
+  };
+
+  const openEditModal = (m: MemberWithTasks) => {
+    setEditTarget(m);
+    setEditRole(m.role);
+    setEditAtribuicoes(m.atribuicao ? m.atribuicao.split(', ').filter(Boolean) : []);
+    setShowEditModal(true);
+    setOpenMenuId(null);
+  };
+
+  const handleSaveEdit = async () => {
+    if (!editTarget) return;
+    setSavingEdit(true);
+    try {
+      await projetosService.updateMember(projectId, editTarget.userId, {
+        role: editRole,
+        atribuicao: editAtribuicoes.length > 0 ? editAtribuicoes.join(', ') : '',
+      });
+      toast.success('Membro atualizado.');
+      setShowEditModal(false);
+      setEditTarget(null);
+      fetchMembers();
+    } catch (err: unknown) {
+      const msg = (err as { response?: { data?: { message?: string } } })?.response?.data?.message ?? 'Erro ao atualizar membro.';
+      toast.error(msg);
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const toggleEditAtribuicao = (opt: string) => {
+    setEditAtribuicoes(prev =>
+      prev.includes(opt)
+        ? prev.filter(a => a !== opt)
+        : [...prev, opt]
+    );
   };
 
   const handleNavigateToNotas = (userId: string) => {
@@ -494,7 +568,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
                               <button 
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  setOpenMenuId(null);
+                                  openEditModal(m as MemberWithTasks);
                                 }}
                                 className="w-full px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-50 flex items-center gap-2 transition-colors"
                               >
@@ -552,7 +626,7 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
               <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Adicionar Membro</h2>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => { setShowAddModal(false); setTeamSearch(''); setSelectedUserId(''); }}
                 className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
               >
                 <X className="h-5 w-5" />
@@ -560,8 +634,47 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             </div>
             <div className={clsx('p-6', DesignTokens.spacing.section)}>
               <div>
-                <label className={STYLES.label}>Adicionar membro</label>
-                <p className="text-xs text-zinc-500 mt-1 mb-3">Funcionalidade de busca de usuários em breve.</p>
+                <label className={STYLES.label}>Selecionar usuário *</label>
+                <div className="relative mt-1 mb-2">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-zinc-400" />
+                  <input
+                    type="text"
+                    value={teamSearch}
+                    onChange={(e) => setTeamSearch(e.target.value)}
+                    placeholder="Buscar por nome..."
+                    className={clsx(STYLES.input, 'pl-9 bg-white')}
+                  />
+                </div>
+                <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl divide-y divide-zinc-200/80">
+                  {teamDirectory
+                    .filter((u) => !list.some((m) => m.userId === u.id))
+                    .filter((u) => !teamSearch.trim() || u.name.toLowerCase().includes(teamSearch.toLowerCase()))
+                    .map((u) => (
+                      <label
+                        key={u.id}
+                        className={clsx(
+                          'flex items-center gap-3 px-3 py-2.5 cursor-pointer transition-colors',
+                          selectedUserId === u.id ? 'bg-zinc-200/80' : 'hover:bg-zinc-50'
+                        )}
+                      >
+                        <input
+                          type="radio"
+                          name="addMemberUser"
+                          checked={selectedUserId === u.id}
+                          onChange={() => setSelectedUserId(u.id)}
+                          className="w-4 h-4 text-zinc-900 focus:ring-zinc-500"
+                        />
+                        <Avatar initials={u.name.slice(0, 2).toUpperCase()} size="sm" />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-medium text-zinc-900 truncate">{u.name}</p>
+                          {u.email && <p className="text-xs text-zinc-500 truncate">{u.email}</p>}
+                        </div>
+                      </label>
+                    ))}
+                  {teamDirectory.filter((u) => !list.some((m) => m.userId === u.id)).length === 0 && (
+                    <p className="px-3 py-4 text-sm text-zinc-500 text-center">Todos os usuários já são membros.</p>
+                  )}
+                </div>
               </div>
               <div>
                 <label className={STYLES.label}>Papel no projeto *</label>
@@ -619,17 +732,108 @@ export function TimeTab({ projectId, members, onShowHistory }: TimeTabProps) {
             </div>
             <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
               <button
-                onClick={() => setShowAddModal(false)}
+                onClick={() => { setShowAddModal(false); setTeamSearch(''); setSelectedUserId(''); }}
                 className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
               >
                 Cancelar
               </button>
               <button
                 onClick={handleAddMember}
-                disabled={!selectedUserId}
+                disabled={!selectedUserId || addingMember}
                 className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed')}
               >
-                Adicionar
+                {addingMember ? 'Adicionando...' : 'Adicionar'}
+              </button>
+            </div>
+          </div>
+          </div>
+        </div>
+        , document.body
+      )}
+
+      {/* Modal Editar Membro */}
+      {showEditModal && editTarget && createPortal(
+        <div className="fixed bg-black/50 overflow-y-auto" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, width: '100vw', height: '100vh', zIndex: 9999, margin: 0 }}>
+          <div className="min-h-full flex items-center justify-center p-4">
+          <div className={clsx(DesignTokens.bg.primary, DesignTokens.border.radiusLarge, 'shadow-2xl w-full max-w-md')}>
+            <div className={clsx('flex items-center justify-between p-6 bg-zinc-50/80')}>
+              <div className="flex items-center gap-3">
+                <Avatar initials={editTarget.user?.name?.slice(0, 2).toUpperCase() ?? '?'} size="sm" />
+                <div>
+                  <h2 className={clsx(DesignTokens.typography.modalTitle, DesignTokens.text.primary)}>Editar Membro</h2>
+                  <p className="text-xs text-zinc-500 mt-0.5">{editTarget.user?.name ?? 'Membro'}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => { setShowEditModal(false); setEditTarget(null); }}
+                className={clsx('p-2', DesignTokens.border.radius, 'hover:bg-zinc-100', DesignTokens.text.tertiary, DesignTokens.animation.transition)}
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className={clsx('p-6', DesignTokens.spacing.section)}>
+              <div>
+                <label className={STYLES.label}>Papel no projeto *</label>
+                <select
+                  value={editRole}
+                  onChange={(e) => setEditRole(e.target.value as JapMemberRole)}
+                  className={clsx(STYLES.input, 'mt-1 bg-white')}
+                >
+                  {ROLES.map((role) => (
+                    <option key={role} value={role}>{ROLE_LABELS[role]}</option>
+                  ))}
+                </select>
+              </div>
+              <div>
+                <label className={STYLES.label}>Atribuições / Funções</label>
+                <p className="text-xs text-zinc-500 mb-2">Selecione uma ou mais atribuições</p>
+                <div className="max-h-48 overflow-y-auto border-0 bg-zinc-100/80 rounded-xl p-3 space-y-2">
+                  {ATRIBUICAO_OPCOES.map((opt) => (
+                    <label
+                      key={opt}
+                      className={clsx(
+                        'flex items-center gap-3 p-2 rounded-lg cursor-pointer transition-colors',
+                        editAtribuicoes.includes(opt) ? 'bg-zinc-100' : 'hover:bg-zinc-50'
+                      )}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={editAtribuicoes.includes(opt)}
+                        onChange={() => toggleEditAtribuicao(opt)}
+                        className="w-4 h-4 rounded border-zinc-300 text-zinc-900 focus:ring-zinc-500"
+                      />
+                      <span className="text-sm text-zinc-700">{opt}</span>
+                    </label>
+                  ))}
+                </div>
+                {editAtribuicoes.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 mt-2">
+                    {editAtribuicoes.map((a) => (
+                      <span
+                        key={a}
+                        className="inline-flex items-center gap-1 px-2 py-0.5 bg-zinc-100 text-zinc-700 rounded-lg text-xs font-medium"
+                      >
+                        {a}
+                        <button onClick={() => toggleEditAtribuicao(a)} className="hover:text-red-600 transition-colors">×</button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+            <div className={clsx('flex items-center justify-end p-6 bg-zinc-50/60', DesignTokens.spacing.gapSmall)}>
+              <button
+                onClick={() => { setShowEditModal(false); setEditTarget(null); }}
+                className={clsx(DesignTokens.button.secondary, DesignTokens.typography.bodySmall, 'font-medium')}
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={handleSaveEdit}
+                disabled={savingEdit}
+                className={clsx('px-4 py-2', DesignTokens.border.radius, DesignTokens.bg.dark, DesignTokens.typography.onDarkSurface, 'hover:bg-zinc-800', DesignTokens.animation.transition, 'disabled:opacity-50 disabled:cursor-not-allowed')}
+              >
+                {savingEdit ? 'Salvando...' : 'Salvar'}
               </button>
             </div>
           </div>
