@@ -25,6 +25,8 @@ import clsx from 'clsx';
 import { useModuleSidebar } from '../hooks/useModuleSidebar';
 import { DesignTokens, LoadingSpinner } from '@japhub/shared';
 import { japFinanceApi } from '../services/japFinanceApi';
+import { japreceiveApi } from '../services/japreceive/japreceiveApi';
+import type { JapReceiveDashboardStats } from '../services/japreceive/types';
 import { formatCurrencyBRL, formatPercent } from '../utils/transformers';
 import { getDisplayStatus, getStatusStyle } from '../utils/status';
 import { DashboardMetrics, PaymentRequest, TimelineData, PaymentMethod } from '../services/types';
@@ -145,6 +147,8 @@ export const HomeDashboardPage: React.FC = () => {
   const [loadingTimeline, setLoadingTimeline] = useState(false);
   const [loadingActivity, setLoadingActivity] = useState(false);
   const [activeView, setActiveView] = useState<AnalyticsView>('timeline');
+  const [receiveStats, setReceiveStats] = useState<JapReceiveDashboardStats | null>(null);
+  const [loadingReceive, setLoadingReceive] = useState(false);
 
   const hasJappayAccess = useMemo(
     () => filteredModules.some((m) => m.id === 'jappay'),
@@ -206,6 +210,16 @@ export const HomeDashboardPage: React.FC = () => {
       cancelled = true;
     };
   }, [hasJappayAccess, hasJAPBudgetAccess, hasJapReceiveAccess, monthRange.startDate, monthRange.endDate]);
+
+  useEffect(() => {
+    if (!hasJapReceiveAccess) return;
+    setLoadingReceive(true);
+    japreceiveApi
+      .getDashboardStats()
+      .then((stats) => setReceiveStats(stats))
+      .catch(() => setReceiveStats(null))
+      .finally(() => setLoadingReceive(false));
+  }, [hasJapReceiveAccess]);
 
   useEffect(() => {
     if (!hasJappayAccess) return;
@@ -585,22 +599,93 @@ export const HomeDashboardPage: React.FC = () => {
 
         {hasJapReceiveAccess && (
           <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
-            <div className="flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5 min-w-0">
-                <Package className={clsx('w-5 h-5 flex-shrink-0', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
-                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark truncate')}>JAPReceive</h2>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2.5">
+                <Package className={clsx('w-5 h-5', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
+                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>JAPReceive</h2>
               </div>
               <Link
                 to={japReceiveEntry}
-                className={clsx(DesignTokens.japhub.button.primary, '!text-sm flex-shrink-0')}
+                className={clsx(DesignTokens.japhub.button.primary, '!text-sm')}
               >
                 Acessar
                 <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
-              Cobrança, recebíveis, conciliação e desempenho da equipe.
-            </p>
+
+            <div className="grid grid-cols-3 gap-3">
+              <Link
+                to="/japreceive?section=titulos"
+                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+              >
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Títulos abertos</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                  {loadingReceive ? '—' : (receiveStats?.totalTitulosAbertos ?? 0)}
+                </p>
+              </Link>
+              <Link
+                to="/japreceive?section=dashboard"
+                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+              >
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Cobranças pendentes</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                  {loadingReceive ? '—' : (receiveStats?.cobrancasPendentes ?? 0)}
+                </p>
+              </Link>
+              <Link
+                to="/japreceive?section=serasa"
+                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+              >
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Negativados</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums', (receiveStats?.totalNegativados ?? 0) > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
+                  {loadingReceive ? '—' : (receiveStats?.totalNegativados ?? 0)}
+                </p>
+              </Link>
+            </div>
+
+            <div>
+              <h3 className={clsx(DesignTokens.japhub.card.sectionLabel, 'mb-2')}>
+                Resumo financeiro
+              </h3>
+              {loadingReceive ? (
+                <div className="space-y-2 animate-pulse">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-3.5 w-3/4 bg-zinc-200 rounded" />
+                  ))}
+                </div>
+              ) : !receiveStats ? (
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium py-2')}>Dados indisponíveis.</p>
+              ) : (
+                <ul className="space-y-2.5">
+                  <li className="flex items-center justify-between">
+                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Previsão de entrada</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                      {formatCurrencyBRL(receiveStats.previsaoEntrada)}
+                    </span>
+                  </li>
+                  {(receiveStats.totalVencido ?? 0) > 0 && (
+                    <li className="flex items-center justify-between">
+                      <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Total vencido</span>
+                      <span className="text-sm font-semibold text-error-600 tabular-nums">
+                        {formatCurrencyBRL(receiveStats.totalVencido ?? 0)}
+                      </span>
+                    </li>
+                  )}
+                  <li className="flex items-center justify-between">
+                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Em cobrança ativa</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                      {formatCurrencyBRL(receiveStats.emCobrancaAtiva ?? 0)}
+                    </span>
+                  </li>
+                  <li className="flex items-center justify-between">
+                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Jurídico + Serasa</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                      {receiveStats.totalJuridico + receiveStats.totalNegativados} títulos
+                    </span>
+                  </li>
+                </ul>
+              )}
+            </div>
           </section>
         )}
       </div>

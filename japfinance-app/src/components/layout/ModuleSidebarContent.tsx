@@ -144,7 +144,15 @@ export const ModuleSidebarContent = ({
                         type="button"
                         onClick={() => {
                           if (collapsed) return;
+                          const wasCollapsed = !expandedModules[module.id];
                           toggleModule(module.id);
+                          if (wasCollapsed) {
+                            const firstRoute = routes.find((r) => r.hasAccess !== false);
+                            if (firstRoute) {
+                              navigate(firstRoute.to);
+                              handleNavClick();
+                            }
+                          }
                         }}
                         className={clsx(
                           hubSidebarNavItemClass({ collapsed, active: isActive }),
