@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake, Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare, Download, Search, Filter, ChevronRight } from 'lucide-react';
 import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
@@ -33,11 +33,27 @@ const auditChartData = [
 export function AuditoriaPanel() {
   const [activeSection, setActiveSection] = useState<'relatorios' | 'cadastros' | 'auditoria'>('relatorios');
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+
+  const filteredAuditLogs = useMemo(() => {
+    if (!search.trim()) return mockAuditLogs;
+    const term = search.toLowerCase();
+    return mockAuditLogs.filter(log =>
+      log.usuario.toLowerCase().includes(term) ||
+      log.acao.toLowerCase().includes(term) ||
+      log.titulo.toLowerCase().includes(term) ||
+      log.cliente.toLowerCase().includes(term) ||
+      log.detalhes.toLowerCase().includes(term)
+    );
+  }, [search]);
 
   return (
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          searchPlaceholder="Buscar auditoria..."
+          searchValue={search}
+          onSearchChange={setSearch}
           filters={[
             { id: 'relatorios', label: 'Relatórios', icon: FileText },
             { id: 'cadastros', label: 'Cadastros', icon: Briefcase },
@@ -112,23 +128,7 @@ export function AuditoriaPanel() {
 
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
             <h3 className="text-base font-bold text-japhub-black mb-4">FILTROS — RELATÓRIOS</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Nome do cliente</label>
-                <input
-                  type="text"
-                  placeholder="Buscar cliente..."
-                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-japhub-gray-medium mb-2">CPF/CNPJ</label>
-                <input
-                  type="text"
-                  placeholder="00.000.000/0000-00"
-                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark placeholder:text-japhub-gray-medium focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
-                />
-              </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
                 <select className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15">
@@ -402,7 +402,7 @@ export function AuditoriaPanel() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0EFEE] bg-white">
-                  {mockAuditLogs.map((log) => (
+                  {filteredAuditLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-japhub-gray-light transition-colors">
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">#{log.id}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-japhub-black">{log.usuario}</td>

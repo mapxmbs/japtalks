@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { CheckCircle, FileText, Download, Eye, X, Bot, Hand, Split, AlertCircle, Clock } from 'lucide-react';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar } from '@japhub/shared';
@@ -75,6 +75,20 @@ export function BaixasPanel() {
   const [selectedTitulo, setSelectedTitulo] = useState<TituloBaixa | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showBaixaModal, setShowBaixaModal] = useState(false);
+  const [search, setSearch] = useState('');
+
+  const filteredBaixas = useMemo(() => {
+    if (!search.trim()) return mockTitulos;
+    const term = search.toLowerCase();
+    return mockTitulos.filter(t =>
+      t.cliente.toLowerCase().includes(term) ||
+      t.doc?.toLowerCase().includes(term) ||
+      t.tipoBaixa.toLowerCase().includes(term) ||
+      t.status.toLowerCase().includes(term) ||
+      t.motivo?.toLowerCase().includes(term) ||
+      t.responsavel?.toLowerCase().includes(term)
+    );
+  }, [search]);
 
   const aguardandoValidacao = mockTitulos.filter(t => t.status === 'Aguardando Validação').length;
   const aprovados = mockTitulos.filter(t => t.status === 'Aprovado').length;
@@ -115,6 +129,9 @@ export function BaixasPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          searchPlaceholder="Buscar baixa..."
+          searchValue={search}
+          onSearchChange={setSearch}
           rightActions={
             <button className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
               <Download className="w-4 h-4" />
@@ -226,7 +243,7 @@ export function BaixasPanel() {
           <h2 className="text-xl font-bold text-japhub-black">
             Títulos Aguardando Baixa
             <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
-              ({mockTitulos.length} {mockTitulos.length === 1 ? 'título' : 'títulos'})
+              ({filteredBaixas.length} {filteredBaixas.length === 1 ? 'título' : 'títulos'})
             </span>
           </h2>
         </div>
@@ -246,7 +263,7 @@ export function BaixasPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE]">
-              {mockTitulos.map((titulo) => (
+              {filteredBaixas.map((titulo) => (
                 <tr key={titulo.id} className="hover:bg-japhub-gray-light transition-colors">
                   <td className="px-6 py-4">
                     <div>
