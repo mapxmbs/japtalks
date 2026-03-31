@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   ArrowLeft,
   Filter,
@@ -137,10 +137,24 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   const [reportData] = useState<ReportRow[]>(EMPTY_REPORT_DATA);
   const [search, setSearch] = useState('');
 
-  const pendentes = reportData.filter((r) => r.situacao === 'Pendente').length;
-  const vencidos = reportData.filter((r) => r.situacao === 'Vencido').length;
-  const pagos = reportData.filter((r) => r.situacao === 'Pago').length;
-  const saldoTotal = reportData.reduce((acc, r) => acc + r.saldo, 0);
+  const filteredReportData = useMemo(() => {
+    if (!search.trim()) return reportData;
+    const term = search.toLowerCase();
+    return reportData.filter(
+      (row) =>
+        row.cliente.toLowerCase().includes(term) ||
+        row.usuario.toLowerCase().includes(term) ||
+        row.vendedor.toLowerCase().includes(term) ||
+        row.estab.toLowerCase().includes(term) ||
+        row.nDocumento.toLowerCase().includes(term) ||
+        row.situacao.toLowerCase().includes(term)
+    );
+  }, [reportData, search]);
+
+  const pendentes = filteredReportData.filter((r) => r.situacao === 'Pendente').length;
+  const vencidos = filteredReportData.filter((r) => r.situacao === 'Vencido').length;
+  const pagos = filteredReportData.filter((r) => r.situacao === 'Pago').length;
+  const saldoTotal = filteredReportData.reduce((acc, r) => acc + r.saldo, 0);
   const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
 
   const handleExport = () => {
@@ -296,7 +310,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="month"
                   value={mesSelecionadoUser}
                   onChange={(e) => setMesSelecionadoUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 text-base"
+                  className="w-full md:w-1/2 px-4 py-3 h-10 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15 text-base"
                 />
               </div>
             )}
@@ -308,7 +322,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataInicioUser}
                     onChange={(e) => setDataInicioUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                    className="w-full px-4 py-3 h-10 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                   />
                 </div>
                 <div>
@@ -317,7 +331,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     type="date"
                     value={dataFimUser}
                     onChange={(e) => setDataFimUser(e.target.value)}
-                    className="w-full px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                    className="w-full px-4 py-3 h-10 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                   />
                 </div>
               </div>
@@ -329,7 +343,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="date"
                   value={dataEspecificaUser}
                   onChange={(e) => setDataEspecificaUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                  className="w-full md:w-1/2 px-4 py-3 h-10 border border-japhub-gray-medium/20 rounded-lg focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 />
               </div>
             )}
@@ -339,7 +353,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={handleGerarRelatorioUser}
-              className="px-6 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
+              className="px-6 py-3 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
             >
               <FileText className="w-5 h-5" />
               Gerar Relatório
@@ -399,7 +413,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                             <button
                               type="button"
                               onClick={() => handleDownloadUser(relatorio)}
-                              className="flex-1 px-4 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center justify-center gap-2 font-medium transition-colors text-sm"
+                              className="flex-1 px-4 py-2 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center justify-center gap-2 font-medium transition-colors text-sm"
                             >
                               <Download className="w-4 h-4" />
                               Baixar
@@ -410,7 +424,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                                 setRelatorioPreviewUser(relatorio);
                                 setShowPreviewUser(true);
                               }}
-                              className="px-4 py-2 h-11 border-2 border-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light flex items-center gap-2 font-medium transition-colors text-sm"
+                              className="px-4 py-2 h-10 border-2 border-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light flex items-center gap-2 font-medium transition-colors text-sm"
                             >
                               <Eye className="w-4 h-4" />
                               Visualizar
@@ -473,10 +487,10 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   </div>
                 </div>
                 <div className="flex justify-end gap-3">
-                  <button type="button" onClick={() => setShowPreviewUser(false)} className="px-6 py-2 h-11 border border-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors">
+                  <button type="button" onClick={() => setShowPreviewUser(false)} className="px-6 py-2 h-10 border border-japhub-gray-light text-japhub-gray-medium rounded-lg hover:bg-japhub-gray-light font-medium transition-colors">
                     Fechar
                   </button>
-                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-medium transition-colors flex items-center gap-2">
+                  <button type="button" onClick={() => handleDownloadUser(relatorioPreviewUser)} className="px-6 py-2 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-medium transition-colors flex items-center gap-2">
                     <Download className="w-5 h-5" />
                     Baixar Relatório Completo
                   </button>
@@ -536,7 +550,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={periodo}
                 onChange={(e) => setPeriodo(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>2024</option>
                 <option>2023</option>
@@ -548,7 +562,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={cliente}
                 onChange={(e) => setCliente(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Transportadora XYZ</option>
@@ -561,7 +575,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={filial}
                 onChange={(e) => setFilial(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Filial 01</option>
@@ -574,7 +588,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={empresa}
                 onChange={(e) => setEmpresa(e.target.value)}
-                className="w-full px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option>Todos</option>
                 <option>Japurá Pneus</option>
@@ -593,7 +607,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <select
                 value={agruparPor}
                 onChange={(e) => setAgruparPor(e.target.value)}
-                className="px-4 py-2 h-11 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="px-4 py-2 h-10 border border-japhub-gray-medium/20 rounded-lg bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="Usuario">Usuário</option>
                 <option value="Cliente">Cliente</option>
@@ -608,7 +622,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     key={metrica}
                     type="button"
                     onClick={() => setMetricaSelecionada(metrica)}
-                    className={`px-4 py-2 h-11 rounded-lg font-medium transition-colors ${
+                    className={`px-4 py-2 h-10 rounded-lg font-medium transition-colors ${
                       metricaSelecionada === metrica
                         ? 'bg-japhub-gray-dark text-white'
                         : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-light'
@@ -671,23 +685,23 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <table className="w-full min-w-[900px]">
               <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">ESTAB</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">USUÁRIO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">CLIENTE</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">PESSOA</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">T.P. DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">N° DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">SITUAÇÃO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">EMISSÃO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">VENCIMENTO</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">DIAS VENCIDOS</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">VENDEDOR</th>
-                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">SALDO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">ESTAB</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">USUÁRIO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">CLIENTE</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">PESSOA</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">T.P. DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">N° DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">SITUAÇÃO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">EMISSÃO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">VENCIMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">DIAS VENCIDOS</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">VENDEDOR</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wider">SALDO</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE]">
-                {reportData.map((row) => (
-                  <tr key={row.id} className="hover:bg-japhub-gray-light">
+                {filteredReportData.map((row) => (
+                  <tr key={row.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light">
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.estab}</td>
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.usuario}</td>
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.cliente}</td>
