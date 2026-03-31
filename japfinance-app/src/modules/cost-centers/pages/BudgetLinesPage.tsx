@@ -5,8 +5,6 @@ import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetLineItem } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
-import { DesignTokens } from '@japhub/shared';
-import clsx from 'clsx';
 
 export const BudgetLinesPage = () => {
   const [lines, setLines] = useState<BudgetLineItem[]>([]);
@@ -33,21 +31,21 @@ export const BudgetLinesPage = () => {
   }, [fetchLines]);
 
   return (
-    <div className="space-y-6">
-      <section className="rounded-2xl border border-zinc-200 bg-white p-4 shadow-md flex flex-wrap items-center gap-4">
+    <div className="space-y-4">
+      <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex flex-wrap items-center gap-3">
         <Button variant="secondary" size="sm">
-          <Filter className="h-4 w-4 mr-2" />
+          <Filter className="h-4 w-4 mr-1.5" />
           Filtros
         </Button>
         <Button variant="primary" size="sm" onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}>
-          <FileSpreadsheet className="h-4 w-4 mr-2" />
+          <FileSpreadsheet className="h-4 w-4 mr-1.5" />
           Exportar Excel / PDF
         </Button>
       </section>
 
       {isLoading ? (
-        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-md">
-          <div className="animate-pulse h-64 bg-japhub-gray-light" />
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
+          <div className="animate-pulse h-64 bg-japhub-gray-light/40" />
         </div>
       ) : lines.length === 0 ? (
         <EmptyState
@@ -56,51 +54,34 @@ export const BudgetLinesPage = () => {
           description="Importe a planilha de orçamento ou aguarde o backend popular os dados. Filtros por categoria e status (dentro / atenção / estourado) estarão disponíveis."
         />
       ) : (
-        <div className="rounded-2xl border border-zinc-200 bg-white overflow-hidden shadow-md">
+        <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
-              <thead className="bg-japhub-gray-light border-b border-zinc-200">
+              <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Item
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Código CC
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-left p-4')}>
-                    Categoria
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Orçado acum.
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Realizado acum.
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    Saldo
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-right p-4')}>
-                    %
-                  </th>
-                  <th className={clsx(DesignTokens.typography.label, '!font-semibold !text-japhub-text', 'text-center p-4')}>
-                    Status
-                  </th>
+                  {['Item', 'Código CC', 'Categoria'].map((h) => (
+                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                  ))}
+                  {['Orçado acum.', 'Realizado acum.', 'Saldo', '%'].map((h) => (
+                    <th key={h} className="text-right p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                  ))}
+                  <th className="text-center p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
                 {lines.map((row, i) => (
-                  <tr key={row.itemNome + i} className="border-b border-zinc-100 hover:bg-zinc-50/50">
-                    <td className="p-4 text-japhub-text">{row.itemNome}</td>
-                    <td className="p-4 text-japhub-gray-medium">{row.codigoCentroCusto}</td>
-                    <td className="p-4 text-japhub-gray-medium">{row.categoria}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.orcadoAcumulado)}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.realizadoAcumulado)}</td>
-                    <td className="p-4 text-right font-medium text-japhub-text">{formatCurrencyBRL(row.saldo)}</td>
-                    <td className="p-4 text-right text-japhub-gray-medium">{row.pctConsumido.toFixed(1)}%</td>
-                    <td className="p-4 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-full text-xs font-medium ${
-                        row.status === 'estouro' ? 'bg-red-100 text-red-800' :
-                        row.status === 'atencao' ? 'bg-amber-100 text-amber-800' : 'bg-zinc-100 text-japhub-text'
+                  <tr key={row.itemNome + i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
+                    <td className="p-3 text-japhub-gray-dark">{row.itemNome}</td>
+                    <td className="p-3 text-japhub-gray-medium">{row.codigoCentroCusto}</td>
+                    <td className="p-3 text-japhub-gray-medium">{row.categoria}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.orcadoAcumulado)}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.realizadoAcumulado)}</td>
+                    <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.saldo)}</td>
+                    <td className="p-3 text-right tabular-nums text-japhub-gray-medium">{row.pctConsumido.toFixed(1)}%</td>
+                    <td className="p-3 text-center">
+                      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${
+                        row.status === 'estouro' ? 'bg-red-50 text-red-700' :
+                        row.status === 'atencao' ? 'bg-amber-50 text-amber-700' : 'bg-japhub-gray-light text-japhub-gray-dark'
                       }`}>
                         {row.status === 'estouro' ? 'Estourado' : row.status === 'atencao' ? 'Atenção' : 'OK'}
                       </span>
