@@ -1490,9 +1490,10 @@ export class JAPFinanceService {
         const isFGTS = itemNormalized.includes('FGTS');
         const isImpostosFederaisInAllowedDepts = isImpostosFederais && (isDPJapura || isDPMSM);
         const isFGTSInAllowedDepts = isFGTS && (isDPJapura || isDPMSM);
+        const isAluguel = itemNormalized.includes('ALUGUEL');
         
         // Se não for nenhum dos casos especiais, fornecedor e CNPJ são obrigatórios
-        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts) {
+        if (!isEmprestimoColaboradores && !(isLiquidoRescisoes && isDPJapura) && !isPhysicalPersonItem && !isISSItem && !isCardPayment && !isImpostosFederaisInAllowedDepts && !isFGTSInAllowedDepts && !isAluguel) {
           if (!data.supplierName || (typeof data.supplierName === 'string' && !data.supplierName.trim())) {
             throw new Error('Fornecedor é obrigatório no JAPPAY.');
           }
