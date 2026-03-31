@@ -22,7 +22,7 @@ const TYPE_STYLES: Record<PaymentRequestType, { label: string; className: string
 export const TableTypeBadge = ({ type }: TableTypeBadgeProps) => {
   const style = TYPE_STYLES[type];
   return (
-    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${style.className}`}>
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold uppercase tracking-wide ${style.className}`}>
       {style.label}
     </span>
   );

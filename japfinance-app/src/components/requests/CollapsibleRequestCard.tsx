@@ -79,19 +79,19 @@ export function CollapsibleRequestCard({
         )}
         aria-expanded={expanded}
       >
-        <StatusBadge value={displayStatus} size="sm" />
+        <StatusBadge value={displayStatus} size="md" />
 
         <div className="min-w-0">
           <span
             className={clsx(
-              'block text-sm font-semibold truncate leading-snug',
-              DesignTokens.japhub.text.primary,
+              'block truncate leading-snug',
+              DesignTokens.typography.cardTitle,
             )}
             title={itemName}
           >
             {itemName}
           </span>
-          <span className="block font-sans tabular-nums text-xs text-zinc-400 leading-tight mt-0.5">
+          <span className="block font-sans tabular-nums text-sm text-zinc-500 leading-tight mt-0.5">
             #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>
@@ -114,7 +114,7 @@ export function CollapsibleRequestCard({
         {dateFormatted ? (
           <span
             className={clsx(
-              'hidden md:inline-flex items-center gap-1.5 text-xs tabular-nums font-medium flex-shrink-0',
+              'hidden md:inline-flex items-center gap-1.5 text-sm tabular-nums font-medium flex-shrink-0',
               isPaid
                 ? 'text-success-700'
                 : isOverdue
@@ -134,12 +134,7 @@ export function CollapsibleRequestCard({
         )}
 
         <div className="flex items-center gap-3 flex-shrink-0">
-          <span
-            className={clsx(
-              'text-base font-bold tabular-nums tracking-tight',
-              DesignTokens.japhub.text.primary,
-            )}
-          >
+          <span className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums tracking-tight')}>
             {formatCurrencyBRL(amount)}
           </span>
           <ChevronDown

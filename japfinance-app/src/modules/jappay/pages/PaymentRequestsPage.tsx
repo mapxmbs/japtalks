@@ -1717,7 +1717,7 @@ export const PaymentRequestsPage = () => {
         <>
           {/* Loading indicator quando troca de página */}
           {isLoading && requests.length > 0 && (
-            <div className="flex items-center justify-center py-2.5 text-xs text-japhub-gray-medium">
+            <div className={clsx('flex items-center justify-center py-2.5', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
               <span className="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-japhub-gray-dark mr-2" />
               Atualizando...
             </div>

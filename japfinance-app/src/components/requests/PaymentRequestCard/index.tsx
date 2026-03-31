@@ -154,38 +154,38 @@ const PaymentRequestCardComponent = ({
       aria-labelledby={`request-${request.id}-title`}
       onClick={handleCardClick}
     >
-      <div className="px-3 py-2">
+      <div className="px-4 py-3">
         {/* Linha 1: Status + Código + Tags + Valor */}
         <div className="flex items-center justify-between gap-2 mb-1">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <StatusBadge value={displayStatus} size="sm" />
+            <StatusBadge value={displayStatus} size="md" />
             {urgency && (
               <span className={clsx(
-                'inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border',
+                'inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border',
                 urgency.className,
               )}>
                 {urgency.label}
               </span>
             )}
             {request.isUnplannedExpense && (
-              <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border bg-warning-50/60 text-warning-700 border-warning-200/80">
-                <AlertCircle className="h-2.5 w-2.5" />
+              <span className="inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border bg-warning-50/60 text-warning-700 border-warning-200/80">
+                <AlertCircle className="h-3 w-3" />
                 N/P
               </span>
             )}
             {request.invoiceLaunched && (
-              <span className="inline-flex items-center gap-0.5 rounded px-1.5 py-px text-[10px] font-medium border bg-success-50/60 text-success-700 border-success-200/80">
-                <FileCheck className="h-2.5 w-2.5" />
+              <span className="inline-flex items-center gap-0.5 rounded px-2 py-0.5 text-xs font-medium border bg-success-50/60 text-success-700 border-success-200/80">
+                <FileCheck className="h-3 w-3" />
                 NF
               </span>
             )}
-            <span className="font-sans tabular-nums text-xs text-zinc-400 flex-shrink-0">
+            <span className="font-sans tabular-nums text-sm text-zinc-500 flex-shrink-0">
               #{request.id.slice(-6).toUpperCase()}
             </span>
           </div>
 
           <div className="flex items-center gap-2 flex-shrink-0">
-            <span className={clsx('text-base font-bold tabular-nums', DesignTokens.japhub.text.primary)}>
+            <span className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums')}>
               {display.amount}
             </span>
             <ChevronDown
@@ -200,7 +200,7 @@ const PaymentRequestCardComponent = ({
 
         {/* Linha 2: Item name */}
         <h3
-          className={clsx('text-sm font-semibold truncate leading-snug', DesignTokens.japhub.text.primary)}
+          className={clsx(DesignTokens.typography.cardTitle, 'truncate leading-snug')}
           title={itemName}
           id={`request-${request.id}-title`}
         >
@@ -208,22 +208,22 @@ const PaymentRequestCardComponent = ({
         </h3>
 
         {/* Linha 3: Metadata compacta */}
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 text-[11px] leading-tight text-japhub-gray-medium">
+        <div className={clsx('flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1.5 leading-snug', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
           {supplierLabel && (
             <span className="inline-flex items-center gap-1 truncate max-w-[200px]" title={supplierLabel}>
-              <Building2 className="h-3 w-3 flex-shrink-0 text-zinc-400" />
+              <Building2 className="h-3.5 w-3.5 flex-shrink-0 text-zinc-400" />
               {supplierLabel}
             </span>
           )}
           {formattedDueDate && (
             <span className="inline-flex items-center gap-1 flex-shrink-0">
-              <Calendar className="h-3 w-3 text-zinc-400" />
+              <Calendar className="h-3.5 w-3.5 text-zinc-400" />
               {formattedDueDate}
             </span>
           )}
           {paymentMethod && (
             <span className="inline-flex items-center gap-1 flex-shrink-0">
-              <CreditCard className="h-3 w-3 text-zinc-400" />
+              <CreditCard className="h-3.5 w-3.5 text-zinc-400" />
               {paymentMethod}
             </span>
           )}
@@ -234,7 +234,7 @@ const PaymentRequestCardComponent = ({
           )}
           {attachmentsCount > 0 && (
             <span className="inline-flex items-center gap-0.5 flex-shrink-0">
-              <Paperclip className="h-3 w-3 text-zinc-400" />
+              <Paperclip className="h-3.5 w-3.5 text-zinc-400" />
               {attachmentsCount}
             </span>
           )}
@@ -243,7 +243,7 @@ const PaymentRequestCardComponent = ({
 
       {/* Conteúdo expandido */}
       {expanded && (
-        <div className="border-t border-zinc-100 px-3 pb-2.5 pt-2 animate-fade-in">
+        <div className="border-t border-zinc-100 px-4 pb-3 pt-3 animate-fade-in">
           <div className="flex flex-col gap-2">
             <CardBody
               request={request}

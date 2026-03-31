@@ -13,7 +13,7 @@ interface CardHeaderProps {
   request: PaymentRequest;
 }
 
-const tagBase = 'inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-[10px] font-medium border';
+const tagBase = 'inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium border';
 
 export const CardHeader = memo(({ request }: CardHeaderProps) => {
   const installmentInfo = useInstallmentInfo(request);
@@ -56,7 +56,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
 
   return (
     <header className="flex items-center gap-1.5 flex-wrap pb-1">
-      <StatusBadge value={displayStatus} size="sm" />
+      <StatusBadge value={displayStatus} size="md" />
       {urgency && (
         <span className={clsx(tagBase, urgency.className)}>
           <Clock className="h-3 w-3" aria-hidden="true" />
@@ -70,7 +70,7 @@ export const CardHeader = memo(({ request }: CardHeaderProps) => {
         </span>
       )}
       {dueDateString && (!nextInstallment || !nextInstallment.isDownPayment) && (
-        <span className={clsx(DesignTokens.typography.bodySmall, '!text-[11px] !text-japhub-gray-medium flex items-center gap-1')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium flex items-center gap-1')}>
           <Calendar className="h-3 w-3" />
           {request.paymentMethod === 'PIX' ? 'Prazo' : 'Vence'} em {formatDateLocal(dueDateString).split('/').slice(0, 2).join('/')}
         </span>

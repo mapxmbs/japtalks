@@ -55,11 +55,11 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'requester':
       return (
         <div className="flex items-center gap-1.5">
-          <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-[10px] font-semibold text-white">
+          <div className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-xs font-semibold text-white">
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+            <span className={clsx(DesignTokens.typography.body, 'font-medium text-zinc-900 truncate')}>
               {request.requester?.name || 'N/A'}
             </span>
             {request.requester?.email && (
@@ -72,7 +72,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       );
     case 'createdAt':
       return (
-        <span className={clsx(DesignTokens.typography.bodySmall, 'text-zinc-800 tabular-nums')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-800 tabular-nums')}>
           {format(new Date(request.createdAt), "dd/MM/yyyy", { locale: ptBR })}
         </span>
       );
@@ -82,7 +82,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
-        <span className={clsx(DesignTokens.typography.bodySmall, 'text-right font-semibold tabular-nums text-zinc-900')}>
+        <span className={clsx(DesignTokens.typography.valueSmall, 'text-right tabular-nums')}>
           {formatCurrencyBRL(request.grossAmount)}
         </span>
       );
@@ -91,7 +91,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">
-          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
+          <span className={clsx(DesignTokens.typography.body, 'font-medium text-zinc-900 truncate')}>
             {request.supplierName || 'N/A'}
           </span>
           {request.supplierCnpj && (

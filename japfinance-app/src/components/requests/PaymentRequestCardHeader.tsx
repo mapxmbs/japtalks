@@ -103,7 +103,7 @@ export const PaymentRequestCardHeader = ({
               <Clock className="h-3 w-3 md:h-3.5 md:w-3.5" aria-hidden="true" />
               {urgency.label}
             </span>
-            <span className="text-[11px] text-japhub-gray-medium leading-tight mt-1 invisible">
+            <span className="text-xs text-japhub-gray-medium leading-tight mt-1 invisible">
               {isInstallmentDate ? 'Próxima parcela' : (request.paymentMethod === 'BOLETO' ? 'Vencimento do boleto' : 'Data limite')}
             </span>
           </div>

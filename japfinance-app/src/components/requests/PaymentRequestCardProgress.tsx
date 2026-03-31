@@ -80,7 +80,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
             </div>
             {/* Label da etapa */}
             <span
-              className={`text-[10px] font-medium text-center leading-tight px-0.5 ${
+              className={`text-xs font-medium text-center leading-tight px-0.5 ${
                 step.isActive
                   ? 'text-info-700 font-semibold'
                   : step.isCompleted

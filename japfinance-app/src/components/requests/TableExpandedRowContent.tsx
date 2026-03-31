@@ -18,7 +18,7 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
       <p className={clsx(DesignTokens.typography.bodySmall, 'font-medium uppercase tracking-wide text-zinc-500')}>
         {label}
       </p>
-      <div className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-zinc-900')}>{children}</div>
+      <div className={clsx(DesignTokens.typography.body, 'mt-0.5 text-zinc-900')}>{children}</div>
     </div>
   );
 }
@@ -38,7 +38,7 @@ export function TableExpandedRowContent({ request, onOpenDetails }: TableExpande
     >
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Field label="ID completo">
-          <span className="font-sans tabular-nums text-xs text-zinc-800">{request.id}</span>
+          <span className="font-sans tabular-nums text-sm text-zinc-800">{request.id}</span>
         </Field>
         <Field label="Atualizado em">
           {format(new Date(request.updatedAt), "dd/MM/yyyy 'às' HH:mm", { locale: ptBR })}
@@ -66,8 +66,8 @@ export function TableExpandedRowContent({ request, onOpenDetails }: TableExpande
             onOpenDetails();
           }}
           className={clsx(
-            'inline-flex items-center gap-2 rounded-lg px-3 py-1.5',
-            DesignTokens.typography.bodySmall,
+            'inline-flex items-center gap-2 rounded-lg px-4 py-2',
+            DesignTokens.typography.body,
             'font-medium text-white',
             'bg-zinc-900 shadow-sm transition-colors hover:bg-zinc-800'
           )}

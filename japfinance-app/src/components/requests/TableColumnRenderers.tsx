@@ -127,7 +127,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
                 e.stopPropagation();
                 navigator.clipboard.writeText(req.id);
               }}
-              className="font-sans tabular-nums text-xs text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded px-1.5 py-0.5 hover:bg-info-50"
+              className="font-sans tabular-nums text-sm text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded px-1.5 py-0.5 hover:bg-info-50"
               aria-label={`Copiar ID completo: ${req.id}`}
             >
               #{shortId}
@@ -152,15 +152,15 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
         <td key={column.id} className={`px-3 py-1 ${stickyRequesterClasses} ${borderRequesterClass}`} style={stickyRequesterStyle}>
           <Tooltip content={requesterTooltip} position="top">
             <div className="flex items-center gap-1.5 min-w-[180px] max-w-[220px]">
-              <div className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-[10px] font-semibold text-white shadow-sm ring-1 ring-info-100">
+              <div className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-500 to-info-600 text-xs font-semibold text-white shadow-sm ring-1 ring-info-100">
                 {getInitials(req.requester?.name || 'N/A')}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-xs font-medium text-japhub-text leading-tight">
+                <div className="truncate text-sm font-medium text-japhub-text leading-tight">
                   {req.requester?.name || 'N/A'}
                 </div>
                 {req.requester?.email && (
-                  <div className="truncate text-[10px] text-japhub-gray-medium leading-tight">
+                  <div className="truncate text-xs text-japhub-gray-medium leading-tight">
                     {req.requester.email}
                   </div>
                 )}
@@ -181,7 +181,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
       const borderDateClass = getBorderClasses(isStickyDate);
       return (
         <td key={column.id} className={`px-3 py-1 ${stickyDateClasses} ${borderDateClass}`} style={stickyDateStyle}>
-          <div className="text-xs text-japhub-gray-medium font-medium">{formatDate(req.createdAt)}</div>
+          <div className="text-sm text-japhub-gray-medium font-medium">{formatDate(req.createdAt)}</div>
         </td>
       );
 
