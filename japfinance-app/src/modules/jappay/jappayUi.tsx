@@ -21,7 +21,7 @@ export const jappayToolbarIconClass = 'h-4 w-4 flex-shrink-0 text-japhub-gray-da
 
 /** Avisos / permissões limitadas */
 export const jappayNotice = clsx(
-  'flex items-center gap-2 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-3 py-2.5',
+  'flex items-center gap-2 rounded-2xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-3 py-2.5',
   DesignTokens.typography.bodySmall,
   'text-japhub-gray-dark',
 );
@@ -30,6 +30,17 @@ export const jappayNotice = clsx(
 export const jappayFilterStrip = clsx(
   'rounded-2xl border border-japhub-gray-medium/25 bg-white p-3 shadow-[0_1px_4px_rgba(32,33,33,0.06)] md:p-4',
   DesignTokens.animation.transition,
+);
+
+/** Cartão de superfície (agrupador mês/cartão em despesas e assinaturas) */
+export const jappaySurfaceCard = clsx(
+  'overflow-hidden rounded-2xl border border-japhub-gray-medium/20 bg-white shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
+  DesignTokens.animation.transition,
+);
+
+/** Cabeçalho interno de agrupador (gradiente leve JAPHub) */
+export const jappaySurfaceCardHeader = clsx(
+  'border-b border-japhub-gray-medium/15 bg-gradient-to-r from-japhub-gray-light/90 to-white',
 );
 
 /** Pilha de cards na lista */
@@ -52,17 +63,17 @@ export const jappayFullPageLoading = clsx(
 /** Mini cartões de estatística (assinaturas, resumos) */
 export const jappayStatTile = {
   base: clsx(
-    'rounded-xl border border-japhub-gray-medium/25 bg-white p-4 shadow-sm',
+    'rounded-2xl border border-japhub-gray-medium/25 bg-white p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-japhub-gray-medium/40 hover:shadow-md',
   ),
   accent: clsx(
-    'rounded-xl border border-info-200/80 bg-gradient-to-br from-info-50/80 to-japhub-gray-light/90 p-4 shadow-sm',
+    'rounded-2xl border border-info-200/80 bg-gradient-to-br from-info-50/80 to-japhub-gray-light/90 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-info-300/90 hover:shadow-md',
   ),
   success: clsx(
-    'rounded-xl border border-success-200/80 bg-success-50/35 p-4 shadow-sm',
+    'rounded-2xl border border-success-200/80 bg-success-50/35 p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
     DesignTokens.animation.transition,
     'hover:border-success-300/80 hover:shadow-md',
   ),
@@ -96,7 +107,7 @@ export function JappayListLoadingBanner({ message, compact }: LoadingBannerProps
   return (
     <div
       className={clsx(
-        'flex items-center justify-center gap-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-4 py-3',
+        'flex items-center justify-center gap-3 rounded-2xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-4 py-3',
         DesignTokens.typography.bodySmall,
         'text-japhub-gray-medium',
       )}

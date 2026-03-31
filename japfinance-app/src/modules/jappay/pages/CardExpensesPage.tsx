@@ -30,6 +30,8 @@ import {
   jappayMetricGrid4,
   jappayToolbarIconClass,
   jappayNotice,
+  jappaySurfaceCard,
+  jappaySurfaceCardHeader,
 } from '../jappayUi';
 
 type StatusFilterKey = 'all' | 'pending' | 'paid' | 'rejected';
@@ -712,12 +714,15 @@ export const CardExpensesPage = () => {
               const totalDespesas = monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0);
               
               return (
-                <div key={monthYear} className="mb-6 rounded-lg border border-zinc-200 bg-white overflow-hidden">
+                <div key={monthYear} className={clsx(jappaySurfaceCard, 'mb-6')}>
                   {/* Header do Mês — clicável para expandir/recolher */}
                   <button
                     type="button"
                     onClick={() => toggleMonth(monthYear)}
-                    className="w-full flex items-center justify-between gap-4 p-5 text-left hover:bg-zinc-50/80 transition-colors rounded-lg"
+                    className={clsx(
+                      jappaySurfaceCardHeader,
+                      'flex w-full items-center justify-between gap-4 rounded-none p-5 text-left transition-colors hover:bg-japhub-gray-light/50',
+                    )}
                     aria-expanded={isMonthExpanded}
                   >
                     <div className="flex items-center gap-3">
@@ -740,7 +745,7 @@ export const CardExpensesPage = () => {
 
                   {/* Conteúdo do mês — só exibe quando expandido */}
                   {isMonthExpanded && (
-                  <div className="border-t border-zinc-100 pt-1 pb-5 px-5">
+                  <div className="px-5 pb-5 pt-4">
                   <div className="space-y-4 mt-4">
                     {monthExpenses.map(([monthYearItem, cardIdentifier, expenses]) => {
                       const { cardLastDigits, monthYear: monthYearParsed, dateString } = parseGroupKey(monthYearItem, cardIdentifier);
@@ -779,7 +784,7 @@ export const CardExpensesPage = () => {
                       return (
                         <div key={groupKey} className="mb-4">
                           {/* Card de Fatura — padrão Japurá */}
-                          <div className="rounded-lg border border-zinc-200 bg-white transition-all hover:shadow-lg">
+                          <div className="rounded-2xl border border-japhub-gray-medium/20 bg-white shadow-[0_1px_4px_rgba(32,33,33,0.06)] transition-all hover:shadow-[0_4px_14px_rgba(32,33,33,0.08)]">
                             {/* Header da Fatura */}
                             <div className="p-5">
                               <div className="flex items-start justify-between gap-4">
@@ -798,7 +803,7 @@ export const CardExpensesPage = () => {
                                           ? `Cartão ****${cardLastDigits}` 
                                           : 'Cartão não identificado'}
                                       </h3>
-                                      <span className="text-sm font-semibold px-3 py-1 rounded-full flex items-center gap-1.5 bg-zinc-200 text-japhub-text">
+                                      <span className="flex items-center gap-1.5 rounded-full bg-japhub-gray-light px-3 py-1 text-sm font-semibold text-japhub-text ring-1 ring-japhub-gray-medium/15">
                                         {dateStatus === 'paid' && <Check className="h-3.5 w-3.5" />}
                                         {statusLabels[dateStatus]}
                                       </span>
@@ -835,7 +840,7 @@ export const CardExpensesPage = () => {
                                 {/* Ações */}
                                 <div className="flex items-center gap-3 flex-shrink-0">
                                   {isInvoicePaid ? (
-                                    <div className="flex items-center gap-2 px-4 py-2 rounded-lg bg-japhub-gray-light text-japhub-text">
+                                    <div className="flex items-center gap-2 rounded-xl bg-japhub-gray-light px-4 py-2 text-japhub-text ring-1 ring-japhub-gray-medium/12">
                                       <Check className="h-4 w-4" />
                                       <span className="text-sm font-semibold">Paga</span>
                                     </div>
@@ -858,7 +863,7 @@ export const CardExpensesPage = () => {
                                   
                                   <button
                                     onClick={() => toggleGroup(groupKey)}
-                                    className="p-2 rounded-lg hover:bg-white/50 transition-colors"
+                                    className="rounded-xl p-2 transition-colors hover:bg-japhub-gray-light/60"
                                     aria-label={isExpanded ? 'Recolher' : 'Expandir'}
                                   >
                                     {isExpanded ? (
@@ -873,13 +878,13 @@ export const CardExpensesPage = () => {
 
                             {/* Lista de Despesas - Cards ao invés de Tabela */}
                             {isExpanded && (
-                              <div className="border-t border-zinc-200 bg-zinc-50/50">
+                              <div className="border-t border-japhub-gray-medium/15 bg-japhub-gray-light/35">
                                 <div className="p-5">
                                   <div className="flex items-center justify-between mb-4">
                                     <h4 className={clsx(DesignTokens.typography.sectionTitle, '!text-sm', '!text-japhub-gray-medium', 'uppercase tracking-wide')}>
                                       Despesas da Fatura
                                     </h4>
-                                    <span className="text-xs font-medium text-japhub-gray-medium bg-white px-2 py-1 rounded-full">
+                                    <span className="rounded-full bg-white px-2 py-1 text-xs font-medium text-japhub-gray-medium ring-1 ring-japhub-gray-medium/12">
                                       {expenses.length} {expenses.length === 1 ? 'despesa' : 'despesas'}
                                     </span>
                                   </div>
@@ -894,7 +899,7 @@ export const CardExpensesPage = () => {
                                       return (
                                         <div
                                           key={request.id}
-                                          className="bg-white rounded-xl border border-zinc-200 p-5 hover:shadow-md transition-all hover:border-zinc-300"
+                                          className="rounded-2xl border border-japhub-gray-medium/20 bg-white p-5 shadow-[0_1px_4px_rgba(32,33,33,0.05)] transition-all hover:border-japhub-gray-medium/35 hover:shadow-md"
                                         >
                                           <div className="flex items-start justify-between gap-4">
                                             {/* Informações Principais */}

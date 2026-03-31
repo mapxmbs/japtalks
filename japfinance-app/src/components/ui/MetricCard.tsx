@@ -24,9 +24,9 @@ interface MetricCardProps {
 }
 
 const trendStyles = {
-  up: 'text-japhub-gray-dark bg-zinc-100 border border-zinc-200',
-  down: 'text-japhub-gray-dark bg-zinc-100 border border-zinc-200',
-  neutral: 'text-japhub-gray-medium bg-japhub-gray-light border border-zinc-200',
+  up: 'border border-japhub-gray-medium/25 bg-japhub-gray-light text-japhub-gray-dark',
+  down: 'border border-japhub-gray-medium/25 bg-japhub-gray-light text-japhub-gray-dark',
+  neutral: 'border border-japhub-gray-medium/20 bg-japhub-gray-light/80 text-japhub-gray-medium',
 };
 
 export const MetricCard = ({
@@ -58,7 +58,11 @@ export const MetricCard = ({
         <div className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.secondary, 'min-w-0 flex-1')}>
           {title}
         </div>
-        <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-light p-2 flex items-center justify-center flex-shrink-0')}>
+        <div
+          className={clsx(
+            'flex flex-shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light p-2',
+          )}
+        >
           {typeof Icon === 'function' ? (
             <Icon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
           ) : isValidElement(Icon) ? (
@@ -69,7 +73,7 @@ export const MetricCard = ({
 
       <div className="mb-2">
         {isLoading ? (
-          <div className="h-8 bg-zinc-200 rounded animate-pulse w-3/4" aria-hidden="true" />
+          <div className="h-8 w-3/4 animate-pulse rounded-xl bg-japhub-gray-medium/20" aria-hidden="true" />
         ) : (
           <div
             className={clsx(

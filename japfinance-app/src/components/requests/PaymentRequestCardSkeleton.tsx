@@ -10,11 +10,11 @@ interface PaymentRequestCardSkeletonProps {
  */
 export const PaymentRequestCardSkeleton = ({ count = 3 }: PaymentRequestCardSkeletonProps) => {
   return (
-    <div className="space-y-4">
+    <div className="flex flex-col gap-3">
       {Array.from({ length: count }).map((_, index) => (
         <article
           key={index}
-          className="rounded-lg border border-japhub-gray-light bg-white p-4 shadow-sm"
+          className="rounded-2xl border border-japhub-gray-medium/20 bg-white p-4 shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/10"
           aria-hidden="true"
         >
           <div className="flex flex-col gap-3">
@@ -58,10 +58,10 @@ export const PaymentRequestCardSkeleton = ({ count = 3 }: PaymentRequestCardSkel
             {/* Footer - Ações e progresso */}
             <footer className="flex items-center justify-between gap-2 pt-2 border-t border-japhub-gray-light">
               <div className="flex items-center gap-2">
-                <Skeleton variant="rectangular" height={32} width={100} className="rounded-lg" />
-                <Skeleton variant="rectangular" height={32} width={80} className="rounded-lg" />
+                <Skeleton variant="rectangular" height={32} width={100} className="rounded-xl" />
+                <Skeleton variant="rectangular" height={32} width={80} className="rounded-xl" />
               </div>
-              <Skeleton variant="rectangular" height={32} width={120} className="rounded-lg" />
+              <Skeleton variant="rectangular" height={32} width={120} className="rounded-xl" />
             </footer>
           </div>
         </article>

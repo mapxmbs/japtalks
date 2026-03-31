@@ -158,7 +158,9 @@ export const DesignTokens = {
     },
     card: {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
-      baseBordered: 'bg-white rounded-xl border border-zinc-200 shadow-sm transition-all duration-200',
+      /** Cartões com contorno suave — alinhado às listas JAPPay (mais arredondado) */
+      baseBordered:
+        'bg-white rounded-2xl border border-japhub-gray-medium/20 shadow-[0_1px_4px_rgba(32,33,33,0.06)] transition-all duration-200',
       sectionLabel: 'text-sm font-semibold uppercase tracking-widest text-japhub-gray-medium',
     },
     form: {

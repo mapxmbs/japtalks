@@ -147,14 +147,16 @@ const PaymentRequestCardComponent = ({
     <article
       className={clsx(
         'cursor-pointer bg-white transition-all duration-200',
-        dense ? 'rounded-lg border-l-2 shadow-sm' : 'rounded-xl border-l-[3px] shadow-card',
+        dense
+          ? 'rounded-2xl border-l-2 shadow-sm ring-1 ring-japhub-gray-medium/12'
+          : 'rounded-2xl border-l-[3px] shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/12',
         dense
           ? expanded
-            ? 'ring-1 ring-japhub-gray-medium/20 shadow-md'
-            : 'hover:shadow'
+            ? 'shadow-md ring-1 ring-japhub-gray-medium/25'
+            : 'hover:shadow-md'
           : expanded
-            ? 'shadow-card-hover ring-1 ring-japhub-gray-light/60'
-            : 'hover:shadow-card-hover',
+            ? 'shadow-[0_4px_14px_rgba(32,33,33,0.08)] ring-1 ring-japhub-gray-medium/20'
+            : 'hover:shadow-[0_4px_14px_rgba(32,33,33,0.08)]',
         borderColor,
       )}
       role="article"

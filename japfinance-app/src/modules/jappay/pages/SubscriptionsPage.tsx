@@ -34,6 +34,8 @@ import {
   jappaySelect,
   jappayFullPageLoading,
   JappayListLoadingBanner,
+  jappaySurfaceCard,
+  jappaySurfaceCardHeader,
 } from '../jappayUi';
 
 type StatusFilter = 'all' | 'active' | 'canceled';
@@ -505,16 +507,13 @@ export const SubscriptionsPage = () => {
       ) : (
         <div className="space-y-4">
           {filteredAndSortedData.map((group) => (
-            <div
-              key={group.card.id}
-              className="bg-white rounded-lg border border-zinc-200 shadow-sm overflow-hidden"
-            >
+            <div key={group.card.id} className={jappaySurfaceCard}>
               {/* Header do Cartão */}
-              <div className="bg-gradient-to-r from-zinc-50 to-zinc-100 px-6 py-4 border-b border-zinc-200">
+              <div className={clsx(jappaySurfaceCardHeader, 'px-6 py-4')}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="bg-blue-100 rounded-lg p-2">
-                      <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
+                    <div className="rounded-xl bg-info-50/90 p-2 ring-1 ring-info-200/50">
+                      <CreditCard className="h-5 w-5 text-japhub-gray-dark" />
                     </div>
                     <div>
                       <h3 className={clsx(DesignTokens.typography.cardTitle, '!text-base', '!text-japhub-text')}>{group.card.name}</h3>
@@ -533,7 +532,7 @@ export const SubscriptionsPage = () => {
                         variant="ghost"
                         size="sm"
                         onClick={() => handleEditCard(cards.find(c => c.id === group.card.id)!)}
-                        className="text-zinc-600 hover:text-japhub-text"
+                        className="text-japhub-gray-medium hover:text-japhub-text"
                       >
                         <Edit className="w-4 h-4" />
                       </Button>
@@ -555,34 +554,37 @@ export const SubscriptionsPage = () => {
                       <div
                         key={subscription.id}
                         className={clsx(
-                          "flex items-center justify-between p-4 rounded-lg border transition-colors",
+                          'flex items-center justify-between rounded-2xl border p-4 transition-[border-color,box-shadow]',
+                          DesignTokens.animation.transition,
                           subscription.status === 'ACTIVE'
-                            ? "bg-zinc-50 border-zinc-200 hover:border-blue-300"
-                            : "bg-red-50 border-red-200 opacity-75"
+                            ? 'border-japhub-gray-medium/25 bg-japhub-gray-light/40 hover:border-japhub-gray-medium/40 hover:shadow-sm'
+                            : 'border-red-200/90 bg-red-50/80 opacity-75',
                         )}
                       >
                         <div className="flex items-center gap-4 flex-1">
-                          <div className={clsx(
-                            "rounded-lg p-2 border",
-                            subscription.status === 'ACTIVE'
-                              ? "bg-white border-zinc-200"
-                              : "bg-red-100 border-red-200"
-                          )}>
+                          <div
+                            className={clsx(
+                              'rounded-xl border p-2',
+                              subscription.status === 'ACTIVE'
+                                ? 'border-japhub-gray-medium/20 bg-white'
+                                : 'border-red-200 bg-red-100',
+                            )}
+                          >
                             {subscription.status === 'ACTIVE' ? (
-                              <CheckCircle2 className="w-5 h-5 text-green-600" />
+                              <CheckCircle2 className="h-5 w-5 text-success-600" />
                             ) : (
-                              <XCircle className="w-5 h-5 text-red-600" />
+                              <XCircle className="h-5 w-5 text-red-600" />
                             )}
                           </div>
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
                               <h4 className={clsx(DesignTokens.typography.body, 'font-medium', '!text-japhub-text')}>{subscription.serviceName}</h4>
                               {subscription.status === 'ACTIVE' ? (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800 rounded-lg">
+                                <span className="rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-800">
                                   Ativa
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800 rounded-lg">
+                                <span className="rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
                                   Cancelada
                                 </span>
                               )}
