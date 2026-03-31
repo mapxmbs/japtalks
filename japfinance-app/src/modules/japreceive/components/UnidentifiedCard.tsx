@@ -430,7 +430,7 @@ export function UnidentifiedCard() {
     <>
       {/* Tela de Pendentes */}
       {showUnidentifiedPending && (
-        <div className="min-h-screen bg-japhub-gray-light p-4 sm:p-6 lg:p-8">
+        <div className="bg-japhub-gray-light p-4 sm:p-6 lg:p-6">
           <div className="max-w-7xl mx-auto">
             <button
               onClick={() => setShowUnidentifiedPending(false)}
@@ -440,15 +440,15 @@ export function UnidentifiedCard() {
               <span className="text-sm font-medium">Voltar</span>
             </button>
 
-            <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
+            <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
               {/* Header */}
               <div className="bg-japhub-gray-dark text-white px-6 py-5 flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-semibold">Transações Pendentes</h2>
-                  <p className="text-neutral-300 mt-1">Aguardando identificação e vinculação</p>
+                  <p className="text-japhub-gray-medium mt-1">Aguardando identificação e vinculação</p>
                 </div>
                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-5 py-3">
-                  <p className="text-sm text-neutral-300">Total Pendente</p>
+                  <p className="text-sm text-japhub-gray-medium">Total Pendente</p>
                   <p className="text-2xl font-bold">{pendingTransactions.length}</p>
                 </div>
               </div>
@@ -458,7 +458,7 @@ export function UnidentifiedCard() {
                 {pendingTransactions.map((transaction) => (
                   <div
                     key={transaction.id}
-                    className="bg-white border-2 border-error-200 rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
+                    className="bg-white border-2 border-error-200 rounded-xl p-5 duration-200 transition-all"
                   >
                     <div className="flex items-center justify-between">
                       <div>
@@ -491,14 +491,14 @@ export function UnidentifiedCard() {
 
           {/* Modal de Títulos Semelhantes */}
           {showSimilarTitlesModal && selectedTransaction && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
+              <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Títulos Semelhantes - Transação #{selectedTransaction.id}</h2>
-                      <p className="text-neutral-300 mt-1">{selectedTransaction.similarTitles.length} títulos encontrados</p>
+                      <p className="text-japhub-gray-medium mt-1">{selectedTransaction.similarTitles.length} títulos encontrados</p>
                     </div>
                     <button
                       onClick={() => setShowSimilarTitlesModal(false)}
@@ -573,7 +573,7 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer com botão Voltar */}
-                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 flex items-center justify-start gap-4 rounded-b-[24px]">
+                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 flex items-center justify-start gap-4 rounded-b-xl">
                   <button
                     onClick={() => setShowSimilarTitlesModal(false)}
                     className="px-6 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black font-semibold transition-colors flex items-center gap-2"
@@ -588,14 +588,14 @@ export function UnidentifiedCard() {
 
           {/* Modal de Detalhes do Título */}
           {showTitleDetailsModal && selectedTitle && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowTitleDetailsModal(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTitleDetailsModal(false)}>
+              <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Detalhes do Título</h2>
-                      <p className="text-neutral-300 text-sm mt-1">{selectedTitle.cliente}</p>
+                      <p className="text-japhub-gray-medium text-sm mt-1">{selectedTitle.cliente}</p>
                     </div>
                     <button
                       onClick={() => setShowTitleDetailsModal(false)}
@@ -630,29 +630,29 @@ export function UnidentifiedCard() {
                   </div>
 
                   {/* Dados do Cliente */}
-                  <div className="bg-neutral-50 rounded-xl border-2 border-neutral-200 p-5">
-                    <h3 className="text-xl font-bold text-neutral-900 mb-4 flex items-center gap-2">
+                  <div className="bg-japhub-gray-light rounded-xl border-2 border-japhub-gray-medium/15 p-5">
+                    <h3 className="text-xl font-bold text-japhub-gray-dark mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Dados do Cliente
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200 md:col-span-2">
+                      <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15 md:col-span-2">
                         <p className="text-sm text-japhub-gray-medium mb-1">Razão Social</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.cliente}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                      <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                         <p className="text-sm text-japhub-gray-medium mb-1">CPF/CNPJ</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.doc}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                      <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                         <p className="text-sm text-japhub-gray-medium mb-1">Endereço</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.endereco}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                      <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                         <p className="text-sm text-japhub-gray-medium mb-1">Bairro</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.bairro}</p>
                       </div>
-                      <div className="bg-white rounded-lg p-3 border border-neutral-200">
+                      <div className="bg-white rounded-lg p-3 border border-japhub-gray-medium/15">
                         <p className="text-sm text-japhub-gray-medium mb-1">CEP</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.cep}</p>
                       </div>
@@ -706,7 +706,7 @@ export function UnidentifiedCard() {
                             type="text"
                             value={editedPhone}
                             onChange={(e) => setEditedPhone(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
                             placeholder="(00) 00000-0000"
                           />
                         )}
@@ -720,7 +720,7 @@ export function UnidentifiedCard() {
                             type="email"
                             value={editedEmail}
                             onChange={(e) => setEditedEmail(e.target.value)}
-                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 text-sm"
+                            className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 text-sm"
                             placeholder="email@exemplo.com"
                           />
                         )}
@@ -730,7 +730,7 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
+                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-xl flex justify-end">
                   <button
                     onClick={() => setShowTitleDetailsModal(false)}
                     className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
@@ -747,7 +747,7 @@ export function UnidentifiedCard() {
       {/* Tela de Resolvidos */}
       {showUnidentifiedResolved && (
         <>
-          <div className="min-h-screen bg-japhub-gray-light p-4 sm:p-6 lg:p-8">
+          <div className="bg-japhub-gray-light p-4 sm:p-6 lg:p-6">
             <div className="max-w-7xl mx-auto">
               <button
                 onClick={() => setShowUnidentifiedResolved(false)}
@@ -757,16 +757,16 @@ export function UnidentifiedCard() {
                 <span className="text-sm font-medium">Voltar</span>
               </button>
 
-              <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
+              <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
                 {/* Header */}
                 <div className="bg-japhub-gray-dark text-white px-6 py-6">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Transações Resolvidas</h2>
-                      <p className="text-neutral-300 mt-1">Relatórios e logs de auditoria completos</p>
+                      <p className="text-japhub-gray-medium mt-1">Relatórios e logs de auditoria completos</p>
                     </div>
                     <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
-                      <p className="text-sm text-neutral-300">Total Resolvido</p>
+                      <p className="text-sm text-japhub-gray-medium">Total Resolvido</p>
                       <p className="text-2xl font-bold">{resolvedTransactions.length}</p>
                     </div>
                   </div>
@@ -798,7 +798,7 @@ export function UnidentifiedCard() {
                       {filteredResolved.map((transaction) => (
                         <div
                           key={transaction.id}
-                          className="bg-white border-2 border-success-200 rounded-xl p-5 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all"
+                          className="bg-white border-2 border-success-200 rounded-xl p-5 duration-200 transition-all"
                         >
                           {/* Cabeçalho da Transação */}
                           <div className="flex items-start justify-between mb-4">
@@ -863,14 +863,14 @@ export function UnidentifiedCard() {
 
           {/* Modal de Detalhes com Logs */}
           {selectedResolvedTransaction && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
+              <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Relatório Completo - Transação #{selectedResolvedTransaction.id}</h2>
-                      <p className="text-neutral-300 mt-1">Logs de auditoria e histórico de ações</p>
+                      <p className="text-japhub-gray-medium mt-1">Logs de auditoria e histórico de ações</p>
                     </div>
                     <button
                       onClick={() => setSelectedResolvedTransaction(null)}
@@ -917,14 +917,14 @@ export function UnidentifiedCard() {
                   </div>
 
                   {/* Títulos Associados */}
-                  <div className="bg-neutral-50 rounded-xl border-2 border-neutral-200 p-5">
-                    <h3 className="text-xl font-bold text-neutral-900 mb-4 flex items-center gap-2">
+                  <div className="bg-japhub-gray-light rounded-xl border-2 border-japhub-gray-medium/15 p-5">
+                    <h3 className="text-xl font-bold text-japhub-gray-dark mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Títulos Associados ({selectedResolvedTransaction.titulosAssociados.length})
                     </h3>
                     <div className="space-y-3">
                       {selectedResolvedTransaction.titulosAssociados.map((titulo: any, idx: number) => (
-                        <div key={idx} className="bg-white rounded-lg p-4 border border-neutral-200 flex items-center justify-between">
+                        <div key={idx} className="bg-white rounded-lg p-4 border border-japhub-gray-medium/15 flex items-center justify-between">
                           <div>
                             <p className="font-bold text-japhub-black">{titulo.nmTitulo}</p>
                             <p className="text-sm text-japhub-gray-medium">{titulo.cliente}</p>
@@ -981,7 +981,7 @@ export function UnidentifiedCard() {
                 </div>
 
                 {/* Footer */}
-                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-[24px] flex justify-end">
+                <div className="bg-japhub-gray-light border-t border-japhub-gray-light p-6 rounded-b-xl flex justify-end">
                   <button
                     onClick={() => setSelectedResolvedTransaction(null)}
                     className="px-6 py-3 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors font-medium"
@@ -1000,7 +1000,7 @@ export function UnidentifiedCard() {
         <>
           <div
             onClick={() => setShowUnidentifiedModal(true)}
-            className="bg-error-50 rounded-xl border-2 border-error-200 p-8 text-center hover:shadow-lg hover:-translate-y-1 duration-200 transition-all cursor-pointer group"
+            className="bg-error-50 rounded-xl border-2 border-error-200 p-6 text-center duration-200 transition-all cursor-pointer group"
           >
             <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-error-600 flex items-center justify-center group-hover:scale-110 transition-transform">
               <HelpCircle className="w-8 h-8 text-white" />
@@ -1013,13 +1013,13 @@ export function UnidentifiedCard() {
 
           {/* Modal Não Identificados */}
           {showUnidentifiedModal && (
-            <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
-              <div className="bg-white rounded-2xl shadow-2xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px]">
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
+              <div className="bg-white rounded-xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
+                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl">
                   <h2 className="text-2xl font-semibold">Não Identificados</h2>
-                  <p className="text-neutral-300 mt-1">Escolha uma opção para visualizar</p>
+                  <p className="text-japhub-gray-medium mt-1">Escolha uma opção para visualizar</p>
                 </div>
-                <div className="p-8">
+                <div className="p-6">
                   {/* Dois Botões Grandes para Escolha */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                     {/* Botão Pendentes */}
@@ -1028,7 +1028,7 @@ export function UnidentifiedCard() {
                         setShowUnidentifiedModal(false);
                         setShowUnidentifiedPending(true);
                       }}
-                      className="bg-white border-2 border-warning-300 rounded-xl p-8 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all group"
+                      className="bg-white border-2 border-warning-300 rounded-xl p-6 duration-200 transition-all group"
                     >
                       <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-warning-500 flex items-center justify-center group-hover:bg-warning-600 transition-colors">
                         <AlertTriangle className="w-8 h-8 text-white" />
@@ -1045,7 +1045,7 @@ export function UnidentifiedCard() {
                         setShowUnidentifiedModal(false);
                         setShowUnidentifiedResolved(true);
                       }}
-                      className="bg-white border-2 border-success-300 rounded-xl p-8 hover:shadow-lg hover:-translate-y-1 duration-200 transition-all group"
+                      className="bg-white border-2 border-success-300 rounded-xl p-6 duration-200 transition-all group"
                     >
                       <div className="w-16 h-16 mx-auto mb-4 rounded-xl bg-success-500 flex items-center justify-center group-hover:bg-success-600 transition-colors">
                         <CheckSquare className="w-8 h-8 text-white" />
