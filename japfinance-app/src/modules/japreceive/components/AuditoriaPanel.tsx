@@ -244,19 +244,19 @@ export function AuditoriaPanel() {
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                   <p className="text-sm text-japhub-gray-medium mb-1">Revenue</p>
-                  <p className="text-2xl font-bold text-japhub-black">718</p>
+                  <p className="text-xl font-bold text-japhub-black">718</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                   <p className="text-sm text-japhub-gray-medium mb-1">Net Profit</p>
-                  <p className="text-2xl font-bold text-japhub-black">344</p>
+                  <p className="text-xl font-bold text-japhub-black">344</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                   <p className="text-sm text-japhub-gray-medium mb-1">Operating Margin</p>
-                  <p className="text-2xl font-bold text-japhub-black">328</p>
+                  <p className="text-xl font-bold text-japhub-black">328</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                   <p className="text-sm text-japhub-gray-medium mb-1">Quarterly ROAS</p>
-                  <p className="text-2xl font-bold text-japhub-black">438</p>
+                  <p className="text-xl font-bold text-japhub-black">438</p>
                 </div>
               </div>
             </div>
