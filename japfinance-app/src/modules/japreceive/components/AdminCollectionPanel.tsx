@@ -435,14 +435,14 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
+            <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-5 py-4 rounded-t-xl flex-shrink-0">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
+                <div className="w-10 h-10 rounded-full bg-japhub-gray-dark flex items-center justify-center text-sm font-bold text-white flex-shrink-0">
                   {viewedCollector.avatar}
                 </div>
                 <div>
                   <h2 className="text-base font-bold">{viewedCollector.name}</h2>
-                  <p className="text-white/70 text-sm">Visualização Detalhada das Atividades</p>
+                  <p className="text-japhub-gray-medium text-sm">Visualização Detalhada das Atividades</p>
                 </div>
               </div>
             </div>
@@ -555,9 +555,9 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
+            <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-5 py-4 rounded-t-xl flex-shrink-0">
               <h2 className="text-base font-bold">EPT - Editar Para Todos</h2>
-              <p className="text-white/70 text-sm">Aplique configurações gerais para todos os cobradores</p>
+              <p className="text-japhub-gray-medium text-sm">Aplique configurações gerais para todos os cobradores</p>
             </div>
             <div className="p-4 space-y-4 overflow-y-auto flex-1 min-h-0">
               <div>
@@ -630,9 +630,9 @@ export function AdminCollectionPanel() {
             className="bg-white rounded-xl max-w-2xl w-full max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="bg-japhub-gray-dark text-white px-5 py-4 rounded-t-xl flex-shrink-0">
+            <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-5 py-4 rounded-t-xl flex-shrink-0">
               <h2 className="text-base font-bold">EPU - Editar Por Usuário</h2>
-              <p className="text-white/70 text-sm">
+              <p className="text-japhub-gray-medium text-sm">
                 {selectedCollector ? `Editando ${selectedCollector.name}` : 'Selecione um cobrador para editar'}
               </p>
             </div>

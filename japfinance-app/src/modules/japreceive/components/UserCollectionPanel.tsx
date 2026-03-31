@@ -253,14 +253,14 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
         {showRulesModal && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowRulesModal(false)}>
             <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-              <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
+              <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
                 <div className="flex items-center gap-4 mb-3">
-                  <div className="w-16 h-16 rounded-full bg-white/12 ring-1 ring-white/10 flex items-center justify-center text-white font-semibold text-2xl">
+                  <div className="w-16 h-16 rounded-full bg-japhub-gray-dark ring-1 ring-japhub-gray-medium/15 flex items-center justify-center text-white font-semibold text-xl">
                     {cobradorDetalhe.avatar}
                   </div>
                   <div>
-                    <h2 className="text-2xl font-semibold tracking-tight">{cobradorDetalhe.name}</h2>
-                    <p className="text-white/75 mt-1 text-base">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
+                    <h2 className="text-xl font-semibold tracking-tight">{cobradorDetalhe.name}</h2>
+                    <p className="text-japhub-gray-medium mt-1 text-base">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
                   </div>
                 </div>
               </div>

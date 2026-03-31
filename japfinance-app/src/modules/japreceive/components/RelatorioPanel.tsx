@@ -193,7 +193,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               </div>
             </div>
             <p className="text-sm text-japhub-gray-medium mb-1">Total de Relatórios</p>
-            <p className="text-2xl font-bold text-japhub-black">{historicoUser.length}</p>
+            <p className="text-xl font-bold text-japhub-black">{historicoUser.length}</p>
           </div>
           <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
@@ -202,7 +202,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               </div>
             </div>
             <p className="text-sm text-japhub-gray-medium mb-1">Downloads este Mês</p>
-            <p className="text-2xl font-bold text-japhub-black">12</p>
+            <p className="text-xl font-bold text-japhub-black">12</p>
           </div>
           <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
@@ -220,7 +220,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               </div>
             </div>
             <p className="text-sm text-japhub-gray-medium mb-1">Módulos Disponíveis</p>
-            <p className="text-2xl font-bold text-japhub-black">{MODULOS_USER.length}</p>
+            <p className="text-xl font-bold text-japhub-black">{MODULOS_USER.length}</p>
           </div>
         </div>
 
@@ -345,7 +345,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         </div>
 
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light">
-          <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[20px] flex items-center justify-between">
+          <div className="bg-japhub-gray-light text-japhub-gray-dark p-6 rounded-t-xl flex items-center justify-between">
             <div>
               <h3 className="text-xl font-semibold flex items-center gap-2">
                 <Clock className="w-6 h-6" />
@@ -426,7 +426,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         {showPreviewUser && relatorioPreviewUser && (
           <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowPreviewUser(false)}>
             <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-              <div className="bg-japhub-gray-dark text-white p-6 rounded-t-[24px] sticky top-0 z-10">
+              <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
                 <h2 className="text-2xl font-semibold mb-2">Visualização do Relatório</h2>
                 <p className="text-japhub-gray-medium/30">{relatorioPreviewUser.titulo}</p>
               </div>
@@ -652,7 +652,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </div>
             <p className="text-sm font-medium text-japhub-gray-medium">Saldo Total</p>
           </div>
-          <p className="text-2xl font-bold text-info-800">
+          <p className="text-xl font-bold text-info-800">
             {formatSaldo(saldoTotal) === '-' ? 'R$ 0,00' : formatSaldo(saldoTotal)}
           </p>
         </div>
@@ -663,7 +663,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </div>
             <p className="text-sm font-medium text-japhub-gray-medium">Títulos Pendentes</p>
           </div>
-          <p className="text-2xl font-bold text-warning-800">{pendentes}</p>
+          <p className="text-xl font-bold text-warning-800">{pendentes}</p>
         </div>
         <div className="bg-error-50 rounded-xl border-2 border-error-200 p-6">
           <div className="flex items-center gap-3 mb-2">
@@ -672,7 +672,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </div>
             <p className="text-sm font-medium text-japhub-gray-medium">Títulos Vencidos</p>
           </div>
-          <p className="text-2xl font-bold text-error-800">{vencidos}</p>
+          <p className="text-xl font-bold text-error-800">{vencidos}</p>
         </div>
         <div className="bg-success-50 rounded-xl border-2 border-success-200 p-6">
           <div className="flex items-center gap-3 mb-2">
@@ -681,7 +681,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </div>
             <p className="text-sm font-medium text-japhub-gray-medium">Títulos Pagos</p>
           </div>
-          <p className="text-2xl font-bold text-success-800">{pagos}</p>
+          <p className="text-xl font-bold text-success-800">{pagos}</p>
         </div>
       </div>
 

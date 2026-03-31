@@ -136,7 +136,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Meta Mensal</p>
-          <p className="text-2xl font-bold text-japhub-black">R$ {metaMensal.toLocaleString('pt-BR')}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {metaMensal.toLocaleString('pt-BR')}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -145,7 +145,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Realizado</p>
-          <p className="text-2xl font-bold text-japhub-black">R$ {realizadoMensal.toLocaleString('pt-BR')}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {realizadoMensal.toLocaleString('pt-BR')}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -154,7 +154,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Atingido</p>
-          <p className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</p>
+          <p className="text-xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -163,14 +163,14 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Faltante</p>
-          <p className="text-2xl font-bold text-japhub-black">R$ {faltante.toLocaleString('pt-BR')}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {faltante.toLocaleString('pt-BR')}</p>
         </div>
       </div>
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white p-6">
         <div className="mb-3 flex items-center justify-between">
           <h3 className="text-xl font-semibold text-japhub-black">Progresso Geral da Meta</h3>
-          <span className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
+          <span className="text-xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
         </div>
         <div className="h-6 overflow-hidden rounded-full bg-japhub-gray-light shadow-inner">
           <div className={`h-full transition-all duration-500 ${progressBarGeralClass}`} style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
@@ -182,7 +182,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white">
-        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
+        <div className="rounded-t-xl bg-japhub-gray-light p-6 text-japhub-gray-dark">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <BarChart3 className="h-5 w-5" />
             Meta de Cobrança (valor)
@@ -207,7 +207,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white">
-        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
+        <div className="rounded-t-xl bg-japhub-gray-light p-6 text-japhub-gray-dark">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Calendar className="h-5 w-5" />
             Histórico Semanal – {mesAnoLabel}
@@ -258,7 +258,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
       </div>
 
       <div className="rounded-xl border-2 border-japhub-gray-light bg-white">
-        <div className="rounded-t-[20px] bg-japhub-gray-dark p-6 text-white">
+        <div className="rounded-t-xl bg-japhub-gray-light p-6 text-japhub-gray-dark">
           <h3 className="flex items-center gap-2 text-xl font-semibold">
             <Award className="h-5 w-5" />
             Métricas de Atividades
@@ -273,7 +273,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
                 </div>
                 <h4 className="font-semibold text-japhub-black">Cobranças concluídas (mês)</h4>
               </div>
-              <p className="text-2xl font-bold text-japhub-black">{detalhe.totalCalls}</p>
+              <p className="text-xl font-bold text-japhub-black">{detalhe.totalCalls}</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Atendimentos finalizados no período</p>
             </div>
             <div className="rounded-lg border-2 border-japhub-gray-medium/15 bg-japhub-gray-light p-5">
@@ -283,7 +283,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
                 </div>
                 <h4 className="font-semibold text-japhub-black">Taxa de sucesso</h4>
               </div>
-              <p className="text-2xl font-bold text-japhub-black">{detalhe.successRate}%</p>
+              <p className="text-xl font-bold text-japhub-black">{detalhe.successRate}%</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Títulos pagos / concluídos</p>
             </div>
             <div className="rounded-lg border-2 border-japhub-gray-medium/15 bg-japhub-gray-light p-5">
@@ -293,7 +293,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
                 </div>
                 <h4 className="font-semibold text-japhub-black">Títulos pendentes</h4>
               </div>
-              <p className="text-2xl font-bold text-japhub-black">{detalhe.pendingTitles}</p>
+              <p className="text-xl font-bold text-japhub-black">{detalhe.pendingTitles}</p>
               <p className="text-sm text-japhub-gray-medium mt-1">Em fila (pendente ou em atendimento)</p>
             </div>
           </div>

@@ -525,7 +525,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-japhub-black mt-1">{cobrancas.length}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancas.length}</p>
             </div>
           </div>
         </button>
@@ -540,7 +540,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-2xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
             </div>
           </div>
         </button>
@@ -555,7 +555,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>
@@ -570,7 +570,7 @@ export function CollectorQueue({ onBack, compactTop = false }: CollectorQueuePro
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
             </div>
           </div>
         </button>

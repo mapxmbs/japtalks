@@ -158,7 +158,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       <div className="bg-white border-b border-japhub-gray-light px-6 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
+            <h1 className="text-xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
             <p className="text-sm text-japhub-gray-medium mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
           </div>
         </div>
@@ -186,7 +186,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                     )}
                   </div>
                   <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>
-                  <p className="text-2xl font-bold text-japhub-black">{metric.value}</p>
+                  <p className="text-xl font-bold text-japhub-black">{metric.value}</p>
                 </div>
               );
             })}
@@ -206,7 +206,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                     </div>
                   </div>
                   <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>
-                  <p className="text-2xl font-bold text-japhub-black">{metric.value}</p>
+                  <p className="text-xl font-bold text-japhub-black">{metric.value}</p>
                 </div>
               );
             })}

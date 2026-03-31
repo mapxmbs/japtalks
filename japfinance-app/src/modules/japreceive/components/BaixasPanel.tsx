@@ -129,7 +129,7 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Aguardando Validação</p>
-                <p className="text-2xl font-bold text-warning-600">{aguardandoValidacao}</p>
+                <p className="text-xl font-bold text-warning-600">{aguardandoValidacao}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
                 <Clock className="w-5 h-5 text-white" />
@@ -141,7 +141,7 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Aprovados</p>
-                <p className="text-2xl font-bold text-info-600">{aprovados}</p>
+                <p className="text-xl font-bold text-info-600">{aprovados}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
                 <FileText className="w-5 h-5 text-white" />
@@ -153,7 +153,7 @@ export function BaixasPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Baixados</p>
-                <p className="text-2xl font-bold text-success-600">{baixados}</p>
+                <p className="text-xl font-bold text-success-600">{baixados}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-success-600 flex items-center justify-center">
                 <CheckCircle className="w-5 h-5 text-white" />
@@ -179,39 +179,39 @@ export function BaixasPanel() {
       <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
         <h2 className="text-xl font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
             <div className="flex items-center gap-3 mb-3">
               <Bot className="w-6 h-6" />
               <h3 className="font-bold text-base">Automática</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium/60 mb-3">boleto, pix, cartão, crédito fornecedor</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+            <p className="text-sm text-japhub-gray-medium mb-3">boleto, pix, cartão, crédito fornecedor</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium">
               <div>• Identificação automática do pagamento</div>
               <div>• Baixa imediata após conciliação</div>
               <div>• Sem necessidade de aprovação manual</div>
             </div>
           </div>
 
-          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
             <div className="flex items-center gap-3 mb-3">
               <Hand className="w-6 h-6" />
               <h3 className="font-bold text-base">Manual</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium/60 mb-3">ajustes, acordos especiais (com alçada)</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+            <p className="text-sm text-japhub-gray-medium mb-3">ajustes, acordos especiais (com alçada)</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium">
               <div>• Requer aprovação do responsável</div>
               <div>• Documentação obrigatória do motivo</div>
               <div>• Auditoria completa da operação</div>
             </div>
           </div>
 
-          <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
             <div className="flex items-center gap-3 mb-3">
               <Split className="w-6 h-6" />
               <h3 className="font-bold text-base">Parcial</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium/60 mb-3">pagamentos parciais ou entrada de acordo</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium/50">
+            <p className="text-sm text-japhub-gray-medium mb-3">pagamentos parciais ou entrada de acordo</p>
+            <div className="text-sm space-y-1 text-japhub-gray-medium">
               <div>• Sistema recalcula saldo automaticamente</div>
               <div>• Título permanece ativo</div>
               <div>• Reposicionamento na régua de cobrança</div>

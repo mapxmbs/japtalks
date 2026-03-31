@@ -178,7 +178,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Total</p>
-          <p className="text-2xl font-bold text-japhub-black">{totalNotas}</p>
+          <p className="text-xl font-bold text-japhub-black">{totalNotas}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -187,7 +187,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Pendentes</p>
-          <p className="text-2xl font-bold text-japhub-gray-medium">{notasPendentes}</p>
+          <p className="text-xl font-bold text-japhub-gray-medium">{notasPendentes}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -196,7 +196,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Em Andamento</p>
-          <p className="text-2xl font-bold text-japhub-black">{notasAndamento}</p>
+          <p className="text-xl font-bold text-japhub-black">{notasAndamento}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -205,7 +205,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Concluídas</p>
-          <p className="text-2xl font-bold text-japhub-black">{notasConcluidas}</p>
+          <p className="text-xl font-bold text-japhub-black">{notasConcluidas}</p>
         </div>
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -214,7 +214,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             </div>
           </div>
           <p className="mb-1 text-sm text-japhub-gray-medium">Enviadas</p>
-          <p className="text-2xl font-bold text-japhub-black">{notasEnviadas}</p>
+          <p className="text-xl font-bold text-japhub-black">{notasEnviadas}</p>
         </div>
       </div>
 
@@ -289,11 +289,11 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
       )}
 
       <div className="rounded-xl border-2 border-japhub-gray-light bg-white">
-        <div className="flex items-center gap-3 rounded-t-[20px] bg-japhub-gray-dark p-4 text-white">
+        <div className="flex items-center gap-3 rounded-t-xl bg-japhub-gray-light p-4 text-japhub-gray-dark">
           <User className="h-5 w-5" />
           <div>
             <h3 className="text-xl font-semibold">{loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'}`}</h3>
-            <p className="text-sm text-white/70">OUTROS ASSUNTOS</p>
+            <p className="text-sm text-japhub-gray-medium">OUTROS ASSUNTOS</p>
           </div>
         </div>
         <div className="overflow-x-auto overflow-y-auto max-h-[50vh] scrollbar-aviso-card">

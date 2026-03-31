@@ -322,45 +322,45 @@ export function RecebiveisPanel() {
             </button>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
                 <CreditCard className="w-5 h-5" />
                 <h3 className="font-bold text-sm">Cartão</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+              <ul className="text-sm space-y-1 text-japhub-gray-medium">
                 <li>• Parcelas futuras</li>
                 <li>• Datas previstas</li>
                 <li>• Taxas e antecipações</li>
               </ul>
             </div>
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
                 <FileText className="w-5 h-5" />
                 <h3 className="font-bold text-sm">Boleto / Pix</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+              <ul className="text-sm space-y-1 text-japhub-gray-medium">
                 <li>• Emissão e retorno bancário</li>
                 <li>• Identificação automática</li>
                 <li>• Título baixado automaticamente</li>
               </ul>
             </div>
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
                 <TrendingUp className="w-5 h-5" />
                 <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+              <ul className="text-sm space-y-1 text-japhub-gray-medium">
                 <li>• Rebates e bonificações</li>
                 <li>• Notas de crédito</li>
                 <li>• Não gera cobrança</li>
               </ul>
             </div>
-            <div className="bg-japhub-gray-dark text-white rounded-lg p-4">
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
               <div className="flex items-center gap-2 mb-3">
                 <Building className="w-5 h-5" />
                 <h3 className="font-bold text-sm">Transferência</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium/60">
+              <ul className="text-sm space-y-1 text-japhub-gray-medium">
                 <li>• Lançamento manual</li>
                 <li>• Vinculação ao extrato</li>
                 <li>• Link com título</li>
@@ -379,7 +379,7 @@ export function RecebiveisPanel() {
             </div>
             <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
           </div>
-          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {previsaoDiaPixBoleto.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão Pix/Boleto</p>
         </div>
 
@@ -390,7 +390,7 @@ export function RecebiveisPanel() {
             </div>
             <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
           </div>
-          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {previsaoDiaCartao.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão Cartão</p>
         </div>
 
@@ -401,19 +401,19 @@ export function RecebiveisPanel() {
             </div>
             <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Hoje</span>
           </div>
-          <p className="text-2xl font-bold text-japhub-black">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {previsaoDiaTed.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão TED</p>
         </div>
 
-        <div className="bg-japhub-gray-dark rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
           <div className="flex items-center justify-between mb-3">
-            <div className="w-10 h-10 rounded-lg bg-white/10 flex items-center justify-center">
-              <DollarSign className="w-5 h-5 text-white" />
+            <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
+              <DollarSign className="w-5 h-5 text-japhub-gray-dark" />
             </div>
-            <span className="text-sm font-medium text-white bg-white/10 px-2 py-1 rounded">Total</span>
+            <span className="text-sm font-medium text-japhub-gray-dark bg-japhub-gray-light px-2 py-1 rounded">Total</span>
           </div>
-          <p className="text-2xl font-bold text-white">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
-          <p className="text-sm text-japhub-gray-medium/60 mt-1">Todos os recebíveis</p>
+          <p className="text-xl font-bold text-japhub-black">R$ {totalGeral.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Todos os recebíveis</p>
         </div>
       </div>
 
@@ -592,15 +592,15 @@ export function RecebiveisPanel() {
       {showDetailsModal && selectedReceivable && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setShowDetailsModal(false)}>
           <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
+            <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-bold">Detalhes do Título</h2>
-                  <p className="text-japhub-gray-medium/60 text-sm mt-1">{selectedReceivable.descricao}</p>
+                  <p className="text-japhub-gray-medium text-sm mt-1">{selectedReceivable.descricao}</p>
                 </div>
                 <button
                   onClick={() => setShowDetailsModal(false)}
-                  className="p-2 hover:bg-white/10 rounded-lg transition-colors"
+                  className="p-2 hover:bg-japhub-gray-light rounded-lg transition-colors"
                 >
                   <X className="w-6 h-6" />
                 </button>

@@ -151,7 +151,7 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Hibernação</p>
-                <p className="text-2xl font-bold text-warning-600">{emHibernacao}</p>
+                <p className="text-xl font-bold text-warning-600">{emHibernacao}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Aguardando negativação</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
@@ -164,7 +164,7 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Negativados</p>
-                <p className="text-2xl font-bold text-error-600">{negativados}</p>
+                <p className="text-xl font-bold text-error-600">{negativados}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">No Serasa/SPC</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
@@ -177,7 +177,7 @@ export function SerasaPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Negociação</p>
-                <p className="text-2xl font-bold text-info-600">{emNegociacao}</p>
+                <p className="text-xl font-bold text-info-600">{emNegociacao}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Com proposta ativa</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
@@ -341,40 +341,40 @@ export function SerasaPanel() {
       </div>
 
       {/* Credit Bureau Integration */}
-      <div className="bg-japhub-gray-dark rounded-xl p-6 text-white">
+      <div className="bg-white border border-japhub-gray-medium/15 rounded-xl p-6 text-japhub-gray-dark">
         <div className="flex items-start justify-between mb-4">
           <div>
             <h2 className="text-xl font-bold flex items-center gap-2">
               <RefreshCw className="w-5 h-5" />
               Credit Bureau Integration
             </h2>
-            <p className="text-sm text-japhub-gray-medium/50 mt-1">Integração automática com Serasa/SPC</p>
+            <p className="text-sm text-japhub-gray-medium mt-1">Integração automática com Serasa/SPC</p>
           </div>
-          <div className={`px-3 py-1 rounded-md text-sm font-bold ${syncError ? 'bg-error-600' : 'bg-success-600'}`}>
+          <div className={`px-3 py-1 rounded-md text-sm font-bold text-white ${syncError ? 'bg-error-600' : 'bg-success-600'}`}>
             {syncError ? 'Com erro' : 'Conectado'}
           </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-            <p className="text-sm text-japhub-gray-medium/50 mb-1">Última Sincronização</p>
-            <p className="text-sm font-bold">{new Date().toLocaleString('pt-BR')}</p>
+          <div className="bg-japhub-gray-light rounded-lg p-4">
+            <p className="text-sm text-japhub-gray-medium mb-1">Última Sincronização</p>
+            <p className="text-sm font-bold text-japhub-black">{new Date().toLocaleString('pt-BR')}</p>
           </div>
-          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-            <p className="text-sm text-japhub-gray-medium/50 mb-1">Status API</p>
+          <div className="bg-japhub-gray-light rounded-lg p-4">
+            <p className="text-sm text-japhub-gray-medium mb-1">Status API</p>
             <div className="flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-success-400 animate-pulse"></div>
-              <p className="text-sm font-bold">{loading ? 'Sincronizando' : syncError ? 'Instável' : 'Operacional'}</p>
+              <p className="text-sm font-bold text-japhub-black">{loading ? 'Sincronizando' : syncError ? 'Instável' : 'Operacional'}</p>
             </div>
           </div>
-          <div className="bg-white/10 rounded-lg p-4 backdrop-blur-sm">
-            <p className="text-sm text-japhub-gray-medium/50 mb-1">Próxima Atualização</p>
-            <p className="text-sm font-bold">Sob demanda</p>
+          <div className="bg-japhub-gray-light rounded-lg p-4">
+            <p className="text-sm text-japhub-gray-medium mb-1">Próxima Atualização</p>
+            <p className="text-sm font-bold text-japhub-black">Sob demanda</p>
           </div>
         </div>
 
         {syncError && (
-          <div className="mt-4 rounded-lg border border-error-400 bg-error-900/40 px-4 py-3 text-sm text-error-100">
+          <div className="mt-4 rounded-lg border border-error-400 bg-error-100 px-4 py-3 text-sm text-error-800">
             {syncError}
           </div>
         )}
@@ -394,7 +394,7 @@ export function SerasaPanel() {
                 setLoading(false);
               }
             }}
-            className="flex-1 px-4 py-2 h-9 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-semibold transition-colors backdrop-blur-sm"
+            className="flex-1 px-4 py-2 h-9 bg-japhub-gray-light hover:bg-japhub-gray-medium/20 rounded-lg text-sm font-semibold transition-colors"
           >
             Sincronizar Agora
           </button>

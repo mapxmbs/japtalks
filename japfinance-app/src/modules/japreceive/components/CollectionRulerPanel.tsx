@@ -816,7 +816,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
           </button>
         )}
         <div>
-          <h2 className="text-2xl sm:text-2xl font-semibold text-japhub-black">Fila do Cobrador</h2>
+          <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Fila do Cobrador</h2>
           <p className="mt-1 text-sm text-japhub-gray-medium">Resumo, réguas automáticas e gestão de títulos</p>
         </div>
       </div>
@@ -830,7 +830,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
             </div>
           </div>
         </button>
@@ -841,7 +841,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-2xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
             </div>
           </div>
         </button>
@@ -852,7 +852,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             </div>
             <div className="flex-1 min-w-0">
               <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-2xl lg:text-2xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
+              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
             </div>
           </div>
         </button>

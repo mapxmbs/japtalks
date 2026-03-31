@@ -167,7 +167,7 @@ export function AdminCollectionDashboard() {
                   <Icon className="w-5 h-5 text-japhub-gray-dark" />
                 </div>
                 <p className="text-sm text-japhub-gray-medium">{c.label}</p>
-                <p className="text-2xl font-bold text-japhub-black mt-1">{c.value}</p>
+                <p className="text-xl font-bold text-japhub-black mt-1">{c.value}</p>
               </div>
             );
           })}
@@ -186,7 +186,7 @@ export function AdminCollectionDashboard() {
                   <Icon className="w-5 h-5 text-japhub-gray-dark" />
                 </div>
                 <p className="text-sm text-japhub-gray-medium">{c.label}</p>
-                <p className="text-2xl font-bold text-japhub-black mt-1">{c.value}</p>
+                <p className="text-xl font-bold text-japhub-black mt-1">{c.value}</p>
               </div>
             );
           })}

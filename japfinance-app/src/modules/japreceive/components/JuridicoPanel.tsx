@@ -187,7 +187,7 @@ export function JuridicoPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Total de Casos</p>
-                <p className="text-2xl font-bold text-japhub-black">{totalCasos}</p>
+                <p className="text-xl font-bold text-japhub-black">{totalCasos}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
@@ -200,7 +200,7 @@ export function JuridicoPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Andamento</p>
-                <p className="text-2xl font-bold text-info-600">{emAndamento}</p>
+                <p className="text-xl font-bold text-info-600">{emAndamento}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
@@ -213,7 +213,7 @@ export function JuridicoPanel() {
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Com Acordo</p>
-                <p className="text-2xl font-bold text-japhub-gray-medium">{comAcordo}</p>
+                <p className="text-xl font-bold text-japhub-gray-medium">{comAcordo}</p>
                 <p className="text-sm text-japhub-gray-medium mt-1">Acordos judiciais</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-japhub-gray-medium flex items-center justify-center">

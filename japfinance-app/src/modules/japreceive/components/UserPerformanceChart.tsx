@@ -76,9 +76,9 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
           <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
-            <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl">
-              <h2 className="text-2xl font-semibold">Desempenho Detalhado</h2>
-              <p className="text-white/70 mt-2">Análise completa do seu desempenho individual</p>
+            <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl">
+              <h2 className="text-xl font-semibold">Desempenho Detalhado</h2>
+              <p className="text-japhub-gray-medium mt-2">Análise completa do seu desempenho individual</p>
             </div>
             <div className="p-6">
               <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
@@ -92,7 +92,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                         <Icon className={`w-5 h-5 ${text}`} />
                       </div>
                       <p className="text-sm text-japhub-gray-medium">{stat.label}</p>
-                      <p className="text-2xl font-semibold text-japhub-black mt-1">{stat.value}</p>
+                      <p className="text-xl font-semibold text-japhub-black mt-1">{stat.value}</p>
                     </div>
                   );
                 })}
