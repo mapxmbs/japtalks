@@ -116,11 +116,11 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           </button>
         )}
         <div className="flex-1">
-          <h2 className="text-3xl font-semibold text-japhub-black">MINHAS METAS</h2>
+          <h2 className="text-2xl font-semibold text-japhub-black">MINHAS METAS</h2>
           <p className="mt-2 text-japhub-gray-medium">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>
         </div>
         <div className="flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 shadow-sm">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-lg font-semibold text-white">{detalhe.avatar}</div>
+          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
           <div>
             <p className="font-semibold text-japhub-black">{detalhe.name}</p>
             <p className="text-sm text-japhub-gray-medium">Cobrador</p>
@@ -169,7 +169,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
 
       <div className="mb-8 rounded-xl border-2 border-japhub-gray-light bg-white p-6 shadow-sm">
         <div className="mb-3 flex items-center justify-between">
-          <h3 className="text-lg font-semibold text-japhub-black">Progresso Geral da Meta</h3>
+          <h3 className="text-xl font-semibold text-japhub-black">Progresso Geral da Meta</h3>
           <span className="text-2xl font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
         </div>
         <div className="h-6 overflow-hidden rounded-full bg-japhub-gray-light shadow-inner">
@@ -190,7 +190,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         </div>
         <div className="p-6">
           <div className="rounded-xl border-2 border-neutral-200 bg-white p-6 shadow-sm">
-            <h4 className="mb-4 text-lg font-semibold text-japhub-black">Meta mensal</h4>
+            <h4 className="mb-4 text-xl font-semibold text-japhub-black">Meta mensal</h4>
             <div className="mb-2 flex items-center justify-between">
               <span className="text-sm text-japhub-gray-medium">Progresso</span>
               <span className="text-sm font-bold text-japhub-black">{percentualMensal.toFixed(1)}%</span>
@@ -198,7 +198,7 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
             <div className="h-3 overflow-hidden rounded-full bg-japhub-gray-light">
               <div className="h-full transition-all duration-500 bg-info-500" style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
             </div>
-            <div className="mt-1 flex justify-between text-xs text-japhub-gray-medium">
+            <div className="mt-1 flex justify-between text-sm text-japhub-gray-medium">
               <span>R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
               <span>R$ {metaMensal.toLocaleString('pt-BR')}</span>
             </div>
@@ -227,13 +227,13 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
                     <div className="flex items-center gap-3">
                       <span className="font-semibold text-japhub-black">{semana.semana}</span>
                       {atingiu && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-xs font-medium text-white">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-sm font-medium text-white">
                           <CheckCircle className="h-3 w-3" />
                           Meta Atingida
                         </span>
                       )}
                     </div>
-                    <span className={`text-lg font-bold ${atingiu ? 'text-success-600' : 'text-japhub-black'}`}>{percentual.toFixed(1)}%</span>
+                    <span className={`text-xl font-bold ${atingiu ? 'text-success-600' : 'text-japhub-black'}`}>{percentual.toFixed(1)}%</span>
                   </div>
                   <div className="h-4 overflow-hidden rounded-full bg-japhub-gray-light">
                     <div

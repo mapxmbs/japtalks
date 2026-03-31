@@ -140,7 +140,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
         {/* Lista de Avisos */}
         <div className="px-6 pb-6">
-          <h3 className="text-lg font-semibold text-japhub-black mt-6 mb-4">Avisos</h3>
+          <h3 className="text-xl font-semibold text-japhub-black mt-6 mb-4">Avisos</h3>
           {loading ? (
             <p className="text-japhub-gray-medium">Carregando avisos...</p>
           ) : sortedNotices.length === 0 ? (
@@ -168,7 +168,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           {/* Histórico de Atualizações (placeholder para futura integração) */}
           {EMPTY_UPDATE_HISTORY.length > 0 && (
             <>
-              <h3 className="text-lg font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
+              <h3 className="text-xl font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
               <div className="space-y-4">
                 {EMPTY_UPDATE_HISTORY.map((entry) => (
                   <div
@@ -194,7 +194,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     <div className="px-6 sm:px-8 pb-8 pt-0">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-3xl font-semibold text-japhub-black">Mural de Avisos</h2>
+          <h2 className="text-2xl font-semibold text-japhub-black">Mural de Avisos</h2>
           <p className="text-japhub-gray-medium mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
         </div>
         <button
@@ -210,7 +210,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
 
       {isAddingNotice && (
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6 mb-6">
-          <h3 className="font-semibold text-lg text-japhub-black mb-4">Criar Novo Aviso</h3>
+          <h3 className="font-semibold text-xl text-japhub-black mb-4">Criar Novo Aviso</h3>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Título</label>
@@ -269,7 +269,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 <div className="flex-1">
                   <div className="flex items-center gap-2 mb-2">
                     {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-dark fill-japhub-gray-dark" />}
-                    <h3 className="font-semibold text-lg text-japhub-black">{notice.title}</h3>
+                    <h3 className="font-semibold text-xl text-japhub-black">{notice.title}</h3>
                   </div>
                   <p className="text-japhub-gray-medium mb-3 whitespace-pre-wrap">{notice.content}</p>
                   <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">

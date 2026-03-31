@@ -220,7 +220,7 @@ export function AdminCollectionDashboard() {
                       <p className="text-sm text-japhub-black">
                         <span className="font-medium">{a.cobrador || 'Cobrador'}</span> {a.ultimaAcao || 'Atualizou cobrança'}
                       </p>
-                      <p className="text-xs text-japhub-gray-medium">{a.empresa} - {a.cliente}</p>
+                      <p className="text-sm text-japhub-gray-medium">{a.empresa} - {a.cliente}</p>
                     </div>
                   </div>
                 ))

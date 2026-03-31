@@ -144,11 +144,11 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-8">
           <div className="flex items-start justify-between flex-wrap gap-4">
             <div className="flex items-center gap-6">
-              <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-4xl">
+              <div className="w-24 h-24 rounded-full bg-japhub-gray-dark flex items-center justify-center text-white font-bold text-2xl">
                 {collaborator.avatar}
               </div>
               <div>
-                <h1 className="text-3xl font-bold text-japhub-black mb-2">{collaborator.name}</h1>
+                <h1 className="text-2xl font-bold text-japhub-black mb-2">{collaborator.name}</h1>
                 <div className="flex items-center gap-3">
                   <span className={`inline-flex items-center px-4 py-2 rounded-full text-sm font-bold ${getPerformanceColor(currentLevel)} text-white`}>
                     {currentLevel}
@@ -179,7 +179,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
           <p className="text-sm text-japhub-gray-medium mb-1">Arrecadado no Mês</p>
           <p className="text-2xl font-bold text-japhub-black">R$ {collaborator.collected.toLocaleString('pt-BR')}</p>
-          <p className="text-xs text-japhub-gray-medium mt-1">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Meta: R$ {collaborator.meta.toLocaleString('pt-BR')}</p>
         </div>
 
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
@@ -190,7 +190,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
           <p className="text-sm text-japhub-gray-medium mb-1">Total de Ligações</p>
           <p className="text-2xl font-bold text-japhub-black">{collaborator.totalCalls}</p>
-          <p className="text-xs text-japhub-gray-medium mt-1">Últimos 30 dias</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Últimos 30 dias</p>
         </div>
 
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
@@ -201,14 +201,14 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
           </div>
           <p className="text-sm text-japhub-gray-medium mb-1">Taxa de Sucesso</p>
           <p className="text-2xl font-bold text-japhub-black">{collaborator.successRate}%</p>
-          <p className="text-xs text-japhub-gray-medium mt-1">Acordos fechados</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Acordos fechados</p>
         </div>
       </div>
 
       {/* Status da Meta */}
       <div className="mb-6">
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm">
-          <h2 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
+          <h2 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
             <Target className="w-5 h-5 text-japhub-gray-medium" />
             Status da Meta
           </h2>
@@ -248,7 +248,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
 
       {/* Notas enviadas ao supervisor */}
       <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm mb-6">
-        <h2 className="text-lg font-bold text-japhub-black mb-4 flex items-center gap-2">
+        <h2 className="text-xl font-bold text-japhub-black mb-4 flex items-center gap-2">
           <StickyNote className="w-5 h-5 text-japhub-gray-medium" />
           Notas enviadas ao supervisor
         </h2>
@@ -261,7 +261,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             {notasEnviadas.map((nota) => (
               <div key={nota.id} className="rounded-lg border border-neutral-200 bg-japhub-gray-light p-4">
                 <p className="text-sm text-japhub-black whitespace-pre-wrap">{nota.descricao}</p>
-                <p className="text-xs text-japhub-gray-medium mt-2">
+                <p className="text-sm text-japhub-gray-medium mt-2">
                   {nota.data} {nota.horario}
                   {nota.dataEnvio && <> • Enviado em {nota.dataEnvio}</>}
                 </p>
@@ -310,7 +310,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, ruim: Number(e.target.value) || 0 }))}
                   className="w-full px-3 py-2 h-11 border border-error-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
-                <p className="text-xs text-error-700 mt-2">Desempenho inferior ou igual a este valor</p>
+                <p className="text-sm text-error-700 mt-2">Desempenho inferior ou igual a este valor</p>
               </div>
 
               <div className="bg-warning-50 border-2 border-warning-300 rounded-lg p-4">
@@ -323,7 +323,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, bom: Number(e.target.value) || 0 }))}
                   className="w-full px-3 py-2 h-11 border border-warning-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
-                <p className="text-xs text-warning-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-sm text-warning-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
 
               <div className="bg-info-50 border-2 border-info-300 rounded-lg p-4">
@@ -336,7 +336,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, otimo: Number(e.target.value) || 0 }))}
                   className="w-full px-3 py-2 h-11 border border-info-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
-                <p className="text-xs text-info-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-sm text-info-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
 
               <div className="bg-success-50 border-2 border-success-300 rounded-lg p-4">
@@ -349,7 +349,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   onChange={(e) => setPerformanceRules((r) => ({ ...r, excelente: Number(e.target.value) || 0 }))}
                   className="w-full px-3 py-2 h-11 border border-success-300 rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent bg-white"
                 />
-                <p className="text-xs text-success-700 mt-2">Desempenho superior ou igual a este valor</p>
+                <p className="text-sm text-success-700 mt-2">Desempenho superior ou igual a este valor</p>
               </div>
             </div>
 
@@ -379,7 +379,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 <AlertTriangle className="w-5 h-5 text-error-600" />
               </div>
               <p className="text-2xl font-bold text-error-900">≤ {performanceRules.ruim}%</p>
-              <p className="text-xs text-error-700 mt-1">Precisa melhorar</p>
+              <p className="text-sm text-error-700 mt-1">Precisa melhorar</p>
             </div>
 
             <div className="bg-warning-50 border-2 border-warning-200 rounded-lg p-4">
@@ -388,7 +388,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 <Target className="w-5 h-5 text-warning-600" />
               </div>
               <p className="text-2xl font-bold text-warning-900">≥ {performanceRules.bom}%</p>
-              <p className="text-xs text-warning-700 mt-1">No caminho certo</p>
+              <p className="text-sm text-warning-700 mt-1">No caminho certo</p>
             </div>
 
             <div className="bg-info-50 border-2 border-info-200 rounded-lg p-4">
@@ -397,7 +397,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 <TrendingUp className="w-5 h-5 text-info-600" />
               </div>
               <p className="text-2xl font-bold text-info-900">≥ {performanceRules.otimo}%</p>
-              <p className="text-xs text-info-700 mt-1">Acima da média</p>
+              <p className="text-sm text-info-700 mt-1">Acima da média</p>
             </div>
 
             <div className="bg-success-50 border-2 border-success-200 rounded-lg p-4">
@@ -406,7 +406,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                 <CheckCircle className="w-5 h-5 text-success-600" />
               </div>
               <p className="text-2xl font-bold text-success-900">≥ {performanceRules.excelente}%</p>
-              <p className="text-xs text-success-700 mt-1">Performance máxima</p>
+              <p className="text-sm text-success-700 mt-1">Performance máxima</p>
             </div>
           </div>
         )}
@@ -432,7 +432,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                   <div className="flex items-center justify-between mb-2">
                     <span className="font-semibold text-japhub-black">{month.month}</span>
                     <div className="flex items-center gap-2">
-                      <span className={`px-3 py-1 rounded-full text-xs font-bold ${getPerformanceColor(level)} text-white`}>
+                      <span className={`px-3 py-1 rounded-full text-sm font-bold ${getPerformanceColor(level)} text-white`}>
                         {level} {month.percentage}%
                       </span>
                       <ChevronRight className="w-4 h-4 text-japhub-gray-medium group-hover:text-japhub-black" />
@@ -444,7 +444,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                       style={{ width: `${Math.min(month.percentage, 100)}%` }}
                     />
                   </div>
-                  <div className="flex justify-between text-xs text-japhub-gray-medium mt-2">
+                  <div className="flex justify-between text-sm text-japhub-gray-medium mt-2">
                     <span>R$ {month.collected.toLocaleString('pt-BR')}</span>
                     <span>Meta: R$ {month.meta.toLocaleString('pt-BR')}</span>
                   </div>
@@ -464,7 +464,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                     <p className="font-semibold text-japhub-black">{activity.action}</p>
                     <p className="text-sm text-japhub-gray-medium mt-1">{activity.client}</p>
                   </div>
-                  <span className="text-xs text-japhub-gray-medium whitespace-nowrap ml-2">{activity.date}</span>
+                  <span className="text-sm text-japhub-gray-medium whitespace-nowrap ml-2">{activity.date}</span>
                 </div>
                 <p className="text-sm text-japhub-black font-medium">{activity.result}</p>
               </div>
@@ -504,7 +504,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                     <h3 className="font-bold text-japhub-black">{semana.semanaLabel}</h3>
                     <span className="text-sm text-japhub-gray-medium">{semana.periodo}</span>
                     <span
-                      className={`px-3 py-1 rounded-full text-xs font-bold ${
+                      className={`px-3 py-1 rounded-full text-sm font-bold ${
                         semana.metaCumprida ? 'bg-success-100 text-success-800' : 'bg-error-100 text-error-800'
                       }`}
                     >
@@ -515,32 +515,32 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
                     <div className="bg-white rounded-lg p-3 border border-japhub-gray-light">
                       <div className="flex items-center gap-2 text-japhub-gray-medium mb-1">
                         <CheckCircle className="w-4 h-4 text-success-600" />
-                        <span className="text-xs font-medium">Clientes cobrados</span>
+                        <span className="text-sm font-medium">Clientes cobrados</span>
                       </div>
-                      <p className="text-lg font-bold text-japhub-black">{semana.clientesCobrados}</p>
+                      <p className="text-xl font-bold text-japhub-black">{semana.clientesCobrados}</p>
                     </div>
                     <div className="bg-white rounded-lg p-3 border border-japhub-gray-light">
                       <div className="flex items-center gap-2 text-japhub-gray-medium mb-1">
                         <Clock className="w-4 h-4 text-warning-600" />
-                        <span className="text-xs font-medium">Pendentes</span>
+                        <span className="text-sm font-medium">Pendentes</span>
                       </div>
-                      <p className="text-lg font-bold text-japhub-black">{semana.clientesPendentes}</p>
+                      <p className="text-xl font-bold text-japhub-black">{semana.clientesPendentes}</p>
                     </div>
                     <div className="bg-white rounded-lg p-3 border border-japhub-gray-light">
                       <div className="flex items-center gap-2 text-japhub-gray-medium mb-1">
                         <PhoneIncoming className="w-4 h-4 text-info-600" />
-                        <span className="text-xs font-medium">Ligações reativas</span>
+                        <span className="text-sm font-medium">Ligações reativas</span>
                       </div>
-                      <p className="text-lg font-bold text-japhub-black">{semana.ligacoesReativas}</p>
-                      <p className="text-xs text-japhub-gray-medium mt-0.5">Cliente ligou precisando de apoio</p>
+                      <p className="text-xl font-bold text-japhub-black">{semana.ligacoesReativas}</p>
+                      <p className="text-sm text-japhub-gray-medium mt-0.5">Cliente ligou precisando de apoio</p>
                     </div>
                     <div className="bg-white rounded-lg p-3 border border-japhub-gray-light">
                       <div className="flex items-center gap-2 text-japhub-gray-medium mb-1">
                         <Target className="w-4 h-4 text-japhub-gray-medium" />
-                        <span className="text-xs font-medium">Meta da semana</span>
+                        <span className="text-sm font-medium">Meta da semana</span>
                       </div>
                       <p className="text-sm font-bold text-japhub-black">R$ {semana.valorArrecadado.toLocaleString('pt-BR')}</p>
-                      <p className="text-xs text-japhub-gray-medium">Meta: R$ {semana.metaValor.toLocaleString('pt-BR')}</p>
+                      <p className="text-sm text-japhub-gray-medium">Meta: R$ {semana.metaValor.toLocaleString('pt-BR')}</p>
                     </div>
                   </div>
                   {semana.notas ? (

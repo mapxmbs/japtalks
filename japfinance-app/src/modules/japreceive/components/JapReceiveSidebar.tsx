@@ -84,7 +84,7 @@ export function JapReceiveSidebar({
             <p className="text-sm text-japhub-gray-medium mt-1">Cobrança & Colaboradores</p>
           </>
         ) : (
-          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-white font-bold text-lg mx-auto">
+          <div className="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center text-white font-bold text-xl mx-auto">
             JR
           </div>
         )}
@@ -137,7 +137,7 @@ export function JapReceiveSidebar({
           {isExpanded && (
             <div className="min-w-0">
               <p className="font-medium text-white truncate text-sm">{displayName}</p>
-              <p className="text-xs text-japhub-gray-medium">{displayRole}</p>
+              <p className="text-sm text-japhub-gray-medium">{displayRole}</p>
             </div>
           )}
         </div>

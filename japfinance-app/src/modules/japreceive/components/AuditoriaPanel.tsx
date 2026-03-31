@@ -85,7 +85,7 @@ export function AuditoriaPanel() {
           <div className="space-y-6">
             {/* Tipos de Relatórios */}
             <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-japhub-black mb-6">RELATÓRIOS</h2>
+              <h2 className="text-xl font-bold text-japhub-black mb-6">RELATÓRIOS</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <button
                   onClick={() => setSelectedReport('aging')}
@@ -93,7 +93,7 @@ export function AuditoriaPanel() {
                 >
                   <Clock className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Aging</h3>
-                  <p className="text-xs text-neutral-300">Análise de vencimentos por período</p>
+                  <p className="text-sm text-neutral-300">Análise de vencimentos por período</p>
                 </button>
 
                 <button
@@ -102,7 +102,7 @@ export function AuditoriaPanel() {
                 >
                   <UserCheck className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Performance por cobrador</h3>
-                  <p className="text-xs text-neutral-300">Indicadores de cada cobrador</p>
+                  <p className="text-sm text-neutral-300">Indicadores de cada cobrador</p>
                 </button>
 
                 <button
@@ -111,7 +111,7 @@ export function AuditoriaPanel() {
                 >
                   <TrendingDown className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Serasa</h3>
-                  <p className="text-xs text-neutral-300">Títulos negativados e em hibernação</p>
+                  <p className="text-sm text-neutral-300">Títulos negativados e em hibernação</p>
                 </button>
 
                 <button
@@ -120,7 +120,7 @@ export function AuditoriaPanel() {
                 >
                   <TrendingUp className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Recuperação</h3>
-                  <p className="text-xs text-neutral-300">Taxa de recuperação de crédito</p>
+                  <p className="text-sm text-neutral-300">Taxa de recuperação de crédito</p>
                 </button>
 
                 <button
@@ -129,7 +129,7 @@ export function AuditoriaPanel() {
                 >
                   <Handshake className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Promessas</h3>
-                  <p className="text-xs text-neutral-300">Acompanhamento de promessas de pagamento</p>
+                  <p className="text-sm text-neutral-300">Acompanhamento de promessas de pagamento</p>
                 </button>
 
                 <button
@@ -138,7 +138,7 @@ export function AuditoriaPanel() {
                 >
                   <Scale className="w-8 h-8 mb-3" />
                   <h3 className="text-base font-bold mb-1">Jurídico</h3>
-                  <p className="text-xs text-neutral-300">Processos e ações judiciais</p>
+                  <p className="text-sm text-neutral-300">Processos e ações judiciais</p>
                 </button>
               </div>
             </div>
@@ -227,7 +227,7 @@ export function AuditoriaPanel() {
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                   {/* Gráfico de Linha */}
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-3">Quarterly Revenue</p>
+                    <p className="text-sm text-japhub-gray-medium mb-3">Quarterly Revenue</p>
                     <ResponsiveContainer width="100%" height={200}>
                       <LineChart data={[
                         { name: 'Jan', value: 400 },
@@ -247,7 +247,7 @@ export function AuditoriaPanel() {
                   </div>
                   {/* Gráfico de Pizza */}
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-3">Expense Breakdown</p>
+                    <p className="text-sm text-japhub-gray-medium mb-3">Expense Breakdown</p>
                     <ResponsiveContainer width="100%" height={200}>
                       <PieChart>
                         <Pie
@@ -281,19 +281,19 @@ export function AuditoriaPanel() {
                 {/* Métricas */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                   <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-light">
-                    <p className="text-xs text-japhub-gray-medium mb-1">Revenue</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Revenue</p>
                     <p className="text-2xl font-bold text-japhub-black">718</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-light">
-                    <p className="text-xs text-japhub-gray-medium mb-1">Net Profit</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Net Profit</p>
                     <p className="text-2xl font-bold text-japhub-black">344</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-light">
-                    <p className="text-xs text-japhub-gray-medium mb-1">Operating Margin</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Operating Margin</p>
                     <p className="text-2xl font-bold text-japhub-black">328</p>
                   </div>
                   <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-light">
-                    <p className="text-xs text-japhub-gray-medium mb-1">Quarterly ROAS</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Quarterly ROAS</p>
                     <p className="text-2xl font-bold text-japhub-black">438</p>
                   </div>
                 </div>
@@ -306,7 +306,7 @@ export function AuditoriaPanel() {
         {activeSection === 'cadastros' && (
           <div className="space-y-6">
             <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-japhub-black mb-6">CADASTROS</h2>
+              <h2 className="text-xl font-bold text-japhub-black mb-6">CADASTROS</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 {/* Carteiras */}
                 <button className="p-6 bg-japhub-gray-dark hover:bg-japhub-gray-dark text-white rounded-lg transition-all shadow-md hover:shadow-lg text-left group">
@@ -369,7 +369,7 @@ export function AuditoriaPanel() {
                     <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
                   </div>
                   <h3 className="text-base font-bold">Scripts</h3>
-                  <p className="text-xs text-neutral-300 mt-1">Templates de mensagens para cobrança</p>
+                  <p className="text-sm text-neutral-300 mt-1">Templates de mensagens para cobrança</p>
                 </button>
               </div>
             </div>
@@ -381,7 +381,7 @@ export function AuditoriaPanel() {
           <div className="space-y-6">
             {/* Gráfico de Auditoria */}
             <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm">
-              <h2 className="text-lg font-bold text-japhub-black mb-6">AUDITORIA</h2>
+              <h2 className="text-xl font-bold text-japhub-black mb-6">AUDITORIA</h2>
               <div className="flex flex-col lg:flex-row items-center gap-8">
                 <div className="w-full lg:w-1/2">
                   <ResponsiveContainer width="100%" height={300}>
@@ -428,7 +428,7 @@ export function AuditoriaPanel() {
             {/* Tabela de Auditoria */}
             <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
               <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
-                <h2 className="text-lg font-bold text-japhub-black">Audit Trail</h2>
+                <h2 className="text-xl font-bold text-japhub-black">Audit Trail</h2>
                 <button className="px-4 py-2 h-11 border border-japhub-gray-light rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
                   <Download className="w-4 h-4" />
                   Exportar
@@ -439,13 +439,13 @@ export function AuditoriaPanel() {
                 <table className="w-full">
                   <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                     <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">ID</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Usuário</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Ação</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Título</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Data/Hora</th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Detalhes</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">ID</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Usuário</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ação</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Título</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data/Hora</th>
+                      <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Detalhes</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#F0EFEE] bg-white">

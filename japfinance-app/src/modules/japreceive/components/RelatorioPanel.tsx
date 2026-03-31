@@ -171,7 +171,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             </button>
           )}
           <div className="flex-1">
-            <h2 className="text-3xl font-semibold text-japhub-black">RELATÓRIOS</h2>
+            <h2 className="text-2xl font-semibold text-japhub-black">RELATÓRIOS</h2>
             <p className="text-japhub-gray-medium mt-2">Gere e baixe relatórios detalhados de todos os módulos</p>
           </div>
           <div className="flex items-center gap-3 bg-white rounded-xl border-2 border-japhub-gray-light p-4 shadow-sm">
@@ -211,7 +211,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               </div>
             </div>
             <p className="text-sm text-japhub-gray-medium mb-1">Último Relatório</p>
-            <p className="text-lg font-bold text-japhub-black">Hoje</p>
+            <p className="text-xl font-bold text-japhub-black">Hoje</p>
           </div>
           <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 duration-200 transition-all">
             <div className="flex items-center justify-between mb-4">
@@ -248,7 +248,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     <div className={`w-10 h-10 ${selected ? 'bg-japhub-gray-dark' : 'bg-japhub-gray-light'} rounded-lg flex items-center justify-center`}>
                       <Icone className={`w-5 h-5 ${selected ? 'text-white' : 'text-japhub-gray-medium'}`} />
                     </div>
-                    <span className={`text-xs font-medium text-center ${selected ? getCorClasseUser(modulo.cor, 'text') : 'text-japhub-gray-medium'}`}>
+                    <span className={`text-sm font-medium text-center ${selected ? getCorClasseUser(modulo.cor, 'text') : 'text-japhub-gray-medium'}`}>
                       {modulo.nome}
                     </span>
                   </button>
@@ -278,7 +278,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   </div>
                   <div>
                     <p className={`font-semibold ${tipoFiltroUser === id ? 'text-japhub-black' : 'text-japhub-black'}`}>{label}</p>
-                    <p className="text-xs text-japhub-gray-medium">{sub}</p>
+                    <p className="text-sm text-japhub-gray-medium">{sub}</p>
                   </div>
                 </button>
               ))}
@@ -293,7 +293,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                   type="month"
                   value={mesSelecionadoUser}
                   onChange={(e) => setMesSelecionadoUser(e.target.value)}
-                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-lg"
+                  className="w-full md:w-1/2 px-4 py-3 h-11 border-2 border-japhub-gray-light rounded-lg focus-visible:ring-2 focus-visible:ring-neutral-400 focus-visible:border-transparent text-base"
                 />
               </div>
             )}
@@ -336,7 +336,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <button
               type="button"
               onClick={handleGerarRelatorioUser}
-              className="px-8 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold shadow-sm transition-colors text-lg"
+              className="px-8 py-3 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold shadow-sm transition-colors text-sm"
             >
               <FileText className="w-5 h-5" />
               Gerar Relatório
@@ -363,7 +363,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                 <div className="w-20 h-20 bg-japhub-gray-light rounded-full flex items-center justify-center mx-auto mb-4">
                   <FileText className="w-10 h-10 text-japhub-gray-medium" />
                 </div>
-                <p className="text-japhub-gray-medium text-lg mb-2">Nenhum relatório encontrado</p>
+                <p className="text-japhub-gray-medium text-base mb-2">Nenhum relatório encontrado</p>
                 <p className="text-japhub-gray-medium text-sm">Gere seu primeiro relatório usando os filtros acima</p>
               </div>
             ) : (
@@ -385,7 +385,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                             <Calendar className="w-4 h-4" />
                             <span>{relatorio.periodo}</span>
                           </div>
-                          <div className="flex items-center gap-4 text-xs text-japhub-gray-medium mb-3">
+                          <div className="flex items-center gap-4 text-sm text-japhub-gray-medium mb-3">
                             <span>Gerado em {relatorio.dataGeracao}</span>
                             <span>•</span>
                             <span>{relatorio.formato}</span>
@@ -502,7 +502,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         )}
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-japhub-black">Relatórios de Cobrança</h1>
+            <h1 className="text-2xl font-bold text-japhub-black">Relatórios de Cobrança</h1>
             <p className="text-japhub-gray-medium mt-1">Dados desde 2013 (Sanpro)</p>
           </div>
           <div className="flex items-center gap-3">
@@ -691,18 +691,18 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
             <table className="w-full min-w-[900px]">
               <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">ESTAB</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">USUÁRIO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">CLIENTE</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">PESSOA</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">T.P. DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">N° DOCUMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">SITUAÇÃO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">EMISSÃO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">VENCIMENTO</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">DIAS VENCIDOS</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">VENDEDOR</th>
-                  <th className="px-6 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wider">SALDO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">ESTAB</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">USUÁRIO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">CLIENTE</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">PESSOA</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">T.P. DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">N° DOCUMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">SITUAÇÃO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">EMISSÃO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">VENCIMENTO</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">DIAS VENCIDOS</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">VENDEDOR</th>
+                  <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-medium uppercase tracking-wider">SALDO</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE]">
@@ -716,7 +716,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.nDocumento}</td>
                     <td className="px-6 py-4">
                       <span
-                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium ${
+                        className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium ${
                           row.situacao === 'Pago'
                             ? 'bg-success-100 text-success-800 border border-success-200'
                             : row.situacao === 'Pendente'
@@ -748,7 +748,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
         </div>
       ) : (
         <div className="bg-white rounded-xl shadow-sm border-2 border-japhub-gray-light p-8">
-          <h3 className="text-lg font-semibold text-japhub-black mb-6">Desempenho por Cobrador - Saldo</h3>
+          <h3 className="text-xl font-semibold text-japhub-black mb-6">Desempenho por Cobrador - Saldo</h3>
           <div className="space-y-6">
             {EMPTY_CHART_DATA.map((item, index) => {
               const pct = (item.saldo / maxChartValue) * 100;
@@ -763,7 +763,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                       className="bg-neutral-500 h-8 rounded-full flex items-center justify-end px-3 transition-all duration-500 min-w-[4rem]"
                       style={{ width: `${Math.max(pct, 4)}%` }}
                     >
-                      <span className="text-white text-xs font-semibold">{pct.toFixed(1)}%</span>
+                      <span className="text-white text-sm font-semibold">{pct.toFixed(1)}%</span>
                     </div>
                   </div>
                 </div>

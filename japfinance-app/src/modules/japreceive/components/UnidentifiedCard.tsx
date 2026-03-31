@@ -448,8 +448,8 @@ export function UnidentifiedCard() {
                   <p className="text-neutral-300 mt-1">Aguardando identificação e vinculação</p>
                 </div>
                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-5 py-3">
-                  <p className="text-xs text-neutral-300">Total Pendente</p>
-                  <p className="text-3xl font-bold">{pendingTransactions.length}</p>
+                  <p className="text-sm text-neutral-300">Total Pendente</p>
+                  <p className="text-2xl font-bold">{pendingTransactions.length}</p>
                 </div>
               </div>
 
@@ -463,7 +463,7 @@ export function UnidentifiedCard() {
                     <div className="flex items-center justify-between">
                       <div>
                         <div className="flex items-center gap-3 mb-2">
-                          <span className="px-3 py-1 bg-error-600 text-white text-xs font-bold rounded-full">
+                          <span className="px-3 py-1 bg-error-600 text-white text-sm font-bold rounded-full">
                             ID: {transaction.id}
                           </span>
                           <span className="text-sm text-japhub-gray-medium">{transaction.dataBoleto}</span>
@@ -472,7 +472,7 @@ export function UnidentifiedCard() {
                         <p className="text-sm text-japhub-gray-medium mb-1">
                           <span className="font-semibold">Documento:</span> {transaction.documento}
                         </p>
-                        <p className="text-lg font-bold text-error-600">
+                        <p className="text-xl font-bold text-error-600">
                           R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
                       </div>
@@ -609,51 +609,51 @@ export function UnidentifiedCard() {
                 <div className="p-6 space-y-6">
                   {/* Dados do Boleto */}
                   <div className="bg-info-50 rounded-xl border-2 border-info-200 p-5">
-                    <h3 className="text-lg font-bold text-info-900 mb-4 flex items-center gap-2">
+                    <h3 className="text-xl font-bold text-info-900 mb-4 flex items-center gap-2">
                       <FileText className="w-5 h-5" />
                       Dados do Boleto
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Nº Título</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Nº Título</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.nmTitulo}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Vencimento</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Vencimento</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.vencimento}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200 md:col-span-2">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Valor</p>
-                        <p className="text-lg font-bold text-success-600">R$ {selectedTitle.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Valor</p>
+                        <p className="text-xl font-bold text-success-600">R$ {selectedTitle.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                       </div>
                     </div>
                   </div>
 
                   {/* Dados do Cliente */}
                   <div className="bg-neutral-50 rounded-xl border-2 border-neutral-200 p-5">
-                    <h3 className="text-lg font-bold text-neutral-900 mb-4 flex items-center gap-2">
+                    <h3 className="text-xl font-bold text-neutral-900 mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Dados do Cliente
                     </h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-white rounded-lg p-3 border border-neutral-200 md:col-span-2">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Razão Social</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Razão Social</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.cliente}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-neutral-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">CPF/CNPJ</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">CPF/CNPJ</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.doc}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-neutral-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Endereço</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Endereço</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.endereco}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-neutral-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Bairro</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Bairro</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.bairro}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-neutral-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">CEP</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">CEP</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedTitle.cep}</p>
                       </div>
                     </div>
@@ -662,7 +662,7 @@ export function UnidentifiedCard() {
                   {/* Dados Contato - Editável */}
                   <div className="bg-success-50 rounded-xl border-2 border-success-200 p-5">
                     <div className="flex items-center justify-between mb-4">
-                      <h3 className="text-lg font-bold text-success-900 flex items-center gap-2">
+                      <h3 className="text-xl font-bold text-success-900 flex items-center gap-2">
                         <CreditCard className="w-5 h-5" />
                         Dados de Contato
                       </h3>
@@ -698,7 +698,7 @@ export function UnidentifiedCard() {
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div className="bg-white rounded-lg p-3 border border-success-200">
-                        <p className="text-xs text-japhub-gray-medium mb-2">Telefone</p>
+                        <p className="text-sm text-japhub-gray-medium mb-2">Telefone</p>
                         {!isEditingContact ? (
                           <p className="text-sm font-bold text-japhub-black">{selectedTitle.telefone}</p>
                         ) : (
@@ -712,7 +712,7 @@ export function UnidentifiedCard() {
                         )}
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-success-200">
-                        <p className="text-xs text-japhub-gray-medium mb-2">E-mail</p>
+                        <p className="text-sm text-japhub-gray-medium mb-2">E-mail</p>
                         {!isEditingContact ? (
                           <p className="text-sm font-bold text-japhub-black">{selectedTitle.email}</p>
                         ) : (
@@ -766,8 +766,8 @@ export function UnidentifiedCard() {
                       <p className="text-neutral-300 mt-1">Relatórios e logs de auditoria completos</p>
                     </div>
                     <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
-                      <p className="text-xs text-neutral-300">Total Resolvido</p>
-                      <p className="text-3xl font-bold">{resolvedTransactions.length}</p>
+                      <p className="text-sm text-neutral-300">Total Resolvido</p>
+                      <p className="text-2xl font-bold">{resolvedTransactions.length}</p>
                     </div>
                   </div>
 
@@ -804,7 +804,7 @@ export function UnidentifiedCard() {
                           <div className="flex items-start justify-between mb-4">
                             <div className="flex-1">
                               <div className="flex items-center gap-3 mb-2">
-                                <span className="px-3 py-1 bg-success-600 text-white text-xs font-bold rounded-full">
+                                <span className="px-3 py-1 bg-success-600 text-white text-sm font-bold rounded-full">
                                   ID: {transaction.id}
                                 </span>
                                 <span className="text-sm text-japhub-gray-medium flex items-center gap-1">
@@ -817,7 +817,7 @@ export function UnidentifiedCard() {
                                 <p className="text-sm text-japhub-gray-medium">
                                   <span className="font-semibold">Documento:</span> {transaction.documento}
                                 </p>
-                                <p className="text-lg font-bold text-success-600 flex items-center gap-1">
+                                <p className="text-xl font-bold text-success-600 flex items-center gap-1">
                                   <DollarSign className="w-5 h-5" />
                                   R$ {transaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                                 </p>
@@ -884,33 +884,33 @@ export function UnidentifiedCard() {
                 <div className="p-6 space-y-6">
                   {/* Informações da Transação */}
                   <div className="bg-info-50 rounded-xl border-2 border-info-200 p-5">
-                    <h3 className="text-lg font-bold text-info-900 mb-4 flex items-center gap-2">
+                    <h3 className="text-xl font-bold text-info-900 mb-4 flex items-center gap-2">
                       <FileText className="w-5 h-5" />
                       Informações da Transação
                     </h3>
                     <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">ID</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">ID</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedResolvedTransaction.id}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Data Boleto</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Data Boleto</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedResolvedTransaction.dataBoleto}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Documento</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Documento</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedResolvedTransaction.documento}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Banco</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Banco</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedResolvedTransaction.banco}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200 md:col-span-2">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Valor</p>
-                        <p className="text-lg font-bold text-success-600">R$ {selectedResolvedTransaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Valor</p>
+                        <p className="text-xl font-bold text-success-600">R$ {selectedResolvedTransaction.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                       </div>
                       <div className="bg-white rounded-lg p-3 border border-info-200 md:col-span-2">
-                        <p className="text-xs text-japhub-gray-medium mb-1">Data de Resolução</p>
+                        <p className="text-sm text-japhub-gray-medium mb-1">Data de Resolução</p>
                         <p className="text-sm font-bold text-japhub-black">{selectedResolvedTransaction.dataResolucao}</p>
                       </div>
                     </div>
@@ -918,7 +918,7 @@ export function UnidentifiedCard() {
 
                   {/* Títulos Associados */}
                   <div className="bg-neutral-50 rounded-xl border-2 border-neutral-200 p-5">
-                    <h3 className="text-lg font-bold text-neutral-900 mb-4 flex items-center gap-2">
+                    <h3 className="text-xl font-bold text-neutral-900 mb-4 flex items-center gap-2">
                       <Building className="w-5 h-5" />
                       Títulos Associados ({selectedResolvedTransaction.titulosAssociados.length})
                     </h3>
@@ -929,7 +929,7 @@ export function UnidentifiedCard() {
                             <p className="font-bold text-japhub-black">{titulo.nmTitulo}</p>
                             <p className="text-sm text-japhub-gray-medium">{titulo.cliente}</p>
                           </div>
-                          <p className="text-lg font-bold text-success-600">
+                          <p className="text-xl font-bold text-success-600">
                             R$ {titulo.valor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </p>
                         </div>
@@ -939,7 +939,7 @@ export function UnidentifiedCard() {
 
                   {/* Logs de Auditoria */}
                   <div className="bg-warning-50 rounded-xl border-2 border-warning-200 p-5">
-                    <h3 className="text-lg font-bold text-warning-900 mb-4 flex items-center gap-2">
+                    <h3 className="text-xl font-bold text-warning-900 mb-4 flex items-center gap-2">
                       <Clock className="w-5 h-5" />
                       Logs de Auditoria ({selectedResolvedTransaction.logs.length} ações)
                     </h3>
@@ -1035,8 +1035,8 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Pendentes</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações aguardando identificação</p>
-                      <div className="text-3xl font-bold text-warning-600">8</div>
-                      <p className="text-xs text-japhub-gray-medium mt-1">transações</p>
+                      <div className="text-2xl font-bold text-warning-600">8</div>
+                      <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
 
                     {/* Botão Resolvidos */}
@@ -1052,8 +1052,8 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Resolvidos</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações já identificadas</p>
-                      <div className="text-3xl font-bold text-success-600">5</div>
-                      <p className="text-xs text-japhub-gray-medium mt-1">transações</p>
+                      <div className="text-2xl font-bold text-success-600">5</div>
+                      <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
                   </div>
 

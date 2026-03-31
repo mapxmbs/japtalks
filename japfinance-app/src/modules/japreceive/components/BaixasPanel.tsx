@@ -117,7 +117,7 @@ export function BaixasPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Aguardando Validação</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Aguardando Validação</p>
                 <p className="text-2xl font-bold text-warning-600">{aguardandoValidacao}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
@@ -129,7 +129,7 @@ export function BaixasPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Aprovados</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Aprovados</p>
                 <p className="text-2xl font-bold text-info-600">{aprovados}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
@@ -141,7 +141,7 @@ export function BaixasPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Baixados</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Baixados</p>
                 <p className="text-2xl font-bold text-success-600">{baixados}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-success-600 flex items-center justify-center">
@@ -153,7 +153,7 @@ export function BaixasPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Valor Baixado</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Valor Baixado</p>
                 <p className="text-xl font-bold text-japhub-black">R$ {totalValorBaixado.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
@@ -165,7 +165,7 @@ export function BaixasPanel() {
 
         {/* Tipos de Baixa */}
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm mb-6">
-          <h2 className="text-lg font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
+          <h2 className="text-xl font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-japhub-gray-dark text-white rounded-lg p-5">
               <div className="flex items-center gap-3 mb-3">
@@ -173,7 +173,7 @@ export function BaixasPanel() {
                 <h3 className="font-bold text-base">Automática</h3>
               </div>
               <p className="text-sm text-neutral-300 mb-3">boleto, pix, cartão, crédito fornecedor</p>
-              <div className="text-xs space-y-1 text-neutral-400">
+              <div className="text-sm space-y-1 text-neutral-400">
                 <div>• Identificação automática do pagamento</div>
                 <div>• Baixa imediata após conciliação</div>
                 <div>• Sem necessidade de aprovação manual</div>
@@ -186,7 +186,7 @@ export function BaixasPanel() {
                 <h3 className="font-bold text-base">Manual</h3>
               </div>
               <p className="text-sm text-neutral-300 mb-3">ajustes, acordos especiais (com alçada)</p>
-              <div className="text-xs space-y-1 text-neutral-400">
+              <div className="text-sm space-y-1 text-neutral-400">
                 <div>• Requer aprovação do responsável</div>
                 <div>• Documentação obrigatória do motivo</div>
                 <div>• Auditoria completa da operação</div>
@@ -199,7 +199,7 @@ export function BaixasPanel() {
                 <h3 className="font-bold text-base">Parcial</h3>
               </div>
               <p className="text-sm text-neutral-300 mb-3">pagamentos parciais ou entrada de acordo</p>
-              <div className="text-xs space-y-1 text-neutral-400">
+              <div className="text-sm space-y-1 text-neutral-400">
                 <div>• Sistema recalcula saldo automaticamente</div>
                 <div>• Título permanece ativo</div>
                 <div>• Reposicionamento na régua de cobrança</div>
@@ -211,7 +211,7 @@ export function BaixasPanel() {
         {/* Lista de Títulos */}
         <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
-            <h2 className="text-lg font-bold text-japhub-black">
+            <h2 className="text-xl font-bold text-japhub-black">
               Títulos Aguardando Baixa
               <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
                 ({mockTitulos.length} {mockTitulos.length === 1 ? 'título' : 'títulos'})
@@ -227,14 +227,14 @@ export function BaixasPanel() {
             <table className="w-full">
               <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Pago</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Dt. Pagamento</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo Baixa</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Original</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor Pago</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Dt. Pagamento</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo Baixa</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE]">
@@ -243,7 +243,7 @@ export function BaixasPanel() {
                     <td className="px-6 py-4">
                       <div>
                         <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
-                        <p className="text-xs text-japhub-gray-medium">{titulo.doc}</p>
+                        <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-japhub-black">
@@ -255,7 +255,7 @@ export function BaixasPanel() {
                           R$ {titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                         </p>
                         {titulo.valorPago < titulo.valorOriginal && (
-                          <p className="text-xs text-error-600">
+                          <p className="text-sm text-error-600">
                             Saldo: R$ {(titulo.valorOriginal - titulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
                           </p>
                         )}
@@ -268,13 +268,13 @@ export function BaixasPanel() {
                         {titulo.tipoBaixa === 'Automática' && <Bot className="w-4 h-4 text-neutral-700" />}
                         {titulo.tipoBaixa === 'Manual' && <Hand className="w-4 h-4 text-neutral-600" />}
                         {titulo.tipoBaixa === 'Parcial' && <Split className="w-4 h-4 text-warning-700" />}
-                        <span className={`px-2 py-1 text-xs font-semibold rounded border ${getTipoBaixaColor(titulo.tipoBaixa)}`}>
+                        <span className={`px-2 py-1 text-sm font-semibold rounded border ${getTipoBaixaColor(titulo.tipoBaixa)}`}>
                           {titulo.tipoBaixa}
                         </span>
                       </div>
                     </td>
                     <td className="px-6 py-4">
-                      <span className={`px-3 py-1 text-xs font-semibold rounded-md ${getStatusColor(titulo.status)}`}>
+                      <span className={`px-3 py-1 text-sm font-semibold rounded-md ${getStatusColor(titulo.status)}`}>
                         {titulo.status}
                       </span>
                     </td>
@@ -329,11 +329,11 @@ export function BaixasPanel() {
             <div className="p-6 space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="border border-japhub-gray-light rounded-lg p-4">
-                  <p className="text-xs text-japhub-gray-medium mb-1">Valor Original</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Valor Original</p>
                   <p className="text-2xl font-bold text-japhub-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
                 <div className="border border-japhub-gray-light rounded-lg p-4">
-                  <p className="text-xs text-japhub-gray-medium mb-1">Valor Pago</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Valor Pago</p>
                   <p className="text-2xl font-bold text-success-600">R$ {selectedTitulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                 </div>
               </div>
@@ -342,22 +342,22 @@ export function BaixasPanel() {
                 <h3 className="text-sm font-bold text-japhub-black mb-3">Informações de Pagamento</h3>
                 <div className="grid grid-cols-2 gap-4 text-sm">
                   <div>
-                    <p className="text-xs text-japhub-gray-medium">Tipo de Baixa</p>
-                    <span className={`inline-block mt-1 px-2 py-1 text-xs font-semibold rounded border ${getTipoBaixaColor(selectedTitulo.tipoBaixa)}`}>
+                    <p className="text-sm text-japhub-gray-medium">Tipo de Baixa</p>
+                    <span className={`inline-block mt-1 px-2 py-1 text-sm font-semibold rounded border ${getTipoBaixaColor(selectedTitulo.tipoBaixa)}`}>
                       {selectedTitulo.tipoBaixa}
                     </span>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium">Motivo</p>
+                    <p className="text-sm text-japhub-gray-medium">Motivo</p>
                     <p className="font-medium text-japhub-black mt-1">{selectedTitulo.motivo}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium">Data de Pagamento</p>
+                    <p className="text-sm text-japhub-gray-medium">Data de Pagamento</p>
                     <p className="font-medium text-japhub-black mt-1">{selectedTitulo.dataPagamento}</p>
                   </div>
                   {selectedTitulo.responsavel && (
                     <div>
-                      <p className="text-xs text-japhub-gray-medium">Responsável</p>
+                      <p className="text-sm text-japhub-gray-medium">Responsável</p>
                       <p className="font-medium text-japhub-black mt-1">{selectedTitulo.responsavel}</p>
                     </div>
                   )}
@@ -370,10 +370,10 @@ export function BaixasPanel() {
                     <Split className="w-5 h-5 text-warning-600 mt-0.5" />
                     <div>
                       <p className="text-sm font-bold text-warning-900 mb-1">Baixa Parcial</p>
-                      <p className="text-xs text-warning-800">
+                      <p className="text-sm text-warning-800">
                         Saldo Remanescente: <span className="font-bold">R$ {(selectedTitulo.valorOriginal - selectedTitulo.valorPago).toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</span>
                       </p>
-                      <p className="text-xs text-warning-700 mt-2 italic">
+                      <p className="text-sm text-warning-700 mt-2 italic">
                         O sistema irá recalcular o saldo e reposicionar o título na régua de cobrança.
                       </p>
                     </div>
@@ -409,7 +409,7 @@ export function BaixasPanel() {
                   <AlertCircle className="w-5 h-5 text-warning-600 mt-0.5" />
                   <div>
                     <p className="text-sm font-bold text-warning-900 mb-1">Atenção</p>
-                    <p className="text-xs text-warning-800">
+                    <p className="text-sm text-warning-800">
                       Esta ação irá encerrar o título {selectedTitulo.tipoBaixa === 'Parcial' ? 'parcialmente' : 'totalmente'} e ficará registrada na auditoria.
                     </p>
                   </div>
@@ -433,7 +433,7 @@ export function BaixasPanel() {
                 )}
                 <div className="flex justify-between">
                   <span className="text-japhub-gray-medium">Tipo de Baixa:</span>
-                  <span className={`px-2 py-0.5 text-xs font-semibold rounded ${getTipoBaixaColor(selectedTitulo.tipoBaixa).replace('border-', 'border-0 ')}`}>
+                  <span className={`px-2 py-0.5 text-sm font-semibold rounded ${getTipoBaixaColor(selectedTitulo.tipoBaixa).replace('border-', 'border-0 ')}`}>
                     {selectedTitulo.tipoBaixa}
                   </span>
                 </div>

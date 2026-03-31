@@ -67,7 +67,7 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-xl font-bold text-japhub-black">Colaboradores</h1>
-            <p className="text-xs text-japhub-gray-medium mt-0.5">Desempenho dos cobradores em tempo real</p>
+            <p className="text-sm text-japhub-gray-medium mt-0.5">Desempenho dos cobradores em tempo real</p>
           </div>
           <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-neutral-200">
             <Users className="w-4 h-4 text-japhub-gray-medium" />
@@ -99,12 +99,12 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
                 </div>
                 <div className="min-w-0 flex-1">
                   <h3 className="text-sm font-semibold text-japhub-black truncate">{collaborator.name}</h3>
-                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium border ${getPerformanceColor(collaborator.performanceLevel)}`}>
+                  <span className={`inline-flex items-center px-1.5 py-0.5 rounded text-sm font-medium border ${getPerformanceColor(collaborator.performanceLevel)}`}>
                     {collaborator.performanceLevel}
                   </span>
                 </div>
                 <div className="flex items-center gap-1 text-right flex-shrink-0">
-                  <span className="text-lg font-bold text-japhub-black tabular-nums">{collaborator.performance}%</span>
+                  <span className="text-xl font-bold text-japhub-black tabular-nums">{collaborator.performance}%</span>
                   {collaborator.performance >= 60 ? (
                     <TrendingUp className="w-3.5 h-3.5 text-success-600" />
                   ) : (
@@ -116,8 +116,8 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
               {/* Progress bar da meta */}
               <div className="mb-3">
                 <div className="flex justify-between items-baseline mb-1">
-                  <span className="text-[11px] font-medium text-japhub-gray-medium">Meta</span>
-                  <span className="text-[11px] font-semibold text-japhub-black tabular-nums">{metaPct.toFixed(0)}%</span>
+                  <span className="text-sm font-medium text-japhub-gray-medium">Meta</span>
+                  <span className="text-sm font-semibold text-japhub-black tabular-nums">{metaPct.toFixed(0)}%</span>
                 </div>
                 <div className="h-1.5 bg-neutral-100 rounded-full overflow-hidden">
                   <div
@@ -126,17 +126,17 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
                   />
                 </div>
                 <div className="flex justify-between mt-0.5">
-                  <span className="text-[10px] text-neutral-400 tabular-nums">
+                  <span className="text-sm text-neutral-400 tabular-nums">
                     R$ {collaborator.collected.toLocaleString('pt-BR')}
                   </span>
-                  <span className="text-[10px] text-neutral-400 tabular-nums">
+                  <span className="text-sm text-neutral-400 tabular-nums">
                     R$ {collaborator.meta.toLocaleString('pt-BR')}
                   </span>
                 </div>
               </div>
 
               {/* Stats inline */}
-              <div className="flex items-center gap-4 pt-2.5 border-t border-neutral-100 text-[11px]">
+              <div className="flex items-center gap-4 pt-2.5 border-t border-neutral-100 text-sm">
                 <div>
                   <span className="text-neutral-400">Ligações</span>
                   <span className="ml-1 font-semibold text-japhub-black tabular-nums">{collaborator.totalCalls}</span>

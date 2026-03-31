@@ -44,16 +44,16 @@ export function FilaCompactListRow({
           <div className={`flex-shrink-0 rounded-[12px] p-2 sm:p-3 ${inputBg}`}>{icon}</div>
           <div className="min-w-0 flex-1">
             <div className="mb-1 flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-2">
-              <h3 className="truncate text-[14px] font-semibold text-black sm:text-[16px]">{title}</h3>
+              <h3 className="truncate text-sm font-semibold text-black sm:text-base">{title}</h3>
               {badge ? (
-                <span className="w-fit rounded border border-[#F0EFEE] px-2 py-0.5 text-[12px] text-[#827F7F]">{badge}</span>
+                <span className="w-fit rounded border border-[#F0EFEE] px-2 py-0.5 text-sm text-[#827F7F]">{badge}</span>
               ) : null}
             </div>
-            <div className="text-[12px] text-[#827F7F] sm:text-[14px]">{subtitle}</div>
+            <div className="text-sm text-[#827F7F] sm:text-sm">{subtitle}</div>
           </div>
         </div>
         <div className="flex items-center justify-between gap-3 lg:justify-end">
-          <p className="text-[16px] font-semibold text-black sm:text-[18px] lg:text-[20px]">{valorLabel}</p>
+          <p className="text-base font-semibold text-black sm:text-xl lg:text-xl">{valorLabel}</p>
           <Button
             type="button"
             variant="outline"

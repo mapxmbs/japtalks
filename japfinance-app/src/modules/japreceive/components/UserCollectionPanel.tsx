@@ -103,7 +103,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
     return (
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
-          <h2 className="text-3xl font-semibold text-japhub-black">
+          <h2 className="text-2xl font-semibold text-japhub-black">
             {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
           </h2>
         </div>
@@ -116,7 +116,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
     return (
       <div className="p-8">
         <div className="mb-8 flex items-start gap-4">
-          <h2 className="text-3xl font-semibold text-japhub-black">
+          <h2 className="text-2xl font-semibold text-japhub-black">
             {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
           </h2>
         </div>
@@ -151,7 +151,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
             {viewingUserId && (
               <p className="text-sm text-japhub-gray-medium mb-1">Visualizando cobrador (modo administrador)</p>
             )}
-            <h2 className="text-3xl font-semibold text-japhub-black">
+            <h2 className="text-2xl font-semibold text-japhub-black">
               {viewingUserId ? 'Regras de Cobrança do Cobrador' : 'Painel do Usuário'}
             </h2>
             <p className="text-japhub-gray-medium mt-2">
@@ -205,7 +205,7 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                   style={{ width: `${Math.min(percentage, 100)}%` }}
                 />
               </div>
-              <div className="flex justify-between mt-1.5 text-xs text-japhub-gray-medium">
+              <div className="flex justify-between mt-1.5 text-sm text-japhub-gray-medium">
                 <span>Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</span>
                 <span>Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</span>
               </div>
@@ -239,8 +239,8 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 <Users className="w-16 h-16 text-white" />
               </div>
             </div>
-            <h3 className="font-semibold text-3xl text-japhub-black mb-4">Fila do Cobrador</h3>
-            <p className="text-lg text-japhub-gray-medium leading-relaxed">Visualize suas cobranças pendentes e em andamento.</p>
+            <h3 className="font-semibold text-2xl text-japhub-black mb-4">Fila do Cobrador</h3>
+            <p className="text-base text-japhub-gray-medium leading-relaxed">Visualize suas cobranças pendentes e em andamento.</p>
           </button>
         </div>
       </div>
@@ -289,8 +289,8 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                   {cobradorDetalhe.avatar}
                 </div>
                 <div>
-                  <h2 className="text-3xl font-semibold tracking-tight">{cobradorDetalhe.name}</h2>
-                  <p className="text-white/75 mt-1 text-[15px]">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
+                  <h2 className="text-2xl font-semibold tracking-tight">{cobradorDetalhe.name}</h2>
+                  <p className="text-white/75 mt-1 text-base">Meta: R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')} · Arrecadado: R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')} ({cobradorDetalhe.performance}%)</p>
                 </div>
               </div>
             </div>
@@ -302,19 +302,19 @@ export function UserCollectionPanel({ viewingUserId }: UserCollectionPanelProps)
                 </h3>
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
                   <div className="bg-white rounded-lg p-4 border border-japhub-gray-light shadow-sm border-l-[3px] border-l-japhub-gray-dark">
-                    <p className="text-xs text-japhub-gray-medium mb-1 uppercase tracking-wide">Meta</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1 uppercase tracking-wide">Meta</p>
                     <p className="font-semibold text-japhub-gray-dark">R$ {cobradorDetalhe.meta.toLocaleString('pt-BR')}</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-japhub-gray-light shadow-sm border-l-[3px] border-l-japhub-gray-dark">
-                    <p className="text-xs text-japhub-gray-medium mb-1 uppercase tracking-wide">Arrecadado</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1 uppercase tracking-wide">Arrecadado</p>
                     <p className="font-semibold text-japhub-gray-dark">R$ {cobradorDetalhe.collected.toLocaleString('pt-BR')}</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-japhub-gray-light shadow-sm border-l-[3px] border-l-japhub-gray-dark">
-                    <p className="text-xs text-japhub-gray-medium mb-1 uppercase tracking-wide">Performance</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1 uppercase tracking-wide">Performance</p>
                     <p className="font-semibold text-japhub-gray-dark">{cobradorDetalhe.performance}%</p>
                   </div>
                   <div className="bg-white rounded-lg p-4 border border-japhub-gray-light shadow-sm border-l-[3px] border-l-japhub-gray-dark">
-                    <p className="text-xs text-japhub-gray-medium mb-1 uppercase tracking-wide">Títulos pendentes</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1 uppercase tracking-wide">Títulos pendentes</p>
                     <p className="font-semibold text-japhub-gray-dark">{cobradorDetalhe.pendingTitles}</p>
                   </div>
                 </div>

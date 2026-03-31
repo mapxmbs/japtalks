@@ -20,24 +20,24 @@ export function SoluteIntegrationCard({ onOpenPanel }: { onOpenPanel: () => void
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-[16px] font-semibold text-black sm:text-[18px]">Solute</h3>
+            <h3 className="text-base font-semibold text-black sm:text-xl">Solute</h3>
             {loading ? (
-              <span className="rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-[11px] text-[#827F7F]">
+              <span className="rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-sm text-[#827F7F]">
                 Carregando…
               </span>
             ) : enabled ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-[11px] font-medium text-[#3E3F40]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-sm font-medium text-[#3E3F40]">
                 <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
                 API configurada
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] px-2 py-0.5 text-[11px] text-[#827F7F]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] px-2 py-0.5 text-sm text-[#827F7F]">
                 <CircleDashed className="h-3 w-3 shrink-0" aria-hidden />
                 Não configurada
               </span>
             )}
           </div>
-          <p className="mt-1 text-[13px] leading-snug text-[#827F7F] sm:text-[14px]">
+          <p className="mt-1 text-sm leading-snug text-[#827F7F] sm:text-sm">
             Cobrança terceirizada na assessoria. Consulte títulos, devedores, ocorrências e devoluções.
           </p>
         </div>

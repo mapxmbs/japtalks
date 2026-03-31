@@ -158,11 +158,11 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
       </button>
 
       <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4">
-        <h3 className="text-[22px] font-semibold text-black">Detalhe Completo da Conciliação</h3>
-        <p className="text-[13px] text-[#827F7F] mt-1">
+        <h3 className="text-2xl font-semibold text-black">Detalhe Completo da Conciliação</h3>
+        <p className="text-sm text-[#827F7F] mt-1">
           {conciliacao?.empresa} | Semana {conciliacao?.semanaInicio} até {conciliacao?.semanaFim} | Status: {conciliacao?.status}
         </p>
-        <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-[12px]">
+        <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-sm">
           <div className="rounded-[10px] bg-gray-50 p-2">Total: <strong>{conciliacao?.resumo.totalLancamentos ?? 0}</strong></div>
           <div className="rounded-[10px] bg-green-50 p-2">Confirmados: <strong>{conciliacao?.resumo.confirmados ?? 0}</strong></div>
           <div className="rounded-[10px] bg-yellow-50 p-2">Estornos: <strong>{conciliacao?.resumo.estornos ?? 0}</strong></div>
@@ -173,9 +173,9 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <div className="h-2 bg-[#F0EFEE] rounded-full overflow-hidden">
             <div className="h-full bg-blue-600" style={{ width: `${progresso}%` }} />
           </div>
-          <p className="text-[12px] text-[#827F7F] mt-1">Progresso de validação: {progresso}%</p>
+          <p className="text-sm text-[#827F7F] mt-1">Progresso de validação: {progresso}%</p>
         </div>
-        <div className="mt-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-2 text-[12px]">
+        <div className="mt-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-2 text-sm">
           <div className="rounded-[10px] bg-emerald-50 p-2">Conciliado soma: <strong>{resumoN8n.CONCILIADO_SOMA}</strong></div>
           <div className="rounded-[10px] bg-green-50 p-2">Conciliado exato: <strong>{resumoN8n.CONCILIADO_EXATO}</strong></div>
           <div className="rounded-[10px] bg-red-50 p-2">Divergente banco: <strong>{resumoN8n.DIVERGENTE_BANCO}</strong></div>
@@ -186,7 +186,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
       </div>
 
       <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4 space-y-3">
-        <div className="flex items-center gap-2 text-[13px] font-semibold"><Filter className="w-4 h-4" /> Filtros</div>
+        <div className="flex items-center gap-2 text-sm font-semibold"><Filter className="w-4 h-4" /> Filtros</div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
           <select value={fBanco} onChange={(e) => setFBanco(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]">
             <option value="">Todos os bancos</option>
@@ -216,7 +216,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           </select>
           <input type="date" value={fDataDe} onChange={(e) => setFDataDe(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
           <input type="date" value={fDataAte} onChange={(e) => setFDataAte(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
-          <button onClick={limparFiltros} className="h-10 rounded-[10px] border border-[#E5E5E5] text-[#5F5F5F] text-[13px] inline-flex items-center justify-center">
+          <button onClick={limparFiltros} className="h-10 rounded-[10px] border border-[#E5E5E5] text-[#5F5F5F] text-sm inline-flex items-center justify-center">
             Limpar filtros
           </button>
         </div>
@@ -227,7 +227,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             onClick={() => void marcarSelecionados('CONFIRMADO')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+            className={`px-3 py-2 rounded-[10px] text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-green-200 text-green-800 cursor-not-allowed' : 'bg-green-600 text-white'
             }`}
           >
@@ -236,7 +236,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             onClick={() => void marcarSelecionados('ESTORNO')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+            className={`px-3 py-2 rounded-[10px] text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-yellow-200 text-yellow-800 cursor-not-allowed' : 'bg-yellow-600 text-white'
             }`}
           >
@@ -245,7 +245,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             onClick={() => void marcarSelecionados('DIVERGENTE')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+            className={`px-3 py-2 rounded-[10px] text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-red-600 text-white'
             }`}
           >
@@ -254,7 +254,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             disabled={(conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento}
             onClick={() => void finalizar()}
-            className={`px-3 py-2 rounded-[10px] text-[12px] ${
+            className={`px-3 py-2 rounded-[10px] text-sm ${
               (conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
             }`}
           >
@@ -262,22 +262,22 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           </button>
         </div>
 
-        <div className="mb-3 rounded-[10px] border border-[#E5E5E5] bg-[#F8F8F8] px-3 py-2 text-[12px] text-[#5F5F5F]">
+        <div className="mb-3 rounded-[10px] border border-[#E5E5E5] bg-[#F8F8F8] px-3 py-2 text-sm text-[#5F5F5F]">
           <strong>{lancamentos.length}</strong> lançamentos exibidos, <strong>{selectableIds.length}</strong> ainda pendentes e <strong>{selectedIds.length}</strong> selecionados.
         </div>
 
         {(conciliacao?.resumo.pendentes ?? 0) > 0 && (
-          <div className="mb-3 rounded-[10px] border border-orange-200 bg-orange-50 px-3 py-2 text-[12px] text-orange-800">
+          <div className="mb-3 rounded-[10px] border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
             A conciliação só pode ser finalizada quando todos os lançamentos pendentes forem classificados.
           </div>
         )}
 
-        {erro && <div className="mb-3 text-[12px] rounded-[10px] px-3 py-2 bg-red-50 text-red-700">{erro}</div>}
+        {erro && <div className="mb-3 text-sm rounded-[10px] px-3 py-2 bg-red-50 text-red-700">{erro}</div>}
         {loading ? (
-          <div className="text-[13px] text-[#827F7F] py-6">Carregando lançamentos...</div>
+          <div className="text-sm text-[#827F7F] py-6">Carregando lançamentos...</div>
         ) : (
           <div className="overflow-auto rounded-[12px] border border-[#F0EFEE]">
-            <table className="w-full text-[12px]">
+            <table className="w-full text-sm">
               <thead className="bg-[#F8F8F8]">
                 <tr>
                   <th className="p-2 text-left">

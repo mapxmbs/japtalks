@@ -48,57 +48,57 @@ export function GoToHistoricoDetalheModalBody({
   const eventoId = eventIdFromHistoricoId(h.id);
   const statusChipClass =
     statusChipClassName ??
-    'inline-flex items-center rounded-[12px] border border-[#F0EFEE] bg-white px-2 py-0.5 text-[12px] font-medium text-[#827F7F]';
+    'inline-flex items-center rounded-[12px] border border-[#F0EFEE] bg-white px-2 py-0.5 text-sm font-medium text-[#827F7F]';
 
   return (
     <div className="space-y-4">
-      <p className="text-[12px] text-[#827F7F]">
+      <p className="text-sm text-[#827F7F]">
         Ligação registrada na GoTo Connect. Sem título de cobrança vinculado no JAP — não há histórico de interações de cobrança para este evento.
       </p>
 
-      <div className="grid grid-cols-1 gap-3 text-[14px] sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Contato / peer</span>
+          <span className="text-sm text-[#827F7F]">Contato / peer</span>
           <p className="break-words font-semibold text-black">{contato}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Atendente</span>
+          <span className="text-sm text-[#827F7F]">Atendente</span>
           <p className="font-semibold text-black">{nomeAtendente}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Ramal</span>
+          <span className="text-sm text-[#827F7F]">Ramal</span>
           <p className="font-semibold text-black">{h.extensionNumber ?? '—'}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Início</span>
+          <span className="text-sm text-[#827F7F]">Início</span>
           <p className="font-semibold text-black">{formatDateTime(h.dataUltimaAcao)}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Duração</span>
+          <span className="text-sm text-[#827F7F]">Duração</span>
           <p className="font-semibold text-black">{h.durationHms ?? '—'}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Direção</span>
+          <span className="text-sm text-[#827F7F]">Direção</span>
           <p className="font-semibold text-black">{h.directionLabel ?? h.statusCobranca ?? '—'}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Valor (título)</span>
+          <span className="text-sm text-[#827F7F]">Valor (título)</span>
           <p className="font-semibold text-black">{formatCurrency(h.valor)}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Status</span>
+          <span className="text-sm text-[#827F7F]">Status</span>
           <p className="mt-1">
             <span className={statusChipClass}>{statusLabel}</span>
           </p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Canal</span>
+          <span className="text-sm text-[#827F7F]">Canal</span>
           <p className="font-semibold text-black">GoTo Connect</p>
         </div>
       </div>
 
       <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-        <span className="text-[12px] text-[#827F7F]">Empresa / contexto</span>
+        <span className="text-sm text-[#827F7F]">Empresa / contexto</span>
         <p className="font-semibold text-black">
           {h.empresa}
           {h.estabelecimento ? ` • ${h.estabelecimento}` : ''}
@@ -106,17 +106,17 @@ export function GoToHistoricoDetalheModalBody({
       </div>
 
       <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-        <span className="text-[12px] text-[#827F7F]">Resumo da ligação</span>
-        <p className="mt-1 text-[14px] text-black">{h.ultimaAcao}</p>
+        <span className="text-sm text-[#827F7F]">Resumo da ligação</span>
+        <p className="mt-1 text-sm text-black">{h.ultimaAcao}</p>
       </div>
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">ID do evento</span>
-          <p className="break-all font-sans tabular-nums text-xs font-medium text-black">{eventoId}</p>
+          <span className="text-sm text-[#827F7F]">ID do evento</span>
+          <p className="break-all font-sans tabular-nums text-sm font-medium text-black">{eventoId}</p>
         </div>
         <div className="rounded-[12px] bg-[#F0EFEE] p-3">
-          <span className="text-[12px] text-[#827F7F]">Qualidade</span>
+          <span className="text-sm text-[#827F7F]">Qualidade</span>
           <p className="font-semibold text-black">
             {h.qualityLabel ?? '—'}
             {typeof h.qualityScore === 'number' ? ` (${h.qualityScore})` : ''}

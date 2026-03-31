@@ -158,7 +158,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
       <div className="bg-white border-b border-japhub-gray-light px-8 py-6">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-3xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
+            <h1 className="text-2xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
             <p className="text-sm text-japhub-gray-medium mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
           </div>
         </div>
@@ -214,7 +214,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div className="bg-white rounded-xl border border-japhub-gray-light p-6">
-              <h3 className="font-semibold text-lg text-japhub-black mb-4">Atividades Recentes de Cobrança</h3>
+              <h3 className="font-semibold text-xl text-japhub-black mb-4">Atividades Recentes de Cobrança</h3>
               <div className="space-y-4">
                 {recentActivities.length === 0 ? (
                   <p className="text-sm text-japhub-gray-medium">Nenhuma tarefa recente na fila.</p>

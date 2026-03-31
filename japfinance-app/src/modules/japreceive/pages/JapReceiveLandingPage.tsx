@@ -125,7 +125,7 @@ export function JapReceiveLandingPage() {
       default:
         return (
           <div className="rounded-2xl border border-warning-200 bg-warning-50 px-6 py-8 text-center text-warning-900">
-            <p className="text-lg font-semibold">Seção não disponível</p>
+            <p className="text-base font-semibold">Seção não disponível</p>
             <p className="mt-2 text-sm text-warning-800">
               Use o menu lateral do JAPFinance para navegar entre as seções.
             </p>

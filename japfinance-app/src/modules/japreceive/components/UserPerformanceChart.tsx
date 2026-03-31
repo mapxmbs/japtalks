@@ -47,8 +47,8 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
         onClick={() => setIsModalOpen(true)}
       >
         <div className="flex items-center justify-between mb-4">
-          <h3 className="font-semibold text-lg text-japhub-black">Desempenho Individual</h3>
-          <span className="text-xs text-japhub-gray-medium bg-japhub-gray-light px-3 py-1 rounded-full">Clique para detalhes</span>
+          <h3 className="font-semibold text-xl text-japhub-black">Desempenho Individual</h3>
+          <span className="text-sm text-japhub-gray-medium bg-japhub-gray-light px-3 py-1 rounded-full">Clique para detalhes</span>
         </div>
         <ResponsiveContainer width="100%" height={300}>
           <BarChart data={monthlyData}>
@@ -77,7 +77,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
         <div className="fixed inset-0 bg-black/30 flex items-center justify-center z-50 p-4" onClick={() => setIsModalOpen(false)}>
           <div className="bg-white rounded-2xl shadow-2xl max-w-6xl w-full max-h-[90vh] overflow-y-auto scrollbar-aviso-card" onClick={(e) => e.stopPropagation()}>
             <div className="bg-japhub-gray-dark text-white p-8 rounded-t-[24px]">
-              <h2 className="text-3xl font-semibold">Desempenho Detalhado</h2>
+              <h2 className="text-2xl font-semibold">Desempenho Detalhado</h2>
               <p className="text-white/70 mt-2">Análise completa do seu desempenho individual</p>
             </div>
             <div className="p-8">
@@ -99,7 +99,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
                 <div className="bg-japhub-gray-light rounded-xl p-6">
-                  <h3 className="font-semibold text-lg text-japhub-black mb-4">Desempenho Mensal</h3>
+                  <h3 className="font-semibold text-xl text-japhub-black mb-4">Desempenho Mensal</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <LineChart data={monthlyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -113,7 +113,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                   </ResponsiveContainer>
                 </div>
                 <div className="bg-japhub-gray-light rounded-xl p-6">
-                  <h3 className="font-semibold text-lg text-japhub-black mb-4">Desempenho Semanal (Junho)</h3>
+                  <h3 className="font-semibold text-xl text-japhub-black mb-4">Desempenho Semanal (Junho)</h3>
                   <ResponsiveContainer width="100%" height={300}>
                     <BarChart data={weeklyData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
@@ -126,7 +126,7 @@ export function UserPerformanceChart({ monthlyData: propMonthlyData, metaAtual =
                 </div>
               </div>
               <div className="bg-japhub-gray-light rounded-xl p-6">
-                <h3 className="font-semibold text-lg text-japhub-black mb-4">Distribuição por Categoria</h3>
+                <h3 className="font-semibold text-xl text-japhub-black mb-4">Distribuição por Categoria</h3>
                 <div className="flex items-center justify-center gap-12">
                   <ResponsiveContainer width="50%" height={300}>
                     <PieChart>

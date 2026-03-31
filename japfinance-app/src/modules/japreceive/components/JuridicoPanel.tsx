@@ -183,9 +183,9 @@ export function JuridicoPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Total de Casos</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Total de Casos</p>
                 <p className="text-2xl font-bold text-japhub-black">{totalCasos}</p>
-                <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
+                <p className="text-sm text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
                 <Scale className="w-5 h-5 text-white" />
@@ -196,9 +196,9 @@ export function JuridicoPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Em Andamento</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Em Andamento</p>
                 <p className="text-2xl font-bold text-info-600">{emAndamento}</p>
-                <p className="text-xs text-japhub-gray-medium mt-1">Processos ativos</p>
+                <p className="text-sm text-japhub-gray-medium mt-1">Processos ativos</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
                 <Briefcase className="w-5 h-5 text-white" />
@@ -209,9 +209,9 @@ export function JuridicoPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Com Acordo</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Com Acordo</p>
                 <p className="text-2xl font-bold text-neutral-600">{comAcordo}</p>
-                <p className="text-xs text-japhub-gray-medium mt-1">Acordos judiciais</p>
+                <p className="text-sm text-japhub-gray-medium mt-1">Acordos judiciais</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-neutral-600 flex items-center justify-center">
                 <HandshakeIcon className="w-5 h-5 text-white" />
@@ -222,7 +222,7 @@ export function JuridicoPanel() {
           <div className="bg-white rounded-xl border border-japhub-gray-light p-6 shadow-sm hover:shadow-lg hover:-translate-y-1 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-xs text-japhub-gray-medium mb-2">Valor em Disputa</p>
+                <p className="text-sm text-japhub-gray-medium mb-2">Valor em Disputa</p>
                 <p className="text-xl font-bold text-japhub-black">R$ {totalValor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-japhub-gray-dark flex items-center justify-center">
@@ -243,7 +243,7 @@ export function JuridicoPanel() {
                   {incobravelQuantidade} {incobravelQuantidade === 1 ? 'título marcado' : 'títulos marcados'} como incobrável.
                   Esta marcação requer alçada gerencial e fica registrada na auditoria.
                 </p>
-                <button className="px-4 py-2 h-11 bg-error-600 text-white rounded-lg text-xs font-semibold hover:bg-error-700 transition-colors">
+                <button className="px-4 py-2 h-11 bg-error-600 text-white rounded-lg text-sm font-semibold hover:bg-error-700 transition-colors">
                   Revisar Títulos Incobráveis
                 </button>
               </div>
@@ -310,7 +310,7 @@ export function JuridicoPanel() {
         {/* Tabela de Casos Jurídicos */}
         <div className="bg-white rounded-xl border border-japhub-gray-light shadow-sm overflow-hidden">
           <div className="px-6 py-4 border-b border-japhub-gray-light flex items-center justify-between">
-            <h2 className="text-lg font-bold text-japhub-black">
+            <h2 className="text-xl font-bold text-japhub-black">
               Casos Jurídicos
               <span className="ml-3 text-sm font-medium text-japhub-gray-medium">
                 ({filteredTitulos.length} {filteredTitulos.length === 1 ? 'caso' : 'casos'})
@@ -326,16 +326,16 @@ export function JuridicoPanel() {
             <table className="w-full">
               <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">CPF/CNPJ</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Valor</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Data de Envio</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo de Ação</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Status Jurídico</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Processo</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Advogado</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Docs</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">CPF/CNPJ</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Valor</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data de Envio</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Tipo de Ação</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Status Jurídico</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Processo</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Advogado</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Docs</th>
+                  <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ações</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#F0EFEE] bg-white">
@@ -360,20 +360,20 @@ export function JuridicoPanel() {
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-black">{titulo.dataEnvio}</td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
+                        <span className={`px-3 py-1 ${getTipoAcaoColor(titulo.tipoAcao)} text-sm font-semibold rounded-md border`}>
                           {titulo.tipoAcao}
                         </span>
                       </td>
                       <td className="px-6 py-4">
-                        <span className={`px-3 py-1 text-xs font-semibold rounded-md border ${getStatusColor(titulo.statusJuridico)}`}>
+                        <span className={`px-3 py-1 text-sm font-semibold rounded-md border ${getStatusColor(titulo.statusJuridico)}`}>
                           {titulo.statusJuridico}
                         </span>
                       </td>
                       <td className="px-6 py-4">
                         {titulo.numeroProcesso ? (
-                          <span className="text-xs font-sans tabular-nums text-japhub-gray-medium">{titulo.numeroProcesso}</span>
+                          <span className="text-sm font-sans tabular-nums text-japhub-gray-medium">{titulo.numeroProcesso}</span>
                         ) : (
-                          <span className="text-xs text-japhub-gray-medium">-</span>
+                          <span className="text-sm text-japhub-gray-medium">-</span>
                         )}
                       </td>
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">{titulo.advogado || '-'}</td>
@@ -425,7 +425,7 @@ export function JuridicoPanel() {
                   {selectedTitulo.statusJuridico}
                 </span>
                 <div className="text-right">
-                  <p className="text-xs text-japhub-gray-medium">Dias no Jurídico</p>
+                  <p className="text-sm text-japhub-gray-medium">Dias no Jurídico</p>
                   <p className="text-sm font-bold text-japhub-black">{selectedTitulo.diasJuridico} dias</p>
                 </div>
               </div>
@@ -438,21 +438,21 @@ export function JuridicoPanel() {
                 </h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Número do Processo</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Número do Processo</p>
                     <p className="text-sm font-sans tabular-nums font-bold text-japhub-black">{selectedTitulo.numeroProcesso || 'Aguardando protocolo'}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Tipo de Ação</p>
-                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-xs font-semibold rounded-md border`}>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Tipo de Ação</p>
+                    <span className={`inline-block px-3 py-1 ${getTipoAcaoColor(selectedTitulo.tipoAcao)} text-sm font-semibold rounded-md border`}>
                       {selectedTitulo.tipoAcao}
                     </span>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Advogado Responsável</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Advogado Responsável</p>
                     <p className="text-sm font-medium text-japhub-black">{selectedTitulo.advogado}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Comarca</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Comarca</p>
                     <p className="text-sm font-medium text-japhub-black">{selectedTitulo.comarca}</p>
                   </div>
                 </div>
@@ -463,11 +463,11 @@ export function JuridicoPanel() {
                 <h3 className="text-sm font-bold text-japhub-black mb-4">Valores em Disputa</h3>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Valor Original</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Valor Original</p>
                     <p className="text-xl font-bold text-japhub-black">R$ {selectedTitulo.valorOriginal.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-japhub-gray-medium mb-1">Saldo Devedor</p>
+                    <p className="text-sm text-japhub-gray-medium mb-1">Saldo Devedor</p>
                     <p className="text-xl font-bold text-error-600">R$ {selectedTitulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</p>
                   </div>
                 </div>
@@ -480,7 +480,7 @@ export function JuridicoPanel() {
                     <HandshakeIcon className="w-5 h-5 text-neutral-600 mt-0.5" />
                     <div className="flex-1">
                       <p className="text-sm font-bold text-neutral-900 mb-1">Acordo Judicial em Andamento</p>
-                      <p className="text-xs text-neutral-800">{selectedTitulo.observacoes}</p>
+                      <p className="text-sm text-neutral-800">{selectedTitulo.observacoes}</p>
                     </div>
                   </div>
                 </div>
@@ -495,7 +495,7 @@ export function JuridicoPanel() {
                   </h3>
                   <button
                     onClick={() => setShowDocumentModal(true)}
-                    className="px-3 py-1.5 h-11 bg-japhub-gray-dark text-white rounded-lg text-xs font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
+                    className="px-3 py-1.5 h-11 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-gray-dark transition-colors flex items-center gap-2"
                   >
                     <Upload className="w-3 h-3" />
                     Anexar
@@ -507,7 +507,7 @@ export function JuridicoPanel() {
                       <FileText className="w-5 h-5 text-japhub-gray-medium" />
                       <div>
                         <p className="text-sm font-medium text-japhub-black">Petição Inicial.pdf</p>
-                        <p className="text-xs text-japhub-gray-medium">532 KB • {selectedTitulo.dataEnvio}</p>
+                        <p className="text-sm text-japhub-gray-medium">532 KB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
                     <button className="text-japhub-black hover:text-japhub-gray-medium">
@@ -519,7 +519,7 @@ export function JuridicoPanel() {
                       <FileText className="w-5 h-5 text-japhub-gray-medium" />
                       <div>
                         <p className="text-sm font-medium text-japhub-black">Contratos e Notas Fiscais.zip</p>
-                        <p className="text-xs text-japhub-gray-medium">2.3 MB • {selectedTitulo.dataEnvio}</p>
+                        <p className="text-sm text-japhub-gray-medium">2.3 MB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
                     <button className="text-japhub-black hover:text-japhub-gray-medium">
@@ -542,7 +542,7 @@ export function JuridicoPanel() {
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-japhub-black">Processo em andamento</p>
-                      <p className="text-xs text-japhub-gray-medium">Status atual do processo</p>
+                      <p className="text-sm text-japhub-gray-medium">Status atual do processo</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
@@ -551,7 +551,7 @@ export function JuridicoPanel() {
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-japhub-black">Petição protocolada</p>
-                      <p className="text-xs text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
                     </div>
                   </div>
                   <div className="flex gap-3">
@@ -560,7 +560,7 @@ export function JuridicoPanel() {
                     </div>
                     <div className="flex-1">
                       <p className="text-sm font-semibold text-japhub-black">Título enviado ao jurídico</p>
-                      <p className="text-xs text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
+                      <p className="text-sm text-japhub-gray-medium">{selectedTitulo.dataEnvio}</p>
                     </div>
                   </div>
                 </div>

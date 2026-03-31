@@ -124,7 +124,7 @@ export function AdminDashboard() {
                 {/* Aging */}
                 <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                   <h3 className="text-sm font-semibold text-japhub-black">Aging</h3>
-                  <p className="text-xs text-japhub-gray-medium mb-3">Distribuição por faixa de atraso</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por faixa de atraso</p>
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
@@ -151,7 +151,7 @@ export function AdminDashboard() {
                   </ResponsiveContainer>
                   <div className="space-y-1.5 mt-2">
                     {agingData.map((item) => (
-                      <div key={item.id} className="flex items-center justify-between text-xs">
+                      <div key={item.id} className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2">
                           <div className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ backgroundColor: item.color }} />
                           <span className="text-japhub-gray-medium">{item.name}</span>
@@ -165,7 +165,7 @@ export function AdminDashboard() {
                 {/* Recuperação do mês */}
                 <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                   <h3 className="text-sm font-semibold text-japhub-black">Recuperação do mês</h3>
-                  <p className="text-xs text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
                   <ResponsiveContainer width="100%" height={220}>
                     <BarChart data={recuperacaoData} barGap={2}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#F0EFEE" vertical={false} />
@@ -185,7 +185,7 @@ export function AdminDashboard() {
                 {/* Promessas cumpridas x quebradas */}
                 <div className="bg-white rounded-xl border border-gray-200 p-5 shadow-sm">
                   <h3 className="text-sm font-semibold text-japhub-black">Promessas</h3>
-                  <p className="text-xs text-japhub-gray-medium mb-3">Títulos pagos vs inadimplentes</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Títulos pagos vs inadimplentes</p>
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
@@ -211,14 +211,14 @@ export function AdminDashboard() {
                     </PieChart>
                   </ResponsiveContainer>
                   <div className="space-y-1.5 mt-2">
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="w-3.5 h-3.5 text-success-600" />
                         <span className="text-japhub-gray-medium">Cumpridas</span>
                       </div>
                       <span className="font-semibold text-success-600 tabular-nums">{promessasCumpridas}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs">
+                    <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
                         <XCircle className="w-3.5 h-3.5 text-error-600" />
                         <span className="text-japhub-gray-medium">Quebradas</span>
@@ -226,7 +226,7 @@ export function AdminDashboard() {
                       <span className="font-semibold text-error-600 tabular-nums">{promessasQuebradas}</span>
                     </div>
                     <div className="pt-2 mt-1 border-t border-gray-100">
-                      <p className="text-xs text-japhub-gray-medium text-center">
+                      <p className="text-sm text-japhub-gray-medium text-center">
                         Taxa: <span className="font-semibold text-japhub-black">{taxaCumprimento}%</span>
                       </p>
                     </div>
@@ -238,7 +238,7 @@ export function AdminDashboard() {
         </div>
 
         {/* ── Resumo operacional ── */}
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-japhub-gray-medium border-t border-gray-200 pt-4">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm text-japhub-gray-medium border-t border-gray-200 pt-4">
           <span>Cobradores: <strong className="text-japhub-black">{cobradores.length}</strong></span>
           <span>Títulos abertos: <strong className="text-japhub-black">{stats?.totalTitulosAbertos ?? '—'}</strong></span>
           <span>Tarefas pendentes: <strong className="text-japhub-black">{stats?.tarefasPendentes ?? '—'}</strong></span>

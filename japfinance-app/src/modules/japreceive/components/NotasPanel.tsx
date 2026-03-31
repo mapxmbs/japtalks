@@ -110,28 +110,28 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
     switch (status) {
       case 'concluido':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-success-500 px-3 py-1 text-sm font-medium text-white">
             <CheckCircle className="h-3 w-3" />
             Concluído
           </span>
         );
       case 'em_andamento':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-warning-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-warning-500 px-3 py-1 text-sm font-medium text-white">
             <Clock className="h-3 w-3" />
             Em Andamento
           </span>
         );
       case 'enviado':
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-info-500 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-info-500 px-3 py-1 text-sm font-medium text-white">
             <Send className="h-3 w-3" />
             Enviado ao Supervisor
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-400 px-3 py-1 text-xs font-medium text-white">
+          <span className="inline-flex items-center gap-1 rounded-full bg-neutral-400 px-3 py-1 text-sm font-medium text-white">
             <AlertCircle className="h-3 w-3" />
             Pendente
           </span>
@@ -154,7 +154,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           </button>
         )}
         <div className="flex-1">
-          <h2 className="text-3xl font-semibold text-japhub-black">OUTROS ASSUNTOS</h2>
+          <h2 className="text-2xl font-semibold text-japhub-black">OUTROS ASSUNTOS</h2>
           <p className="mt-2 text-japhub-gray-medium">
             {loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'} • Registro de tarefas secundárias`}
           </p>
@@ -333,7 +333,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                             value={nota.status}
                             onChange={(e) => handleUpdateStatus(nota.id, e.target.value as 'pendente' | 'em_andamento' | 'concluido')}
                             disabled={saving}
-                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-xs font-medium focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:opacity-50"
+                            className="rounded-lg border border-japhub-gray-light px-3 py-1 text-sm font-medium focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-neutral-400 disabled:opacity-50"
                           >
                             <option value="pendente">Pendente</option>
                             <option value="em_andamento">Em Andamento</option>
@@ -357,7 +357,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                         </button>
                       )}
                       {nota.status === 'enviado' && nota.dataEnvio && (
-                        <span className="text-xs text-japhub-gray-medium">Enviado em {nota.dataEnvio}</span>
+                        <span className="text-sm text-japhub-gray-medium">Enviado em {nota.dataEnvio}</span>
                       )}
                     </td>
                   </tr>

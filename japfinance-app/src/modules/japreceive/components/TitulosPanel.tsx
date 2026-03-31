@@ -180,7 +180,7 @@ export function TitulosPanel() {
             </div>
 
             <div className="flex items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-xs text-japhub-gray-medium">
+              <div className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white px-3 py-1 text-sm text-japhub-gray-medium">
                 <span><span className="font-semibold text-japhub-gray-dark">{activeFiltersCount}</span> ativos</span>
                 {total > 0 && (
                   <span className="border-l border-gray-200 pl-2">
@@ -191,7 +191,7 @@ export function TitulosPanel() {
               <button
                 type="button"
                 onClick={() => setFiltersCollapsed((prev) => !prev)}
-                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-xs font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
+                className="inline-flex items-center gap-1 h-7 px-2.5 rounded-lg border border-gray-200 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
               >
                 {filtersCollapsed ? 'Expandir' : 'Recolher'}
                 {filtersCollapsed ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
@@ -204,11 +204,11 @@ export function TitulosPanel() {
         {!filtersCollapsed && (
           <div className="px-4 py-3 bg-white border-b border-gray-200 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[11px] text-japhub-gray-medium">Filtros aplicados automaticamente</span>
+              <span className="text-sm text-japhub-gray-medium">Filtros aplicados automaticamente</span>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="h-6 px-2 rounded border border-gray-200 bg-japhub-gray-dark text-[11px] font-medium text-white hover:bg-japhub-black"
+                className="h-6 px-2 rounded border border-gray-200 bg-japhub-gray-dark text-sm font-medium text-white hover:bg-japhub-black"
               >
                 Limpar filtros
               </button>
@@ -216,22 +216,22 @@ export function TitulosPanel() {
 
             {/* Status e Situação */}
             <div>
-              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Status e Situação</h3>
+              <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Status e Situação</h3>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Status</label>
+                  <label className="text-sm text-japhub-gray-medium">Status</label>
                   <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1); }} className={INPUT_CLS}>
                     {STATUS_OPTIONS.map((opt) => <option key={opt.value || 'all'} value={opt.value}>{opt.label}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Sit. de cobrança</label>
+                  <label className="text-sm text-japhub-gray-medium">Sit. de cobrança</label>
                   <select value={situacaoCobranca} onChange={(e) => { setSituacaoCobranca(e.target.value); setPage(1); }} className={INPUT_CLS}>
                     {SITUACAO_OPTIONS.map((opt) => <option key={opt.value || 'all'} value={opt.value}>{opt.label}</option>)}
                   </select>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Empresa</label>
+                  <label className="text-sm text-japhub-gray-medium">Empresa</label>
                   <select value={empresa} onChange={(e) => { setEmpresa(e.target.value as 'MSM' | 'JAPURA' | ''); setPage(1); }} className={INPUT_CLS}>
                     <option value="">Todas</option>
                     <option value="MSM">MSM</option>
@@ -239,7 +239,7 @@ export function TitulosPanel() {
                   </select>
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Tipo de Doc</label>
+                  <label className="text-sm text-japhub-gray-medium">Tipo de Doc</label>
                   <select value={tipoDocumentoCodigo} onChange={(e) => { setTipoDocumentoCodigo(e.target.value); setPage(1); }} disabled={loadingTipoDocumentoCodigoOptions} className={`${INPUT_CLS} disabled:opacity-60`}>
                     <option value="">Todos</option>
                     {tipoDocumentoCodigoOptions.map((code) => <option key={code} value={code}>{code}</option>)}
@@ -250,10 +250,10 @@ export function TitulosPanel() {
 
             {/* Identificação do Cliente */}
             <div>
-              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Identificação do Cliente</h3>
+              <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Identificação do Cliente</h3>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
+                  <label className="text-sm text-japhub-gray-medium">Documento (CPF/CNPJ)</label>
                   <input
                     type="text"
                     value={tipoDocumento}
@@ -268,11 +268,11 @@ export function TitulosPanel() {
                   />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Nome do cliente</label>
+                  <label className="text-sm text-japhub-gray-medium">Nome do cliente</label>
                   <input type="text" value={clienteNome} onChange={(e) => { setClienteNome(e.target.value); setPage(1); }} placeholder="Nome" className={INPUT_CLS} />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Estabelecimento</label>
+                  <label className="text-sm text-japhub-gray-medium">Estabelecimento</label>
                   <input type="text" value={estabelecimento} onChange={(e) => { setEstabelecimento(e.target.value); setPage(1); }} placeholder="Ex.: 16" className={INPUT_CLS} />
                 </div>
               </div>
@@ -280,14 +280,14 @@ export function TitulosPanel() {
 
             {/* Período */}
             <div>
-              <h3 className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Período de Vencimento</h3>
+              <h3 className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Período de Vencimento</h3>
               <div className="grid grid-cols-2 gap-2">
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">De</label>
+                  <label className="text-sm text-japhub-gray-medium">De</label>
                   <input type="date" value={vencimentoDe} onChange={(e) => { setVencimentoDe(e.target.value); setPage(1); }} className={INPUT_CLS} />
                 </div>
                 <div className="flex flex-col gap-0.5">
-                  <label className="text-[11px] text-japhub-gray-medium">Até</label>
+                  <label className="text-sm text-japhub-gray-medium">Até</label>
                   <input type="date" value={vencimentoAte} onChange={(e) => { setVencimentoAte(e.target.value); setPage(1); }} className={INPUT_CLS} />
                 </div>
               </div>
@@ -298,20 +298,20 @@ export function TitulosPanel() {
         {/* ── Tabela ── */}
         <div className="overflow-x-auto bg-white">
           {loading ? (
-            <div className="p-10 text-center text-xs text-japhub-gray-medium">Carregando títulos...</div>
+            <div className="p-10 text-center text-sm text-japhub-gray-medium">Carregando títulos...</div>
           ) : items.length === 0 ? (
-            <div className="p-10 text-center text-xs text-japhub-gray-medium">Nenhum título encontrado.</div>
+            <div className="p-10 text-center text-sm text-japhub-gray-medium">Nenhum título encontrado.</div>
           ) : (
             <table className="w-full text-left min-w-[900px]">
               <thead>
                 <tr className="border-b border-gray-200 bg-japhub-gray-light">
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Valor</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Saldo</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Status</th>
-                  <th className="px-3 py-2.5 text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">Sit.</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Documento</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Vencimento</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Valor</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide text-right">Saldo</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Status</th>
+                  <th className="px-3 py-2.5 text-sm font-semibold text-japhub-gray-medium uppercase tracking-wide">Sit.</th>
                   <th className="px-3 py-2.5 w-10" />
                 </tr>
               </thead>
@@ -328,7 +328,7 @@ export function TitulosPanel() {
                     <td className="px-3 py-2.5 text-sm font-medium text-japhub-black text-right tabular-nums">{formatCurrency(t.valor)}</td>
                     <td className="px-3 py-2.5 text-sm text-japhub-black text-right tabular-nums">{formatCurrency(t.saldo)}</td>
                     <td className="px-3 py-2.5">
-                      <span className={`inline-flex rounded px-2 py-0.5 text-xs font-medium ${
+                      <span className={`inline-flex rounded px-2 py-0.5 text-sm font-medium ${
                         t.status === 'PAGO'
                           ? 'bg-success-100 text-success-800'
                           : t.status === 'ABERTO'
@@ -361,7 +361,7 @@ export function TitulosPanel() {
         {!loading && total > 0 && (
           <div className="px-3 py-2 border-t border-gray-200 bg-japhub-gray-light">
             <div className="flex flex-col sm:flex-row items-center justify-between gap-2">
-              <span className="text-xs text-japhub-gray-medium">
+              <span className="text-sm text-japhub-gray-medium">
                 <span className="font-medium text-japhub-black">{start}–{end}</span> de{' '}
                 <span className="font-medium text-japhub-black">{total.toLocaleString('pt-BR')}</span>
               </span>
@@ -369,7 +369,7 @@ export function TitulosPanel() {
                 <select
                   value={pageSize}
                   onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1); }}
-                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-xs text-japhub-gray-dark focus-visible:outline-none"
+                  className="h-7 rounded border border-gray-200 bg-white px-1.5 text-sm text-japhub-gray-dark focus-visible:outline-none"
                   aria-label="Linhas por página"
                 >
                   <option value={10}>10</option>
@@ -381,18 +381,18 @@ export function TitulosPanel() {
                   type="button"
                   onClick={() => setPage(page - 1)}
                   disabled={page <= 1}
-                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-xs text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
                   <ChevronLeft className="w-3.5 h-3.5" />
                 </button>
-                <span className="text-xs text-japhub-gray-medium px-1 tabular-nums">
+                <span className="text-sm text-japhub-gray-medium px-1 tabular-nums">
                   {page}/{totalPages || 1}
                 </span>
                 <button
                   type="button"
                   onClick={() => setPage(page + 1)}
                   disabled={page >= totalPages}
-                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-xs text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
+                  className="inline-flex items-center h-7 px-2 rounded border border-gray-200 bg-white text-sm text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-40 disabled:pointer-events-none"
                 >
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
@@ -405,7 +405,7 @@ export function TitulosPanel() {
                     value={goToPageInput}
                     onChange={(e) => setGoToPageInput(e.target.value.replace(/\D/g, ''))}
                     placeholder="Ir p/"
-                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-xs text-center text-japhub-gray-dark focus-visible:outline-none focus-visible:border-japhub-gray-dark"
+                    className="h-7 w-14 rounded border border-gray-200 bg-white px-1.5 text-sm text-center text-japhub-gray-dark focus-visible:outline-none focus-visible:border-japhub-gray-dark"
                     aria-label="Ir para página"
                   />
                 </form>
@@ -422,7 +422,7 @@ export function TitulosPanel() {
               <div className="px-5 py-4 bg-japhub-gray-light border-b border-gray-200 flex items-start justify-between gap-4">
                 <div className="min-w-0">
                   <h3 className="text-base font-bold text-japhub-black truncate">Detalhes do Título</h3>
-                  <p className="text-xs text-japhub-gray-medium truncate">ID: {selectedTitulo.externalId ?? selectedTitulo.id}</p>
+                  <p className="text-sm text-japhub-gray-medium truncate">ID: {selectedTitulo.externalId ?? selectedTitulo.id}</p>
                 </div>
                 <button type="button" onClick={() => setSelectedTitulo(null)} className="w-8 h-8 rounded-lg border border-gray-200 bg-white hover:bg-japhub-gray-light flex items-center justify-center" aria-label="Fechar">
                   <X className="w-4 h-4 text-japhub-gray-medium" />
@@ -431,34 +431,34 @@ export function TitulosPanel() {
               <div className="p-5 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                   <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Cliente</p>
                     <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.cliente?.nome ?? '—'}</p>
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">Doc: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-0.5">Doc: {selectedTitulo.cliente?.doc ?? selectedTitulo.numeroDocumento ?? '—'}</p>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Situação</p>
                     <p className="text-sm font-semibold text-japhub-black mt-1">{selectedTitulo.status}</p>
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">Cobrança: {selectedTitulo.situacaoCobranca ?? '—'}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-0.5">Cobrança: {selectedTitulo.situacaoCobranca ?? '—'}</p>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Vencimento</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Vencimento</p>
                     <p className="text-sm font-semibold text-japhub-black mt-1">{formatDate(selectedTitulo.vencimento)}</p>
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-0.5">Dias em atraso: {selectedTitulo.diasAtraso ?? '—'}</p>
                   </div>
                   <div className="rounded-lg border border-gray-200 p-3">
-                    <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider">Valores</p>
+                    <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider">Valores</p>
                     <p className="text-sm font-semibold text-japhub-black mt-1">Valor: {formatCurrency(selectedTitulo.valor)}</p>
-                    <p className="text-xs text-japhub-gray-medium mt-0.5">Saldo: {formatCurrency(selectedTitulo.saldo)}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-0.5">Saldo: {formatCurrency(selectedTitulo.saldo)}</p>
                   </div>
                 </div>
                 <div className="rounded-lg border border-gray-200 p-3">
-                  <p className="text-[11px] font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Contato & Identificadores</p>
-                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-xs">
+                  <p className="text-sm font-medium text-japhub-gray-medium uppercase tracking-wider mb-2">Contato & Identificadores</p>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2 text-sm">
                     <div><span className="font-medium text-japhub-black">Tipo Doc:</span> <span className="text-japhub-gray-medium">{selectedTitulo.tipoDocumento ?? '—'}</span></div>
                     <div><span className="font-medium text-japhub-black">Empresa:</span> <span className="text-japhub-gray-medium">{selectedTitulo.nomeEmpresa ?? '—'}</span></div>
                     <div><span className="font-medium text-japhub-black">Estab:</span> <span className="text-japhub-gray-medium">{selectedTitulo.estabelecimento ?? '—'}</span></div>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-xs mt-2">
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2 text-sm mt-2">
                     <div><span className="font-medium text-japhub-black">E-mail:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.email ?? '—'}</span></div>
                     <div><span className="font-medium text-japhub-black">Telefone:</span> <span className="text-japhub-gray-medium">{selectedTitulo.contato?.telefone ?? '—'}</span></div>
                   </div>
