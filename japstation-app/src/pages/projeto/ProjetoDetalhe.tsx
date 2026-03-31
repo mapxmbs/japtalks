@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
-import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Routes, Route, NavLink, Navigate, Link } from 'react-router-dom';
 import {
   Pencil,
   Trash2,
@@ -757,19 +757,29 @@ export default function ProjetoDetalhe() {
                       const mDone = mTarefas.filter((t) => t.status === 'CONCLUIDA').length;
                       const mPct = mTotal ? Math.round((mDone / mTotal) * 100) : 0;
                       return (
-                        <div key={m.id} className={clsx('flex flex-col gap-2 sm:flex-row sm:items-center', DesignTokens.spacing.gap)}>
+                        <Link
+                          key={m.id}
+                          to={`/projetos/${m.id}`}
+                          className={clsx(
+                            'flex flex-col gap-2 sm:flex-row sm:items-center',
+                            DesignTokens.spacing.gap,
+                            '-mx-2 rounded-lg px-2 py-2 no-underline transition-colors',
+                            'hover:bg-zinc-100/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-400'
+                          )}
+                        >
                           <span
                             className={clsx(
                               DesignTokens.typography.bodySmall,
                               DesignTokens.text.secondary,
-                              'w-full shrink-0 sm:w-40 truncate font-medium'
+                              'w-full shrink-0 font-medium sm:w-40',
+                              'truncate text-zinc-800 underline-offset-2 hover:underline'
                             )}
                             title={m.nome}
                           >
                             {m.nome}
                           </span>
                           <div className="flex min-w-0 flex-1 items-center gap-3">
-                            <div className="min-w-0 flex-1">
+                            <div className="pointer-events-none min-w-0 flex-1">
                               <ProgressBar value={mPct} max={100} showLabel={false} />
                             </div>
                             <span
@@ -782,7 +792,7 @@ export default function ProjetoDetalhe() {
                               {mPct}%
                             </span>
                           </div>
-                        </div>
+                        </Link>
                       );
                     })}
                   </div>
@@ -885,7 +895,13 @@ export default function ProjetoDetalhe() {
               </div>
             </div>
           )}
-          <div className={clsx(DesignTokens.card.base, 'overflow-hidden', DesignTokens.animation.transition)}>
+          <div
+            className={clsx(
+              DesignTokens.card.base,
+              'relative z-0 overflow-visible',
+              DesignTokens.animation.transition
+            )}
+          >
             <Routes>
               <Route
                 index
@@ -894,7 +910,6 @@ export default function ProjetoDetalhe() {
                     project={project}
                     canCreateModulo={canCreateModulo && !isModulo}
                     onCriarModulo={() => setShowNovoModuloModal(true)}
-                    onNavigateModulo={(moduleId) => navigate(`/projetos/${moduleId}`)}
                     onShowHistory={() => handleShowHistory('visao-geral')}
                   />
                 }
