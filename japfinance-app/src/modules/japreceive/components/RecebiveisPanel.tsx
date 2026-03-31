@@ -472,7 +472,7 @@ export function RecebiveisPanel() {
 
       {/* Cards de Métricas */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
               <FileText className="w-5 h-5 text-japhub-gray-dark" />
@@ -483,7 +483,7 @@ export function RecebiveisPanel() {
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão Pix/Boleto</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
               <CreditCard className="w-5 h-5 text-japhub-gray-dark" />
@@ -494,7 +494,7 @@ export function RecebiveisPanel() {
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão Cartão</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
               <Building className="w-5 h-5 text-japhub-gray-dark" />
@@ -505,7 +505,7 @@ export function RecebiveisPanel() {
           <p className="text-sm text-japhub-gray-medium mt-1">Previsão TED</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 transition-colors">
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
           <div className="flex items-center justify-between mb-3">
             <div className="w-10 h-10 rounded-lg bg-japhub-gray-light flex items-center justify-center">
               <DollarSign className="w-5 h-5 text-japhub-gray-dark" />

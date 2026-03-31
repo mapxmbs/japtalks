@@ -284,7 +284,7 @@ export function JuridicoPanel() {
       }
       metrics={
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6 hover:border-japhub-gray-medium/30 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Total de Casos</p>
@@ -297,7 +297,7 @@ export function JuridicoPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6 hover:border-japhub-gray-medium/30 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Em Andamento</p>
@@ -310,7 +310,7 @@ export function JuridicoPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6 hover:border-japhub-gray-medium/30 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Com Acordo</p>
@@ -323,7 +323,7 @@ export function JuridicoPanel() {
             </div>
           </div>
 
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6 hover:border-japhub-gray-medium/30 transition-all duration-200">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-sm text-japhub-gray-medium mb-2">Valor em Disputa</p>
