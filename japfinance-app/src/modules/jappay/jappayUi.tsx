@@ -103,7 +103,7 @@ export const jappayCardExpenseInvoiceHeader = 'border-b border-japhub-gray-mediu
 export const jappayCardExpenseListArea = 'border-t border-japhub-gray-medium/8 bg-japhub-gray-light/30 px-4 py-3';
 
 /** Título de secção dentro da fatura */
-export const jappayCardExpenseSectionLabel = 'text-xs font-medium uppercase tracking-wide text-japhub-gray-medium';
+export const jappayCardExpenseSectionLabel = 'text-sm font-medium uppercase tracking-wide text-japhub-gray-medium';
 
 /** Pilha de linhas de despesa */
 export const jappayCardExpenseRowStack = clsx(jappayCardStack);

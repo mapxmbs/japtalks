@@ -160,7 +160,7 @@ export const DesignTokens = {
       base: 'bg-white rounded-xl border-0 shadow-card transition-all duration-200',
       baseBordered:
         'bg-white rounded-xl border border-japhub-gray-medium/15 transition-colors duration-150',
-      sectionLabel: 'text-xs font-medium uppercase tracking-wide text-japhub-gray-medium',
+      sectionLabel: 'text-sm font-medium uppercase tracking-wide text-japhub-gray-medium',
     },
     form: {
       control:
