@@ -215,9 +215,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Total Divergências</p>
-              <p className="text-2xl font-bold text-red-600">{ultimoRelatorio?.resumo?.divergentes ?? 0}</p>
+              <p className="text-2xl font-bold text-error-600">{ultimoRelatorio?.resumo?.divergentes ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-red-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-error-600 flex items-center justify-center">
               <AlertCircle className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -228,9 +228,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Valores Divergentes</p>
-              <p className="text-2xl font-bold text-orange-600">{ultimoRelatorio?.resumo?.pendentes ?? 0}</p>
+              <p className="text-2xl font-bold text-warning-600">{ultimoRelatorio?.resumo?.pendentes ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-orange-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-warning-600 flex items-center justify-center">
               <TrendingUp className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -241,9 +241,9 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Não Encontrados</p>
-              <p className="text-2xl font-bold text-yellow-600">{ultimoRelatorio?.resumo?.totalLancamentos ?? 0}</p>
+              <p className="text-2xl font-bold text-warning-500">{ultimoRelatorio?.resumo?.totalLancamentos ?? 0}</p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-yellow-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-warning-500 flex items-center justify-center">
               <XCircle className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -254,13 +254,13 @@ export function ConciliacaoBancariaPanel() {
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Impacto Financeiro</p>
-              <p className="text-xl font-bold text-blue-600">
+              <p className="text-xl font-bold text-info-600">
                 {formatarMoeda(
                   ((ultimoRelatorio?.resumo?.confirmados ?? 0) + (ultimoRelatorio?.resumo?.estornos ?? 0)) * 100
                 )}
               </p>
             </div>
-            <div className="w-10 h-10 rounded-lg bg-blue-600 flex items-center justify-center">
+            <div className="w-10 h-10 rounded-lg bg-info-600 flex items-center justify-center">
               <FileText className="w-5 h-5 text-white" />
             </div>
           </div>
@@ -270,7 +270,7 @@ export function ConciliacaoBancariaPanel() {
       }
       notice={
         erroTela ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+          <div className="rounded-lg border border-error-200 bg-error-50 px-4 py-3 text-sm text-error-700">
             {erroTela}
           </div>
         ) : undefined
@@ -279,10 +279,10 @@ export function ConciliacaoBancariaPanel() {
       {/* Painel de Processamento */}
       <div className="bg-white rounded-xl border border-japhub-gray-light p-5">
         <h2 className="text-base font-bold text-japhub-gray-dark mb-4 flex items-center gap-2">
-          <Upload className="w-4 h-4 text-blue-600" />
+          <Upload className="w-4 h-4 text-info-600" />
           Nova Conciliação Semanal
         </h2>
-        <div className="mb-4 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-900">
+        <div className="mb-4 rounded-lg border border-info-100 bg-info-50 px-4 py-3 text-sm text-info-900">
           <p className="font-semibold">Semana de processamento sugerida</p>
           <p className="mt-1">
             De <strong>{semanaAtual.inicio}</strong> até <strong>{semanaAtual.fim}</strong>. Confirme se os dois arquivos enviados correspondem ao mesmo período.
@@ -295,7 +295,7 @@ export function ConciliacaoBancariaPanel() {
             <label className="block text-sm font-semibold text-japhub-gray-dark mb-2">
               1. Extrato Bancário (Google Drive)
             </label>
-            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
+            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-info-500 transition-colors cursor-pointer">
               <FileSpreadsheet className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
               <p className="text-sm font-medium text-japhub-gray-dark mb-1">
                 {arquivoBancarioSelecionado || 'Clique para anexar extrato bancário'}
@@ -314,7 +314,7 @@ export function ConciliacaoBancariaPanel() {
               />
               <button 
                 onClick={() => bancoInputRef.current?.click()}
-                className="px-3 py-1.5 bg-blue-50 text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-100 transition-colors"
+                className="px-3 py-1.5 bg-info-50 text-info-600 text-sm font-semibold rounded-lg hover:bg-info-100 transition-colors"
               >
                 Anexar arquivo
               </button>
@@ -329,7 +329,7 @@ export function ConciliacaoBancariaPanel() {
             <label className="block text-sm font-semibold text-japhub-gray-dark mb-2">
               2. Relatório de Boletos (Sistema/ERP)
             </label>
-            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-blue-500 transition-colors cursor-pointer">
+            <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-info-500 transition-colors cursor-pointer">
               <FileText className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
               <p className="text-sm font-medium text-japhub-gray-dark mb-1">
                 {arquivoSistemaSelecionado || 'Clique para anexar relatório do sistema'}
@@ -348,7 +348,7 @@ export function ConciliacaoBancariaPanel() {
               />
               <button 
                 onClick={() => sistemaInputRef.current?.click()}
-                className="px-3 py-1.5 bg-blue-50 text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-100 transition-colors"
+                className="px-3 py-1.5 bg-info-50 text-info-600 text-sm font-semibold rounded-lg hover:bg-info-100 transition-colors"
               >
                 Anexar arquivo
               </button>
@@ -360,43 +360,43 @@ export function ConciliacaoBancariaPanel() {
         </div>
 
         {/* Fluxo Visual Compacto */}
-        <div className="bg-blue-50 rounded-lg p-4 mb-4">
+        <div className="bg-info-50 rounded-lg p-4 mb-4">
           <div className="flex items-center justify-between">
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
+              <div className="w-8 h-8 rounded-full bg-info-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 1
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Extrato Bancário</p>
             </div>
             
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-blue-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
+              <div className="w-8 h-8 rounded-full bg-info-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 2
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Boletos ERP</p>
             </div>
             
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-green-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
+              <div className="w-8 h-8 rounded-full bg-success-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 3
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Cruzamento</p>
             </div>
             
             <div className="flex-1 flex items-center justify-center">
-              <div className="h-0.5 w-full bg-blue-300"></div>
+              <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
             <div className="flex-1 text-center">
-              <div className="w-8 h-8 rounded-full bg-purple-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
+              <div className="w-8 h-8 rounded-full bg-japhub-gray-medium text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 4
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Relatório PDF</p>
@@ -411,7 +411,7 @@ export function ConciliacaoBancariaPanel() {
           className={`w-full h-11 py-3 rounded-lg font-bold text-base flex items-center justify-center gap-2 transition-all ${
             !arquivoBancarioFile || !arquivoSistemaFile || processando
               ? 'bg-japhub-gray-light text-japhub-gray-medium cursor-not-allowed'
-              : 'bg-green-600 hover:bg-green-700 text-white'
+              : 'bg-success-600 hover:bg-success-700 text-white'
           }`}
         >
           {processando ? (
@@ -438,7 +438,7 @@ export function ConciliacaoBancariaPanel() {
       <div className="bg-white rounded-xl border border-japhub-gray-light">
         <div className="p-4 border-b border-japhub-gray-light">
           <h2 className="text-base font-bold text-japhub-gray-dark flex items-center gap-2">
-            <Calendar className="w-4 h-4 text-blue-600" />
+            <Calendar className="w-4 h-4 text-info-600" />
             Histórico de Conciliações
           </h2>
           <p className="text-sm text-japhub-gray-medium mt-1">Relatórios gerados semanalmente</p>
@@ -450,8 +450,8 @@ export function ConciliacaoBancariaPanel() {
               {/* Cabeçalho do Relatório */}
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-lg bg-blue-100 flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-blue-600" />
+                  <div className="w-10 h-10 rounded-lg bg-info-100 flex items-center justify-center">
+                    <FileText className="w-5 h-5 text-info-600" />
                   </div>
                   <div>
                     <h3 className="text-sm font-bold text-japhub-gray-dark">
@@ -464,7 +464,7 @@ export function ConciliacaoBancariaPanel() {
                 </div>
 
                 <div className="flex items-center gap-2">
-                    <span className="px-2 py-1 bg-green-100 text-green-800 text-sm font-semibold rounded-full border border-green-200">
+                    <span className="px-2 py-1 bg-success-100 text-success-800 text-sm font-semibold rounded-full border border-success-200">
                       {relatorio.status === 'FINALIZADO' ? '✓ Concluído' : 'Em validação'}
                   </span>
                   <button
@@ -486,7 +486,7 @@ export function ConciliacaoBancariaPanel() {
                     disabled={relatorio.status !== 'FINALIZADO' || baixandoPdfId === relatorio.id}
                     className={`px-3 py-1.5 text-sm font-semibold rounded-lg transition-all flex items-center gap-1 ${
                       relatorio.status === 'FINALIZADO' && baixandoPdfId !== relatorio.id
-                        ? 'bg-red-600 hover:bg-red-700 text-white'
+                        ? 'bg-error-600 hover:bg-error-700 text-white'
                         : 'bg-japhub-gray-light text-japhub-gray-medium cursor-not-allowed'
                     }`}
                   >
@@ -502,17 +502,17 @@ export function ConciliacaoBancariaPanel() {
 
               {/* Métricas Rápidas */}
               <div className="grid grid-cols-3 gap-3 mb-3">
-                <div className="bg-red-50 rounded-lg p-2 border border-red-100">
+                <div className="bg-error-50 rounded-lg p-2 border border-error-100">
                   <p className="text-sm text-japhub-gray-medium mb-0.5">Total Divergências</p>
-                  <p className="text-xl font-bold text-red-600">{relatorio.resumo.divergentes}</p>
+                  <p className="text-xl font-bold text-error-600">{relatorio.resumo.divergentes}</p>
                 </div>
-                <div className="bg-orange-50 rounded-lg p-2 border border-orange-100">
+                <div className="bg-warning-50 rounded-lg p-2 border border-warning-100">
                   <p className="text-sm text-japhub-gray-medium mb-0.5">Pendentes</p>
-                  <p className="text-xl font-bold text-orange-600">{relatorio.resumo.pendentes}</p>
+                  <p className="text-xl font-bold text-warning-600">{relatorio.resumo.pendentes}</p>
                 </div>
-                <div className="bg-yellow-50 rounded-lg p-2 border border-yellow-100">
+                <div className="bg-warning-50 rounded-lg p-2 border border-warning-100">
                   <p className="text-sm text-japhub-gray-medium mb-0.5">Confirmados</p>
-                  <p className="text-xl font-bold text-yellow-600">{relatorio.resumo.confirmados}</p>
+                  <p className="text-xl font-bold text-warning-500">{relatorio.resumo.confirmados}</p>
                 </div>
               </div>
 
@@ -527,8 +527,8 @@ export function ConciliacaoBancariaPanel() {
                         disabled={acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0}
                         className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
                           acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0
-                            ? 'bg-green-200 text-green-800 cursor-not-allowed'
-                            : 'bg-green-600 text-white'
+                            ? 'bg-success-200 text-success-800 cursor-not-allowed'
+                            : 'bg-success-600 text-white'
                         }`}
                       >
                         Marcar pendentes como Confirmado
@@ -538,8 +538,8 @@ export function ConciliacaoBancariaPanel() {
                         disabled={acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0}
                         className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
                           acaoRapidaEmAndamento !== null || relatorio.resumo.pendentes === 0
-                            ? 'bg-yellow-200 text-yellow-800 cursor-not-allowed'
-                            : 'bg-yellow-600 text-white'
+                            ? 'bg-warning-200 text-warning-800 cursor-not-allowed'
+                            : 'bg-warning-500 text-white'
                         }`}
                       >
                         Marcar pendentes como Estorno
@@ -548,7 +548,7 @@ export function ConciliacaoBancariaPanel() {
                         disabled={relatorio.resumo.pendentes > 0 || acaoRapidaEmAndamento !== null}
                         onClick={() => void finalizar(relatorio.id)}
                         className={`px-3 py-1.5 rounded-lg text-sm font-semibold ${
-                          relatorio.resumo.pendentes > 0 || acaoRapidaEmAndamento !== null ? 'bg-japhub-gray-medium text-japhub-gray-dark' : 'bg-blue-600 text-white'
+                          relatorio.resumo.pendentes > 0 || acaoRapidaEmAndamento !== null ? 'bg-japhub-gray-medium text-japhub-gray-dark' : 'bg-info-600 text-white'
                         }`}
                       >
                         Finalizar Conciliação

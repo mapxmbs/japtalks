@@ -163,13 +163,13 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
       }
       notice={
         clients.length === 0 ? (
-          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="rounded-xl border border-warning-200 bg-warning-50 p-4 text-sm text-warning-900">
             Nenhum cliente Solute disponível ou integração inativa. Configure{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_COMPANY</code> e{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_CLIENT_*</code> no backend.
           </div>
         ) : error ? (
-          <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <div className="rounded-lg border border-error-200 bg-error-50 p-3 text-sm text-error-800">
             {error}
           </div>
         ) : undefined
