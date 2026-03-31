@@ -82,10 +82,30 @@ interface ReportRow {
   saldo: number;
 }
 
-/** Dados vindos da API; inicial vazio até integração. */
-const EMPTY_REPORT_DATA: ReportRow[] = [];
+const EMPTY_REPORT_DATA: ReportRow[] = [
+  { id: 1, estab: 'Matriz', usuario: 'João Silva', cliente: 'Bemol Comércio LTDA', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '3341/1', situacao: 'Pendente', emissao: '15/01/2026', vencimento: '15/02/2026', diasVencidos: 44, vendedor: 'Carlos Mendes', saldo: 45000 },
+  { id: 2, estab: 'Loja 01', usuario: 'Maria Santos', cliente: 'Magazine Luiza S/A', pessoa: 'Jurídica', tpDocumento: 'DUP SEMREG', nDocumento: '4512/2', situacao: 'Vencido', emissao: '10/12/2025', vencimento: '10/01/2026', diasVencidos: 80, vendedor: 'Ana Paula', saldo: 6575 },
+  { id: 3, estab: 'Filial 03', usuario: 'Carlos Mendes', cliente: 'Carrefour Comércio LTDA', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '8821/1', situacao: 'Pendente', emissao: '20/02/2026', vencimento: '20/03/2026', diasVencidos: 11, vendedor: 'Roberto Lima', saldo: 25000 },
+  { id: 4, estab: 'CD Central', usuario: 'Ana Silva', cliente: 'Ambev S/A', pessoa: 'Jurídica', tpDocumento: 'NP', nDocumento: '1145/1', situacao: 'Pago', emissao: '01/01/2026', vencimento: '01/02/2026', diasVencidos: 0, vendedor: 'Paulo Souza', saldo: 0 },
+  { id: 5, estab: 'Matriz', usuario: 'Paulo Santos', cliente: 'Riachuelo S/A', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '7723/3', situacao: 'Pago', emissao: '05/01/2026', vencimento: '05/02/2026', diasVencidos: 0, vendedor: 'Carlos Mendes', saldo: 0 },
+  { id: 6, estab: 'Loja 01', usuario: 'João Silva', cliente: 'Lojas Americanas S/A', pessoa: 'Jurídica', tpDocumento: 'DUP', nDocumento: '9910/1', situacao: 'Vencido', emissao: '01/11/2025', vencimento: '01/12/2025', diasVencidos: 120, vendedor: 'Ana Paula', saldo: 18200 },
+  { id: 7, estab: 'Filial 03', usuario: 'Maria Santos', cliente: 'Casas Bahia S/A', pessoa: 'Jurídica', tpDocumento: 'NP', nDocumento: '5567/2', situacao: 'Pendente', emissao: '28/02/2026', vencimento: '30/03/2026', diasVencidos: 1, vendedor: 'Roberto Lima', saldo: 12800 },
+];
 
-const EMPTY_CHART_DATA: { name: string; saldo: number }[] = [];
+const EMPTY_CHART_DATA: { name: string; saldo: number }[] = [
+  { name: 'Jan', saldo: 125000 },
+  { name: 'Fev', saldo: 98000 },
+  { name: 'Mar', saldo: 142000 },
+  { name: 'Abr', saldo: 110000 },
+  { name: 'Mai', saldo: 135000 },
+  { name: 'Jun', saldo: 158000 },
+  { name: 'Jul', saldo: 89000 },
+  { name: 'Ago', saldo: 172000 },
+  { name: 'Set', saldo: 145000 },
+  { name: 'Out', saldo: 163000 },
+  { name: 'Nov', saldo: 118000 },
+  { name: 'Dez', saldo: 195000 },
+];
 
 function formatSaldo(value: number): string {
   if (value === 0) return '-';

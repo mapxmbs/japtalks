@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { TrendingUp, DollarSign, Calendar, CreditCard, FileText, Building, Download, Eye, BarChart3, PieChart, Filter, CheckCircle, HelpCircle, X, AlertTriangle, CheckSquare, Search, RefreshCw, ChevronDown, Info, Edit2, Save } from 'lucide-react';
 import { BarChart, Bar, PieChart as RePieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import { UnidentifiedCard } from './UnidentifiedCard';
@@ -192,6 +192,29 @@ export function RecebiveisPanel() {
     console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
   };
+
+  const filteredReceivables = useMemo(() => {
+    let items = mockReceivables;
+    if (searchTerm.trim()) {
+      const term = searchTerm.toLowerCase();
+      items = items.filter(r =>
+        r.descricao.toLowerCase().includes(term) ||
+        r.banco.toLowerCase().includes(term) ||
+        r.tipo.toLowerCase().includes(term) ||
+        (r.nsu && r.nsu.toLowerCase().includes(term)) ||
+        (r.nossoNumero && r.nossoNumero.toLowerCase().includes(term)) ||
+        (r.txid && r.txid.toLowerCase().includes(term)) ||
+        (r.razaoSocial && r.razaoSocial.toLowerCase().includes(term))
+      );
+    }
+    if (filterType !== 'todos') {
+      items = items.filter(r => r.tipo === filterType);
+    }
+    if (filterStatus !== 'todos') {
+      items = items.filter(r => r.status === filterStatus);
+    }
+    return items;
+  }, [searchTerm, filterType, filterStatus]);
 
   const previsaoDiaPixBoleto = mockReceivables
     .filter(r => r.tipo === 'Boleto/Pix' && r.dataPrevisao === '05/03/2026')
@@ -489,7 +512,7 @@ export function RecebiveisPanel() {
             <h2 className="text-xl font-bold text-japhub-black">
               Lista de Recebíveis
               <span className="ml-3 text-sm font-normal text-japhub-gray-medium">
-                {mockReceivables.length} registros
+                {filteredReceivables.length} registros
               </span>
             </h2>
             <div className="flex gap-2">
@@ -515,7 +538,7 @@ export function RecebiveisPanel() {
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EFEE]">
-              {mockReceivables.map((item) => (
+              {filteredReceivables.map((item) => (
                 <tr key={item.id} className="hover:bg-japhub-gray-light transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
@@ -571,7 +594,7 @@ export function RecebiveisPanel() {
         <div className="px-6 py-4 bg-japhub-gray-light border-t border-japhub-gray-medium/15">
           <div className="flex items-center justify-between">
             <p className="text-sm text-japhub-gray-medium">
-              Mostrando <span className="font-medium">1</span> a <span className="font-medium">5</span> de <span className="font-medium">5</span> resultados
+              Mostrando <span className="font-medium">1</span> a <span className="font-medium">{filteredReceivables.length}</span> de <span className="font-medium">{filteredReceivables.length}</span> resultados
             </p>
             <div className="flex gap-2">
               <button className="px-3 py-1.5 border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed" disabled>

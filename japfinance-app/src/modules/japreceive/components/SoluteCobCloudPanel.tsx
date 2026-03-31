@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
@@ -99,6 +99,26 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
     loadPage();
   }, [clients.length, loadPage]);
 
+  const filteredRows = useMemo(() => {
+    const rows = data?.query ?? [];
+    if (!search.trim()) return rows;
+    const term = search.toLowerCase();
+    return rows.filter((row) => {
+      const r = asRec(row);
+      const d = asRec(r.devedor);
+      return (
+        String(r.numero_titulo ?? '').toLowerCase().includes(term) ||
+        String(d.razao_social ?? '').toLowerCase().includes(term) ||
+        String(r.documento ?? '').toLowerCase().includes(term) ||
+        String(r.status ?? '').toLowerCase().includes(term) ||
+        String(r.tabulacao ?? '').toLowerCase().includes(term) ||
+        String(r.historico ?? '').toLowerCase().includes(term) ||
+        String(r.motivo ?? '').toLowerCase().includes(term) ||
+        String(r.status_processo ?? '').toLowerCase().includes(term)
+      );
+    });
+  }, [data?.query, search]);
+
   const canNext = (data?.query.length ?? 0) >= PAGE_SIZE;
   const canPrev = page > 0;
 
@@ -177,7 +197,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
       afterMetrics={
         data ? (
           <p className="text-sm text-japhub-gray-medium">
-            Página {page + 1} · até {data.query.length} registros nesta página
+            Página {page + 1} · {search.trim() ? `${filteredRows.length} de ${data.query.length}` : `até ${data.query.length}`} registros nesta página
           </p>
         ) : undefined
       }
@@ -186,7 +206,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
         <p className="text-sm text-japhub-gray-medium">Carregando…</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-japhub-gray-light bg-white">
-          <SoluteTable tab={tab} rows={data?.query ?? []} />
+          <SoluteTable tab={tab} rows={filteredRows} />
         </div>
       )}
     </JappayPageScaffold>

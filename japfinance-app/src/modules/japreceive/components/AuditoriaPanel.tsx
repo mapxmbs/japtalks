@@ -183,7 +183,7 @@ export function AuditoriaPanel() {
           {selectedReport && (
             <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-base font-bold text-japhub-black">Financial Overview</h3>
+                <h3 className="text-base font-bold text-japhub-black">Visão Financeira</h3>
                 <button className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors flex items-center gap-2">
                   <Download className="w-4 h-4" />
                   Exportar PDF
@@ -191,15 +191,15 @@ export function AuditoriaPanel() {
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <div>
-                  <p className="text-sm text-japhub-gray-medium mb-3">Quarterly Revenue</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Receita Trimestral</p>
                   <ResponsiveContainer width="100%" height={200}>
                     <LineChart data={[
-                      { name: 'Jan', value: 400 },
-                      { name: 'Feb', value: 300 },
-                      { name: 'Mar', value: 500 },
-                      { name: 'Apr', value: 450 },
-                      { name: 'May', value: 600 },
-                      { name: 'Jun', value: 550 }
+                      { name: 'Jan', value: 185000 },
+                      { name: 'Fev', value: 210000 },
+                      { name: 'Mar', value: 195000 },
+                      { name: 'Abr', value: 230000 },
+                      { name: 'Mai', value: 245000 },
+                      { name: 'Jun', value: 260000 }
                     ]}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
                       <XAxis dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
@@ -210,15 +210,15 @@ export function AuditoriaPanel() {
                   </ResponsiveContainer>
                 </div>
                 <div>
-                  <p className="text-sm text-japhub-gray-medium mb-3">Expense Breakdown</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Divisão de Despesas</p>
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
                         data={[
-                          { name: 'Rent', value: 35, color: '#2563EB' },
-                          { name: 'Payroll', value: 30, color: '#059669' },
-                          { name: 'Marketing', value: 20, color: '#D97706' },
-                          { name: 'Other', value: 15, color: '#6B7280' }
+                          { name: 'Folha', value: 40, color: '#2563EB' },
+                          { name: 'Operacional', value: 25, color: '#059669' },
+                          { name: 'Comissões', value: 20, color: '#D97706' },
+                          { name: 'Outros', value: 15, color: '#6B7280' }
                         ]}
                         cx="50%"
                         cy="50%"
@@ -228,10 +228,10 @@ export function AuditoriaPanel() {
                         dataKey="value"
                       >
                         {[
-                          { name: 'Rent', value: 35, color: '#2563EB' },
-                          { name: 'Payroll', value: 30, color: '#059669' },
-                          { name: 'Marketing', value: 20, color: '#D97706' },
-                          { name: 'Other', value: 15, color: '#6B7280' }
+                          { name: 'Folha', value: 40, color: '#2563EB' },
+                          { name: 'Operacional', value: 25, color: '#059669' },
+                          { name: 'Comissões', value: 20, color: '#D97706' },
+                          { name: 'Outros', value: 15, color: '#6B7280' }
                         ].map((entry, index) => (
                           <Cell key={`audit-expenses-cell-${index}`} fill={entry.color} />
                         ))}
@@ -243,20 +243,20 @@ export function AuditoriaPanel() {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Revenue</p>
-                  <p className="text-xl font-bold text-japhub-black">718</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Receita</p>
+                  <p className="text-xl font-bold text-japhub-black">R$ 1.325.000</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Net Profit</p>
-                  <p className="text-xl font-bold text-japhub-black">344</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Lucro Líquido</p>
+                  <p className="text-xl font-bold text-japhub-black">R$ 412.000</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Operating Margin</p>
-                  <p className="text-xl font-bold text-japhub-black">328</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Margem Operacional</p>
+                  <p className="text-xl font-bold text-japhub-black">31,1%</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Quarterly ROAS</p>
-                  <p className="text-xl font-bold text-japhub-black">438</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Taxa de Recuperação</p>
+                  <p className="text-xl font-bold text-japhub-black">68,5%</p>
                 </div>
               </div>
             </div>
@@ -381,7 +381,7 @@ export function AuditoriaPanel() {
 
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
             <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
-              <h2 className="text-xl font-bold text-japhub-black">Audit Trail</h2>
+              <h2 className="text-xl font-bold text-japhub-black">Trilha de Auditoria</h2>
               <button className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
                 <Download className="w-4 h-4" />
                 Exportar
