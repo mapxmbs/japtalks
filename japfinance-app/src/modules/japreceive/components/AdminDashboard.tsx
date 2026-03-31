@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle, CheckCircle, DollarSign, Download, FileText, Phone,
-  RefreshCw, Scale, Target, TrendingDown, Users, XCircle,
+  Scale, Target, TrendingDown, Users, XCircle,
 } from 'lucide-react';
 import {
   Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart,
@@ -17,7 +17,7 @@ import { jappayMetricCardClass } from '../../jappay/jappayUi';
 import { CHART_COLORS } from '../utils/statusColors';
 import type { CobradorResumoItem, JapReceiveDashboardCharts, JapReceiveDashboardStats } from '../../../services/japreceive/types';
 
-const AGING_PALETTE = ['#059669', '#D97706', '#DC2626', '#7C3AED'];
+const AGING_PALETTE = ['#16a34a', '#d97706', '#dc2626', '#7c3aed'];
 
 const PERF_COLOR: Record<string, string> = {
   Excelente: '#059669',
@@ -105,7 +105,6 @@ export function AdminDashboard() {
   const [cobradores, setCobradores] = useState<CobradorResumoItem[]>([]);
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingCharts, setLoadingCharts] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0);
   const [search, setSearch] = useState('');
 
   const fetchAll = useCallback(() => {
@@ -130,7 +129,7 @@ export function AdminDashboard() {
       .catch(() => setCobradores(MOCK_COBRADORES));
   }, []);
 
-  useEffect(() => { fetchAll(); }, [fetchAll, refreshKey]);
+  useEffect(() => { fetchAll(); }, [fetchAll]);
 
   const goTo = useCallback(
     (section: string) => setSearchParams({ section }),
@@ -189,24 +188,14 @@ export function AdminDashboard() {
           activeFilter=""
           onFilterChange={(id) => goTo(id)}
           rightActions={
-            <>
-              <button
-                type="button"
-                onClick={() => setRefreshKey((k) => k + 1)}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
-              >
-                <RefreshCw className="w-4 h-4" />
-                Atualizar
-              </button>
-              <button
-                type="button"
-                onClick={() => alert('Exportar: em breve.')}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
-              >
-                <Download className="w-4 h-4" />
-                Exportar
-              </button>
-            </>
+            <button
+              type="button"
+              onClick={() => alert('Exportar: em breve.')}
+              className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+            >
+              <Download className="w-4 h-4" />
+              Exportar
+            </button>
           }
         />
       }
@@ -273,19 +262,19 @@ export function AdminDashboard() {
         {/* ── KPIs operacionais ── */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           {[
-            { label: 'Cobradores', value: cobradores.length, icon: Users, color: 'text-japhub-gray-dark' },
-            { label: 'Títulos abertos', value: stats?.totalTitulosAbertos ?? 0, icon: FileText, color: 'text-japhub-gray-dark' },
-            { label: 'Tarefas pendentes', value: stats?.tarefasPendentes ?? 0, icon: Target, color: 'text-warning-600' },
-            { label: 'Ligações reativas', value: stats?.ligacoesReativasPendentes ?? 0, icon: Phone, color: 'text-info-600' },
-            { label: 'Títulos pagos', value: stats?.totalTitulosPagos ?? 0, icon: CheckCircle, color: 'text-success-600' },
-            { label: 'Taxa promessas', value: `${taxaCumprimento}%`, icon: Target, color: taxaCumprimento >= 70 ? 'text-success-600' : 'text-warning-600' },
+            { label: 'Cobradores', value: cobradores.length, icon: Users, iconColor: 'text-japhub-gray-dark', iconBg: 'bg-japhub-gray-light' },
+            { label: 'Títulos abertos', value: stats?.totalTitulosAbertos ?? 0, icon: FileText, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
+            { label: 'Tarefas pendentes', value: stats?.tarefasPendentes ?? 0, icon: Target, iconColor: 'text-warning-700', iconBg: 'bg-warning-50' },
+            { label: 'Ligações reativas', value: stats?.ligacoesReativasPendentes ?? 0, icon: Phone, iconColor: 'text-info-700', iconBg: 'bg-info-50' },
+            { label: 'Títulos pagos', value: stats?.totalTitulosPagos ?? 0, icon: CheckCircle, iconColor: 'text-success-700', iconBg: 'bg-success-50' },
+            { label: 'Taxa promessas', value: `${taxaCumprimento}%`, icon: Target, iconColor: taxaCumprimento >= 70 ? 'text-success-700' : 'text-warning-700', iconBg: taxaCumprimento >= 70 ? 'bg-success-50' : 'bg-warning-50' },
           ].map((kpi) => (
-            <div key={kpi.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
-                <kpi.icon className={`w-4 h-4 ${kpi.color}`} strokeWidth={1.5} />
+            <div key={kpi.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 hover:border-japhub-gray-medium/30 transition-all duration-200">
+              <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${kpi.iconBg}`}>
+                <kpi.icon className={`w-4 h-4 ${kpi.iconColor}`} strokeWidth={1.5} />
               </div>
               <div className="min-w-0">
-                <p className={`text-xl font-semibold tabular-nums leading-tight ${kpi.color}`}>
+                <p className="text-xl font-semibold tabular-nums leading-tight text-japhub-black">
                   {loadingStats && typeof kpi.value === 'number' ? '—' : kpi.value}
                 </p>
                 <p className="text-sm text-japhub-gray-medium truncate">{kpi.label}</p>
@@ -300,10 +289,10 @@ export function AdminDashboard() {
             Array.from({ length: 4 }).map((_, i) => <ChartSkeleton key={`sk-${i}`} />)
           ) : (
             <>
-              {/* Aging */}
+              {/* Inadimplência por Prazo */}
               <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
-                <h3 className="text-sm font-semibold text-japhub-gray-dark">Aging</h3>
-                <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por faixa de atraso</p>
+                <h3 className="text-base font-semibold text-japhub-black">Inadimplência por Prazo</h3>
+                <p className="text-sm text-japhub-gray-medium mb-3">Valores vencidos por faixa de dias</p>
                 <div className="flex items-center gap-6">
                   <ResponsiveContainer width="55%" height={200}>
                     <PieChart>
@@ -340,7 +329,7 @@ export function AdminDashboard() {
 
               {/* Recuperação do mês */}
               <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
-                <h3 className="text-sm font-semibold text-japhub-gray-dark">Recuperação do mês</h3>
+                <h3 className="text-base font-semibold text-japhub-black">Recuperação Mensal</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
                 <ResponsiveContainer width="100%" height={220}>
                   <BarChart data={recuperacaoData} barGap={2}>
@@ -357,7 +346,7 @@ export function AdminDashboard() {
 
               {/* Promessas */}
               <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
-                <h3 className="text-sm font-semibold text-japhub-gray-dark">Promessas de Pagamento</h3>
+                <h3 className="text-base font-semibold text-japhub-black">Promessas de Pagamento</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Cumpridas vs quebradas</p>
                 <div className="flex items-center gap-6">
                   <div className="relative">
@@ -409,9 +398,9 @@ export function AdminDashboard() {
                 </div>
               </div>
 
-              {/* Performance Cobradores */}
+              {/* Desempenho dos Cobradores */}
               <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
-                <h3 className="text-sm font-semibold text-japhub-gray-dark">Performance dos Cobradores</h3>
+                <h3 className="text-base font-semibold text-japhub-black">Desempenho dos Cobradores</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Top 5 — % da meta atingida</p>
                 {cobradoresChartData.length > 0 ? (
                   <ResponsiveContainer width="100%" height={220}>
@@ -441,7 +430,7 @@ export function AdminDashboard() {
         {topCobradores.length > 0 && (
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
             <div className="px-5 py-4 border-b border-japhub-gray-medium/10">
-              <h3 className="text-sm font-semibold text-japhub-gray-dark">Ranking de Cobradores</h3>
+              <h3 className="text-base font-semibold text-japhub-black">Ranking de Cobradores</h3>
               <p className="text-sm text-japhub-gray-medium">Desempenho atual dos cobradores ativos</p>
             </div>
             <div className="divide-y divide-japhub-gray-medium/10">
