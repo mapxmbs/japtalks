@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { ArrowLeft, Target, TrendingUp, DollarSign, Calendar, Award, AlertCircle, CheckCircle, BarChart3, Phone, Users } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { CobradorDetalhe, SemanaMetaItem } from '../../../services/japreceive/types';
 
@@ -31,10 +33,10 @@ function getMesAnoAtual(): string {
 const calcularPercentual = (realizado: number, meta: number) => (meta > 0 ? (realizado / meta) * 100 : 0);
 
 export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) {
-  const pagePad = hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6';
   const [detalhe, setDetalhe] = useState<CobradorDetalhe | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -57,29 +59,34 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
     return () => { cancelled = true; };
   }, []);
 
-  if (loading) {
-    return (
-      <div className={pagePad}>
-        {!hideInlineBack && (
+  const toolbar = (
+    <PageToolbar
+      searchPlaceholder="Buscar semana..."
+      searchValue={search}
+      onSearchChange={setSearch}
+      leadingSlot={
+        !hideInlineBack ? (
           <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
             <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
           </button>
-        )}
+        ) : undefined
+      }
+    />
+  );
+
+  if (loading) {
+    return (
+      <JappayPageScaffold toolbar={toolbar}>
         <div className="py-12 text-center text-japhub-gray-medium">Carregando metas...</div>
-      </div>
+      </JappayPageScaffold>
     );
   }
 
   if (error || !detalhe) {
     return (
-      <div className={pagePad}>
-        {!hideInlineBack && (
-          <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
-            <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
-          </button>
-        )}
+      <JappayPageScaffold toolbar={toolbar}>
         <div className="py-4 px-4 rounded-lg bg-error-50 text-error-700">{error ?? 'Dados não encontrados'}</div>
-      </div>
+      </JappayPageScaffold>
     );
   }
 
@@ -100,6 +107,11 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
     }));
   })();
 
+  const q = search.trim().toLowerCase();
+  const filteredHistorico = q
+    ? historicoSemanal.filter((s) => s.semana.toLowerCase().includes(q))
+    : historicoSemanal;
+
   const progressBarGeralClass =
     percentualMensal >= 100
       ? 'bg-success-500'
@@ -108,23 +120,12 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
         : 'bg-warning-500';
 
   return (
-    <div className={pagePad}>
-      <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
-        {!hideInlineBack && (
-          <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
-            <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
-          </button>
-        )}
-        <div className="flex-1">
-          <h2 className="text-2xl font-semibold text-japhub-black">MINHAS METAS</h2>
-          <p className="mt-2 text-japhub-gray-medium">Acompanhe seu desempenho e metas atribuídas • {mesAnoLabel}</p>
-        </div>
-        <div className="flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4">
-          <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
-          <div>
-            <p className="font-semibold text-japhub-black">{detalhe.name}</p>
-            <p className="text-sm text-japhub-gray-medium">Cobrador</p>
-          </div>
+    <JappayPageScaffold toolbar={toolbar}>
+      <div className="mb-6 flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 w-fit">
+        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
+        <div>
+          <p className="font-semibold text-japhub-black">{detalhe.name}</p>
+          <p className="text-sm text-japhub-gray-medium">Cobrador • {mesAnoLabel}</p>
         </div>
       </div>
 
@@ -214,11 +215,11 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           </h3>
         </div>
         <div className="p-6">
-          {historicoSemanal.length === 0 ? (
-            <p className="text-japhub-gray-medium">Nenhum dado semanal disponível para este mês.</p>
+          {filteredHistorico.length === 0 ? (
+            <p className="text-japhub-gray-medium">{search.trim() ? 'Nenhuma semana encontrada.' : 'Nenhum dado semanal disponível para este mês.'}</p>
           ) : (
           <div className="space-y-4">
-            {historicoSemanal.map((semana, index) => {
+            {filteredHistorico.map((semana, index) => {
               const percentual = calcularPercentual(semana.realizado, semana.meta);
               const atingiu = percentual >= 100;
               return (
@@ -309,6 +310,6 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           </div>
         </div>
       </div>
-    </div>
+    </JappayPageScaffold>
   );
 }

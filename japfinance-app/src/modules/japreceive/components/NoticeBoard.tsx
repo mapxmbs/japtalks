@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Plus, Pin, Trash2, Bell, Clock, ChevronRight } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { japreceiveApi, type JapReceiveAvisoItem } from '../../../services/japreceive/japreceiveApi';
 
 interface UpdateHistoryEntry {
@@ -24,6 +26,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   const [isAddingNotice, setIsAddingNotice] = useState(false);
   const [newNotice, setNewNotice] = useState({ title: '', content: '' });
   const [saving, setSaving] = useState(false);
+  const [search, setSearch] = useState('');
 
   const fetchNotices = useCallback(async () => {
     setLoading(true);
@@ -83,11 +86,21 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     }
   };
 
-  const sortedNotices = [...notices].sort((a, b) => {
-    if (a.pinned && !b.pinned) return -1;
-    if (!a.pinned && b.pinned) return 1;
-    return 0;
-  });
+  const sortedNotices = useMemo(() =>
+    [...notices].sort((a, b) => {
+      if (a.pinned && !b.pinned) return -1;
+      if (!a.pinned && b.pinned) return 1;
+      return 0;
+    }), [notices]
+  );
+
+  const filteredNotices = useMemo(() => {
+    if (!search.trim()) return sortedNotices;
+    const q = search.toLowerCase();
+    return sortedNotices.filter((n) =>
+      n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q)
+    );
+  }, [sortedNotices, search]);
 
   const lastUpdateDate = notices.length > 0
     ? new Date(Math.max(...notices.map((n) => new Date(n.date).getTime())))
@@ -99,35 +112,29 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   // ---------- Modo usuário: Avisos (somente leitura) ----------
   if (mode === 'user') {
     return (
-      <div className="p-0">
-        <div className="rounded-t-xl px-6 py-5 text-japhub-gray-dark bg-japhub-gray-light">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0">
-              <h2 className="text-xl font-semibold">Avisos & Histórico de Atualizações</h2>
-              <div className="flex items-center gap-2 mt-2 text-white/80 text-sm">
-                <Clock className="w-4 h-4 shrink-0" />
-                {loading
-                  ? 'Carregando...'
-                  : lastUpdateDaysAgo != null
-                    ? `Última atualização do Admin: ${lastUpdateDaysAgo === 0 ? 'hoje' : lastUpdateDaysAgo === 1 ? '1 dia atrás' : `${lastUpdateDaysAgo} dias atrás`}`
-                    : 'Nenhum aviso publicado ainda'}
-              </div>
-            </div>
-            {onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/15 hover:bg-white/25 text-white text-sm font-medium transition-colors"
-              >
-                Voltar
-                <ChevronRight className="w-4 h-4" />
-              </button>
-            )}
-          </div>
-        </div>
-
+      <JappayPageScaffold
+        toolbar={
+          <PageToolbar
+            searchPlaceholder="Buscar avisos..."
+            searchValue={search}
+            onSearchChange={setSearch}
+            rightActions={
+              onClose ? (
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium/20 text-japhub-gray-dark text-sm font-medium transition-colors"
+                >
+                  Voltar
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              ) : undefined
+            }
+          />
+        }
+      >
         {!loading && lastUpdateDaysAgo != null && lastUpdateDaysAgo > 2 && (
-          <div className="border-x border-b border-japhub-gray-light bg-japhub-gray-light px-6 py-4 flex items-start gap-3">
+          <div className="border border-japhub-gray-light bg-japhub-gray-light px-6 py-4 rounded-lg flex items-start gap-3">
             <Bell className="w-5 h-5 text-japhub-gray-medium shrink-0 mt-0.5" />
             <div>
               <p className="font-semibold text-japhub-gray-dark">Atenção!</p>
@@ -138,16 +145,16 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           </div>
         )}
 
-        {/* Lista de Avisos */}
-        <div className="px-6 pb-6">
-          <h3 className="text-xl font-semibold text-japhub-black mt-6 mb-4">Avisos</h3>
+        <div>
           {loading ? (
             <p className="text-japhub-gray-medium">Carregando avisos...</p>
-          ) : sortedNotices.length === 0 ? (
-            <p className="text-japhub-gray-medium">Nenhum aviso publicado ainda.</p>
+          ) : filteredNotices.length === 0 ? (
+            <p className="text-japhub-gray-medium">
+              {notices.length === 0 ? 'Nenhum aviso publicado ainda.' : 'Nenhum aviso encontrado para a busca.'}
+            </p>
           ) : (
             <div className="space-y-4">
-              {sortedNotices.map((notice) => (
+              {filteredNotices.map((notice) => (
                 <div
                   key={notice.id}
                   className={`bg-white rounded-xl border p-5 ${notice.pinned ? 'border-japhub-gray-medium/30' : 'border-japhub-gray-light'}`}
@@ -165,7 +172,6 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
             </div>
           )}
 
-          {/* Histórico de Atualizações (placeholder para futura integração) */}
           {EMPTY_UPDATE_HISTORY.length > 0 && (
             <>
               <h3 className="text-xl font-semibold text-japhub-black mt-8 mb-4">Histórico de Atualizações</h3>
@@ -185,29 +191,32 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
             </>
           )}
         </div>
-      </div>
+      </JappayPageScaffold>
     );
   }
 
   // ---------- Modo admin: Mural de Avisos (criar, fixar, excluir) ----------
   return (
-    <div className="px-6 sm:px-6 pb-6 pt-0">
-      <div className="mb-6 flex items-center justify-between">
-        <div>
-          <h2 className="text-xl font-semibold text-japhub-black">Mural de Avisos</h2>
-          <p className="text-japhub-gray-medium mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setIsAddingNotice(true)}
-          disabled={saving}
-          className="px-4 py-2 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
-        >
-          <Plus className="w-5 h-5" />
-          Novo Aviso
-        </button>
-      </div>
-
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar avisos..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          rightActions={
+            <button
+              type="button"
+              onClick={() => setIsAddingNotice(true)}
+              disabled={saving}
+              className="px-4 py-2 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
+            >
+              <Plus className="w-5 h-5" />
+              Novo Aviso
+            </button>
+          }
+        />
+      }
+    >
       {isAddingNotice && (
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6 mb-6">
           <h3 className="font-semibold text-xl text-japhub-black mb-4">Criar Novo Aviso</h3>
@@ -260,10 +269,14 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
       <div className="space-y-4">
         {loading ? (
           <p className="text-japhub-gray-medium">Carregando avisos...</p>
-        ) : sortedNotices.length === 0 ? (
-          <p className="text-japhub-gray-medium">Nenhum aviso. Clique em &quot;Novo Aviso&quot; para publicar.</p>
+        ) : filteredNotices.length === 0 ? (
+          <p className="text-japhub-gray-medium">
+            {notices.length === 0
+              ? 'Nenhum aviso. Clique em "Novo Aviso" para publicar.'
+              : 'Nenhum aviso encontrado para a busca.'}
+          </p>
         ) : (
-          sortedNotices.map((notice) => (
+          filteredNotices.map((notice) => (
             <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-japhub-gray-medium/30' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
                 <div className="flex-1">
@@ -303,6 +316,6 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           ))
         )}
       </div>
-    </div>
+    </JappayPageScaffold>
   );
 }

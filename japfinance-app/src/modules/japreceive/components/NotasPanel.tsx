@@ -1,5 +1,7 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { ArrowLeft, Plus, Send, CheckCircle, Clock, AlertCircle, StickyNote, Calendar, User } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { japreceiveApi, type JapReceiveNotaItem } from '../../../services/japreceive/japreceiveApi';
 
 interface NotasPanelProps {
@@ -9,11 +11,11 @@ interface NotasPanelProps {
 }
 
 export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) {
-  const pagePad = hideInlineBack ? 'px-6 sm:px-6 pb-6 pt-0' : 'p-6';
   const [notas, setNotas] = useState<JapReceiveNotaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [search, setSearch] = useState('');
   const [newNota, setNewNota] = useState<{
     data: string;
     horario: string;
@@ -139,6 +141,12 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
     }
   };
 
+  const filteredNotas = useMemo(() => {
+    if (!search.trim()) return notas;
+    const lq = search.toLowerCase();
+    return notas.filter((n) => n.descricao.toLowerCase().includes(lq));
+  }, [notas, search]);
+
   const totalNotas = notas.length;
   const notasPendentes = notas.filter((n) => n.status === 'pendente').length;
   const notasAndamento = notas.filter((n) => n.status === 'em_andamento').length;
@@ -146,30 +154,33 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
   const notasEnviadas = notas.filter((n) => n.status === 'enviado').length;
 
   return (
-    <div className={pagePad}>
-      <div className={`flex items-center gap-4 ${hideInlineBack ? 'mb-6' : 'mb-8'}`}>
-        {!hideInlineBack && (
-          <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
-            <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
-          </button>
-        )}
-        <div className="flex-1">
-          <h2 className="text-2xl font-semibold text-japhub-black">OUTROS ASSUNTOS</h2>
-          <p className="mt-2 text-japhub-gray-medium">
-            {loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'} • Registro de tarefas secundárias`}
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => setShowAddForm(!showAddForm)}
-          disabled={saving}
-          className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
-        >
-          <Plus className="h-5 w-5" />
-          Nova Nota
-        </button>
-      </div>
-
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          searchPlaceholder="Buscar notas..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          leadingSlot={
+            !hideInlineBack ? (
+              <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
+                <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
+              </button>
+            ) : undefined
+          }
+          rightActions={
+            <button
+              type="button"
+              onClick={() => setShowAddForm(!showAddForm)}
+              disabled={saving}
+              className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
+            >
+              <Plus className="h-5 w-5" />
+              Nova Nota
+            </button>
+          }
+        />
+      }
+    >
       <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-5">
         <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
           <div className="mb-4 flex items-center justify-between">
@@ -314,14 +325,16 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                     Carregando notas...
                   </td>
                 </tr>
-              ) : notas.length === 0 ? (
+              ) : filteredNotas.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-6 text-center text-japhub-gray-medium">
-                    Nenhuma nota registrada. Clique em &quot;Nova Nota&quot; para começar.
+                    {notas.length === 0
+                      ? 'Nenhuma nota registrada. Clique em "Nova Nota" para começar.'
+                      : 'Nenhuma nota encontrada para a busca.'}
                   </td>
                 </tr>
               ) : (
-                notas.map((nota) => (
+                filteredNotas.map((nota) => (
                   <tr key={nota.id} className={`${getStatusRowBg(nota.status)} transition-opacity hover:opacity-80`}>
                     <td className="whitespace-nowrap px-4 py-4 text-sm font-medium text-japhub-black">{nota.data}</td>
                     <td className="whitespace-nowrap px-4 py-4 text-sm text-japhub-black">{nota.horario}</td>
@@ -386,6 +399,6 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           </div>
         )}
       </div>
-    </div>
+    </JappayPageScaffold>
   );
 }
