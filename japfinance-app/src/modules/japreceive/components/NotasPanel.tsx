@@ -16,6 +16,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
   const [saving, setSaving] = useState(false);
   const [showAddForm, setShowAddForm] = useState(false);
   const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<string>('todos');
   const [newNota, setNewNota] = useState<{
     data: string;
     horario: string;
@@ -129,10 +130,16 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
   };
 
   const filteredNotas = useMemo(() => {
-    if (!search.trim()) return notas;
-    const lq = search.toLowerCase();
-    return notas.filter((n) => n.descricao.toLowerCase().includes(lq));
-  }, [notas, search]);
+    let result = notas;
+    if (statusFilter !== 'todos') {
+      result = result.filter((n) => n.status === statusFilter);
+    }
+    if (search.trim()) {
+      const lq = search.toLowerCase();
+      result = result.filter((n) => n.descricao.toLowerCase().includes(lq));
+    }
+    return result;
+  }, [notas, search, statusFilter]);
 
   const totalNotas = notas.length;
   const notasPendentes = notas.filter((n) => n.status === 'pendente').length;
@@ -147,6 +154,15 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           searchPlaceholder="Buscar notas..."
           searchValue={search}
           onSearchChange={setSearch}
+          filters={[
+            { id: 'todos', label: 'Todas', badge: totalNotas },
+            { id: 'pendente', label: 'Pendentes', badge: notasPendentes },
+            { id: 'em_andamento', label: 'Em Andamento', badge: notasAndamento },
+            { id: 'concluido', label: 'Concluídas', badge: notasConcluidas },
+            { id: 'enviado', label: 'Enviadas', badge: notasEnviadas },
+          ]}
+          activeFilter={statusFilter}
+          onFilterChange={setStatusFilter}
           leadingSlot={
             !hideInlineBack ? (
               <button type="button" onClick={onBack} className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-japhub-gray-light">
@@ -168,53 +184,6 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
         />
       }
     >
-      <div className="mb-8 grid grid-cols-1 gap-6 md:grid-cols-5">
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <StickyNote className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-japhub-gray-medium">Total</p>
-          <p className="text-xl font-bold text-japhub-black">{totalNotas}</p>
-        </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <AlertCircle className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-japhub-gray-medium">Pendentes</p>
-          <p className="text-xl font-bold text-japhub-gray-medium">{notasPendentes}</p>
-        </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <Clock className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-japhub-gray-medium">Em Andamento</p>
-          <p className="text-xl font-bold text-japhub-black">{notasAndamento}</p>
-        </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <CheckCircle className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-japhub-gray-medium">Concluídas</p>
-          <p className="text-xl font-bold text-japhub-black">{notasConcluidas}</p>
-        </div>
-        <div className="rounded-xl border-2 border-japhub-gray-light bg-white p-6">
-          <div className="mb-4 flex items-center justify-between">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-japhub-gray-dark">
-              <Send className="h-5 w-5 text-white" />
-            </div>
-          </div>
-          <p className="mb-1 text-sm text-japhub-gray-medium">Enviadas</p>
-          <p className="text-xl font-bold text-japhub-black">{notasEnviadas}</p>
-        </div>
-      </div>
 
       {showAddForm && (
         <div className="mb-8 rounded-xl border-2 border-japhub-gray-medium/15 bg-white p-6">
@@ -229,7 +198,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.data}
                 onChange={(e) => setNewNota({ ...newNota, data: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-10 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="DD/MM/AAAA"
               />
             </div>
@@ -239,7 +208,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                 type="text"
                 value={newNota.horario}
                 onChange={(e) => setNewNota({ ...newNota, horario: e.target.value })}
-                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-10 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
                 placeholder="HH:MM"
               />
             </div>
@@ -248,7 +217,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               <select
                 value={newNota.status}
                 onChange={(e) => setNewNota({ ...newNota, status: e.target.value as 'pendente' | 'em_andamento' | 'concluido' })}
-                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-11 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="w-full rounded-lg border border-japhub-gray-medium/20 px-3 py-2 h-10 bg-white focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="pendente">Pendente</option>
                 <option value="em_andamento">Em Andamento</option>
@@ -270,7 +239,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
             <button
               type="button"
               onClick={() => setShowAddForm(false)}
-              className="rounded-lg border border-japhub-gray-light px-6 py-2 h-11 font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light"
+              className="rounded-lg border border-japhub-gray-light px-6 py-2 h-10 font-medium text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light"
             >
               Cancelar
             </button>
@@ -278,7 +247,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               type="button"
               onClick={handleAddNota}
               disabled={saving || !newNota.descricao.trim()}
-              className="rounded-lg bg-japhub-gray-dark px-6 py-2 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
+              className="rounded-lg bg-japhub-gray-dark px-6 py-2 h-10 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
             >
               {saving ? 'Salvando...' : 'Adicionar Nota'}
             </button>
