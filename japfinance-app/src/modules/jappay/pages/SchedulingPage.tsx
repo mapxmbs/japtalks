@@ -231,6 +231,14 @@ export const SchedulingPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
 
+  // Deep link a partir do compliance (métrica “Aguardando programação”): ?tab=pending|completed
+  useEffect(() => {
+    const t = searchParams.get('tab');
+    if (t === 'pending' || t === 'completed') {
+      setTabFilter(t);
+    }
+  }, [searchParams]);
+
   // Abrir modal de detalhes se houver requestId na query string (vindo de notificação)
   useEffect(() => {
     const requestId = searchParams.get('requestId');

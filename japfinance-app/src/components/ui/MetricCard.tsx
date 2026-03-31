@@ -19,6 +19,8 @@ interface MetricCardProps {
   layout?: 'default' | 'compact';
   className?: string;
   isLoading?: boolean;
+  /** Se definido, o cartão vira botão (acessível) e executa a ação ao clicar */
+  onActivate?: () => void;
 }
 
 const trendStyles = {
@@ -36,25 +38,26 @@ export const MetricCard = ({
   layout = 'default',
   className,
   isLoading = false,
+  onActivate,
 }: MetricCardProps) => {
-  return (
-    <div
-      className={clsx(
-        DesignTokens.japhub.card.baseBordered,
-        DesignTokens.animation.transition,
-        'flex flex-col min-w-0 overflow-hidden hover:shadow-card-hover',
-        layout === 'default' ? DesignTokens.card.padding : DesignTokens.card.paddingSmall,
-        'animate-fade-in',
-        className,
-      )}
-      role="region"
-      aria-label={`${title}: ${value}`}
-      title={caption || title}
-    >
-      <div className={clsx('flex items-start justify-between', DesignTokens.spacing.gap, 'mb-2')}>
-        <p className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.secondary, 'flex-1 min-w-0')}>
+  const interactive = Boolean(onActivate) && !isLoading;
+  const shellClass = clsx(
+    DesignTokens.japhub.card.baseBordered,
+    DesignTokens.animation.transition,
+    'flex min-w-0 flex-col overflow-hidden animate-fade-in',
+    layout === 'default' ? DesignTokens.card.padding : DesignTokens.card.paddingSmall,
+    interactive &&
+      'cursor-pointer text-left hover:border-japhub-gray-medium/40 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-2',
+    !interactive && 'hover:shadow-card-hover',
+    className,
+  );
+
+  const inner = (
+    <>
+      <div className={clsx('mb-2 flex items-start justify-between', DesignTokens.spacing.gap)}>
+        <div className={clsx(DesignTokens.typography.sectionSubtitle, DesignTokens.japhub.text.secondary, 'min-w-0 flex-1')}>
           {title}
-        </p>
+        </div>
         <div className={clsx(DesignTokens.border.radius, 'bg-japhub-gray-light p-2 flex items-center justify-center flex-shrink-0')}>
           {typeof Icon === 'function' ? (
             <Icon className="h-5 w-5 text-japhub-gray-dark" strokeWidth={2} />
@@ -68,7 +71,7 @@ export const MetricCard = ({
         {isLoading ? (
           <div className="h-8 bg-zinc-200 rounded animate-pulse w-3/4" aria-hidden="true" />
         ) : (
-          <p
+          <div
             className={clsx(
               layout === 'default' ? DesignTokens.typography.valueSmall : 'text-base font-semibold',
               DesignTokens.japhub.text.primary,
@@ -77,19 +80,22 @@ export const MetricCard = ({
             title={value}
           >
             {value}
-          </p>
+          </div>
         )}
       </div>
 
       {caption && (
-        <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'leading-relaxed truncate')} title={caption}>
+        <div
+          className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'truncate leading-relaxed')}
+          title={caption}
+        >
           {caption}
-        </p>
+        </div>
       )}
       {trend && (
         <div
           className={clsx(
-            'inline-flex items-center gap-1.5 rounded-lg px-2 py-1 mt-2 whitespace-nowrap',
+            'mt-2 inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-2 py-1',
             DesignTokens.typography.label,
             trendStyles[trend.tone],
           )}
@@ -100,6 +106,30 @@ export const MetricCard = ({
           {trend.value}
         </div>
       )}
+    </>
+  );
+
+  if (interactive) {
+    return (
+      <button
+        type="button"
+        className={clsx(shellClass, 'font-sans')}
+        onClick={onActivate}
+        aria-label={`${title}: ${value}. ${caption || ''} Abrir`.trim()}
+      >
+        {inner}
+      </button>
+    );
+  }
+
+  return (
+    <div
+      className={shellClass}
+      role="region"
+      aria-label={`${title}: ${value}`}
+      title={caption || title}
+    >
+      {inner}
     </div>
   );
 };

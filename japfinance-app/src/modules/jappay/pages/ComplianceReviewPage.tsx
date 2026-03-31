@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { ShieldCheck, FileCheck2, AlertTriangle, FileSpreadsheet, Calendar, Pencil, Check, X, Filter } from 'lucide-react';
 import clsx from 'clsx';
@@ -38,7 +38,11 @@ const TARGET_STATUSES: PaymentRequestStatus[] = [
 
 type ComplianceTabKey = 'pending' | 'completed';
 
+/** Na aba Concluído: lista completa ou só reprovadas em compliance (métrica “checklist crítico”) */
+type CompletedListFocus = 'all' | 'rejected';
+
 export const ComplianceReviewPage = () => {
+  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const [requests, setRequests] = useState<PaymentRequest[]>([]);
   const [summaryData, setSummaryData] = useState<{
@@ -51,6 +55,7 @@ export const ComplianceReviewPage = () => {
   const [selectedRequestForDetails, setSelectedRequestForDetails] = useState<PaymentRequest | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [tabFilter, setTabFilter] = useState<ComplianceTabKey>('pending');
+  const [completedListFocus, setCompletedListFocus] = useState<CompletedListFocus>('all');
   const [currentPage, setCurrentPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [sortBy, setSortBy] = useState<string>('dueDate');
@@ -91,12 +96,13 @@ export const ComplianceReviewPage = () => {
     try {
       setIsLoading(true);
       
-      // Determinar status baseado na aba
+      // Determinar status baseado na aba (e filtro “só reprovadas” na aba Concluído)
       let statusFilter: PaymentRequestStatus[] | undefined;
       if (tabFilter === 'pending') {
         statusFilter = ['COMPLIANCE_PENDING'];
+      } else if (completedListFocus === 'rejected') {
+        statusFilter = ['COMPLIANCE_REJECTED'];
       } else {
-        // Para "completed", buscar status pós-compliance (aprovados ou rejeitados)
         statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
       }
       
@@ -130,7 +136,7 @@ export const ComplianceReviewPage = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+  }, [tabFilter, completedListFocus, sortBy, sortOrder, searchTerm, advancedFilters]);
 
 
   // Calcular totais para as abas usando o summary da API
@@ -168,6 +174,8 @@ export const ComplianceReviewPage = () => {
     let statusFilter: PaymentRequestStatus[] | undefined;
     if (tabFilter === 'pending') {
       statusFilter = ['COMPLIANCE_PENDING'];
+    } else if (completedListFocus === 'rejected') {
+      statusFilter = ['COMPLIANCE_REJECTED'];
     } else {
       statusFilter = ['COMPLIANCE_REJECTED', 'AWAITING_SCHEDULING', 'SCHEDULED', 'PAID', 'CLOSED'];
     }
@@ -205,13 +213,55 @@ export const ComplianceReviewPage = () => {
       toast.error('Erro ao carregar dados para relatório.');
       return [];
     }
-  }, [tabFilter, searchTerm, advancedFilters, sortBy, sortOrder]);
+  }, [tabFilter, completedListFocus, searchTerm, advancedFilters, sortBy, sortOrder]);
+
+  // Deep link: ?tab=pending|completed&focus=rejected
+  useEffect(() => {
+    const tab = searchParams.get('tab');
+    const focus = searchParams.get('focus');
+    if (tab === 'pending') {
+      setTabFilter('pending');
+      setCompletedListFocus('all');
+    } else if (tab === 'completed') {
+      setTabFilter('completed');
+      setCompletedListFocus(focus === 'rejected' ? 'rejected' : 'all');
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     setCurrentPage(1);
     fetchRequests(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tabFilter, sortBy, sortOrder, searchTerm, advancedFilters]);
+  }, [tabFilter, completedListFocus, sortBy, sortOrder, searchTerm, advancedFilters]);
+
+  const applyToolbarTab = useCallback(
+    (id: ComplianceTabKey) => {
+      setTabFilter(id);
+      setCompletedListFocus('all');
+      const next = new URLSearchParams(searchParams);
+      next.set('tab', id);
+      next.delete('focus');
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams],
+  );
+
+  const goMetricPending = useCallback(() => {
+    applyToolbarTab('pending');
+  }, [applyToolbarTab]);
+
+  const goMetricScheduling = useCallback(() => {
+    navigate('/jappay/scheduling?tab=pending');
+  }, [navigate]);
+
+  const goMetricRejected = useCallback(() => {
+    setTabFilter('completed');
+    setCompletedListFocus('rejected');
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', 'completed');
+    next.set('focus', 'rejected');
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   // Função helper para extrair data YYYY-MM-DD de uma string ISO
   const extractDateString = (isoDate: string | null | undefined): string => {
@@ -376,7 +426,7 @@ export const ComplianceReviewPage = () => {
       <PageToolbar
         filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={tabFilter}
-        onFilterChange={(id) => setTabFilter(id as ComplianceTabKey)}
+        onFilterChange={(id) => applyToolbarTab(id as ComplianceTabKey)}
         onSearchChange={setSearchTerm}
         searchValue={searchTerm}
         searchPlaceholder="Buscar por ID, fornecedor, CNPJ, documento, item..."
@@ -422,31 +472,53 @@ export const ComplianceReviewPage = () => {
           value={`${summary.pending}`}
           caption="Aguardando checklist."
           icon={<ShieldCheck className="h-5 w-5" strokeWidth={2} />}
+          onActivate={goMetricPending}
         />
         <MetricCard
           layout="compact"
           title="Aguardando programação"
           value={`${summary.awaitingSchedule}`}
-          caption="Aprovadas em compliance."
+          caption="Abre programação de pagamento."
           icon={<FileCheck2 className="h-5 w-5" strokeWidth={2} />}
+          onActivate={goMetricScheduling}
         />
         <MetricCard
           layout="compact"
           title="Checklist crítico"
           value={`${summary.rejected}`}
-          caption="Reprovadas / não conformes."
+          caption="Só reprovadas em compliance."
           icon={<AlertTriangle className="h-5 w-5" strokeWidth={2} />}
+          onActivate={goMetricRejected}
         />
       </section>
+
+      {tabFilter === 'completed' && completedListFocus === 'rejected' && (
+        <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
+          Mostrando apenas solicitações <span className="font-medium text-japhub-gray-dark">reprovadas em compliance</span>.
+          Use a aba <span className="font-medium">Concluído</span> sem este filtro para ver todo o pós-compliance.
+        </p>
+      )}
 
   {requests.length === 0 ? (
     <EmptyState
       icon={ShieldCheck}
-      title={isLoading ? 'Carregando' : 'Nenhuma revisão pendente'}
+      title={
+        isLoading
+          ? 'Carregando'
+          : tabFilter === 'pending'
+            ? 'Nenhuma revisão pendente'
+            : completedListFocus === 'rejected'
+              ? 'Nenhuma reprovação em compliance'
+              : 'Nada na aba Concluído'
+      }
       description={
         isLoading
-          ? 'Buscando solicitações aguardando compliance.'
-          : 'Todas as solicitações estão revisadas. Excelente governança!'
+          ? 'Buscando solicitações.'
+          : tabFilter === 'pending'
+            ? 'Todas as solicitações foram revisadas ou não há itens nesta aba.'
+            : completedListFocus === 'rejected'
+              ? 'Não há solicitações com status reprovado em compliance no momento.'
+              : 'Não há registros com os filtros atuais na aba Concluído.'
       }
     />
   ) : (
