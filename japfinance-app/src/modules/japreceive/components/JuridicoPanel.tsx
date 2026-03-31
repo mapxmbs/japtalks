@@ -25,7 +25,7 @@ interface TituloJuridico {
 const mockTitulos: TituloJuridico[] = [
   {
     id: 1,
-    cliente: 'Magazine Luiza',
+    cliente: 'Magazine Luiza S/A',
     doc: '47.960.950/0001-21',
     valorOriginal: 78900,
     saldoDevedor: 78900,
@@ -33,7 +33,7 @@ const mockTitulos: TituloJuridico[] = [
     dataEnvio: '15/02/2026',
     tipoAcao: 'Execução',
     statusJuridico: 'Em andamento',
-    numeroProcesso: '1234567-89.2026.8.01.0001',
+    numeroProcesso: '1234567-89.2026.8.13.0001',
     advogado: 'Dr. Carlos Mendes',
     comarca: 'Manaus - AM',
     temAcordo: false,
@@ -42,15 +42,15 @@ const mockTitulos: TituloJuridico[] = [
   },
   {
     id: 2,
-    cliente: 'Ambev',
+    cliente: 'Ambev S/A',
     doc: '07.526.557/0001-00',
     valorOriginal: 125000,
     saldoDevedor: 125000,
     vencimento: '01/02/2026',
     dataEnvio: '10/02/2026',
     tipoAcao: 'Monitória',
-    statusJuridico: 'Protocolado',
-    numeroProcesso: '9876543-21.2026.8.01.0001',
+    statusJuridico: 'Em andamento',
+    numeroProcesso: '9876543-21.2026.8.26.0100',
     advogado: 'Dra. Ana Silva',
     comarca: 'São Paulo - SP',
     temAcordo: false,
@@ -59,15 +59,15 @@ const mockTitulos: TituloJuridico[] = [
   },
   {
     id: 3,
-    cliente: 'Carrefour',
+    cliente: 'Carrefour Comércio e Indústria',
     doc: '45.543.915/0001-81',
     valorOriginal: 98500,
     saldoDevedor: 60000,
     vencimento: '10/02/2026',
     dataEnvio: '20/02/2026',
     tipoAcao: 'Execução',
-    statusJuridico: 'Em andamento',
-    numeroProcesso: '5555555-55.2026.8.01.0001',
+    statusJuridico: 'Sentença',
+    numeroProcesso: '5555555-55.2026.8.19.0001',
     advogado: 'Dr. Paulo Santos',
     comarca: 'Rio de Janeiro - RJ',
     temAcordo: true,
@@ -77,14 +77,14 @@ const mockTitulos: TituloJuridico[] = [
   },
   {
     id: 4,
-    cliente: 'Bemol',
+    cliente: 'Bemol Comércio e Indústria',
     doc: '04.149.079/0001-34',
     valorOriginal: 45000,
     saldoDevedor: 45000,
     vencimento: '09/02/2026',
     dataEnvio: '25/02/2026',
     tipoAcao: 'Ordinária',
-    statusJuridico: 'Em análise',
+    statusJuridico: 'Em andamento',
     advogado: 'Dr. Carlos Mendes',
     comarca: 'Manaus - AM',
     temAcordo: false,
@@ -93,15 +93,15 @@ const mockTitulos: TituloJuridico[] = [
   },
   {
     id: 5,
-    cliente: 'Empresa XYZ Ltda',
+    cliente: 'Distribuidora Tapajós Ltda',
     doc: '12.345.678/0001-90',
     valorOriginal: 15000,
     saldoDevedor: 15000,
     vencimento: '15/01/2026',
     dataEnvio: '01/02/2026',
     tipoAcao: 'Execução',
-    statusJuridico: 'Incobrável',
-    numeroProcesso: '1111111-11.2026.8.01.0001',
+    statusJuridico: 'Arquivado',
+    numeroProcesso: '1111111-11.2026.8.01.0034',
     advogado: 'Dr. Paulo Santos',
     comarca: 'Brasília - DF',
     temAcordo: false,
@@ -109,6 +109,102 @@ const mockTitulos: TituloJuridico[] = [
     observacoes: 'Empresa falida - sem bens penhoráveis',
     diasJuridico: 30
   },
+  {
+    id: 6,
+    cliente: 'Via Varejo S/A (Casas Bahia)',
+    doc: '59.291.534/0001-67',
+    valorOriginal: 210000,
+    saldoDevedor: 185000,
+    vencimento: '20/01/2026',
+    dataEnvio: '05/02/2026',
+    tipoAcao: 'Execução',
+    statusJuridico: 'Recurso',
+    numeroProcesso: '2468135-79.2026.8.26.0002',
+    advogado: 'Dra. Fernanda Oliveira',
+    comarca: 'São Paulo - SP',
+    temAcordo: false,
+    documentos: 22,
+    observacoes: 'Recurso de apelação interposto pelo devedor',
+    diasJuridico: 55
+  },
+  {
+    id: 7,
+    cliente: 'Grupo Boticário Ltda',
+    doc: '04.566.821/0001-42',
+    valorOriginal: 63500,
+    saldoDevedor: 63500,
+    vencimento: '28/01/2026',
+    dataEnvio: '12/02/2026',
+    tipoAcao: 'Monitória',
+    statusJuridico: 'Em andamento',
+    numeroProcesso: '3692581-47.2026.8.16.0001',
+    advogado: 'Dr. Ricardo Lopes',
+    comarca: 'Curitiba - PR',
+    temAcordo: false,
+    documentos: 7,
+    diasJuridico: 18
+  },
+  {
+    id: 8,
+    cliente: 'Natura Cosméticos S/A',
+    doc: '71.673.990/0001-77',
+    valorOriginal: 142800,
+    saldoDevedor: 95000,
+    vencimento: '05/01/2026',
+    dataEnvio: '20/01/2026',
+    tipoAcao: 'Cautelar',
+    statusJuridico: 'Sentença',
+    numeroProcesso: '7531902-68.2026.8.26.0100',
+    advogado: 'Dra. Ana Silva',
+    comarca: 'São Paulo - SP',
+    temAcordo: true,
+    documentos: 18,
+    observacoes: 'Sentença favorável - aguardando cumprimento de acordo',
+    diasJuridico: 70
+  },
+  {
+    id: 9,
+    cliente: 'Havan Lojas de Departamento',
+    doc: '01.532.882/0001-30',
+    valorOriginal: 88200,
+    saldoDevedor: 88200,
+    vencimento: '10/02/2026',
+    dataEnvio: '28/02/2026',
+    tipoAcao: 'Execução',
+    statusJuridico: 'Em andamento',
+    numeroProcesso: '8520147-36.2026.8.24.0023',
+    advogado: 'Dr. Marcos Ferreira',
+    comarca: 'Brusque - SC',
+    temAcordo: false,
+    documentos: 6,
+    diasJuridico: 3
+  },
+  {
+    id: 10,
+    cliente: 'Riachuelo S/A',
+    doc: '33.200.056/0001-57',
+    valorOriginal: 56700,
+    saldoDevedor: 56700,
+    vencimento: '22/01/2026',
+    dataEnvio: '08/02/2026',
+    tipoAcao: 'Ordinária',
+    statusJuridico: 'Arquivado',
+    numeroProcesso: '9641235-82.2026.8.20.0001',
+    advogado: 'Dr. Carlos Mendes',
+    comarca: 'Natal - RN',
+    temAcordo: false,
+    documentos: 10,
+    observacoes: 'Processo arquivado após quitação integral',
+    diasJuridico: 45
+  },
+];
+
+const statusPills = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'Em andamento', label: 'Em Andamento' },
+  { id: 'Sentença', label: 'Sentença' },
+  { id: 'Recurso', label: 'Recurso' },
+  { id: 'Arquivado', label: 'Arquivado' },
 ];
 
 export function JuridicoPanel() {
@@ -120,6 +216,7 @@ export function JuridicoPanel() {
   const [filterTipoAcao, setFilterTipoAcao] = useState('Todos');
   const [filterStatus, setFilterStatus] = useState('Todos');
   const [filterAcordo, setFilterAcordo] = useState('Todos');
+  const [activeStatusPill, setActiveStatusPill] = useState('todos');
 
   const totalCasos = mockTitulos.length;
   const emAndamento = mockTitulos.filter(t => t.statusJuridico === 'Em andamento' || t.statusJuridico === 'Protocolado').length;
@@ -162,8 +259,9 @@ export function JuridicoPanel() {
     const matchAcordo = filterAcordo === 'Todos' || 
       (filterAcordo === 'Com acordo' && titulo.temAcordo) ||
       (filterAcordo === 'Sem acordo' && !titulo.temAcordo);
+    const matchPill = activeStatusPill === 'todos' || titulo.statusJuridico === activeStatusPill;
     
-    return matchCliente && matchDoc && matchTipoAcao && matchStatus && matchAcordo;
+    return matchCliente && matchDoc && matchTipoAcao && matchStatus && matchAcordo && matchPill;
   });
 
   return (
@@ -173,6 +271,9 @@ export function JuridicoPanel() {
           searchPlaceholder="Buscar por nome do cliente..."
           searchValue={filterCliente}
           onSearchChange={setFilterCliente}
+          filters={statusPills}
+          activeFilter={activeStatusPill}
+          onFilterChange={setActiveStatusPill}
           rightActions={
             <button className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
               <Download className="w-4 h-4" />

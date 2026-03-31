@@ -21,7 +21,7 @@ interface TituloBaixa {
 const mockTitulos: TituloBaixa[] = [
   {
     id: 1,
-    cliente: 'Bemol',
+    cliente: 'Bemol Comércio e Indústria',
     doc: '04.149.079/0001-34',
     valorOriginal: 45000,
     valorPago: 45000,
@@ -33,7 +33,7 @@ const mockTitulos: TituloBaixa[] = [
   },
   {
     id: 2,
-    cliente: 'Riachuelo',
+    cliente: 'Riachuelo S/A',
     doc: '33.200.056/0001-12',
     valorOriginal: 32500,
     valorPago: 32500,
@@ -45,7 +45,7 @@ const mockTitulos: TituloBaixa[] = [
   },
   {
     id: 3,
-    cliente: 'Magazine Luiza',
+    cliente: 'Magazine Luiza S/A',
     doc: '47.960.950/0001-21',
     valorOriginal: 78900,
     valorPago: 70000,
@@ -58,7 +58,7 @@ const mockTitulos: TituloBaixa[] = [
   },
   {
     id: 4,
-    cliente: 'Carrefour',
+    cliente: 'Carrefour Comércio e Indústria',
     doc: '45.543.915/0001-81',
     valorOriginal: 98500,
     valorPago: 30000,
@@ -69,6 +69,88 @@ const mockTitulos: TituloBaixa[] = [
     motivo: 'Entrada de acordo parcelado',
     responsavel: 'Maria Santos'
   },
+  {
+    id: 5,
+    cliente: 'Natura Cosméticos S/A',
+    doc: '71.673.990/0001-77',
+    valorOriginal: 67200,
+    valorPago: 67200,
+    vencimento: '18/02/2026',
+    dataPagamento: '18/02/2026',
+    tipoBaixa: 'Automática',
+    status: 'Baixado',
+    motivo: 'Boleto identificado via CNAB'
+  },
+  {
+    id: 6,
+    cliente: 'Lojas Americanas',
+    doc: '33.014.556/0001-96',
+    valorOriginal: 54300,
+    valorPago: 54300,
+    vencimento: '20/02/2026',
+    dataPagamento: '21/02/2026',
+    tipoBaixa: 'Automática',
+    status: 'Aprovado',
+    motivo: 'PIX recebido e conciliado'
+  },
+  {
+    id: 7,
+    cliente: 'Via Varejo (Casas Bahia)',
+    doc: '59.291.534/0001-67',
+    valorOriginal: 112000,
+    valorPago: 40000,
+    vencimento: '12/02/2026',
+    dataPagamento: '22/02/2026',
+    tipoBaixa: 'Parcial',
+    status: 'Aprovado',
+    motivo: '1ª parcela de renegociação',
+    responsavel: 'Carlos Almeida'
+  },
+  {
+    id: 8,
+    cliente: 'Ambev S/A',
+    doc: '02.808.708/0001-07',
+    valorOriginal: 89500,
+    valorPago: 89500,
+    vencimento: '25/02/2026',
+    dataPagamento: '25/02/2026',
+    tipoBaixa: 'Manual',
+    status: 'Baixado',
+    motivo: 'Crédito de rebate compensado',
+    responsavel: 'Ana Costa'
+  },
+  {
+    id: 9,
+    cliente: 'Grupo Boticário',
+    doc: '04.566.821/0001-42',
+    valorOriginal: 28750,
+    valorPago: 28750,
+    vencimento: '27/02/2026',
+    dataPagamento: '28/02/2026',
+    tipoBaixa: 'Automática',
+    status: 'Aguardando Validação',
+    motivo: 'TED recebido com 1 dia de atraso'
+  },
+  {
+    id: 10,
+    cliente: 'Havan Lojas de Departamento',
+    doc: '01.532.882/0001-30',
+    valorOriginal: 73400,
+    valorPago: 25000,
+    vencimento: '01/03/2026',
+    dataPagamento: '03/03/2026',
+    tipoBaixa: 'Parcial',
+    status: 'Aguardando Validação',
+    motivo: 'Pagamento parcial aguardando saldo',
+    responsavel: 'Pedro Mendes'
+  },
+];
+
+const statusFilters = [
+  { id: 'todos', label: 'Todos' },
+  { id: 'Aguardando Validação', label: 'Aguardando' },
+  { id: 'Aprovado', label: 'Aprovados' },
+  { id: 'Baixado', label: 'Baixados' },
 ];
 
 export function BaixasPanel() {
@@ -76,19 +158,26 @@ export function BaixasPanel() {
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showBaixaModal, setShowBaixaModal] = useState(false);
   const [search, setSearch] = useState('');
+  const [activeStatusFilter, setActiveStatusFilter] = useState('todos');
 
   const filteredBaixas = useMemo(() => {
-    if (!search.trim()) return mockTitulos;
-    const term = search.toLowerCase();
-    return mockTitulos.filter(t =>
-      t.cliente.toLowerCase().includes(term) ||
-      t.doc?.toLowerCase().includes(term) ||
-      t.tipoBaixa.toLowerCase().includes(term) ||
-      t.status.toLowerCase().includes(term) ||
-      t.motivo?.toLowerCase().includes(term) ||
-      t.responsavel?.toLowerCase().includes(term)
-    );
-  }, [search]);
+    let items = mockTitulos;
+    if (activeStatusFilter !== 'todos') {
+      items = items.filter(t => t.status === activeStatusFilter);
+    }
+    if (search.trim()) {
+      const term = search.toLowerCase();
+      items = items.filter(t =>
+        t.cliente.toLowerCase().includes(term) ||
+        t.doc?.toLowerCase().includes(term) ||
+        t.tipoBaixa.toLowerCase().includes(term) ||
+        t.status.toLowerCase().includes(term) ||
+        t.motivo?.toLowerCase().includes(term) ||
+        t.responsavel?.toLowerCase().includes(term)
+      );
+    }
+    return items;
+  }, [search, activeStatusFilter]);
 
   const aguardandoValidacao = mockTitulos.filter(t => t.status === 'Aguardando Validação').length;
   const aprovados = mockTitulos.filter(t => t.status === 'Aprovado').length;
@@ -132,6 +221,9 @@ export function BaixasPanel() {
           searchPlaceholder="Buscar baixa..."
           searchValue={search}
           onSearchChange={setSearch}
+          filters={statusFilters}
+          activeFilter={activeStatusFilter}
+          onFilterChange={setActiveStatusFilter}
           rightActions={
             <button className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
               <Download className="w-4 h-4" />
@@ -193,42 +285,42 @@ export function BaixasPanel() {
       }
     >
       {/* Tipos de Baixa */}
-      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-        <h2 className="text-xl font-bold text-japhub-black mb-4">Tipos de Baixa</h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <Bot className="w-6 h-6" />
-              <h3 className="font-bold text-base">Automática</h3>
+      <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
+        <h2 className="text-base font-bold text-japhub-black mb-3">Tipos de Baixa</h2>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <Bot className="w-4 h-4" />
+              <h3 className="font-bold text-sm">Automática</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium mb-3">boleto, pix, cartão, crédito fornecedor</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium">
+            <p className="text-xs text-japhub-gray-medium mb-2">boleto, pix, cartão, crédito fornecedor</p>
+            <div className="text-xs space-y-0.5 text-japhub-gray-medium">
               <div>• Identificação automática do pagamento</div>
               <div>• Baixa imediata após conciliação</div>
               <div>• Sem necessidade de aprovação manual</div>
             </div>
           </div>
 
-          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <Hand className="w-6 h-6" />
-              <h3 className="font-bold text-base">Manual</h3>
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <Hand className="w-4 h-4" />
+              <h3 className="font-bold text-sm">Manual</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium mb-3">ajustes, acordos especiais (com alçada)</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium">
+            <p className="text-xs text-japhub-gray-medium mb-2">ajustes, acordos especiais (com alçada)</p>
+            <div className="text-xs space-y-0.5 text-japhub-gray-medium">
               <div>• Requer aprovação do responsável</div>
               <div>• Documentação obrigatória do motivo</div>
               <div>• Auditoria completa da operação</div>
             </div>
           </div>
 
-          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-5">
-            <div className="flex items-center gap-3 mb-3">
-              <Split className="w-6 h-6" />
-              <h3 className="font-bold text-base">Parcial</h3>
+          <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+            <div className="flex items-center gap-2 mb-2">
+              <Split className="w-4 h-4" />
+              <h3 className="font-bold text-sm">Parcial</h3>
             </div>
-            <p className="text-sm text-japhub-gray-medium mb-3">pagamentos parciais ou entrada de acordo</p>
-            <div className="text-sm space-y-1 text-japhub-gray-medium">
+            <p className="text-xs text-japhub-gray-medium mb-2">pagamentos parciais ou entrada de acordo</p>
+            <div className="text-xs space-y-0.5 text-japhub-gray-medium">
               <div>• Sistema recalcula saldo automaticamente</div>
               <div>• Título permanece ativo</div>
               <div>• Reposicionamento na régua de cobrança</div>

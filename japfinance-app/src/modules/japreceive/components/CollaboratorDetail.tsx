@@ -77,6 +77,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   const [loadingDetalhe, setLoadingDetalhe] = useState(true);
   const [notasEnviadas, setNotasEnviadas] = useState<JapReceiveNotaItem[]>([]);
   const [loadingNotas, setLoadingNotas] = useState(true);
+  const [searchActivity, setSearchActivity] = useState('');
 
   useEffect(() => {
     let cancelled = false;
@@ -121,6 +122,13 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
   const currentLevel = getPerformanceLevel(collaborator.performance);
   const metaCumprida = collaborator.metaCumprida ?? collaborator.collected >= collaborator.meta;
 
+  const filteredActivities = searchActivity.trim()
+    ? recentActivitiesData.filter(a => {
+        const term = searchActivity.toLowerCase();
+        return a.action.toLowerCase().includes(term) || a.client.toLowerCase().includes(term) || a.result.toLowerCase().includes(term);
+      })
+    : recentActivitiesData;
+
   const handleExportReport = () => {
     // Em produção: chamar API para gerar e baixar relatório
     alert('Exportar Relatório: em breve integração com backend.');
@@ -145,6 +153,9 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
               Voltar ao Painel
             </button>
           }
+          searchPlaceholder="Buscar atividade..."
+          searchValue={searchActivity}
+          onSearchChange={setSearchActivity}
           rightActions={
             <button
               type="button"
@@ -463,7 +474,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
         <div className="bg-white rounded-xl border-2 border-japhub-gray-light p-6">
           <h2 className="text-xl font-bold text-japhub-black mb-6">Atividades Recentes</h2>
           <div className="space-y-4">
-            {recentActivitiesData.map((activity, index) => (
+            {filteredActivities.map((activity, index) => (
               <div key={index} className="border-l-4 border-japhub-gray-medium/30 bg-japhub-gray-light rounded-r-[12px] p-4">
                 <div className="flex items-start justify-between mb-2">
                   <div className="flex-1">

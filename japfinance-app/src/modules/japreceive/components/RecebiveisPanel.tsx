@@ -52,7 +52,7 @@ const mockReceivablesDetailed = [
     vlNominal: 45000,
     vlTitulo: 45000,
     saldoTitulo: 45000,
-    doc: '12.345.678/0001-90',
+    doc: '04.149.079/0001-34',
     tipoPessoa: 'Jurídica',
     razaoSocial: 'Bemol Comércio e Indústria LTDA',
     endereco: 'Av. Torquato Tapajós, 7950',
@@ -83,7 +83,7 @@ const mockReceivablesDetailed = [
     razaoSocial: 'Magazine Luiza S/A',
     endereco: 'Rua Arnulfo de Lima, 2385',
     bairro: 'Vila Santa Cruz',
-    cep: '14.403-471',
+    cep: '14403-471',
     telefone: '(16) 3509-9000',
     email: 'cobranca@magazineluiza.com.br'
   },
@@ -162,6 +162,83 @@ const mockReceivablesDetailed = [
     cep: '04696-000',
     telefone: '(11) 5643-4000',
     email: 'financeiro@riachuelo.com.br'
+  },
+  {
+    id: 6,
+    tipo: 'Boleto/Pix',
+    descricao: 'Lojas Americanas - Fatura 003789',
+    valor: 58200,
+    dataPrevisao: '07/03/2026',
+    banco: 'Banco do Brasil',
+    nossoNumero: '000098765432',
+    status: 'Previsto',
+    empresa: 'JAPURA',
+    estabelecimento: 'Filial 01',
+    tipoDoc: 'DUP',
+    nmTitulo: '5590/1',
+    sitCobranca: 'NORMAL',
+    vlNominal: 58200,
+    vlTitulo: 58200,
+    saldoTitulo: 58200,
+    doc: '33.014.556/0001-96',
+    tipoPessoa: 'Jurídica',
+    razaoSocial: 'B2W Companhia Digital',
+    endereco: 'Rua Sacadura Cabral, 102',
+    bairro: 'Gamboa',
+    cep: '20081-902',
+    telefone: '(21) 3037-5820',
+    email: 'financeiro@americanas.com.br'
+  },
+  {
+    id: 7,
+    tipo: 'Cartão',
+    descricao: 'Parcela 5/10 - Casas Bahia',
+    valor: 12350,
+    dataPrevisao: '05/03/2026',
+    banco: 'Cielo',
+    nsu: '987654321098',
+    status: 'Atrasado',
+    empresa: 'MSM',
+    estabelecimento: 'Loja 03',
+    tipoDoc: 'DUP',
+    nmTitulo: '6677/5',
+    sitCobranca: 'NORMAL',
+    vlNominal: 12350,
+    vlTitulo: 12350,
+    saldoTitulo: 12350,
+    doc: '59.291.534/0001-67',
+    tipoPessoa: 'Jurídica',
+    razaoSocial: 'Via Varejo S/A',
+    endereco: 'Rua João Pessoa, 83',
+    bairro: 'Centro',
+    cep: '09520-010',
+    telefone: '(11) 4003-4688',
+    email: 'cobranca@viavarejo.com.br'
+  },
+  {
+    id: 8,
+    tipo: 'Transferência/Depósito',
+    descricao: 'Natura Cosméticos - TED acordo',
+    valor: 41000,
+    dataPrevisao: '06/03/2026',
+    banco: 'Itaú',
+    status: 'Conciliado',
+    empresa: 'JAPURA',
+    estabelecimento: 'Matriz',
+    tipoDoc: 'NP',
+    nmTitulo: '9102/1',
+    sitCobranca: 'NORMAL',
+    vlNominal: 41000,
+    vlTitulo: 41000,
+    saldoTitulo: 0,
+    doc: '71.673.990/0001-77',
+    tipoPessoa: 'Jurídica',
+    razaoSocial: 'Natura Cosméticos S/A',
+    endereco: 'Rodovia Anhanguera, Km 30.5',
+    bairro: 'Cajamar',
+    cep: '07750-000',
+    telefone: '(11) 4446-2000',
+    email: 'financeiro@natura.com.br'
   },
 ];
 
@@ -337,53 +414,53 @@ export function RecebiveisPanel() {
     >
       {/* Info Tipos de Recebíveis */}
       {showTypesInfo && (
-        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-xl font-bold text-japhub-black">Tipos de Recebíveis</h2>
+        <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-4">
+          <div className="flex items-center justify-between mb-3">
+            <h2 className="text-base font-bold text-japhub-black">Tipos de Recebíveis</h2>
             <button onClick={() => setShowTypesInfo(false)} className="text-japhub-gray-medium hover:text-japhub-gray-dark">
-              <X className="w-5 h-5" />
+              <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <CreditCard className="w-5 h-5" />
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <CreditCard className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Cartão</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium">
+              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
                 <li>• Parcelas futuras</li>
                 <li>• Datas previstas</li>
                 <li>• Taxas e antecipações</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <FileText className="w-5 h-5" />
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <FileText className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Boleto / Pix</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium">
+              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
                 <li>• Emissão e retorno bancário</li>
                 <li>• Identificação automática</li>
                 <li>• Título baixado automaticamente</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <TrendingUp className="w-5 h-5" />
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <TrendingUp className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Crédito Fornecedor</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium">
+              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
                 <li>• Rebates e bonificações</li>
                 <li>• Notas de crédito</li>
                 <li>• Não gera cobrança</li>
               </ul>
             </div>
-            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-4">
-              <div className="flex items-center gap-2 mb-3">
-                <Building className="w-5 h-5" />
+            <div className="bg-white border border-japhub-gray-medium/15 text-japhub-gray-dark rounded-lg p-3">
+              <div className="flex items-center gap-2 mb-2">
+                <Building className="w-4 h-4" />
                 <h3 className="font-bold text-sm">Transferência</h3>
               </div>
-              <ul className="text-sm space-y-1 text-japhub-gray-medium">
+              <ul className="text-xs space-y-0.5 text-japhub-gray-medium">
                 <li>• Lançamento manual</li>
                 <li>• Vinculação ao extrato</li>
                 <li>• Link com título</li>
