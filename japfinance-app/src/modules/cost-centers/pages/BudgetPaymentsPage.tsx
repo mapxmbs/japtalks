@@ -67,11 +67,11 @@ export const BudgetPaymentsPage = () => {
               <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
                   {['Data', 'Fornecedor', 'Item', 'Categoria'].map((h) => (
-                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
-                  <th className="text-right p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Valor</th>
+                  <th className="text-right p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">Valor</th>
                   {['Status', 'Documento'].map((h) => (
-                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
                 </tr>
               </thead>
@@ -83,7 +83,7 @@ export const BudgetPaymentsPage = () => {
                     <td className="p-3 text-japhub-gray-dark">{p.item}</td>
                     <td className="p-3 text-japhub-gray-medium">{p.categoria}</td>
                     <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(p.valor)}</td>
-                    <td className="p-3"><span className="rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark">{p.status}</span></td>
+                    <td className="p-3"><span className="rounded-md bg-japhub-gray-light px-2 py-0.5 text-sm font-medium text-japhub-gray-dark">{p.status}</span></td>
                     <td className="p-3 text-japhub-gray-medium">{p.numeroDocumento ?? '—'}</td>
                   </tr>
                 ))}

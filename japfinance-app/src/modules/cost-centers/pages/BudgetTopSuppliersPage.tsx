@@ -80,12 +80,12 @@ export const BudgetTopSuppliersPage = () => {
               <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
                   {['Fornecedor', 'CNPJ', 'Categoria'].map((h) => (
-                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
                   {['Valor total', 'Pagamentos'].map((h) => (
-                    <th key={h} className="text-right p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-right p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
-                  <th className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Último pagamento</th>
+                  <th className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">Último pagamento</th>
                 </tr>
               </thead>
               <tbody>

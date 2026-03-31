@@ -155,18 +155,18 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           <h3 className="text-sm font-semibold text-japhub-gray-dark font-sans">
             Insights Operacionais
           </h3>
-          <p className="text-xs text-japhub-gray-medium mt-1">
+          <p className="text-sm text-japhub-gray-medium mt-1">
             Análise detalhada de solicitações de pagamento do centro de custo
           </p>
         </div>
         <button
           onClick={() => setShowFilters(!showFilters)}
-          className="text-xs font-medium text-japhub-gray-dark flex items-center gap-2 rounded-lg border border-japhub-gray-medium/12 bg-white px-4 py-2 transition-colors hover:bg-japhub-gray-light flex-shrink-0"
+          className="text-sm font-medium text-japhub-gray-dark flex items-center gap-2 rounded-lg border border-japhub-gray-medium/12 bg-white px-4 py-2 transition-colors hover:bg-japhub-gray-light flex-shrink-0"
         >
           <Filter className="h-4 w-4" />
           Filtros
           {hasActiveFilters && (
-            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-xs font-semibold text-white">
+            <span className="flex h-5 w-5 items-center justify-center rounded-full bg-japhub-gray-dark text-sm font-semibold text-white">
               {[itemId, category, supplierName, dueStart, selectedStatuses.length > 0].filter(Boolean).length}
             </span>
           )}
@@ -179,7 +179,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
             {/* Item */}
             <div>
-              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Item
               </label>
               <select
@@ -201,7 +201,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Categoria */}
             <div>
-              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Categoria
               </label>
               <select
@@ -223,7 +223,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Fornecedor */}
             <div>
-              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Fornecedor
               </label>
               <input
@@ -240,7 +240,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
 
             {/* Período */}
             <div>
-              <label className="text-xs font-medium text-japhub-gray-medium mb-2 block">
+              <label className="text-sm font-medium text-japhub-gray-medium mb-2 block">
                 Período (Vencimento)
               </label>
               <div className="flex gap-2">
@@ -270,7 +270,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             <div className="mt-4 flex justify-end">
               <button
                 onClick={clearFilters}
-                className="text-xs font-medium text-japhub-gray-medium hover:text-japhub-gray-dark flex items-center gap-2 transition-colors"
+                className="text-sm font-medium text-japhub-gray-medium hover:text-japhub-gray-dark flex items-center gap-2 transition-colors"
               >
                 <X className="h-4 w-4" />
                 Limpar filtros
@@ -301,14 +301,14 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   title={`Clique para ${isSelected ? 'remover' : 'adicionar'} filtro`}
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <span className={`text-xs font-semibold uppercase tracking-wide truncate flex-1 ${
+                    <span className={`text-sm font-semibold uppercase tracking-wide truncate flex-1 ${
                       isSelected ? 'text-info-700' : 'text-japhub-gray-medium'
                     }`}>
                       {statusLabels[statusItem.status] || statusItem.status}
                     </span>
                     {isSelected && (
                       <div className="flex-shrink-0 h-4 w-4 rounded-full bg-info-500 flex items-center justify-center">
-                        <span className="text-white text-xs">✓</span>
+                        <span className="text-white text-sm">✓</span>
                       </div>
                     )}
                   </div>
@@ -332,7 +332,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
           </div>
           {selectedStatuses.length > 0 && (
             <div className="mt-4 pt-4 border-t border-japhub-gray-medium/12 flex items-center justify-between">
-              <span className="text-xs text-japhub-gray-medium">
+              <span className="text-sm text-japhub-gray-medium">
                 Filtrando por {selectedStatuses.length} status selecionado{selectedStatuses.length > 1 ? 's' : ''}
               </span>
               <button
@@ -385,7 +385,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             Detalhamento de Solicitações
           </h4>
           {data?.pagination && (
-            <span className="text-xs text-japhub-gray-medium">
+            <span className="text-sm text-japhub-gray-medium">
               {data.pagination.total} solicitaç{data.pagination.total === 1 ? 'ão' : 'ões'} encontrada{data.pagination.total === 1 ? '' : 's'}
             </span>
           )}
@@ -413,32 +413,32 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 <thead className="border-y border-japhub-gray-medium/12 bg-japhub-gray-light/50">
                   <tr>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Status
                     </th>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Fornecedor/Item
                     </th>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Categoria
                     </th>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-right"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-right"
                     >
                       Valor
                     </th>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Vencimento
                     </th>
                     <th
-                      className="font-sans text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
+                      className="font-sans text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium px-4 py-3 text-left"
                     >
                       Criado em
                     </th>
@@ -448,7 +448,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                   {data.data.map((request: any) => (
                     <tr key={request.id} className="transition-colors hover:bg-japhub-gray-light/30">
                       <td className="whitespace-nowrap px-4 py-3 text-sm">
-                        <span className="inline-flex rounded-full px-2 py-1 text-xs font-semibold bg-info-100 text-info-700">
+                        <span className="inline-flex rounded-full px-2 py-1 text-sm font-semibold bg-info-100 text-info-700">
                           {statusLabels[request.status] || request.status}
                         </span>
                       </td>
@@ -457,12 +457,12 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                           {request.supplierName || 'Sem fornecedor'}
                         </div>
                         {request.item && (
-                          <div className="text-xs text-japhub-gray-medium truncate" title={request.item}>
+                          <div className="text-sm text-japhub-gray-medium truncate" title={request.item}>
                             {request.item}
                           </div>
                         )}
                         {request.isBatchRequest && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-warning-100 px-2 py-0.5 text-xs font-medium text-warning-700">
+                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-warning-100 px-2 py-0.5 text-sm font-medium text-warning-700">
                             Em lote ({request.items?.length || 0} itens)
                           </div>
                         )}
@@ -490,21 +490,21 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             {/* Paginação */}
             {data.pagination && data.pagination.pages > 1 && (
               <div className="flex items-center justify-between border-t border-japhub-gray-medium/12 bg-white px-4 py-3">
-                <div className="text-xs text-japhub-gray-medium">
+                <div className="text-sm text-japhub-gray-medium">
                   Página {data.pagination.page} de {data.pagination.pages} ({data.pagination.total} total)
                 </div>
                 <div className="flex gap-2">
                   <button
                     onClick={() => setPage(page - 1)}
                     disabled={page === 1}
-                    className="text-xs font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Anterior
                   </button>
                   <button
                     onClick={() => setPage(page + 1)}
                     disabled={page >= data.pagination.pages}
-                    className="text-xs font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="text-sm font-medium text-japhub-gray-dark rounded-lg border border-japhub-gray-medium/12 bg-white px-3 py-2 transition-colors hover:bg-japhub-gray-light disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     Próxima
                   </button>
@@ -533,7 +533,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             <div className="space-y-3">
               {data?.topItems?.slice(0, 10).map((item: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={item.itemName}>
@@ -545,7 +545,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 </div>
               ))}
               {(!data?.topItems || data.topItems.length === 0) && (
-                <p className="text-xs text-japhub-gray-medium italic">
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhum item encontrado
                 </p>
               )}
@@ -563,7 +563,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             <div className="space-y-3">
               {data?.topCategories?.slice(0, 10).map((cat: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={cat.category}>
@@ -575,7 +575,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 </div>
               ))}
               {(!data?.topCategories || data.topCategories.length === 0) && (
-                <p className="text-xs text-japhub-gray-medium italic">
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhuma categoria encontrada
                 </p>
               )}
@@ -593,7 +593,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
             <div className="space-y-3">
               {data?.topSuppliers?.slice(0, 10).map((supplier: any, index: number) => (
                 <div key={index} className="flex items-start gap-2 min-w-0">
-                  <span className="flex-shrink-0 text-xs font-semibold text-japhub-gray-medium w-5">
+                  <span className="flex-shrink-0 text-sm font-semibold text-japhub-gray-medium w-5">
                     {index + 1}.
                   </span>
                   <span className="flex-1 min-w-0 truncate text-sm text-japhub-gray-medium" title={supplier.supplierName}>
@@ -605,7 +605,7 @@ export const CostCenterExpenses = ({ costCenterId, year }: CostCenterExpensesPro
                 </div>
               ))}
               {(!data?.topSuppliers || data.topSuppliers.length === 0) && (
-                <p className="text-xs text-japhub-gray-medium italic">
+                <p className="text-sm text-japhub-gray-medium italic">
                   Nenhum fornecedor encontrado
                 </p>
               )}

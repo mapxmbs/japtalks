@@ -93,18 +93,18 @@ export const BudgetAlertsPage = () => {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-japhub-gray-dark">{TIPO_LABEL[a.tipo] ?? a.tipo}</p>
                 {(a.itemNome || a.codigoCentroCusto) && (
-                  <p className="mt-0.5 text-xs text-japhub-gray-medium">
+                  <p className="mt-0.5 text-sm text-japhub-gray-medium">
                     {a.codigoCentroCusto && <span>CC: {a.codigoCentroCusto}</span>}
                     {a.itemNome && <span className="ml-2">Item: {a.itemNome}</span>}
                   </p>
                 )}
                 {(a.valorOrcado != null || a.valorRealizado != null) && (
-                  <p className="mt-0.5 text-xs text-japhub-gray-medium">
+                  <p className="mt-0.5 text-sm text-japhub-gray-medium">
                     Orçado: {formatCurrencyBRL(a.valorOrcado)} · Realizado: {formatCurrencyBRL(a.valorRealizado)}
                     {a.pct != null && ` · ${a.pct.toFixed(1)}%`}
                   </p>
                 )}
-                <p className="mt-1.5 text-xs text-japhub-gray-medium/70">{new Date(a.createdAt).toLocaleString('pt-BR')}</p>
+                <p className="mt-1.5 text-sm text-japhub-gray-medium/70">{new Date(a.createdAt).toLocaleString('pt-BR')}</p>
               </div>
               {!a.resolvidoEm ? (
                 <button
@@ -115,7 +115,7 @@ export const BudgetAlertsPage = () => {
                   Resolver
                 </button>
               ) : (
-                <span className="flex items-center gap-1 text-xs text-japhub-gray-medium">
+                <span className="flex items-center gap-1 text-sm text-japhub-gray-medium">
                   <CheckCircle className="h-3.5 w-3.5" /> Resolvido
                 </span>
               )}

@@ -133,7 +133,7 @@ export const DepartmentsPage = () => {
                     <div className="flex-1 min-w-0">
                       <h3 className="text-sm font-semibold text-japhub-gray-dark truncate" title={department.name}>{department.name}</h3>
                       {department.description && (
-                        <p className="mt-0.5 text-xs text-japhub-gray-medium line-clamp-2" title={department.description}>{department.description}</p>
+                        <p className="mt-0.5 text-sm text-japhub-gray-medium line-clamp-2" title={department.description}>{department.description}</p>
                       )}
                     </div>
                     {hasAlert && (
@@ -142,7 +142,7 @@ export const DepartmentsPage = () => {
                   </div>
 
                   {department.manager && (
-                    <div className="mb-3 flex items-center gap-1.5 text-xs text-japhub-gray-medium pb-3 border-b border-japhub-gray-medium/10">
+                    <div className="mb-3 flex items-center gap-1.5 text-sm text-japhub-gray-medium pb-3 border-b border-japhub-gray-medium/10">
                       <span className="font-medium">Gestor:</span>
                       <span className="truncate" title={department.manager.name}>{department.manager.name}</span>
                     </div>
@@ -150,21 +150,21 @@ export const DepartmentsPage = () => {
 
                   <div className="space-y-2 mb-3 flex-1">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Orçamento</span>
-                      <span className="text-xs font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(totalBudget)}</span>
+                      <span className="text-sm text-japhub-gray-medium">Orçamento</span>
+                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(totalBudget)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Gasto</span>
-                      <span className="text-xs font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(totalSpent)}</span>
+                      <span className="text-sm text-japhub-gray-medium">Gasto</span>
+                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(totalSpent)}</span>
                     </div>
                     <div className="flex items-center justify-between pt-2 border-t border-japhub-gray-medium/10">
-                      <span className="text-xs font-medium text-japhub-gray-medium">Disponível</span>
+                      <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
                       <span className="text-base font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(totalAvailable)}</span>
                     </div>
 
                     {totalBudget > 0 && (
                       <div className="pt-1.5">
-                        <div className="mb-1 flex items-center justify-between text-xs">
+                        <div className="mb-1 flex items-center justify-between text-sm">
                           <span className="text-japhub-gray-medium">Uso do orçamento</span>
                           <span className="font-medium tabular-nums text-japhub-gray-dark">{usagePercent.toFixed(1)}%</span>
                         </div>
@@ -178,7 +178,7 @@ export const DepartmentsPage = () => {
                     )}
                   </div>
 
-                  <div className="flex items-center justify-between pt-3 border-t border-japhub-gray-medium/10 text-xs">
+                  <div className="flex items-center justify-between pt-3 border-t border-japhub-gray-medium/10 text-sm">
                     <span className="text-japhub-gray-medium">
                       {department.costCenters?.length ?? 0} centro{(department.costCenters?.length ?? 0) !== 1 ? 's' : ''} de custo
                     </span>

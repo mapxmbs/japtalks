@@ -152,8 +152,8 @@ export const BudgetDashboardPage = () => {
               return (
                 <div key={row.costCenterId} className="flex flex-col gap-1">
                   <div className="flex justify-between">
-                    <span className="text-xs font-medium text-japhub-gray-dark">{row.costCenterName || row.costCenterCode}</span>
-                    <span className="text-xs tabular-nums text-japhub-gray-medium">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
+                    <span className="text-sm font-medium text-japhub-gray-dark">{row.costCenterName || row.costCenterCode}</span>
+                    <span className="text-sm tabular-nums text-japhub-gray-medium">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-japhub-gray-light overflow-hidden">
                     <div className={`h-full rounded-full transition-all ${statusBar}`} style={{ width: `${Math.min(pct, 100)}%` }} />
@@ -169,7 +169,7 @@ export const BudgetDashboardPage = () => {
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
           <h3 className="mb-3 text-sm font-semibold text-japhub-gray-dark">Evolução mensal</h3>
           <div className="flex h-56 items-center justify-center rounded-lg bg-japhub-gray-light/40 border border-japhub-gray-medium/10">
-            <p className="text-xs text-japhub-gray-medium">Gráfico orçado vs. realizado (backend)</p>
+            <p className="text-sm text-japhub-gray-medium">Gráfico orçado vs. realizado (backend)</p>
           </div>
         </div>
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
@@ -187,7 +187,7 @@ export const BudgetDashboardPage = () => {
                   </div>
                   <div>
                     <p className="text-sm font-medium text-japhub-gray-dark">{link.title}</p>
-                    <p className="text-xs text-japhub-gray-medium">{link.desc}</p>
+                    <p className="text-sm text-japhub-gray-medium">{link.desc}</p>
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-japhub-gray-medium/60" />

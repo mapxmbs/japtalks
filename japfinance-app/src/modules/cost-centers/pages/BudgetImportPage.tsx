@@ -56,12 +56,12 @@ export const BudgetImportPage = () => {
           <FileSpreadsheet className="h-4 w-4 text-japhub-gray-medium" />
           Formato esperado
         </h3>
-        <p className="mb-3 text-xs text-japhub-gray-medium">
+        <p className="mb-3 text-sm text-japhub-gray-medium">
           Colunas: <strong>Item</strong> · <strong>Código CC</strong> · <strong>Categoria</strong> · <strong>Janeiro</strong> a <strong>Dezembro</strong> (valores numéricos). O código do centro de custo deve existir na base do JAPFinance.
         </p>
 
         <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light/40 p-3 mb-4">
-          <p className="text-xs text-japhub-gray-dark">
+          <p className="text-sm text-japhub-gray-dark">
             <strong>Regras:</strong> Código CC validado contra a base; itens inválidos rejeitados e listados no relatório; reimportação substitui valores do período (histórico versionado).
           </p>
         </div>
@@ -73,7 +73,7 @@ export const BudgetImportPage = () => {
             <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} className="sr-only" />
           </label>
           {file && (
-            <span className="self-center text-xs text-japhub-gray-medium">{file.name}</span>
+            <span className="self-center text-sm text-japhub-gray-medium">{file.name}</span>
           )}
           <Button variant="primary" onClick={handleSubmit} disabled={!file || isUploading} isLoading={isUploading}>
             {isUploading ? 'Enviando...' : 'Importar'}
@@ -84,19 +84,19 @@ export const BudgetImportPage = () => {
       {result && (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
           <h3 className="mb-1.5 text-sm font-semibold text-japhub-gray-dark">Resultado da importação</h3>
-          <p className="text-xs text-japhub-gray-medium">
+          <p className="text-sm text-japhub-gray-medium">
             Processadas: <strong>{result.processed}</strong> · Rejeitadas: <strong>{result.rejected}</strong>
           </p>
           {result.errors && result.errors.length > 0 && (
             <ul className="mt-3 space-y-1">
               {result.errors.slice(0, 20).map((err, i) => (
-                <li key={i} className="flex items-center gap-1.5 text-xs text-japhub-gray-medium">
+                <li key={i} className="flex items-center gap-1.5 text-sm text-japhub-gray-medium">
                   <AlertCircle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
                   Linha {err.row}: {err.message}
                 </li>
               ))}
               {result.errors.length > 20 && (
-                <li className="text-xs text-japhub-gray-medium">… e mais {result.errors.length - 20} erros.</li>
+                <li className="text-sm text-japhub-gray-medium">… e mais {result.errors.length - 20} erros.</li>
               )}
             </ul>
           )}

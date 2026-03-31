@@ -83,12 +83,12 @@ export const BudgetLinesPage = () => {
               <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
                   {['Item', 'Código CC', 'Categoria'].map((h) => (
-                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
                   {['Orçado acum.', 'Realizado acum.', 'Saldo', '%'].map((h) => (
-                    <th key={h} className="text-right p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-right p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
-                  <th className="text-center p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">Status</th>
+                  <th className="text-center p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">Status</th>
                 </tr>
               </thead>
               <tbody>
@@ -102,7 +102,7 @@ export const BudgetLinesPage = () => {
                     <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.saldo)}</td>
                     <td className="p-3 text-right tabular-nums text-japhub-gray-medium">{row.pctConsumido.toFixed(1)}%</td>
                     <td className="p-3 text-center">
-                      <span className={`inline-flex px-2 py-0.5 rounded-md text-xs font-medium ${
+                      <span className={`inline-flex px-2 py-0.5 rounded-md text-sm font-medium ${
                         row.status === 'estouro' ? 'bg-red-50 text-red-700' :
                         row.status === 'atencao' ? 'bg-amber-50 text-amber-700' : 'bg-japhub-gray-light text-japhub-gray-dark'
                       }`}>

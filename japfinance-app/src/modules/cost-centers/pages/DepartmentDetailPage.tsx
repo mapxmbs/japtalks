@@ -167,7 +167,7 @@ export const DepartmentDetailPage = () => {
                 <span className="font-semibold text-japhub-gray-dark truncate max-w-[200px]">{department.name}</span>
               </div>
               {metrics.hasNegativeBalance && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-danger-100 px-2.5 py-0.5 text-xs font-semibold text-danger-700">
+                <span className="inline-flex items-center gap-1 rounded-full bg-danger-100 px-2.5 py-0.5 text-sm font-semibold text-danger-700">
                   <AlertTriangle className="h-3 w-3" />
                   Saldo Negativo
                 </span>
@@ -187,7 +187,7 @@ export const DepartmentDetailPage = () => {
       }
       notice={
         (department.description || department.manager) ? (
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-japhub-gray-medium">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-japhub-gray-medium">
             {department.description && <span>{department.description}</span>}
             {department.manager && (
               <span className="flex items-center gap-1">
@@ -214,9 +214,9 @@ export const DepartmentDetailPage = () => {
 
             <div className="grid gap-6 lg:grid-cols-3">
               <div className="space-y-4">
-                <h4 className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Identificação</h4>
+                <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Identificação</h4>
                 <div>
-                  <div className="mb-1 flex items-center gap-2 text-xs text-japhub-gray-medium">
+                  <div className="mb-1 flex items-center gap-2 text-sm text-japhub-gray-medium">
                     <Hash className="h-3.5 w-3.5" />
                     <span>Código</span>
                   </div>
@@ -225,11 +225,11 @@ export const DepartmentDetailPage = () => {
 
                 {costCenter.description && (
                   <div>
-                    <div className="mb-1 flex items-center gap-1.5 text-xs text-japhub-gray-medium">
+                    <div className="mb-1 flex items-center gap-1.5 text-sm text-japhub-gray-medium">
                       <FileText className="h-3.5 w-3.5" />
                       <span>Descrição</span>
                     </div>
-                    <p className="text-xs text-japhub-gray-dark line-clamp-2" title={costCenter.description}>{costCenter.description}</p>
+                    <p className="text-sm text-japhub-gray-dark line-clamp-2" title={costCenter.description}>{costCenter.description}</p>
                   </div>
                 )}
 
@@ -237,14 +237,14 @@ export const DepartmentDetailPage = () => {
                   {costCenter._count && (
                     <>
                       <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                        <div className="mb-0.5 flex items-center gap-1 text-xs text-japhub-gray-medium">
+                        <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
                           <FileText className="h-3.5 w-3.5" />
                           <span>Itens</span>
                         </div>
                         <div className="text-base font-semibold tabular-nums text-japhub-gray-dark">{costCenter._count.expenseItems || 0}</div>
                       </div>
                       <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                        <div className="mb-0.5 flex items-center gap-1 text-xs text-japhub-gray-medium">
+                        <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
                           <Receipt className="h-3.5 w-3.5" />
                           <span>Solicitações</span>
                         </div>
@@ -255,7 +255,7 @@ export const DepartmentDetailPage = () => {
 
                   {costCenter.tolerancePercentage != null && (
                     <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                      <div className="mb-0.5 flex items-center gap-1 text-xs text-japhub-gray-medium">
+                      <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
                         <Percent className="h-3.5 w-3.5" />
                         <span>Tolerância</span>
                       </div>
@@ -265,7 +265,7 @@ export const DepartmentDetailPage = () => {
 
                   {costCenter.priority && (
                     <div className="rounded-lg border border-japhub-gray-medium/12 bg-japhub-gray-light p-3">
-                      <div className="mb-0.5 flex items-center gap-1 text-xs text-japhub-gray-medium">
+                      <div className="mb-0.5 flex items-center gap-1 text-sm text-japhub-gray-medium">
                         <Star className="h-3.5 w-3.5" />
                         <span>Prioridade</span>
                       </div>
@@ -275,7 +275,7 @@ export const DepartmentDetailPage = () => {
 
                   {costCenter._count?.alerts != null && costCenter._count.alerts > 0 && (
                     <div className="rounded-lg border border-warning-200 bg-warning-50 p-3 col-span-2">
-                      <div className="mb-0.5 flex items-center gap-1 text-xs text-warning-700">
+                      <div className="mb-0.5 flex items-center gap-1 text-sm text-warning-700">
                         <Bell className="h-3.5 w-3.5" />
                         <span>Alertas Ativos</span>
                       </div>
@@ -287,23 +287,23 @@ export const DepartmentDetailPage = () => {
 
               {balance && (
                 <div className="space-y-4">
-                  <h4 className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Saldos</h4>
+                  <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Saldos</h4>
                   <div className="rounded-lg border border-japhub-gray-medium/12 bg-white p-3 space-y-2.5">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Orçamento Total</span>
-                      <span className="text-xs font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetTotal)}</span>
+                      <span className="text-sm text-japhub-gray-medium">Orçamento Total</span>
+                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetTotal)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Comprometido</span>
-                      <span className="text-xs font-semibold tabular-nums text-warning-600">{formatCurrencyBRL(balance.budgetCommitted)}</span>
+                      <span className="text-sm text-japhub-gray-medium">Comprometido</span>
+                      <span className="text-sm font-semibold tabular-nums text-warning-600">{formatCurrencyBRL(balance.budgetCommitted)}</span>
                     </div>
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Gasto</span>
-                      <span className="text-xs font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetSpent)}</span>
+                      <span className="text-sm text-japhub-gray-medium">Gasto</span>
+                      <span className="text-sm font-semibold tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(balance.budgetSpent)}</span>
                     </div>
                     <div className="border-t border-japhub-gray-medium/12 pt-3">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-medium text-japhub-gray-medium">Disponível</span>
+                        <span className="text-sm font-medium text-japhub-gray-medium">Disponível</span>
                         <span className={clsx('text-base font-semibold tabular-nums', balance.budgetAvailable < 0 ? 'text-danger-600' : 'text-success-600')}>
                           {formatCurrencyBRL(balance.budgetAvailable)}
                         </span>
@@ -315,10 +315,10 @@ export const DepartmentDetailPage = () => {
 
               {balance && balance.budgetTotal > 0 && (
                 <div className="space-y-4">
-                  <h4 className="text-xs font-medium uppercase tracking-wide text-japhub-gray-medium">Uso do Orçamento</h4>
+                  <h4 className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">Uso do Orçamento</h4>
                   <div className="rounded-lg border border-japhub-gray-medium/12 bg-white p-3">
                     <div className="mb-3 flex items-center justify-between">
-                      <span className="text-xs text-japhub-gray-medium">Percentual Utilizado</span>
+                      <span className="text-sm text-japhub-gray-medium">Percentual Utilizado</span>
                       <span className="text-xl font-semibold tabular-nums text-japhub-gray-dark">
                         {((balance.budgetSpent / balance.budgetTotal) * 100).toFixed(1)}%
                       </span>
@@ -332,7 +332,7 @@ export const DepartmentDetailPage = () => {
                       />
                     </div>
                     <div className="mt-4 pt-4 border-t border-japhub-gray-medium/12 space-y-2">
-                      <div className="flex items-center justify-between text-xs">
+                      <div className="flex items-center justify-between text-sm">
                         <span className="text-japhub-gray-medium">Status:</span>
                         <span className={`font-semibold ${
                           balance.budgetAvailable < 0 ? 'text-danger-600' : (balance.budgetSpent / balance.budgetTotal) * 100 > 80 ? 'text-warning-600' : 'text-success-600'
@@ -341,7 +341,7 @@ export const DepartmentDetailPage = () => {
                         </span>
                       </div>
                       {costCenter.createdAt && (
-                        <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center justify-between text-sm">
                           <span className="text-japhub-gray-medium">Criado em:</span>
                           <span className="font-medium text-japhub-gray-dark">{new Date(costCenter.createdAt).toLocaleDateString('pt-BR')}</span>
                         </div>

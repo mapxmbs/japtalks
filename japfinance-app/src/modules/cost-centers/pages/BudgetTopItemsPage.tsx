@@ -77,10 +77,10 @@ export const BudgetTopItemsPage = () => {
               <thead className="bg-japhub-gray-light/60 border-b border-japhub-gray-medium/12">
                 <tr>
                   {['Item', 'Categoria'].map((h) => (
-                    <th key={h} className="text-left p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-left p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
                   {['Orçado acum.', 'Realizado acum.', 'Desvio R$', 'Desvio %'].map((h) => (
-                    <th key={h} className="text-right p-3 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
+                    <th key={h} className="text-right p-3 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">{h}</th>
                   ))}
                 </tr>
               </thead>
