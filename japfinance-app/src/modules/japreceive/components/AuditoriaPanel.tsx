@@ -81,6 +81,10 @@ export function AuditoriaPanel() {
   const [activeSection, setActiveSection] = useState<'relatorios' | 'cadastros' | 'auditoria'>('relatorios');
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [search, setSearch] = useState('');
+  const [filterPeriodo, setFilterPeriodo] = useState('Últimos 30 dias');
+  const [filterUnidade, setFilterUnidade] = useState('Todas as unidades');
+  const [filterCarteira, setFilterCarteira] = useState('Todas as carteiras');
+  const [filterStatusRel, setFilterStatusRel] = useState('Todos os status');
 
   const filteredAuditLogs = useMemo(() => {
     if (!search.trim()) return mockAuditLogs;
@@ -147,7 +151,11 @@ export function AuditoriaPanel() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
-                <select className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15">
+                <select
+                  value={filterPeriodo}
+                  onChange={e => setFilterPeriodo(e.target.value)}
+                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+                >
                   <option>Últimos 7 dias</option>
                   <option>Últimos 30 dias</option>
                   <option>Últimos 90 dias</option>
@@ -158,7 +166,11 @@ export function AuditoriaPanel() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Unidade</label>
-                <select className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15">
+                <select
+                  value={filterUnidade}
+                  onChange={e => setFilterUnidade(e.target.value)}
+                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+                >
                   <option>Todas as unidades</option>
                   <option>Manaus - AM</option>
                   <option>São Paulo - SP</option>
@@ -168,7 +180,11 @@ export function AuditoriaPanel() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Carteira</label>
-                <select className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15">
+                <select
+                  value={filterCarteira}
+                  onChange={e => setFilterCarteira(e.target.value)}
+                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+                >
                   <option>Todas as carteiras</option>
                   <option>Varejo</option>
                   <option>Atacado</option>
@@ -178,7 +194,11 @@ export function AuditoriaPanel() {
               </div>
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Status</label>
-                <select className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15">
+                <select
+                  value={filterStatusRel}
+                  onChange={e => setFilterStatusRel(e.target.value)}
+                  className="w-full h-9 px-3 bg-white border border-japhub-gray-medium/20 rounded-lg text-sm text-japhub-gray-dark focus:outline-none focus:ring-1 focus:ring-japhub-gray-dark/15"
+                >
                   <option>Todos os status</option>
                   <option>A vencer</option>
                   <option>Vencido</option>
@@ -188,11 +208,19 @@ export function AuditoriaPanel() {
               </div>
             </div>
             <div className="mt-6 flex gap-3">
-              <button className="flex-1 px-6 py-2.5 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2">
+              <button
+                type="button"
+                onClick={() => alert(`Filtros aplicados:\nPeríodo: ${filterPeriodo}\nUnidade: ${filterUnidade}\nCarteira: ${filterCarteira}\nStatus: ${filterStatusRel}`)}
+                className="flex-1 px-6 py-2.5 h-9 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center justify-center gap-2"
+              >
                 <Filter className="w-4 h-4" />
                 Aplicar Filtros
               </button>
-              <button className="px-6 py-2.5 h-9 bg-transparent border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-colors">
+              <button
+                type="button"
+                onClick={() => { setFilterPeriodo('Últimos 30 dias'); setFilterUnidade('Todas as unidades'); setFilterCarteira('Todas as carteiras'); setFilterStatusRel('Todos os status'); }}
+                className="px-6 py-2.5 h-9 bg-transparent border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-black text-sm font-medium rounded-lg transition-colors"
+              >
                 Limpar
               </button>
             </div>
@@ -204,7 +232,28 @@ export function AuditoriaPanel() {
                 <h3 className="text-base font-bold text-japhub-black">
                   {reportTypes.find(r => r.id === selectedReport)?.label ?? 'Relatório'}
                 </h3>
-                <button className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const label = reportTypes.find(r => r.id === selectedReport)?.label ?? 'Relatório';
+                    const rows = [
+                      ['Métrica', 'Valor'],
+                      ['Valor Recuperado', 'R$ 3.341.000'],
+                      ['Taxa de Recuperação', '68,5%'],
+                      ['Títulos em Aberto', '1.847'],
+                      ['Prazo Médio (dias)', '32'],
+                    ];
+                    const csv = rows.map(r => r.join(';')).join('\n');
+                    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `relatorio-${label.toLowerCase()}-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors flex items-center gap-2"
+                >
                   <Download className="w-4 h-4" />
                   Exportar PDF
                 </button>
@@ -401,13 +450,13 @@ export function AuditoriaPanel() {
                 <tbody className="divide-y divide-[#F0EFEE] bg-white">
                   {filteredAuditLogs.map((log) => (
                     <tr key={log.id} className="hover:bg-japhub-gray-light transition-colors">
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">#{log.id}</td>
-                      <td className="px-6 py-4 text-sm font-semibold text-japhub-black">{log.usuario}</td>
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.acao}</td>
-                      <td className="px-6 py-4 text-sm font-sans tabular-nums text-japhub-gray-medium">{log.titulo}</td>
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.cliente}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-[100px] truncate">#{log.id}</td>
+                      <td className="px-6 py-4 text-sm font-semibold text-japhub-black max-w-[180px] truncate">{log.usuario}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-[180px] truncate">{log.acao}</td>
+                      <td className="px-6 py-4 text-sm font-sans tabular-nums text-japhub-gray-medium max-w-[100px] truncate">{log.titulo}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-[180px] truncate">{log.cliente}</td>
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.dataHora}</td>
-                      <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.detalhes}</td>
+                      <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-[200px] truncate">{log.detalhes}</td>
                     </tr>
                   ))}
                 </tbody>

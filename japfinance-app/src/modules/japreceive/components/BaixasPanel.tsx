@@ -154,6 +154,7 @@ const statusFilters = [
 ];
 
 export function BaixasPanel() {
+  const [titulos, setTitulos] = useState<TituloBaixa[]>(mockTitulos);
   const [selectedTitulo, setSelectedTitulo] = useState<TituloBaixa | null>(null);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showBaixaModal, setShowBaixaModal] = useState(false);
@@ -161,7 +162,7 @@ export function BaixasPanel() {
   const [activeStatusFilter, setActiveStatusFilter] = useState('todos');
 
   const filteredBaixas = useMemo(() => {
-    let items = mockTitulos;
+    let items = titulos;
     if (activeStatusFilter !== 'todos') {
       items = items.filter(t => t.status === activeStatusFilter);
     }
@@ -177,12 +178,12 @@ export function BaixasPanel() {
       );
     }
     return items;
-  }, [search, activeStatusFilter]);
+  }, [titulos, search, activeStatusFilter]);
 
-  const aguardandoValidacao = mockTitulos.filter(t => t.status === 'Aguardando Validação').length;
-  const aprovados = mockTitulos.filter(t => t.status === 'Aprovado').length;
-  const baixados = mockTitulos.filter(t => t.status === 'Baixado').length;
-  const totalValorBaixado = mockTitulos.filter(t => t.status === 'Baixado').reduce((sum, t) => sum + t.valorPago, 0);
+  const aguardandoValidacao = titulos.filter(t => t.status === 'Aguardando Validação').length;
+  const aprovados = titulos.filter(t => t.status === 'Aprovado').length;
+  const baixados = titulos.filter(t => t.status === 'Baixado').length;
+  const totalValorBaixado = titulos.filter(t => t.status === 'Baixado').reduce((sum, t) => sum + t.valorPago, 0);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -211,7 +212,25 @@ export function BaixasPanel() {
   };
 
   const handleDarBaixa = (titulo: TituloBaixa) => {
-    alert(`Baixa confirmada!\n\nTítulo: ${titulo.cliente}\nValor: R$ ${titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\nTipo: ${titulo.tipoBaixa}\n\n✅ Sistema recalculou saldo e reposicionou o título.`);
+    setTitulos(prev => prev.map(t =>
+      t.id === titulo.id ? { ...t, status: 'Baixado' as const } : t
+    ));
+    alert(`Baixa confirmada!\n\nTítulo: ${titulo.cliente}\nValor: R$ ${titulo.valorPago.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}\nTipo: ${titulo.tipoBaixa}\n\nSistema recalculou saldo e reposicionou o título.`);
+  };
+
+  const handleExportBaixas = () => {
+    const rows = [
+      ['Cliente', 'CNPJ', 'Valor Original', 'Valor Pago', 'Vencimento', 'Dt. Pagamento', 'Tipo Baixa', 'Status', 'Motivo', 'Responsável'],
+      ...filteredBaixas.map(t => [t.cliente, t.doc ?? '', String(t.valorOriginal), String(t.valorPago), t.vencimento, t.dataPagamento, t.tipoBaixa, t.status, t.motivo ?? '', t.responsavel ?? '']),
+    ];
+    const csv = rows.map(r => r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `baixas-japreceive-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   return (
@@ -225,7 +244,11 @@ export function BaixasPanel() {
           activeFilter={activeStatusFilter}
           onFilterChange={setActiveStatusFilter}
           rightActions={
-            <button className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors">
+            <button
+              type="button"
+              onClick={handleExportBaixas}
+              className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+            >
               <Download className="w-4 h-4" />
               Exportar
             </button>
@@ -358,9 +381,9 @@ export function BaixasPanel() {
               {filteredBaixas.map((titulo) => (
                 <tr key={titulo.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                   <td className="px-6 py-4">
-                    <div>
-                      <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
-                      <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
+                    <div className="max-w-[200px]">
+                      <p className="text-sm font-semibold text-japhub-black truncate">{titulo.cliente}</p>
+                      <p className="text-sm text-japhub-gray-medium truncate">{titulo.doc}</p>
                     </div>
                   </td>
                   <td className="px-6 py-4 text-sm font-bold text-japhub-black">

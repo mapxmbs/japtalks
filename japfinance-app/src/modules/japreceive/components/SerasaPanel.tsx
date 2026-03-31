@@ -397,9 +397,9 @@ export function SerasaPanel() {
                 filteredTitulos.map((titulo) => (
                   <tr key={titulo.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                     <td className="px-6 py-4">
-                      <div>
-                        <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
-                        <p className="text-sm text-japhub-gray-medium">{titulo.doc}</p>
+                      <div className="max-w-[200px]">
+                        <p className="text-sm font-semibold text-japhub-black truncate">{titulo.cliente}</p>
+                        <p className="text-sm text-japhub-gray-medium truncate">{titulo.doc}</p>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm font-bold text-japhub-black">
@@ -527,9 +527,9 @@ export function SerasaPanel() {
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
           <div className="bg-white rounded-xl max-w-3xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Título em Serasa</h2>
-                <p className="text-sm text-japhub-gray-medium">{selectedTitulo.cliente}</p>
+                <p className="text-sm text-japhub-gray-medium truncate">{selectedTitulo.cliente}</p>
               </div>
               <button onClick={() => setShowDetailModal(false)} className="text-japhub-gray-medium hover:text-japhub-black">
                 <X className="w-6 h-6" />
@@ -566,7 +566,11 @@ export function SerasaPanel() {
                   <h3 className="text-sm font-bold text-japhub-black mb-3">Protocolo Serasa</h3>
                   <div className="flex items-center justify-between">
                     <span className="font-sans tabular-nums text-sm font-bold text-japhub-black">{selectedTitulo.protocolo}</span>
-                    <button className="px-3 py-1 h-8 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors">
+                    <button
+                      type="button"
+                      onClick={() => { navigator.clipboard.writeText(selectedTitulo.protocolo ?? '').then(() => alert('Protocolo copiado!')); }}
+                      className="px-3 py-1 h-8 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors"
+                    >
                       Copiar
                     </button>
                   </div>
@@ -642,7 +646,11 @@ export function SerasaPanel() {
                 Fechar
               </button>
               {selectedTitulo.status === 'Em Negociação' && (
-                <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => alert('Módulo de negociação em desenvolvimento.')}
+                  className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                >
                   <HandshakeIcon className="w-4 h-4" />
                   Gerenciar Negociação
                 </button>
@@ -656,7 +664,11 @@ export function SerasaPanel() {
                   Solicitar Retirada
                 </button>
               )}
-              <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => alert('Download do comprovante em processamento.')}
+                className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+              >
                 <Download className="w-4 h-4" />
                 Baixar Comprovante
               </button>

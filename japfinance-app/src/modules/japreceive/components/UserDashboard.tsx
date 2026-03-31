@@ -177,7 +177,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                     )}
                   </div>
                   <p className="text-sm text-japhub-gray-medium mb-1">{metric.label}</p>
-                  <p className="text-xl font-bold text-japhub-black">{metric.value}</p>
+                  <p className="text-xl font-bold text-japhub-black break-all">{metric.value}</p>
                 </div>
               );
             })}
@@ -222,7 +222,7 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
                         <p className="text-sm text-japhub-black">
                           <span className="font-medium">{activity.user}</span> {activity.action}
                         </p>
-                        <p className="text-sm text-japhub-gray-medium">
+                        <p className="text-sm text-japhub-gray-medium break-words line-clamp-2">
                           {activity.target} • {activity.time}
                         </p>
                       </div>

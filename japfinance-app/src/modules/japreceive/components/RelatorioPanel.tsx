@@ -158,7 +158,18 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   const maxChartValue = Math.max(...EMPTY_CHART_DATA.map((d) => d.saldo), 1);
 
   const handleExport = () => {
-    alert('Exportar: em breve integração com backend.');
+    const rows = [
+      ['Estab', 'Usuário', 'Cliente', 'Pessoa', 'Tp. Documento', 'N° Documento', 'Situação', 'Emissão', 'Vencimento', 'Dias Vencidos', 'Vendedor', 'Saldo'],
+      ...filteredReportData.map(r => [r.estab, r.usuario, r.cliente, r.pessoa, r.tpDocumento, r.nDocumento, r.situacao, r.emissao, r.vencimento, String(r.diasVencidos), r.vendedor, String(r.saldo)]),
+    ];
+    const csv = rows.map(r => r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio-cobranca-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleGerarRelatorioUser = () => {
@@ -189,7 +200,23 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
   };
 
   const handleDownloadUser = (r: RelatorioUser) => {
-    alert(`Baixando relatório: ${r.titulo}\nFormato: ${r.formato}\nTamanho: ${r.tamanho}`);
+    const rows = [
+      ['Campo', 'Valor'],
+      ['Título', r.titulo],
+      ['Módulo', r.modulo],
+      ['Período', r.periodo],
+      ['Data de Geração', r.dataGeracao],
+      ['Formato', r.formato],
+      ['Tamanho', r.tamanho],
+    ];
+    const csv = rows.map(row => row.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio-${r.modulo}-${r.periodo.replace(/\s/g, '_')}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const relatoriosFiltradosUser =
@@ -703,8 +730,8 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                 {filteredReportData.map((row) => (
                   <tr key={row.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light">
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.estab}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.usuario}</td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.cliente}</td>
+                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[180px] truncate">{row.usuario}</td>
+                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[200px] truncate">{row.cliente}</td>
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.pessoa}</td>
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.tpDocumento}</td>
                     <td className="px-6 py-4 text-sm text-japhub-black">{row.nDocumento}</td>
@@ -730,7 +757,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
                         <span className="text-japhub-gray-medium">-</span>
                       )}
                     </td>
-                    <td className="px-6 py-4 text-sm text-japhub-black">{row.vendedor}</td>
+                    <td className="px-6 py-4 text-sm text-japhub-black max-w-[180px] truncate">{row.vendedor}</td>
                     <td className="px-6 py-4 text-sm font-semibold text-japhub-black">
                       {row.saldo > 0 ? formatSaldo(row.saldo) : '-'}
                     </td>

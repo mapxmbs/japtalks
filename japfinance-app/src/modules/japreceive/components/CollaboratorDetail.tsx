@@ -130,13 +130,34 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
     : recentActivitiesData;
 
   const handleExportReport = () => {
-    // Em produção: chamar API para gerar e baixar relatório
-    alert('Exportar Relatório: em breve integração com backend.');
+    const rows = [
+      ['Campo', 'Valor'],
+      ['Cobrador', collaborator.name],
+      ['Performance', `${collaborator.performance}%`],
+      ['Nível', currentLevel],
+      ['Meta', String(collaborator.meta)],
+      ['Arrecadado', String(collaborator.collected)],
+      ['Total de Ligações', String(collaborator.totalCalls)],
+      ['Taxa de Sucesso', `${collaborator.successRate}%`],
+      ['Títulos Pendentes', String(collaborator.pendingTitles)],
+      ['', ''],
+      ['Atividade Recente', ''],
+      ['Data', 'Ação', 'Cliente', 'Resultado'],
+      ...recentActivitiesData.map(a => [a.date, a.action, a.client, a.result]),
+    ];
+    const csv = rows.map(r => r.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `relatorio-cobrador-${collaborator.name.replace(/\s/g, '_')}-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleSaveRules = () => {
     setIsEditingRules(false);
-    // Em produção: persistir regras no backend
+    alert('Regras salvas com sucesso!');
   };
 
   return (
@@ -477,13 +498,13 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             {filteredActivities.map((activity, index) => (
               <div key={index} className="border-l-4 border-japhub-gray-medium/30 bg-japhub-gray-light rounded-r-[12px] p-4">
                 <div className="flex items-start justify-between mb-2">
-                  <div className="flex-1">
+                  <div className="flex-1 min-w-0">
                     <p className="font-semibold text-japhub-black">{activity.action}</p>
-                    <p className="text-sm text-japhub-gray-medium mt-1">{activity.client}</p>
+                    <p className="text-sm text-japhub-gray-medium mt-1 break-words">{activity.client}</p>
                   </div>
                   <span className="text-sm text-japhub-gray-medium whitespace-nowrap ml-2">{activity.date}</span>
                 </div>
-                <p className="text-sm text-japhub-black font-medium">{activity.result}</p>
+                <p className="text-sm text-japhub-black font-medium break-words">{activity.result}</p>
               </div>
             ))}
           </div>

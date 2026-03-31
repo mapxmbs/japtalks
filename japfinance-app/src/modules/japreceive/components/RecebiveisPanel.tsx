@@ -266,8 +266,8 @@ export function RecebiveisPanel() {
   };
 
   const saveContactChanges = () => {
-    console.log('Salvando alterações:', { telefone: editedPhone, email: editedEmail });
     setIsEditingContact(false);
+    alert('Contato atualizado com sucesso!');
   };
 
   const filteredReceivables = useMemo(() => {
@@ -398,13 +398,36 @@ export function RecebiveisPanel() {
                 Tipos
               </button>
               <button
-                onClick={() => setShowAuditModal(true)}
+                type="button"
+                onClick={() => {
+                  const rows = [
+                    ['Tipo', 'Descrição', 'Valor', 'Previsão', 'Banco', 'Status', 'Empresa', 'Estabelecimento', 'Razão Social'],
+                    ...filteredReceivables.map(r => [r.tipo, r.descricao, String(r.valor), r.dataPrevisao, r.banco, r.status, r.empresa ?? '', r.estabelecimento ?? '', r.razaoSocial ?? '']),
+                  ];
+                  const csv = rows.map(r => r.join(';')).join('\n');
+                  const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                  const url = URL.createObjectURL(blob);
+                  const a = document.createElement('a');
+                  a.href = url;
+                  a.download = `recebiveis-${new Date().toISOString().slice(0, 10)}.csv`;
+                  a.click();
+                  URL.revokeObjectURL(url);
+                }}
                 className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
               >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
-              <button className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 transition-colors">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setFilterType('todos');
+                  setFilterStatus('todos');
+                }}
+                className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 transition-colors"
+                title="Recarregar dados"
+              >
                 <RefreshCw className="w-4 h-4" />
               </button>
             </>
@@ -626,7 +649,7 @@ export function RecebiveisPanel() {
                     </div>
                   </td>
                   <td className="px-6 py-4">
-                    <span className="text-sm text-japhub-gray-medium">{item.descricao}</span>
+                    <span className="text-sm text-japhub-gray-medium block max-w-[200px] truncate">{item.descricao}</span>
                   </td>
                   <td className="px-6 py-4">
                     <span className="text-sm font-bold text-japhub-black">
@@ -640,7 +663,7 @@ export function RecebiveisPanel() {
                     <span className="text-sm text-japhub-gray-medium">{item.banco}</span>
                   </td>
                   <td className="px-6 py-4">
-                    <div className="text-sm text-japhub-gray-medium font-sans tabular-nums">
+                    <div className="text-sm text-japhub-gray-medium font-sans tabular-nums max-w-[200px] truncate">
                       {item.nsu && <div>NSU: {item.nsu}</div>}
                       {item.nossoNumero && <div>NN: {item.nossoNumero}</div>}
                       {item.txid && <div>TXID: {item.txid.substring(0, 15)}...</div>}

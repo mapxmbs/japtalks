@@ -326,9 +326,9 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
 
       <div className="rounded-xl border-2 border-japhub-gray-light bg-white">
         <div className="flex items-center gap-3 rounded-t-xl bg-japhub-gray-light p-4 text-japhub-gray-dark">
-          <User className="h-5 w-5" />
-          <div>
-            <h3 className="text-xl font-semibold">{loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'}`}</h3>
+          <User className="h-5 w-5 shrink-0" />
+          <div className="min-w-0">
+            <h3 className="text-xl font-semibold truncate">{loading ? 'Carregando...' : `Usuário: ${notas[0]?.usuario ?? 'Cobrador'}`}</h3>
             <p className="text-sm text-japhub-gray-medium">OUTROS ASSUNTOS</p>
           </div>
         </div>
@@ -363,7 +363,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
                   <tr key={nota.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light/50 transition-colors">
                     <td className="whitespace-nowrap px-4 py-4 text-sm font-medium text-japhub-black">{nota.data}</td>
                     <td className="whitespace-nowrap px-4 py-4 text-sm text-japhub-black">{nota.horario}</td>
-                    <td className="px-4 py-4 text-sm text-japhub-black">{nota.descricao}</td>
+                    <td className="px-4 py-4 text-sm text-japhub-black max-w-[280px] break-words">{nota.descricao}</td>
                     <td className="px-4 py-4 text-center">
                       <div className="flex justify-center">
                         {nota.status !== 'enviado' ? (

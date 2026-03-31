@@ -1085,9 +1085,9 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
             ) : (
               titulosFiltrados.map((titulo) => (
                 <div key={titulo.id} className="border border-japhub-gray-light rounded-lg p-4 transition-shadow">
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 min-w-0 space-y-2">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <h3 className="font-semibold text-japhub-black">{titulo.cliente}</h3>
+                      <h3 className="font-semibold text-japhub-black min-w-0 truncate">{titulo.cliente}</h3>
                       <span className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-sm font-medium ${getRegraColor(titulo.regraAtual)}`}>
                         {titulo.regraAtual}
                       </span>
@@ -2089,7 +2089,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
 
             {cobrancaModalTab === 'contato' && (
               <div className="space-y-4 lg:flex lg:items-start lg:gap-4">
-                <div className="flex-1 space-y-4">
+                <div className="flex-1 min-w-0 space-y-4">
                   {mostrarAlertaTelefone && (
                     <div className="flex items-start gap-2 p-3 bg-error-50 border border-error-200 rounded-lg">
                       <AlertCircle className="size-4 text-error-600 flex-shrink-0 mt-0.5" />

@@ -442,7 +442,7 @@ export function ConciliacaoBancariaPanel() {
             </label>
             <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-info-500 transition-colors cursor-pointer">
               <FileSpreadsheet className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
-              <p className="text-sm font-medium text-japhub-gray-dark mb-1">
+              <p className="text-sm font-medium text-japhub-gray-dark mb-1 truncate">
                 {arquivoBancarioSelecionado || 'Clique para anexar extrato bancário'}
               </p>
               <p className="text-sm text-japhub-gray-medium mb-2">Formato: .xlsx ou .xls</p>
@@ -476,7 +476,7 @@ export function ConciliacaoBancariaPanel() {
             </label>
             <div className="border-2 border-dashed border-japhub-gray-light rounded-lg p-4 text-center hover:border-info-500 transition-colors cursor-pointer">
               <FileText className="w-8 h-8 text-japhub-gray-medium mx-auto mb-2" />
-              <p className="text-sm font-medium text-japhub-gray-dark mb-1">
+              <p className="text-sm font-medium text-japhub-gray-dark mb-1 truncate">
                 {arquivoSistemaSelecionado || 'Clique para anexar relatório do sistema'}
               </p>
               <p className="text-sm text-japhub-gray-medium mb-2">Formato: .xls</p>
@@ -507,40 +507,40 @@ export function ConciliacaoBancariaPanel() {
         {/* Fluxo Visual Compacto */}
         <div className="bg-info-50 rounded-lg p-4 mb-4">
           <div className="flex items-center justify-between">
-            <div className="flex-1 text-center">
+            <div className="flex-1 min-w-0 text-center">
               <div className="w-8 h-8 rounded-full bg-info-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 1
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Extrato Bancário</p>
             </div>
             
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 min-w-0 flex items-center justify-center">
               <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
-            <div className="flex-1 text-center">
+            <div className="flex-1 min-w-0 text-center">
               <div className="w-8 h-8 rounded-full bg-info-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 2
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Boletos ERP</p>
             </div>
             
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 min-w-0 flex items-center justify-center">
               <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
-            <div className="flex-1 text-center">
+            <div className="flex-1 min-w-0 text-center">
               <div className="w-8 h-8 rounded-full bg-success-600 text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 3
               </div>
               <p className="text-sm font-semibold text-japhub-gray-dark">Cruzamento</p>
             </div>
             
-            <div className="flex-1 flex items-center justify-center">
+            <div className="flex-1 min-w-0 flex items-center justify-center">
               <div className="h-0.5 w-full bg-info-300"></div>
             </div>
             
-            <div className="flex-1 text-center">
+            <div className="flex-1 min-w-0 text-center">
               <div className="w-8 h-8 rounded-full bg-japhub-gray-medium text-white flex items-center justify-center mx-auto mb-1 text-sm font-bold">
                 4
               </div>

@@ -121,10 +121,10 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
 
   return (
     <JappayPageScaffold toolbar={toolbar}>
-      <div className="mb-6 flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 w-fit">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
-        <div>
-          <p className="font-semibold text-japhub-black">{detalhe.name}</p>
+      <div className="mb-6 flex items-center gap-3 rounded-xl border-2 border-japhub-gray-light bg-white p-4 max-w-full">
+        <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-japhub-gray-dark text-xl font-semibold text-white">{detalhe.avatar}</div>
+        <div className="min-w-0">
+          <p className="font-semibold text-japhub-black truncate">{detalhe.name}</p>
           <p className="text-sm text-japhub-gray-medium">Cobrador • {mesAnoLabel}</p>
         </div>
       </div>
@@ -177,8 +177,8 @@ export function MetasPanel({ onBack, hideInlineBack = false }: MetasPanelProps) 
           <div className={`h-full transition-all duration-500 ${progressBarGeralClass}`} style={{ width: `${Math.min(percentualMensal, 100)}%` }} />
         </div>
         <div className="mt-3 flex justify-between">
-          <span className="text-sm font-medium text-japhub-gray-medium">Realizado: R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
-          <span className="text-sm font-medium text-japhub-gray-medium">Meta: R$ {metaMensal.toLocaleString('pt-BR')}</span>
+          <span className="text-sm font-medium text-japhub-gray-medium min-w-0">Realizado: R$ {realizadoMensal.toLocaleString('pt-BR')}</span>
+          <span className="text-sm font-medium text-japhub-gray-medium min-w-0">Meta: R$ {metaMensal.toLocaleString('pt-BR')}</span>
         </div>
       </div>
 

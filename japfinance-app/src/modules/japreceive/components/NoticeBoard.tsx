@@ -161,7 +161,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 >
                   <div className="flex items-center gap-2 mb-2">
                     {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-medium fill-japhub-gray-medium shrink-0" />}
-                    <h4 className="font-semibold text-japhub-black">{notice.title}</h4>
+                    <h4 className="font-semibold text-japhub-black truncate">{notice.title}</h4>
                   </div>
                   <p className="text-japhub-gray-medium whitespace-pre-wrap">{notice.content}</p>
                   <p className="text-sm text-japhub-gray-medium mt-2">
@@ -279,10 +279,10 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
           filteredNotices.map((notice) => (
             <div key={notice.id} className={`bg-white rounded-xl border p-6 ${notice.pinned ? 'border-japhub-gray-medium/30' : 'border-japhub-gray-light'}`}>
               <div className="flex items-start justify-between mb-3">
-                <div className="flex-1">
+                <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 mb-2">
                     {notice.pinned && <Pin className="w-5 h-5 text-japhub-gray-dark fill-japhub-gray-dark" />}
-                    <h3 className="font-semibold text-xl text-japhub-black">{notice.title}</h3>
+                    <h3 className="font-semibold text-xl text-japhub-black truncate">{notice.title}</h3>
                   </div>
                   <p className="text-japhub-gray-medium mb-3 whitespace-pre-wrap">{notice.content}</p>
                   <div className="flex items-center gap-2 text-sm text-japhub-gray-medium">

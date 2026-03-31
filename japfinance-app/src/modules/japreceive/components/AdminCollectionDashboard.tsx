@@ -201,7 +201,7 @@ export function AdminCollectionDashboard() {
                   {[...Array(5)].map((_, i) => (
                     <div key={i} className="flex items-start gap-3 pb-4 border-b border-japhub-gray-light last:border-0 last:pb-0">
                       <div className="w-10 h-10 rounded-full bg-japhub-gray-light flex-shrink-0" />
-                      <div className="flex-1 space-y-1.5">
+                      <div className="flex-1 min-w-0 space-y-1.5">
                         <div className="h-3.5 bg-japhub-gray-light rounded w-48" />
                         <div className="h-2.5 bg-japhub-gray-light rounded w-32" />
                       </div>

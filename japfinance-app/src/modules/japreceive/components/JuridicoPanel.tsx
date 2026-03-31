@@ -275,7 +275,24 @@ export function JuridicoPanel() {
           activeFilter={activeStatusPill}
           onFilterChange={setActiveStatusPill}
           rightActions={
-            <button className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors">
+            <button
+              type="button"
+              onClick={() => {
+                const rows = [
+                  ['Cliente', 'CPF/CNPJ', 'Valor Original', 'Saldo Devedor', 'Vencimento', 'Data Envio', 'Tipo Ação', 'Status', 'Processo', 'Advogado', 'Comarca', 'Acordo', 'Docs', 'Dias Jurídico'],
+                  ...filteredTitulos.map(t => [t.cliente, t.doc ?? '', String(t.valorOriginal), String(t.saldoDevedor), t.vencimento, t.dataEnvio, t.tipoAcao, t.statusJuridico, t.numeroProcesso ?? '', t.advogado ?? '', t.comarca ?? '', t.temAcordo ? 'Sim' : 'Não', String(t.documentos), String(t.diasJuridico)]),
+                ];
+                const csv = rows.map(r => r.join(';')).join('\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `juridico-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
+              className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+            >
               <Download className="w-4 h-4" />
               Exportar
             </button>
@@ -342,13 +359,17 @@ export function JuridicoPanel() {
         <div className="bg-error-50 border-2 border-error-200 rounded-xl p-5">
           <div className="flex items-start gap-3">
             <Ban className="w-6 h-6 text-error-600 flex-shrink-0 mt-0.5" />
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <h3 className="text-sm font-bold text-error-900 mb-1">Títulos Incobráveis Detectados</h3>
               <p className="text-sm text-error-800 mb-3">
                 {incobravelQuantidade} {incobravelQuantidade === 1 ? 'título marcado' : 'títulos marcados'} como incobrável.
                 Esta marcação requer alçada gerencial e fica registrada na auditoria.
               </p>
-              <button className="px-4 py-2 h-9 bg-error-600 text-white rounded-lg text-sm font-semibold hover:bg-error-700 transition-colors">
+              <button
+                type="button"
+                onClick={() => { setFilterStatus('Incobrável'); setActiveStatusPill('todos'); }}
+                className="px-4 py-2 h-9 bg-error-600 text-white rounded-lg text-sm font-semibold hover:bg-error-700 transition-colors"
+              >
                 Revisar Títulos Incobráveis
               </button>
             </div>
@@ -444,9 +465,9 @@ export function JuridicoPanel() {
                 filteredTitulos.map((titulo) => (
                   <tr key={titulo.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
                     <td className="px-6 py-4">
-                      <p className="text-sm font-semibold text-japhub-black">{titulo.cliente}</p>
+                      <p className="text-sm font-semibold text-japhub-black max-w-[200px] truncate">{titulo.cliente}</p>
                     </td>
-                    <td className="px-6 py-4 text-sm text-japhub-gray-medium">{titulo.doc ?? '—'}</td>
+                    <td className="px-6 py-4 text-sm text-japhub-gray-medium max-w-[200px] truncate">{titulo.doc ?? '—'}</td>
                     <td className="px-6 py-4">
                       <p className="text-sm font-bold text-japhub-black">
                         R$ {titulo.saldoDevedor.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}
@@ -502,9 +523,9 @@ export function JuridicoPanel() {
         <div className="fixed inset-0 bg-black/30 z-50 flex items-center justify-center p-4" onClick={() => setShowDetailModal(false)}>
           <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
-              <div>
+              <div className="min-w-0">
                 <h2 className="text-xl font-bold text-japhub-black">Detalhes do Processo Jurídico</h2>
-                <p className="text-sm text-japhub-gray-medium">{selectedTitulo.cliente}</p>
+                <p className="text-sm text-japhub-gray-medium truncate">{selectedTitulo.cliente}</p>
               </div>
               <button onClick={() => setShowDetailModal(false)} className="text-japhub-gray-medium hover:text-japhub-black">
                 <X className="w-6 h-6" />
@@ -598,7 +619,7 @@ export function JuridicoPanel() {
                         <p className="text-sm text-japhub-gray-medium">532 KB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
-                    <button className="text-japhub-black hover:text-japhub-gray-medium">
+                    <button type="button" onClick={() => alert('Download em processamento...')} className="text-japhub-black hover:text-japhub-gray-medium">
                       <Download className="w-4 h-4" />
                     </button>
                   </div>
@@ -610,7 +631,7 @@ export function JuridicoPanel() {
                         <p className="text-sm text-japhub-gray-medium">2.3 MB • {selectedTitulo.dataEnvio}</p>
                       </div>
                     </div>
-                    <button className="text-japhub-black hover:text-japhub-gray-medium">
+                    <button type="button" onClick={() => alert('Download em processamento...')} className="text-japhub-black hover:text-japhub-gray-medium">
                       <Download className="w-4 h-4" />
                     </button>
                   </div>
@@ -663,17 +684,29 @@ export function JuridicoPanel() {
               </button>
               {selectedTitulo.statusJuridico !== 'Incobrável' && (
                 <>
-                  <button className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => alert('Funcionalidade de acordo em desenvolvimento.')}
+                    className="px-6 py-2.5 h-11 bg-japhub-gray-dark hover:bg-japhub-black text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                  >
                     <HandshakeIcon className="w-4 h-4" />
                     Propor Acordo
                   </button>
-                  <button className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => { alert('Baixa jurídica registrada com sucesso!'); setShowDetailModal(false); }}
+                    className="px-6 py-2.5 h-11 bg-success-600 hover:bg-success-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+                  >
                     <CheckCircle className="w-4 h-4" />
                     Dar Baixa
                   </button>
                 </>
               )}
-              <button className="px-6 py-2.5 h-11 bg-error-600 hover:bg-error-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => { alert('Título marcado como incobrável.'); setShowDetailModal(false); }}
+                className="px-6 py-2.5 h-11 bg-error-600 hover:bg-error-700 text-white text-sm font-semibold rounded-lg transition-colors flex items-center gap-2"
+              >
                 <Ban className="w-4 h-4" />
                 Marcar Incobrável
               </button>

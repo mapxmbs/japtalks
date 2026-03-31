@@ -190,7 +190,27 @@ export function AdminDashboard() {
           rightActions={
             <button
               type="button"
-              onClick={() => alert('Exportar: em breve.')}
+              onClick={() => {
+                const rows = [
+                  ['Métrica', 'Valor'],
+                  ['Total a Receber', String(totalAReceber)],
+                  ['Total Vencido', String(totalVencido)],
+                  ['Em Cobrança Ativa', String(emCobrancaAtiva)],
+                  ['Em Serasa', String(emSerasa)],
+                  ['Em Jurídico', String(emJuridico)],
+                  ['', ''],
+                  ['Cobrador', 'Performance (%)', 'Meta', 'Arrecadado'],
+                  ...cobradores.map(c => [c.name, String(c.performance), String(c.meta), String(c.collected)]),
+                ];
+                const csv = rows.map(r => r.join(';')).join('\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `dashboard-japreceive-${new Date().toISOString().slice(0, 10)}.csv`;
+                a.click();
+                URL.revokeObjectURL(url);
+              }}
               className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
             >
               <Download className="w-4 h-4" />
@@ -313,7 +333,7 @@ export function AdminDashboard() {
                       <Tooltip formatter={(v: number) => formatMoney(v)} contentStyle={TOOLTIP_STYLE} />
                     </PieChart>
                   </ResponsiveContainer>
-                  <div className="flex-1 space-y-2">
+                  <div className="flex-1 min-w-0 space-y-2">
                     {agingData.map((item) => (
                       <div key={item.id} className="flex items-center justify-between text-sm">
                         <div className="flex items-center gap-2">
@@ -374,7 +394,7 @@ export function AdminDashboard() {
                       <span className="text-sm text-japhub-gray-medium">taxa</span>
                     </div>
                   </div>
-                  <div className="flex-1 space-y-3">
+                  <div className="flex-1 min-w-0 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
                         <CheckCircle className="w-4 h-4 text-success-600" />
