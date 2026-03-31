@@ -3,7 +3,6 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { PageToolbar } from '@japhub/shared';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 import type { SoluteClientOption, SoluteListPage } from '../../../services/japreceive/types';
-import { Button } from '../../../components/ui/Button';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 type SoluteTab = 'titulos' | 'devedores' | 'ocorrencias' | 'devolucoes';
@@ -155,28 +154,24 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
           }
           rightActions={
             <>
-              <Button
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 disabled={!canPrev || loading}
-                className="!h-10 !min-h-10 rounded-lg border-japhub-gray-light"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
                 <ChevronLeft className="size-4" />
                 Anterior
-              </Button>
-              <Button
+              </button>
+              <button
                 type="button"
-                variant="outline"
-                size="sm"
                 disabled={!canNext || loading}
-                className="!h-10 !min-h-10 rounded-lg border-japhub-gray-light"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
                 onClick={() => setPage((p) => p + 1)}
               >
                 Próxima
                 <ChevronRight className="size-4" />
-              </Button>
+              </button>
             </>
           }
         />

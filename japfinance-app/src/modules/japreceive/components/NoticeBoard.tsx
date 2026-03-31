@@ -123,7 +123,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium/20 text-japhub-gray-dark text-sm font-medium transition-colors"
+                  className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
                 >
                   Voltar
                   <ChevronRight className="w-4 h-4" />

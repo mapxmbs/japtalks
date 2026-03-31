@@ -524,7 +524,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <button
                 type="button"
                 onClick={() => setShowFilters(!showFilters)}
-                className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
               >
                 <Filter className="w-4 h-4" />
                 {showFilters ? 'Ocultar Filtros' : 'Filtros'}
@@ -532,7 +532,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <button
                 type="button"
                 onClick={handleExport}
-                className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
               >
                 <Download className="w-4 h-4" />
                 Exportar

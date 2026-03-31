@@ -88,7 +88,7 @@ const MOCK_COBRADORES: CobradorResumoItem[] = [
 
 function ChartSkeleton() {
   return (
-    <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 animate-pulse">
+    <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200 animate-pulse">
       <div className="h-4 bg-japhub-gray-light rounded w-1/3 mb-2" />
       <div className="h-3 bg-japhub-gray-light rounded w-1/2 mb-4" />
       <div className="h-[220px] bg-japhub-gray-light rounded" />
@@ -301,7 +301,7 @@ export function AdminDashboard() {
           ) : (
             <>
               {/* Aging */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
                 <h3 className="text-sm font-semibold text-japhub-gray-dark">Aging</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Distribuição por faixa de atraso</p>
                 <div className="flex items-center gap-6">
@@ -339,7 +339,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Recuperação do mês */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
                 <h3 className="text-sm font-semibold text-japhub-gray-dark">Recuperação do mês</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Previsto vs realizado por semana</p>
                 <ResponsiveContainer width="100%" height={220}>
@@ -356,7 +356,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Promessas */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
                 <h3 className="text-sm font-semibold text-japhub-gray-dark">Promessas de Pagamento</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Cumpridas vs quebradas</p>
                 <div className="flex items-center gap-6">
@@ -410,7 +410,7 @@ export function AdminDashboard() {
               </div>
 
               {/* Performance Cobradores */}
-              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5 hover:border-japhub-gray-medium/30 transition-all duration-200">
                 <h3 className="text-sm font-semibold text-japhub-gray-dark">Performance dos Cobradores</h3>
                 <p className="text-sm text-japhub-gray-medium mb-3">Top 5 — % da meta atingida</p>
                 {cobradoresChartData.length > 0 ? (
