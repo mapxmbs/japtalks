@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
+import clsx from 'clsx';
 import {
   Wallet,
   TrendingUp,
@@ -132,31 +133,48 @@ export const BudgetDashboardPage = () => {
       }
       metrics={
         <section className={jappayMetricGrid4}>
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Orçado" value={formatCurrencyBRL(totalOrcado)} caption="Acumulado no período" icon={Wallet} />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Realizado" value={formatCurrencyBRL(totalRealizado)} caption="Pagamentos JAPPay (Pago)" icon={TrendingUp} />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="Saldo Disponível" value={formatCurrencyBRL(totalSaldo)} caption="Orçado − Realizado" icon={Wallet} />
-          <MetricCard layout="compact" className={jappayMetricCardClass} title="% Consumido" value={`${pctConsumido.toFixed(1)}%`} caption="Realizado ÷ Orçado acumulado" icon={Target} />
+          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Orçado" value={formatCurrencyBRL(totalOrcado)} caption="Acumulado no período" icon={Wallet} variant="neutral" />
+          <MetricCard layout="compact" className={jappayMetricCardClass} title="Total Realizado" value={formatCurrencyBRL(totalRealizado)} caption="Pagamentos JAPPay (Pago)" icon={TrendingUp} variant="info" />
+          <MetricCard layout="compact" className={jappayMetricCardClass} title="Saldo Disponível" value={formatCurrencyBRL(totalSaldo)} caption="Orçado − Realizado" icon={Wallet} variant="success" />
+          <MetricCard layout="compact" className={jappayMetricCardClass} title="% Consumido" value={`${pctConsumido.toFixed(1)}%`} caption="Realizado ÷ Orçado acumulado" icon={Target} variant={pctConsumido > 80 ? 'danger' : pctConsumido > 50 ? 'warning' : 'neutral'} />
         </section>
       }
     >
       {byCostCenter.length > 0 && (
         <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-          <h3 className="mb-3 flex items-center gap-1.5 text-sm font-semibold text-japhub-gray-dark">
-            <BarChart3 className="h-4 w-4 text-japhub-gray-medium" />
+          <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-japhub-black">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <BarChart3 className="h-3.5 w-3.5 text-japhub-gray-dark" />
+            </div>
             Por centro de custo
           </h3>
-          <div className="space-y-3">
+          <div className="space-y-2.5">
             {byCostCenter.map((row) => {
               const pct = row.pctConsumido ?? 0;
-              const statusBar = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
+              const isHigh = pct >= 80;
+              const isWarning = pct >= 50 && pct < 80;
+              const statusBar = pct >= 100 ? 'bg-error-500' : isHigh ? 'bg-warning-500' : 'bg-japhub-gray-dark';
               return (
-                <div key={row.costCenterId} className="flex flex-col gap-1">
-                  <div className="flex justify-between gap-2 min-w-0">
-                    <span className="text-sm font-medium text-japhub-gray-dark min-w-0 flex-1 truncate">{row.costCenterName || row.costCenterCode}</span>
-                    <span className="text-sm tabular-nums text-japhub-gray-medium shrink-0">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
+                <div key={row.costCenterId} className="rounded-xl border border-japhub-gray-medium/10 bg-white p-3">
+                  <div className="flex justify-between gap-2 min-w-0 mb-2">
+                    <span className="text-sm font-medium text-japhub-black min-w-0 flex-1 truncate">{row.costCenterName || row.costCenterCode}</span>
+                    <span className={clsx(
+                      'text-sm font-bold tabular-nums shrink-0 px-2 py-0.5 rounded-md',
+                      isHigh ? 'text-error-700 bg-error-50' : isWarning ? 'text-warning-700 bg-warning-50' : 'text-japhub-black bg-zinc-100'
+                    )}>
+                      {pct.toFixed(0)}%
+                    </span>
                   </div>
-                  <div className="h-1.5 rounded-full bg-japhub-gray-light overflow-hidden">
-                    <div className={`h-full rounded-full transition-all ${statusBar}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+                  <div className="h-3 rounded-full bg-zinc-100 overflow-hidden mb-2">
+                    <div className={`h-full rounded-full transition-all duration-500 ${statusBar}`} style={{ width: `${Math.min(pct, 100)}%` }} />
+                  </div>
+                  <div className="flex items-center justify-between text-sm tabular-nums">
+                    <span className="text-japhub-gray-medium">
+                      Realizado: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(row.realizadoAcumulado)}</span>
+                    </span>
+                    <span className="text-japhub-gray-medium">
+                      Orçado: <span className="font-semibold text-japhub-black">{formatCurrencyBRL(row.orcadoAcumulado)}</span>
+                    </span>
                   </div>
                 </div>
               );
@@ -167,26 +185,36 @@ export const BudgetDashboardPage = () => {
 
       <section className="grid gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-          <h3 className="mb-3 text-sm font-semibold text-japhub-gray-dark">Evolução mensal</h3>
-          <div className="flex h-56 items-center justify-center rounded-lg bg-japhub-gray-light/40 border border-japhub-gray-medium/10">
+          <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-japhub-black">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-info-50">
+              <TrendingUp className="h-3.5 w-3.5 text-info-700" />
+            </div>
+            Evolução mensal
+          </h3>
+          <div className="flex h-56 items-center justify-center rounded-xl bg-zinc-50 border border-japhub-gray-medium/10">
             <p className="text-sm text-japhub-gray-medium">Gráfico orçado vs. realizado (backend)</p>
           </div>
         </div>
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-          <h3 className="mb-3 text-sm font-semibold text-japhub-gray-dark">Acesso rápido</h3>
+          <h3 className="mb-3 flex items-center gap-2 text-base font-semibold text-japhub-black">
+            <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light">
+              <Building2 className="h-3.5 w-3.5 text-japhub-gray-dark" />
+            </div>
+            Acesso rápido
+          </h3>
           <div className="space-y-2">
             {[
-              { to: '/cost-centers/departments', icon: Building2, title: 'Departamentos', desc: 'Visão por setor e centro de custo' },
-              { to: '/cost-centers/lines', icon: BarChart3, title: 'Orçado vs. Item', desc: 'Detalhe por item e categoria' },
-              { to: '/cost-centers/alerts', icon: AlertTriangle, title: 'Alertas', desc: 'Estouro, sem orçamento, inativo' },
+              { to: '/cost-centers/departments', icon: Building2, title: 'Departamentos', desc: 'Visão por setor e centro de custo', iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark' },
+              { to: '/cost-centers/lines', icon: BarChart3, title: 'Orçado vs. Item', desc: 'Detalhe por item e categoria', iconBg: 'bg-info-50', iconColor: 'text-info-700' },
+              { to: '/cost-centers/alerts', icon: AlertTriangle, title: 'Alertas', desc: 'Estouro, sem orçamento, inativo', iconBg: 'bg-warning-50', iconColor: 'text-warning-700' },
             ].map((link) => (
-              <Link key={link.to} to={link.to} className="flex items-center justify-between gap-2 min-w-0 rounded-lg border border-japhub-gray-medium/12 bg-white p-3 hover:bg-japhub-gray-light/30 transition-colors">
+              <Link key={link.to} to={link.to} className="flex items-center justify-between gap-2 min-w-0 rounded-xl border border-japhub-gray-medium/15 bg-white p-3 hover:border-japhub-gray-medium/30 transition-all duration-200">
                 <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
-                    <link.icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
+                  <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${link.iconBg}`}>
+                    <link.icon className={`h-4 w-4 ${link.iconColor}`} />
                   </div>
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-japhub-gray-dark">{link.title}</p>
+                    <p className="text-sm font-medium text-japhub-black">{link.title}</p>
                     <p className="text-sm text-japhub-gray-medium">{link.desc}</p>
                   </div>
                 </div>
