@@ -46,21 +46,30 @@ export async function requireJapStationAccess(
 }
 
 /**
- * Admin ou Head — exclusão de projeto e outras ações destrutivas globais.
+ * Admin ou Head (plataforma OU JapStation japRole) — exclusão e ações destrutivas.
+ * Aceita: User.role admin/head OU appAccess.japRole HEAD/DIRETORA.
  */
-export function requireJapStationElevated(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function requireJapStationElevated(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   if (!req.user?.id) {
     res.status(401).json({ success: false, message: 'Usuário não autenticado' });
     return;
   }
-  if (!isJapStationElevatedRole(req.user.role)) {
-    res.status(403).json({
-      success: false,
-      message: 'Apenas administradores ou heads podem executar esta ação',
-    });
+  if (isJapStationElevatedRole(req.user.role)) {
+    next();
     return;
   }
-  next();
+  const access = await prisma.appAccess.findUnique({
+    where: { userId_appName: { userId: req.user.id, appName: 'japstation' } },
+  });
+  const japRole = (access?.japRole ?? '').toUpperCase();
+  if (japRole === 'HEAD' || japRole === 'DIRETORA') {
+    next();
+    return;
+  }
+  res.status(403).json({
+    success: false,
+    message: 'Apenas administradores ou heads podem executar esta ação',
+  });
 }
 
 /** @deprecated Use `requireJapStationElevated` — mantido para compatibilidade. */

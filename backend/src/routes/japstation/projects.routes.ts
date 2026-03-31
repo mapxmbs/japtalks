@@ -55,6 +55,7 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       where,
       include: {
         pm: { select: { id: true, name: true, email: true } },
+        projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
         _count: { select: { tarefas: true, milestones: true } },
         userPrefs: { where: { userId }, select: { favorito: true, pinned: true } },
       },
@@ -140,6 +141,8 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         templateOrigemId: (body['templateOrigemId'] as string) ?? null,
         pmId: (body['pmId'] as string) ?? userId,
         corCard: (body['corCard'] as string) ?? null,
+        ehProjetoMacro: Boolean(body['ehProjetoMacro']),
+        projetoMacroId: (body['projetoMacroId'] as string) || null,
         projetoPaiId: projetoPaiId || null,
         repositoriosGithub: Array.isArray(body['repositoriosGithub']) ? (body['repositoriosGithub'] as object[]) : (body['repositoriosGithub'] as object) ?? null,
       },
@@ -185,6 +188,7 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
       include: {
         pm: { select: { id: true, name: true, email: true } },
         projetoPai: { select: { id: true, nome: true, codigoInterno: true } },
+        projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
         modulos: {
           include: {
             pm: { select: { id: true, name: true, email: true } },
@@ -253,6 +257,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       'ferramentas', 'stakeholders', 'orcamentoLancamento', 'custoManutencao',
       'objetivo', 'criteriosSucesso', 'riscos', 'orcamentoEstimado', 'orcamentoRealizado',
       'clienteInterno', 'camposCustomizados', 'pmId', 'corCard', 'repositoriosGithub',
+      'ehProjetoMacro', 'projetoMacroId',
     ];
     const data: any = {};
     for (const k of allowed) {
@@ -269,6 +274,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
       data,
       include: {
         pm: { select: { id: true, name: true, email: true } },
+        projetoMacro: { select: { id: true, nome: true, codigoInterno: true } },
       },
     });
     return res.json({ success: true, data: project });
