@@ -7,6 +7,138 @@ import { PageToolbar, type PageToolbarFilterOption } from '@japhub/shared';
 
 type TituloSerasa = JapReceiveSerasaTituloItem;
 
+/** Dados de demonstração quando a API retorna vazio ou falha. */
+const MOCK_SERASA_TITULOS: TituloSerasa[] = [
+  {
+    id: 'mock-ser-001',
+    cliente: 'Transportadora Norte LTDA',
+    doc: '12.345.678/0001-95',
+    valorOriginal: 184_920.5,
+    saldoDevedor: 184_920.5,
+    vencimento: '18/11/2025',
+    dataEntrada: '02/12/2025',
+    diasSerasa: 9,
+    protocolo: 'SR-2025-884102',
+    status: 'Em Hibernação',
+    temNegociacao: false,
+    observacoes: 'Aguardando fim do prazo de hibernação antes de negativação.',
+  },
+  {
+    id: 'mock-ser-002',
+    cliente: 'Distribuidora Amazônia S/A',
+    doc: '08.691.709/0001-33',
+    valorOriginal: 67_340.0,
+    saldoDevedor: 62_100.0,
+    vencimento: '05/10/2025',
+    dataEntrada: '20/10/2025',
+    diasSerasa: 24,
+    protocolo: 'SR-2025-771903',
+    status: 'Em Hibernação',
+    temNegociacao: false,
+  },
+  {
+    id: 'mock-ser-003',
+    cliente: 'Comércio de Alimentos Pantanal ME',
+    doc: '45.987.120/0001-88',
+    valorOriginal: 23_450.75,
+    saldoDevedor: 23_450.75,
+    vencimento: '28/12/2025',
+    dataEntrada: '05/01/2026',
+    diasSerasa: 4,
+    status: 'Em Hibernação',
+    temNegociacao: false,
+    observacoes: 'Primeiro envio ao bureau.',
+  },
+  {
+    id: 'mock-ser-004',
+    cliente: 'Indústria Metalúrgica Sul Brasil LTDA',
+    doc: '33.044.886/0001-41',
+    valorOriginal: 412_800.0,
+    saldoDevedor: 398_200.0,
+    vencimento: '15/08/2025',
+    dataEntrada: '01/09/2025',
+    diasSerasa: 45,
+    protocolo: 'SR-2025-550214',
+    status: 'Negativado',
+    temNegociacao: false,
+  },
+  {
+    id: 'mock-ser-005',
+    cliente: 'Logística Integrada Centro-Oeste S/A',
+    doc: '61.203.190/0001-04',
+    valorOriginal: 98_200.0,
+    saldoDevedor: 98_200.0,
+    vencimento: '22/07/2025',
+    dataEntrada: '10/08/2025',
+    diasSerasa: 52,
+    protocolo: 'SR-2025-441887',
+    status: 'Negativado',
+    temNegociacao: false,
+  },
+  {
+    id: 'mock-ser-006',
+    cliente: 'Construtora Horizonte Verde LTDA',
+    doc: '19.876.543/0001-21',
+    valorOriginal: 256_000.0,
+    saldoDevedor: 198_500.0,
+    vencimento: '30/06/2025',
+    dataEntrada: '15/07/2025',
+    diasSerasa: 38,
+    protocolo: 'SR-2025-339001',
+    status: 'Em Negociação',
+    temNegociacao: true,
+    observacoes: 'Proposta de parcelamento em 12x em análise pelo cliente.',
+  },
+  {
+    id: 'mock-ser-007',
+    cliente: 'Farmácias Rede Bem Estar S/A',
+    doc: '52.110.987/0001-66',
+    valorOriginal: 44_890.2,
+    saldoDevedor: 38_000.0,
+    vencimento: '12/09/2025',
+    dataEntrada: '28/09/2025',
+    diasSerasa: 31,
+    protocolo: 'SR-2025-662340',
+    status: 'Em Negociação',
+    temNegociacao: true,
+    observacoes: 'Desconto à vista negociado; aguardando formalização.',
+  },
+  {
+    id: 'mock-ser-008',
+    cliente: 'Têxtil Vale do Paraíba LTDA',
+    doc: '27.555.888/0001-77',
+    valorOriginal: 71_300.0,
+    saldoDevedor: 0,
+    vencimento: '03/05/2025',
+    dataEntrada: '18/05/2025',
+    diasSerasa: 18,
+    protocolo: 'SR-2025-118445',
+    status: 'Aguardando Retirada',
+    temNegociacao: true,
+    observacoes: 'Quitado em 12/03/2026; retirada solicitada ao bureau.',
+  },
+  {
+    id: 'mock-ser-009',
+    cliente: 'Auto Peças Estrada Real ME',
+    doc: '10.222.333/0001-44',
+    valorOriginal: 15_600.0,
+    saldoDevedor: 0,
+    vencimento: '20/02/2025',
+    dataEntrada: '05/03/2025',
+    diasSerasa: 0,
+    protocolo: 'SR-2024-990012',
+    status: 'Retirado',
+    temNegociacao: false,
+    observacoes: 'Baixa confirmada no Serasa.',
+  },
+];
+
+function filterMockSerasaByTab(items: TituloSerasa[], tab: 'hibernacao' | 'negativados'): TituloSerasa[] {
+  return tab === 'hibernacao'
+    ? items.filter((t) => t.status === 'Em Hibernação')
+    : items.filter((t) => t.status !== 'Em Hibernação');
+}
+
 const serasaTabFilters: PageToolbarFilterOption[] = [
   { id: 'hibernacao', label: 'Hibernação' },
   { id: 'negativados', label: 'Negativados' },
@@ -32,9 +164,18 @@ export function SerasaPanel() {
         setSyncError(null);
         const status = activeTab === 'hibernacao' ? 'hibernacao' : 'negativado';
         const data = await japreceiveApi.getSerasaTitulos({ status });
-        if (!cancelled) setTitulos(data);
+        if (!cancelled) {
+          if (!data.length) {
+            setTitulos(filterMockSerasaByTab(MOCK_SERASA_TITULOS, activeTab));
+          } else {
+            setTitulos(data);
+          }
+        }
       } catch (error: any) {
-        if (!cancelled) setSyncError(error?.response?.data?.message ?? error?.message ?? 'Erro ao carregar Serasa/SPC');
+        if (!cancelled) {
+          setTitulos(MOCK_SERASA_TITULOS);
+          setSyncError(error?.response?.data?.message ?? error?.message ?? 'Erro ao carregar Serasa/SPC');
+        }
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -118,7 +259,7 @@ export function SerasaPanel() {
                 setFilterStatus('Todos');
                 setFilterNegociacao('Todos');
               }}
-              className="h-10 px-3 bg-white border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors"
+              className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
             >
               Limpar Filtros
             </button>
