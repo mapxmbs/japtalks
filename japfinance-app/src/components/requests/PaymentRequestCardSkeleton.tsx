@@ -14,7 +14,7 @@ export const PaymentRequestCardSkeleton = ({ count = 3 }: PaymentRequestCardSkel
       {Array.from({ length: count }).map((_, index) => (
         <article
           key={index}
-          className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm"
+          className="rounded-lg border border-japhub-gray-light bg-white p-4 shadow-sm"
           aria-hidden="true"
         >
           <div className="flex flex-col gap-3">
@@ -56,7 +56,7 @@ export const PaymentRequestCardSkeleton = ({ count = 3 }: PaymentRequestCardSkel
             </section>
 
             {/* Footer - Ações e progresso */}
-            <footer className="flex items-center justify-between gap-2 pt-2 border-t border-neutral-100">
+            <footer className="flex items-center justify-between gap-2 pt-2 border-t border-japhub-gray-light">
               <div className="flex items-center gap-2">
                 <Skeleton variant="rectangular" height={32} width={100} className="rounded-lg" />
                 <Skeleton variant="rectangular" height={32} width={80} className="rounded-lg" />

@@ -44,18 +44,18 @@ export const TableHeaderCell = ({ column, sortBy, sortOrder, onSort, isLastColum
       className={clsx(
         'px-2 py-2.5 text-left',
         DesignTokens.typography.bodySmall,
-        'font-semibold uppercase tracking-wide text-zinc-600',
-        !isLastColumn && 'border-r border-zinc-200/80',
-        canSort && !isSorting && 'cursor-pointer select-none hover:bg-zinc-300/30',
+        'font-semibold uppercase tracking-wide text-japhub-gray-medium',
+        !isLastColumn && 'border-r border-japhub-gray-light',
+        canSort && !isSorting && 'cursor-pointer select-none hover:bg-japhub-gray-medium/15',
         isSorting && 'cursor-wait opacity-50',
-        column.pinned && 'sticky left-0 z-10 bg-zinc-200/50 backdrop-blur-sm'
+        column.pinned && 'sticky left-0 z-10 bg-japhub-gray-light backdrop-blur-sm'
       )}
       onClick={handleClick}
     >
       <div className="flex items-center gap-1">
         <span className="truncate">{column.label}</span>
         {canSort && (
-          <span className="shrink-0 text-zinc-500">
+          <span className="shrink-0 text-japhub-gray-medium">
             {isSorted ? (
               sortOrder === 'asc' ? (
                 <ArrowUp className="h-3 w-3" strokeWidth={2} />

@@ -50,7 +50,7 @@ const getFileIconColor = (mimeType?: string): string => {
   if (mimeType.includes('excel') || mimeType.includes('spreadsheet')) return 'text-green-600 bg-green-50';
   if (mimeType.includes('code') || mimeType.includes('json')) return 'text-orange-600 bg-orange-50';
   
-  return 'text-zinc-600 bg-zinc-50';
+  return 'text-japhub-gray-medium bg-japhub-gray-light';
 };
 
 // Função helper para obter label do tipo de arquivo
@@ -1183,7 +1183,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Detalhes da Solicitação" size="xl">
       <div className="space-y-6">
         {/* Header com Status */}
-        <div className="flex items-start justify-between border-b border-neutral-200 pb-5">
+        <div className="flex items-start justify-between border-b border-japhub-gray-light pb-5">
           <div className="flex-1">
             <h2 className="font-sans text-2xl font-semibold text-japhub-text">{displayTitle}</h2>
             {currentRequest.description && (
@@ -1196,7 +1196,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 title="Clique para copiar ID completo"
                 aria-label="Copiar ID da solicitação"
               >
-                <span className="font-sans tabular-nums text-sm text-zinc-600">ID: {currentRequest.id.slice(0, 8)}...</span>
+                <span className="font-sans tabular-nums text-sm text-japhub-gray-medium">ID: {currentRequest.id.slice(0, 8)}...</span>
                 <Copy className="h-3.5 w-3.5 opacity-60 group-hover:opacity-100 transition-opacity" />
               </button>
               <span>•</span>
@@ -1226,7 +1226,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         </div>
 
         {/* Informações Primordiais - Destaque */}
-        <div className="rounded-xl border border-neutral-200 bg-gradient-to-br from-white to-neutral-50/50 p-5">
+        <div className="rounded-xl border border-japhub-gray-light bg-gradient-to-br from-white to-japhub-gray-light/40 p-5">
           <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
             <FileCheck className="h-5 w-5 text-info-600" />
             Informações Principais
@@ -1402,7 +1402,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Informações do Fornecedor ou RPA (se aplicável) */}
         {(currentRequest.supplierName || currentRequest.supplierCnpj || currentRequest.documentNumber || currentRequest.physicalPersonName || currentRequest.cpf) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             {(() => {
               const itemNormalized = currentRequest.item?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
               const isRPA = itemNormalized.includes('RPA');
@@ -1466,14 +1466,14 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             
             {/* Status NF Lançada */}
             {currentRequest.invoiceLaunched !== undefined && (
-              <div className="mt-4 pt-4 border-t border-neutral-200">
+              <div className="mt-4 pt-4 border-t border-japhub-gray-light">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <div className={`p-2 rounded-lg ${currentRequest.invoiceLaunched ? 'bg-success-100' : 'bg-neutral-100'}`}>
+                    <div className={`p-2 rounded-lg ${currentRequest.invoiceLaunched ? 'bg-success-100' : 'bg-japhub-gray-light'}`}>
                       {currentRequest.invoiceLaunched ? (
                         <FileCheck className="h-5 w-5 text-success-600" />
                       ) : (
-                        <Receipt className="h-5 w-5 text-neutral-400" />
+                        <Receipt className="h-5 w-5 text-japhub-gray-medium/70" />
                       )}
                     </div>
                     <div>
@@ -1509,7 +1509,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           if (!hasAnyValidData) return null;
           
           return (
-            <div className="rounded-xl border border-neutral-200 bg-white p-5">
+            <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
               <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
                 <Hash className="h-5 w-5 text-info-600" />
                 Informações Complementares
@@ -1632,7 +1632,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         )}
 
         {/* Informações da Solicitação */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-5">
+        <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
           <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
             <FileText className="h-5 w-5 text-info-600" />
             Informações da Solicitação
@@ -1663,7 +1663,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
           {/* Motivo do Cancelamento */}
           {currentRequest.status === 'CANCELED' && currentRequest.cancellationReason && (
-            <div className="mt-4 pt-4 border-t border-neutral-200">
+            <div className="mt-4 pt-4 border-t border-japhub-gray-light">
               <div className="rounded-lg border border-red-200 bg-red-50 p-4">
                 <div className="flex items-start gap-3">
                   <XCircle className="h-5 w-5 text-red-600 shrink-0 mt-0.5" />
@@ -1678,7 +1678,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
           {/* Notas de Compliance */}
           {currentRequest.complianceNotes && (
-            <div className="mt-4 pt-4 border-t border-neutral-200">
+            <div className="mt-4 pt-4 border-t border-japhub-gray-light">
               <div className="rounded-lg border border-info-200 bg-info-50 p-4">
                 <div className="flex items-start gap-3">
                   <FileText className="h-5 w-5 text-info-600 shrink-0 mt-0.5" />
@@ -1694,7 +1694,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Dados Bancários (quando aplicável) */}
         {(currentRequest.bankName || currentRequest.agency || currentRequest.account || currentRequest.pixKey || currentRequest.beneficiaryName) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <Building2 className="h-5 w-5 text-info-600" />
               Dados Bancários
@@ -1736,7 +1736,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Informações de Cartão (quando paymentMethod === 'CARD') */}
         {currentRequest.paymentMethod === 'CARD' && (currentRequest.cardLastDigits || currentRequest.cardInvoiceDueDate || currentRequest.cardInvoiceStatus) && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <CreditCard className="h-5 w-5 text-info-600" />
               Informações do Cartão
@@ -1836,7 +1836,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
           // Só mostrar se não for um installment artificial
           return !isArtificialInstallment;
         })() && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-semibold text-japhub-text flex items-center gap-2">
                 <Calendar className="h-5 w-5 text-info-600" />
@@ -1898,9 +1898,9 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 )}
               </div>
             </div>
-            <div className="overflow-x-auto rounded-lg border border-neutral-200">
-              <table className="min-w-full divide-y divide-neutral-200">
-                <thead className="bg-neutral-50">
+            <div className="overflow-x-auto rounded-lg border border-japhub-gray-light">
+              <table className="min-w-full divide-y divide-japhub-gray-light">
+                <thead className="bg-japhub-gray-light">
                   <tr>
                     <th className="px-4 py-3 text-left text-xs font-semibold text-japhub-gray-medium uppercase tracking-wide">
                       Parcela
@@ -1919,7 +1919,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-200 bg-white">
+                <tbody className="divide-y divide-japhub-gray-light bg-white">
                   {currentRequest.installments && currentRequest.installments.length > 0 ? (currentRequest.installments || []).map((inst, idx) => {
                     const isPaid = !!inst.paidAt;
                     const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
@@ -1928,7 +1928,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     const editedDate = inst.id ? editedDueDates.get(inst.id) : undefined;
                     
                     return (
-                      <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-neutral-50/50 transition-colors'}>
+                      <tr key={idx} className={isOverdue ? 'bg-red-50/50' : isPaid ? 'bg-success-50/30' : 'hover:bg-japhub-gray-light/50 transition-colors'}>
                         <td className="px-4 py-3 text-sm font-medium text-japhub-text">
                           {inst.isDownPayment ? 'Entrada' : `${inst.installmentNumber}ª`}
                         </td>
@@ -1949,7 +1949,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 type="date"
                                 value={editedDate || ''}
                                 onChange={(e) => inst.id && handleDueDateChange(inst.id, e.target.value)}
-                                className="rounded-lg border border-neutral-300 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                                className="rounded-lg border border-japhub-gray-medium/30 px-2 py-1 text-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                               />
                             ) : (
                               <>
@@ -1980,7 +1980,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                     );
                   }) : null}
                 </tbody>
-                <tfoot className="bg-neutral-50 border-t-2 border-neutral-200">
+                <tfoot className="bg-japhub-gray-light border-t-2 border-japhub-gray-light">
                   <tr>
                     <td colSpan={2} className="px-4 py-3 text-sm font-bold text-japhub-text">
                       Total
@@ -2088,11 +2088,11 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                       return (
                         <tr key={guia.numero} className="hover:bg-amber-50 transition-colors">
                           <td className="px-4 py-3 font-semibold text-amber-700">{guia.numero}</td>
-                          <td className="px-4 py-3 font-medium text-neutral-800">{guia.competencia}</td>
+                          <td className="px-4 py-3 font-medium text-japhub-gray-dark">{guia.competencia}</td>
                           <td className="px-4 py-3 text-right font-bold text-japhub-text">{guia.valor}</td>
-                          <td className="px-4 py-3 text-neutral-700">{guia.vencimento}</td>
+                          <td className="px-4 py-3 text-japhub-gray-dark">{guia.vencimento}</td>
                           {issData.guias.some(g => g.unidade) && (
-                            <td className="px-4 py-3 text-neutral-700">{guia.unidade || '—'}</td>
+                            <td className="px-4 py-3 text-japhub-gray-dark">{guia.unidade || '—'}</td>
                           )}
                           <td className="px-4 py-3 text-center">
                             {guia.linhaDigitavel ? (
@@ -2105,7 +2105,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 Copiar
                               </button>
                             ) : (
-                              <span className="text-neutral-400">—</span>
+                              <span className="text-japhub-gray-medium/70">—</span>
                             )}
                           </td>
                           <td className="px-4 py-3 text-center">
@@ -2124,7 +2124,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                                 {attachment?.mimeType === 'application/pdf' ? 'PDF' : 'Baixar'}
                               </button>
                             ) : (
-                              <span className="text-neutral-400 text-xs">Sem anexo</span>
+                              <span className="text-japhub-gray-medium/70 text-xs">Sem anexo</span>
                             )}
                           </td>
                         </tr>
@@ -2149,7 +2149,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               {/* Observações */}
               {issData.observacoes && (
                 <div className="mt-4 p-3 bg-white rounded-lg border border-amber-200">
-                  <p className="text-sm text-neutral-700">
+                  <p className="text-sm text-japhub-gray-dark">
                     <strong className="text-amber-900">Observações:</strong> {issData.observacoes}
                   </p>
                 </div>
@@ -2159,7 +2159,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
         })()}
 
         {/* Seção de Anexos - Design Premium */}
-        <div className="rounded-xl border border-neutral-200 bg-white p-6">
+        <div className="rounded-xl border border-japhub-gray-light bg-white p-6">
           <div className="mb-5 flex items-center justify-between">
             <h3 className="font-semibold text-japhub-text flex items-center gap-2.5">
               <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-gradient-to-br from-info-500 to-info-600 text-white shadow-sm">
@@ -2199,12 +2199,12 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                 return (
                   <div
                     key={file.id}
-                    className="group relative overflow-hidden rounded-xl border border-neutral-200 bg-white transition-all duration-200 hover:border-info-300 hover:shadow-lg hover:shadow-info-500/10"
+                    className="group relative overflow-hidden rounded-xl border border-japhub-gray-light bg-white transition-all duration-200 hover:border-info-300 hover:shadow-lg hover:shadow-info-500/10"
                   >
                     {/* Preview de Imagem */}
                     {isImage && (
                       <div 
-                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br from-neutral-50 to-neutral-100 transition-all duration-200 group-hover:brightness-95"
+                        className="relative h-48 w-full cursor-pointer overflow-hidden bg-gradient-to-br from-japhub-gray-light to-japhub-gray-light transition-all duration-200 group-hover:brightness-95"
                         onClick={() => handlePreviewImage(file.id)}
                         onMouseEnter={() => {
                           if (!imageThumbnails[file.id]) {
@@ -2227,10 +2227,10 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                             </div>
                           </>
                         ) : (
-                          <div className="absolute inset-0 flex items-center justify-center bg-neutral-100">
+                          <div className="absolute inset-0 flex items-center justify-center bg-japhub-gray-light">
                             <div className="text-center">
-                              <ImageIcon className="mx-auto h-12 w-12 text-neutral-400" />
-                              <p className="mt-2 text-xs text-neutral-500">Clique para visualizar</p>
+                              <ImageIcon className="mx-auto h-12 w-12 text-japhub-gray-medium/70" />
+                              <p className="mt-2 text-xs text-japhub-gray-medium">Clique para visualizar</p>
                             </div>
                           </div>
                         )}
@@ -2253,7 +2253,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
                           >
                             {fileName}
                           </p>
-                          <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-0.5 text-xs font-medium text-japhub-gray-medium">
+                          <span className="inline-flex items-center rounded-full bg-japhub-gray-light px-2.5 py-0.5 text-xs font-medium text-japhub-gray-medium">
                             {fileTypeLabel}
                           </span>
                         </div>
@@ -2368,8 +2368,8 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </div>
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-neutral-100 to-neutral-200">
-                <FileText className="h-10 w-10 text-neutral-400" />
+              <div className="mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-japhub-gray-light to-japhub-gray-medium/20">
+                <FileText className="h-10 w-10 text-japhub-gray-medium/70" />
               </div>
               <p className="text-base font-semibold text-japhub-gray-medium">Nenhum documento anexado</p>
               <p className="mt-1.5 max-w-sm text-sm text-japhub-gray-medium">
@@ -2416,7 +2416,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Histórico de Compliance */}
         {currentRequest.complianceReviews && currentRequest.complianceReviews.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-info-600" />
               Revisões de Compliance
@@ -2428,7 +2428,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
               {currentRequest.complianceReviews.map((review, index) => {
                 const style = getComplianceStatusStyle(review.status);
                 return (
-                  <div key={index} className="rounded-lg border border-neutral-200 bg-neutral-50/50 p-4">
+                  <div key={index} className="rounded-lg border border-japhub-gray-light bg-japhub-gray-light/50 p-4">
                     <div className="flex items-start justify-between mb-2">
                       <span className={`rounded-full px-3 py-1 text-xs font-semibold uppercase ${style.className}`}>
                         {style.label}
@@ -2487,7 +2487,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
 
         {/* Histórico de Status */}
         {currentRequest.statusHistory && currentRequest.statusHistory.length > 0 && (
-          <div className="rounded-xl border border-neutral-200 bg-white p-5">
+          <div className="rounded-xl border border-japhub-gray-light bg-white p-5">
             <h3 className="mb-4 font-semibold text-japhub-text flex items-center gap-2">
               <Clock className="h-5 w-5 text-info-600" />
               Histórico de Status
@@ -2497,7 +2497,7 @@ export const PaymentRequestDetailsModal = ({ request, isOpen, onClose }: Payment
             </h3>
             <div className="space-y-3">
               {currentRequest.statusHistory.map((history, index) => (
-                <div key={index} className="flex items-start gap-3 rounded-lg border border-neutral-200 bg-neutral-50/50 p-3">
+                <div key={index} className="flex items-start gap-3 rounded-lg border border-japhub-gray-light bg-japhub-gray-light/50 p-3">
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-1">
                       {history.fromStatus && (

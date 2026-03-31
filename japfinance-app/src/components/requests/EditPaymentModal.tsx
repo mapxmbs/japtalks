@@ -176,7 +176,7 @@ export const EditPaymentModal = ({
     <OverlayModal isOpen={isOpen} onClose={onClose} title="Editar Pagamento" size="md">
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
         {/* Informações da solicitação */}
-        <div className="rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+        <div className="rounded-lg border border-japhub-gray-light bg-japhub-gray-light p-4">
           <h3 className="text-sm font-semibold text-japhub-text mb-2">
             {request.expenseType || request.itemCategory || 'Solicitação de Pagamento'}
           </h3>
@@ -223,7 +223,7 @@ export const EditPaymentModal = ({
               {...register('paidDate', { 
                 required: 'Data de pagamento é obrigatória',
               })}
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             />
             {errors.paidDate && (
               <p className="mt-1 text-xs text-red-600">{errors.paidDate.message}</p>
@@ -254,7 +254,7 @@ export const EditPaymentModal = ({
                   shouldDirty: true 
                 });
               }}
-              className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
               placeholder="0,00"
               required
               min={0.01}
@@ -273,7 +273,7 @@ export const EditPaymentModal = ({
                 </label>
                 <select
                   {...register('paymentMethod')}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                 >
                   <option value="PIX">PIX</option>
                   <option value="BOLETO">BOLETO</option>
@@ -293,7 +293,7 @@ export const EditPaymentModal = ({
                 <textarea
                   {...register('notes')}
                   rows={3}
-                  className="w-full rounded-xl border border-neutral-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                  className="w-full rounded-xl border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-info-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                   placeholder="Observações sobre a edição..."
                 />
               </div>
@@ -303,7 +303,7 @@ export const EditPaymentModal = ({
 
 
         {/* Botões */}
-        <div className="flex gap-3 justify-end pt-4 border-t border-neutral-200">
+        <div className="flex gap-3 justify-end pt-4 border-t border-japhub-gray-light">
           <Button
             type="button"
             variant="secondary"

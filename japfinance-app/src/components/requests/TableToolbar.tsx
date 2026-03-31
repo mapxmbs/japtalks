@@ -93,7 +93,7 @@ export const TableToolbar = ({
               title="Visão em cards"
               aria-label="Visão em cards"
             >
-              <List className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <List className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -107,7 +107,7 @@ export const TableToolbar = ({
               <Filter
                 className={clsx(
                   'w-4 h-4 flex-shrink-0',
-                  hasActiveFilters ? 'text-white' : 'text-zinc-600'
+                  hasActiveFilters ? 'text-white' : 'text-japhub-gray-medium'
                 )}
                 strokeWidth={2}
               />
@@ -119,7 +119,7 @@ export const TableToolbar = ({
                 className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Exportar dados"
               >
-                <Download className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <Download className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
               </button>
 
               {showExportMenu && (
@@ -128,8 +128,8 @@ export const TableToolbar = ({
                     className="fixed inset-0 z-[115]"
                     onClick={() => setShowExportMenu(false)}
                   />
-                  <div className="absolute right-0 top-full z-[120] mt-1 w-52 rounded-xl border border-zinc-200 bg-white py-1 shadow-card-hover">
-                    <div className="border-b border-zinc-100 px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">
+                  <div className="absolute right-0 top-full z-[120] mt-1 w-52 rounded-xl border border-japhub-gray-light bg-white py-1 shadow-card-hover">
+                    <div className="border-b border-japhub-gray-light px-3 py-1.5 text-xs font-semibold uppercase tracking-wide text-japhub-gray-medium">
                       Exportar
                     </div>
                     {selectedCount > 0 && (
@@ -156,7 +156,7 @@ export const TableToolbar = ({
                           <span>CSV (Selecionados)</span>
                           <span className="text-xs text-japhub-gray-medium">({selectedCount})</span>
                         </button>
-                        <div className="my-1 border-t border-zinc-100" />
+                        <div className="my-1 border-t border-japhub-gray-light" />
                       </>
                     )}
                     <button
@@ -179,7 +179,7 @@ export const TableToolbar = ({
                     >
                       CSV (Página atual)
                     </button>
-                    <div className="my-1 border-t border-zinc-100" />
+                    <div className="my-1 border-t border-japhub-gray-light" />
                     <button
                       type="button"
                       onClick={() => {
@@ -211,7 +211,7 @@ export const TableToolbar = ({
                 className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Gerar relatório"
               >
-                <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
               </button>
             )}
             <button
@@ -221,7 +221,7 @@ export const TableToolbar = ({
               title="Colunas"
               aria-label="Configurar colunas"
             >
-              <LayoutGrid className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <LayoutGrid className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
             </button>
             {canCreate && (
               <button
@@ -230,7 +230,7 @@ export const TableToolbar = ({
                 className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Nova solicitação"
               >
-                <PlusCircle className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <PlusCircle className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
                 <span className="hidden sm:inline">Nova</span>
               </button>
             )}

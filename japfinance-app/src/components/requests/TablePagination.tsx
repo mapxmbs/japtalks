@@ -45,12 +45,12 @@ export const TablePagination = ({
   return (
     <div
       className={clsx(
-        'flex items-center justify-between border-t border-zinc-200/90 px-3 py-2.5',
-        'bg-zinc-200/25'
+        'flex items-center justify-between border-t border-japhub-gray-light px-3 py-2.5',
+        'bg-japhub-gray-medium/20/25'
       )}
     >
       <div className="flex items-center gap-3">
-        <span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums text-zinc-700')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'tabular-nums text-japhub-gray-dark')}>
           {start}-{end} de {total}
         </span>
         <select
@@ -59,8 +59,8 @@ export const TablePagination = ({
           disabled={isChanging}
           className={clsx(
             DesignTokens.typography.bodySmall,
-            'rounded-lg border border-zinc-200/90 bg-white px-2 py-1 text-zinc-900',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1',
+            'rounded-lg border border-japhub-gray-light bg-white px-2 py-1 text-japhub-gray-dark',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1',
             'disabled:cursor-wait disabled:opacity-50'
           )}
         >
@@ -81,7 +81,7 @@ export const TablePagination = ({
         >
           <ChevronLeft className="h-3.5 w-3.5" />
         </Button>
-        <span className={clsx(DesignTokens.typography.bodySmall, 'min-w-[60px] text-center tabular-nums text-zinc-600')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'min-w-[60px] text-center tabular-nums text-japhub-gray-medium')}>
           {page}/{totalPages}
         </span>
         <Button

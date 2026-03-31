@@ -57,7 +57,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
                       ? 'bg-success-500 border-success-500 text-white shadow-sm'
                       : step.isActive
                       ? 'bg-info-500 border-info-500 text-white ring-2 ring-info-200 shadow-md scale-110'
-                      : 'bg-white border-neutral-300 text-neutral-400'
+                      : 'bg-white border-japhub-gray-medium/30 text-japhub-gray-medium/70'
                   }`}
                   aria-label={`Etapa ${index + 1}: ${step.label} - ${step.isCompleted ? 'Concluída' : step.isActive ? 'Atual' : 'Pendente'}`}
                 >
@@ -72,7 +72,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
               {index < flowSteps.length - 1 && (
                 <div
                   className={`flex-1 h-0.5 mx-1 transition-all duration-300 ${
-                    step.isCompleted ? 'bg-success-500' : 'bg-neutral-200'
+                    step.isCompleted ? 'bg-success-500' : 'bg-japhub-gray-light'
                   }`}
                   aria-hidden="true"
                 />
@@ -85,7 +85,7 @@ export const PaymentRequestCardProgress = ({ request }: PaymentRequestCardProgre
                   ? 'text-info-700 font-semibold'
                   : step.isCompleted
                   ? 'text-success-700'
-                  : 'text-neutral-400'
+                  : 'text-japhub-gray-medium/70'
               }`}
               title={step.label}
             >

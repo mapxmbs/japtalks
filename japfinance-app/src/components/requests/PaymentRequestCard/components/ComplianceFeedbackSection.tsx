@@ -94,7 +94,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
     : null;
   
   return (
-    <div className={`mt-3 pt-3 border-t border-neutral-200 ${bgColor} rounded-lg p-4 border-l-4 ${borderColor} space-y-3`}>
+    <div className={`mt-3 pt-3 border-t border-japhub-gray-light ${bgColor} rounded-lg p-4 border-l-4 ${borderColor} space-y-3`}>
       {/* Cabeçalho */}
       <div className="flex items-start gap-2">
         <Icon className={`h-5 w-5 ${iconColor} flex-shrink-0 mt-0.5`} />
@@ -109,13 +109,13 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
             </span>
           </div>
           {reviewDate && lastReview.analyst && (
-            <div className="text-xs text-neutral-600">
+            <div className="text-xs text-japhub-gray-medium">
               Revisado por <span className="font-medium">{lastReview.analyst.name}</span>
               {reviewDate && ` em ${reviewDate}`}
             </div>
           )}
           {reviewDate && !lastReview.analyst && (
-            <div className="text-xs text-neutral-600">
+            <div className="text-xs text-japhub-gray-medium">
               Revisado em {reviewDate}
             </div>
           )}
@@ -124,7 +124,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
       
       {/* Checklist */}
       <div className="space-y-2">
-        <div className="text-xs font-semibold text-neutral-700 uppercase tracking-wide">
+        <div className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">
           Checklist de Compliance
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
@@ -142,12 +142,12 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
                 ) : isUnchecked ? (
                   <XCircle className="h-4 w-4 text-error-600 flex-shrink-0" />
                 ) : (
-                  <Circle className="h-4 w-4 text-neutral-400 flex-shrink-0" />
+                  <Circle className="h-4 w-4 text-japhub-gray-medium/70 flex-shrink-0" />
                 )}
                 <span className={`${
                   isChecked ? 'text-success-700' : 
                   isUnchecked ? 'text-error-700' : 
-                  'text-neutral-600'
+                  'text-japhub-gray-medium'
                 }`}>
                   {item.label}
                 </span>
@@ -159,14 +159,14 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
       
       {/* Observações */}
       {notes && (
-        <div className="pt-2 border-t border-neutral-200 space-y-1">
+        <div className="pt-2 border-t border-japhub-gray-light space-y-1">
           <div className="flex items-center gap-2">
-            <FileText className="h-4 w-4 text-neutral-500" />
-            <span className="text-xs font-semibold text-neutral-700 uppercase tracking-wide">
+            <FileText className="h-4 w-4 text-japhub-gray-medium" />
+            <span className="text-xs font-semibold text-japhub-gray-dark uppercase tracking-wide">
               Observações do Analista
             </span>
           </div>
-          <div className={`text-sm text-neutral-800 whitespace-pre-wrap bg-white rounded-md p-3 border border-neutral-200 ${
+          <div className={`text-sm text-japhub-gray-dark whitespace-pre-wrap bg-white rounded-md p-3 border border-japhub-gray-light ${
             isRejected ? 'border-error-200' : 'border-warning-200'
           }`}>
             {notes}
@@ -176,8 +176,8 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
       
       {/* Mensagem quando não há observações */}
       {!notes && (
-        <div className="pt-2 border-t border-neutral-200">
-          <div className="text-xs text-neutral-600 italic">
+        <div className="pt-2 border-t border-japhub-gray-light">
+          <div className="text-xs text-japhub-gray-medium italic">
             {isRejected 
               ? 'Nenhuma observação adicional foi registrada. Verifique os itens do checklist acima para identificar o que precisa ser corrigido.'
               : 'Aguardando revisão completa. Verifique os itens do checklist acima.'}
@@ -187,9 +187,9 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
       
       {/* Botão Editar - só mostra se NÃO foi editado após a revisão */}
       {onEdit && !wasEditedAfterReview && (
-        <div className="pt-3 border-t border-neutral-200">
+        <div className="pt-3 border-t border-japhub-gray-light">
           <div className="mb-2">
-            <p className="text-xs font-medium text-neutral-700 mb-2">
+            <p className="text-xs font-medium text-japhub-gray-dark mb-2">
               Ação necessária
             </p>
             <Button
@@ -208,7 +208,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
 
       {/* Mensagem quando foi editado após a revisão */}
       {wasEditedAfterReview ? (
-        <div className="pt-3 border-t border-neutral-200">
+        <div className="pt-3 border-t border-japhub-gray-light">
           {isComplianceView ? (
             /* Mensagem para o ANALISTA de compliance */
             <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
@@ -240,7 +240,7 @@ export const ComplianceFeedbackSection = memo(({ request, onEdit, viewContext }:
       ) : (
         /* Mensagem informativa sobre reenvio automático - só mostra para o solicitante se ainda não foi editado */
         !isComplianceView && (
-          <div className="pt-3 border-t border-neutral-200">
+          <div className="pt-3 border-t border-japhub-gray-light">
             <div className="flex items-start gap-2 p-3 bg-info-50 rounded-md border border-info-200">
               <AlertCircle className="h-4 w-4 text-info-600 flex-shrink-0 mt-0.5" />
               <div className="flex-1">

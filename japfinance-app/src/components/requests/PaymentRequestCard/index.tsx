@@ -38,7 +38,7 @@ const BORDER_BY_TONE: Record<string, string> = {
   warning: 'border-l-warning-500',
   error: 'border-l-error-500',
   info: 'border-l-info-500',
-  neutral: 'border-l-zinc-400',
+  neutral: 'border-l-japhub-gray-medium',
 };
 
 const PAYMENT_METHOD_SHORT: Record<string, string> = {
@@ -146,7 +146,7 @@ const PaymentRequestCardComponent = ({
         'rounded-xl bg-white border-l-[3px] cursor-pointer',
         'transition-all duration-200',
         expanded
-          ? 'shadow-card-hover ring-1 ring-zinc-200/60'
+          ? 'shadow-card-hover ring-1 ring-japhub-gray-light/60'
           : 'shadow-card hover:shadow-card-hover',
         borderColor,
       )}
@@ -179,7 +179,7 @@ const PaymentRequestCardComponent = ({
                 NF
               </span>
             )}
-            <span className="font-sans tabular-nums text-xs text-zinc-400 flex-shrink-0">
+            <span className="font-sans tabular-nums text-xs text-japhub-gray-medium/70 flex-shrink-0">
               #{request.id.slice(-6).toUpperCase()}
             </span>
           </div>
@@ -191,7 +191,7 @@ const PaymentRequestCardComponent = ({
             <ChevronDown
               className={clsx(
                 'h-4 w-4 transition-transform duration-200',
-                expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-zinc-400',
+                expanded ? 'rotate-180 text-japhub-gray-dark' : 'text-japhub-gray-medium/70',
               )}
               strokeWidth={2}
             />
@@ -211,19 +211,19 @@ const PaymentRequestCardComponent = ({
         <div className={clsx('flex flex-wrap items-center gap-x-2 gap-y-0.5 mt-1 leading-tight', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
           {supplierLabel && (
             <span className="inline-flex items-center gap-1 truncate max-w-[200px]" title={supplierLabel}>
-              <Building2 className="h-3 w-3 flex-shrink-0 text-zinc-400" />
+              <Building2 className="h-3 w-3 flex-shrink-0 text-japhub-gray-medium/70" />
               {supplierLabel}
             </span>
           )}
           {formattedDueDate && (
             <span className="inline-flex items-center gap-1 flex-shrink-0">
-              <Calendar className="h-3 w-3 text-zinc-400" />
+              <Calendar className="h-3 w-3 text-japhub-gray-medium/70" />
               {formattedDueDate}
             </span>
           )}
           {paymentMethod && (
             <span className="inline-flex items-center gap-1 flex-shrink-0">
-              <CreditCard className="h-3 w-3 text-zinc-400" />
+              <CreditCard className="h-3 w-3 text-japhub-gray-medium/70" />
               {paymentMethod}
             </span>
           )}
@@ -234,7 +234,7 @@ const PaymentRequestCardComponent = ({
           )}
           {attachmentsCount > 0 && (
             <span className="inline-flex items-center gap-0.5 flex-shrink-0">
-              <Paperclip className="h-3 w-3 text-zinc-400" />
+              <Paperclip className="h-3 w-3 text-japhub-gray-medium/70" />
               {attachmentsCount}
             </span>
           )}
@@ -243,7 +243,7 @@ const PaymentRequestCardComponent = ({
 
       {/* Conteúdo expandido */}
       {expanded && (
-        <div className="border-t border-zinc-100 px-3 pb-2.5 pt-2 animate-fade-in">
+        <div className="border-t border-japhub-gray-light px-3 pb-2.5 pt-2 animate-fade-in">
           <div className="flex flex-col gap-2">
             <CardBody
               request={request}

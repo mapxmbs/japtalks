@@ -82,7 +82,7 @@ export const PaymentRequestCardHeader = ({
   }, [displayDate, request.paymentMethod, request.status, request.installments]);
 
   return (
-    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-neutral-100 pb-4">
+    <header className="flex flex-wrap items-start justify-between gap-3 border-b border-japhub-gray-light pb-4">
       <div className="flex flex-wrap items-start gap-2">
         <StatusBadge value={request.status} />
         {/* Mostrar data da próxima parcela se houver, senão mostrar data limite */}

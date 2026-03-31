@@ -106,12 +106,12 @@ export const CardFooter = memo(({
   );
 
   return (
-    <footer className="flex items-center justify-between gap-4 pt-2 mt-2 border-t border-zinc-100">
+    <footer className="flex items-center justify-between gap-4 pt-2 mt-2 border-t border-japhub-gray-light">
       <div className={clsx('flex items-center gap-3 min-w-0 text-xs', DesignTokens.japhub.text.secondary)}>
         <span className="tabular-nums font-medium">{display.createdAt}</span>
         {attachmentsCount > 0 && (
           <>
-            <span className="text-zinc-300">·</span>
+            <span className="text-japhub-gray-medium/40">·</span>
             <span className="inline-flex items-center gap-1 text-japhub-gray-medium">
               <Paperclip className="h-3.5 w-3.5" strokeWidth={1.5} />
               <span className="font-medium">{attachmentsCount}</span>
@@ -185,7 +185,7 @@ export const CardFooter = memo(({
                 <button
                   type="button"
                   onClick={(e) => { e.stopPropagation(); setShowActionsMenu(!showActionsMenu); }}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-zinc-100 text-japhub-gray-medium hover:bg-zinc-200 hover:text-japhub-gray-dark transition-colors"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-medium/25 hover:text-japhub-gray-dark transition-colors"
                   aria-label="Mais ações"
                   aria-expanded={showActionsMenu}
                 >

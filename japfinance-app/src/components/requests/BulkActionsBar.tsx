@@ -21,7 +21,7 @@ export const BulkActionsBar = ({
   return (
     <div
       className={clsx(
-        'flex items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50/90 px-3 py-2 shadow-sm',
+        'flex items-center justify-between rounded-xl border border-japhub-gray-light bg-japhub-gray-light/90 px-3 py-2 shadow-sm',
       )}
     >
       <div className="flex items-center gap-2">

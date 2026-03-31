@@ -16,10 +16,10 @@ interface InstallmentTableProps {
 
 export const InstallmentTable = memo(({ installments }: InstallmentTableProps) => {
   return (
-    <div className="mt-2 rounded border border-neutral-200 bg-neutral-50 overflow-hidden">
+    <div className="mt-2 rounded border border-japhub-gray-light bg-japhub-gray-light overflow-hidden">
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="bg-neutral-100 border-b border-neutral-200">
+          <thead className="bg-japhub-gray-light border-b border-japhub-gray-light">
             <tr>
               <th className="px-2 py-1.5 text-left text-xs font-semibold text-japhub-gray-medium uppercase">
                 Parcela
@@ -35,7 +35,7 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-neutral-200 bg-white">
+          <tbody className="divide-y divide-japhub-gray-light bg-white">
             {installments.map((inst, idx) => {
               const isPaid = !!inst.paidAt;
               const dueDate = inst.dueDate ? new Date(inst.dueDate) : null;
@@ -55,7 +55,7 @@ export const InstallmentTable = memo(({ installments }: InstallmentTableProps) =
                       ? 'bg-red-50/50'
                       : isPaid
                       ? 'bg-success-50/30'
-                      : 'hover:bg-neutral-50/50 transition-colors'
+                      : 'hover:bg-japhub-gray-light/50 transition-colors'
                   }
                 >
                   <td className="px-2 py-1.5 text-xs font-medium text-japhub-text">

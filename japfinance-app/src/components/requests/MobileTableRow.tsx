@@ -58,7 +58,7 @@ const MobileTableRowComponent = ({
   return (
     <div
       className={`rounded-lg border transition-all ${
-        isSelected ? 'border-info-500 bg-info-50' : 'border-neutral-200 bg-white'
+        isSelected ? 'border-info-500 bg-info-50' : 'border-japhub-gray-light bg-white'
       }`}
     >
       {/* Header compacto */}
@@ -68,7 +68,7 @@ const MobileTableRowComponent = ({
             type="checkbox"
             checked={isSelected}
             onChange={(e) => onSelect(e.target.checked)}
-            className="rounded border-japhub-gray-medium text-info-600 focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 h-5 w-5"
+            className="rounded border-japhub-gray-medium text-info-600 focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1 h-5 w-5"
             onClick={(e) => e.stopPropagation()}
             aria-label={`Selecionar solicitação ${shortId}`}
             aria-checked={isSelected}
@@ -90,7 +90,7 @@ const MobileTableRowComponent = ({
             <button
               type="button"
               onClick={() => onRowClick(request)}
-              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
               aria-label="Ver detalhes da solicitação"
             >
               <Eye className="h-5 w-5 text-japhub-gray-medium" />
@@ -103,7 +103,7 @@ const MobileTableRowComponent = ({
                 ref={menuButtonRef}
                 type="button"
                 onClick={() => setShowActionsMenu(!showActionsMenu)}
-                className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+                className="flex h-10 w-10 items-center justify-center rounded-xl hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
                 aria-label="Mais ações"
                 aria-expanded={showActionsMenu}
                 aria-haspopup="true"
@@ -120,7 +120,7 @@ const MobileTableRowComponent = ({
                 />
                 <div
                   className={clsx(
-                    'fixed w-48 rounded-lg border border-neutral-200 bg-white shadow-xl',
+                    'fixed w-48 rounded-lg border border-japhub-gray-light bg-white shadow-xl',
                     DesignTokens.layer.dropdown,
                   )}
                   style={{
@@ -174,7 +174,7 @@ const MobileTableRowComponent = ({
           <button
             type="button"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+            className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-japhub-gray-light transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             aria-label={isExpanded ? 'Recolher detalhes' : 'Expandir detalhes'}
             aria-expanded={isExpanded}
           >
@@ -189,7 +189,7 @@ const MobileTableRowComponent = ({
 
       {/* Detalhes expandidos */}
       {isExpanded && (
-        <div className="border-t border-neutral-200 p-4 space-y-3">
+        <div className="border-t border-japhub-gray-light p-4 space-y-3">
           <div className="grid grid-cols-2 gap-3">
             <div>
               <div className="text-xs text-japhub-gray-medium mb-1">Solicitante</div>

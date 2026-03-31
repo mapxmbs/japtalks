@@ -117,8 +117,8 @@ export const PaymentRequestsTable = ({
     <div
       className={clsx(
         'flex h-full flex-col overflow-hidden',
-        'rounded-2xl border border-zinc-200/90',
-        'bg-gradient-to-b from-zinc-100/90 to-zinc-50/50',
+        'rounded-2xl border border-japhub-gray-light',
+        'bg-gradient-to-b from-japhub-gray-light/90 to-japhub-gray-light/50',
         'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
       )}
     >
@@ -127,14 +127,14 @@ export const PaymentRequestsTable = ({
           <TableColGroup visibleColumns={visibleColumns} />
           <thead
             className={clsx(
-              'sticky top-0 z-10 border-b border-zinc-200/90',
-              'bg-zinc-200/35 backdrop-blur-sm'
+              'sticky top-0 z-10 border-b border-japhub-gray-light',
+              'bg-japhub-gray-light/90 backdrop-blur-sm'
             )}
           >
             <tr>
               <th
                 scope="col"
-                className="border-r border-zinc-200/80 px-2 py-2.5"
+                className="border-r border-japhub-gray-light px-2 py-2.5"
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -144,10 +144,10 @@ export const PaymentRequestsTable = ({
                     if (input) input.indeterminate = someSelected && !allSelected;
                   }}
                   onChange={(e) => onSelectAll(e.target.checked)}
-                  className="h-3.5 w-3.5 rounded border-zinc-400 text-zinc-900 focus-visible:ring-2 focus-visible:ring-zinc-900/25 focus-visible:ring-offset-1"
+                  className="h-3.5 w-3.5 rounded border-japhub-gray-medium text-japhub-gray-dark focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-1"
                 />
               </th>
-              <th scope="col" className="w-9 border-r border-zinc-200/80 px-1 py-2.5">
+              <th scope="col" className="w-9 border-r border-japhub-gray-light px-1 py-2.5">
                 <span className="sr-only">Ampliar linha</span>
               </th>
               {visibleColumns.map((column, index, array) => (
@@ -165,7 +165,7 @@ export const PaymentRequestsTable = ({
                 className={clsx(
                   'border-r-0 px-2 py-2.5 text-right',
                   DesignTokens.typography.bodySmall,
-                  'font-semibold uppercase tracking-wide text-zinc-600'
+                  'font-semibold uppercase tracking-wide text-japhub-gray-medium'
                 )}
               >
                 Ações
@@ -177,7 +177,7 @@ export const PaymentRequestsTable = ({
 
       <div
         ref={parentRef}
-        className="min-h-[320px] flex-1 overflow-auto bg-zinc-50/80"
+        className="min-h-[320px] flex-1 overflow-auto bg-japhub-gray-light/80"
         style={{ maxHeight: 'min(72vh, 900px)' }}
       >
         <table className="w-full font-sans" style={{ tableLayout: 'fixed' }}>
@@ -236,7 +236,7 @@ export const PaymentRequestsTable = ({
                       onCancel={() => onCancel(request)}
                     />
                     {isExpanded && (
-                      <tr className="bg-zinc-100/50">
+                      <tr className="bg-japhub-gray-light/50">
                         <td colSpan={colSpan} className="p-0">
                           <TableExpandedRowContent
                             request={request}

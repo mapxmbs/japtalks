@@ -40,12 +40,12 @@ export const renderTableHeader = (
   
   // Adicionar borda direita em todas as colunas exceto na última
   // Colunas sticky já têm suas próprias bordas, então só adicionamos se não for sticky
-  const borderRightClass = !isLastColumn && !isStickyLeft && !isStickyRight ? 'border-r border-neutral-300' : '';
+  const borderRightClass = !isLastColumn && !isStickyLeft && !isStickyRight ? 'border-r border-japhub-gray-medium/30' : '';
   
   const stickyClasses = isStickyLeft 
-    ? 'sticky left-0 bg-neutral-200 z-30' 
+    ? 'sticky left-0 bg-japhub-gray-light z-30' 
     : isStickyRight 
-    ? 'sticky right-0 bg-neutral-200 z-30'
+    ? 'sticky right-0 bg-japhub-gray-light z-30'
     : borderRightClass;
 
   const stickyStyle = isStickyLeft 
@@ -99,7 +99,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
   const getBorderClasses = (isSticky: boolean | undefined) => {
     if (isSticky) return '';
     if (isLastColumn) return '';
-    return 'border-r border-neutral-300';
+    return 'border-r border-japhub-gray-medium/30';
   };
 
   // Função auxiliar para determinar background das células sticky
@@ -107,7 +107,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
     // Usar backgrounds completamente opacos para garantir cobertura total
     if (isSelected) return 'bg-info-50';
     if (rowIndex !== undefined && rowIndex % 2 === 0) return 'bg-white';
-    return 'bg-neutral-50';
+    return 'bg-japhub-gray-light';
   };
 
   switch (column.id) {
@@ -131,7 +131,7 @@ export const renderTableCell = (column: ColumnConfig, request: PaymentRequest, h
               }}
               className={clsx(
                 DesignTokens.typography.bodySmall,
-                'font-sans tabular-nums text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 rounded px-1.5 py-0.5 hover:bg-info-50',
+                'font-sans tabular-nums text-japhub-gray-medium hover:text-info-600 hover:font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1 rounded px-1.5 py-0.5 hover:bg-info-50',
               )}
               aria-label={`Copiar ID completo: ${req.id}`}
             >

@@ -1643,7 +1643,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Ver em tabela"
             >
-              <Table2 className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <Table2 className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -1651,7 +1651,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Filtros avançados"
             >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <Filter className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -1659,7 +1659,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Gerar relatório"
             >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
             </button>
             {canCreateRequests() && (
               <button
@@ -1668,7 +1668,7 @@ export const PaymentRequestsPage = () => {
                 className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Nova solicitação"
               >
-                <PlusCircle className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+                <PlusCircle className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
                 <span className="hidden sm:inline">Nova</span>
               </button>
             )}

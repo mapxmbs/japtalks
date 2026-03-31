@@ -363,7 +363,7 @@ export const ISSGuidesList = ({
               onChange={(e) => setBulkPasteText(e.target.value)}
               rows={3}
               placeholder="83620000001242280000009057220240116769123456780&#10;83640000000892000000005722024012076912345678012"
-              className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs font-sans tabular-nums shadow-sm focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-xs font-sans tabular-nums shadow-sm focus:border-amber-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/20 focus-visible:ring-offset-1"
             />
           </label>
           <div className="flex items-center gap-2">
@@ -455,7 +455,7 @@ export const ISSGuidesList = ({
                             className={`flex items-center gap-1 px-2 py-1 rounded-l-lg text-xs font-medium transition-all ${
                               guia.pessoaTipo === 'PJ'
                                 ? 'bg-blue-500 text-white'
-                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                                : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-medium/15'
                             }`}
                             title="Pessoa Jurídica"
                           >
@@ -468,7 +468,7 @@ export const ISSGuidesList = ({
                             className={`flex items-center gap-1 px-2 py-1 rounded-r-lg text-xs font-medium transition-all ${
                               guia.pessoaTipo === 'PF'
                                 ? 'bg-purple-500 text-white'
-                                : 'bg-neutral-100 text-neutral-500 hover:bg-neutral-200'
+                                : 'bg-japhub-gray-light text-japhub-gray-medium hover:bg-japhub-gray-medium/15'
                             }`}
                             title="Pessoa Física"
                           >
@@ -482,7 +482,7 @@ export const ISSGuidesList = ({
                       <CurrencyInput
                         value={guia.valor}
                         onChange={(v) => updateGuia(guia.id, { valor: v || 0 })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-japhub-gray-light bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
                         placeholder="0,00"
                       />
                     </td>
@@ -491,7 +491,7 @@ export const ISSGuidesList = ({
                         type="date"
                         value={guia.vencimento}
                         onChange={(e) => updateGuia(guia.id, { vencimento: e.target.value })}
-                        className="w-full rounded border border-neutral-200 bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                        className="w-full rounded border border-japhub-gray-light bg-white px-2 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
                       />
                     </td>
                     {expenseUnits.length > 0 && (
@@ -499,7 +499,7 @@ export const ISSGuidesList = ({
                         <select
                           value={guia.expenseUnitId || ''}
                           onChange={(e) => updateGuia(guia.id, { expenseUnitId: e.target.value || undefined })}
-                          className="w-full rounded border border-neutral-200 bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
+                          className="w-full rounded border border-japhub-gray-light bg-white px-1 py-1 text-xs shadow-sm focus:border-amber-400 focus:outline-none"
                         >
                           <option value="">Selecione...</option>
                           {expenseUnits.map(unit => (
@@ -536,7 +536,7 @@ export const ISSGuidesList = ({
                       <button
                         type="button"
                         onClick={() => removeGuia(guia.id)}
-                        className="p-1 text-neutral-400 hover:text-error-600 hover:bg-error-50 rounded transition-colors"
+                        className="p-1 text-japhub-gray-medium/70 hover:text-error-600 hover:bg-error-50 rounded transition-colors"
                         title="Remover guia"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
