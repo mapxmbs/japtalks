@@ -842,7 +842,7 @@ export const CardExpensesPage = () => {
                                         ? `Cartão ****${cardLastDigits}`
                                         : 'Cartão não identificado'}
                                     </h3>
-                                    <span className="inline-flex items-center gap-1 rounded-full bg-japhub-gray-light px-2.5 py-0.5 text-xs font-semibold text-japhub-gray-dark ring-1 ring-japhub-gray-medium/15">
+                                    <span className="inline-flex items-center gap-1 rounded-full bg-japhub-gray-light px-2.5 py-0.5 text-sm font-semibold text-japhub-gray-dark ring-1 ring-japhub-gray-medium/15">
                                       {dateStatus === 'paid' && <Check className="h-3 w-3" strokeWidth={2} />}
                                       {statusLabels[dateStatus]}
                                     </span>
@@ -867,14 +867,14 @@ export const CardExpensesPage = () => {
 
                               <div className="flex shrink-0 flex-row items-center justify-between gap-3 sm:flex-col sm:items-end">
                                 <div className="text-left sm:text-right">
-                                  <p className="text-xs text-japhub-gray-medium">Total da fatura</p>
+                                  <p className="text-sm text-japhub-gray-medium">Total da fatura</p>
                                   <p className="font-sans text-base font-semibold tabular-nums text-japhub-gray-dark">
                                     {formatCurrencyBRL(groupTotal)}
                                   </p>
                                 </div>
                                 <div className="flex items-center gap-1.5">
                                   {isInvoicePaid ? (
-                                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-japhub-gray-light px-3 py-2 text-xs font-semibold text-japhub-gray-dark ring-1 ring-japhub-gray-medium/12">
+                                    <span className="inline-flex items-center gap-1.5 rounded-xl bg-japhub-gray-light px-3 py-2 text-sm font-semibold text-japhub-gray-dark ring-1 ring-japhub-gray-medium/12">
                                       <Check className="h-4 w-4" strokeWidth={2} />
                                       Paga
                                     </span>
@@ -911,7 +911,7 @@ export const CardExpensesPage = () => {
                               <div className={jappayCardExpenseListArea}>
                                 <div className="mb-3 flex items-center justify-between gap-2">
                                   <h4 className={jappayCardExpenseSectionLabel}>Despesas da fatura</h4>
-                                  <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-medium text-japhub-gray-medium ring-1 ring-japhub-gray-medium/12">
+                                  <span className="rounded-full bg-white px-2.5 py-0.5 text-sm font-medium text-japhub-gray-medium ring-1 ring-japhub-gray-medium/12">
                                     {expenses.length} {expenses.length === 1 ? 'despesa' : 'despesas'}
                                   </span>
                                 </div>
@@ -957,7 +957,7 @@ export const CardExpensesPage = () => {
                                                     </span>
                                                   )}
                                                   {installmentsForInvoice.length > 0 && (
-                                                    <span className="inline-flex items-center gap-1 rounded-md bg-japhub-gray-light px-2 py-0.5 text-xs font-medium text-japhub-gray-dark ring-1 ring-japhub-gray-medium/12">
+                                                    <span className="inline-flex items-center gap-1 rounded-md bg-japhub-gray-light px-2 py-0.5 text-sm font-medium text-japhub-gray-dark ring-1 ring-japhub-gray-medium/12">
                                                       <Package className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
                                                       {installmentsForInvoice.length} parcela{installmentsForInvoice.length > 1 ? 's' : ''}
                                                     </span>
@@ -968,7 +968,7 @@ export const CardExpensesPage = () => {
 
                                             <div className="flex shrink-0 items-center justify-between gap-3 sm:flex-col sm:items-end sm:justify-start">
                                               <div className="text-left sm:text-right">
-                                                <p className="text-xs text-japhub-gray-medium">Valor</p>
+                                                <p className="text-sm text-japhub-gray-medium">Valor</p>
                                                 <p className="font-sans text-base font-bold tabular-nums text-japhub-gray-dark">
                                                   {formatCurrencyBRL(displayAmount)}
                                                 </p>
@@ -1120,7 +1120,7 @@ export const CardExpensesPage = () => {
                 className="w-full rounded-lg border border-zinc-200 bg-white px-4 py-2.5 text-sm text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                 required
               />
-              <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+              <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                 Selecione a data em que a fatura foi efetivamente paga.
               </p>
             </div>

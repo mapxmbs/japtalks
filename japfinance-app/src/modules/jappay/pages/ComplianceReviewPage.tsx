@@ -687,7 +687,7 @@ export const ComplianceReviewPage = () => {
                         {formatDateLocal(editedDueDate || selectedRequest.dueDate)}
                       </span>
                       {editedDueDate !== extractDateString(selectedRequest.dueDate) && (
-                        <span className="rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-xs font-medium text-warning-800">
+                        <span className="rounded-full border border-warning-200 bg-warning-50 px-2 py-0.5 text-sm font-medium text-warning-800">
                           Alterada (era {formatDateLocal(selectedRequest.dueDate)})
                         </span>
                       )}
@@ -728,11 +728,11 @@ export const ComplianceReviewPage = () => {
                             : 'border-japhub-gray-medium/25 bg-white'
                         )}
                       >
-                        <span className="min-w-[4.5rem] text-xs font-semibold text-japhub-gray-medium">
+                        <span className="min-w-[4.5rem] text-sm font-semibold text-japhub-gray-medium">
                           {inst.installmentNumber}ª parcela
                         </span>
                         {isPaid ? (
-                          <span className="text-xs font-medium text-success-700">
+                          <span className="text-sm font-medium text-success-700">
                             Paga em {formatDateLocal(inst.paidAt!)} — Venc.:{' '}
                             {formatDateLocal(inst.dueDate)}
                           </span>
@@ -746,7 +746,7 @@ export const ComplianceReviewPage = () => {
                                 newMap.set(instKey, e.target.value);
                                 setInstallmentDueDates(newMap);
                               }}
-                              className={clsx(complianceInput, '!py-1.5 text-xs')}
+                              className={clsx(complianceInput, '!py-1.5 text-sm')}
                             />
                             <Button
                               type="button"
@@ -776,11 +776,11 @@ export const ComplianceReviewPage = () => {
                           </div>
                         ) : (
                           <div className="flex flex-1 flex-wrap items-center gap-2">
-                            <span className="text-xs font-medium text-japhub-gray-dark">
+                            <span className="text-sm font-medium text-japhub-gray-dark">
                               {formatDateLocal(currentDate)}
                             </span>
                             {currentDate !== originalDate && (
-                              <span className="rounded-full border border-warning-200 bg-warning-50 px-1.5 py-0.5 text-[10px] font-medium text-warning-800">
+                              <span className="rounded-full border border-warning-200 bg-warning-50 px-1.5 py-0.5 text-sm font-medium text-warning-800">
                                 Alterada (era {formatDateLocal(originalDate)})
                               </span>
                             )}

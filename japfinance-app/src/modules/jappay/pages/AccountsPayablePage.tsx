@@ -539,7 +539,7 @@ export const AccountsPayablePage = () => {
                 <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                   {selectedRequestForPayment.expenseType || selectedRequestForPayment.itemCategory || 'Solicitação'}
                 </p>
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                   {formatCurrencyBRL(selectedRequestForPayment.amount || 0)} • {selectedRequestForPayment.costCenter}
                 </p>
               </div>
@@ -555,7 +555,7 @@ export const AccountsPayablePage = () => {
                   </p>
                   {scheduleToExecute.installmentId && selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 0 && (
                     <div className="mt-3 pt-3 border-t border-zinc-200">
-                      <p className={clsx(DesignTokens.typography.label, '!text-xs', '!text-japhub-gray-medium', 'font-semibold uppercase mb-2')}>
+                      <p className={clsx(DesignTokens.typography.label, '!text-sm', '!text-japhub-gray-medium', 'font-semibold uppercase mb-2')}>
                         Parcela a ser paga
                       </p>
                       {(() => {
@@ -569,7 +569,7 @@ export const AccountsPayablePage = () => {
                               </span>
                             </p>
                             {installment.dueDate && (
-                              <p className="text-xs text-japhub-gray-medium">
+                              <p className="text-sm text-japhub-gray-medium">
                                 Vencimento original: {formatDateLocal(installment.dueDate)}
                               </p>
                             )}
@@ -585,12 +585,12 @@ export const AccountsPayablePage = () => {
                                 {...registerPayment('paidAmount', { valueAsNumber: true })}
                                 className="w-full rounded-xl border border-zinc-200 bg-white px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
                               />
-                              <p className="text-xs text-japhub-gray-medium mt-1">
+                              <p className="text-sm text-japhub-gray-medium mt-1">
                                 Valor original: {formatCurrencyBRL(installment.amount)}
                               </p>
                             </div>
                             {selectedRequestForPayment.installments && selectedRequestForPayment.installments.length > 1 && (
-                              <p className="text-xs text-warning-600 font-medium mt-2">
+                              <p className="text-sm text-warning-600 font-medium mt-2">
                                 Você está pagando apenas esta parcela. A solicitação permanecerá pendente até que todas as parcelas sejam pagas.
                               </p>
                             )}

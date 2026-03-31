@@ -694,7 +694,7 @@ export const SchedulingPage = () => {
                   <button
                     type="button"
                     onClick={() => setIsEditingPaymentData(true)}
-                    className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
+                    className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-gray-dark transition-colors"
                     title="Editar dados de pagamento"
                   >
                     <Edit className="h-3.5 w-3.5" />
@@ -718,7 +718,7 @@ export const SchedulingPage = () => {
                           notes: watch('notes'),
                         });
                       }}
-                      className="flex items-center gap-1.5 text-xs text-japhub-gray-dark hover:text-japhub-text transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-japhub-gray-dark hover:text-japhub-text transition-colors"
                       title="Cancelar edição"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -727,7 +727,7 @@ export const SchedulingPage = () => {
                     <button
                       type="button"
                       onClick={() => setIsEditingPaymentData(false)}
-                      className="flex items-center gap-1.5 text-xs text-japhub-text hover:text-japhub-gray-dark transition-colors"
+                      className="flex items-center gap-1.5 text-sm text-japhub-text hover:text-japhub-gray-dark transition-colors"
                       title="Confirmar alterações"
                     >
                       <Check className="h-3.5 w-3.5" />
@@ -742,7 +742,7 @@ export const SchedulingPage = () => {
                   <span className="font-medium">{METHOD_LABELS[selectedRequest.paymentMethod || watch('paymentMethod') || 'PIX']}</span>
                   {(selectedRequest.paymentMethod || watch('paymentMethod')) && 
                    (selectedRequest.paymentMethod || watch('paymentMethod')) !== 'CARD' && (
-                    <div className="mt-2 space-y-1 text-xs text-japhub-gray-dark">
+                    <div className="mt-2 space-y-1 text-sm text-japhub-gray-dark">
                       {(selectedRequest.bankName || watch('bankName')) && (
                         <p>Banco: <span className="font-medium text-japhub-text">{selectedRequest.bankName || watch('bankName') || '—'}</span></p>
                       )}
@@ -792,7 +792,7 @@ export const SchedulingPage = () => {
                 <div className="flex items-center justify-between">
                   <span>Data programada</span>
                   {selectedRequest.dueDate && selectedRequest.paymentMethod !== 'ENCONTRO_DE_CONTAS' && (
-                    <span className="text-xs text-japhub-gray-medium">
+                    <span className="text-sm text-japhub-gray-medium">
                       {(selectedRequest.paymentMethod === 'PIX' || selectedRequest.paymentMethod === 'ARQUIVO_BANCARIO') ? 'Prazo' : 'Vence'} em: {new Date(selectedRequest.dueDate).toLocaleDateString('pt-BR', {
                         day: '2-digit',
                         month: '2-digit',
@@ -817,10 +817,10 @@ export const SchedulingPage = () => {
                   <table className="min-w-full divide-y divide-zinc-200">
                     <thead className="bg-zinc-50">
                       <tr>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Parcela</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Valor</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Vencimento Original</th>
-                        <th className="px-4 py-2 text-left text-xs font-medium text-zinc-500 uppercase">Data de Pagamento</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Parcela</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Valor</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Vencimento Original</th>
+                        <th className="px-4 py-2 text-left text-sm font-medium text-zinc-500 uppercase">Data de Pagamento</th>
                       </tr>
                     </thead>
                     <tbody className="bg-white divide-y divide-zinc-200">
@@ -897,7 +897,7 @@ export const SchedulingPage = () => {
                         })}
                       />
                       {errors.agency && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.agency.message as string}
                         </span>
@@ -921,7 +921,7 @@ export const SchedulingPage = () => {
                         })}
                       />
                       {errors.account && (
-                        <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                        <span className="text-sm text-error-500 flex items-center gap-1 mt-1">
                           <AlertCircle className="h-3 w-3" />
                           {errors.account.message as string}
                         </span>

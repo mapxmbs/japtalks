@@ -537,7 +537,7 @@ export const SubscriptionsPage = () => {
                 </div>
                 <div className="flex shrink-0 items-center gap-3">
                   <div className="text-right">
-                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', 'text-japhub-gray-medium')}>
+                    <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', 'text-japhub-gray-medium')}>
                       Total Mensal
                     </p>
                     <p className="font-sans text-base font-semibold tabular-nums text-japhub-gray-dark">
@@ -595,11 +595,11 @@ export const SubscriptionsPage = () => {
                                 {subscription.serviceName}
                               </h4>
                               {subscription.status === 'ACTIVE' ? (
-                                <span className="shrink-0 rounded-full bg-success-100 px-2 py-0.5 text-xs font-medium text-success-800">
+                                <span className="shrink-0 rounded-full bg-success-100 px-2 py-0.5 text-sm font-medium text-success-800">
                                   Ativa
                                 </span>
                               ) : (
-                                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800">
+                                <span className="shrink-0 rounded-full bg-red-100 px-2 py-0.5 text-sm font-medium text-red-800">
                                   Cancelada
                                 </span>
                               )}

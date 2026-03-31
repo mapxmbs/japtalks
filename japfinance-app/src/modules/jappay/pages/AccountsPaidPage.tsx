@@ -780,7 +780,7 @@ export const AccountsPaidPage = () => {
                 <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium')}>
                   {selectedRequestForReceipt.expenseType || selectedRequestForReceipt.itemCategory || 'Solicitação'}
                 </p>
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                   {formatCurrencyBRL(selectedRequestForReceipt.amount || 0)} • {selectedRequestForReceipt.costCenter}
                 </p>
               </div>
@@ -814,7 +814,7 @@ export const AccountsPaidPage = () => {
                     </div>
                     <div>
                       <p className={clsx(DesignTokens.typography.label, '!text-japhub-text', 'font-semibold')}>Nota Fiscal Lançada</p>
-                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs', '!text-japhub-gray-medium')}>
+                      <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm', '!text-japhub-gray-medium')}>
                         {selectedRequestForReceipt.invoiceLaunched 
                           ? 'NF já foi lançada no sistema contábil' 
                           : 'Marque quando a NF for lançada no sistema contábil'}
@@ -831,7 +831,7 @@ export const AccountsPaidPage = () => {
                     />
                     <div className="w-11 h-6 bg-zinc-200 peer-focus-visible:outline-none peer-focus-visible:ring-2 peer-focus-visible:ring-zinc-900/20 peer-focus-visible:ring-offset-1 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-success-500 disabled:opacity-50 disabled:cursor-not-allowed"></div>
                     {updatingInvoiceLaunched === selectedRequestForReceipt.id && (
-                      <span className="ml-3 text-xs text-japhub-gray-medium">Atualizando...</span>
+                      <span className="ml-3 text-sm text-japhub-gray-medium">Atualizando...</span>
                     )}
                   </label>
                 </div>
@@ -868,7 +868,7 @@ export const AccountsPaidPage = () => {
                             
                             return (
                               <div key={installmentId} className="border border-zinc-200 rounded-lg p-3 space-y-2">
-                                <p className="text-xs font-medium text-japhub-gray-medium mb-2">
+                                <p className="text-sm font-medium text-japhub-gray-medium mb-2">
                                   {installmentLabel}
                                 </p>
                                 <div className="space-y-2">
@@ -884,7 +884,7 @@ export const AccountsPaidPage = () => {
                                       <button
                                         onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
                                         disabled={downloadingFileId === receipt.id}
-                                        className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                        className="text-sm text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                                       >
                                         {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
                                       </button>
@@ -912,7 +912,7 @@ export const AccountsPaidPage = () => {
                               <button
                                 onClick={() => handleDownloadReceipt(receipt.id, receipt.originalName || receipt.filename || 'comprovante')}
                                 disabled={downloadingFileId === receipt.id}
-                                className="text-xs text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                                className="text-sm text-info-600 hover:text-info-700 disabled:opacity-50 disabled:cursor-not-allowed"
                               >
                                 {downloadingFileId === receipt.id ? 'Baixando...' : 'Baixar'}
                               </button>
@@ -979,7 +979,7 @@ export const AccountsPaidPage = () => {
                                     <p className={clsx(DesignTokens.typography.label, '!text-japhub-text')}>
                                       {installmentLabel}
                                     </p>
-                                    <p className="text-xs text-japhub-gray-medium">
+                                    <p className="text-sm text-japhub-gray-medium">
                                       {formatCurrencyBRL(installment.amount)} • Vencimento: {dueDate}
                                     </p>
                                   </div>
@@ -992,7 +992,7 @@ export const AccountsPaidPage = () => {
                                     onChange={(e) => handleFileSelectForInstallment(installment.id!, e)}
                                     className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                                   />
-                                  <p className="text-xs text-japhub-gray-medium mt-2">
+                                  <p className="text-sm text-japhub-gray-medium mt-2">
                                     Formatos aceitos: imagens e PDF.
                                   </p>
                                 </div>
@@ -1006,14 +1006,14 @@ export const AccountsPaidPage = () => {
                                         <div className="flex items-center gap-2">
                                           <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                           <span className="text-sm text-japhub-text">{file.name}</span>
-                                          <span className="text-xs text-japhub-gray-medium">
+                                          <span className="text-sm text-japhub-gray-medium">
                                             ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                           </span>
                                         </div>
                                         <button
                                           type="button"
                                           onClick={() => removeFileFromInstallment(installment.id!, index)}
-                                          className="text-xs text-error-600 hover:text-error-700"
+                                          className="text-sm text-error-600 hover:text-error-700"
                                         >
                                           Remover
                                         </button>
@@ -1038,7 +1038,7 @@ export const AccountsPaidPage = () => {
                               onChange={handleFileSelect}
                               className="w-full text-sm text-japhub-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-info-50 file:text-info-700 hover:file:bg-info-100"
                             />
-                            <p className="text-xs text-japhub-gray-medium mt-2">
+                            <p className="text-sm text-japhub-gray-medium mt-2">
                               Máximo 10 arquivos. Formatos aceitos: imagens e PDF.
                             </p>
                           </div>
@@ -1053,14 +1053,14 @@ export const AccountsPaidPage = () => {
                                   <div className="flex items-center gap-2">
                                     <FileText className="h-4 w-4 text-japhub-gray-medium" />
                                     <span className="text-sm text-japhub-text">{file.name}</span>
-                                    <span className="text-xs text-japhub-gray-medium">
+                                    <span className="text-sm text-japhub-gray-medium">
                                       ({(file.size / 1024 / 1024).toFixed(2)} MB)
                                     </span>
                                   </div>
                                   <button
                                     type="button"
                                     onClick={() => removeFile(index)}
-                                    className="text-xs text-error-600 hover:text-error-700"
+                                    className="text-sm text-error-600 hover:text-error-700"
                                   >
                                     Remover
                                   </button>
