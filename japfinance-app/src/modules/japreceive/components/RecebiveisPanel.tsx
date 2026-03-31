@@ -392,7 +392,7 @@ export function RecebiveisPanel() {
               <button
                 type="button"
                 onClick={() => setShowTypesInfo(!showTypesInfo)}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
               >
                 <Info className="w-4 h-4" />
                 Tipos
@@ -413,7 +413,7 @@ export function RecebiveisPanel() {
                   a.click();
                   URL.revokeObjectURL(url);
                 }}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors"
               >
                 <Download className="w-4 h-4" />
                 Exportar

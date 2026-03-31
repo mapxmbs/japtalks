@@ -157,7 +157,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
               <button
                 type="button"
                 disabled={!canPrev || loading}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
                 <ChevronLeft className="size-4" />
@@ -166,7 +166,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
               <button
                 type="button"
                 disabled={!canNext || loading}
-                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-white border border-japhub-gray-medium/20 text-japhub-gray-dark hover:bg-japhub-gray-light/50 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-1.5 px-3 whitespace-nowrap rounded-lg bg-white border border-zinc-200 text-japhub-gray-dark hover:border-zinc-300 text-sm font-medium transition-colors disabled:opacity-40 disabled:pointer-events-none"
                 onClick={() => setPage((p) => p + 1)}
               >
                 Próxima
