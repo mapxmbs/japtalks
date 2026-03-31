@@ -1,7 +1,8 @@
 import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
-import { requireJapStationAccess } from './japstationAuth';
+import { requireJapStationAccess, isJapStationElevatedRole } from './japstationAuth';
+import { userCanAccessJapProject, collectAccessibleProjectIdsForUser } from '../../utils/japstationProjectAccess';
 import {
   validateStatusTransition,
   JapStationRulesError,
@@ -15,6 +16,23 @@ const router = Router();
 router.use(authenticateToken);
 router.use(requireJapStationAccess);
 
+async function ensureTaskProjectAccess(
+  req: AuthRequest,
+  res: Response,
+  taskId: string
+): Promise<{ projetoId: string } | null> {
+  const task = await prisma.japTask.findUnique({ where: { id: taskId }, select: { projetoId: true } });
+  if (!task) {
+    res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    return null;
+  }
+  if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, task.projetoId))) {
+    res.status(403).json({ success: false, message: 'Sem permissão para acessar esta tarefa.' });
+    return null;
+  }
+  return { projetoId: task.projetoId };
+}
+
 // In-memory active timers: userId -> { taskId, startedAt }
 const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 
@@ -22,12 +40,22 @@ const activeTimers = new Map<string, { taskId: string; startedAt: Date }>();
 router.get('/', async (req: AuthRequest, res: Response) => {
   try {
     const userId = req.user!.id;
-    const isAdmin = req.user!.role === 'admin';
+    const elevated = isJapStationElevatedRole(req.user!.role);
 
     const { status, prioridade, search, responsavel, projetoId: projetoIdFilter } = req.query as Record<string, string | undefined>;
 
     // Se for filtro por projeto específico, usar direto
     if (projetoIdFilter) {
+      const projExists = await prisma.japProject.findUnique({
+        where: { id: projetoIdFilter },
+        select: { id: true },
+      });
+      if (!projExists) {
+        return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+      }
+      if (!(await userCanAccessJapProject(userId, req.user!.role, projetoIdFilter))) {
+        return res.status(403).json({ success: false, message: 'Sem permissão para listar tarefas deste projeto.' });
+      }
       const where: any = { projetoId: projetoIdFilter };
       if (status) where.status = status;
       if (prioridade) where.prioridade = prioridade;
@@ -52,9 +80,9 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       return res.json({ success: true, data: tasks });
     }
 
-    const projectIds = isAdmin
-      ? (await prisma.japProject.findMany({ select: { id: true } })).map(p => p.id)
-      : (await prisma.japProjectMember.findMany({ where: { userId }, select: { projetoId: true } })).map(m => m.projetoId);
+    const projectIds = elevated
+      ? (await prisma.japProject.findMany({ select: { id: true } })).map((p) => p.id)
+      : await collectAccessibleProjectIdsForUser(userId, req.user!.role);
 
     if (projectIds.length === 0) {
       return res.json({ success: true, data: [] });
@@ -102,6 +130,13 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const projetoId = body['projetoId'] as string | undefined;
     if (!projetoId) {
       return res.status(400).json({ success: false, message: 'projetoId é obrigatório' });
+    }
+    const projExists = await prisma.japProject.findUnique({ where: { id: projetoId }, select: { id: true } });
+    if (!projExists) {
+      return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+    }
+    if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, projetoId))) {
+      return res.status(403).json({ success: false, message: 'Sem permissão para criar tarefa neste projeto.' });
     }
     const task = await prisma.japTask.create({
       data: {
@@ -160,6 +195,9 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
     if (!task) {
       return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
     }
+    if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, task.projetoId))) {
+      return res.status(403).json({ success: false, message: 'Sem permissão para acessar esta tarefa.' });
+    }
     return res.json({ success: true, data: task });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar tarefa' });
@@ -171,6 +209,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     const body = req.body as Record<string, unknown>;
     const allowed = [
       'titulo', 'descricao', 'milestoneId', 'responsavelId', 'revisadoPorId', 'especialidadeRequerida',
@@ -210,6 +249,7 @@ router.patch('/:id/status', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     const status = (req.body as { status?: JapTaskStatus })['status'];
     const userId = req.user!.id;
     if (!status) {
@@ -264,6 +304,8 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const taskCtx = await ensureTaskProjectAccess(req, res, id);
+    if (!taskCtx) return;
     const body = req.body as { conteudo?: string; parentId?: string };
     const conteudo = body.conteudo;
     const parentId = body.parentId;
@@ -271,16 +313,12 @@ router.post('/:id/comments', async (req: AuthRequest, res: Response) => {
     if (!conteudo || typeof conteudo !== 'string' || !conteudo.trim()) {
       return res.status(400).json({ success: false, message: 'conteudo é obrigatório' });
     }
-    const task = await prisma.japTask.findUnique({ where: { id }, select: { projetoId: true } });
-    if (!task) {
-      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
-    }
     const comment = await prisma.japComment.create({
       data: {
         conteudo: conteudo.trim(),
         autorId,
         taskId: id,
-        projetoId: task.projetoId,
+        projetoId: taskCtx.projetoId,
         parentId: parentId ?? null,
       },
       include: {
@@ -299,10 +337,7 @@ router.post('/:id/timer/start', async (req: AuthRequest, res: Response) => {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     const userId = req.user!.id;
-    const task = await prisma.japTask.findUnique({ where: { id } });
-    if (!task) {
-      return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
-    }
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     const existing = activeTimers.get(userId);
     if (existing) {
       return res.status(409).json({
@@ -324,6 +359,7 @@ router.post('/:id/timer/stop', async (req: AuthRequest, res: Response) => {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
     const userId = req.user!.id;
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     const task = await prisma.japTask.findUnique({ where: { id } });
     if (!task) {
       return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
@@ -380,6 +416,9 @@ router.post('/:id/dependencies', async (req: AuthRequest, res: Response) => {
     if (task.projetoId !== bloqueante.projetoId) {
       return res.status(400).json({ success: false, message: 'Tarefas devem ser do mesmo projeto' });
     }
+    if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, task.projetoId))) {
+      return res.status(403).json({ success: false, message: 'Sem permissão para alterar dependências desta tarefa.' });
+    }
     const existing = await prisma.japTaskDependency.findUnique({
       where: { taskId_dependeDeId: { taskId: id, dependeDeId } },
     });
@@ -424,6 +463,7 @@ router.delete('/:id/dependencies/:dependeDeId', async (req: AuthRequest, res: Re
     if (!id || !dependeDeId) {
       return res.status(400).json({ success: false, message: 'id e dependeDeId são obrigatórios' });
     }
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     await prisma.japTaskDependency.delete({
       where: { taskId_dependeDeId: { taskId: id, dependeDeId } },
     });
@@ -441,8 +481,7 @@ router.delete('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
-    const task = await prisma.japTask.findUnique({ where: { id } });
-    if (!task) return res.status(404).json({ success: false, message: 'Tarefa não encontrada' });
+    if (!(await ensureTaskProjectAccess(req, res, id))) return;
     await prisma.japTask.delete({ where: { id } });
     return res.json({ success: true, message: 'Tarefa removida' });
   } catch (e: any) {

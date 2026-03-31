@@ -6,8 +6,23 @@ import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapM
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 import { japStationNotesRoutes } from './notes.routes';
+import { userCanAccessJapProject, userHasDirectProjectAccess } from '../../utils/japstationProjectAccess';
 
 const router = Router();
+
+/** 404 se o projeto não existir; 403 se existir mas o usuário não tiver acesso (PM/membro/ancestral ou elevado). */
+async function ensureJapProjectAccess(req: AuthRequest, res: Response, projectId: string): Promise<boolean> {
+  const exists = await prisma.japProject.findUnique({ where: { id: projectId }, select: { id: true } });
+  if (!exists) {
+    res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+    return false;
+  }
+  if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, projectId))) {
+    res.status(403).json({ success: false, message: 'Sem permissão para acessar este projeto.' });
+    return false;
+  }
+  return true;
+}
 
 router.use(authenticateToken);
 router.use(requireJapStationAccess);
@@ -173,6 +188,7 @@ router.get('/:id/logs', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const logs = await prisma.japActivityLog.findMany({
       where: { projetoId: id },
       include: { autor: { select: { id: true, name: true, email: true } } },
@@ -220,7 +236,13 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
     if (!project) {
       return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
     }
-    return res.json({ success: true, data: project });
+    if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, id))) {
+      return res.status(403).json({ success: false, message: 'Sem permissão para acessar este projeto.' });
+    }
+    const elevated = isJapStationElevatedRole(req.user!.role);
+    const direct = await userHasDirectProjectAccess(req.user!.id, id);
+    const accessViaParentTeam = !elevated && Boolean(project.projetoPaiId) && !direct;
+    return res.json({ success: true, data: { ...project, accessViaParentTeam } });
   } catch (e: any) {
     logger.error('JapStation get project', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar projeto' });
@@ -232,6 +254,7 @@ router.post('/:id/milestones', async (req: AuthRequest, res: Response) => {
   try {
     const projetoId = req.params['id'];
     if (!projetoId) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, projetoId))) return;
     const body = req.body as Record<string, any>;
     const nome = body['nome'];
     if (!nome) return res.status(400).json({ success: false, message: 'nome é obrigatório' });
@@ -257,6 +280,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const body = req.body as Record<string, any>;
     const allowed = [
       'nome', 'codigoInterno', 'descricaoCurta', 'descricaoCompleta', 'status', 'saude', 'prioridade', 'visibilidade',
@@ -320,6 +344,7 @@ router.post('/:id/archive', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     await prisma.japProject.update({
       where: { id },
       data: { status: 'CANCELADO' },
@@ -338,6 +363,7 @@ router.patch('/:id/prefs', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const userId = req.user!.id;
     const body = req.body as Record<string, unknown>;
     const favorito = body['favorito'] as boolean | undefined;
@@ -345,8 +371,6 @@ router.patch('/:id/prefs', async (req: AuthRequest, res: Response) => {
     if (favorito === undefined && pinned === undefined) {
       return res.status(400).json({ success: false, message: 'Envie favorito e/ou pinned' });
     }
-    const project = await prisma.japProject.findUnique({ where: { id } });
-    if (!project) return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
     const existing = await prisma.japProjectUserPref.findUnique({
       where: { userId_projetoId: { userId, projetoId: id } },
     });
@@ -368,6 +392,7 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: id },
       include: {
@@ -398,6 +423,7 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const body = req.body as { userId?: string; role?: string; atribuicao?: string };
     const userId = body.userId;
     if (!userId) {
@@ -429,6 +455,7 @@ router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => 
     const id = req.params['id'];
     const userId = req.params['userId'];
     if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const body = req.body as { role?: string; atribuicao?: string | null };
     const data: { role?: JapMemberRole; atribuicao?: string | null } = {};
     if (body.role !== undefined) {
@@ -470,6 +497,7 @@ router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) =>
     const id = req.params['id'];
     const userId = req.params['userId'];
     if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const openTasks = await prisma.japTask.count({
       where: {
         projetoId: id,

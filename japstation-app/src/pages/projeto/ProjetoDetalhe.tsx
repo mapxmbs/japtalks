@@ -117,8 +117,8 @@ export default function ProjetoDetalhe() {
 
   const isPM = Boolean(user?.id && project?.pmId === user.id);
   const isMembro = Boolean(user?.id && (project?.membros ?? []).some((m) => m.userId === user.id));
-  /** PM ou linha em jap_project_members — gestor conta mesmo se a linha de membro estiver ausente (legado). */
-  const isNoTimeDoProjeto = isPM || isMembro;
+  /** PM ou membro deste nó, ou membro/PM do projeto pai (módulo) conforme API. */
+  const isNoTimeDoProjeto = isPM || isMembro || Boolean(project?.accessViaParentTeam);
   const isModulo = Boolean(project?.projetoPaiId ?? project?.projetoPai);
 
   // Permissões baseadas no papel JapStation do usuário

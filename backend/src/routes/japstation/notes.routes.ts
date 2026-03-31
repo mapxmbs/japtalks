@@ -2,8 +2,22 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
+import { userCanAccessJapProject } from '../../utils/japstationProjectAccess';
 
 const router = Router({ mergeParams: true }); // herda :projectId da rota pai
+
+async function ensureNotesProjectAccess(req: AuthRequest, res: Response, projectId: string): Promise<boolean> {
+  const exists = await prisma.japProject.findUnique({ where: { id: projectId }, select: { id: true } });
+  if (!exists) {
+    res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+    return false;
+  }
+  if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, projectId))) {
+    res.status(403).json({ success: false, message: 'Sem permissão para acessar este projeto.' });
+    return false;
+  }
+  return true;
+}
 
 router.use(authenticateToken);
 router.use(requireJapStationAccess);
@@ -24,6 +38,7 @@ const noteSelect = {
 router.get('/', async (req: AuthRequest, res: Response) => {
   const projectId = req.params['projectId']!;
   try {
+    if (!(await ensureNotesProjectAccess(req, res, projectId))) return;
     const notes = await prisma.japNote.findMany({
       where: { projetoId: projectId },
       select: noteSelect,
@@ -42,6 +57,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   if (!titulo?.trim()) return res.status(400).json({ success: false, message: 'Título obrigatório' });
   if (!conteudo?.trim()) return res.status(400).json({ success: false, message: 'Conteúdo obrigatório' });
   try {
+    if (!(await ensureNotesProjectAccess(req, res, projectId))) return;
     const note = await prisma.japNote.create({
       data: {
         titulo: titulo.trim(),
@@ -66,6 +82,7 @@ router.patch('/:noteId', async (req: AuthRequest, res: Response) => {
   const noteId = req.params['noteId']!;
   const { titulo, conteudo, categoria, relevancia, pinned } = req.body;
   try {
+    if (!(await ensureNotesProjectAccess(req, res, projectId))) return;
     const existing = await prisma.japNote.findFirst({
       where: { id: noteId, projetoId: projectId },
     });
@@ -88,6 +105,7 @@ router.delete('/:noteId', async (req: AuthRequest, res: Response) => {
   const projectId = req.params['projectId']!;
   const noteId = req.params['noteId']!;
   try {
+    if (!(await ensureNotesProjectAccess(req, res, projectId))) return;
     const existing = await prisma.japNote.findFirst({ where: { id: noteId, projetoId: projectId } });
     if (!existing) return res.status(404).json({ success: false, message: 'Nota não encontrada' });
     await prisma.japNote.delete({ where: { id: noteId } });
