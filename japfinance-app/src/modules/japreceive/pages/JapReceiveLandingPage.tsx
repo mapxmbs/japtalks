@@ -124,7 +124,7 @@ export function JapReceiveLandingPage() {
         return canAccessJapReceiveAdmin ? <AdminCollectionPanel /> : <UserCollectionPanel />;
       default:
         return (
-          <div className="rounded-2xl border border-warning-200 bg-warning-50 px-6 py-8 text-center text-warning-900">
+          <div className="rounded-xl border border-warning-200 bg-warning-50 px-6 py-6 text-center text-warning-900">
             <p className="text-base font-semibold">Seção não disponível</p>
             <p className="mt-2 text-sm text-warning-800">
               Use o menu lateral do JAPFinance para navegar entre as seções.
@@ -154,20 +154,18 @@ export function JapReceiveLandingPage() {
     : 'Voltar para o painel do admin';
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-col gap-2">
-        {showBackButton && (
-          <button
-            type="button"
-            onClick={handleCollectionBack}
-            className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0 mb-1"
-          >
-            <ArrowLeft className="w-4 h-4 shrink-0" />
-            {backLabel}
-          </button>
-        )}
-        <div>{renderContent()}</div>
-      </div>
-    </section>
+    <div className="min-w-0">
+      {showBackButton && (
+        <button
+          type="button"
+          onClick={handleCollectionBack}
+          className="inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors shrink-0 mb-3"
+        >
+          <ArrowLeft className="w-4 h-4 shrink-0" />
+          {backLabel}
+        </button>
+      )}
+      {renderContent()}
+    </div>
   );
 }

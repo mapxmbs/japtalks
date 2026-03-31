@@ -54,14 +54,14 @@ const STATUS_BADGE_MAP: Record<string, string> = {
   'enviado':                'bg-info-100 text-info-800 border-info-200',
 
   // === Neutro / Diferenciação ===
-  'Arquivado':              'bg-neutral-100 text-neutral-700 border-neutral-200',
-  'Petição elaborada':      'bg-neutral-100 text-neutral-700 border-neutral-200',
-  'Antecipado':             'bg-neutral-100 text-neutral-700 border-neutral-200',
-  'Aguardando Retirada':    'bg-neutral-100 text-neutral-700 border-neutral-200',
+  'Arquivado':              'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20',
+  'Petição elaborada':      'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20',
+  'Antecipado':             'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20',
+  'Aguardando Retirada':    'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20',
   'pendente':               'bg-warning-100 text-warning-800 border-warning-200',
 };
 
-const DEFAULT_BADGE = 'bg-neutral-100 text-neutral-700 border-neutral-200';
+const DEFAULT_BADGE = 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20';
 
 /**
  * Retorna classes Tailwind para badge de status.
@@ -76,8 +76,8 @@ export function getStatusBadgeClasses(status: string): string {
 // ---------------------------------------------------------------------------
 
 const TIPO_BAIXA_MAP: Record<string, string> = {
-  'Automática': 'bg-neutral-100 text-neutral-700 border-neutral-300',
-  'Manual':     'bg-neutral-50 text-neutral-600 border-neutral-200',
+  'Automática': 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30',
+  'Manual':     'bg-japhub-gray-light/60 text-japhub-gray-medium border-japhub-gray-medium/20',
   'Parcial':    'bg-warning-100 text-warning-700 border-warning-300',
 };
 
@@ -91,14 +91,14 @@ export function getTipoBaixaBadgeClasses(tipo: string): string {
 // ---------------------------------------------------------------------------
 
 const REGRA_MAP: Record<string, string> = {
-  'D-7':  'bg-neutral-100 text-neutral-700 border-neutral-200',
-  'D-3':  'bg-neutral-100 text-neutral-600 border-neutral-200',
-  'D-0':  'bg-neutral-200 text-neutral-800 border-neutral-300',
-  'D+1':  'bg-neutral-200 text-neutral-700 border-neutral-300',
-  'D+3':  'bg-neutral-300 text-neutral-800 border-neutral-400',
-  'D+5':  'bg-neutral-300 text-neutral-800 border-neutral-400',
-  'D+7':  'bg-neutral-400 text-white border-neutral-500',
-  'D+10': 'bg-neutral-500 text-white border-neutral-600',
+  'D-7':  'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20',
+  'D-3':  'bg-japhub-gray-light text-japhub-gray-medium border-japhub-gray-medium/20',
+  'D-0':  'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30',
+  'D+1':  'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/30',
+  'D+3':  'bg-japhub-gray-medium/20 text-japhub-gray-dark border-japhub-gray-medium/40',
+  'D+5':  'bg-japhub-gray-medium/20 text-japhub-gray-dark border-japhub-gray-medium/40',
+  'D+7':  'bg-japhub-gray-medium text-white border-japhub-gray-medium',
+  'D+10': 'bg-japhub-gray-dark text-white border-japhub-gray-dark',
 };
 
 export function getRegraBadgeClasses(regra: string): string {
@@ -110,7 +110,7 @@ export function getRegraBadgeClasses(regra: string): string {
 // ---------------------------------------------------------------------------
 
 export function getTipoAcaoBadgeClasses(_tipo: string): string {
-  return 'bg-neutral-100 text-neutral-700 border-neutral-200';
+  return 'bg-japhub-gray-light text-japhub-gray-dark border-japhub-gray-medium/20';
 }
 
 // ---------------------------------------------------------------------------
@@ -126,7 +126,7 @@ const PERFORMANCE_MAP: Record<string, { bg: string; text: string }> = {
 };
 
 export function getPerformanceBadge(level: string): { bg: string; text: string } {
-  return PERFORMANCE_MAP[level.toLowerCase()] ?? { bg: 'bg-neutral-400', text: 'text-white' };
+  return PERFORMANCE_MAP[level.toLowerCase()] ?? { bg: 'bg-japhub-gray-medium', text: 'text-white' };
 }
 
 // ---------------------------------------------------------------------------
@@ -137,10 +137,10 @@ export function getModuleBgClasses(_module: string): {
   bg: string; text: string; border: string; borderCard: string; bgCard: string;
 } {
   return {
-    bg: 'bg-neutral-500',
+    bg: 'bg-japhub-gray-medium',
     text: 'text-japhub-gray-medium',
-    border: 'border-neutral-200',
-    borderCard: 'border-neutral-200',
+    border: 'border-japhub-gray-medium/20',
+    borderCard: 'border-japhub-gray-medium/20',
     bgCard: 'bg-white',
   };
 }
@@ -150,18 +150,18 @@ export function getModuleBgClasses(_module: string): {
 // ---------------------------------------------------------------------------
 
 export const CHART_COLORS = {
-  success:  '#059669', // success-600
-  error:    '#DC2626', // error-600
-  warning:  '#D97706', // warning-600
-  info:     '#2563EB', // info-600
+  success:  '#059669',
+  error:    '#DC2626',
+  warning:  '#D97706',
+  info:     '#2563EB',
   neutral1: '#202121', // japhub-gray-dark
-  neutral2: '#6B7280', // neutral-500
-  neutral3: '#9CA3AF', // neutral-400
-  neutral4: '#D1D5DB', // neutral-300
-  neutral5: '#E5E7EB', // neutral-200
-  neutral6: '#F3F4F6', // neutral-100
-  grid:     '#E5E7EB', // neutral-200
-  axis:     '#9CA3AF', // neutral-400
+  neutral2: '#8A8A8A', // japhub-gray-medium
+  neutral3: '#B0B0B0',
+  neutral4: '#D4D4D4',
+  neutral5: '#E8E8E8',
+  neutral6: '#F5F5F5', // japhub-gray-light
+  grid:     '#E8E8E8',
+  axis:     '#8A8A8A', // japhub-gray-medium
   white:    '#FFFFFF',
   black:    '#000000',
 } as const;
@@ -186,5 +186,5 @@ export const CHART_PALETTE = [
 export const TREND_CLASSES = {
   up:   'text-success-600',
   down: 'text-error-600',
-  flat: 'text-neutral-500',
+  flat: 'text-japhub-gray-medium',
 } as const;
