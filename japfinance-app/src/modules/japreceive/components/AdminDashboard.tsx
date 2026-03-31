@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import {
-  AlertTriangle, CheckCircle, DollarSign, FileText, Phone,
+  AlertTriangle, CheckCircle, DollarSign, Download, FileText, Phone,
   RefreshCw, Scale, Target, TrendingDown, Users, XCircle,
 } from 'lucide-react';
 import {
@@ -65,6 +65,7 @@ export function AdminDashboard() {
   const [loadingStats, setLoadingStats] = useState(true);
   const [loadingCharts, setLoadingCharts] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [search, setSearch] = useState('');
 
   const fetchAll = useCallback(() => {
     setLoadingStats(true);
@@ -108,7 +109,13 @@ export function AdminDashboard() {
     { id: 'prom-2', name: 'Quebradas', value: promessasQuebradas, color: '#DC2626' },
   ];
 
-  const topCobradores = [...cobradores]
+  const filteredCobradores = useMemo(() => {
+    if (!search.trim()) return cobradores;
+    const term = search.toLowerCase();
+    return cobradores.filter((c) => c.name.toLowerCase().includes(term));
+  }, [cobradores, search]);
+
+  const topCobradores = [...filteredCobradores]
     .sort((a, b) => b.performance - a.performance)
     .slice(0, 6);
 
@@ -125,15 +132,37 @@ export function AdminDashboard() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          searchPlaceholder="Buscar cobrador..."
+          searchValue={search}
+          onSearchChange={setSearch}
+          filters={[
+            { id: 'titulos', label: 'Títulos' },
+            { id: 'collection', label: 'Cobrança' },
+            { id: 'recebiveis', label: 'Recebíveis' },
+            { id: 'serasa', label: 'Serasa' },
+            { id: 'juridico', label: 'Jurídico' },
+          ]}
+          activeFilter=""
+          onFilterChange={(id) => goTo(id)}
           rightActions={
-            <button
-              type="button"
-              onClick={() => setRefreshKey((k) => k + 1)}
-              className="inline-flex h-10 items-center gap-2 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light/50 transition-colors"
-            >
-              <RefreshCw className="w-4 h-4" />
-              Atualizar
-            </button>
+            <>
+              <button
+                type="button"
+                onClick={() => setRefreshKey((k) => k + 1)}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light/50 transition-colors"
+              >
+                <RefreshCw className="w-4 h-4" />
+                Atualizar
+              </button>
+              <button
+                type="button"
+                onClick={() => alert('Exportar: em breve.')}
+                className="inline-flex h-10 items-center gap-2 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light/50 transition-colors"
+              >
+                <Download className="w-4 h-4" />
+                Exportar
+              </button>
+            </>
           }
         />
       }
