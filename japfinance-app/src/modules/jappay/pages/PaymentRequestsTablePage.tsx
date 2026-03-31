@@ -26,6 +26,7 @@ import { useTablePreferences } from '../../../hooks/useTablePreferences';
 import { useModulePermissions } from '../../../contexts/ModulePermissionContext';
 import { useSearchHistory } from '../../../hooks/useSearchHistory';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
+import { jappayPageRoot, jappayFilterStrip } from '../jappayUi';
 
 import {
   isRequestCompleted,
@@ -846,7 +847,7 @@ export const PaymentRequestsTablePage = () => {
   const showFiltersAndBulkStrip = advancedFilterChipCount > 0 || selectedIds.size > 0;
 
   return (
-    <div className="space-y-6">
+    <div className={jappayPageRoot}>
       <TableToolbar
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -874,7 +875,7 @@ export const PaymentRequestsTablePage = () => {
       />
 
       {showFiltersAndBulkStrip && (
-        <section className="rounded-2xl border border-zinc-200/80 bg-white p-3 shadow-card md:p-4">
+        <section className={jappayFilterStrip}>
           <ActiveFiltersChips
             filters={advancedFilters}
             onRemoveFilter={(key) => {

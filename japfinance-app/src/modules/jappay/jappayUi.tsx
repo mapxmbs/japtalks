@@ -1,0 +1,111 @@
+import clsx from 'clsx';
+import { DesignTokens } from '@japhub/shared';
+
+/**
+ * Shell visual único das páginas JAPPay — tipografia, cor de texto marca e entrada.
+ */
+export const jappayPageRoot = clsx(
+  'min-w-0 space-y-5 animate-fade-in antialiased',
+  DesignTokens.typography.body,
+  'text-japhub-gray-dark',
+);
+
+/** Grade de métricas (3 colunas em desktop) */
+export const jappayMetricGrid3 = 'grid gap-2 sm:grid-cols-3 sm:gap-3';
+
+/** Grade de métricas (4 colunas em desktop) */
+export const jappayMetricGrid4 = 'grid gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-4';
+
+/** Ícones nos botões da toolbar (filtro, relatório, etc.) */
+export const jappayToolbarIconClass = 'h-4 w-4 flex-shrink-0 text-japhub-gray-dark';
+
+/** Avisos / permissões limitadas */
+export const jappayNotice = clsx(
+  'flex items-center gap-2 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-3 py-2.5',
+  DesignTokens.typography.bodySmall,
+  'text-japhub-gray-dark',
+);
+
+/** Faixa de filtros ativos + bulk (tabela) */
+export const jappayFilterStrip = clsx(
+  'rounded-2xl border border-japhub-gray-medium/25 bg-white p-3 shadow-[0_1px_4px_rgba(32,33,33,0.06)] md:p-4',
+  DesignTokens.animation.transition,
+);
+
+/** Pilha de cards na lista */
+export const jappayCardStack = 'flex flex-col gap-2';
+
+/** Selects compactos (toolbar / filtros secundários) */
+export const jappaySelect = clsx(
+  'rounded-xl border border-japhub-gray-medium/35 bg-white px-3 py-1.5',
+  DesignTokens.typography.bodySmall,
+  'text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:ring-offset-1',
+);
+
+/** Estado de carregamento inicial de página (ex.: assinaturas) */
+export const jappayFullPageLoading = clsx(
+  'flex min-h-[400px] flex-col items-center justify-center animate-fade-in antialiased',
+  DesignTokens.typography.body,
+  'text-japhub-gray-dark',
+);
+
+/** Mini cartões de estatística (assinaturas, resumos) */
+export const jappayStatTile = {
+  base: clsx(
+    'rounded-xl border border-japhub-gray-medium/25 bg-white p-4 shadow-sm',
+    DesignTokens.animation.transition,
+    'hover:border-japhub-gray-medium/40 hover:shadow-md',
+  ),
+  accent: clsx(
+    'rounded-xl border border-info-200/80 bg-gradient-to-br from-info-50/80 to-japhub-gray-light/90 p-4 shadow-sm',
+    DesignTokens.animation.transition,
+    'hover:border-info-300/90 hover:shadow-md',
+  ),
+  success: clsx(
+    'rounded-xl border border-success-200/80 bg-success-50/35 p-4 shadow-sm',
+    DesignTokens.animation.transition,
+    'hover:border-success-300/80 hover:shadow-md',
+  ),
+} as const;
+
+type LoadingBannerProps = {
+  message?: string;
+  /** Lista densa (ex.: solicitações em cards) */
+  compact?: boolean;
+};
+
+export function JappayListLoadingBanner({ message, compact }: LoadingBannerProps) {
+  const label = message ?? (compact ? 'Atualizando…' : 'Atualizando lista…');
+  if (compact) {
+    return (
+      <div
+        className={clsx(
+          'flex items-center justify-center py-2.5',
+          DesignTokens.typography.bodySmall,
+          'text-japhub-gray-medium',
+        )}
+      >
+        <span
+          className="mr-2 inline-flex h-4 w-4 animate-spin rounded-full border-2 border-japhub-gray-medium/30 border-t-japhub-gray-dark"
+          aria-hidden
+        />
+        {label}
+      </div>
+    );
+  }
+  return (
+    <div
+      className={clsx(
+        'flex items-center justify-center gap-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 px-4 py-3',
+        DesignTokens.typography.bodySmall,
+        'text-japhub-gray-medium',
+      )}
+    >
+      <span
+        className="inline-flex h-5 w-5 animate-spin rounded-full border-2 border-japhub-gray-medium/30 border-t-japhub-gray-dark"
+        aria-hidden
+      />
+      {label}
+    </div>
+  );
+}

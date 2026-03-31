@@ -25,6 +25,12 @@ import { getDisplayStatus } from '../../../utils/status';
 import { Button } from '../../../components/ui/Button';
 import { OverlayModal } from '../../../components/ui/OverlayModal';
 import clsx from 'clsx';
+import {
+  jappayPageRoot,
+  jappayMetricGrid4,
+  jappayToolbarIconClass,
+  jappayNotice,
+} from '../jappayUi';
 
 type StatusFilterKey = 'all' | 'pending' | 'paid' | 'rejected';
 
@@ -592,7 +598,7 @@ export const CardExpensesPage = () => {
   }, [statusFilter, isLoading]);
 
   return (
-    <div className="space-y-4">
+    <div className={jappayPageRoot}>
       <PageToolbar
         filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={statusFilter}
@@ -608,7 +614,7 @@ export const CardExpensesPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Filtros avançados"
             >
-              <Filter className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -616,7 +622,7 @@ export const CardExpensesPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Gerar relatório"
             >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-zinc-600" strokeWidth={2} />
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Relatório</span>
             </button>
           </div>
@@ -637,15 +643,15 @@ export const CardExpensesPage = () => {
 
       {/* Aviso de Permissão */}
       {!canViewAllRequests() && (
-        <div className="rounded-xl border border-zinc-200 bg-japhub-gray-light p-4">
-          <p className={clsx(DesignTokens.typography.body, '!text-japhub-text')}>
+        <div className={jappayNotice}>
+          <p className={clsx(DesignTokens.typography.body, 'text-japhub-gray-dark')}>
             <strong>Mostrando apenas suas despesas de cartão.</strong> Você só tem acesso às despesas que você criou.
           </p>
         </div>
       )}
 
       {/* Métricas Resumidas — grid padrão */}
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className={jappayMetricGrid4}>
         <MetricCard
           title="Total de Despesas"
           value={`${summary.total}`}

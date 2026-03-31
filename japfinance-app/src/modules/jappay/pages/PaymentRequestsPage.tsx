@@ -53,6 +53,13 @@ import {
   isRequestPending,
   isRequestRejected,
 } from '../../../utils/status';
+import {
+  jappayPageRoot,
+  jappayNotice,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+} from '../jappayUi';
 
 // Configuração: Emails dos usuários permitidos para ver "MM Enterprise" (além do admin)
 const ALLOWED_USERS_FOR_MM_ENTERPRISE = [
@@ -1627,7 +1634,7 @@ export const PaymentRequestsPage = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <div className={jappayPageRoot}>
       <PageToolbar
         filters={STATUS_TABS.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={statusFilter}
@@ -1643,7 +1650,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Ver em tabela"
             >
-              <Table2 className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
+              <Table2 className={jappayToolbarIconClass} strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -1651,7 +1658,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Filtros avançados"
             >
-              <Filter className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
+              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -1659,7 +1666,7 @@ export const PaymentRequestsPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Gerar relatório"
             >
-              <FileSpreadsheet className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
             </button>
             {canCreateRequests() && (
               <button
@@ -1668,7 +1675,7 @@ export const PaymentRequestsPage = () => {
                 className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
                 title="Nova solicitação"
               >
-                <PlusCircle className="w-4 h-4 flex-shrink-0 text-japhub-gray-medium" strokeWidth={2} />
+                <PlusCircle className={jappayToolbarIconClass} strokeWidth={2} />
                 <span className="hidden sm:inline">Nova</span>
               </button>
             )}
@@ -1689,9 +1696,9 @@ export const PaymentRequestsPage = () => {
       />
 
       {!canViewAllRequests() && !canApprove() && !canExecutePayments() && (
-        <div className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-          <AlertCircle className="h-3.5 w-3.5 text-zinc-400 flex-shrink-0" />
-          <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>
+        <div className={jappayNotice}>
+          <AlertCircle className="h-3.5 w-3.5 flex-shrink-0 text-japhub-gray-medium" />
+          <p className={clsx(DesignTokens.typography.bodySmall, 'text-japhub-gray-dark')}>
             Mostrando apenas suas solicitações. Você só tem acesso às solicitações que criou.
           </p>
         </div>
@@ -1716,13 +1723,8 @@ export const PaymentRequestsPage = () => {
       ) : (
         <>
           {/* Loading indicator quando troca de página */}
-          {isLoading && requests.length > 0 && (
-            <div className={clsx('flex items-center justify-center py-2.5 text-xs', DesignTokens.japhub.text.secondary)}>
-              <span className="inline-flex h-4 w-4 animate-spin rounded-full border-2 border-zinc-300 border-t-japhub-gray-dark mr-2" />
-              Atualizando...
-            </div>
-          )}
-          <div className={clsx('space-y-3', isLoading && 'opacity-50 pointer-events-none')}>
+          {isLoading && requests.length > 0 && <JappayListLoadingBanner compact message="Atualizando…" />}
+          <div className={clsx(jappayCardStack, isLoading && 'pointer-events-none opacity-50')}>
             {requests.map((request) => {
               const isExpanded = expandedCards.has(request.id);
               return (

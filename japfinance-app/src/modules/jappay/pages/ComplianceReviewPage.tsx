@@ -26,6 +26,13 @@ import { AdvancedFilters } from '../../../components/filters/AdvancedFilters';
 import { ReportGenerator } from '../../../components/reports/ReportGenerator';
 import { StatusBadge } from '../../../components/ui/StatusBadge';
 import { complianceInput, complianceLabel, compliancePanel, compliancePanelMuted } from '../complianceUi';
+import {
+  jappayPageRoot,
+  jappayMetricGrid3,
+  jappayToolbarIconClass,
+  JappayListLoadingBanner,
+  jappayCardStack,
+} from '../jappayUi';
 
 const TARGET_STATUSES: PaymentRequestStatus[] = [
   'COMPLIANCE_PENDING',
@@ -422,7 +429,7 @@ export const ComplianceReviewPage = () => {
   }, [summaryData]);
 
   return (
-    <div className={clsx('space-y-5', DesignTokens.typography.body, 'text-japhub-gray-dark antialiased')}>
+    <div className={jappayPageRoot}>
       <PageToolbar
         filters={complianceTabsWithCounts.map((t) => ({ id: t.id, label: t.label }))}
         activeFilter={tabFilter}
@@ -438,7 +445,7 @@ export const ComplianceReviewPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Filtros avançados"
             >
-              <Filter className="h-4 w-4 flex-shrink-0 text-japhub-gray-dark" strokeWidth={2} />
+              <Filter className={jappayToolbarIconClass} strokeWidth={2} />
             </button>
             <button
               type="button"
@@ -446,7 +453,7 @@ export const ComplianceReviewPage = () => {
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Gerar relatório"
             >
-              <FileSpreadsheet className="h-4 w-4 flex-shrink-0 text-japhub-gray-dark" strokeWidth={2} />
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
               <span className="hidden sm:inline">Relatório</span>
             </button>
           </div>
@@ -465,7 +472,7 @@ export const ComplianceReviewPage = () => {
         onClose={() => setShowAdvancedFilters(false)}
       />
 
-      <section className="grid gap-2 sm:grid-cols-3 sm:gap-3">
+      <section className={jappayMetricGrid3}>
         <MetricCard
           layout="compact"
           title="Revisões pendentes"
@@ -524,24 +531,10 @@ export const ComplianceReviewPage = () => {
   ) : (
     <>
       {/* Loading indicator quando troca de página */}
-      {isLoading && requests.length > 0 && (
-        <div
-          className={clsx(
-            'flex items-center justify-center gap-3 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/90 py-3 px-4',
-            DesignTokens.typography.bodySmall,
-            'text-japhub-gray-medium'
-          )}
-        >
-          <span
-            className="inline-flex h-5 w-5 animate-spin rounded-full border-2 border-japhub-gray-medium/30 border-t-japhub-gray-dark"
-            aria-hidden
-          />
-          Atualizando lista…
-        </div>
-      )}
+      {isLoading && requests.length > 0 && <JappayListLoadingBanner />}
       <div
         className={clsx(
-          'flex flex-col gap-2',
+          jappayCardStack,
           isLoading && requests.length > 0 && 'pointer-events-none opacity-50'
         )}
       >

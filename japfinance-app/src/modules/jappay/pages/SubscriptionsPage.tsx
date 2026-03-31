@@ -27,6 +27,14 @@ import { SubscriptionDetailsModal } from '../../../components/subscriptions/Subs
 import { FilterTab } from '../../../components/ui/FilterTabs';
 import clsx from 'clsx';
 import { PageToolbar, DesignTokens } from '@japhub/shared';
+import {
+  jappayPageRoot,
+  jappayMetricGrid4,
+  jappayStatTile,
+  jappaySelect,
+  jappayFullPageLoading,
+  JappayListLoadingBanner,
+} from '../jappayUi';
 
 type StatusFilter = 'all' | 'active' | 'canceled';
 
@@ -339,17 +347,14 @@ export const SubscriptionsPage = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className={clsx(DesignTokens.typography.bodySecondary)}>Carregando assinaturas...</p>
-        </div>
+      <div className={jappayFullPageLoading}>
+        <JappayListLoadingBanner message="Carregando assinaturas…" />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4">
+    <div className={jappayPageRoot}>
       {/* Ações — título no header do layout */}
       <div className="flex flex-wrap justify-end gap-2">
           <Button
@@ -370,22 +375,22 @@ export const SubscriptionsPage = () => {
         </div>
 
       {/* Estatísticas */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-4 border border-blue-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total Mensal</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{formatCurrencyBRL(stats.totalMonthly)}</p>
+      <div className={jappayMetricGrid4}>
+        <div className={jappayStatTile.accent}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total Mensal</p>
+          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{formatCurrencyBRL(stats.totalMonthly)}</p>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total Anual</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{formatCurrencyBRL(stats.totalYearly)}</p>
+        <div className={jappayStatTile.base}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total Anual</p>
+          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{formatCurrencyBRL(stats.totalYearly)}</p>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Assinaturas Ativas</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-green-600')}>{stats.active}</p>
+        <div className={jappayStatTile.success}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Assinaturas Ativas</p>
+          <p className={clsx(DesignTokens.typography.value, 'text-success-700')}>{stats.active}</p>
         </div>
-        <div className="bg-white rounded-lg p-4 border border-zinc-200">
-          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1')}>Total de Assinaturas</p>
-          <p className={clsx(DesignTokens.typography.value, '!text-japhub-text')}>{stats.total}</p>
+        <div className={jappayStatTile.base}>
+          <p className={clsx(DesignTokens.typography.bodySmall, 'mb-1 text-japhub-gray-medium')}>Total de Assinaturas</p>
+          <p className={clsx(DesignTokens.typography.value, 'text-japhub-text')}>{stats.total}</p>
         </div>
       </div>
 
@@ -405,7 +410,7 @@ export const SubscriptionsPage = () => {
             <select
               value={cardFilter}
               onChange={(e) => setCardFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className={clsx(jappaySelect, 'appearance-none')}
             >
               <option value="all">Cartões</option>
               {activeCards.map((card) => (
@@ -417,7 +422,7 @@ export const SubscriptionsPage = () => {
             <select
               value={sectorFilter}
               onChange={(e) => setSectorFilter(e.target.value)}
-              className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className={clsx(jappaySelect, 'appearance-none')}
             >
               <option value="all">Setores</option>
               {visibleSectors.map((sector) => (
@@ -435,7 +440,7 @@ export const SubscriptionsPage = () => {
           <select
             value={sortBy}
             onChange={(e) => handleSort(e.target.value as SortOption)}
-            className="px-3 py-1.5 border border-zinc-300 rounded-xl text-sm focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1 appearance-none pr-8"
+            className={clsx(jappaySelect, 'appearance-none pr-8')}
           >
             {SORT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -443,7 +448,7 @@ export const SubscriptionsPage = () => {
               </option>
             ))}
           </select>
-          <ArrowUpDown className="w-4 h-4 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none text-zinc-400" />
+          <ArrowUpDown className="pointer-events-none absolute right-2 top-1/2 h-4 w-4 -translate-y-1/2 text-japhub-gray-medium" />
         </div>
         {hasActiveFilters && (
           <Button
@@ -465,8 +470,8 @@ export const SubscriptionsPage = () => {
 
       {/* Lista Agrupada por Cartão */}
       {filteredAndSortedData.length === 0 ? (
-        <div className="rounded-xl border border-zinc-200 bg-white shadow-sm p-8 sm:p-12 text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-zinc-100 mb-6">
+        <div className="rounded-2xl border border-japhub-gray-medium/25 bg-white p-8 text-center shadow-[0_1px_4px_rgba(32,33,33,0.06)] sm:p-12">
+          <div className="mb-6 inline-flex h-20 w-20 items-center justify-center rounded-2xl bg-japhub-gray-light">
             <Package className="h-10 w-10 text-japhub-gray-medium opacity-50" />
           </div>
           <h3 className={clsx(DesignTokens.typography.sectionTitle, '!text-japhub-text', 'mb-2', 'font-sans')}>
@@ -540,7 +545,7 @@ export const SubscriptionsPage = () => {
               {/* Lista de Assinaturas */}
               <div className="p-6">
                 {group.subscriptions.length === 0 ? (
-                  <div className={clsx('text-center py-8', DesignTokens.typography.bodySmall, '!text-zinc-500')}>
+                  <div className={clsx('py-8 text-center', DesignTokens.typography.bodySmall, 'text-japhub-gray-medium')}>
                     <Package className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p>Nenhuma assinatura encontrada neste cartão</p>
                   </div>
