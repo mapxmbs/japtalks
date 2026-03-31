@@ -995,11 +995,11 @@ export const DashboardPage = () => {
             <button
               type="button"
               onClick={() => setShowBudgetDetail(!showBudgetDetail)}
-              className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:border-japhub-gray-medium/30')}
+              className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:border-japhub-gray-medium/30 !border-l-4', (budgetMetrics.utilizationRate ?? 0) > 90 ? '!border-l-error-500' : (budgetMetrics.utilizationRate ?? 0) > 70 ? '!border-l-warning-500' : '!border-l-info-500')}
             >
               <div className="flex items-center justify-between mb-1">
                 <p className="text-sm font-medium text-japhub-gray-medium">Orçamento utilizado</p>
-                <span className={clsx('text-sm font-medium px-1.5 py-0.5 rounded', showBudgetDetail ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-100 text-zinc-500')}>
+                <span className={clsx('text-sm font-medium px-1.5 py-0.5 rounded-md', showBudgetDetail ? 'bg-japhub-gray-dark text-white' : (budgetMetrics.utilizationRate ?? 0) > 90 ? 'bg-error-50 text-error-700' : (budgetMetrics.utilizationRate ?? 0) > 70 ? 'bg-warning-50 text-warning-700' : 'bg-info-50 text-info-700')}>
                   {formatPercent(budgetMetrics.utilizationRate ?? 0)}
                 </span>
               </div>
@@ -1020,40 +1020,26 @@ export const DashboardPage = () => {
             </button>
 
             {showBudgetDetail && (
-              <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg border border-zinc-200')}>
-                <div className="divide-y divide-zinc-100">
-                  <div className="flex items-center justify-between py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
-                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Orçamento total</span>
+              <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg')}>
+                <div className="space-y-2">
+                  {[
+                    { label: 'Orçamento total', value: formatCurrencyBRL(budgetMetrics.totalBudget ?? 0), iconBg: 'bg-info-50', iconColor: 'text-info-700', icon: Wallet },
+                    { label: 'Utilizado', value: formatCurrencyBRL(budgetMetrics.usedBudget ?? 0), iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark', icon: TrendingUp },
+                    { label: 'Disponível', value: formatCurrencyBRL(budgetMetrics.availableBudget ?? 0), iconBg: 'bg-success-50', iconColor: 'text-success-700', icon: TrendingUp },
+                    { label: 'Alertas', value: String(budgetMetrics.warningsCount ?? 0), iconBg: 'bg-warning-50', iconColor: 'text-warning-700', icon: AlertTriangle },
+                  ].map((item) => (
+                    <div key={item.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                      <div className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${item.iconBg}`}>
+                        <item.icon className={`w-3.5 h-3.5 ${item.iconColor}`} strokeWidth={1.5} />
+                      </div>
+                      <span className="text-sm text-japhub-gray-medium flex-1 min-w-0 truncate">{item.label}</span>
+                      <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">{item.value}</span>
                     </div>
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.totalBudget ?? 0)}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-violet-500 flex-shrink-0" />
-                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Utilizado</span>
-                    </div>
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.usedBudget ?? 0)}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Disponível</span>
-                    </div>
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics.availableBudget ?? 0)}</span>
-                  </div>
-                  <div className="flex items-center justify-between py-2.5">
-                    <div className="flex items-center gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
-                      <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Alertas</span>
-                    </div>
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{budgetMetrics.warningsCount ?? 0}</span>
-                  </div>
+                  ))}
                 </div>
                 <Link
                   to="/cost-centers"
-                  className={clsx('block text-center pt-2 mt-2 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}
+                  className="block text-center pt-2 mt-3 border-t border-zinc-100 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
                 >
                   Ver centros de custo →
                 </Link>
@@ -1066,11 +1052,11 @@ export const DashboardPage = () => {
           <button
             type="button"
             onClick={() => setShowApprovalDetail(!showApprovalDetail)}
-              className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:border-japhub-gray-medium/30')}
+              className={clsx(dashboardContainerClass, 'w-full text-left cursor-pointer hover:border-japhub-gray-medium/30 !border-l-4', conversionRate >= 80 ? '!border-l-success-500' : conversionRate >= 50 ? '!border-l-warning-500' : '!border-l-error-500')}
             >
               <div className="flex items-center justify-between mb-1">
                 <p className="text-sm font-medium text-japhub-gray-medium">Taxa de aprovação</p>
-              <span className={clsx('text-sm font-medium px-1.5 py-0.5 rounded', showApprovalDetail ? 'bg-japhub-gray-dark text-white' : 'bg-zinc-100 text-zinc-500')}>
+              <span className={clsx('text-sm font-medium px-1.5 py-0.5 rounded-md', showApprovalDetail ? 'bg-japhub-gray-dark text-white' : conversionRate >= 80 ? 'bg-success-50 text-success-700' : conversionRate >= 50 ? 'bg-warning-50 text-warning-700' : 'bg-error-50 text-error-700')}>
                 {approvedCount}/{metrics.totalRequests}
               </span>
             </div>
@@ -1090,53 +1076,53 @@ export const DashboardPage = () => {
           </button>
 
           {showApprovalDetail && (
-            <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg border border-zinc-200')}>
-              <div className="divide-y divide-zinc-100">
-                <div className="flex items-center justify-between py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Total de solicitações</span>
+            <div className={clsx(dashboardContainerClass, 'mt-1 !shadow-lg')}>
+              <div className="space-y-2">
+                <div className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-info-50">
+                    <FileText className="w-3.5 h-3.5 text-info-700" strokeWidth={1.5} />
                   </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{metrics.totalRequests}</span>
+                  <span className="text-sm text-japhub-gray-medium flex-1">Total de solicitações</span>
+                  <span className="text-sm font-bold text-japhub-black tabular-nums">{metrics.totalRequests}</span>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Aprovadas / concluídas</span>
+                <div className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-success-50">
+                    <TrendingUp className="w-3.5 h-3.5 text-success-700" strokeWidth={1.5} />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{approvedCount}</span>
-                    <span className={clsx('text-sm tabular-nums px-1 py-0.5 rounded bg-success-50 text-success-700 font-medium')}>{formatCurrencyBRL(paidFromStatus + paidFromInstallments)}</span>
+                  <span className="text-sm text-japhub-gray-medium flex-1">Aprovadas</span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-sm font-bold text-japhub-black tabular-nums">{approvedCount}</span>
+                    <span className="text-sm tabular-nums px-1.5 py-0.5 rounded-md bg-success-50 text-success-700 font-medium">{formatCurrencyBRL(paidFromStatus + paidFromInstallments)}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Em aprovação</span>
+                <div className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-warning-50">
+                    <Clock className="w-3.5 h-3.5 text-warning-700" strokeWidth={1.5} />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>
+                  <span className="text-sm text-japhub-gray-medium flex-1">Em aprovação</span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-sm font-bold text-japhub-black tabular-nums">
                       {totalsByStatus.filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING', 'SUBMITTED'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)}
                     </span>
-                    <span className={clsx('text-sm tabular-nums px-1 py-0.5 rounded bg-warning-50 text-warning-700 font-medium')}>{formatCurrencyBRL(inApprovalAmount + submittedAmount)}</span>
+                    <span className="text-sm tabular-nums px-1.5 py-0.5 rounded-md bg-warning-50 text-warning-700 font-medium">{formatCurrencyBRL(inApprovalAmount + submittedAmount)}</span>
                   </div>
                 </div>
-                <div className="flex items-center justify-between py-2.5">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Rejeitadas</span>
+                <div className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                  <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-error-50">
+                    <AlertTriangle className="w-3.5 h-3.5 text-error-700" strokeWidth={1.5} />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>
+                  <span className="text-sm text-japhub-gray-medium flex-1">Rejeitadas</span>
+                  <div className="flex items-center gap-2 flex-shrink-0">
+                    <span className="text-sm font-bold text-japhub-black tabular-nums">
                       {totalsByStatus.filter((s) => ['BUDGET_REJECTED', 'COMPLIANCE_REJECTED'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)}
                     </span>
-                    <span className={clsx('text-sm tabular-nums px-1 py-0.5 rounded bg-error-50 text-error-700 font-medium')}>{formatCurrencyBRL(rejectedAmount)}</span>
+                    <span className="text-sm tabular-nums px-1.5 py-0.5 rounded-md bg-error-50 text-error-700 font-medium">{formatCurrencyBRL(rejectedAmount)}</span>
                   </div>
                 </div>
               </div>
               <Link
                 to="/jappay/requests"
-                className={clsx('block text-center pt-2 mt-2 border-t border-zinc-100', DesignTokens.typography.bodySmall, 'font-medium !text-japhub-gray-medium hover:!text-japhub-gray-dark transition-colors')}
+                className="block text-center pt-2 mt-3 border-t border-zinc-100 text-sm font-medium text-japhub-gray-medium hover:text-japhub-black transition-colors"
               >
                 Ver solicitações →
               </Link>
@@ -1177,92 +1163,66 @@ export const DashboardPage = () => {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
           {cashFlowProjection && (
             <section className={dashboardContainerClass}>
-              <p className="text-base font-semibold text-japhub-black mb-1">Previsão de Caixa</p>
-              <div className="divide-y divide-zinc-100">
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>A pagar em 7 dias</span>
+              <p className="text-base font-semibold text-japhub-black mb-3">Previsão de Caixa</p>
+              <div className="space-y-2">
+                {[
+                  { label: 'A pagar em 7 dias', value: formatCurrencyBRL(cashFlowProjection.next7Days), icon: Clock, iconBg: 'bg-info-50', iconColor: 'text-info-700' },
+                  { label: 'A pagar em 30 dias', value: formatCurrencyBRL(cashFlowProjection.next30Days), icon: Clock, iconBg: 'bg-info-50', iconColor: 'text-info-700' },
+                  { label: 'Valor vencido', value: formatCurrencyBRL(cashFlowProjection.overdue), icon: AlertTriangle, iconBg: 'bg-error-50', iconColor: 'text-error-700' },
+                  { label: 'Vencimento próximo', value: formatCurrencyBRL(cashFlowProjection.dueSoon), icon: AlertTriangle, iconBg: 'bg-warning-50', iconColor: 'text-warning-700' },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.iconBg}`}>
+                      <item.icon className={`w-4 h-4 ${item.iconColor}`} strokeWidth={1.5} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-japhub-gray-medium truncate">{item.label}</p>
+                    </div>
+                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">{item.value}</span>
                   </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(cashFlowProjection.next7Days)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>A pagar em 30 dias</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(cashFlowProjection.next30Days)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Valor vencido</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(cashFlowProjection.overdue)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Vencimento próximo</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(cashFlowProjection.dueSoon)}</span>
-                </div>
+                ))}
               </div>
             </section>
           )}
 
           {budgetMetrics && (
             <section className={dashboardContainerClass}>
-              <p className="text-base font-semibold text-japhub-black mb-1">Orçamento e Planejamento</p>
-              <div className="divide-y divide-zinc-100">
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Orçamento total</span>
+              <p className="text-base font-semibold text-japhub-black mb-3">Orçamento e Planejamento</p>
+              <div className="space-y-2">
+                {[
+                  { label: 'Orçamento total', value: formatCurrencyBRL(budgetMetrics?.totalBudget ?? 0), icon: Wallet, iconBg: 'bg-info-50', iconColor: 'text-info-700' },
+                  { label: 'Orçamento utilizado', value: formatCurrencyBRL(budgetMetrics?.usedBudget ?? 0), icon: TrendingUp, iconBg: 'bg-japhub-gray-light', iconColor: 'text-japhub-gray-dark' },
+                  { label: 'Orçamento disponível', value: formatCurrencyBRL(budgetMetrics?.availableBudget ?? 0), icon: TrendingUp, iconBg: 'bg-success-50', iconColor: 'text-success-700' },
+                  { label: 'Alertas de orçamento', value: String(budgetMetrics?.warningsCount ?? 0), icon: AlertTriangle, iconBg: 'bg-warning-50', iconColor: 'text-warning-700' },
+                ].map((item) => (
+                  <div key={item.label} className="flex items-center gap-3 rounded-xl border border-japhub-gray-medium/10 bg-white p-2.5">
+                    <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${item.iconBg}`}>
+                      <item.icon className={`w-4 h-4 ${item.iconColor}`} strokeWidth={1.5} />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-sm text-japhub-gray-medium truncate">{item.label}</p>
+                    </div>
+                    <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">{item.value}</span>
                   </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics?.totalBudget ?? 0)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-violet-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Orçamento utilizado</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics?.usedBudget ?? 0)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Orçamento disponível</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(budgetMetrics?.availableBudget ?? 0)}</span>
-                </div>
-                <div className="flex items-center justify-between py-3">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-500 flex-shrink-0" />
-                    <span className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-600')}>Alertas de orçamento</span>
-                  </div>
-                  <span className={clsx(DesignTokens.typography.label, '!font-semibold !text-zinc-900 tabular-nums')}>{(budgetMetrics?.warningsCount ?? 0).toString()}</span>
-                </div>
+                ))}
               </div>
 
               {budgetMetrics.topCostCenters && budgetMetrics.topCostCenters.length > 0 && (
                 <>
-                  <h3 className={clsx(DesignTokens.typography.label, '!text-zinc-500 mt-5 mb-1')}>Top Setores</h3>
-                  <ul className="divide-y divide-zinc-100">
+                  <h3 className="text-sm font-semibold text-japhub-black uppercase tracking-wide mt-5 mb-2">Top Setores</h3>
+                  <div className="space-y-1.5">
                     {budgetMetrics.topCostCenters.slice(0, 5).map((cc, index) => (
-                      <li key={cc.costCenterCode} className="flex items-center justify-between gap-3 py-2.5">
+                      <div key={cc.costCenterCode} className="flex items-center justify-between gap-3 rounded-lg p-2">
                         <div className="flex items-center gap-2.5 min-w-0">
-                          <span className={clsx('text-sm font-bold w-5 text-center flex-shrink-0', DesignTokens.text.tertiary)}>{index + 1}</span>
-                          <div className="min-w-0">
-                            <p className={clsx(DesignTokens.typography.bodySmall, '!text-zinc-900 truncate')}>{cc.costCenterName}</p>
-                          </div>
+                          <span className="flex-shrink-0 w-6 h-6 rounded-lg bg-japhub-gray-dark text-white text-sm font-bold flex items-center justify-center">
+                            {index + 1}
+                          </span>
+                          <p className="text-sm font-medium text-japhub-black truncate min-w-0">{cc.costCenterName}</p>
                         </div>
-                        <div className="text-right flex-shrink-0">
-                          <p className={clsx(DesignTokens.typography.bodySmall, 'font-semibold !text-zinc-900 tabular-nums')}>{formatCurrencyBRL(cc.totalAmount)}</p>
-                        </div>
-                      </li>
+                        <span className="text-sm font-bold text-japhub-black tabular-nums flex-shrink-0">{formatCurrencyBRL(cc.totalAmount)}</span>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 </>
               )}
             </section>
