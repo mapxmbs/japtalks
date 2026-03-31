@@ -76,6 +76,7 @@ export interface AccessMember {
   name: string;
   email: string | null;
   role: string;
+  japRole: string;
   hasAccess: boolean;
   isActive: boolean;
   addedAt: string;
@@ -164,8 +165,11 @@ export const teamService = {
   grantAccess: (payload: { userId: string; role?: string } | { email: string; role?: string }) =>
     japApi.post<{ success: boolean; data: AccessMember }>('/team/access', payload),
 
-  updateAccess: (userId: string, hasAccess: boolean) =>
-    japApi.patch<{ success: boolean; data: { userId: string; hasAccess: boolean } }>(`/team/access/${userId}`, { hasAccess }),
+  updateAccess: (userId: string, hasAccess: boolean, japRole?: string) =>
+    japApi.patch<{ success: boolean; data: { userId: string; hasAccess: boolean; japRole: string } }>(
+      `/team/access/${userId}`,
+      { hasAccess, ...(japRole !== undefined && { japRole }) }
+    ),
 
   revokeAccess: (userId: string) =>
     japApi.delete<{ success: boolean; message: string }>(`/team/access/${userId}`),

@@ -2,7 +2,6 @@ import { Router, Response } from 'express';
 import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
-import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -16,14 +15,9 @@ router.get('/unread-count', async (req: AuthRequest, res: Response) => {
     const count = await prisma.japNotification.count({
       where: { userId, lida: false },
     });
-    return res.json({ success: true, data: { count } });
+    res.json({ success: true, data: { count } });
   } catch (e: any) {
-    if (isJapStationTableMissingError(e)) {
-      warnJapStationSchemaMissing('GET /japstation/notifications/unread-count');
-      res.setHeader('X-JapStation-Db', 'schema-missing');
-      return res.json({ success: true, data: { count: 0 } });
-    }
-    return res.status(500).json({ success: false, message: e?.message || 'Erro ao obter contagem' });
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao obter contagem' });
   }
 });
 
@@ -45,22 +39,13 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       }),
       prisma.japNotification.count({ where }),
     ]);
-    return res.json({
+    res.json({
       success: true,
       data: items,
       pagination: { page, limit, total, pages: Math.ceil(total / limit) },
     });
   } catch (e: any) {
-    if (isJapStationTableMissingError(e)) {
-      warnJapStationSchemaMissing('GET /japstation/notifications');
-      res.setHeader('X-JapStation-Db', 'schema-missing');
-      return res.json({
-        success: true,
-        data: [],
-        pagination: { page: 1, limit: 20, total: 0, pages: 0 },
-      });
-    }
-    return res.status(500).json({ success: false, message: e?.message || 'Erro ao listar notificações' });
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao listar notificações' });
   }
 });
 
@@ -72,14 +57,9 @@ router.patch('/read-all', async (req: AuthRequest, res: Response) => {
       where: { userId, lida: false },
       data: { lida: true },
     });
-    return res.json({ success: true, message: 'Todas marcadas como lidas' });
+    res.json({ success: true, message: 'Todas marcadas como lidas' });
   } catch (e: any) {
-    if (isJapStationTableMissingError(e)) {
-      warnJapStationSchemaMissing('PATCH /japstation/notifications/read-all');
-      res.setHeader('X-JapStation-Db', 'schema-missing');
-      return res.json({ success: true, message: 'Nenhuma notificação (schema JapStation incompleto)' });
-    }
-    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar' });
+    res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar' });
   }
 });
 
@@ -102,6 +82,32 @@ router.patch('/:id/read', async (req: AuthRequest, res: Response) => {
     return res.json({ success: true, message: 'Marcada como lida' });
   } catch (e: any) {
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar' });
+  }
+});
+
+// DELETE /api/japstation/notifications/:id — excluir notificação
+router.delete('/:id', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    const userId = req.user!.id;
+    const notif = await prisma.japNotification.findFirst({ where: { id, userId } });
+    if (!notif) return res.status(404).json({ success: false, message: 'Notificação não encontrada' });
+    await prisma.japNotification.delete({ where: { id } });
+    return res.json({ success: true, message: 'Notificação excluída' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir' });
+  }
+});
+
+// DELETE /api/japstation/notifications — excluir todas do usuário
+router.delete('/', async (req: AuthRequest, res: Response) => {
+  try {
+    const userId = req.user!.id;
+    await prisma.japNotification.deleteMany({ where: { userId } });
+    return res.json({ success: true, message: 'Notificações excluídas' });
+  } catch (e: any) {
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao excluir' });
   }
 });
 

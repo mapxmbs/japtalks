@@ -1,6 +1,6 @@
 # JAPHub — Plataforma Modular de Operações Internas
 
-**Versão:** 1.2.0  
+**Versão:** 1.1.0  
 **Status:** Produção  
 **Última atualização:** Março de 2026
 
@@ -15,7 +15,6 @@ O JAPHub é a plataforma interna da **Japurá Pneus** que unifica login, formul�
 - **JAPForm** — FormBuilder avançado (18 tipos de campo), workflows de aprovação, submissões
 - **JAPFinance / JAPPay** — Contas a pagar, validação orçamentária, centros de custo, compliance, agendamento de pagamentos
 - **JAPLog / JapFleet** — Gestão completa de frota: veículos, manutenções, combustível, mapa GPS, checklist de inspeção, rotas, pneus, relatórios
-- **JapStation** — Gestão de projetos de inovação: projetos e módulos, tarefas, marcos, time, dashboards, relatórios, configurações (matriz de permissões mock, membros, campos customizados)
 - **Sistema Admin** — Gestão de usuários, permissões e configurações
 - **API REST** unificada (100+ rotas), sistema de permissões granular, design system oficial (@japhub/ui)
 
@@ -52,7 +51,7 @@ Acesse: **http://localhost:5175** (proxy que encaminha para todos os apps).
 npm run dev:all
 # Ou em terminais separados:
 # backend (3001), auth-app (5177), sistema_admin (3000), dashboard-app (5173),
-# submission-app (5174), japfinance-app (5176), japfleet (5178), japstation-app (5179)
+# submission-app (5174), japfinance-app (5176), japfleet (5178)
 ```
 
 ### 3. URLs de acesso (modo unificado — porta 5175)
@@ -66,7 +65,6 @@ npm run dev:all
 | **JAPForm** (gerenciar) | http://localhost:5175/dashboard | Criar/gerir/aprovar formulários |
 | **JAPFinance / JAPPay** | http://localhost:5175/japfinance | Contas a pagar |
 | **JAPLog / JapFleet** | http://localhost:5175/japfleet | Frota, mapa, checklist, rotas, pneus |
-| **JapStation** | http://localhost:5175/japstation | Projetos de inovação, tarefas, configurações do módulo |
 | **Admin** | http://localhost:5175/admin | Sistema administrativo |
 | **API** | http://localhost:3001/api | Backend REST (health: `/api/health`) |
 
@@ -87,7 +85,6 @@ npm run dev:all
 | **submission-app** | 5174 | React + Vite + TS | JAPForm — preencher e enviar formulários |
 | **japfinance-app** | 5176 | React + Vite + TS | JAPFinance/JAPPay — contas a pagar, orçamento, compliance |
 | **japfleet** (JAPLog) | 5178 | React + Vite + TS | Gestão de frota — mapa, checklist, manutenções, rotas, pneus |
-| **japstation-app** | 5179 | React + Vite + TS | JapStation — projetos de inovação, tarefas, time, relatórios |
 | **sistema_admin** | 3000 | React + CRA + TS | Administração de usuários e sistema |
 | **backend** | 3001 | Node + Express + TS | API REST unificada |
 | **shared** | — | TypeScript | Biblioteca compartilhada (@japhub/shared) |
@@ -105,7 +102,6 @@ Em modo unificado, o **proxy** (`proxy-server.js`) roda na **porta 5175** e enca
 | `/submission` | submission-app (5174) |
 | `/japfinance` | japfinance-app (5176) |
 | `/japfleet` | japfleet (5178) |
-| `/japstation` | japstation-app (5179) |
 | `/` | auth-app (5177) |
 
 ---
@@ -130,14 +126,6 @@ Em modo unificado, o **proxy** (`proxy-server.js`) roda na **porta 5175** e enca
 - Compliance e auditoria
 - Agendamento de pagamentos
 - JAPBudget (orçamento, alertas, importação, linhas, fornecedores)
-
-### JapStation (japstation-app)
-
-- Projetos pai e módulos, macros, favoritos, arquivo
-- Tarefas, marcos, time, papéis, notas, arquivos, log
-- **Configurações:** Membros (mock), **Permissões** (matriz por perfil organizacional — mock; edição restrita a Head/e-mails canónicos), campos customizados (mock), integrações (mock), meu perfil (mock)
-- API: `GET/POST/PATCH/DELETE` sob `/api/japstation/*` — ver manual do backend
-- **Acesso ao app:** `app_access` com `appName: japstation` no JAPHub; utilizadores com `role` `admin` ou `head` entram sem essa linha (ver `japstationAuth.ts`)
 
 ### JAPLog / JapFleet (japfleet)
 - **Resumo:** KPIs, alertas recentes, mini-mapa, gráficos de combustível e manutenção
@@ -189,7 +177,7 @@ A interface segue o **design system JAPHub** (identidade grayscale, profissional
 - **Componentes:** Button, Card, Modal, Sidebar, Topbar, Table, Form controls, etc.
 - **Preset Tailwind** para cores, tipografia, sombras e animações
 
-Apps devem usar `@japhub/ui` e, para estados de espera, o padrão **`JapHubLoadingView` / `LoadingSpinner`** em `@japhub/shared`. Guia completo: [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) e [packages/ui/README.md](./packages/ui/README.md).
+Todos os apps devem usar `@japhub/ui` para consistência. Guia completo: [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) e [packages/ui/README.md](./packages/ui/README.md).
 
 ---
 
@@ -206,8 +194,6 @@ Apps devem usar `@japhub/ui` e, para estados de espera, o padrão **`JapHubLoadi
 | **Banco de dados** | [docs/backend/database.md](./docs/backend/database.md) |
 | **Frontend (apps)** | [docs/frontend/overview.md](./docs/frontend/overview.md) |
 | **JAPLog / JapFleet** | [docs/documentacao/01_JAPLOG_PLATAFORMA.md](./docs/documentacao/01_JAPLOG_PLATAFORMA.md) · [02_JAPFLEET_IMPLEMENTADO.md](./docs/documentacao/02_JAPFLEET_IMPLEMENTADO.md) · [japfleet/README.md](./japfleet/README.md) |
-| **JapStation (front)** | [japstation-app/docs/JAPSTATION.md](./japstation-app/docs/JAPSTATION.md) |
-| **JapStation (backend / permissões / config UI)** | [backend/JAPSTATION_BACKEND_MANUAL.md](./backend/JAPSTATION_BACKEND_MANUAL.md) |
 | **Deploy** | [docs/deployment/producao.md](./docs/deployment/producao.md) |
 | **Troubleshooting** | [docs/user-guide/troubleshooting.md](./docs/user-guide/troubleshooting.md) |
 

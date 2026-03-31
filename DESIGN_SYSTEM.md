@@ -24,7 +24,6 @@
 11. [Setup para Novos Projetos](#11-setup-para-novos-projetos)
 12. [Do's and Don'ts](#12-dos-and-donts)
 13. [Checklist de Nova Tela](#13-checklist-de-nova-tela)
-14. [Padrões transversais da plataforma (2026)](#14-padrões-transversais-da-plataforma-2026)
 
 ---
 
@@ -1503,14 +1502,13 @@ COMPONENTES
   [ ] DesignTokens usados para classes compostas
 
 ESTADOS
-  [ ] Loading full-screen: `JapHubLoadingView` (`@japhub/shared`) ou wrapper do app (ex.: JapStation `LoadingView`) com logo/cubo a girar
-  [ ] Loading contextual: `LoadingSpinner`, `LoadingCard`, `LoadingTable`, `LoadingList` do shared, ou `variant="embedded"` no `JapHubLoadingView`
+  [ ] Loading full-screen: cubinho JAPHub girando (w-14 h-14)
+  [ ] Loading contextual: LoadingSpinner / LoadingCard / LoadingTable / LoadingList
   [ ] Skeleton inline: animate-pulse, h-4 bg-zinc-200 rounded
   [ ] Skeleton na sidebar: h-11 rounded-xl bg-white/10 animate-pulse
   [ ] Empty state: ícone h-12 w-12 + título + descrição + CTA opcional
   [ ] Erro: toast (React Hot Toast) ou modal com cor semântica
   [ ] Páginas com React.lazy + Suspense
-  [ ] Loading: `JapHubLoadingView` / `JapHubSpinningMark` / `LoadingSpinner` de `@japhub/shared` (evitar spinners circulares ad-hoc em telas inteiras)
 
 VISUAL
   [ ] 95% grayscale (japhub-*), 5% acentos para feedback
@@ -1522,35 +1520,6 @@ VISUAL
   [ ] Responsivo (breakpoints sm/md/lg/xl/2xl)
   [ ] Ícones Lucide React (w-4 h-4 a w-6 h-6, strokeWidth 2)
 ```
-
----
-
-## 14. Padrões transversais da plataforma (2026)
-
-### 14.1 Loading e marca
-
-- **Componentes:** `JapHubLoadingView`, `JapHubSpinningMark`, `JapHubDefaultCube` e `LoadingSpinner` exportados por **`@japhub/shared`** (`shared/components/JapHubLoadingView.tsx`, `LoadingSpinner.tsx`).
-- **Uso:** telas cheias, overlays de rota/auth e blocos “Carregando…” devem reutilizar esse padrão (cubo SVG de fallback ou `logoSrc` do app) em vez de `border-* animate-spin` genérico.
-- **Apps:** cada hub pode definir um wrapper fino (ex.: JapStation `LoadingView`) passando `logoSrc` e classes de tema (`bg-japhub-gray-light`, `text-japhub-text`).
-
-### 14.2 Onde está o design system
-
-| Camada | Caminho | Função |
-|--------|---------|--------|
-| Tokens (cores, tipo, radius, sombra) | `packages/ui/src/tokens/` | Fonte numérica dos valores |
-| Preset Tailwind | `packages/ui/tailwind.preset.js` | `japhub-*`, semânticas, fontes |
-| Classes compostas partilhadas | `shared/designTokens.ts` | Consumo em apps que usam `@japhub/shared` |
-| Componentes UI | `packages/ui/src/components/` | Button, Modal, Sidebar, etc. |
-
-### 14.3 Apps com tokens locais
-
-Alguns módulos (ex.: **JapStation**) mantêm **`DesignTokens`** em `japstation-app/src/constants/designTokens.ts` para ritmo visual do próprio app. Devem **alinhar** com a paleta e tipografia do §2–3 deste manual (grayscale JAPHub, Inter, radius coerentes). Novos ecrãs devem preferir convergência com `@japhub/ui` quando o componente já existir.
-
-### 14.4 Documentação por módulo
-
-- **JapStation (UI + regras de Configurações):** `japstation-app/docs/JAPSTATION.md`
-- **JapStation (API, Prisma, `japstationAuth`, matriz mock vs backend):** `backend/JAPSTATION_BACKEND_MANUAL.md`
-- **Índice geral:** `docs/00-index.md`, `README.md` (raiz)
 
 ---
 

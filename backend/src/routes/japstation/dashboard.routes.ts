@@ -3,11 +3,6 @@ import { prisma } from '../../lib/prisma';
 import { authenticateToken, AuthRequest } from '../../middleware/auth';
 import { requireJapStationAccess } from './japstationAuth';
 import { logger } from '../../utils/logger';
-import {
-  emptyJapStationDashboardResponse,
-  isJapStationTableMissingError,
-  warnJapStationSchemaMissing,
-} from '../../utils/japstationDb';
 
 const router = Router();
 
@@ -36,7 +31,24 @@ router.get('/', async (req: AuthRequest, res: Response) => {
     const projectIds = await getProjectIdsForUser(userId, isAdmin);
 
     if (projectIds.length === 0) {
-      return res.json(emptyJapStationDashboardResponse());
+      return res.json({
+        success: true,
+        data: {
+          cards: {
+            projetosAtivos: 0,
+            projetosAtrasados: 0,
+            tarefasAbertas: 0,
+            prazosVencidos: 0,
+            tarefasBloqueadas: 0,
+            membrosSobrecarregados: 0,
+            marcosProximos: 0,
+            projetosQueParticipo: 0,
+          },
+          projetosEmRisco: [],
+          feedAtividade: [],
+          proximosMarcos: [],
+        },
+      });
     }
 
     const now = new Date();
@@ -198,11 +210,6 @@ router.get('/', async (req: AuthRequest, res: Response) => {
       },
     });
   } catch (e: any) {
-    if (isJapStationTableMissingError(e)) {
-      warnJapStationSchemaMissing('GET /japstation/dashboard');
-      res.setHeader('X-JapStation-Db', 'schema-missing');
-      return res.json(emptyJapStationDashboardResponse());
-    }
     logger.error('JapStation dashboard', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao carregar dashboard' });
   }

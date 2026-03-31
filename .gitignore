@@ -94,3 +94,8 @@ CLAUDE.md
 
 # Git worktrees
 .worktrees/
+
+# Planilhas e relatórios (dados sensíveis)
+*.xlsx
+*.xls
+*.csv

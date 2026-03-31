@@ -5,8 +5,24 @@ import { requireJapStationAccess, requireJapStationElevated, isJapStationElevate
 import { JapProjectStatus, JapProjectSaude, JapPrioridade, JapVisibilidade, JapMemberRole } from '@prisma/client';
 import { logger } from '../../utils/logger';
 import { isJapStationTableMissingError, warnJapStationSchemaMissing } from '../../utils/japstationDb';
+import { japStationNotesRoutes } from './notes.routes';
+import { userCanAccessJapProject, userHasDirectProjectAccess } from '../../utils/japstationProjectAccess';
 
 const router = Router();
+
+/** 404 se o projeto não existir; 403 se existir mas o usuário não tiver acesso (PM/membro/ancestral ou elevado). */
+async function ensureJapProjectAccess(req: AuthRequest, res: Response, projectId: string): Promise<boolean> {
+  const exists = await prisma.japProject.findUnique({ where: { id: projectId }, select: { id: true } });
+  if (!exists) {
+    res.status(404).json({ success: false, message: 'Projeto não encontrado' });
+    return false;
+  }
+  if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, projectId))) {
+    res.status(403).json({ success: false, message: 'Sem permissão para acessar este projeto.' });
+    return false;
+  }
+  return true;
+}
 
 router.use(authenticateToken);
 router.use(requireJapStationAccess);
@@ -96,11 +112,22 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     const userId = req.user!.id;
     const projetoPaiId = body['projetoPaiId'] as string | undefined;
     if (projetoPaiId) {
+      const pai = await prisma.japProject.findUnique({
+        where: { id: projetoPaiId },
+        select: { pmId: true },
+      });
+      if (!pai) {
+        return res.status(400).json({ success: false, message: 'Projeto pai não encontrado.' });
+      }
+      const ehGestorDoPai = pai.pmId === userId;
       const membro = await prisma.japProjectMember.findUnique({
         where: { projetoId_userId: { projetoId: projetoPaiId, userId } },
       });
-      if (!membro) {
-        return res.status(403).json({ success: false, message: 'Apenas membros do projeto podem criar módulos.' });
+      if (!ehGestorDoPai && !membro) {
+        return res.status(403).json({
+          success: false,
+          message: 'Apenas o gestor (PM) ou membros do projeto podem criar módulos nele.',
+        });
       }
     }
     const codigoInterno = (body['codigoInterno'] as string) || `JAP-${Date.now()}`;
@@ -161,6 +188,7 @@ router.get('/:id/logs', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const logs = await prisma.japActivityLog.findMany({
       where: { projetoId: id },
       include: { autor: { select: { id: true, name: true, email: true } } },
@@ -208,7 +236,13 @@ router.get('/:id', async (req: AuthRequest, res: Response) => {
     if (!project) {
       return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
     }
-    return res.json({ success: true, data: project });
+    if (!(await userCanAccessJapProject(req.user!.id, req.user!.role, id))) {
+      return res.status(403).json({ success: false, message: 'Sem permissão para acessar este projeto.' });
+    }
+    const elevated = isJapStationElevatedRole(req.user!.role);
+    const direct = await userHasDirectProjectAccess(req.user!.id, id);
+    const accessViaParentTeam = !elevated && Boolean(project.projetoPaiId) && !direct;
+    return res.json({ success: true, data: { ...project, accessViaParentTeam } });
   } catch (e: any) {
     logger.error('JapStation get project', { error: e?.message });
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao buscar projeto' });
@@ -220,6 +254,7 @@ router.post('/:id/milestones', async (req: AuthRequest, res: Response) => {
   try {
     const projetoId = req.params['id'];
     if (!projetoId) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, projetoId))) return;
     const body = req.body as Record<string, any>;
     const nome = body['nome'];
     if (!nome) return res.status(400).json({ success: false, message: 'nome é obrigatório' });
@@ -245,6 +280,7 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const body = req.body as Record<string, any>;
     const allowed = [
       'nome', 'codigoInterno', 'descricaoCurta', 'descricaoCompleta', 'status', 'saude', 'prioridade', 'visibilidade',
@@ -270,6 +306,13 @@ router.patch('/:id', async (req: AuthRequest, res: Response) => {
         pm: { select: { id: true, name: true, email: true } },
       },
     });
+    if (body['pmId'] !== undefined) {
+      await prisma.japProjectMember.upsert({
+        where: { projetoId_userId: { projetoId: id, userId: project.pmId } },
+        create: { projetoId: id, userId: project.pmId, role: JapMemberRole.GERENTE },
+        update: { role: JapMemberRole.GERENTE },
+      });
+    }
     return res.json({ success: true, data: project });
   } catch (e: any) {
     if (e?.code === 'P2025') {
@@ -301,6 +344,7 @@ router.post('/:id/archive', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     await prisma.japProject.update({
       where: { id },
       data: { status: 'CANCELADO' },
@@ -319,6 +363,7 @@ router.patch('/:id/prefs', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const userId = req.user!.id;
     const body = req.body as Record<string, unknown>;
     const favorito = body['favorito'] as boolean | undefined;
@@ -326,8 +371,6 @@ router.patch('/:id/prefs', async (req: AuthRequest, res: Response) => {
     if (favorito === undefined && pinned === undefined) {
       return res.status(400).json({ success: false, message: 'Envie favorito e/ou pinned' });
     }
-    const project = await prisma.japProject.findUnique({ where: { id } });
-    if (!project) return res.status(404).json({ success: false, message: 'Projeto não encontrado' });
     const existing = await prisma.japProjectUserPref.findUnique({
       where: { userId_projetoId: { userId, projetoId: id } },
     });
@@ -349,6 +392,7 @@ router.get('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const members = await prisma.japProjectMember.findMany({
       where: { projetoId: id },
       include: {
@@ -379,6 +423,7 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     if (!id) return res.status(400).json({ success: false, message: 'id obrigatório' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const body = req.body as { userId?: string; role?: string; atribuicao?: string };
     const userId = body.userId;
     if (!userId) {
@@ -404,12 +449,55 @@ router.post('/:id/members', async (req: AuthRequest, res: Response) => {
   }
 });
 
+// PATCH /api/japstation/projects/:id/members/:userId — papel e/ou atribuições (funções no projeto)
+router.patch('/:id/members/:userId', async (req: AuthRequest, res: Response) => {
+  try {
+    const id = req.params['id'];
+    const userId = req.params['userId'];
+    if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
+    const body = req.body as { role?: string; atribuicao?: string | null };
+    const data: { role?: JapMemberRole; atribuicao?: string | null } = {};
+    if (body.role !== undefined) {
+      data.role = body.role as JapMemberRole;
+    }
+    if (body.atribuicao !== undefined) {
+      const t = typeof body.atribuicao === 'string' ? body.atribuicao.trim() : '';
+      data.atribuicao = t.length ? t : null;
+    }
+    if (Object.keys(data).length === 0) {
+      return res.status(400).json({ success: false, message: 'Informe role ou atribuicao' });
+    }
+    const member = await prisma.japProjectMember.update({
+      where: { projetoId_userId: { projetoId: id, userId } },
+      data,
+      include: {
+        user: { select: { id: true, name: true, email: true } },
+      },
+    });
+    const openCount = await prisma.japTask.count({
+      where: {
+        projetoId: id,
+        responsavelId: userId,
+        status: { in: ['NAO_INICIADA', 'EM_ANDAMENTO', 'EM_REVISAO', 'BLOQUEADA'] },
+      },
+    });
+    return res.json({ success: true, data: { ...member, activeTasks: openCount } });
+  } catch (e: any) {
+    if (e?.code === 'P2025') {
+      return res.status(404).json({ success: false, message: 'Membro não encontrado neste projeto' });
+    }
+    return res.status(500).json({ success: false, message: e?.message || 'Erro ao atualizar membro' });
+  }
+});
+
 // DELETE /api/japstation/projects/:id/members/:userId — remover membro (verificar tarefas abertas)
 router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) => {
   try {
     const id = req.params['id'];
     const userId = req.params['userId'];
     if (!id || !userId) return res.status(400).json({ success: false, message: 'id e userId obrigatórios' });
+    if (!(await ensureJapProjectAccess(req, res, id))) return;
     const openTasks = await prisma.japTask.count({
       where: {
         projetoId: id,
@@ -436,5 +524,8 @@ router.delete('/:id/members/:userId', async (req: AuthRequest, res: Response) =>
     return res.status(500).json({ success: false, message: e?.message || 'Erro ao remover membro' });
   }
 });
+
+// Mount nested notes routes
+router.use('/:projectId/notes', japStationNotesRoutes);
 
 export const japStationProjectsRoutes = router;

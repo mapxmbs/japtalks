@@ -9,7 +9,7 @@ import { useConditionalLogic } from '../hooks/useConditionalLogic'
 import { LoadingOverlay } from '../components/ui/EnhancedLoading'
 import { toast } from 'react-hot-toast'
 import clsx from 'clsx'
-import { DesignTokens, redirectTo, ApiError, JapHubLoadingView } from '@japhub/shared'
+import { DesignTokens, redirectTo, ApiError } from '@japhub/shared'
 import { icons } from '../config/icons'
 import {
   CheckCircle,
@@ -270,17 +270,14 @@ export const FormFill: React.FC = () => {
 
   if (isLoading) {
     return (
-      <JapHubLoadingView
-        variant="fullscreen"
-        logoSrc={icons.logoJaphub}
-        message="Carregando"
-        className="bg-japhub-gray-light"
-        textClassName={clsx(
-          DesignTokens.typography.bodySmall,
-          DesignTokens.japhub.text.primary,
-          'font-medium',
-        )}
-      />
+      <div className="min-h-screen bg-japhub-gray-light flex items-center justify-center font-sans">
+        <div className="text-center">
+          <img src={icons.logoJaphub} alt="JAPHub" className="w-14 h-14 mx-auto mb-4 opacity-90 animate-spin" aria-hidden />
+          <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.primary, 'font-medium')}>
+            Carregando
+          </p>
+        </div>
+      </div>
     )
   }
 
@@ -318,55 +315,8 @@ export const FormFill: React.FC = () => {
   const isSectorBemEstar = BEM_ESTAR_PATTERN.test(form.sector?.name ?? '') || BEM_ESTAR_PATTERN.test(form.title)
 
   if (isSectorBemEstar) {
-    return (
-      <div className="min-h-screen bg-japhub-gray-light font-sans antialiased">
-        <header className="sticky top-0 z-50 bg-japhub-gray-dark text-white shadow-lg">
-          <div className="max-w-3xl mx-auto px-4 h-14 flex items-center justify-between gap-3">
-            <button
-              type="button"
-              onClick={handleBack}
-              className="flex items-center justify-center p-2 rounded-lg text-white/90 hover:text-white hover:bg-white/10 transition-colors shrink-0"
-              title="Voltar"
-              aria-label="Voltar"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <div className="flex items-center gap-3 min-w-0 flex-1 justify-center">
-              <img src={icons.logoJaphub} alt="JAPHub" className="w-8 h-8 shrink-0 opacity-95" />
-              <div className="min-w-0 text-center">
-                <h1 className={clsx(DesignTokens.typography.pageSubtitle, 'truncate !text-white')}>{form.title}</h1>
-                <p className={clsx(DesignTokens.typography.bodySmall, 'truncate !text-white/70')}>{form.sector?.name}</p>
-              </div>
-            </div>
-            <div className="w-9" />
-          </div>
-        </header>
-        <div className="flex items-center justify-center px-4 py-20">
-          <div className="text-center max-w-md">
-            <div className="mx-auto w-16 h-16 rounded-2xl bg-amber-50 flex items-center justify-center mb-5 border border-amber-200">
-              <AlertCircle className="w-8 h-8 text-amber-500" />
-            </div>
-            <h2 className={clsx(DesignTokens.typography.pageTitle, DesignTokens.japhub.text.primary, 'mb-3')}>
-              Formulário em migração
-            </h2>
-            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary, 'mb-8 leading-relaxed')}>
-              Os formulários do <strong>Espaço Bem Estar</strong> ainda devem ser preenchidos pelo <strong>Jotform</strong>. Em breve estarão disponíveis aqui no JAPHub.
-            </p>
-            <button
-              type="button"
-              onClick={handleBack}
-              className={clsx(
-                DesignTokens.typography.label,
-                'inline-flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-5 py-2.5 text-white transition-colors hover:bg-black',
-              )}
-            >
-              <Home className="w-4 h-4" />
-              Voltar
-            </button>
-          </div>
-        </div>
-      </div>
-    )
+    navigate('/wellness', { replace: true })
+    return null
   }
 
   return (

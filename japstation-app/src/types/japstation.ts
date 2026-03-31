@@ -101,6 +101,8 @@ export interface JapProject {
   atualizadoEm: string;
   pm?: JapUserRef;
   projetoPai?: { id: string; nome: string; codigoInterno: string } | null;
+  /** API: acesso ao módulo herdado do time/PM do projeto pai (não listado em `membros` deste nó). */
+  accessViaParentTeam?: boolean;
   modulos?: JapProjectModuleRef[] | null;
   milestones?: JapMilestone[];
   membros?: JapProjectMember[];
@@ -174,6 +176,8 @@ export interface JapProjectMember {
   projetoId: string;
   userId: string;
   role: JapMemberRole;
+  /** Funções no projeto (ex.: UX, Frontend), separadas por vírgula quando múltiplas */
+  atribuicao?: string | null;
   user?: JapUserRef;
   activeTasks?: number;
 }

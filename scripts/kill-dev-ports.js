@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- * Liberta portas usadas pelo hub local (admin, API, proxy, Vites).
+ * Liberta portas usadas pelo hub local (admin, API, proxy, Vites — JapFinance / JapStation).
  * macOS/Linux: lsof + kill. No Windows não faz nada (use start-unified.ps1).
  */
 const { execSync } = require('child_process');
 
-const ports = [3000, 3001, 5175, 5176, 5177];
+const ports = [3000, 3001, 5175, 5176, 5177, 5178, 5179];
 
 if (process.platform === 'win32') {
   process.exit(0);

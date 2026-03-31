@@ -55,6 +55,7 @@ export interface TaskListParams {
   prioridade?: string;
   search?: string;
   responsavel?: 'me';
+  projetoId?: string;
 }
 
 export const tasksService = {
@@ -87,4 +88,7 @@ export const tasksService = {
 
   removeDependency: (id: string, dependeDeId: string) =>
     japApi.delete<{ success: boolean }>(`/tasks/${id}/dependencies/${dependeDeId}`),
+
+  deletar: (id: string) =>
+    japApi.delete<{ success: boolean; message: string }>(`/tasks/${id}`),
 };

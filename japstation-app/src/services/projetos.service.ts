@@ -62,9 +62,6 @@ export const projetosService = {
   arquivar: (id: string) =>
     japApi.post<{ success: boolean; message?: string }>(`/projects/${id}/archive`),
 
-  excluir: (id: string) =>
-    japApi.delete<{ success: boolean; message?: string }>(`/projects/${id}`),
-
   setPrefs: (id: string, prefs: { favorito?: boolean; pinned?: boolean }) =>
     japApi.patch<{ success: boolean; data: { favorito: boolean; pinned: boolean } }>(`/projects/${id}/prefs`, prefs),
 
@@ -72,7 +69,35 @@ export const projetosService = {
     japApi.get<{ success: boolean; data: JapActivityLogItem[] }>(`/projects/${id}/logs`),
 
   getMembers: (id: string) =>
-    japApi.get<{ success: boolean; data: { userId: string; role: string; user: { id: string; name: string | null; email: string | null }; activeTasks: number }[] }>(`/projects/${id}/members`),
+    japApi.get<{
+      success: boolean;
+      data: {
+        userId: string;
+        role: string;
+        atribuicao?: string | null;
+        user: { id: string; name: string | null; email: string | null };
+        activeTasks: number;
+      }[];
+    }>(`/projects/${id}/members`),
+
+  addMember: (
+    projectId: string,
+    body: { userId: string; role?: string; atribuicao?: string | null }
+  ) =>
+    japApi.post<{ success: boolean; data: unknown }>(`/projects/${projectId}/members`, body),
+
+  updateMember: (
+    projectId: string,
+    userId: string,
+    body: { role?: string; atribuicao?: string | null }
+  ) =>
+    japApi.patch<{ success: boolean; data: unknown }>(`/projects/${projectId}/members/${userId}`, body),
+
+  removeMember: (projectId: string, userId: string) =>
+    japApi.delete<{ success: boolean; message?: string }>(`/projects/${projectId}/members/${userId}`),
+
+  excluir: (id: string) =>
+    japApi.delete<{ success: boolean; message?: string }>(`/projects/${id}`),
 };
 
 export interface JapActivityLogItem {

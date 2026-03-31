@@ -221,6 +221,9 @@ export const PaymentRequestsPage = () => {
   const [issGuias, setIssGuias] = useState<ISSGuideItem[]>([]);
   const [selectedISSType, setSelectedISSType] = useState<ISSType | null>(null);
 
+  // Estado para tipo de pessoa (PJ/PF) em itens ALUGUEL do centro de custo COMERCIAL
+  const [aluguelPessoaTipo, setAluguelPessoaTipo] = useState<'PJ' | 'PF'>('PJ');
+
   const {
     register,
     handleSubmit,
@@ -566,6 +569,11 @@ export const PaymentRequestsPage = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedCostCenter]);
+
+  // Resetar tipo de pessoa (PJ/PF) ao trocar item ou centro de custo
+  useEffect(() => {
+    setAluguelPessoaTipo('PJ');
+  }, [selectedItem, selectedCostCenter]);
 
   // Zerar parcelas quando a forma de pagamento mudar (mas permitir CARD, PIX, BOLETO e TRANSFER terem parcelas)
   useEffect(() => {
@@ -1222,6 +1230,13 @@ export const PaymentRequestsPage = () => {
       const isRPA = itemNormalized.includes('RPA');
       const isPensao = itemNormalized.includes('PENSAO');
       const isPhysicalPersonItem = isRPA || isPensao;
+      // Verificar se é ALUGUEL no centro de custo COMERCIAL com tipo PF selecionado
+      const isAluguel = itemNormalized.includes('ALUGUEL');
+      const currentCostCenterObj = costCenters.find((cc) => cc.code === payload.costCenter);
+      const costCenterDescNorm = currentCostCenterObj?.description?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+      const isCostCenterComercial = costCenterDescNorm.includes('COMERCIAL') || (payload.costCenter?.toUpperCase() || '').includes('COMERCIAL');
+      const isAluguelComercial = isAluguel && isCostCenterComercial;
+      const isAluguelComercialPF = isAluguelComercial && aluguelPessoaTipo === 'PF';
       const isDPJapura = departmentNormalized.includes('DP') && departmentNormalized.includes('JAPURA');
       const isDPMSM = departmentNormalized.includes('DP') && departmentNormalized.includes('MSM');
       const isImpostosFederais = itemNormalized.includes('IMPOSTOS') && itemNormalized.includes('FEDERAIS');
@@ -1232,7 +1247,7 @@ export const PaymentRequestsPage = () => {
       // Verificar se é departamento Fiscal Japurá ou Fiscal MSM
       const isFiscalJapura = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('JAPURA');
       const isFiscalMSM = departmentNormalized.includes('FISCAL') && departmentNormalized.includes('MSM');
-      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isPhysicalPersonItem || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
+      const shouldSkipSupplierValidation = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura) || isPhysicalPersonItem || isAluguelComercialPF || isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isCardPayment || isFiscalJapura || isFiscalMSM || isISSItem || isDPJapura || isDPMSM;
 
       // Validar CNPJ e fornecedor (obrigatórios no JAPPAY, exceto para EMPRÉSTIMO COLABORADORES, LIQUIDO RESCISÕES no DP Japurá, IMPOSTOS FEDERAIS/FGTS no DP Japurá/MSM, Fiscal Japurá/MSM, DP Japurá/MSM ou pagamento com cartão de crédito)
       if (!shouldSkipSupplierValidation) {
@@ -1269,6 +1284,24 @@ export const PaymentRequestsPage = () => {
         }
         // Validar CPF
         if (!validateCPF(payload.cpf)) {
+          setCpfError('CPF inválido. Verifique os dígitos verificadores.');
+          toast.error('CPF inválido. Verifique os dígitos verificadores.');
+          return;
+        }
+        setCpfError('');
+      }
+
+      // Validar campos de pessoa física para ALUGUEL COMERCIAL com tipo PF
+      if (isAluguelComercialPF) {
+        if (!(payloadAny.physicalPersonName || '').trim()) {
+          toast.error('Nome do locador (pessoa física) é obrigatório');
+          return;
+        }
+        if (!(payloadAny.cpf || '').trim()) {
+          toast.error('CPF do locador é obrigatório');
+          return;
+        }
+        if (!validateCPF(payloadAny.cpf)) {
           setCpfError('CPF inválido. Verifique os dígitos verificadores.');
           toast.error('CPF inválido. Verifique os dígitos verificadores.');
           return;
@@ -1432,13 +1465,13 @@ export const PaymentRequestsPage = () => {
         amount: isISSItem ? valorFinal : Number(payload.amount),
         dueDate: isISSItem ? dueDateFinalISS : finalDueDateValue,
         description: descricaoFinal,
-        // Para EMPRÉSTIMO COLABORADORES, pessoa física (RPA/PENSÃO) ou ISS, não enviar fornecedor, CNPJ e documento
-        supplierName: (isEmprestimoColaboradores || isPhysicalPersonItem || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
-        supplierCnpj: (isEmprestimoColaboradores || isPhysicalPersonItem || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
-        documentNumber: (isPhysicalPersonItem || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
-        // Campos de pessoa física (RPA e PENSÃO ALIMENTÍCIA)
-        physicalPersonName: isPhysicalPersonItem ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
-        cpf: isPhysicalPersonItem ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
+        // Para EMPRÉSTIMO COLABORADORES, pessoa física (RPA/PENSÃO), ALUGUEL COMERCIAL PF ou ISS, não enviar fornecedor, CNPJ e documento
+        supplierName: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.supplierName?.trim() || undefined),
+        supplierCnpj: (isEmprestimoColaboradores || isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.supplierCnpj?.replace(/[^\d]/g, '') || undefined),
+        documentNumber: (isPhysicalPersonItem || isAluguelComercialPF || isISSItem) ? undefined : (payload.documentNumber?.trim() || undefined),
+        // Campos de pessoa física (RPA, PENSÃO ALIMENTÍCIA e ALUGUEL COMERCIAL PF)
+        physicalPersonName: (isPhysicalPersonItem || isAluguelComercialPF) ? (payloadAny.physicalPersonName?.trim() || undefined) : undefined,
+        cpf: (isPhysicalPersonItem || isAluguelComercialPF) ? (payloadAny.cpf?.replace(/[^\d]/g, '') || undefined) : undefined,
         attachmentIds: anexosIds,
         budgetRequired: true, // Sempre requer validação orçamentária
         // Novos campos
@@ -2362,10 +2395,187 @@ export const PaymentRequestsPage = () => {
             const shouldHideSupplierFields = isEmprestimoColaboradores || (isLiquidoRescisoes && isDPJapura);
             const shouldMakeSupplierOptional = isImpostosFederaisInAllowedDepts || isFGTSInAllowedDepts || isFiscalJapura || isFiscalMSM || isDPJapura || isDPMSM;
             const isUnaccountedExpense = watch('isUnaccountedExpense') || false;
+            // Verificar se é ALUGUEL no centro de custo COMERCIAL
+            const isAluguelLocal = itemNormalized.includes('ALUGUEL');
+            const currentCostCenterObjLocal = costCenters.find((cc) => cc.code === selectedCostCenter);
+            const costCenterDescNormLocal = currentCostCenterObjLocal?.description?.toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') || '';
+            const isCostCenterComercialLocal = costCenterDescNormLocal.includes('COMERCIAL') || (selectedCostCenter?.toUpperCase() || '').includes('COMERCIAL');
+            const isAluguelComercialLocal = isAluguelLocal && isCostCenterComercialLocal;
             
             // Para ISS, ocultar completamente a seção de fornecedor
             if (isISSItemLocal) {
               return null;
+            }
+
+            // Para itens ALUGUEL no centro de custo COMERCIAL: mostrar toggle PJ/PF
+            if (isAluguelComercialLocal) {
+              const isPF = aluguelPessoaTipo === 'PF';
+              return (
+                <div className="space-y-4 pb-4 border-b border-zinc-200">
+                  <div className="flex items-center justify-between">
+                    <h3 className={clsx(DesignTokens.typography.label, 'font-semibold uppercase tracking-wider flex items-center gap-2')}>
+                      🏢 Dados do Locador
+                    </h3>
+                  </div>
+
+                  <div className="p-3 bg-info-50 rounded-md border border-info-200 flex items-start gap-2">
+                    <AlertCircle className="h-4 w-4 text-japhub-gray-medium mt-0.5 flex-shrink-0" />
+                    <p className="text-xs text-japhub-text">
+                      Para <strong>Aluguel</strong> no Comercial, selecione se o locador é <strong>Pessoa Jurídica (PJ)</strong> ou <strong>Pessoa Física (PF)</strong>.
+                    </p>
+                  </div>
+
+                  {/* Toggle PJ / PF */}
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAluguelPessoaTipo('PJ')}
+                      className={clsx(
+                        'flex-1 py-2 px-4 rounded-xl border text-sm font-medium transition-colors',
+                        !isPF
+                          ? 'bg-japhub-gray-dark text-white border-japhub-gray-dark'
+                          : 'bg-white text-japhub-text border-zinc-200 hover:border-zinc-400'
+                      )}
+                    >
+                      🏢 Pessoa Jurídica (PJ)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAluguelPessoaTipo('PF')}
+                      className={clsx(
+                        'flex-1 py-2 px-4 rounded-xl border text-sm font-medium transition-colors',
+                        isPF
+                          ? 'bg-japhub-gray-dark text-white border-japhub-gray-dark'
+                          : 'bg-white text-japhub-text border-zinc-200 hover:border-zinc-400'
+                      )}
+                    >
+                      👤 Pessoa Física (PF)
+                    </button>
+                  </div>
+
+                  {isPF ? (
+                    /* Campos de Pessoa Física */
+                    <>
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          Nome do locador (Pessoa Física) *
+                          <Tooltip content="Nome completo do locador pessoa física" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${(errors as any).physicalPersonName ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="Nome completo"
+                          {...register('physicalPersonName' as any, {
+                            required: isPF ? 'Nome do locador é obrigatório' : false,
+                          })}
+                        />
+                        {(errors as any).physicalPersonName && (
+                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {(errors as any).physicalPersonName.message as string}
+                          </span>
+                        )}
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          CPF do locador *
+                          <Tooltip content="CPF com dígitos verificadores válidos" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${cpfError ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="000.000.000-00"
+                          maxLength={14}
+                          {...register('cpf' as any, {
+                            required: isPF ? 'CPF é obrigatório' : false,
+                            onChange: (e) => {
+                              const maskedValue = applyCpfMask(e.target.value);
+                              e.target.value = maskedValue;
+                              setValue('cpf' as any, maskedValue);
+                              if (maskedValue.length === 0) {
+                                setCpfError('');
+                              } else if (maskedValue.length === 14) {
+                                if (!validateCPF(maskedValue)) {
+                                  setCpfError('CPF inválido');
+                                } else {
+                                  setCpfError('');
+                                }
+                              } else if (maskedValue.length > 0) {
+                                setCpfError('');
+                              }
+                            },
+                          })}
+                        />
+                        {cpfError && (
+                          <span className="flex items-center gap-1 text-xs text-error-600">
+                            <AlertCircle className="h-3 w-3" />
+                            {cpfError}
+                          </span>
+                        )}
+                      </label>
+                    </>
+                  ) : (
+                    /* Campos de Pessoa Jurídica (CNPJ + Fornecedor) */
+                    <>
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          Fornecedor *
+                          <Tooltip content="Nome ou razão social do locador pessoa jurídica" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${errors.supplierName ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="Razão social ou nome do fornecedor"
+                          {...register('supplierName', { required: 'Fornecedor é obrigatório' })}
+                        />
+                        {errors.supplierName && (
+                          <span className="text-xs text-error-500 flex items-center gap-1 mt-1">
+                            <AlertCircle className="h-3 w-3" />
+                            {errors.supplierName.message as string}
+                          </span>
+                        )}
+                      </label>
+
+                      <label className="flex flex-col gap-1 text-sm">
+                        <span className="flex items-center gap-2">
+                          CNPJ *
+                          <Tooltip content="CNPJ com dígitos verificadores válidos" />
+                        </span>
+                        <input
+                          type="text"
+                          className={`rounded-xl border ${cnpjError ? 'border-error-500 bg-error-50' : 'border-zinc-200 bg-white'} px-3 py-2 text-sm text-japhub-text shadow-sm focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1`}
+                          placeholder="00.000.000/0000-00"
+                          maxLength={18}
+                          {...register('supplierCnpj', {
+                            required: 'CNPJ é obrigatório',
+                            onChange: (e) => {
+                              const maskedValue = applyCnpjMaskUtil(e.target.value);
+                              e.target.value = maskedValue;
+                              setValue('supplierCnpj', maskedValue);
+                              if (maskedValue.replace(/\D/g, '').length === 14) {
+                                if (!validateCNPJ(maskedValue)) {
+                                  setCnpjError('CNPJ inválido');
+                                } else {
+                                  setCnpjError('');
+                                }
+                              } else {
+                                setCnpjError('');
+                              }
+                            },
+                          })}
+                        />
+                        {cnpjError && (
+                          <span className="flex items-center gap-1 text-xs text-error-600">
+                            <AlertCircle className="h-3 w-3" />
+                            {cnpjError}
+                          </span>
+                        )}
+                      </label>
+                    </>
+                  )}
+                </div>
+              );
             }
 
             // Para itens de pessoa física (RPA, PENSÃO ALIMENTÍCIA): mostrar campos de pessoa física e CPF

@@ -1,9 +1,21 @@
-import { defineConfig } from 'vite';
+import { defineConfig, Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
+function handleConnReset(): Plugin {
+  return {
+    name: 'handle-econnreset',
+    configureServer(server) {
+      server.httpServer?.on('error', (err: NodeJS.ErrnoException) => {
+        if (err.code === 'ECONNRESET') return;
+        throw err;
+      });
+    },
+  };
+}
+
 export default defineConfig(({ command }) => ({
-  plugins: [react()],
+  plugins: [react(), handleConnReset()],
   base: process.env.VERCEL ? '/' : '/japfinance/',
   resolve: {
     alias: {

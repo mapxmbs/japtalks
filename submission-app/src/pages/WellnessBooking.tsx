@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react'
-import { ChevronLeft, ChevronRight, Heart, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Heart, RefreshCw, CalendarClock } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useAuth } from '../contexts/AuthContext'
 import { AppLayout } from '../components/layout/AppLayout'
@@ -12,6 +12,11 @@ import {
   type WeekSlotsResponse,
   type BookingData,
 } from '../services/wellnessApi'
+
+/** Primeira semana ISO com datas a partir de 01/05/2026 (semana 18 — Seg 27/Abr a Dom 03/Mai) */
+const MIN_BOOKING_WEEK = '2026-W18'
+/** Data mínima para agendamento: 01 de maio de 2026 */
+const MIN_BOOKING_DATE = new Date(2026, 4, 1)
 
 function getISOWeekString(date: Date): string {
   const d = new Date(date)
@@ -57,7 +62,10 @@ function weekLabel(weekStr: string): string {
 export const WellnessBooking: React.FC = () => {
   useAuth()
   const currentWeek = getISOWeekString(new Date())
-  const [selectedWeek, setSelectedWeek] = useState(currentWeek)
+  const today = new Date()
+  const bookingsOpenInFuture = today < MIN_BOOKING_DATE
+  const initialWeek = currentWeek < MIN_BOOKING_WEEK ? MIN_BOOKING_WEEK : currentWeek
+  const [selectedWeek, setSelectedWeek] = useState(initialWeek)
   const [weekData, setWeekData] = useState<WeekSlotsResponse | null>(null)
   const [myBookings, setMyBookings] = useState<BookingData[]>([])
   const [loading, setLoading] = useState(true)
@@ -105,7 +113,7 @@ export const WellnessBooking: React.FC = () => {
     }
   }
 
-  const isPastWeek = selectedWeek < currentWeek
+  const isPastWeek = selectedWeek < currentWeek && selectedWeek < MIN_BOOKING_WEEK
 
   const currentWeekBooking = myBookings.find((b) => {
     const bDate = b.date.includes('T') ? b.date.split('T')[0]! : b.date
@@ -136,6 +144,21 @@ export const WellnessBooking: React.FC = () => {
           </div>
         </div>
 
+        {/* Banner: agendamentos abrem em maio */}
+        {bookingsOpenInFuture && (
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 flex items-start gap-3">
+            <div className="w-9 h-9 rounded-xl bg-amber-100 flex items-center justify-center flex-shrink-0">
+              <CalendarClock className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-amber-800">Agendamentos disponíveis a partir de maio/2026</p>
+              <p className="text-xs text-amber-700 mt-0.5 leading-relaxed">
+                Você já pode visualizar os horários disponíveis, mas os agendamentos só serão confirmados para datas a partir de <strong>01/05/2026</strong>.
+              </p>
+            </div>
+          </div>
+        )}
+
         {/* Booking ativo */}
         {currentWeekBooking && <MyBookingCard booking={currentWeekBooking} />}
 
@@ -143,7 +166,7 @@ export const WellnessBooking: React.FC = () => {
         <div className="flex items-center justify-between bg-white rounded-2xl border border-gray-100 shadow-sm px-4 py-3">
           <button
             onClick={() => setSelectedWeek(addWeeks(selectedWeek, -1))}
-            disabled={addWeeks(selectedWeek, -1) < currentWeek}
+            disabled={addWeeks(selectedWeek, -1) < MIN_BOOKING_WEEK}
             className="p-2 rounded-xl hover:bg-gray-100 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
             <ChevronLeft className="w-5 h-5" />

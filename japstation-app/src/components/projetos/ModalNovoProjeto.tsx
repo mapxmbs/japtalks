@@ -287,14 +287,22 @@ export function ModalNovoProjeto({
   return (
     <Modal open onClose={onClose}>
       <div className={clsx('flex items-center justify-between pb-4 mb-4')}>
-        <h2 className={DesignTokens.typography.modalTitle}>
-          {projetoPaiId
-            ? 'Novo Módulo'
-            : criarComoProjetoMacro
-              ? 'Novo projeto macro'
-              : 'Novo projeto'}
-          {projetoNomePai ? ` — ${projetoNomePai}` : ''}
-        </h2>
+        <div>
+          <h2 className={DesignTokens.typography.modalTitle}>
+            {projetoPaiId
+              ? 'Novo módulo'
+              : criarComoProjetoMacro
+                ? 'Novo projeto macro'
+                : 'Novo projeto'}
+          </h2>
+          {projetoPaiId && projetoNomePai ? (
+            <p className={clsx(DesignTokens.typography.bodySmall, DesignTokens.text.secondary, 'mt-1 max-w-xl')}>
+              Vinculado ao projeto <span className="font-semibold text-zinc-900">{projetoNomePai}</span>. O que você está
+              criando agora é o <span className="font-medium text-zinc-800">módulo</span> (subprojeto), não substitui o
+              projeto acima.
+            </p>
+          ) : null}
+        </div>
         <button type="button" onClick={onClose} className={clsx(DesignTokens.button.icon, 'p-2')} aria-label="Fechar">
           <X className="w-5 h-5" />
         </button>

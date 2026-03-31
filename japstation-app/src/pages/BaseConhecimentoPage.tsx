@@ -22,7 +22,6 @@ import { Modal } from '@/components/ui/Modal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { useAuthGuard } from '@/hooks/useAuthGuard';
 import type { ConhecimentoCategoria, ConhecimentoMaterial } from '@/types/conhecimento';
-import { buildSeedConhecimento } from '@/data/mockConhecimento';
 import { loadConhecimentoMateriais, saveConhecimentoMateriais } from '@/lib/conhecimentoStorage';
 
 function canManageMateriais(user: { role?: string | null } | null): boolean {
@@ -422,7 +421,7 @@ export function BaseConhecimentoPage() {
   const { user } = useAuthGuard();
   const podeEditar = canManageMateriais(user);
   const [items, setItems] = useState<ConhecimentoMaterial[]>(() =>
-    loadConhecimentoMateriais(buildSeedConhecimento()),
+    loadConhecimentoMateriais([]),
   );
   const [search, setSearch] = useState('');
   const [filtro, setFiltro] = useState<FiltroId>('todos');

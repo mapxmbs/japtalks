@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { MapPin, Clock, CheckCircle, Circle, XCircle, Truck, User, AlertCircle } from 'lucide-react';
-import { JapHubLoadingView } from '@japhub/shared';
 import { routesApi } from '@/services/vehicleApi';
 import { icons } from '@/config/icons';
 import type { Route, RouteStop } from '@/types/vehicle';
@@ -111,13 +110,12 @@ export function JapFleetRotasPublicPage() {
 
   if (loading) {
     return (
-      <JapHubLoadingView
-        variant="fullscreen"
-        logoSrc={icons.logoJaphub}
-        message="Carregando..."
-        className="min-h-screen bg-[#f4f4f5]"
-        textClassName="text-sm font-medium text-zinc-500"
-      />
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f4f4f5' }}>
+        <div style={{ textAlign: 'center' }}>
+          <img src={icons.logoJaphub} alt="" style={{ width: 56, height: 56, margin: '0 auto 16px', opacity: 0.9, animation: 'spin 1s linear infinite' }} />
+          <p style={{ fontSize: 14, fontWeight: 500, color: '#71717a' }}>Carregando...</p>
+        </div>
+      </div>
     );
   }
 

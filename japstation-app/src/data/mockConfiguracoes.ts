@@ -1,5 +1,5 @@
 /**
- * Dados fictícios para a página de Configurações (protótipo sem backend).
+ * Constantes de papéis, permissões e tipos do JapStation.
  */
 
 /** Perfis disponíveis para membros (matriz em Configurações → Permissões) */
@@ -85,16 +85,8 @@ export interface MockIntegration {
   enabled: boolean;
 }
 
-export const MOCK_MEMBERS: MockMember[] = [
-  { id: 'm1', name: 'Você (Admin)', email: 'admin@japura.com.br', role: 'HEAD', addedAt: '2025-01-15T10:00:00Z', active: true },
-  { id: 'm2', name: 'Maria Silva', email: 'maria.silva@empresa.com', role: 'DIRETORA', addedAt: '2025-02-01T09:00:00Z', active: true },
-  { id: 'm3', name: 'João Santos', email: 'joao.santos@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-02-10T14:00:00Z', active: true },
-  { id: 'm4', name: 'Ana Costa', email: 'ana.costa@empresa.com', role: 'DESENVOLVEDOR', addedAt: '2025-03-01T11:00:00Z', active: true },
-  { id: 'm5', name: 'Pedro Lima', email: 'pedro.lima@empresa.com', role: 'VISUALIZADOR', addedAt: '2025-03-05T08:00:00Z', active: false },
-];
-
-/** Valores iniciais das permissões por perfil (marcar, não escrever) */
-export const MOCK_ROLES: MockRole[] = [
+/** Valores iniciais das permissões por perfil */
+export const JAPSTATION_ROLES: MockRole[] = [
   { id: 'r1', key: 'HEAD', name: 'Head', permissions: ['gerencia_plataforma', 'configuracoes', 'criar_projetos', 'visualizar_tudo', 'editar_projeto_designado', 'excluir_itens', 'somente_leitura'] },
   { id: 'r2', key: 'DIRETORA', name: 'Diretora', permissions: ['criar_projetos', 'visualizar_tudo', 'somente_leitura'] },
   { id: 'r3', key: 'DESENVOLVEDOR', name: 'Desenvolvedor', permissions: ['editar_projeto_designado', 'somente_leitura'] },
@@ -115,8 +107,8 @@ const GRANT_ROLE_OPTION_ORDER: MemberRoleKey[] = [
 
 export const JAPSTATION_GRANT_ROLE_OPTIONS: { value: string; label: string }[] = GRANT_ROLE_OPTION_ORDER.map(
   (key) => {
-    const row = MOCK_ROLES.find((r) => r.key === key);
-    if (!row) throw new Error(`MOCK_ROLES deve incluir o papel ${key}`);
+    const row = JAPSTATION_ROLES.find((r) => r.key === key);
+    if (!row) throw new Error(`JAPSTATION_ROLES deve incluir o papel ${key}`);
     return { value: MEMBER_KEY_TO_USER_ROLE_SLUG[key], label: row.name };
   }
 );
@@ -136,36 +128,13 @@ export const JAPSTATION_PLATFORM_ROLE_LABELS: Record<string, string> = {
   analyst: 'Analista',
 };
 
-export const MOCK_CUSTOM_FIELDS: MockCustomField[] = [
-  { id: 'f1', name: 'Prioridade negócio', type: 'select', required: false, scope: 'todos', projectIds: [], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'VISUALIZADOR'], canEdit: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'] },
-  { id: 'f2', name: 'Custo estimado', type: 'number', required: false, scope: 'varios', projectIds: ['mock-p1', 'mock-p2'], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR'], canEdit: ['HEAD', 'DIRETORA'] },
-  { id: 'f3', name: 'Data de entrega cliente', type: 'date', required: true, scope: 'um_projeto', projectIds: ['mock-p1'], canView: ['HEAD', 'DIRETORA', 'DESENVOLVEDOR', 'VISUALIZADOR'], canEdit: ['HEAD', 'DIRETORA'] },
-  { id: 'f4', name: 'Aprovado por diretoria', type: 'checkbox', required: false, scope: 'todos', projectIds: [], canView: ['HEAD', 'DIRETORA'], canEdit: ['HEAD'] },
-];
-
 /** Entrada do log de atividades (quem fez o quê) */
 export interface MockActivityLogEntry {
   id: string;
   userId: string;
   userName: string;
-  /** Descrição explícita da ação */
   action: string;
-  /** Tipo da entidade afetada */
   entityType: 'campo' | 'membro' | 'projeto' | 'tarefa' | 'permissao' | 'integracao';
   entityName: string;
   timestamp: string;
 }
-
-export const MOCK_ACTIVITY_LOG: MockActivityLogEntry[] = [
-  { id: 'log1', userId: 'm1', userName: 'Você (Admin)', action: 'Criou o campo customizado "Prioridade negócio" e aplicou a todos os projetos.', entityType: 'campo', entityName: 'Prioridade negócio', timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString() },
-  { id: 'log2', userId: 'm2', userName: 'Maria Silva', action: 'Marcou a tarefa "Revisar documentação" como concluída no projeto Portal do Cliente.', entityType: 'tarefa', entityName: 'Revisar documentação', timestamp: new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString() },
-  { id: 'log3', userId: 'm1', userName: 'Você (Admin)', action: 'Excluiu o campo customizado "Custo estimado" da configuração global.', entityType: 'campo', entityName: 'Custo estimado', timestamp: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString() },
-  { id: 'log4', userId: 'm1', userName: 'Você (Admin)', action: 'Adicionou o membro Pedro Lima ao módulo com perfil Visualizador.', entityType: 'membro', entityName: 'Pedro Lima', timestamp: new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString() },
-  { id: 'log5', userId: 'm3', userName: 'João Santos', action: 'Alterou o status do projeto App Mobile V2 para Em andamento.', entityType: 'projeto', entityName: 'App Mobile V2', timestamp: new Date(Date.now() - 72 * 60 * 60 * 1000).toISOString() },
-];
-
-export const MOCK_INTEGRATIONS: MockIntegration[] = [
-  { id: 'i1', name: 'Slack', description: 'Notificações e comandos no Slack', enabled: true },
-  { id: 'i2', name: 'Google Calendar', description: 'Sincronizar prazos e reuniões', enabled: false },
-  { id: 'i3', name: 'Google Drive', description: 'Anexar e sincronizar arquivos do Drive', enabled: false },
-];
