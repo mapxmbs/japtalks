@@ -4,8 +4,7 @@ export const TableSkeleton = () => {
   return (
     <div
       className={clsx(
-        'overflow-hidden rounded-2xl border border-japhub-gray-light',
-        'bg-gradient-to-b from-japhub-gray-light/90 to-japhub-gray-light/50',
+        'min-h-[360px] overflow-hidden rounded-2xl border border-japhub-gray-light bg-white',
         'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
       )}
     >
@@ -25,7 +24,7 @@ export const TableSkeleton = () => {
               <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-japhub-gray-light/70'}>
                 {Array.from({ length: 10 }).map((_, j) => (
                   <td key={j} className="px-3 py-3">
-                    <div className="h-3 w-full animate-pulse rounded bg-japhub-gray-medium/20/70" />
+                    <div className="h-3 w-full animate-pulse rounded bg-japhub-gray-medium/20" />
                   </td>
                 ))}
               </tr>

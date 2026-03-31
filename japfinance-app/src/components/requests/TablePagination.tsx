@@ -46,7 +46,7 @@ export const TablePagination = ({
     <div
       className={clsx(
         'flex items-center justify-between border-t border-japhub-gray-light px-3 py-2.5',
-        'bg-japhub-gray-medium/20/25'
+        'bg-japhub-gray-light/80'
       )}
     >
       <div className="flex items-center gap-3">

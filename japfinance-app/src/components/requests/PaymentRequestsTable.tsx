@@ -1,5 +1,4 @@
-import { Fragment, useRef, useState } from 'react';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { Fragment, useMemo, useState } from 'react';
 import clsx from 'clsx';
 import { DesignTokens } from '@japhub/shared';
 import { PaymentRequest } from '../../services/types';
@@ -19,26 +18,35 @@ interface Column {
 }
 
 const COLUMN_WIDTHS: Record<string, string> = {
-  id: '80px',
-  requester: '160px',
-  createdAt: '115px',
-  type: '200px',
-  status: '185px',
-  amount: '110px',
-  dueDate: '115px',
+  id: '88px',
+  requester: '200px',
+  createdAt: '118px',
+  type: '140px',
+  status: '168px',
+  amount: '124px',
+  dueDate: '124px',
   supplier: '220px',
-  costCenter: '120px',
-  attachments: '65px',
+  costCenter: '140px',
+  attachments: '72px',
 };
+
+const CHECK_COL = 44;
+const EXPAND_COL = 40;
+const ACTIONS_COL = 52;
+
+function parseColWidth(cssWidth: string): number {
+  const n = parseInt(cssWidth.replace('px', '').trim(), 10);
+  return Number.isFinite(n) ? n : 120;
+}
 
 const TableColGroup = ({ visibleColumns }: { visibleColumns: Column[] }) => (
   <colgroup>
-    <col style={{ width: '40px' }} />
-    <col style={{ width: '36px' }} />
+    <col style={{ width: CHECK_COL }} />
+    <col style={{ width: EXPAND_COL }} />
     {visibleColumns.map((col) => (
       <col key={col.id} style={{ width: COLUMN_WIDTHS[col.id] || '120px' }} />
     ))}
-    <col style={{ width: '56px' }} />
+    <col style={{ width: ACTIONS_COL }} />
   </colgroup>
 );
 
@@ -86,20 +94,15 @@ export const PaymentRequestsTable = ({
   const allSelected = requests.length > 0 && requests.every((r) => selectedIds.has(r.id));
   const someSelected = requests.some((r) => selectedIds.has(r.id));
 
-  const parentRef = useRef<HTMLDivElement>(null);
-  const tableRef = useRef<HTMLTableElement>(null);
-
-  const shouldVirtualize = requests.length > 20 && expandedRequestId === null;
-
-  const rowVirtualizer = useVirtualizer({
-    count: requests.length,
-    getScrollElement: () => parentRef.current,
-    estimateSize: () => 56,
-    overscan: 5,
-    enabled: shouldVirtualize,
-  });
-
   const colSpan = visibleColumns.length + 3;
+
+  const minTableWidth = useMemo(() => {
+    let w = CHECK_COL + EXPAND_COL + ACTIONS_COL;
+    for (const col of visibleColumns) {
+      w += parseColWidth(COLUMN_WIDTHS[col.id] || '120px');
+    }
+    return w;
+  }, [visibleColumns]);
 
   const toggleExpand = (id: string) => {
     setExpandedRequestId((prev) => (prev === id ? null : id));
@@ -116,25 +119,25 @@ export const PaymentRequestsTable = ({
   return (
     <div
       className={clsx(
-        'flex h-full flex-col overflow-hidden',
-        'rounded-2xl border border-japhub-gray-light',
-        'bg-gradient-to-b from-japhub-gray-light/90 to-japhub-gray-light/50',
+        'flex max-h-[min(72vh,880px)] min-h-[360px] flex-col overflow-hidden rounded-2xl border border-japhub-gray-light bg-white',
         'shadow-[0_1px_3px_rgba(0,0,0,0.06)]'
       )}
     >
-      <div className="flex-shrink-0 overflow-x-auto">
-        <table ref={tableRef} className="w-full font-sans" style={{ tableLayout: 'fixed' }}>
+      {/* Uma única tabela: cabeçalho e corpo compartilham colunas e scroll horizontal */}
+      <div className="min-h-0 flex-1 overflow-auto">
+        <table
+          className="w-full border-separate border-spacing-0 font-sans"
+          style={{ tableLayout: 'fixed', minWidth: minTableWidth }}
+        >
           <TableColGroup visibleColumns={visibleColumns} />
-          <thead
-            className={clsx(
-              'sticky top-0 z-10 border-b border-japhub-gray-light',
-              'bg-japhub-gray-light/90 backdrop-blur-sm'
-            )}
-          >
+          <thead>
             <tr>
               <th
                 scope="col"
-                className="border-r border-japhub-gray-light px-2 py-2.5"
+                className={clsx(
+                  'sticky top-0 z-20 border-b border-japhub-gray-light bg-japhub-gray-light px-2 py-2.5',
+                  'border-r border-japhub-gray-light'
+                )}
                 onClick={(e) => e.stopPropagation()}
               >
                 <input
@@ -145,25 +148,31 @@ export const PaymentRequestsTable = ({
                   }}
                   onChange={(e) => onSelectAll(e.target.checked)}
                   className="h-3.5 w-3.5 rounded border-japhub-gray-medium text-japhub-gray-dark focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/25 focus-visible:ring-offset-1"
+                  aria-label="Selecionar todas nesta página"
                 />
               </th>
-              <th scope="col" className="w-9 border-r border-japhub-gray-light px-1 py-2.5">
+              <th
+                scope="col"
+                className={clsx(
+                  'sticky top-0 z-20 w-10 border-b border-japhub-gray-light bg-japhub-gray-light px-1 py-2.5',
+                  'border-r border-japhub-gray-light'
+                )}
+              >
                 <span className="sr-only">Ampliar linha</span>
               </th>
-              {visibleColumns.map((column, index, array) => (
+              {visibleColumns.map((column) => (
                 <TableHeaderCell
                   key={column.id}
                   column={column}
                   sortBy={sortBy}
                   sortOrder={sortOrder}
                   onSort={onSort}
-                  isLastColumn={index === array.length - 1}
                 />
               ))}
               <th
                 scope="col"
                 className={clsx(
-                  'border-r-0 px-2 py-2.5 text-right',
+                  'sticky top-0 z-20 border-b border-japhub-gray-light bg-japhub-gray-light px-2 py-2.5 text-right',
                   DesignTokens.typography.bodySmall,
                   'font-semibold uppercase tracking-wide text-japhub-gray-medium'
                 )}
@@ -172,83 +181,36 @@ export const PaymentRequestsTable = ({
               </th>
             </tr>
           </thead>
-        </table>
-      </div>
-
-      <div
-        ref={parentRef}
-        className="min-h-[320px] flex-1 overflow-auto bg-japhub-gray-light/80"
-        style={{ maxHeight: 'min(72vh, 900px)' }}
-      >
-        <table className="w-full font-sans" style={{ tableLayout: 'fixed' }}>
-          <TableColGroup visibleColumns={visibleColumns} />
           <tbody>
-            {shouldVirtualize ? (
-              <>
-                <tr>
-                  <td colSpan={colSpan} style={{ height: rowVirtualizer.getVirtualItems()[0]?.start ?? 0, padding: 0 }} />
-                </tr>
-                {rowVirtualizer.getVirtualItems().map((virtualRow) => {
-                  const request = requests[virtualRow.index];
-                  return (
-                    <TableRow
-                      key={request.id}
-                      request={request}
-                      visibleColumns={visibleColumns}
-                      isSelected={selectedIds.has(request.id)}
-                      isExpanded={false}
-                      onToggleExpand={() => toggleExpand(request.id)}
-                      rowIndex={virtualRow.index}
-                      onSelect={(checked) => onSelectRow(request.id, checked)}
-                      onClick={() => onRowClick(request)}
-                      onEdit={() => onEdit(request)}
-                      onCancel={() => onCancel(request)}
-                    />
-                  );
-                })}
-                <tr>
-                  <td
-                    colSpan={colSpan}
-                    style={{
-                      height:
-                        rowVirtualizer.getTotalSize() -
-                        (rowVirtualizer.getVirtualItems()[rowVirtualizer.getVirtualItems().length - 1]?.end ?? 0),
-                      padding: 0,
-                    }}
+            {requests.map((request, index) => {
+              const isExpanded = expandedRequestId === request.id;
+              return (
+                <Fragment key={request.id}>
+                  <TableRow
+                    request={request}
+                    visibleColumns={visibleColumns}
+                    isSelected={selectedIds.has(request.id)}
+                    isExpanded={isExpanded}
+                    onToggleExpand={() => toggleExpand(request.id)}
+                    rowIndex={index}
+                    onSelect={(checked) => onSelectRow(request.id, checked)}
+                    onClick={() => onRowClick(request)}
+                    onEdit={() => onEdit(request)}
+                    onCancel={() => onCancel(request)}
                   />
-                </tr>
-              </>
-            ) : (
-              requests.map((request, index) => {
-                const isExpanded = expandedRequestId === request.id;
-                return (
-                  <Fragment key={request.id}>
-                    <TableRow
-                      request={request}
-                      visibleColumns={visibleColumns}
-                      isSelected={selectedIds.has(request.id)}
-                      isExpanded={isExpanded}
-                      onToggleExpand={() => toggleExpand(request.id)}
-                      rowIndex={index}
-                      onSelect={(checked) => onSelectRow(request.id, checked)}
-                      onClick={() => onRowClick(request)}
-                      onEdit={() => onEdit(request)}
-                      onCancel={() => onCancel(request)}
-                    />
-                    {isExpanded && (
-                      <tr className="bg-japhub-gray-light/50">
-                        <td colSpan={colSpan} className="p-0">
-                          <TableExpandedRowContent
-                            request={request}
-                            onOpenDetails={() => onRowClick(request)}
-                          />
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })
-            )}
+                  {isExpanded && (
+                    <tr className="bg-japhub-gray-light/40">
+                      <td colSpan={colSpan} className="border-b border-japhub-gray-light p-0">
+                        <TableExpandedRowContent
+                          request={request}
+                          onOpenDetails={() => onRowClick(request)}
+                        />
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>
