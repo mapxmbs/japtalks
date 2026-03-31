@@ -123,7 +123,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                   setClient(e.target.value);
                   setPage(0);
                 }}
-                className="h-9 rounded-lg border border-japhub-gray-light bg-white px-3 text-sm text-japhub-gray-dark"
+                className="h-10 rounded-lg border border-japhub-gray-light bg-white px-3 text-sm text-japhub-gray-dark"
               >
                 {clients.map((c) => (
                   <option key={c.key} value={c.key}>
@@ -140,7 +140,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                 variant="outline"
                 size="sm"
                 disabled={!canPrev || loading}
-                className="rounded-lg border-japhub-gray-light"
+                className="!h-10 !min-h-10 rounded-lg border-japhub-gray-light"
                 onClick={() => setPage((p) => Math.max(0, p - 1))}
               >
                 <ChevronLeft className="size-4" />
@@ -151,7 +151,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                 variant="outline"
                 size="sm"
                 disabled={!canNext || loading}
-                className="rounded-lg border-japhub-gray-light"
+                className="!h-10 !min-h-10 rounded-lg border-japhub-gray-light"
                 onClick={() => setPage((p) => p + 1)}
               >
                 Próxima

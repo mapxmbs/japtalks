@@ -123,7 +123,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
                 <button
                   type="button"
                   onClick={onClose}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium/20 text-japhub-gray-dark text-sm font-medium transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1.5 h-10 px-3 rounded-lg bg-japhub-gray-light hover:bg-japhub-gray-medium/20 text-japhub-gray-dark text-sm font-medium transition-colors"
                 >
                   Voltar
                   <ChevronRight className="w-4 h-4" />
@@ -208,7 +208,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
               type="button"
               onClick={() => setIsAddingNotice(true)}
               disabled={saving}
-              className="px-4 py-2 h-11 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
+              className="px-4 py-2 h-10 bg-info-600 text-white rounded-lg hover:bg-info-700 flex items-center gap-2 disabled:opacity-50"
             >
               <Plus className="w-5 h-5" />
               Novo Aviso

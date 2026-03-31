@@ -264,7 +264,7 @@ export function AdminCollectionPanel() {
       <button
         type="button"
         onClick={() => setShowEPTModal(true)}
-        className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium transition-colors"
+        className="h-10 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black inline-flex items-center gap-2 font-medium transition-colors"
       >
         <Users className="w-5 h-5" />
         EPT
@@ -275,7 +275,7 @@ export function AdminCollectionPanel() {
           setSelectedCollector(null);
           setShowEPUModal(true);
         }}
-        className="px-4 py-2.5 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-medium transition-colors"
+        className="h-10 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black inline-flex items-center gap-2 font-medium transition-colors"
       >
         <User className="w-5 h-5" />
         EPU

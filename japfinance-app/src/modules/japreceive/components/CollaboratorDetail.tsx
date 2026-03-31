@@ -139,7 +139,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             <button
               type="button"
               onClick={onBack}
-              className="flex items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors font-medium"
+              className="inline-flex h-10 items-center gap-2 text-japhub-gray-medium hover:text-japhub-black transition-colors font-medium"
             >
               <ArrowLeft className="w-5 h-5" />
               Voltar ao Painel
@@ -149,7 +149,7 @@ export function CollaboratorDetail({ collaborator, onBack }: CollaboratorDetailP
             <button
               type="button"
               onClick={handleExportReport}
-              className="flex items-center gap-2 px-4 py-2.5 h-11 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
+              className="flex h-10 items-center gap-2 px-4 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black transition-colors font-medium"
             >
               <Download className="w-4 h-4" />
               Exportar Relatório

@@ -162,7 +162,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
           onSearchChange={setSearch}
           leadingSlot={
             !hideInlineBack ? (
-              <button type="button" onClick={onBack} className="rounded-lg p-2 transition-colors hover:bg-japhub-gray-light">
+              <button type="button" onClick={onBack} className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-japhub-gray-light">
                 <ArrowLeft className="h-5 w-5 text-japhub-gray-medium" />
               </button>
             ) : undefined
@@ -172,7 +172,7 @@ export function NotasPanel({ onBack, hideInlineBack = false }: NotasPanelProps) 
               type="button"
               onClick={() => setShowAddForm(!showAddForm)}
               disabled={saving}
-              className="flex items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 py-3 h-11 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
+              className="flex h-10 items-center gap-2 rounded-lg bg-japhub-gray-dark px-6 font-medium text-white transition-colors hover:bg-japhub-black disabled:opacity-50"
             >
               <Plus className="h-5 w-5" />
               Nova Nota

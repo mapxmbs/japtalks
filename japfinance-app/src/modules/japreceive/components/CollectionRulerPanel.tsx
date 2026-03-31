@@ -815,7 +815,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
               <button
                 type="button"
                 onClick={onBack}
-                className="rounded-lg p-2 transition-colors hover:bg-white/80"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg transition-colors hover:bg-white/80"
                 aria-label="Voltar"
               >
                 <ArrowLeft className="h-5 w-5 text-japhub-black" />
