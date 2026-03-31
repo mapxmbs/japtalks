@@ -34,6 +34,9 @@ import { FilaCompactListRow } from './FilaCompactListRow';
 import { GoToHistoricoDetalheModalBody } from './GoToHistoricoDetalheModalBody';
 import toast from 'react-hot-toast';
 import type { JapReceiveHistoricoDetalhe, JapReceiveTituloListItem, RevisitaItem } from '../../../services/japreceive/types';
+import { PageToolbar } from '@japhub/shared';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import type { PageToolbarFilterOption } from '@japhub/shared';
 
 interface CollectionRulerPanelProps {
   onBack: () => void;
@@ -795,150 +798,87 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
     setFiltroSituacaoTitulo('todos');
   };
 
+  const tabFilters: PageToolbarFilterOption[] = [
+    { id: 'cobrancas-semanais', label: 'Cobranças Semanais', icon: FileText },
+    { id: 'ligacoes-reativas', label: 'Ligações Reativas', icon: Bell, badge: notificacoesReativas > 0 ? notificacoesReativas : undefined },
+    { id: 'regua-automatica', label: 'Régua Automática', icon: Clock },
+    { id: 'historicos', label: 'Históricos', icon: History },
+    { id: 'revisitas', label: 'Revisitas', icon: RotateCcw, badge: revisitas.length > 0 ? revisitas.length : undefined },
+  ];
+
   return (
-    <div
-      className={`${palette.bg} ${
-        hideHeaderBack
-          ? 'pt-2 sm:pt-3 pb-4 sm:pb-6 lg:pb-6 px-4 sm:px-6 lg:px-6'
-          : 'p-4 sm:p-6 lg:p-6'
-      }`}
-    >
-      {/* Cabeçalho – igual Fila do Cobrador */}
-      <div className={`flex items-center gap-4 ${hideHeaderBack ? 'mb-4 sm:mb-5' : 'mb-6'}`}>
-        {!hideHeaderBack && (
-          <button
-            type="button"
-            onClick={onBack}
-            className="rounded-lg p-2 transition-colors hover:bg-white/80"
-            aria-label="Voltar"
-          >
-            <ArrowLeft className="h-6 w-6 text-japhub-black" />
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          leadingSlot={
+            !hideHeaderBack ? (
+              <button
+                type="button"
+                onClick={onBack}
+                className="rounded-lg p-2 transition-colors hover:bg-white/80"
+                aria-label="Voltar"
+              >
+                <ArrowLeft className="h-5 w-5 text-japhub-black" />
+              </button>
+            ) : undefined
+          }
+          filters={tabFilters}
+          activeFilter={activeTab}
+          onFilterChange={(id) => setActiveTab(id as TabValue)}
+          searchPlaceholder="Buscar cliente..."
+          searchValue={busca}
+          onSearchChange={setBusca}
+        />
+      }
+      metrics={
+        <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6">
+          <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <FileText className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
+                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
+              </div>
+            </div>
           </button>
-        )}
-        <div>
-          <h2 className="text-xl sm:text-xl font-semibold text-japhub-black">Fila do Cobrador</h2>
-          <p className="mt-1 text-sm text-japhub-gray-medium">Resumo, réguas automáticas e gestão de títulos</p>
-        </div>
-      </div>
-
-      {/* Summary Cards – 4 cards clicáveis abrem ResumoModal (designer) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 lg:gap-6 mb-6 sm:mb-8">
-        <button type="button" onClick={() => { setTipoResumo('semanais'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <FileText className="size-4 sm:size-5 text-white" />
+          <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <TrendingUp className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
+                <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Semanais</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-japhub-black mt-1">{cobrancasSemanais.length}</p>
+          </button>
+          <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <CheckCircle className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
+                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
+              </div>
             </div>
-          </div>
-        </button>
-        <button type="button" onClick={() => { setTipoResumo('resgatar'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <TrendingUp className="size-4 sm:size-5 text-white" />
+          </button>
+          <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
+                <AlertCircle className="size-4 sm:size-5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
+                <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
+              </div>
             </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Valor a Resgatar</p>
-              <p className="text-xl sm:text-xl font-semibold text-japhub-black mt-1 truncate">{formatCurrency(valorAResgatar)}</p>
-            </div>
-          </div>
-        </button>
-        <button type="button" onClick={() => { setTipoResumo('realizadas'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <CheckCircle className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Realizadas</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-success-600 mt-1">{cobrancasRealizadas}</p>
-            </div>
-          </div>
-        </button>
-        <button type="button" onClick={() => { setTipoResumo('pendentes'); setResumoModalOpen(true); }} className={`${palette.card} transition-all duration-200 cursor-pointer text-left rounded-xl p-4 sm:p-6`}>
-          <div className="flex items-start gap-3 sm:gap-4">
-            <div className="rounded-lg bg-japhub-gray-dark p-2 sm:p-3">
-              <AlertCircle className="size-4 sm:size-5 text-white" />
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className={`text-sm sm:text-sm ${palette.muted}`}>Cobranças Pendentes</p>
-              <p className="text-xl sm:text-xl lg:text-xl font-semibold text-error-600 mt-1">{cobrancasPendentes}</p>
-            </div>
-          </div>
-        </button>
-      </div>
-
-      {/* Tabs – 5 abas como na imagem (designer) */}
-      <div className={`${palette.card} rounded-lg p-1 w-full grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-1 mb-4`}>
-        <button
-          type="button"
-          onClick={() => setActiveTab('cobrancas-semanais')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-lg text-sm sm:text-sm font-medium transition-colors ${
-            activeTab === 'cobrancas-semanais' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <FileText className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Cobranças Semanais</span>
-          <span className="sm:hidden">Cobranças</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('ligacoes-reativas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-lg text-sm sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'ligacoes-reativas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <Bell className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Ligações Reativas</span>
-          <span className="sm:hidden">Ligações</span>
-          {notificacoesReativas > 0 && (
-            <span className="ml-1 bg-error-600 text-white text-sm font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
-              {notificacoesReativas}
-            </span>
-          )}
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('regua-automatica')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-lg text-sm sm:text-sm font-medium transition-colors ${
-            activeTab === 'regua-automatica' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <Clock className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Régua Automática</span>
-          <span className="sm:hidden">Régua</span>
-        </button>
-        {/* Aba "Atribuir Títulos" removida: atribuição é automática (carteira semanal + régua). */}
-        <button
-          type="button"
-          onClick={() => setActiveTab('historicos')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-lg text-sm sm:text-sm font-medium transition-colors ${
-            activeTab === 'historicos' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <History className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Históricos</span>
-          <span className="sm:hidden">Histórico</span>
-        </button>
-        <button
-          type="button"
-          onClick={() => setActiveTab('revisitas')}
-          className={`flex items-center justify-center gap-1 sm:gap-2 py-2.5 px-3 rounded-lg text-sm sm:text-sm font-medium transition-colors relative ${
-            activeTab === 'revisitas' ? palette.tabActive : 'text-japhub-gray-medium hover:bg-japhub-gray-light'
-          }`}
-        >
-          <RotateCcw className="size-3 sm:size-4" />
-          <span className="hidden sm:inline">Revisitas</span>
-          <span className="sm:hidden">Revisitas</span>
-          {revisitas.length > 0 && (
-            <span className="ml-1 bg-warning-500 text-white text-sm font-bold rounded-full min-w-[18px] h-[18px] flex items-center justify-center">
-              {revisitas.length}
-            </span>
-          )}
-        </button>
-      </div>
-
+          </button>
+        </section>
+      }
+    >
       {/* Conteúdo: Cobranças Semanais – lista em cards (designer CobrancasList) */}
       {activeTab === 'cobrancas-semanais' && (
         <div className={`${palette.card} rounded-lg p-4 sm:p-6`}>
@@ -2468,6 +2408,6 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
         )}
       </OverlayModal>
 
-    </div>
+    </JappayPageScaffold>
   );
 }
