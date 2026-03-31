@@ -52,6 +52,49 @@ export const jappayCardStack = 'flex flex-col gap-2';
 /** Blocos empilhados (ex.: meses em despesas de cartão) — mesmo ritmo vertical da página */
 export const jappayStackLoose = 'flex flex-col gap-5';
 
+// --- Despesas de cartão (hierarquia mês → fatura → linhas) ---
+
+/** Corpo abaixo do cabeçalho do mês (sem “mt” duplicado) */
+export const jappayCardExpenseMonthBody = 'px-4 pb-4';
+
+/** Pilha de faturas dentro do mês */
+export const jappayCardExpenseInvoiceStack = 'flex flex-col gap-3';
+
+/** Cartão de fatura (nível intermediário) */
+export const jappayCardExpenseInvoiceShell = clsx(
+  'overflow-hidden rounded-2xl border border-japhub-gray-medium/20 bg-white shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
+  DesignTokens.animation.transition,
+);
+
+/** Cabeçalho da fatura (cartão / vencimento / total) */
+export const jappayCardExpenseInvoiceHeader = clsx(
+  'border-b border-japhub-gray-medium/10 px-4 py-4',
+);
+
+/** Área listagem de despesas (fundo suave) */
+export const jappayCardExpenseListArea = 'border-t border-japhub-gray-medium/10 bg-japhub-gray-light/50 px-4 py-4';
+
+/** Título de secção dentro da fatura (ex.: “Despesas da fatura”) */
+export const jappayCardExpenseSectionLabel = clsx(
+  DesignTokens.typography.bodySmall,
+  'font-semibold uppercase tracking-wide text-japhub-gray-medium',
+);
+
+/** Pilha de linhas de despesa */
+export const jappayCardExpenseRowStack = clsx(jappayCardStack);
+
+/** Uma linha de despesa */
+export const jappayCardExpenseRow = clsx(
+  'rounded-xl border border-japhub-gray-medium/20 bg-white p-4 shadow-sm',
+  DesignTokens.animation.transition,
+  'hover:border-japhub-gray-medium/35 hover:shadow-md',
+);
+
+/** Ícone em caixa (alinhado às métricas / solicitações) */
+export const jappayIconTile = clsx(
+  'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-japhub-gray-light text-japhub-gray-dark',
+);
+
 /** Selects compactos (toolbar / filtros secundários) */
 export const jappaySelect = clsx(
   'rounded-xl border border-japhub-gray-medium/35 bg-white px-3 py-1.5',
