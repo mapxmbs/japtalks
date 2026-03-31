@@ -56,7 +56,9 @@ export const TableHeaderCell = ({
         tableChrome.headText,
         'relative',
         isAmount ? 'text-right' : 'text-left',
-        canSort && !isSorting && 'cursor-pointer select-none hover:bg-white/10',
+        canSort &&
+          !isSorting &&
+          'cursor-pointer select-none hover:bg-black/20 active:bg-black/30',
         isSorting && 'cursor-wait opacity-50'
       )}
       onClick={handleClick}
@@ -84,8 +86,8 @@ export const TableHeaderCell = ({
           aria-label={`Redimensionar coluna ${column.label}`}
           className={clsx(
             'absolute right-0 top-0 z-[25] h-full w-2.5 cursor-col-resize touch-none',
-            'border-0 bg-transparent p-0 hover:bg-white/20 active:bg-white/30',
-            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/50'
+            'border-0 bg-transparent p-0 hover:bg-black/35 active:bg-black/45',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-white/40'
           )}
           onPointerDown={(e) => {
             e.preventDefault();
