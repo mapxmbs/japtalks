@@ -176,7 +176,7 @@ export function TitulosPanel() {
             <button
               type="button"
               onClick={() => setFiltersCollapsed((prev) => !prev)}
-              className="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg border border-japhub-gray-medium/15 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
+              className="inline-flex items-center gap-1.5 h-10 px-3 rounded-lg border border-japhub-gray-medium/15 bg-white text-sm font-medium text-japhub-gray-dark hover:bg-japhub-gray-light"
             >
               <Filter className="w-3.5 h-3.5" />
               Filtros

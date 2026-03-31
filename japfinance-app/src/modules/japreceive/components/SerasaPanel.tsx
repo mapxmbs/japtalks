@@ -104,7 +104,7 @@ export function SerasaPanel() {
             <>
               <button
                 onClick={() => setActiveTab('hibernacao')}
-                className={`h-8 px-3 rounded-lg text-sm font-semibold transition-colors ${
+                className={`h-10 px-3 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'hibernacao'
                     ? 'bg-japhub-gray-dark text-white'
                     : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
@@ -117,7 +117,7 @@ export function SerasaPanel() {
               </button>
               <button
                 onClick={() => setActiveTab('negativados')}
-                className={`h-8 px-3 rounded-lg text-sm font-semibold transition-colors ${
+                className={`h-10 px-3 rounded-lg text-sm font-semibold transition-colors ${
                   activeTab === 'negativados'
                     ? 'bg-japhub-gray-dark text-white'
                     : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
@@ -138,7 +138,7 @@ export function SerasaPanel() {
                 setFilterStatus('Todos');
                 setFilterNegociacao('Todos');
               }}
-              className="h-8 px-3 bg-white border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors"
+              className="h-10 px-3 bg-white border border-japhub-gray-medium/15 rounded-lg text-sm font-medium text-japhub-gray-medium hover:bg-japhub-gray-light transition-colors"
             >
               Limpar Filtros
             </button>

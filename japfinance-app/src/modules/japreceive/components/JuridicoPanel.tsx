@@ -174,7 +174,7 @@ export function JuridicoPanel() {
           searchValue={filterCliente}
           onSearchChange={setFilterCliente}
           rightActions={
-            <button className="px-4 py-2 h-8 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
+            <button className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
               <Download className="w-4 h-4" />
               Exportar
             </button>

@@ -185,7 +185,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <button
                 type="button"
                 onClick={handleGerarRelatorioUser}
-                className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
+                className="px-4 py-2 h-10 bg-japhub-gray-dark text-white rounded-lg hover:bg-japhub-black flex items-center gap-2 font-semibold transition-colors text-sm"
               >
                 <FileText className="w-4 h-4" />
                 Gerar Relatório
@@ -490,7 +490,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <button
                 type="button"
                 onClick={() => setShowFilters(!showFilters)}
-                className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+                className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
               >
                 <Filter className="w-4 h-4" />
                 {showFilters ? 'Ocultar Filtros' : 'Filtros'}
@@ -498,7 +498,7 @@ export function RelatorioPanel({ onBack, variant = 'admin', hideInlineBack = fal
               <button
                 type="button"
                 onClick={handleExport}
-                className="px-4 py-2 h-9 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
+                className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2"
               >
                 <Download className="w-4 h-4" />
                 Exportar

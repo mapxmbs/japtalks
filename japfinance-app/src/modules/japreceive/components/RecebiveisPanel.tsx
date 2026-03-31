@@ -265,7 +265,7 @@ export function RecebiveisPanel() {
               <select
                 value={filterType}
                 onChange={(e) => setFilterType(e.target.value)}
-                className="h-8 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="h-10 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="todos">Todos os Tipos</option>
                 <option value="Cartão">Cartão</option>
@@ -277,7 +277,7 @@ export function RecebiveisPanel() {
               <select
                 value={filterStatus}
                 onChange={(e) => setFilterStatus(e.target.value)}
-                className="h-8 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
+                className="h-10 px-3 border border-japhub-gray-medium/15 rounded-lg text-sm bg-white text-japhub-gray-dark focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-japhub-gray-dark/15"
               >
                 <option value="todos">Todos Status</option>
                 <option value="Previsto">Previsto</option>
@@ -292,19 +292,19 @@ export function RecebiveisPanel() {
               <button
                 type="button"
                 onClick={() => setShowTypesInfo(!showTypesInfo)}
-                className="px-3 py-1.5 h-8 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                className="px-3 py-1.5 h-10 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
               >
                 <Info className="w-4 h-4" />
                 Tipos
               </button>
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="h-8 px-3 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="h-10 px-3 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
               >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
-              <button className="h-8 px-3 bg-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
+              <button className="h-10 px-3 bg-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
                 <RefreshCw className="w-4 h-4" />
               </button>
             </>
