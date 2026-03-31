@@ -101,7 +101,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
   };
 
   return (
-    <div className={`min-h-screen ${JAPRECEIVE_PAGE_BG} px-4 pb-8 pt-0 sm:px-6 lg:px-8`}>
+    <div className={`space-y-4`}>
       <div className="mx-auto max-w-[1440px]">
         {!hideInlineBack && (
           <button

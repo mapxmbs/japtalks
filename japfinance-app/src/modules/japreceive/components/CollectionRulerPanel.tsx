@@ -1607,7 +1607,7 @@ export function CollectionRulerPanel({ onBack, hideHeaderBack = false }: Collect
                           <span className="font-medium text-black">
                             {historico.cobrador !== '—' ? historico.cobrador : 'Nome não informado'}
                           </span>
-                          <span className="mx-1 text-[#827F7F]">•</span>
+                          <span className="mx-1 text-japhub-gray-medium">•</span>
                           <span>{safeFormatDateTimeBR(historico.dataUltimaAcao)}</span>
                         </>
                       }

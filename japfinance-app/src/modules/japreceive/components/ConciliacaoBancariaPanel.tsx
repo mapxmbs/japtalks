@@ -178,7 +178,7 @@ export function ConciliacaoBancariaPanel() {
 
   if (detalheConciliacaoId) {
     return (
-      <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+      <div className="space-y-4">
         <div className="max-w-[1440px] mx-auto">
           <ConciliacaoDetalheView
             conciliacaoId={detalheConciliacaoId}
@@ -190,7 +190,7 @@ export function ConciliacaoBancariaPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-japhub-gray-light px-4 sm:px-6 lg:px-10 py-6 lg:py-8">
+    <div className="space-y-4">
       <div className="max-w-[1440px] mx-auto space-y-5">
         {/* Título movido para o header do FinanceLayout */}
         {erroTela && (
@@ -201,7 +201,7 @@ export function ConciliacaoBancariaPanel() {
 
       {/* Cards de Resumo do Último Relatório */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 hover:-translate-y-1 transition-all duration-200">
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 transition-all duration-200">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Total Divergências</p>
@@ -214,7 +214,7 @@ export function ConciliacaoBancariaPanel() {
           <p className="text-sm text-japhub-gray-medium">Última semana processada</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 hover:-translate-y-1 transition-all duration-200">
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 transition-all duration-200">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Valores Divergentes</p>
@@ -227,7 +227,7 @@ export function ConciliacaoBancariaPanel() {
           <p className="text-sm text-japhub-gray-medium">Linhas com match parcial</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 hover:-translate-y-1 transition-all duration-200">
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 transition-all duration-200">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Não Encontrados</p>
@@ -240,7 +240,7 @@ export function ConciliacaoBancariaPanel() {
           <p className="text-sm text-japhub-gray-medium">Apenas no extrato bancário</p>
         </div>
 
-        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 hover:-translate-y-1 transition-all duration-200">
+        <div className="bg-white rounded-xl border border-japhub-gray-light p-4 transition-all duration-200">
           <div className="flex items-start justify-between mb-3">
             <div>
               <p className="text-sm text-japhub-gray-medium mb-1">Impacto Financeiro</p>
