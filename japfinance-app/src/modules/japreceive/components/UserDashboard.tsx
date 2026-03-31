@@ -155,15 +155,6 @@ export function UserDashboard({ viewingUserId }: UserDashboardProps = {}) {
 
   return (
     <div className="bg-japhub-gray-light">
-      <div className="bg-white border-b border-japhub-gray-light px-6 py-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-xl font-bold text-japhub-black">Dashboard de Cobrança</h1>
-            <p className="text-sm text-japhub-gray-medium mt-1">Acompanhamento em tempo real das atividades de cobrança</p>
-          </div>
-        </div>
-      </div>
-
       <div className="p-6">
         <div className="bg-white rounded-xl border border-japhub-gray-light p-6">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">

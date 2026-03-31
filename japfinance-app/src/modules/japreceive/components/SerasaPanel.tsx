@@ -3,9 +3,14 @@ import { AlertCircle, FileText, Download, Eye, CheckCircle, X, TrendingDown, Use
 import { japreceiveApi } from '@/services/japreceive/japreceiveApi';
 import type { JapReceiveSerasaTituloItem } from '@/services/japreceive/types';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
-import { PageToolbar } from '@japhub/shared';
+import { PageToolbar, type PageToolbarFilterOption } from '@japhub/shared';
 
 type TituloSerasa = JapReceiveSerasaTituloItem;
+
+const serasaTabFilters: PageToolbarFilterOption[] = [
+  { id: 'hibernacao', label: 'Hibernação' },
+  { id: 'negativados', label: 'Negativados' },
+];
 
 export function SerasaPanel() {
   const [activeTab, setActiveTab] = useState<'hibernacao' | 'negativados'>('hibernacao');
@@ -97,39 +102,14 @@ export function SerasaPanel() {
     <JappayPageScaffold
       toolbar={
         <PageToolbar
+          filters={serasaTabFilters}
+          activeFilter={activeTab}
+          onFilterChange={(id) => {
+            if (id === 'hibernacao' || id === 'negativados') setActiveTab(id);
+          }}
           searchPlaceholder="Buscar por nome do cliente..."
           searchValue={filterCliente}
           onSearchChange={setFilterCliente}
-          customActions={
-            <>
-              <button
-                onClick={() => setActiveTab('hibernacao')}
-                className={`h-10 px-3 rounded-lg text-sm font-semibold transition-colors ${
-                  activeTab === 'hibernacao'
-                    ? 'bg-japhub-gray-dark text-white'
-                    : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <Clock className="w-4 h-4" />
-                  Hibernação ({emHibernacao})
-                </span>
-              </button>
-              <button
-                onClick={() => setActiveTab('negativados')}
-                className={`h-10 px-3 rounded-lg text-sm font-semibold transition-colors ${
-                  activeTab === 'negativados'
-                    ? 'bg-japhub-gray-dark text-white'
-                    : 'bg-white border border-japhub-gray-medium/15 text-japhub-gray-medium hover:bg-japhub-gray-light'
-                }`}
-              >
-                <span className="flex items-center gap-1.5">
-                  <UserX className="w-4 h-4" />
-                  Negativados ({negativados})
-                </span>
-              </button>
-            </>
-          }
           rightActions={
             <button
               onClick={() => {
