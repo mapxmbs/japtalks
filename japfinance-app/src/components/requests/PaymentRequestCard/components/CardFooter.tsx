@@ -101,13 +101,13 @@ export const CardFooter = memo(({
   const attachmentsCount = request.attachments?.length ?? 0;
 
   const menuItemClass = clsx(
-    'w-full px-3 py-2 text-left text-sm flex items-center gap-2 transition-colors rounded-lg',
+    'w-full px-3 py-2 text-left text-sm font-medium flex items-center gap-2 transition-colors rounded-lg',
     'hover:bg-japhub-gray-light/60',
   );
 
   return (
     <footer className="flex items-center justify-between gap-4 pt-2 mt-2 border-t border-zinc-100">
-      <div className={clsx('flex items-center gap-3 min-w-0', DesignTokens.typography.bodySmall, DesignTokens.japhub.text.secondary)}>
+      <div className={clsx('flex items-center gap-3 min-w-0 text-xs', DesignTokens.japhub.text.secondary)}>
         <span className="tabular-nums font-medium">{display.createdAt}</span>
         {attachmentsCount > 0 && (
           <>
@@ -126,7 +126,7 @@ export const CardFooter = memo(({
             {onEdit && (
               <button
                 onClick={(e) => { e.stopPropagation(); onEdit(); }}
-                className={clsx(DesignTokens.button.secondary, '!text-sm !min-h-9 !px-3 !py-2 !rounded-lg')}
+                className={clsx(DesignTokens.button.secondary, '!text-xs !px-3 !py-1.5 !min-h-8 !rounded-lg')}
                 aria-label="Continuar editando rascunho"
               >
                 <Edit className="h-3.5 w-3.5" />
@@ -139,7 +139,7 @@ export const CardFooter = memo(({
                 onClick={(e: React.MouseEvent) => { e.stopPropagation(); onSubmitDraft(); }}
                 isLoading={isPrimaryActionLoading}
                 disabled={isPrimaryActionLoading}
-                className={clsx('!text-sm !h-9 !px-3 !rounded-lg !bg-japhub-gray-dark !text-white hover:!bg-japhub-gray-dark/90')}
+                className={clsx('!text-xs !h-8 !px-3 !rounded-lg !bg-japhub-gray-dark !text-white hover:!bg-japhub-gray-dark/90')}
                 aria-label="Submeter rascunho"
               >
                 <Send className="h-3.5 w-3.5" />
@@ -149,7 +149,7 @@ export const CardFooter = memo(({
             {onDeleteDraft && (
               <button
                 onClick={(e) => { e.stopPropagation(); onDeleteDraft(); }}
-                className={clsx(DesignTokens.button.danger, '!text-sm !min-h-9 !px-3 !py-2 !rounded-lg')}
+                className={clsx(DesignTokens.button.danger, '!text-xs !px-2 !py-1.5 !min-h-8 !rounded-lg')}
                 aria-label="Excluir rascunho"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -162,7 +162,7 @@ export const CardFooter = memo(({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onOpenDetails(); }}
-                className={clsx(DesignTokens.button.ghost, '!text-sm !min-h-9 !px-3 !py-2 !rounded-lg')}
+                className={clsx(DesignTokens.button.ghost, '!text-xs !px-2.5 !py-1.5 !min-h-8 !rounded-lg')}
               >
                 <FileText className="h-3.5 w-3.5" />
                 Detalhes
@@ -173,7 +173,7 @@ export const CardFooter = memo(({
               <button
                 type="button"
                 onClick={(e) => { e.stopPropagation(); onViewHistory!(); }}
-                className={clsx(DesignTokens.button.ghost, '!text-sm !min-h-9 !px-3 !py-2 !rounded-lg')}
+                className={clsx(DesignTokens.button.ghost, '!text-xs !px-2.5 !py-1.5 !min-h-8 !rounded-lg')}
               >
                 <Clock className="h-3.5 w-3.5" />
                 Histórico
@@ -237,7 +237,7 @@ export const CardFooter = memo(({
                 disabled={isPrimaryActionLoading}
                 className={clsx(
                   DesignTokens.japhub.button.primary,
-                  '!text-sm !min-h-9 !px-3 !py-2 !rounded-lg',
+                  '!text-xs !px-3 !py-1.5 !min-h-8 !rounded-lg',
                   isPrimaryActionLoading && 'opacity-50 pointer-events-none',
                 )}
                 aria-label={primaryActionLabel}

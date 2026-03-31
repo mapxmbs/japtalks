@@ -84,14 +84,14 @@ export function CollapsibleRequestCard({
         <div className="min-w-0">
           <span
             className={clsx(
-              'block truncate leading-snug',
-              DesignTokens.typography.cardTitle,
+              'block truncate leading-snug font-sans text-sm font-semibold',
+              DesignTokens.japhub.text.primary,
             )}
             title={itemName}
           >
             {itemName}
           </span>
-          <span className="block font-sans tabular-nums text-sm text-zinc-500 leading-tight mt-0.5">
+          <span className="block font-sans tabular-nums text-xs text-zinc-400 leading-tight mt-0.5">
             #{request.id.slice(-6).toUpperCase()}
           </span>
         </div>
@@ -114,7 +114,7 @@ export function CollapsibleRequestCard({
         {dateFormatted ? (
           <span
             className={clsx(
-              'hidden md:inline-flex items-center gap-1.5 text-sm tabular-nums font-medium flex-shrink-0',
+              'hidden md:inline-flex items-center gap-1.5 text-xs tabular-nums font-medium flex-shrink-0',
               isPaid
                 ? 'text-success-700'
                 : isOverdue
@@ -123,9 +123,9 @@ export function CollapsibleRequestCard({
             )}
           >
             {isPaid ? (
-              <CheckCircle2 className="h-3.5 w-3.5" strokeWidth={2} />
+              <CheckCircle2 className="h-3 w-3" strokeWidth={2} />
             ) : (
-              <Calendar className="h-3.5 w-3.5" strokeWidth={1.5} />
+              <Calendar className="h-3 w-3" strokeWidth={1.5} />
             )}
             {isPaid ? `Pago ${dateFormatted}` : dateFormatted}
           </span>
@@ -134,7 +134,7 @@ export function CollapsibleRequestCard({
         )}
 
         <div className="flex items-center gap-3 flex-shrink-0">
-          <span className={clsx(DesignTokens.typography.valueSmall, 'tabular-nums tracking-tight')}>
+          <span className={clsx('text-base font-bold tabular-nums tracking-tight', DesignTokens.japhub.text.primary)}>
             {formatCurrencyBRL(amount)}
           </span>
           <ChevronDown

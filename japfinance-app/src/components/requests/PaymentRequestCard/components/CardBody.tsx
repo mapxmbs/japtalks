@@ -30,7 +30,7 @@ interface CardBodyProps {
   onEdit?: () => void;
 }
 
-const pillClass = 'inline-flex items-center rounded-md bg-zinc-100 px-2.5 py-1 text-sm font-medium text-japhub-gray-medium truncate max-w-[180px]';
+const pillClass = 'inline-flex items-center rounded-md bg-zinc-100 px-2 py-0.5 text-xs font-medium text-japhub-gray-medium truncate max-w-[180px]';
 
 export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBodyProps) => {
   const [showInstallments, setShowInstallments] = useState(false);
@@ -72,7 +72,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
       {installmentInfo && installmentInfo.total > 1 && (
         <div className="flex items-center gap-3 mt-2 pt-2 border-t border-zinc-100">
           <CreditCard className="h-4 w-4 text-info-500 flex-shrink-0" />
-          <span className={clsx(DesignTokens.typography.body, 'font-medium', DesignTokens.japhub.text.primary)}>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-semibold', DesignTokens.japhub.text.primary)}>
             {installmentInfo.paid}/{installmentInfo.total} parcelas
           </span>
           <div className="flex-1 h-1.5 rounded-full bg-zinc-200 overflow-hidden max-w-[80px]">
@@ -88,7 +88,7 @@ export const CardBody = memo(({ request, display, viewContext, onEdit }: CardBod
           )}
           <button
             onClick={(e) => { e.stopPropagation(); setShowInstallments(!showInstallments); }}
-            className={clsx(DesignTokens.button.ghost, '!text-sm !px-3 !py-1.5')}
+            className={clsx(DesignTokens.button.ghost, '!text-xs !px-2 !py-1')}
             type="button"
           >
             {showInstallments ? 'Ocultar' : 'Ver todas'}

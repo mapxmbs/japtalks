@@ -140,7 +140,7 @@ export const TableToolbar = ({
                             onExport('excel', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                         >
                           <span>Excel (Selecionados)</span>
                           <span className="text-xs text-japhub-gray-medium">({selectedCount})</span>
@@ -151,7 +151,7 @@ export const TableToolbar = ({
                             onExport('csv', 'selected');
                             setShowExportMenu(false);
                           }}
-                          className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
+                          className="flex w-full items-center justify-between px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                         >
                           <span>CSV (Selecionados)</span>
                           <span className="text-xs text-japhub-gray-medium">({selectedCount})</span>
@@ -165,7 +165,7 @@ export const TableToolbar = ({
                         onExport('excel', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                     >
                       Excel (Página atual)
                     </button>
@@ -175,7 +175,7 @@ export const TableToolbar = ({
                         onExport('csv', 'current');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs text-japhub-text hover:bg-japhub-gray-light"
                     >
                       CSV (Página atual)
                     </button>
@@ -186,7 +186,7 @@ export const TableToolbar = ({
                         onExport('excel', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm font-medium text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs font-medium text-japhub-text hover:bg-japhub-gray-light"
                     >
                       Excel (Todos os resultados)
                     </button>
@@ -196,7 +196,7 @@ export const TableToolbar = ({
                         onExport('csv', 'all');
                         setShowExportMenu(false);
                       }}
-                      className="w-full px-3 py-2 text-left text-sm font-medium text-japhub-text hover:bg-japhub-gray-light"
+                      className="w-full px-3 py-1.5 text-left text-xs font-medium text-japhub-text hover:bg-japhub-gray-light"
                     >
                       CSV (Todos os resultados)
                     </button>

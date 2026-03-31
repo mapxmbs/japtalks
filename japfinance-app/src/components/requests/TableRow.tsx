@@ -59,7 +59,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
             {request.requester?.name?.charAt(0).toUpperCase() || '?'}
           </div>
           <div className="flex flex-col min-w-0">
-            <span className={clsx(DesignTokens.typography.body, 'font-medium text-zinc-900 truncate')}>
+            <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
               {request.requester?.name || 'N/A'}
             </span>
             {request.requester?.email && (
@@ -82,7 +82,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
       return <TableStatusBadge status={getDisplayStatus(request)} />;
     case 'amount':
       return (
-        <span className={clsx(DesignTokens.typography.valueSmall, 'text-right tabular-nums')}>
+        <span className={clsx(DesignTokens.typography.bodySmall, 'text-right font-semibold tabular-nums text-zinc-900')}>
           {formatCurrencyBRL(request.grossAmount)}
         </span>
       );
@@ -91,7 +91,7 @@ const renderTableCell = (column: Column, request: PaymentRequest, onCopyId?: () 
     case 'supplier':
       return (
         <div className="flex flex-col min-w-0">
-          <span className={clsx(DesignTokens.typography.body, 'font-medium text-zinc-900 truncate')}>
+          <span className={clsx(DesignTokens.typography.bodySmall, 'font-medium text-zinc-900 truncate')}>
             {request.supplierName || 'N/A'}
           </span>
           {request.supplierCnpj && (
