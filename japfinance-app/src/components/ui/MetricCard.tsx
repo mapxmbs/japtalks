@@ -29,11 +29,28 @@ const trendStyles = {
   neutral: 'border border-japhub-gray-medium/15 bg-japhub-gray-light/80 text-japhub-gray-medium',
 };
 
+const variantBorder: Record<MetricVariant, string> = {
+  neutral: 'border-japhub-gray-medium/15',
+  success: 'border-l-4 border-l-success-500 border-japhub-gray-medium/15',
+  info:    'border-l-4 border-l-info-500 border-japhub-gray-medium/15',
+  warning: 'border-l-4 border-l-warning-500 border-japhub-gray-medium/15',
+  danger:  'border-l-4 border-l-error-500 border-japhub-gray-medium/15',
+};
+
+const variantIcon: Record<MetricVariant, string> = {
+  neutral: 'text-japhub-gray-medium',
+  success: 'text-success-600',
+  info:    'text-info-600',
+  warning: 'text-warning-600',
+  danger:  'text-error-600',
+};
+
 export const MetricCard = ({
   title,
   value,
   caption,
   icon: Icon,
+  variant = 'neutral',
   trend,
   layout = 'default',
   className,
@@ -41,8 +58,10 @@ export const MetricCard = ({
   onActivate,
 }: MetricCardProps) => {
   const interactive = Boolean(onActivate) && !isLoading;
+  const iconColor = variantIcon[variant];
   const shellClass = clsx(
-    'rounded-xl border border-japhub-gray-medium/15 bg-white',
+    'rounded-xl border bg-white',
+    variantBorder[variant],
     DesignTokens.animation.transition,
     'flex min-w-0 flex-col overflow-hidden',
     layout === 'default' ? 'p-5' : 'p-4',
@@ -58,9 +77,9 @@ export const MetricCard = ({
         <span className="text-sm font-medium uppercase tracking-wide text-japhub-gray-medium">
           {title}
         </span>
-        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80 [&_svg]:h-3.5 [&_svg]:w-3.5 [&_svg]:text-japhub-gray-medium">
+        <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
           {typeof Icon === 'function' ? (
-            <Icon className="h-3.5 w-3.5 text-japhub-gray-medium" strokeWidth={1.5} />
+            <Icon className={clsx('h-3.5 w-3.5', iconColor)} strokeWidth={1.5} />
           ) : isValidElement(Icon) ? (
             Icon
           ) : null}
