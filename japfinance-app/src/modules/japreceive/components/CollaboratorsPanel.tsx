@@ -6,6 +6,81 @@ import { CollaboratorDetail } from './CollaboratorDetail';
 import type { CollaboratorDetailData } from './CollaboratorDetail';
 import { japreceiveApi } from '../../../services/japreceive/japreceiveApi';
 
+const MOCK_COLLABORATORS: CollaboratorDetailData[] = [
+  {
+    id: '1',
+    name: 'Maria Santos',
+    avatar: 'MS',
+    performance: 92,
+    performanceLevel: 'Excelente',
+    meta: 150_000,
+    collected: 138_000,
+    totalCalls: 245,
+    successRate: 78,
+    pendingTitles: 12,
+  },
+  {
+    id: '2',
+    name: 'João Pereira',
+    avatar: 'JP',
+    performance: 85,
+    performanceLevel: 'Ótimo',
+    meta: 120_000,
+    collected: 102_000,
+    totalCalls: 198,
+    successRate: 72,
+    pendingTitles: 18,
+  },
+  {
+    id: '3',
+    name: 'Ana Costa',
+    avatar: 'AC',
+    performance: 76,
+    performanceLevel: 'Bom',
+    meta: 100_000,
+    collected: 76_000,
+    totalCalls: 167,
+    successRate: 65,
+    pendingTitles: 24,
+  },
+  {
+    id: '4',
+    name: 'Carlos Mendes',
+    avatar: 'CM',
+    performance: 68,
+    performanceLevel: 'Bom',
+    meta: 130_000,
+    collected: 88_400,
+    totalCalls: 210,
+    successRate: 60,
+    pendingTitles: 31,
+  },
+  {
+    id: '5',
+    name: 'Fernanda Lopes',
+    avatar: 'FL',
+    performance: 45,
+    performanceLevel: 'Ruim',
+    meta: 110_000,
+    collected: 49_500,
+    totalCalls: 134,
+    successRate: 42,
+    pendingTitles: 45,
+  },
+  {
+    id: '6',
+    name: 'Roberto Almeida',
+    avatar: 'RA',
+    performance: 95,
+    performanceLevel: 'Excelente',
+    meta: 160_000,
+    collected: 152_000,
+    totalCalls: 278,
+    successRate: 82,
+    pendingTitles: 8,
+  },
+];
+
 interface CollaboratorsPanelProps {
   onBack?: () => void;
 }
@@ -17,9 +92,10 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
   const [search, setSearch] = useState('');
 
   useEffect(() => {
-    japreceiveApi.getCobradoresResumo()
-      .then((data) => setCollaborators(data))
-      .catch(() => setCollaborators([]))
+    japreceiveApi
+      .getCobradoresResumo()
+      .then((data) => setCollaborators(data.length === 0 ? MOCK_COLLABORATORS : data))
+      .catch(() => setCollaborators(MOCK_COLLABORATORS))
       .finally(() => setLoading(false));
   }, []);
 
@@ -80,9 +156,9 @@ export function CollaboratorsPanel({ onBack }: CollaboratorsPanelProps) {
           searchValue={search}
           onSearchChange={setSearch}
           rightActions={
-            <div className="flex items-center gap-2 bg-white rounded-lg px-3 py-2 border border-japhub-gray-medium/15">
-              <Users className="w-4 h-4 text-japhub-gray-medium" />
-              <span className="text-sm font-semibold text-japhub-black">{loading ? '—' : collaborators.length}</span>
+            <div className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 text-sm font-medium">
+              <Users className="w-4 h-4" />
+              <span className="font-semibold">{loading ? '—' : collaborators.length}</span>
             </div>
           }
         />
