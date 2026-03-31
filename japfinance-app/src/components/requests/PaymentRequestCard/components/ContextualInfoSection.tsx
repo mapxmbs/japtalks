@@ -1,5 +1,7 @@
 import { memo, useMemo } from 'react';
+import clsx from 'clsx';
 import { PaymentRequest } from '../../../../services/types';
+import { compliancePanel } from '../../../../modules/jappay/complianceUi';
 import { 
   ShieldCheck, 
   CreditCard, 
@@ -27,12 +29,12 @@ export const ContextualInfoSection = memo(({ request, viewContext }: ContextualI
                          request.expenseType || request.itemCategory || request.paymentMethod;
     
     return (
-      <div className="mt-3 pt-3 border-t border-japhub-gray-light bg-japhub-gray-light rounded-lg p-3 space-y-2">
-        <div className="flex items-center gap-2 mb-2">
-          <ShieldCheck className="h-4 w-4 text-info-600" />
-          <span className="text-xs font-semibold text-japhub-text uppercase tracking-wide">
-            Informações para Compliance
+      <div className={clsx('mt-3 space-y-3 border-t border-japhub-gray-medium/20 pt-3', compliancePanel)}>
+        <div className="flex items-center gap-2">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-japhub-gray-light ring-1 ring-japhub-gray-medium/15">
+            <ShieldCheck className="h-4 w-4 text-japhub-gray-dark" strokeWidth={2} />
           </span>
+          <span className="text-xs font-semibold text-japhub-gray-dark">Informações para compliance</span>
         </div>
         
         {/* Informações básicas - sempre exibidas quando disponíveis */}

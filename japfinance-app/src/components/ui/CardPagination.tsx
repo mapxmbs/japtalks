@@ -33,7 +33,7 @@ export const CardPagination = ({
   }
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-lg border border-zinc-200 bg-white px-4 py-3">
+    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 rounded-xl border border-japhub-gray-medium/25 bg-japhub-gray-light/80 px-4 py-3 shadow-sm">
       <div className="flex items-center gap-3">
         <span className="text-sm text-japhub-gray-medium">
           Mostrando <span className="font-medium text-japhub-text">{start}-{end}</span> de{' '}
@@ -45,7 +45,7 @@ export const CardPagination = ({
             <select
               value={limit}
               onChange={(e) => onLimitChange(Number(e.target.value))}
-              className="rounded-lg border border-zinc-200 bg-white px-2 py-1 text-xs text-japhub-text focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-zinc-900/20 focus-visible:ring-offset-1"
+              className="rounded-lg border border-japhub-gray-medium/35 bg-white px-2 py-1 text-xs text-japhub-gray-dark focus:border-japhub-gray-dark focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-japhub-gray-dark/15 focus-visible:ring-offset-1"
             >
               <option value={10}>10</option>
               <option value={20}>20</option>
