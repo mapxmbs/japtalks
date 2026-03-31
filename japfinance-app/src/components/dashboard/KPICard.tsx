@@ -31,7 +31,7 @@ export const KPICard = ({ label, value, icon: Icon, valueColor, to }: KPICardPro
           <ChevronRight className={clsx('w-3 h-3 flex-shrink-0 ml-auto opacity-0 group-hover:opacity-60 transition-opacity', DesignTokens.japhub.text.secondary)} />
         )}
       </div>
-      <p className={clsx('text-xl font-semibold tabular-nums tracking-tight', valueColor || 'text-japhub-gray-dark')}>
+      <p className={clsx('text-xl font-semibold tabular-nums tracking-tight truncate', valueColor || 'text-japhub-gray-dark')}>
         {value}
       </p>
     </div>

@@ -349,12 +349,12 @@ export const HomeDashboardPage: React.FC = () => {
       >
         {/* --- Container JAPPay --- */}
         {hasJappayAccess && (
-          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden')}>
             {/* Header */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Wallet className={clsx('w-5 h-5', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
-                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>JAPPay</h2>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Wallet className={clsx('w-5 h-5 flex-shrink-0', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
+                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark truncate')}>JAPPay</h2>
               </div>
               <Link
                 to="/jappay/dashboard"
@@ -369,28 +369,28 @@ export const HomeDashboardPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-3">
               <Link
                 to="/jappay/accounts-payable?filter=overdue"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Vencidas</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums', overdueCount > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Vencidas</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums truncate', overdueCount > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
                   {loadingMetrics ? '—' : overdueCount}
                 </p>
               </Link>
               <Link
                 to="/jappay/accounts-payable?filter=due-soon"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>A vencer</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>A vencer</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                   {loadingMetrics ? '—' : (metrics?.dueSoonCount ?? 0)}
                 </p>
               </Link>
               <Link
                 to="/jappay/requests"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Total a pagar</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Total a pagar</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                   {loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
                 </p>
               </Link>
@@ -485,12 +485,12 @@ export const HomeDashboardPage: React.FC = () => {
 
         {/* --- Container JAPBudget --- */}
         {hasJAPBudgetAccess && (
-          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden')}>
             {/* Header */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Building2 className={clsx('w-5 h-5', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
-                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>JAPBudget</h2>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Building2 className={clsx('w-5 h-5 flex-shrink-0', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
+                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark truncate')}>JAPBudget</h2>
               </div>
               <Link
                 to="/cost-centers"
@@ -506,19 +506,19 @@ export const HomeDashboardPage: React.FC = () => {
               <div className="grid grid-cols-2 gap-3">
                 <Link
                   to="/cost-centers"
-                  className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                  className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
                 >
-                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Saldo disponível</p>
-                  <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Saldo disponível</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                     {loadingMetrics ? '—' : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
                   </p>
                 </Link>
                 <Link
                   to="/cost-centers"
-                  className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                  className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
                 >
-                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Utilização</p>
-                  <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Utilização</p>
+                  <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                     {loadingMetrics ? '—' : formatPercent(metrics.budgetMetrics.utilizationRate ?? 0)}
                   </p>
                 </Link>
@@ -598,11 +598,11 @@ export const HomeDashboardPage: React.FC = () => {
         )}
 
         {hasJapReceiveAccess && (
-          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4')}>
+          <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 space-y-4 overflow-hidden')}>
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <Package className={clsx('w-5 h-5', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
-                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>JAPReceive</h2>
+              <div className="flex items-center gap-2.5 min-w-0">
+                <Package className={clsx('w-5 h-5 flex-shrink-0', DesignTokens.japhub.text.primary)} strokeWidth={1.8} />
+                <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark truncate')}>JAPReceive</h2>
               </div>
               <Link
                 to={japReceiveEntry}
@@ -616,28 +616,28 @@ export const HomeDashboardPage: React.FC = () => {
             <div className="grid grid-cols-3 gap-3">
               <Link
                 to="/japreceive?section=titulos"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Títulos abertos</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Títulos abertos</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                   {loadingReceive ? '—' : (receiveStats?.totalTitulosAbertos ?? 0)}
                 </p>
               </Link>
               <Link
                 to="/japreceive?section=dashboard"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Cobranças pendentes</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Cobranças pendentes</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark truncate')}>
                   {loadingReceive ? '—' : (receiveStats?.cobrancasPendentes ?? 0)}
                 </p>
               </Link>
               <Link
                 to="/japreceive?section=serasa"
-                className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
+                className={clsx('rounded-lg px-3 py-2 transition-colors overflow-hidden', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Negativados</p>
-                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums', (receiveStats?.totalNegativados ?? 0) > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>Negativados</p>
+                <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums truncate', (receiveStats?.totalNegativados ?? 0) > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
                   {loadingReceive ? '—' : (receiveStats?.totalNegativados ?? 0)}
                 </p>
               </Link>
@@ -658,28 +658,28 @@ export const HomeDashboardPage: React.FC = () => {
               ) : (
                 <ul className="space-y-2.5">
                   <li className="flex items-center justify-between gap-2 min-w-0">
-                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Previsão de entrada</span>
-                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                    <span className={clsx('text-sm min-w-0 flex-1 truncate', DesignTokens.japhub.text.secondary)}>Previsão de entrada</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums flex-shrink-0')}>
                       {formatCurrencyBRL(receiveStats.previsaoEntrada)}
                     </span>
                   </li>
                   {(receiveStats.totalVencido ?? 0) > 0 && (
                     <li className="flex items-center justify-between gap-2 min-w-0">
-                      <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Total vencido</span>
-                      <span className="text-sm font-semibold text-error-600 tabular-nums">
+                      <span className={clsx('text-sm min-w-0 flex-1 truncate', DesignTokens.japhub.text.secondary)}>Total vencido</span>
+                      <span className="text-sm font-semibold text-error-600 tabular-nums flex-shrink-0">
                         {formatCurrencyBRL(receiveStats.totalVencido ?? 0)}
                       </span>
                     </li>
                   )}
                   <li className="flex items-center justify-between gap-2 min-w-0">
-                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Em cobrança ativa</span>
-                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                    <span className={clsx('text-sm min-w-0 flex-1 truncate', DesignTokens.japhub.text.secondary)}>Em cobrança ativa</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums flex-shrink-0')}>
                       {formatCurrencyBRL(receiveStats.emCobrancaAtiva ?? 0)}
                     </span>
                   </li>
                   <li className="flex items-center justify-between gap-2 min-w-0">
-                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Jurídico + Serasa</span>
-                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
+                    <span className={clsx('text-sm min-w-0 flex-1 truncate', DesignTokens.japhub.text.secondary)}>Jurídico + Serasa</span>
+                    <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums flex-shrink-0')}>
                       {receiveStats.totalJuridico + receiveStats.totalNegativados} títulos
                     </span>
                   </li>
@@ -692,7 +692,7 @@ export const HomeDashboardPage: React.FC = () => {
 
       {/* === Seção de Analytics === */}
       {hasAnyAccess && (
-        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 min-h-[420px]')}>
+        <section className={clsx(DesignTokens.japhub.card.baseBordered, 'p-5 min-h-[420px] overflow-hidden')}>
           {/* Header + Pills */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-5">
             <h2 className={clsx(DesignTokens.typography.cardTitle, '!text-japhub-gray-dark')}>
