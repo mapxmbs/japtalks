@@ -1,6 +1,13 @@
 import { useState, useMemo } from 'react';
-import { FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake, Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare, Download, Search, Filter, ChevronRight } from 'lucide-react';
-import { PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  FileText, TrendingUp, UserCheck, Scale, TrendingDown, Handshake,
+  Clock, Briefcase, User, Shield, DollarSign, X, MessageSquare,
+  Download, Search, Filter, ChevronRight,
+} from 'lucide-react';
+import {
+  PieChart, Pie, Cell, LineChart, Line, XAxis, YAxis,
+  CartesianGrid, Tooltip, ResponsiveContainer, BarChart, Bar,
+} from 'recharts';
 import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 import { PageToolbar } from '@japhub/shared';
 
@@ -14,20 +21,60 @@ interface AuditLog {
   detalhes: string;
 }
 
+const reportTypes = [
+  { id: 'aging',       label: 'Aging',                   icon: Clock },
+  { id: 'performance', label: 'Performance',             icon: UserCheck },
+  { id: 'serasa',      label: 'Serasa',                  icon: TrendingDown },
+  { id: 'recuperacao', label: 'Recuperação',             icon: TrendingUp },
+  { id: 'promessas',   label: 'Promessas',               icon: Handshake },
+  { id: 'juridico',    label: 'Jurídico',                icon: Scale },
+  { id: 'carteira',    label: 'Análise de Carteira',     icon: Briefcase },
+] as const;
+
 const mockAuditLogs: AuditLog[] = [
-  { id: 1, usuario: 'João Silva', acao: 'Deu baixa manual', titulo: '#1234', cliente: 'Bemol', dataHora: '03/03/2026 14:35', detalhes: 'Baixa parcial - R$ 15.000,00' },
-  { id: 2, usuario: 'Maria Santos', acao: 'Editou título', titulo: '#5678', cliente: 'Magazine Luiza', dataHora: '03/03/2026 13:22', detalhes: 'Alterou vencimento de 10/02 para 15/02' },
-  { id: 3, usuario: 'Carlos Mendes', acao: 'Enviou para Serasa', titulo: '#9012', cliente: 'Carrefour', dataHora: '03/03/2026 11:15', detalhes: 'Título enviado para negativação' },
-  { id: 4, usuario: 'Ana Silva', acao: 'Criou acordo', titulo: '#3456', cliente: 'Ambev', dataHora: '03/03/2026 10:05', detalhes: 'Acordo em 12x de R$ 5.000,00' },
-  { id: 5, usuario: 'Paulo Santos', acao: 'Marcou como incobrável', titulo: '#7890', cliente: 'Empresa XYZ', dataHora: '03/03/2026 09:30', detalhes: 'Título marcado como incobrável - sem bens penhoráveis' },
-  { id: 6, usuario: 'João Silva', acao: 'Cadastrou título', titulo: '#2468', cliente: 'Riachuelo', dataHora: '03/03/2026 08:45', detalhes: 'Novo título cadastrado - R$ 32.500,00' },
+  { id: 1, usuario: 'Maria Santos',    acao: 'Baixa manual',               titulo: '#4521', cliente: 'Transportadora Norte LTDA',       dataHora: '28/03/2026 14:35', detalhes: 'Baixa manual do título - R$ 15.230,00' },
+  { id: 2, usuario: 'João Pereira',    acao: 'Alteração de status',        titulo: '#3897', cliente: 'Distribuidora Amazônia S/A',      dataHora: '28/03/2026 13:22', detalhes: 'Status alterado para Negativado' },
+  { id: 3, usuario: 'Ana Costa',       acao: 'Exportação de relatório',    titulo: '—',     cliente: '—',                               dataHora: '28/03/2026 11:15', detalhes: 'Exportação de relatório de aging (PDF)' },
+  { id: 4, usuario: 'Carlos Mendes',   acao: 'Envio para Serasa',          titulo: '#2764', cliente: 'Comercial Estrela do Norte LTDA',  dataHora: '28/03/2026 10:48', detalhes: 'Título enviado para negativação - R$ 42.870,00' },
+  { id: 5, usuario: 'Fernanda Lopes',  acao: 'Criação de acordo',          titulo: '#5103', cliente: 'Indústria Paraense de Alimentos',  dataHora: '28/03/2026 10:05', detalhes: 'Acordo em 6x de R$ 8.450,00 — total R$ 50.700,00' },
+  { id: 6, usuario: 'Roberto Almeida', acao: 'Edição de vencimento',       titulo: '#1938', cliente: 'Redes de Supermercados Manauara', dataHora: '28/03/2026 09:30', detalhes: 'Vencimento alterado de 15/03 para 30/03/2026' },
+  { id: 7, usuario: 'Patrícia Souza',  acao: 'Cadastro de título',         titulo: '#6042', cliente: 'Grupo Bemol Ltda',                 dataHora: '28/03/2026 09:12', detalhes: 'Novo título cadastrado - R$ 27.350,00' },
+  { id: 8, usuario: 'Thiago Barbosa',  acao: 'Baixa por devolução',        titulo: '#4890', cliente: 'Madeireira Tapajós EIRELI',        dataHora: '27/03/2026 17:40', detalhes: 'Baixa por devolução de mercadoria - R$ 9.180,00' },
+  { id: 9, usuario: 'Maria Santos',    acao: 'Marcação como incobrável',   titulo: '#3215', cliente: 'Eletrônicos Solimões ME',          dataHora: '27/03/2026 16:55', detalhes: 'Sem bens penhoráveis — R$ 18.640,00' },
+  { id: 10, usuario: 'João Pereira',   acao: 'Reversão de negativação',    titulo: '#2764', cliente: 'Comercial Estrela do Norte LTDA',  dataHora: '27/03/2026 15:20', detalhes: 'Cliente regularizou débito — retirada do Serasa' },
 ];
 
 const auditChartData = [
-  { name: 'Quem fez', value: 25, color: '#2563EB' },
-  { name: 'O que fez', value: 25, color: '#059669' },
-  { name: 'Em qual título', value: 25, color: '#D97706' },
-  { name: 'Quando', value: 25, color: '#6B7280' },
+  { name: 'Baixas',       value: 347, color: '#18181B' },
+  { name: 'Alterações',   value: 289, color: '#3F3F46' },
+  { name: 'Negativações', value: 156, color: '#71717A' },
+  { name: 'Acordos',      value: 203, color: '#A1A1AA' },
+  { name: 'Cadastros',    value: 252, color: '#D4D4D8' },
+];
+
+const volumeMensalData = [
+  { mes: 'Jan', operacoes: 198 },
+  { mes: 'Fev', operacoes: 215 },
+  { mes: 'Mar', operacoes: 247 },
+  { mes: 'Abr', operacoes: 189 },
+  { mes: 'Mai', operacoes: 231 },
+  { mes: 'Jun', operacoes: 267 },
+];
+
+const recuperacaoMensalData = [
+  { mes: 'Jan', valor: 485000 },
+  { mes: 'Fev', valor: 523000 },
+  { mes: 'Mar', valor: 498000 },
+  { mes: 'Abr', valor: 612000 },
+  { mes: 'Mai', valor: 578000 },
+  { mes: 'Jun', valor: 645000 },
+];
+
+const despesasData = [
+  { name: 'Folha',       value: 40, color: '#18181B' },
+  { name: 'Operacional', value: 25, color: '#3F3F46' },
+  { name: 'Comissões',   value: 20, color: '#71717A' },
+  { name: 'Outros',      value: 15, color: '#A1A1AA' },
 ];
 
 export function AuditoriaPanel() {
@@ -47,6 +94,30 @@ export function AuditoriaPanel() {
     );
   }, [search]);
 
+  const reportSubFilters = activeSection === 'relatorios' ? (
+    <div className="flex items-center gap-1 ml-1 pl-2 border-l border-zinc-200/90">
+      {reportTypes.map((r) => {
+        const Icon = r.icon;
+        const isActive = selectedReport === r.id;
+        return (
+          <button
+            key={r.id}
+            type="button"
+            onClick={() => setSelectedReport(prev => prev === r.id ? null : r.id)}
+            className={`flex-shrink-0 h-8 inline-flex items-center gap-1.5 px-2.5 whitespace-nowrap rounded-md transition-all duration-200 text-xs font-medium active:scale-[0.98] outline-none ${
+              isActive
+                ? 'bg-zinc-700 text-white'
+                : 'bg-zinc-100 text-zinc-700 hover:bg-zinc-200/70'
+            }`}
+          >
+            <Icon className={`w-3.5 h-3.5 flex-shrink-0 ${isActive ? 'text-white' : 'text-zinc-500'}`} />
+            <span>{r.label}</span>
+          </button>
+        );
+      })}
+    </div>
+  ) : null;
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -60,74 +131,19 @@ export function AuditoriaPanel() {
             { id: 'auditoria', label: 'Auditoria', icon: Search },
           ]}
           activeFilter={activeSection}
-          onFilterChange={(id) => setActiveSection(id as 'relatorios' | 'cadastros' | 'auditoria')}
+          onFilterChange={(id) => {
+            setActiveSection(id as 'relatorios' | 'cadastros' | 'auditoria');
+            if (id !== 'relatorios') setSelectedReport(null);
+          }}
+          customActions={reportSubFilters}
         />
       }
     >
-      {/* RELATÓRIOS SECTION */}
+      {/* RELATÓRIOS */}
       {activeSection === 'relatorios' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-            <h2 className="text-xl font-bold text-japhub-black mb-6">RELATÓRIOS</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <button
-                onClick={() => setSelectedReport('aging')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <Clock className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Aging</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Análise de vencimentos por período</p>
-              </button>
-
-              <button
-                onClick={() => setSelectedReport('performance')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <UserCheck className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Performance por cobrador</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Indicadores de cada cobrador</p>
-              </button>
-
-              <button
-                onClick={() => setSelectedReport('serasa')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <TrendingDown className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Serasa</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Títulos negativados e em hibernação</p>
-              </button>
-
-              <button
-                onClick={() => setSelectedReport('recuperacao')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <TrendingUp className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Recuperação</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Taxa de recuperação de crédito</p>
-              </button>
-
-              <button
-                onClick={() => setSelectedReport('promessas')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <Handshake className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Promessas</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Acompanhamento de promessas de pagamento</p>
-              </button>
-
-              <button
-                onClick={() => setSelectedReport('juridico')}
-                className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left"
-              >
-                <Scale className="w-8 h-8 mb-3" />
-                <h3 className="text-base font-bold mb-1">Jurídico</h3>
-                <p className="text-sm text-japhub-gray-medium/60">Processos e ações judiciais</p>
-              </button>
-            </div>
-          </div>
-
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-            <h3 className="text-base font-bold text-japhub-black mb-4">FILTROS — RELATÓRIOS</h3>
+            <h3 className="text-base font-bold text-japhub-black mb-4">Filtros</h3>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               <div>
                 <label className="block text-sm font-medium text-japhub-gray-medium mb-2">Período</label>
@@ -147,6 +163,7 @@ export function AuditoriaPanel() {
                   <option>Manaus - AM</option>
                   <option>São Paulo - SP</option>
                   <option>Rio de Janeiro - RJ</option>
+                  <option>Belém - PA</option>
                 </select>
               </div>
               <div>
@@ -156,6 +173,7 @@ export function AuditoriaPanel() {
                   <option>Varejo</option>
                   <option>Atacado</option>
                   <option>Moda</option>
+                  <option>Indústria</option>
                 </select>
               </div>
               <div>
@@ -183,7 +201,9 @@ export function AuditoriaPanel() {
           {selectedReport && (
             <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
               <div className="flex items-center justify-between mb-6">
-                <h3 className="text-base font-bold text-japhub-black">Visão Financeira</h3>
+                <h3 className="text-base font-bold text-japhub-black">
+                  {reportTypes.find(r => r.id === selectedReport)?.label ?? 'Relatório'}
+                </h3>
                 <button className="px-4 py-2 h-9 bg-japhub-gray-dark text-white rounded-lg text-sm font-semibold hover:bg-japhub-black transition-colors flex items-center gap-2">
                   <Download className="w-4 h-4" />
                   Exportar PDF
@@ -191,35 +211,23 @@ export function AuditoriaPanel() {
               </div>
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
                 <div>
-                  <p className="text-sm text-japhub-gray-medium mb-3">Receita Trimestral</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Recuperação Mensal (R$)</p>
                   <ResponsiveContainer width="100%" height={200}>
-                    <LineChart data={[
-                      { name: 'Jan', value: 185000 },
-                      { name: 'Fev', value: 210000 },
-                      { name: 'Mar', value: 195000 },
-                      { name: 'Abr', value: 230000 },
-                      { name: 'Mai', value: 245000 },
-                      { name: 'Jun', value: 260000 }
-                    ]}>
+                    <LineChart data={recuperacaoMensalData}>
                       <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
-                      <XAxis dataKey="name" stroke="#6B7280" style={{ fontSize: '11px' }} />
-                      <YAxis stroke="#6B7280" style={{ fontSize: '11px' }} />
-                      <Tooltip />
-                      <Line type="monotone" dataKey="value" stroke="#000000" strokeWidth={2} />
+                      <XAxis dataKey="mes" stroke="#6B7280" style={{ fontSize: '11px' }} />
+                      <YAxis stroke="#6B7280" style={{ fontSize: '11px' }} tickFormatter={(v: number) => `${(v / 1000).toFixed(0)}k`} />
+                      <Tooltip formatter={(v: number) => `R$ ${v.toLocaleString('pt-BR')}`} />
+                      <Line type="monotone" dataKey="valor" stroke="#18181B" strokeWidth={2} dot={{ r: 3 }} />
                     </LineChart>
                   </ResponsiveContainer>
                 </div>
                 <div>
-                  <p className="text-sm text-japhub-gray-medium mb-3">Divisão de Despesas</p>
+                  <p className="text-sm text-japhub-gray-medium mb-3">Composição de Despesas</p>
                   <ResponsiveContainer width="100%" height={200}>
                     <PieChart>
                       <Pie
-                        data={[
-                          { name: 'Folha', value: 40, color: '#2563EB' },
-                          { name: 'Operacional', value: 25, color: '#059669' },
-                          { name: 'Comissões', value: 20, color: '#D97706' },
-                          { name: 'Outros', value: 15, color: '#6B7280' }
-                        ]}
+                        data={despesasData}
                         cx="50%"
                         cy="50%"
                         labelLine={false}
@@ -227,13 +235,8 @@ export function AuditoriaPanel() {
                         outerRadius={80}
                         dataKey="value"
                       >
-                        {[
-                          { name: 'Folha', value: 40, color: '#2563EB' },
-                          { name: 'Operacional', value: 25, color: '#059669' },
-                          { name: 'Comissões', value: 20, color: '#D97706' },
-                          { name: 'Outros', value: 15, color: '#6B7280' }
-                        ].map((entry, index) => (
-                          <Cell key={`audit-expenses-cell-${index}`} fill={entry.color} />
+                        {despesasData.map((entry, index) => (
+                          <Cell key={`despesas-cell-${index}`} fill={entry.color} />
                         ))}
                       </Pie>
                       <Tooltip />
@@ -243,20 +246,20 @@ export function AuditoriaPanel() {
               </div>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Receita</p>
-                  <p className="text-xl font-bold text-japhub-black">R$ 1.325.000</p>
-                </div>
-                <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Lucro Líquido</p>
-                  <p className="text-xl font-bold text-japhub-black">R$ 412.000</p>
-                </div>
-                <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
-                  <p className="text-sm text-japhub-gray-medium mb-1">Margem Operacional</p>
-                  <p className="text-xl font-bold text-japhub-black">31,1%</p>
+                  <p className="text-sm text-japhub-gray-medium mb-1">Valor Recuperado</p>
+                  <p className="text-xl font-bold text-japhub-black">R$ 3.341.000</p>
                 </div>
                 <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
                   <p className="text-sm text-japhub-gray-medium mb-1">Taxa de Recuperação</p>
                   <p className="text-xl font-bold text-japhub-black">68,5%</p>
+                </div>
+                <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
+                  <p className="text-sm text-japhub-gray-medium mb-1">Títulos em Aberto</p>
+                  <p className="text-xl font-bold text-japhub-black">1.847</p>
+                </div>
+                <div className="bg-japhub-gray-light rounded-lg p-4 border border-japhub-gray-medium/15">
+                  <p className="text-sm text-japhub-gray-medium mb-1">Prazo Médio (dias)</p>
+                  <p className="text-xl font-bold text-japhub-black">32</p>
                 </div>
               </div>
             </div>
@@ -264,59 +267,34 @@ export function AuditoriaPanel() {
         </div>
       )}
 
-      {/* CADASTROS SECTION */}
+      {/* CADASTROS */}
       {activeSection === 'cadastros' && (
         <div className="space-y-6">
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-            <h2 className="text-xl font-bold text-japhub-black mb-6">CADASTROS</h2>
+            <h2 className="text-xl font-bold text-japhub-black mb-6">Cadastros</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <Briefcase className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Carteiras</h3>
-              </button>
-
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <User className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Usuários</h3>
-              </button>
-
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <Shield className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Perfis</h3>
-              </button>
-
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <FileText className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Tipos de título</h3>
-              </button>
-
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <DollarSign className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Tipos de recebível</h3>
-              </button>
-
-              <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group">
-                <div className="flex items-center justify-between mb-3">
-                  <X className="w-8 h-8" />
-                  <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </div>
-                <h3 className="text-base font-bold">Motivos de baixa</h3>
-              </button>
+              {([
+                { icon: Briefcase,    label: 'Carteiras' },
+                { icon: User,         label: 'Usuários' },
+                { icon: Shield,       label: 'Perfis' },
+                { icon: FileText,     label: 'Tipos de título' },
+                { icon: DollarSign,   label: 'Tipos de recebível' },
+                { icon: X,            label: 'Motivos de baixa' },
+              ] as const).map((item) => {
+                const Icon = item.icon;
+                return (
+                  <button
+                    key={item.label}
+                    className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group"
+                  >
+                    <div className="flex items-center justify-between mb-3">
+                      <Icon className="w-8 h-8" />
+                      <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
+                    </div>
+                    <h3 className="text-base font-bold">{item.label}</h3>
+                  </button>
+                );
+              })}
 
               <button className="p-6 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-dark rounded-lg transition-colors text-left group col-span-1 sm:col-span-2 lg:col-span-3">
                 <div className="flex items-center justify-between mb-3">
@@ -324,61 +302,80 @@ export function AuditoriaPanel() {
                   <ChevronRight className="w-5 h-5 opacity-0 group-hover:opacity-100 transition-opacity" />
                 </div>
                 <h3 className="text-base font-bold">Scripts</h3>
-                <p className="text-sm text-japhub-gray-medium/60 mt-1">Templates de mensagens para cobrança</p>
+                <p className="text-sm text-japhub-gray-medium/60 mt-1">Modelos de mensagens para cobrança</p>
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* AUDITORIA SECTION */}
+      {/* AUDITORIA */}
       {activeSection === 'auditoria' && (
         <div className="space-y-6">
-          <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
-            <h2 className="text-xl font-bold text-japhub-black mb-6">AUDITORIA</h2>
-            <div className="flex flex-col lg:flex-row items-center gap-8">
-              <div className="w-full lg:w-1/2">
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={auditChartData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={true}
-                      label={({ name }) => name}
-                      outerRadius={100}
-                      innerRadius={60}
-                      dataKey="value"
-                    >
-                      {auditChartData.map((entry, index) => (
-                        <Cell key={`audit-chart-cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </div>
-              <div className="w-full lg:w-1/2 space-y-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 rounded-full bg-japhub-gray-dark"></div>
-                  <p className="text-sm font-semibold text-japhub-black">Quem fez</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 rounded-full bg-japhub-gray-medium"></div>
-                  <p className="text-sm font-semibold text-japhub-black">O que fez</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 rounded-full bg-japhub-gray-medium/50"></div>
-                  <p className="text-sm font-semibold text-japhub-black">Em qual título</p>
-                </div>
-                <div className="flex items-center gap-3">
-                  <div className="w-4 h-4 rounded-full bg-japhub-gray-medium/30"></div>
-                  <p className="text-sm font-semibold text-japhub-black">Quando</p>
-                </div>
-              </div>
+          {/* KPIs */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <p className="text-sm text-japhub-gray-medium mb-1">Operações Auditadas</p>
+              <p className="text-2xl font-bold text-japhub-black">1.247</p>
+              <p className="text-xs text-japhub-gray-medium mt-1">Últimos 30 dias</p>
+            </div>
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <p className="text-sm text-japhub-gray-medium mb-1">Conformidade</p>
+              <p className="text-2xl font-bold text-japhub-black">94%</p>
+              <p className="text-xs text-japhub-gray-medium mt-1">Score de conformidade</p>
+            </div>
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <p className="text-sm text-japhub-gray-medium mb-1">Usuários Ativos</p>
+              <p className="text-2xl font-bold text-japhub-black">23</p>
+              <p className="text-xs text-japhub-gray-medium mt-1">Com ações no período</p>
+            </div>
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-5">
+              <p className="text-sm text-japhub-gray-medium mb-1">Alertas Pendentes</p>
+              <p className="text-2xl font-bold text-japhub-black">7</p>
+              <p className="text-xs text-japhub-gray-medium mt-1">Requerem revisão</p>
             </div>
           </div>
 
+          {/* Gráficos */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+              <h3 className="text-base font-bold text-japhub-black mb-4">Operações por Tipo</h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <PieChart>
+                  <Pie
+                    data={auditChartData}
+                    cx="50%"
+                    cy="50%"
+                    labelLine
+                    label={({ name, value }) => `${name} (${value})`}
+                    outerRadius={95}
+                    innerRadius={55}
+                    dataKey="value"
+                  >
+                    {auditChartData.map((entry, index) => (
+                      <Cell key={`audit-chart-cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Pie>
+                  <Tooltip formatter={(v: number) => `${v} operações`} />
+                </PieChart>
+              </ResponsiveContainer>
+            </div>
+
+            <div className="bg-white rounded-xl border border-japhub-gray-medium/15 p-6">
+              <h3 className="text-base font-bold text-japhub-black mb-4">Volume Mensal de Operações</h3>
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={volumeMensalData}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" />
+                  <XAxis dataKey="mes" stroke="#6B7280" style={{ fontSize: '11px' }} />
+                  <YAxis stroke="#6B7280" style={{ fontSize: '11px' }} />
+                  <Tooltip formatter={(v: number) => `${v} operações`} />
+                  <Bar dataKey="operacoes" fill="#18181B" radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          {/* Trilha de Auditoria */}
           <div className="bg-white rounded-xl border border-japhub-gray-medium/15 overflow-hidden">
             <div className="px-6 py-4 border-b border-japhub-gray-medium/15 flex items-center justify-between">
               <h2 className="text-xl font-bold text-japhub-black">Trilha de Auditoria</h2>
@@ -392,18 +389,18 @@ export function AuditoriaPanel() {
               <table className="w-full">
                 <thead className="bg-japhub-gray-light border-b border-japhub-gray-medium/15">
                   <tr>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">ID</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Usuário</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Ação</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Título</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Cliente</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Data/Hora</th>
-                    <th className="px-6 py-3 text-left text-sm font-semibold text-japhub-gray-dark uppercase tracking-wide">Detalhes</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">ID</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Usuário</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Ação</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Título</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Cliente</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Data/Hora</th>
+                    <th className="px-6 py-3 text-left text-sm font-medium text-japhub-gray-medium uppercase tracking-wide">Detalhes</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#F0EFEE] bg-white">
                   {filteredAuditLogs.map((log) => (
-                    <tr key={log.id} className="even:bg-japhub-gray-light/40 hover:bg-japhub-gray-light transition-colors">
+                    <tr key={log.id} className="hover:bg-japhub-gray-light transition-colors">
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">#{log.id}</td>
                       <td className="px-6 py-4 text-sm font-semibold text-japhub-black">{log.usuario}</td>
                       <td className="px-6 py-4 text-sm text-japhub-gray-medium">{log.acao}</td>
