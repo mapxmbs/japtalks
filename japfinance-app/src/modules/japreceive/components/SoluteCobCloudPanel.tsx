@@ -107,7 +107,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
           <button
             type="button"
             onClick={onBack}
-            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-[#827F7F] transition-colors hover:text-black"
+            className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-japhub-gray-medium transition-colors hover:text-japhub-gray-dark"
           >
             <ArrowLeft className="size-4 shrink-0" />
             Voltar ao painel do admin
@@ -115,14 +115,14 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
         )}
 
         <header className="mb-6">
-          <h1 className="text-2xl font-bold tracking-tight text-black sm:text-2xl">Solute</h1>
-          <p className="mt-1 text-sm text-[#827F7F]">
+          <h1 className="text-2xl font-bold tracking-tight text-japhub-gray-dark sm:text-2xl">Solute</h1>
+          <p className="mt-1 text-sm text-japhub-gray-medium">
             Consulta à assessoria de cobrança (somente administradores).
           </p>
         </header>
 
         {clients.length === 0 ? (
-          <div className="rounded-[20px] border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             Nenhum cliente Solute disponível ou integração inativa. Configure{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_COMPANY</code> e{' '}
             <code className="rounded bg-white/80 px-1">SOLUTE_TOKEN_CLIENT_*</code> no backend.
@@ -130,7 +130,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
         ) : (
           <>
             <div className="mb-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-              <label className="flex flex-col gap-1 text-sm font-medium text-[#827F7F] sm:min-w-[200px]">
+              <label className="flex flex-col gap-1 text-sm font-medium text-japhub-gray-medium sm:min-w-[200px]">
                 Empresa (credor)
                 <select
                   value={client}
@@ -138,7 +138,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                     setClient(e.target.value);
                     setPage(0);
                   }}
-                  className="rounded-[12px] border border-[#F0EFEE] bg-white px-3 py-2 text-sm text-black"
+                  className="rounded-lg border border-japhub-gray-light bg-white px-3 py-2 text-sm text-japhub-gray-dark"
                 >
                   {clients.map((c) => (
                     <option key={c.key} value={c.key}>
@@ -157,10 +157,10 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                       setTab(t);
                       setPage(0);
                     }}
-                    className={`rounded-[12px] border px-3 py-2 text-sm font-medium transition-colors ${
+                    className={`rounded-lg border px-3 py-2 text-sm font-medium transition-colors ${
                       tab === t
                         ? 'border-black bg-black text-white'
-                        : 'border-[#F0EFEE] bg-white text-[#827F7F] hover:bg-[#F0EFEE]'
+                        : 'border-japhub-gray-light bg-white text-japhub-gray-medium hover:bg-japhub-gray-light'
                     }`}
                   >
                     {tabLabel[t]}
@@ -170,7 +170,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
             </div>
 
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-              <p className="text-sm text-[#827F7F]">
+              <p className="text-sm text-japhub-gray-medium">
                 Página {page + 1}
                 {data ? ` · até ${data.query.length} registros nesta página` : ''}
               </p>
@@ -180,7 +180,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                   variant="outline"
                   size="sm"
                   disabled={!canPrev || loading}
-                  className="rounded-[12px] border-[#F0EFEE]"
+                  className="rounded-lg border-japhub-gray-light"
                   onClick={() => setPage((p) => Math.max(0, p - 1))}
                 >
                   <ChevronLeft className="size-4" />
@@ -191,7 +191,7 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
                   variant="outline"
                   size="sm"
                   disabled={!canNext || loading}
-                  className="rounded-[12px] border-[#F0EFEE]"
+                  className="rounded-lg border-japhub-gray-light"
                   onClick={() => setPage((p) => p + 1)}
                 >
                   Próxima
@@ -201,15 +201,15 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
             </div>
 
             {error && (
-              <div className="mb-4 rounded-[12px] border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+              <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
                 {error}
               </div>
             )}
 
             {loading ? (
-              <p className="text-sm text-[#827F7F]">Carregando…</p>
+              <p className="text-sm text-japhub-gray-medium">Carregando…</p>
             ) : (
-              <div className="overflow-x-auto rounded-[20px] border border-[#F0EFEE] bg-white shadow-sm">
+              <div className="overflow-x-auto rounded-xl border border-japhub-gray-light bg-white">
                 <SoluteTable tab={tab} rows={data?.query ?? []} />
               </div>
             )}
@@ -222,14 +222,14 @@ export function SoluteCobCloudPanel({ onBack, hideInlineBack = false }: SoluteCo
 
 function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
   if (rows.length === 0) {
-    return <p className="p-6 text-sm text-[#827F7F]">Nenhum registro nesta página.</p>;
+    return <p className="p-6 text-sm text-japhub-gray-medium">Nenhum registro nesta página.</p>;
   }
 
   if (tab === 'titulos') {
     return (
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
-          <tr className="border-b border-[#F0EFEE] bg-[#F0EFEE]/60 text-sm font-semibold uppercase tracking-wide text-[#827F7F]">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
             <th className="px-4 py-3">Título</th>
             <th className="px-4 py-3">Devedor</th>
             <th className="px-4 py-3">Vencimento</th>
@@ -242,14 +242,14 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
             const r = asRec(row);
             const d = asRec(r.devedor);
             return (
-              <tr key={String(r.id_titulo ?? i)} className="border-b border-[#F0EFEE] last:border-0">
-                <td className="px-4 py-2 font-medium text-black">{String(r.numero_titulo ?? '—')}</td>
-                <td className="max-w-[220px] truncate px-4 py-2 text-[#827F7F]" title={String(d.razao_social ?? '')}>
+              <tr key={String(r.id_titulo ?? i)} className="border-b border-japhub-gray-light last:border-0">
+                <td className="px-4 py-2 font-medium text-japhub-gray-dark">{String(r.numero_titulo ?? '—')}</td>
+                <td className="max-w-[220px] truncate px-4 py-2 text-japhub-gray-medium" title={String(d.razao_social ?? '')}>
                   {String(d.razao_social ?? '—')}
                 </td>
-                <td className="px-4 py-2 text-black">{String(r.vencimento ?? '—')}</td>
-                <td className="px-4 py-2 font-medium text-black">{formatMoney(r.valor)}</td>
-                <td className="px-4 py-2 text-[#827F7F]">{String(r.status ?? '—')}</td>
+                <td className="px-4 py-2 text-japhub-gray-dark">{String(r.vencimento ?? '—')}</td>
+                <td className="px-4 py-2 font-medium text-japhub-gray-dark">{formatMoney(r.valor)}</td>
+                <td className="px-4 py-2 text-japhub-gray-medium">{String(r.status ?? '—')}</td>
               </tr>
             );
           })}
@@ -262,7 +262,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
     return (
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-[#F0EFEE] bg-[#F0EFEE]/60 text-sm font-semibold uppercase tracking-wide text-[#827F7F]">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
             <th className="px-4 py-3">Razão social</th>
             <th className="px-4 py-3">Documento</th>
             <th className="px-4 py-3">Processo</th>
@@ -273,13 +273,13 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
           {rows.map((row, i) => {
             const r = asRec(row);
             return (
-              <tr key={String(r.id_devedor ?? i)} className="border-b border-[#F0EFEE] last:border-0">
-                <td className="max-w-[280px] truncate px-4 py-2 font-medium text-black" title={String(r.razao_social ?? '')}>
+              <tr key={String(r.id_devedor ?? i)} className="border-b border-japhub-gray-light last:border-0">
+                <td className="max-w-[280px] truncate px-4 py-2 font-medium text-japhub-gray-dark" title={String(r.razao_social ?? '')}>
                   {String(r.razao_social ?? '—')}
                 </td>
-                <td className="px-4 py-2 font-sans tabular-nums text-sm text-black">{String(r.documento ?? '—')}</td>
-                <td className="px-4 py-2 text-[#827F7F]">{String(r.processo ?? '—')}</td>
-                <td className="px-4 py-2 text-[#827F7F]">{String(r.status_processo ?? '—')}</td>
+                <td className="px-4 py-2 font-sans tabular-nums text-sm text-japhub-gray-dark">{String(r.documento ?? '—')}</td>
+                <td className="px-4 py-2 text-japhub-gray-medium">{String(r.processo ?? '—')}</td>
+                <td className="px-4 py-2 text-japhub-gray-medium">{String(r.status_processo ?? '—')}</td>
               </tr>
             );
           })}
@@ -292,7 +292,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
     return (
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
-          <tr className="border-b border-[#F0EFEE] bg-[#F0EFEE]/60 text-sm font-semibold uppercase tracking-wide text-[#827F7F]">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
             <th className="px-4 py-3">Data</th>
             <th className="px-4 py-3">Tabulação</th>
             <th className="px-4 py-3">Devedor</th>
@@ -305,13 +305,13 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
             const d = asRec(r.devedor);
             const hist = String(r.historico ?? '').slice(0, 120);
             return (
-              <tr key={String(r.id_ocorrencia ?? i)} className="border-b border-[#F0EFEE] last:border-0 align-top">
-                <td className="whitespace-nowrap px-4 py-2 text-black">
+              <tr key={String(r.id_ocorrencia ?? i)} className="border-b border-japhub-gray-light last:border-0 align-top">
+                <td className="whitespace-nowrap px-4 py-2 text-japhub-gray-dark">
                   {String(r.data_ocorrencia ?? '—')} {String(r.hora_ocorrencia ?? '')}
                 </td>
-                <td className="max-w-[200px] px-4 py-2 text-[#827F7F]">{String(r.tabulacao ?? '—')}</td>
-                <td className="max-w-[180px] truncate px-4 py-2 text-black">{String(d.razao_social ?? '—')}</td>
-                <td className="max-w-[320px] px-4 py-2 text-sm text-[#827F7F]" title={String(r.historico ?? '')}>
+                <td className="max-w-[200px] px-4 py-2 text-japhub-gray-medium">{String(r.tabulacao ?? '—')}</td>
+                <td className="max-w-[180px] truncate px-4 py-2 text-japhub-gray-dark">{String(d.razao_social ?? '—')}</td>
+                <td className="max-w-[320px] px-4 py-2 text-sm text-japhub-gray-medium" title={String(r.historico ?? '')}>
                   {hist}
                   {String(r.historico ?? '').length > 120 ? '…' : ''}
                 </td>
@@ -327,7 +327,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
   return (
     <table className="w-full min-w-[640px] text-left text-sm">
       <thead>
-        <tr className="border-b border-[#F0EFEE] bg-[#F0EFEE]/60 text-sm font-semibold uppercase tracking-wide text-[#827F7F]">
+        <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
           <th className="px-4 py-3">Data</th>
           <th className="px-4 py-3">Motivo</th>
           <th className="px-4 py-3">Devedor</th>
@@ -340,11 +340,11 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
           const d = asRec(r.devedor);
           const titulos = Array.isArray(r.titulos) ? r.titulos.length : 0;
           return (
-            <tr key={String(r.id_devolucao ?? i)} className="border-b border-[#F0EFEE] last:border-0">
-              <td className="whitespace-nowrap px-4 py-2 text-black">{String(r.data_devolucao ?? '—')}</td>
-              <td className="max-w-[260px] px-4 py-2 text-[#827F7F]">{String(r.motivo ?? '—')}</td>
-              <td className="max-w-[200px] truncate px-4 py-2 text-black">{String(d.razao_social ?? '—')}</td>
-              <td className="px-4 py-2 text-black">{titulos}</td>
+            <tr key={String(r.id_devolucao ?? i)} className="border-b border-japhub-gray-light last:border-0">
+              <td className="whitespace-nowrap px-4 py-2 text-japhub-gray-dark">{String(r.data_devolucao ?? '—')}</td>
+              <td className="max-w-[260px] px-4 py-2 text-japhub-gray-medium">{String(r.motivo ?? '—')}</td>
+              <td className="max-w-[200px] truncate px-4 py-2 text-japhub-gray-dark">{String(d.razao_social ?? '—')}</td>
+              <td className="px-4 py-2 text-japhub-gray-dark">{titulos}</td>
             </tr>
           );
         })}

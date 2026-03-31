@@ -13,31 +13,31 @@ export function SoluteIntegrationCard({ onOpenPanel }: { onOpenPanel: () => void
   const enabled = solute?.enabled === true;
 
   return (
-    <div className="flex flex-col gap-4 rounded-[20px] border border-[#F0EFEE] bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between sm:p-5">
+    <div className="flex flex-col gap-4 rounded-xl border border-japhub-gray-light bg-white p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
       <div className="flex min-w-0 flex-1 items-start gap-3 sm:gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[12px] bg-[#F0EFEE] sm:h-12 sm:w-12">
-          <Building2 className="h-5 w-5 text-[#3E3F40] sm:h-6 sm:w-6" aria-hidden />
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light sm:h-12 sm:w-12">
+          <Building2 className="h-5 w-5 text-japhub-gray-dark sm:h-6 sm:w-6" aria-hidden />
         </div>
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-black sm:text-xl">Solute</h3>
+            <h3 className="text-base font-semibold text-japhub-gray-dark sm:text-xl">Solute</h3>
             {loading ? (
-              <span className="rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-sm text-[#827F7F]">
+              <span className="rounded-full border border-japhub-gray-light bg-japhub-gray-light px-2 py-0.5 text-sm text-japhub-gray-medium">
                 Carregando…
               </span>
             ) : enabled ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] bg-[#F0EFEE] px-2 py-0.5 text-sm font-medium text-[#3E3F40]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-japhub-gray-light bg-japhub-gray-light px-2 py-0.5 text-sm font-medium text-japhub-gray-dark">
                 <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden />
                 API configurada
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#F0EFEE] px-2 py-0.5 text-sm text-[#827F7F]">
+              <span className="inline-flex items-center gap-1 rounded-full border border-japhub-gray-light px-2 py-0.5 text-sm text-japhub-gray-medium">
                 <CircleDashed className="h-3 w-3 shrink-0" aria-hidden />
                 Não configurada
               </span>
             )}
           </div>
-          <p className="mt-1 text-sm leading-snug text-[#827F7F] sm:text-sm">
+          <p className="mt-1 text-sm leading-snug text-japhub-gray-medium sm:text-sm">
             Cobrança terceirizada na assessoria. Consulte títulos, devedores, ocorrências e devoluções.
           </p>
         </div>
@@ -48,7 +48,7 @@ export function SoluteIntegrationCard({ onOpenPanel }: { onOpenPanel: () => void
           variant="outline"
           size="sm"
           disabled={!enabled || loading}
-          className="w-full rounded-[12px] border-[#F0EFEE] text-[#827F7F] sm:w-auto disabled:opacity-50"
+          className="w-full rounded-lg border-japhub-gray-light text-japhub-gray-medium sm:w-auto disabled:opacity-50"
           onClick={() => {
             if (!enabled || loading) return;
             onOpenPanel();

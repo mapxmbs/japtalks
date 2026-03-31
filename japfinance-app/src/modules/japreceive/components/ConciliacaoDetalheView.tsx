@@ -14,7 +14,7 @@ function badgeStatus(s: JapReceiveConciliacaoLancamento['statusUsuario']) {
   if (s === 'CONFIRMADO') return 'bg-green-100 text-green-700';
   if (s === 'ESTORNO') return 'bg-yellow-100 text-yellow-700';
   if (s === 'DIVERGENTE') return 'bg-red-100 text-red-700';
-  return 'bg-gray-100 text-gray-700';
+  return 'bg-japhub-gray-light text-japhub-gray-dark';
 }
 
 function moneyFromCent(c: number): string {
@@ -153,53 +153,53 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
 
   return (
     <div className="space-y-4">
-      <button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-[#5F5F5F] hover:text-black">
+      <button onClick={onBack} className="inline-flex items-center gap-2 text-sm text-japhub-gray-medium hover:text-japhub-gray-dark">
         <ArrowLeft className="w-4 h-4" /> Voltar para histórico
       </button>
 
-      <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4">
-        <h3 className="text-2xl font-semibold text-black">Detalhe Completo da Conciliação</h3>
-        <p className="text-sm text-[#827F7F] mt-1">
+      <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
+        <h3 className="text-2xl font-semibold text-japhub-gray-dark">Detalhe Completo da Conciliação</h3>
+        <p className="text-sm text-japhub-gray-medium mt-1">
           {conciliacao?.empresa} | Semana {conciliacao?.semanaInicio} até {conciliacao?.semanaFim} | Status: {conciliacao?.status}
         </p>
         <div className="mt-3 grid grid-cols-2 md:grid-cols-5 gap-2 text-sm">
-          <div className="rounded-[10px] bg-gray-50 p-2">Total: <strong>{conciliacao?.resumo.totalLancamentos ?? 0}</strong></div>
-          <div className="rounded-[10px] bg-green-50 p-2">Confirmados: <strong>{conciliacao?.resumo.confirmados ?? 0}</strong></div>
-          <div className="rounded-[10px] bg-yellow-50 p-2">Estornos: <strong>{conciliacao?.resumo.estornos ?? 0}</strong></div>
-          <div className="rounded-[10px] bg-red-50 p-2">Divergentes: <strong>{conciliacao?.resumo.divergentes ?? 0}</strong></div>
-          <div className="rounded-[10px] bg-orange-50 p-2">Pendentes: <strong>{conciliacao?.resumo.pendentes ?? 0}</strong></div>
+          <div className="rounded-lg bg-japhub-gray-light p-2">Total: <strong>{conciliacao?.resumo.totalLancamentos ?? 0}</strong></div>
+          <div className="rounded-lg bg-green-50 p-2">Confirmados: <strong>{conciliacao?.resumo.confirmados ?? 0}</strong></div>
+          <div className="rounded-lg bg-yellow-50 p-2">Estornos: <strong>{conciliacao?.resumo.estornos ?? 0}</strong></div>
+          <div className="rounded-lg bg-red-50 p-2">Divergentes: <strong>{conciliacao?.resumo.divergentes ?? 0}</strong></div>
+          <div className="rounded-lg bg-orange-50 p-2">Pendentes: <strong>{conciliacao?.resumo.pendentes ?? 0}</strong></div>
         </div>
         <div className="mt-3">
-          <div className="h-2 bg-[#F0EFEE] rounded-full overflow-hidden">
+          <div className="h-2 bg-japhub-gray-light rounded-full overflow-hidden">
             <div className="h-full bg-blue-600" style={{ width: `${progresso}%` }} />
           </div>
-          <p className="text-sm text-[#827F7F] mt-1">Progresso de validação: {progresso}%</p>
+          <p className="text-sm text-japhub-gray-medium mt-1">Progresso de validação: {progresso}%</p>
         </div>
         <div className="mt-3 grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-2 text-sm">
-          <div className="rounded-[10px] bg-emerald-50 p-2">Conciliado soma: <strong>{resumoN8n.CONCILIADO_SOMA}</strong></div>
-          <div className="rounded-[10px] bg-green-50 p-2">Conciliado exato: <strong>{resumoN8n.CONCILIADO_EXATO}</strong></div>
-          <div className="rounded-[10px] bg-red-50 p-2">Divergente banco: <strong>{resumoN8n.DIVERGENTE_BANCO}</strong></div>
-          <div className="rounded-[10px] bg-orange-50 p-2">Não encontrado: <strong>{resumoN8n.NAO_ENCONTRADO_NO_SISTEMA}</strong></div>
-          <div className="rounded-[10px] bg-rose-50 p-2">Divergente sistema: <strong>{resumoN8n.DIVERGENTE_SISTEMA}</strong></div>
-          <div className="rounded-[10px] bg-slate-50 p-2">Sem status n8n: <strong>{resumoN8n.SEM_STATUS}</strong></div>
+          <div className="rounded-lg bg-emerald-50 p-2">Conciliado soma: <strong>{resumoN8n.CONCILIADO_SOMA}</strong></div>
+          <div className="rounded-lg bg-green-50 p-2">Conciliado exato: <strong>{resumoN8n.CONCILIADO_EXATO}</strong></div>
+          <div className="rounded-lg bg-red-50 p-2">Divergente banco: <strong>{resumoN8n.DIVERGENTE_BANCO}</strong></div>
+          <div className="rounded-lg bg-orange-50 p-2">Não encontrado: <strong>{resumoN8n.NAO_ENCONTRADO_NO_SISTEMA}</strong></div>
+          <div className="rounded-lg bg-rose-50 p-2">Divergente sistema: <strong>{resumoN8n.DIVERGENTE_SISTEMA}</strong></div>
+          <div className="rounded-lg bg-slate-50 p-2">Sem status n8n: <strong>{resumoN8n.SEM_STATUS}</strong></div>
         </div>
       </div>
 
-      <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4 space-y-3">
+      <div className="bg-white rounded-xl border border-japhub-gray-light p-4 space-y-3">
         <div className="flex items-center gap-2 text-sm font-semibold"><Filter className="w-4 h-4" /> Filtros</div>
         <div className="grid grid-cols-1 md:grid-cols-4 gap-2">
-          <select value={fBanco} onChange={(e) => setFBanco(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]">
+          <select value={fBanco} onChange={(e) => setFBanco(e.target.value)} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20">
             <option value="">Todos os bancos</option>
             {bancos.map((b) => <option key={b} value={b}>{b}</option>)}
           </select>
-          <select value={fStatus} onChange={(e) => setFStatus(e.target.value as StatusFiltro)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]">
+          <select value={fStatus} onChange={(e) => setFStatus(e.target.value as StatusFiltro)} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20">
             <option value="TODOS">Todos</option>
             <option value="PENDENTE">Pendentes</option>
             <option value="CONFIRMADO">Confirmados</option>
             <option value="ESTORNO">Estornos</option>
             <option value="DIVERGENTE">Divergentes</option>
           </select>
-          <select value={fN8nStatus} onChange={(e) => setFN8nStatus(e.target.value as N8nStatusFiltro)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]">
+          <select value={fN8nStatus} onChange={(e) => setFN8nStatus(e.target.value as N8nStatusFiltro)} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20">
             <option value="TODOS">Status n8n (todos)</option>
             <option value="CONCILIADO_SOMA">CONCILIADO_SOMA</option>
             <option value="CONCILIADO_EXATO">CONCILIADO_EXATO</option>
@@ -207,27 +207,27 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
             <option value="NAO_ENCONTRADO_NO_SISTEMA">NAO_ENCONTRADO_NO_SISTEMA</option>
             <option value="DIVERGENTE_SISTEMA">DIVERGENTE_SISTEMA</option>
           </select>
-          <input value={fValor} onChange={(e) => setFValor(e.target.value)} placeholder="Valor (ex: 1005.88)" className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
-          <input value={fTexto} onChange={(e) => setFTexto(e.target.value)} placeholder="Buscar no histórico" className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
-          <select value={fTipo} onChange={(e) => setFTipo(e.target.value as 'AMBOS' | 'ENTRADA' | 'SAIDA')} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]">
+          <input value={fValor} onChange={(e) => setFValor(e.target.value)} placeholder="Valor (ex: 1005.88)" className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20" />
+          <input value={fTexto} onChange={(e) => setFTexto(e.target.value)} placeholder="Buscar no histórico" className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20" />
+          <select value={fTipo} onChange={(e) => setFTipo(e.target.value as 'AMBOS' | 'ENTRADA' | 'SAIDA')} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20">
             <option value="AMBOS">Entradas e Saídas</option>
             <option value="ENTRADA">Só Entradas</option>
             <option value="SAIDA">Só Saídas</option>
           </select>
-          <input type="date" value={fDataDe} onChange={(e) => setFDataDe(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
-          <input type="date" value={fDataAte} onChange={(e) => setFDataAte(e.target.value)} className="h-10 px-3 rounded-[10px] border border-[#E5E5E5]" />
-          <button onClick={limparFiltros} className="h-10 rounded-[10px] border border-[#E5E5E5] text-[#5F5F5F] text-sm inline-flex items-center justify-center">
+          <input type="date" value={fDataDe} onChange={(e) => setFDataDe(e.target.value)} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20" />
+          <input type="date" value={fDataAte} onChange={(e) => setFDataAte(e.target.value)} className="h-10 px-3 rounded-lg border border-japhub-gray-medium/20" />
+          <button onClick={limparFiltros} className="h-10 rounded-lg border border-japhub-gray-medium/20 text-japhub-gray-medium text-sm inline-flex items-center justify-center">
             Limpar filtros
           </button>
         </div>
       </div>
 
-      <div className="bg-white rounded-[16px] border border-[#F0EFEE] p-4">
+      <div className="bg-white rounded-xl border border-japhub-gray-light p-4">
         <div className="flex flex-wrap gap-2 mb-3">
           <button
             onClick={() => void marcarSelecionados('CONFIRMADO')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-sm ${
+            className={`px-3 py-2 rounded-lg text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-green-200 text-green-800 cursor-not-allowed' : 'bg-green-600 text-white'
             }`}
           >
@@ -236,7 +236,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             onClick={() => void marcarSelecionados('ESTORNO')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-sm ${
+            className={`px-3 py-2 rounded-lg text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-yellow-200 text-yellow-800 cursor-not-allowed' : 'bg-yellow-600 text-white'
             }`}
           >
@@ -245,7 +245,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             onClick={() => void marcarSelecionados('DIVERGENTE')}
             disabled={selectedIds.length === 0 || acaoEmAndamento}
-            className={`px-3 py-2 rounded-[10px] text-sm ${
+            className={`px-3 py-2 rounded-lg text-sm ${
               selectedIds.length === 0 || acaoEmAndamento ? 'bg-red-200 text-red-800 cursor-not-allowed' : 'bg-red-600 text-white'
             }`}
           >
@@ -254,31 +254,31 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
           <button
             disabled={(conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento}
             onClick={() => void finalizar()}
-            className={`px-3 py-2 rounded-[10px] text-sm ${
-              (conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento ? 'bg-gray-300 text-gray-600' : 'bg-blue-600 text-white'
+            className={`px-3 py-2 rounded-lg text-sm ${
+              (conciliacao?.resumo.pendentes ?? 1) > 0 || acaoEmAndamento ? 'bg-japhub-gray-medium text-japhub-gray-dark' : 'bg-blue-600 text-white'
             }`}
           >
             Finalizar Conciliação
           </button>
         </div>
 
-        <div className="mb-3 rounded-[10px] border border-[#E5E5E5] bg-[#F8F8F8] px-3 py-2 text-sm text-[#5F5F5F]">
+        <div className="mb-3 rounded-lg border border-japhub-gray-medium/20 bg-japhub-gray-light px-3 py-2 text-sm text-japhub-gray-medium">
           <strong>{lancamentos.length}</strong> lançamentos exibidos, <strong>{selectableIds.length}</strong> ainda pendentes e <strong>{selectedIds.length}</strong> selecionados.
         </div>
 
         {(conciliacao?.resumo.pendentes ?? 0) > 0 && (
-          <div className="mb-3 rounded-[10px] border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
+          <div className="mb-3 rounded-lg border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
             A conciliação só pode ser finalizada quando todos os lançamentos pendentes forem classificados.
           </div>
         )}
 
-        {erro && <div className="mb-3 text-sm rounded-[10px] px-3 py-2 bg-red-50 text-red-700">{erro}</div>}
+        {erro && <div className="mb-3 text-sm rounded-lg px-3 py-2 bg-red-50 text-red-700">{erro}</div>}
         {loading ? (
-          <div className="text-sm text-[#827F7F] py-6">Carregando lançamentos...</div>
+          <div className="text-sm text-japhub-gray-medium py-6">Carregando lançamentos...</div>
         ) : (
-          <div className="overflow-auto rounded-[12px] border border-[#F0EFEE]">
+          <div className="overflow-auto rounded-lg border border-japhub-gray-light">
             <table className="w-full text-sm">
-              <thead className="bg-[#F8F8F8]">
+              <thead className="bg-japhub-gray-light">
                 <tr>
                   <th className="p-2 text-left">
                     <input
@@ -304,7 +304,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
               </thead>
               <tbody>
                 {lancamentos.map((l) => (
-                  <tr key={l.id} className="border-t border-[#F0EFEE]">
+                  <tr key={l.id} className="border-t border-japhub-gray-light">
                     <td className="p-2">
                       <input
                         type="checkbox"
@@ -316,22 +316,22 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
                     <td className="p-2">{l.bancoNomeAba}</td>
                     <td className="p-2">{l.dataBanco}</td>
                     <td className="p-2 max-w-[300px] truncate">{l.historicoBanco}</td>
-                    <td className="p-2 max-w-[260px] truncate text-[#827F7F]">{l.historicoSistema ?? '—'}</td>
+                    <td className="p-2 max-w-[260px] truncate text-japhub-gray-medium">{l.historicoSistema ?? '—'}</td>
                     <td className="p-2 text-right">{l.entradaBancoCentavos > 0 ? moneyFromCent(l.entradaBancoCentavos) : '—'}</td>
                     <td className="p-2 text-right">{l.saidaBancoCentavos > 0 ? moneyFromCent(l.saidaBancoCentavos) : '—'}</td>
                     <td className="p-2">
-                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-[10px] bg-slate-100 text-slate-700">
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700">
                         {l.tipoMatch === 'EXATO' ? <CheckCircle2 className="w-3 h-3" /> : <AlertTriangle className="w-3 h-3" />}
                         {l.tipoMatch}
                       </span>
                     </td>
                     <td className="p-2">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-[10px] ${badgeN8n(l.n8nStatus)}`}>
+                      <span className={`inline-flex items-center px-2 py-1 rounded-lg ${badgeN8n(l.n8nStatus)}`}>
                         {l.n8nStatus ?? '—'}
                       </span>
                     </td>
                     <td className="p-2">
-                      <span className={`inline-flex items-center px-2 py-1 rounded-[10px] ${badgeStatus(l.statusUsuario)}`}>
+                      <span className={`inline-flex items-center px-2 py-1 rounded-lg ${badgeStatus(l.statusUsuario)}`}>
                         {l.statusUsuario ?? 'PENDENTE'}
                       </span>
                     </td>
@@ -339,7 +339,7 @@ export function ConciliacaoDetalheView({ conciliacaoId, onBack }: Props) {
                 ))}
                 {lancamentos.length === 0 && (
                   <tr>
-                    <td className="p-4 text-[#827F7F]" colSpan={10}>Nenhum lançamento com os filtros atuais.</td>
+                    <td className="p-4 text-japhub-gray-medium" colSpan={10}>Nenhum lançamento com os filtros atuais.</td>
                   </tr>
                 )}
               </tbody>
