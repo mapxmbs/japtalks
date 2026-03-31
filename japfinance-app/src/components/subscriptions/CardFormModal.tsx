@@ -175,7 +175,7 @@ export const CardFormModal = ({
               <p className="text-sm text-red-700">
                 Tem certeza que deseja deletar o cartão <strong>{card?.name}</strong> (**** {card?.lastDigits})?
               </p>
-              <p className="text-xs text-red-600 mt-2">
+              <p className="text-sm text-red-600 mt-2">
                 Atenção: esta ação não pode ser desfeita. Se o cartão tiver assinaturas ativas, a exclusão será bloqueada.
               </p>
             </div>
@@ -217,7 +217,7 @@ export const CardFormModal = ({
                 required
                 maxLength={4}
               />
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-sm text-zinc-500 mt-1">
                 Apenas os últimos 4 dígitos do cartão
               </p>
             </div>
@@ -235,7 +235,7 @@ export const CardFormModal = ({
                 />
                 <span className="text-sm font-medium text-zinc-700">Cartão Ativo</span>
               </label>
-              <p className="text-xs text-zinc-500 mt-1">
+              <p className="text-sm text-zinc-500 mt-1">
                 Cartões inativos não aparecem na lista de opções ao criar assinaturas
               </p>
             </div>

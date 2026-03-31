@@ -357,7 +357,7 @@ export const HomeDashboardPage: React.FC = () => {
                 to="/jappay/accounts-payable?filter=overdue"
                 className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>Vencidas</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Vencidas</p>
                 <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums', overdueCount > 0 ? '!text-error-600' : '!text-japhub-gray-dark')}>
                   {loadingMetrics ? '—' : overdueCount}
                 </p>
@@ -366,7 +366,7 @@ export const HomeDashboardPage: React.FC = () => {
                 to="/jappay/accounts-payable?filter=due-soon"
                 className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>A vencer</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>A vencer</p>
                 <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
                   {loadingMetrics ? '—' : (metrics?.dueSoonCount ?? 0)}
                 </p>
@@ -375,7 +375,7 @@ export const HomeDashboardPage: React.FC = () => {
                 to="/jappay/requests"
                 className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
               >
-                <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>Total a pagar</p>
+                <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Total a pagar</p>
                 <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
                   {loadingMetrics ? '—' : formatCurrencyBRL(metrics?.amounts?.pending ?? 0)}
                 </p>
@@ -428,7 +428,7 @@ export const HomeDashboardPage: React.FC = () => {
                           <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark !tabular-nums flex-shrink-0')}>
                             {formatCurrencyBRL(req.amount)}
                           </span>
-                          <span className={clsx('text-xs flex-shrink-0 hidden sm:inline', DesignTokens.japhub.text.secondary)}>
+                          <span className={clsx('text-sm flex-shrink-0 hidden sm:inline', DesignTokens.japhub.text.secondary)}>
                             {formatRelativeTime(req.updatedAt || req.createdAt)}
                           </span>
                         </Link>
@@ -459,7 +459,7 @@ export const HomeDashboardPage: React.FC = () => {
                       />
                       <div className="min-w-0">
                         <p className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>{a.title}</p>
-                        <p className={clsx('text-xs mt-0.5', DesignTokens.japhub.text.secondary)}>{a.description}</p>
+                        <p className={clsx('text-sm mt-0.5', DesignTokens.japhub.text.secondary)}>{a.description}</p>
                       </div>
                     </Link>
                   );
@@ -494,7 +494,7 @@ export const HomeDashboardPage: React.FC = () => {
                   to="/cost-centers"
                   className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
                 >
-                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>Saldo disponível</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Saldo disponível</p>
                   <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
                     {loadingMetrics ? '—' : formatCurrencyBRL(metrics.budgetMetrics.availableBudget ?? 0)}
                   </p>
@@ -503,7 +503,7 @@ export const HomeDashboardPage: React.FC = () => {
                   to="/cost-centers"
                   className={clsx('rounded-lg px-3 py-2 transition-colors', DesignTokens.japhub.bg.light, 'hover:bg-japhub-gray-medium/10')}
                 >
-                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>Utilização</p>
+                  <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>Utilização</p>
                   <p className={clsx(DesignTokens.typography.valueSmall, '!tabular-nums !text-japhub-gray-dark')}>
                     {loadingMetrics ? '—' : formatPercent(metrics.budgetMetrics.utilizationRate ?? 0)}
                   </p>
@@ -538,7 +538,7 @@ export const HomeDashboardPage: React.FC = () => {
                           <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate mr-2')}>
                             {cc.costCenterName || cc.costCenterCode}
                           </span>
-                          <span className={clsx('text-xs font-semibold tabular-nums flex-shrink-0', isHigh ? 'text-warning-600' : DesignTokens.japhub.text.secondary)}>
+                          <span className={clsx('text-sm font-semibold tabular-nums flex-shrink-0', isHigh ? 'text-warning-600' : DesignTokens.japhub.text.secondary)}>
                             {formatPercent(rate)}
                           </span>
                         </div>
@@ -567,7 +567,7 @@ export const HomeDashboardPage: React.FC = () => {
                     <AlertTriangle className="h-4 w-4 flex-shrink-0 mt-0.5 text-warning-600" strokeWidth={2} />
                     <div className="min-w-0">
                       <p className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>{a.title}</p>
-                      <p className={clsx('text-xs mt-0.5', DesignTokens.japhub.text.secondary)}>{a.description}</p>
+                      <p className={clsx('text-sm mt-0.5', DesignTokens.japhub.text.secondary)}>{a.description}</p>
                     </div>
                   </Link>
                 ))}
@@ -625,7 +625,7 @@ export const HomeDashboardPage: React.FC = () => {
                     onClick={() => setActiveView(tab.id)}
                     className={clsx(
                       DesignTokens.projectTab.pill,
-                      '!h-8 !text-xs !px-2.5',
+                      '!h-8 !text-sm !px-2.5',
                       isActive ? DesignTokens.projectTab.pillActive : DesignTokens.projectTab.pillInactive,
                     )}
                   >
@@ -654,24 +654,24 @@ export const HomeDashboardPage: React.FC = () => {
               {!loadingMetrics && totalsByStatus.length > 0 && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-zinc-100">
                   <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                    <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Total</p>
-                    <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{metrics?.totalRequests ?? 0}</p>
+                    <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Total</p>
+                    <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{metrics?.totalRequests ?? 0}</p>
                   </div>
                   <div className="rounded-lg px-3 py-2.5 bg-success-50">
-                    <p className="text-xs font-medium text-success-700">Pagas</p>
-                    <p className="text-lg font-bold text-success-700 tabular-nums">
+                    <p className="text-sm font-medium text-success-700">Pagas</p>
+                    <p className="text-xl font-bold text-success-700 tabular-nums">
                       {totalsByStatus.find((s) => s.status === 'PAID')?.count ?? 0}
                     </p>
                   </div>
                   <div className="rounded-lg px-3 py-2.5 bg-warning-50">
-                    <p className="text-xs font-medium text-warning-700">Em aprovação</p>
-                    <p className="text-lg font-bold text-warning-700 tabular-nums">
+                    <p className="text-sm font-medium text-warning-700">Em aprovação</p>
+                    <p className="text-xl font-bold text-warning-700 tabular-nums">
                       {totalsByStatus.filter((s) => ['COMPLIANCE_PENDING', 'BUDGET_APPROVED', 'BUDGET_WARNING'].includes(s.status)).reduce((sum, s) => sum + s.count, 0)}
                     </p>
                   </div>
                   <div className="rounded-lg px-3 py-2.5 bg-error-50">
-                    <p className="text-xs font-medium text-error-700">Vencidas</p>
-                    <p className="text-lg font-bold text-error-700 tabular-nums">{overdueCount}</p>
+                    <p className="text-sm font-medium text-error-700">Vencidas</p>
+                    <p className="text-xl font-bold text-error-700 tabular-nums">{overdueCount}</p>
                   </div>
                 </div>
               )}
@@ -729,16 +729,16 @@ export const HomeDashboardPage: React.FC = () => {
                 return (
                   <div className="grid grid-cols-3 gap-3 pb-4 border-b border-zinc-100">
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Fornecedores</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{topSuppliers.length}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Fornecedores</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{topSuppliers.length}</p>
                     </div>
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Solicitações</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{totalSupplierCount}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Solicitações</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{totalSupplierCount}</p>
                     </div>
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalSupplierAmount)}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalSupplierAmount)}</p>
                     </div>
                   </div>
                 );
@@ -766,7 +766,7 @@ export const HomeDashboardPage: React.FC = () => {
                     <div key={supplier.supplierName || idx}>
                       <div className="flex items-center justify-between mb-1.5">
                         <div className="flex items-center gap-2 min-w-0">
-                          <span className="flex-shrink-0 w-5 h-5 rounded-md bg-japhub-gray-dark text-white text-[10px] font-bold flex items-center justify-center">
+                          <span className="flex-shrink-0 w-5 h-5 rounded-md bg-japhub-gray-dark text-white text-sm font-bold flex items-center justify-center">
                             {idx + 1}
                           </span>
                           <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate')}>
@@ -774,7 +774,7 @@ export const HomeDashboardPage: React.FC = () => {
                           </span>
                         </div>
                         <div className="flex items-center gap-2.5 flex-shrink-0">
-                          <span className={clsx('text-xs tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
+                          <span className={clsx('text-sm tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
                             {supplier.count} sol.
                           </span>
                           <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
@@ -804,16 +804,16 @@ export const HomeDashboardPage: React.FC = () => {
                 return (
                   <div className="grid grid-cols-3 gap-3 pb-4 border-b border-zinc-100">
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Métodos</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{methodDistribution.length}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Métodos</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{methodDistribution.length}</p>
                     </div>
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Pagamentos</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{totalMethodCount}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Pagamentos</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{totalMethodCount}</p>
                     </div>
                     <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                      <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
-                      <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalMethodAmount)}</p>
+                      <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Valor total</p>
+                      <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">{formatCurrencyBRL(totalMethodAmount)}</p>
                     </div>
                   </div>
                 );
@@ -849,7 +849,7 @@ export const HomeDashboardPage: React.FC = () => {
                             </span>
                           </div>
                           <div className="flex items-center gap-2.5 flex-shrink-0">
-                            <span className={clsx('text-xs tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
+                            <span className={clsx('text-sm tabular-nums px-1.5 py-0.5 rounded bg-zinc-100 font-medium', DesignTokens.japhub.text.secondary)}>
                               {item.count} · {formatPercent(item.percentage)}
                             </span>
                             <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
@@ -876,28 +876,28 @@ export const HomeDashboardPage: React.FC = () => {
               {!loadingMetrics && metrics?.budgetMetrics && (
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pb-4 border-b border-zinc-100">
                   <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                    <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Setores ativos</p>
-                    <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">
+                    <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Setores ativos</p>
+                    <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">
                       {topCostCenters.length}
                     </p>
                   </div>
                   <div className={clsx('rounded-lg px-3 py-2.5', DesignTokens.japhub.bg.light)}>
-                    <p className={clsx('text-xs font-medium', DesignTokens.japhub.text.secondary)}>Orçamento total</p>
-                    <p className="text-lg font-bold text-japhub-gray-dark tabular-nums">
+                    <p className={clsx('text-sm font-medium', DesignTokens.japhub.text.secondary)}>Orçamento total</p>
+                    <p className="text-xl font-bold text-japhub-gray-dark tabular-nums">
                       {formatCurrencyBRL(metrics.budgetMetrics.totalBudget)}
                     </p>
                   </div>
                   <div className="rounded-lg px-3 py-2.5 bg-success-50">
-                    <p className="text-xs font-medium text-success-700">Disponível</p>
-                    <p className="text-lg font-bold text-success-700 tabular-nums">
+                    <p className="text-sm font-medium text-success-700">Disponível</p>
+                    <p className="text-xl font-bold text-success-700 tabular-nums">
                       {formatCurrencyBRL(metrics.budgetMetrics.availableBudget)}
                     </p>
                   </div>
                   <div className={clsx('rounded-lg px-3 py-2.5', metrics.budgetMetrics.utilizationRate > 70 ? 'bg-warning-50' : DesignTokens.japhub.bg.light)}>
-                    <p className={clsx('text-xs font-medium', metrics.budgetMetrics.utilizationRate > 70 ? 'text-warning-700' : DesignTokens.japhub.text.secondary)}>
+                    <p className={clsx('text-sm font-medium', metrics.budgetMetrics.utilizationRate > 70 ? 'text-warning-700' : DesignTokens.japhub.text.secondary)}>
                       Utilização geral
                     </p>
-                    <p className={clsx('text-lg font-bold tabular-nums', metrics.budgetMetrics.utilizationRate > 70 ? 'text-warning-700' : 'text-japhub-gray-dark')}>
+                    <p className={clsx('text-xl font-bold tabular-nums', metrics.budgetMetrics.utilizationRate > 70 ? 'text-warning-700' : 'text-japhub-gray-dark')}>
                       {formatPercent(metrics.budgetMetrics.utilizationRate)}
                     </p>
                   </div>
@@ -952,7 +952,7 @@ export const HomeDashboardPage: React.FC = () => {
                             style={{ width: `${Math.max(rate, 2)}%` }}
                           />
                         </div>
-                        <div className="flex items-center justify-between text-xs tabular-nums">
+                        <div className="flex items-center justify-between text-sm tabular-nums">
                           <span className={DesignTokens.japhub.text.secondary}>
                             Gasto: <span className="font-semibold text-japhub-gray-dark">{formatCurrencyBRL(cc.totalAmount)}</span>
                           </span>

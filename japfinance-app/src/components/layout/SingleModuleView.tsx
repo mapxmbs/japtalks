@@ -81,10 +81,10 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
             <Icon className="h-6 w-6" strokeWidth={2} aria-hidden="true" />
           </div>
           <div>
-            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-lg !text-japhub-text')}>
+            <h2 className={clsx(DesignTokens.typography.sectionTitle, '!text-xl !text-japhub-text')}>
               {module.label}
             </h2>
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium')}>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium')}>
               {module.id === 'jappay' ? 'Módulo de pagamentos' : module.id === 'japreceive' ? 'Gestão de cobrança e recebíveis' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
@@ -122,14 +122,14 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                     <h2 className={clsx(DesignTokens.typography.label, '!text-sm !text-japhub-gray-medium')}>
                       {route.label}
                     </h2>
-                    <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
+                    <span className="text-sm bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                       Acesso Restrito
                     </span>
                   </div>
                   <p
                     className={clsx(
                       DesignTokens.typography.bodySmall,
-                      '!text-xs !leading-relaxed mt-0.5 !text-japhub-gray-medium',
+                      '!text-sm !leading-relaxed mt-0.5 !text-japhub-gray-medium',
                     )}
                   >
                     {route.description}
@@ -179,7 +179,7 @@ export const SingleModuleView: React.FC<SingleModuleViewProps> = ({ module, rout
                 <p
                   className={clsx(
                     DesignTokens.typography.bodySmall,
-                    '!text-xs !leading-relaxed mt-0.5 transition-colors',
+                    '!text-sm !leading-relaxed mt-0.5 transition-colors',
                     isActive
                       ? 'text-white/90'
                       : 'text-japhub-gray-medium group-hover:text-japhub-text',

@@ -108,12 +108,12 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 {module.label}
               </h3>
               {!moduleHasAccess && (
-                <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium flex-shrink-0">
+                <span className="text-sm bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium flex-shrink-0">
                   Acesso Restrito
                 </span>
               )}
             </div>
-            <p className={clsx(DesignTokens.typography.bodySmall, '!text-xs !text-japhub-gray-medium truncate')}>
+            <p className={clsx(DesignTokens.typography.bodySmall, '!text-sm !text-japhub-gray-medium truncate')}>
               {module.id === 'jappay' ? 'Módulo de pagamentos' : 'Gestão de orçamento por departamento'}
             </p>
           </div>
@@ -160,7 +160,7 @@ export const ModuleDropdown: React.FC<ModuleDropdownProps> = ({
                 >
                   <Lock className="h-4 w-4 flex-shrink-0" strokeWidth={2} aria-hidden="true" />
                   <span className="flex-1">{route.label}</span>
-                  <span className="text-xs bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
+                  <span className="text-sm bg-japhub-gray-light text-japhub-text px-2 py-0.5 rounded font-medium">
                     Acesso Restrito
                   </span>
                 </div>

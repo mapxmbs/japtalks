@@ -135,7 +135,7 @@ export const ReportGenerator = ({
         <div className="rounded-lg border border-info-200 bg-info-50 p-4">
           <div className="text-sm text-info-700">
             <strong>Relatório Completo:</strong> Este relatório inclui todas as informações disponíveis:
-            <ul className="list-disc list-inside mt-2 space-y-1 text-xs">
+            <ul className="list-disc list-inside mt-2 space-y-1 text-sm">
               <li>Listagem completa com todos os dados (incluindo data de vencimento)</li>
               <li>Resumo executivo com métricas gerais</li>
               <li>Análise por status</li>
@@ -163,7 +163,7 @@ export const ReportGenerator = ({
             >
               <FileSpreadsheet className="h-6 w-6 mx-auto mb-2 text-info-600" />
               <div className="font-medium text-sm text-japhub-text">Excel (.xlsx)</div>
-              <div className="text-xs text-japhub-gray-medium mt-1">
+              <div className="text-sm text-japhub-gray-medium mt-1">
                 Planilha com formatação e múltiplas abas
               </div>
             </button>
@@ -178,7 +178,7 @@ export const ReportGenerator = ({
             >
               <FileText className="h-6 w-6 mx-auto mb-2 text-info-600" />
               <div className="font-medium text-sm text-japhub-text">PDF (.pdf)</div>
-              <div className="text-xs text-japhub-gray-medium mt-1">
+              <div className="text-sm text-japhub-gray-medium mt-1">
                 Documento para impressão e compartilhamento
               </div>
             </button>
@@ -206,7 +206,7 @@ export const ReportGenerator = ({
             <button
               type="button"
               onClick={() => setShowPreview(!showPreview)}
-              className="text-xs text-info-600 hover:text-info-700 flex items-center gap-1"
+              className="text-sm text-info-600 hover:text-info-700 flex items-center gap-1"
             >
               <Eye className="h-3.5 w-3.5" />
               {showPreview ? 'Ocultar' : 'Mostrar'}
@@ -215,34 +215,34 @@ export const ReportGenerator = ({
 
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">
             <div>
-              <div className="text-japhub-gray-medium text-xs">Total de Registros</div>
+              <div className="text-japhub-gray-medium text-sm">Total de Registros</div>
               <div className="font-semibold text-japhub-text">{preview.total.toLocaleString('pt-BR')}</div>
             </div>
             <div>
-              <div className="text-japhub-gray-medium text-xs">Valor Total</div>
+              <div className="text-japhub-gray-medium text-sm">Valor Total</div>
               <div className="font-semibold text-japhub-text">{formatCurrencyBRL(preview.totalAmount)}</div>
             </div>
             <div>
-              <div className="text-japhub-gray-medium text-xs">Valor Médio</div>
+              <div className="text-japhub-gray-medium text-sm">Valor Médio</div>
               <div className="font-semibold text-japhub-text">{formatCurrencyBRL(preview.averageAmount)}</div>
             </div>
             <div>
-              <div className="text-japhub-gray-medium text-xs">Pendentes</div>
+              <div className="text-japhub-gray-medium text-sm">Pendentes</div>
               <div className="font-semibold text-info-600">{preview.pending}</div>
             </div>
             <div>
-              <div className="text-japhub-gray-medium text-xs">Concluídas</div>
+              <div className="text-japhub-gray-medium text-sm">Concluídas</div>
               <div className="font-semibold text-success-600">{preview.completed}</div>
             </div>
             <div>
-              <div className="text-japhub-gray-medium text-xs">Reprovadas</div>
+              <div className="text-japhub-gray-medium text-sm">Reprovadas</div>
               <div className="font-semibold text-error-600">{preview.rejected}</div>
             </div>
           </div>
 
           {isLoadingData && (
             <div className="mt-4 pt-4 border-t border-neutral-200">
-              <div className="text-xs text-info-600 flex items-center gap-2">
+              <div className="text-sm text-info-600 flex items-center gap-2">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 Carregando todos os dados do período filtrado...
               </div>
@@ -251,14 +251,14 @@ export const ReportGenerator = ({
 
           {showPreview && reportData.length > 0 && (
             <div className="mt-4 pt-4 border-t border-neutral-200">
-              <div className="text-xs text-japhub-gray-medium mb-2">
+              <div className="text-sm text-japhub-gray-medium mb-2">
                 Primeiros 5 registros:
               </div>
               <div className="space-y-1 max-h-40 overflow-y-auto">
                 {reportData.slice(0, 5).map((item) => (
                   <div
                     key={item.id}
-                    className="text-xs p-2 bg-white rounded border border-neutral-200"
+                    className="text-sm p-2 bg-white rounded border border-neutral-200"
                   >
                     <div className="font-medium text-japhub-text">
                       {item.id.slice(-8).toUpperCase()} - {formatCurrencyBRL(item.grossAmount)}
@@ -275,7 +275,7 @@ export const ReportGenerator = ({
 
         {/* Informações */}
         <div className="rounded-lg border border-info-200 bg-info-50 p-3">
-          <div className="text-xs text-info-700">
+          <div className="text-sm text-info-700">
             <strong>Nota:</strong> O relatório completo será gerado com base em todos os {reportData.length.toLocaleString('pt-BR')} registro(s) 
             do período filtrado. {fetchAllData ? 'Todos os dados do período serão incluídos, mesmo que não estejam visíveis na tela.' : 'Certifique-se de que os filtros aplicados estão corretos.'}
             <br />
