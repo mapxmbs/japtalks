@@ -50,6 +50,21 @@ export const jappaySurfaceCardHeader = clsx(
 export const jappayCardStack = 'flex flex-col gap-2';
 
 /**
+ * Shell base dos itens de lista JAPPay — mesma família visual de `PaymentRequestCard`
+ * (anel fino + sombra, sem borda completa).
+ */
+export const jappayPayListItemOuter = clsx(
+  'overflow-hidden rounded-2xl bg-white shadow-[0_1px_4px_rgba(32,33,33,0.06)] ring-1 ring-japhub-gray-medium/12',
+  DesignTokens.animation.transition,
+);
+
+/** Agrupador de 1.º nível (ex.: mês em despesas de cartão) — traço lateral neutro */
+export const jappayPayListGroupRoot = clsx(
+  jappayPayListItemOuter,
+  'border-l-[3px] border-l-japhub-gray-medium',
+);
+
+/**
  * Coluna da lista: banner de loading + pilha + paginação com espaçamento fixo entre si.
  * Use dentro do `JappayPageScaffold` como único `children` quando a lista está ativa.
  */
@@ -84,10 +99,10 @@ export const jappayCardExpenseMonthBody = 'px-4 pb-4';
 /** Pilha de faturas dentro do mês */
 export const jappayCardExpenseInvoiceStack = 'flex flex-col gap-3';
 
-/** Cartão de fatura (nível intermediário) */
+/** Cartão de fatura (nível intermediário) — alinhado ao shell da lista + traço info */
 export const jappayCardExpenseInvoiceShell = clsx(
-  'overflow-hidden rounded-2xl border border-japhub-gray-medium/20 bg-white shadow-[0_1px_4px_rgba(32,33,33,0.06)]',
-  DesignTokens.animation.transition,
+  jappayPayListItemOuter,
+  'border-l-[3px] border-l-info-500',
 );
 
 /** Cabeçalho da fatura (cartão / vencimento / total) */

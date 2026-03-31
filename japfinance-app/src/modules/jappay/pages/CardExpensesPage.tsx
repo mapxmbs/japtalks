@@ -43,10 +43,10 @@ import {
   jappayMetricGrid4,
   jappayToolbarIconClass,
   jappayNotice,
-  jappaySurfaceCard,
   jappaySurfaceCardHeader,
   jappayMetricCardClass,
-  jappayStackLoose,
+  jappayCardStack,
+  jappayPayListGroupRoot,
   jappayCardExpenseMonthBody,
   jappayCardExpenseInvoiceStack,
   jappayCardExpenseInvoiceShell,
@@ -727,7 +727,7 @@ export const CardExpensesPage = () => {
           />
         ) : (
           <div className={jappayListBlock}>
-          <div className={jappayStackLoose}>
+          <div className={jappayCardStack}>
             {/* Agrupar por mês primeiro */}
             {(() => {
             // Agrupar por mês
@@ -753,31 +753,37 @@ export const CardExpensesPage = () => {
               const totalDespesas = monthExpenses.reduce((sum, [, , expenses]) => sum + expenses.length, 0);
               
               return (
-                <div key={monthYear} className={jappaySurfaceCard}>
-                  {/* Header do Mês — clicável para expandir/recolher */}
+                <div key={monthYear} className={jappayPayListGroupRoot}>
+                  {/* Header do Mês — mesma densidade visual dos cartões de solicitação */}
                   <button
                     type="button"
                     onClick={() => toggleMonth(monthYear)}
                     className={clsx(
                       jappaySurfaceCardHeader,
-                      'flex w-full items-center justify-between gap-3 rounded-none px-4 py-4 text-left transition-colors hover:bg-japhub-gray-light/50',
+                      'flex w-full items-center justify-between gap-2 rounded-none px-3 py-2.5 text-left transition-colors hover:bg-japhub-gray-light/50 sm:px-3 sm:py-3',
                     )}
                     aria-expanded={isMonthExpanded}
                   >
-                    <div className="flex min-w-0 items-center gap-3">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       <span className={jappayIconTile}>
-                        <Calendar className="h-5 w-5" strokeWidth={2} />
+                        <Calendar className="h-4 w-4" strokeWidth={2} />
                       </span>
                       <div className="min-w-0">
-                        <h2 className="font-sans text-base font-semibold text-japhub-gray-dark">{formattedMonth}</h2>
+                        <h2 className="font-sans text-sm font-semibold leading-snug text-japhub-gray-dark">
+                          {formattedMonth}
+                        </h2>
                         <p className={clsx(DesignTokens.typography.bodySmall, 'mt-0.5 text-japhub-gray-medium')}>
                           {monthExpenses.length} {monthExpenses.length === 1 ? 'cartão' : 'cartões'} · {totalDespesas}{' '}
                           {totalDespesas === 1 ? 'despesa' : 'despesas'}
                         </p>
                       </div>
                     </div>
-                    <span className="flex-shrink-0 text-japhub-gray-medium">
-                      {isMonthExpanded ? <ChevronUp className="h-5 w-5" strokeWidth={2} /> : <ChevronDown className="h-5 w-5" strokeWidth={2} />}
+                    <span className="flex-shrink-0 text-japhub-gray-medium/70">
+                      {isMonthExpanded ? (
+                        <ChevronUp className="h-4 w-4" strokeWidth={2} />
+                      ) : (
+                        <ChevronDown className="h-4 w-4" strokeWidth={2} />
+                      )}
                     </span>
                   </button>
 
@@ -824,7 +830,7 @@ export const CardExpensesPage = () => {
                             <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between sm:gap-3">
                               <div className="flex min-w-0 flex-1 gap-3">
                                 <span className={jappayIconTile}>
-                                  <CreditCard className="h-5 w-5" strokeWidth={2} />
+                                  <CreditCard className="h-4 w-4" strokeWidth={2} />
                                 </span>
                                 <div className="min-w-0 flex-1">
                                   <div className="flex flex-wrap items-center gap-2">
@@ -891,7 +897,7 @@ export const CardExpensesPage = () => {
                                     className="rounded-xl p-2 text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light/80"
                                     aria-label={isExpanded ? 'Recolher despesas' : 'Expandir despesas'}
                                   >
-                                    {isExpanded ? <ChevronUp className="h-5 w-5" strokeWidth={2} /> : <ChevronDown className="h-5 w-5" strokeWidth={2} />}
+                                    {isExpanded ? <ChevronUp className="h-4 w-4" strokeWidth={2} /> : <ChevronDown className="h-4 w-4" strokeWidth={2} />}
                                   </button>
                                 </div>
                               </div>
