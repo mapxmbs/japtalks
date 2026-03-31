@@ -222,7 +222,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
     return (
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
-          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
             <th className="px-4 py-3">Título</th>
             <th className="px-4 py-3">Devedor</th>
             <th className="px-4 py-3">Vencimento</th>
@@ -235,7 +235,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
             const r = asRec(row);
             const d = asRec(r.devedor);
             return (
-              <tr key={String(r.id_titulo ?? i)} className="border-b border-japhub-gray-light last:border-0">
+              <tr key={String(r.id_titulo ?? i)} className="border-b border-japhub-gray-light last:border-0 even:bg-japhub-gray-light/40">
                 <td className="px-4 py-2 font-medium text-japhub-gray-dark">{String(r.numero_titulo ?? '—')}</td>
                 <td className="max-w-[220px] truncate px-4 py-2 text-japhub-gray-medium" title={String(d.razao_social ?? '')}>
                   {String(d.razao_social ?? '—')}
@@ -255,7 +255,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
     return (
       <table className="w-full min-w-[640px] text-left text-sm">
         <thead>
-          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
             <th className="px-4 py-3">Razão social</th>
             <th className="px-4 py-3">Documento</th>
             <th className="px-4 py-3">Processo</th>
@@ -266,7 +266,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
           {rows.map((row, i) => {
             const r = asRec(row);
             return (
-              <tr key={String(r.id_devedor ?? i)} className="border-b border-japhub-gray-light last:border-0">
+              <tr key={String(r.id_devedor ?? i)} className="border-b border-japhub-gray-light last:border-0 even:bg-japhub-gray-light/40">
                 <td className="max-w-[280px] truncate px-4 py-2 font-medium text-japhub-gray-dark" title={String(r.razao_social ?? '')}>
                   {String(r.razao_social ?? '—')}
                 </td>
@@ -285,7 +285,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
     return (
       <table className="w-full min-w-[720px] text-left text-sm">
         <thead>
-          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
+          <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
             <th className="px-4 py-3">Data</th>
             <th className="px-4 py-3">Tabulação</th>
             <th className="px-4 py-3">Devedor</th>
@@ -298,7 +298,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
             const d = asRec(r.devedor);
             const hist = String(r.historico ?? '').slice(0, 120);
             return (
-              <tr key={String(r.id_ocorrencia ?? i)} className="border-b border-japhub-gray-light last:border-0 align-top">
+              <tr key={String(r.id_ocorrencia ?? i)} className="border-b border-japhub-gray-light last:border-0 even:bg-japhub-gray-light/40 align-top">
                 <td className="whitespace-nowrap px-4 py-2 text-japhub-gray-dark">
                   {String(r.data_ocorrencia ?? '—')} {String(r.hora_ocorrencia ?? '')}
                 </td>
@@ -320,7 +320,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
   return (
     <table className="w-full min-w-[640px] text-left text-sm">
       <thead>
-        <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-medium">
+        <tr className="border-b border-japhub-gray-light bg-japhub-gray-light/60 text-sm font-semibold uppercase tracking-wide text-japhub-gray-dark">
           <th className="px-4 py-3">Data</th>
           <th className="px-4 py-3">Motivo</th>
           <th className="px-4 py-3">Devedor</th>
@@ -333,7 +333,7 @@ function SoluteTable({ tab, rows }: { tab: SoluteTab; rows: unknown[] }) {
           const d = asRec(r.devedor);
           const titulos = Array.isArray(r.titulos) ? r.titulos.length : 0;
           return (
-            <tr key={String(r.id_devolucao ?? i)} className="border-b border-japhub-gray-light last:border-0">
+            <tr key={String(r.id_devolucao ?? i)} className="border-b border-japhub-gray-light last:border-0 even:bg-japhub-gray-light/40">
               <td className="whitespace-nowrap px-4 py-2 text-japhub-gray-dark">{String(r.data_devolucao ?? '—')}</td>
               <td className="max-w-[260px] px-4 py-2 text-japhub-gray-medium">{String(r.motivo ?? '—')}</td>
               <td className="max-w-[200px] truncate px-4 py-2 text-japhub-gray-dark">{String(d.razao_social ?? '—')}</td>
