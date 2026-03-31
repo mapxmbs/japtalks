@@ -442,14 +442,14 @@ export function UnidentifiedCard() {
 
             <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
               {/* Header */}
-              <div className="bg-japhub-gray-dark text-white px-6 py-5 flex items-center justify-between">
+              <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-6 py-5 flex items-center justify-between">
                 <div>
                   <h2 className="text-2xl font-semibold">Transações Pendentes</h2>
                   <p className="text-japhub-gray-medium mt-1">Aguardando identificação e vinculação</p>
                 </div>
                 <div className="bg-white/20 backdrop-blur-sm rounded-lg px-5 py-3">
                   <p className="text-sm text-japhub-gray-medium">Total Pendente</p>
-                  <p className="text-2xl font-bold">{pendingTransactions.length}</p>
+                  <p className="text-xl font-bold">{pendingTransactions.length}</p>
                 </div>
               </div>
 
@@ -494,7 +494,7 @@ export function UnidentifiedCard() {
             <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowSimilarTitlesModal(false)}>
               <div className="bg-white rounded-xl max-w-6xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
+                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Títulos Semelhantes - Transação #{selectedTransaction.id}</h2>
@@ -591,7 +591,7 @@ export function UnidentifiedCard() {
             <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowTitleDetailsModal(false)}>
               <div className="bg-white rounded-xl max-w-4xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
+                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Detalhes do Título</h2>
@@ -759,7 +759,7 @@ export function UnidentifiedCard() {
 
               <div className="bg-white rounded-xl border border-japhub-gray-light overflow-hidden">
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white px-6 py-6">
+                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark px-6 py-6">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Transações Resolvidas</h2>
@@ -767,7 +767,7 @@ export function UnidentifiedCard() {
                     </div>
                     <div className="bg-white/20 backdrop-blur-sm rounded-lg px-6 py-3">
                       <p className="text-sm text-japhub-gray-medium">Total Resolvido</p>
-                      <p className="text-2xl font-bold">{resolvedTransactions.length}</p>
+                      <p className="text-xl font-bold">{resolvedTransactions.length}</p>
                     </div>
                   </div>
 
@@ -866,7 +866,7 @@ export function UnidentifiedCard() {
             <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setSelectedResolvedTransaction(null)}>
               <div className="bg-white rounded-xl max-w-5xl w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
                 {/* Header */}
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl sticky top-0 z-10">
+                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl sticky top-0 z-10">
                   <div className="flex items-center justify-between">
                     <div>
                       <h2 className="text-2xl font-bold">Relatório Completo - Transação #{selectedResolvedTransaction.id}</h2>
@@ -1015,7 +1015,7 @@ export function UnidentifiedCard() {
           {showUnidentifiedModal && (
             <div className="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center z-50 p-4" onClick={() => setShowUnidentifiedModal(false)}>
               <div className="bg-white rounded-xl max-w-2xl w-full" onClick={(e) => e.stopPropagation()}>
-                <div className="bg-japhub-gray-dark text-white p-6 rounded-t-xl">
+                <div className="bg-white border-b border-japhub-gray-medium/15 text-japhub-gray-dark p-6 rounded-t-xl">
                   <h2 className="text-2xl font-semibold">Não Identificados</h2>
                   <p className="text-japhub-gray-medium mt-1">Escolha uma opção para visualizar</p>
                 </div>
@@ -1035,7 +1035,7 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Pendentes</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações aguardando identificação</p>
-                      <div className="text-2xl font-bold text-warning-600">8</div>
+                      <div className="text-xl font-bold text-warning-600">8</div>
                       <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
 
@@ -1052,7 +1052,7 @@ export function UnidentifiedCard() {
                       </div>
                       <h3 className="text-xl font-semibold text-japhub-black mb-2">Resolvidos</h3>
                       <p className="text-japhub-gray-medium text-sm mb-4">Transações já identificadas</p>
-                      <div className="text-2xl font-bold text-success-600">5</div>
+                      <div className="text-xl font-bold text-success-600">5</div>
                       <p className="text-sm text-japhub-gray-medium mt-1">transações</p>
                     </button>
                   </div>

@@ -100,10 +100,10 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
   if (mode === 'user') {
     return (
       <div className="p-0">
-        <div className="rounded-t-[20px] px-6 py-5 text-white bg-japhub-gray-dark">
+        <div className="rounded-t-xl px-6 py-5 text-japhub-gray-dark bg-japhub-gray-light">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
-              <h2 className="text-2xl font-semibold">Avisos & Histórico de Atualizações</h2>
+              <h2 className="text-xl font-semibold">Avisos & Histórico de Atualizações</h2>
               <div className="flex items-center gap-2 mt-2 text-white/80 text-sm">
                 <Clock className="w-4 h-4 shrink-0" />
                 {loading
@@ -194,7 +194,7 @@ export function NoticeBoard({ mode = 'admin', onClose }: NoticeBoardProps) {
     <div className="px-6 sm:px-6 pb-6 pt-0">
       <div className="mb-6 flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-semibold text-japhub-black">Mural de Avisos</h2>
+          <h2 className="text-xl font-semibold text-japhub-black">Mural de Avisos</h2>
           <p className="text-japhub-gray-medium mt-2">Comunicados e informações importantes (visíveis para todos os cobradores)</p>
         </div>
         <button
