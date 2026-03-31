@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Users, FileSpreadsheet } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetTopSupplier } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 
 export const BudgetTopSuppliersPage = () => {
   const [suppliers, setSuppliers] = useState<BudgetTopSupplier[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [year] = useState(new Date().getFullYear());
 
-  const fetch = useCallback(async () => {
+  const fetchSuppliers = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await japBudgetApi.getTopSuppliers({ year });
@@ -26,25 +30,48 @@ export const BudgetTopSuppliersPage = () => {
   }, [year]);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
+    fetchSuppliers();
+  }, [fetchSuppliers]);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm) return suppliers;
+    const q = searchTerm.toLowerCase();
+    return suppliers.filter(
+      (s) =>
+        s.supplierName.toLowerCase().includes(q) ||
+        s.supplierCnpj?.toLowerCase().includes(q) ||
+        s.category?.toLowerCase().includes(q),
+    );
+  }, [suppliers, searchTerm]);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="sm" onClick={() => toast('Exportação quando backend estiver ativo.')}>
-          <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-          Exportar Excel
-        </Button>
-      </section>
-
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar fornecedor, CNPJ, categoria..."
+          rightActions={
+            <button
+              type="button"
+              onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Exportar Excel"
+            >
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Exportar</span>
+            </button>
+          }
+        />
+      }
+    >
       {isLoading ? (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden animate-pulse h-64" />
-      ) : suppliers.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="Nenhum fornecedor no período"
-          description="O ranking de fornecedores por volume realizado será preenchido quando o backend estiver integrado ao JAPPay."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhum fornecedor no período'}
+          description={searchTerm ? `Nenhum fornecedor corresponde a "${searchTerm}".` : 'O ranking de fornecedores por volume será preenchido quando o backend estiver integrado.'}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
@@ -62,7 +89,7 @@ export const BudgetTopSuppliersPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {suppliers.map((s, i) => (
+                {filtered.map((s, i) => (
                   <tr key={i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
                     <td className="p-3 font-medium text-japhub-gray-dark">{s.supplierName}</td>
                     <td className="p-3 text-japhub-gray-medium">{s.supplierCnpj ?? '—'}</td>
@@ -77,6 +104,6 @@ export const BudgetTopSuppliersPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

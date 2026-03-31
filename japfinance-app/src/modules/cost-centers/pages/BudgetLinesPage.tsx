@@ -1,14 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import { FileSpreadsheet, Table2, Filter } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import { FileSpreadsheet, Table2 } from 'lucide-react';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetLineItem } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 
 export const BudgetLinesPage = () => {
   const [lines, setLines] = useState<BudgetLineItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [year] = useState(new Date().getFullYear());
   const [month] = useState(new Date().getMonth() + 1);
 
@@ -30,28 +34,47 @@ export const BudgetLinesPage = () => {
     fetchLines();
   }, [fetchLines]);
 
-  return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="sm">
-          <Filter className="h-4 w-4 mr-1.5" />
-          Filtros
-        </Button>
-        <Button variant="primary" size="sm" onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}>
-          <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-          Exportar Excel / PDF
-        </Button>
-      </section>
+  const filtered = useMemo(() => {
+    if (!searchTerm) return lines;
+    const q = searchTerm.toLowerCase();
+    return lines.filter(
+      (r) =>
+        r.itemNome.toLowerCase().includes(q) ||
+        r.codigoCentroCusto.toLowerCase().includes(q) ||
+        r.categoria.toLowerCase().includes(q),
+    );
+  }, [lines, searchTerm]);
 
+  return (
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar item, centro de custo, categoria..."
+          rightActions={
+            <button
+              type="button"
+              onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Exportar Excel / PDF"
+            >
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Exportar</span>
+            </button>
+          }
+        />
+      }
+    >
       {isLoading ? (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
           <div className="animate-pulse h-64 bg-japhub-gray-light/40" />
         </div>
-      ) : lines.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Table2}
-          title="Nenhuma linha de orçamento"
-          description="Importe a planilha de orçamento ou aguarde o backend popular os dados. Filtros por categoria e status (dentro / atenção / estourado) estarão disponíveis."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhuma linha de orçamento'}
+          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : 'Importe a planilha de orçamento ou aguarde o backend popular os dados.'}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
@@ -69,7 +92,7 @@ export const BudgetLinesPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {lines.map((row, i) => (
+                {filtered.map((row, i) => (
                   <tr key={row.itemNome + i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
                     <td className="p-3 text-japhub-gray-dark">{row.itemNome}</td>
                     <td className="p-3 text-japhub-gray-medium">{row.codigoCentroCusto}</td>
@@ -93,6 +116,6 @@ export const BudgetLinesPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Upload, FileSpreadsheet, AlertCircle } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
 import { Button } from '../../../components/ui/Button';
 import { japBudgetApi } from '../../../services/japBudgetApi';
 import toast from 'react-hot-toast';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 export const BudgetImportPage = () => {
   const [file, setFile] = useState<File | null>(null);
@@ -46,7 +48,9 @@ export const BudgetImportPage = () => {
   };
 
   return (
-    <div className="space-y-4">
+    <JappayPageScaffold
+      toolbar={<PageToolbar />}
+    >
       <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
         <h3 className="mb-1.5 flex items-center gap-2 text-sm font-semibold text-japhub-gray-dark">
           <FileSpreadsheet className="h-4 w-4 text-japhub-gray-medium" />
@@ -69,16 +73,9 @@ export const BudgetImportPage = () => {
             <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} className="sr-only" />
           </label>
           {file && (
-            <span className="self-center text-xs text-japhub-gray-medium">
-              {file.name}
-            </span>
+            <span className="self-center text-xs text-japhub-gray-medium">{file.name}</span>
           )}
-          <Button
-            variant="primary"
-            onClick={handleSubmit}
-            disabled={!file || isUploading}
-            isLoading={isUploading}
-          >
+          <Button variant="primary" onClick={handleSubmit} disabled={!file || isUploading} isLoading={isUploading}>
             {isUploading ? 'Enviando...' : 'Importar'}
           </Button>
         </div>
@@ -86,9 +83,7 @@ export const BudgetImportPage = () => {
 
       {result && (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4">
-          <h3 className="mb-1.5 text-sm font-semibold text-japhub-gray-dark">
-            Resultado da importação
-          </h3>
+          <h3 className="mb-1.5 text-sm font-semibold text-japhub-gray-dark">Resultado da importação</h3>
           <p className="text-xs text-japhub-gray-medium">
             Processadas: <strong>{result.processed}</strong> · Rejeitadas: <strong>{result.rejected}</strong>
           </p>
@@ -101,14 +96,12 @@ export const BudgetImportPage = () => {
                 </li>
               ))}
               {result.errors.length > 20 && (
-                <li className="text-xs text-japhub-gray-medium">
-                  … e mais {result.errors.length - 20} erros.
-                </li>
+                <li className="text-xs text-japhub-gray-medium">… e mais {result.errors.length - 20} erros.</li>
               )}
             </ul>
           )}
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from 'react';
-import { CreditCard, Filter } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import { CreditCard } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetPaymentItem } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
 
 export const BudgetPaymentsPage = () => {
   const [payments, setPayments] = useState<BudgetPaymentItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const fetch = useCallback(async () => {
+  const fetchPayments = useCallback(async () => {
     try {
       setIsLoading(true);
       const res = await japBudgetApi.getPayments({ page: 1, limit: 50 });
@@ -25,25 +27,38 @@ export const BudgetPaymentsPage = () => {
   }, []);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
+    fetchPayments();
+  }, [fetchPayments]);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm) return payments;
+    const q = searchTerm.toLowerCase();
+    return payments.filter(
+      (p) =>
+        p.fornecedor.toLowerCase().includes(q) ||
+        p.item.toLowerCase().includes(q) ||
+        p.categoria.toLowerCase().includes(q) ||
+        p.numeroDocumento?.toLowerCase().includes(q),
+    );
+  }, [payments, searchTerm]);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex flex-wrap items-center gap-3">
-        <Button variant="secondary" size="sm">
-          <Filter className="h-4 w-4 mr-1.5" />
-          Filtros (status, categoria, fornecedor, período)
-        </Button>
-      </section>
-
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar fornecedor, item, categoria, documento..."
+        />
+      }
+    >
       {isLoading ? (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden animate-pulse h-64" />
-      ) : payments.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={CreditCard}
-          title="Nenhum pagamento vinculado"
-          description="Os lançamentos JAPPay do centro de custo aparecerão aqui quando o backend estiver integrado. Clique no item para abrir o detalhe no JAPPay."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhum pagamento vinculado'}
+          description={searchTerm ? `Nenhum pagamento corresponde a "${searchTerm}".` : 'Os lançamentos JAPPay do centro de custo aparecerão aqui quando o backend estiver integrado.'}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
@@ -61,7 +76,7 @@ export const BudgetPaymentsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {payments.map((p) => (
+                {filtered.map((p) => (
                   <tr key={p.id} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
                     <td className="p-3 text-japhub-gray-medium">{p.data}</td>
                     <td className="p-3 font-medium text-japhub-gray-dark">{p.fornecedor}</td>
@@ -77,6 +92,6 @@ export const BudgetPaymentsPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

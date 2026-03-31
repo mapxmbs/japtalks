@@ -1,17 +1,21 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { Package, FileSpreadsheet } from 'lucide-react';
-import { Button } from '../../../components/ui/Button';
+import clsx from 'clsx';
+import { PageToolbar, DesignTokens } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetTopItem } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayToolbarIconClass } from '../../jappay/jappayUi';
 
 export const BudgetTopItemsPage = () => {
   const [items, setItems] = useState<BudgetTopItem[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
   const [year] = useState(new Date().getFullYear());
 
-  const fetch = useCallback(async () => {
+  const fetchItems = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await japBudgetApi.getTopItems({ year });
@@ -26,25 +30,45 @@ export const BudgetTopItemsPage = () => {
   }, [year]);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
+    fetchItems();
+  }, [fetchItems]);
+
+  const filtered = useMemo(() => {
+    if (!searchTerm) return items;
+    const q = searchTerm.toLowerCase();
+    return items.filter(
+      (r) => r.itemNome.toLowerCase().includes(q) || r.categoria.toLowerCase().includes(q),
+    );
+  }, [items, searchTerm]);
 
   return (
-    <div className="space-y-4">
-      <section className="rounded-xl border border-japhub-gray-medium/15 bg-white p-3 flex flex-wrap items-center gap-3">
-        <Button variant="primary" size="sm" onClick={() => toast('Exportação quando backend estiver ativo.')}>
-          <FileSpreadsheet className="h-4 w-4 mr-1.5" />
-          Exportar
-        </Button>
-      </section>
-
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar item, categoria..."
+          rightActions={
+            <button
+              type="button"
+              onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}
+              className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
+              title="Exportar"
+            >
+              <FileSpreadsheet className={jappayToolbarIconClass} strokeWidth={2} />
+              <span className="hidden sm:inline">Exportar</span>
+            </button>
+          }
+        />
+      }
+    >
       {isLoading ? (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden animate-pulse h-64" />
-      ) : items.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={Package}
-          title="Nenhum item no período"
-          description="Ranking de itens (maior consumo e desvio vs. orçado) será preenchido com a integração ao backend."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhum item no período'}
+          description={searchTerm ? `Nenhum item corresponde a "${searchTerm}".` : 'Ranking de itens será preenchido com a integração ao backend.'}
         />
       ) : (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white overflow-hidden">
@@ -61,7 +85,7 @@ export const BudgetTopItemsPage = () => {
                 </tr>
               </thead>
               <tbody>
-                {items.map((row, i) => (
+                {filtered.map((row, i) => (
                   <tr key={i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
                     <td className="p-3 font-medium text-japhub-gray-dark">{row.itemNome}</td>
                     <td className="p-3 text-japhub-gray-medium">{row.categoria}</td>
@@ -76,6 +100,6 @@ export const BudgetTopItemsPage = () => {
           </div>
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };

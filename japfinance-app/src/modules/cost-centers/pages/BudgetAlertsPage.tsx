@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { AlertTriangle, CheckCircle } from 'lucide-react';
+import { PageToolbar } from '@japhub/shared';
 import { EmptyState } from '../../../components/ui/EmptyState';
 import { japBudgetApi, type BudgetAlert } from '../../../services/japBudgetApi';
 import { formatCurrencyBRL } from '../../../utils/transformers';
 import toast from 'react-hot-toast';
-import clsx from 'clsx';
+import { JappayPageScaffold } from '../../jappay/JappayPageScaffold';
+import { jappayCardStack } from '../../jappay/jappayUi';
 
 const TIPO_LABEL: Record<string, string> = {
   estouro: 'Estouro de orçamento',
@@ -12,11 +14,15 @@ const TIPO_LABEL: Record<string, string> = {
   saldo_inativo: 'Saldo inativo (sem lançamento há 45+ dias)',
 };
 
+type AlertTabKey = 'all' | 'open' | 'resolved';
+
 export const BudgetAlertsPage = () => {
   const [alerts, setAlerts] = useState<BudgetAlert[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [tabFilter, setTabFilter] = useState<AlertTabKey>('all');
 
-  const fetch = useCallback(async () => {
+  const fetchAlerts = useCallback(async () => {
     try {
       setIsLoading(true);
       const data = await japBudgetApi.getAlerts({ year: new Date().getFullYear() });
@@ -31,33 +37,61 @@ export const BudgetAlertsPage = () => {
   }, []);
 
   useEffect(() => {
-    fetch();
-  }, [fetch]);
+    fetchAlerts();
+  }, [fetchAlerts]);
+
+  const filtered = useMemo(() => {
+    let result = alerts;
+    if (tabFilter === 'open') result = result.filter((a) => !a.resolvidoEm);
+    if (tabFilter === 'resolved') result = result.filter((a) => !!a.resolvidoEm);
+    if (searchTerm) {
+      const q = searchTerm.toLowerCase();
+      result = result.filter(
+        (a) =>
+          (TIPO_LABEL[a.tipo] ?? a.tipo).toLowerCase().includes(q) ||
+          a.codigoCentroCusto?.toLowerCase().includes(q) ||
+          a.itemNome?.toLowerCase().includes(q),
+      );
+    }
+    return result;
+  }, [alerts, searchTerm, tabFilter]);
+
+  const tabs: Array<{ id: AlertTabKey; label: string }> = [
+    { id: 'all', label: 'Todos' },
+    { id: 'open', label: 'Abertos' },
+    { id: 'resolved', label: 'Resolvidos' },
+  ];
 
   return (
-    <div className="space-y-4">
+    <JappayPageScaffold
+      toolbar={
+        <PageToolbar
+          filters={tabs}
+          activeFilter={tabFilter}
+          onFilterChange={(id) => setTabFilter(id as AlertTabKey)}
+          onSearchChange={setSearchTerm}
+          searchValue={searchTerm}
+          searchPlaceholder="Buscar alerta, centro de custo, item..."
+        />
+      }
+    >
       {isLoading ? (
         <div className="rounded-xl border border-japhub-gray-medium/15 bg-white animate-pulse h-48" />
-      ) : alerts.length === 0 ? (
+      ) : filtered.length === 0 ? (
         <EmptyState
           icon={AlertTriangle}
-          title="Nenhum alerta ativo"
-          description="Alertas de estouro, pagamento sem orçamento e saldo inativo aparecerão aqui quando o backend estiver ativo. Thresholds configuráveis por ADM."
+          title={searchTerm ? 'Nenhum resultado' : 'Nenhum alerta ativo'}
+          description={searchTerm ? `Nenhum alerta corresponde a "${searchTerm}".` : 'Alertas de estouro, pagamento sem orçamento e saldo inativo aparecerão aqui quando o backend estiver ativo.'}
         />
       ) : (
-        <div className="space-y-2">
-          {alerts.map((a) => (
-            <div
-              key={a.id}
-              className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 flex items-start gap-3"
-            >
+        <div className={jappayCardStack}>
+          {filtered.map((a) => (
+            <div key={a.id} className="rounded-xl border border-japhub-gray-medium/15 bg-white p-4 flex items-start gap-3">
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
                 <AlertTriangle className="h-3.5 w-3.5 text-japhub-gray-medium" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-japhub-gray-dark">
-                  {TIPO_LABEL[a.tipo] ?? a.tipo}
-                </p>
+                <p className="text-sm font-semibold text-japhub-gray-dark">{TIPO_LABEL[a.tipo] ?? a.tipo}</p>
                 {(a.itemNome || a.codigoCentroCusto) && (
                   <p className="mt-0.5 text-xs text-japhub-gray-medium">
                     {a.codigoCentroCusto && <span>CC: {a.codigoCentroCusto}</span>}
@@ -70,11 +104,9 @@ export const BudgetAlertsPage = () => {
                     {a.pct != null && ` · ${a.pct.toFixed(1)}%`}
                   </p>
                 )}
-                <p className="mt-1.5 text-xs text-japhub-gray-medium/70">
-                  {new Date(a.createdAt).toLocaleString('pt-BR')}
-                </p>
+                <p className="mt-1.5 text-xs text-japhub-gray-medium/70">{new Date(a.createdAt).toLocaleString('pt-BR')}</p>
               </div>
-              {!a.resolvidoEm && (
+              {!a.resolvidoEm ? (
                 <button
                   type="button"
                   onClick={() => toast('Marcar como resolvido disponível quando o backend estiver ativo.')}
@@ -82,8 +114,7 @@ export const BudgetAlertsPage = () => {
                 >
                   Resolver
                 </button>
-              )}
-              {a.resolvidoEm && (
+              ) : (
                 <span className="flex items-center gap-1 text-xs text-japhub-gray-medium">
                   <CheckCircle className="h-3.5 w-3.5" /> Resolvido
                 </span>
@@ -92,6 +123,6 @@ export const BudgetAlertsPage = () => {
           ))}
         </div>
       )}
-    </div>
+    </JappayPageScaffold>
   );
 };
