@@ -392,19 +392,19 @@ export function RecebiveisPanel() {
               <button
                 type="button"
                 onClick={() => setShowTypesInfo(!showTypesInfo)}
-                className="px-3 py-1.5 h-10 bg-white border border-japhub-gray-medium/15 hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
               >
                 <Info className="w-4 h-4" />
                 Tipos
               </button>
               <button
                 onClick={() => setShowAuditModal(true)}
-                className="h-10 px-3 bg-japhub-gray-dark hover:bg-japhub-black text-white rounded-lg transition-colors flex items-center gap-2 text-sm font-medium whitespace-nowrap"
+                className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors"
               >
                 <Download className="w-4 h-4" />
                 Exportar
               </button>
-              <button className="h-10 px-3 bg-japhub-gray-light hover:bg-japhub-gray-light text-japhub-gray-medium rounded-lg transition-colors flex items-center gap-2 text-sm font-medium">
+              <button className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border-0 bg-zinc-100 text-zinc-600 hover:bg-zinc-200/80 transition-colors">
                 <RefreshCw className="w-4 h-4" />
               </button>
             </>

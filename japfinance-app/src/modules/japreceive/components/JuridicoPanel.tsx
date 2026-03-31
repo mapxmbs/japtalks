@@ -275,7 +275,7 @@ export function JuridicoPanel() {
           activeFilter={activeStatusPill}
           onFilterChange={setActiveStatusPill}
           rightActions={
-            <button className="px-4 py-2 h-10 border border-japhub-gray-medium/15 rounded-lg hover:bg-japhub-gray-light text-sm font-medium flex items-center gap-2">
+            <button className="flex-shrink-0 h-10 inline-flex items-center gap-2 px-3 whitespace-nowrap rounded-lg bg-zinc-100 border-0 text-zinc-900 hover:bg-zinc-200/70 text-sm font-medium transition-colors">
               <Download className="w-4 h-4" />
               Exportar
             </button>
