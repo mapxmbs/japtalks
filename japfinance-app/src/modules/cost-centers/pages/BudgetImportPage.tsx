@@ -66,14 +66,14 @@ export const BudgetImportPage = () => {
           </p>
         </div>
 
-        <div className="flex flex-col sm:flex-row gap-3 items-start">
+        <div className="flex min-w-0 flex-col sm:flex-row gap-3 items-start">
           <label className="flex items-center gap-2 rounded-lg border border-japhub-gray-medium/20 bg-white px-3 py-2 cursor-pointer hover:bg-japhub-gray-light/30 transition-colors">
             <Upload className="h-4 w-4 text-japhub-gray-medium" />
             <span className="text-sm font-medium text-japhub-gray-dark">Escolher arquivo</span>
             <input type="file" accept=".xlsx,.xls" onChange={handleFileChange} className="sr-only" />
           </label>
           {file && (
-            <span className="self-center text-sm text-japhub-gray-medium">{file.name}</span>
+            <span className="self-center min-w-0 max-w-[20rem] truncate text-sm text-japhub-gray-medium">{file.name}</span>
           )}
           <Button variant="primary" onClick={handleSubmit} disabled={!file || isUploading} isLoading={isUploading}>
             {isUploading ? 'Enviando...' : 'Importar'}
@@ -90,9 +90,11 @@ export const BudgetImportPage = () => {
           {result.errors && result.errors.length > 0 && (
             <ul className="mt-3 space-y-1">
               {result.errors.slice(0, 20).map((err, i) => (
-                <li key={i} className="flex items-center gap-1.5 text-sm text-japhub-gray-medium">
+                <li key={i} className="flex min-w-0 items-center gap-1.5 text-sm text-japhub-gray-medium">
                   <AlertCircle className="h-3.5 w-3.5 text-amber-500 flex-shrink-0" />
-                  Linha {err.row}: {err.message}
+                  <span className="min-w-0 break-words">
+                    Linha {err.row}: {err.message}
+                  </span>
                 </li>
               ))}
               {result.errors.length > 20 && (

@@ -151,9 +151,9 @@ export const BudgetDashboardPage = () => {
               const statusBar = pct >= 100 ? 'bg-red-500' : pct >= 80 ? 'bg-amber-500' : 'bg-emerald-500';
               return (
                 <div key={row.costCenterId} className="flex flex-col gap-1">
-                  <div className="flex justify-between">
-                    <span className="text-sm font-medium text-japhub-gray-dark">{row.costCenterName || row.costCenterCode}</span>
-                    <span className="text-sm tabular-nums text-japhub-gray-medium">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
+                  <div className="flex justify-between gap-2 min-w-0">
+                    <span className="text-sm font-medium text-japhub-gray-dark min-w-0 flex-1 truncate">{row.costCenterName || row.costCenterCode}</span>
+                    <span className="text-sm tabular-nums text-japhub-gray-medium shrink-0">{formatCurrencyBRL(row.realizadoAcumulado)} / {formatCurrencyBRL(row.orcadoAcumulado)}</span>
                   </div>
                   <div className="h-1.5 rounded-full bg-japhub-gray-light overflow-hidden">
                     <div className={`h-full rounded-full transition-all ${statusBar}`} style={{ width: `${Math.min(pct, 100)}%` }} />
@@ -180,17 +180,17 @@ export const BudgetDashboardPage = () => {
               { to: '/cost-centers/lines', icon: BarChart3, title: 'Orçado vs. Item', desc: 'Detalhe por item e categoria' },
               { to: '/cost-centers/alerts', icon: AlertTriangle, title: 'Alertas', desc: 'Estouro, sem orçamento, inativo' },
             ].map((link) => (
-              <Link key={link.to} to={link.to} className="flex items-center justify-between rounded-lg border border-japhub-gray-medium/12 bg-white p-3 hover:bg-japhub-gray-light/30 transition-colors">
-                <div className="flex items-center gap-2.5">
+              <Link key={link.to} to={link.to} className="flex items-center justify-between gap-2 min-w-0 rounded-lg border border-japhub-gray-medium/12 bg-white p-3 hover:bg-japhub-gray-light/30 transition-colors">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
                   <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-japhub-gray-light/80">
                     <link.icon className="h-3.5 w-3.5 text-japhub-gray-medium" />
                   </div>
-                  <div>
+                  <div className="min-w-0">
                     <p className="text-sm font-medium text-japhub-gray-dark">{link.title}</p>
                     <p className="text-sm text-japhub-gray-medium">{link.desc}</p>
                   </div>
                 </div>
-                <ChevronRight className="h-4 w-4 text-japhub-gray-medium/60" />
+                <ChevronRight className="h-4 w-4 shrink-0 text-japhub-gray-medium/60" />
               </Link>
             ))}
           </div>

@@ -154,7 +154,7 @@ export const DepartmentDetailPage = () => {
       toolbar={
         <PageToolbar
           leadingSlot={
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 overflow-hidden">
               <Link
                 to="/cost-centers"
                 className="rounded-lg border border-japhub-gray-medium/15 bg-white p-1.5 text-japhub-gray-medium transition-colors hover:bg-japhub-gray-light/50 hover:text-japhub-gray-dark"
@@ -162,12 +162,12 @@ export const DepartmentDetailPage = () => {
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
-              <div className="flex items-center gap-1.5 text-sm">
-                <span className="text-japhub-gray-medium">Departamentos /</span>
-                <span className="font-semibold text-japhub-gray-dark truncate max-w-[200px]">{department.name}</span>
+              <div className="flex min-w-0 items-center gap-1.5 text-sm">
+                <span className="shrink-0 text-japhub-gray-medium">Departamentos /</span>
+                <span className="min-w-0 max-w-[200px] truncate font-semibold text-japhub-gray-dark">{department.name}</span>
               </div>
               {metrics.hasNegativeBalance && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-danger-100 px-2.5 py-0.5 text-sm font-semibold text-danger-700">
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-danger-100 px-2.5 py-0.5 text-sm font-semibold text-danger-700">
                   <AlertTriangle className="h-3 w-3" />
                   Saldo Negativo
                 </span>

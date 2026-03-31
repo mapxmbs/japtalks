@@ -45,6 +45,44 @@ export const BudgetLinesPage = () => {
     );
   }, [lines, searchTerm]);
 
+  const handleExport = useCallback(() => {
+    if (!filtered.length) {
+      toast('Nenhum dado para exportar.');
+      return;
+    }
+    const statusLabel = (s: BudgetLineItem['status']) =>
+      s === 'estouro' ? 'Estourado' : s === 'atencao' ? 'Atenção' : 'OK';
+    const header = [
+      'Item',
+      'Código CC',
+      'Categoria',
+      'Orçado acum.',
+      'Realizado acum.',
+      'Saldo',
+      '% utilizado',
+      'Status',
+    ];
+    const rows = filtered.map((r) => [
+      r.itemNome ?? '',
+      r.codigoCentroCusto ?? '',
+      r.categoria ?? '',
+      String(r.orcadoAcumulado ?? 0),
+      String(r.realizadoAcumulado ?? 0),
+      String(r.saldo ?? 0),
+      String(r.pctConsumido ?? 0),
+      statusLabel(r.status),
+    ]);
+    const csv = [header, ...rows].map((row) => row.join(';')).join('\n');
+    const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'linhas-orcamentarias.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+    toast.success('Arquivo exportado com sucesso!');
+  }, [filtered]);
+
   return (
     <JappayPageScaffold
       toolbar={
@@ -55,7 +93,7 @@ export const BudgetLinesPage = () => {
           rightActions={
             <button
               type="button"
-              onClick={() => toast('Exportação disponível quando o backend estiver ativo.')}
+              onClick={handleExport}
               className={clsx(DesignTokens.projectTab.pill, DesignTokens.projectTab.pillInactive)}
               title="Exportar Excel / PDF"
             >
@@ -94,9 +132,9 @@ export const BudgetLinesPage = () => {
               <tbody>
                 {filtered.map((row, i) => (
                   <tr key={row.itemNome + i} className="border-b border-japhub-gray-medium/8 hover:bg-japhub-gray-light/20 transition-colors">
-                    <td className="p-3 text-japhub-gray-dark">{row.itemNome}</td>
-                    <td className="p-3 text-japhub-gray-medium">{row.codigoCentroCusto}</td>
-                    <td className="p-3 text-japhub-gray-medium">{row.categoria}</td>
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-dark" title={row.itemNome}>{row.itemNome}</td>
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-medium" title={row.codigoCentroCusto}>{row.codigoCentroCusto}</td>
+                    <td className="max-w-[240px] truncate p-3 text-japhub-gray-medium" title={row.categoria}>{row.categoria}</td>
                     <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.orcadoAcumulado)}</td>
                     <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.realizadoAcumulado)}</td>
                     <td className="p-3 text-right font-medium tabular-nums text-japhub-gray-dark">{formatCurrencyBRL(row.saldo)}</td>

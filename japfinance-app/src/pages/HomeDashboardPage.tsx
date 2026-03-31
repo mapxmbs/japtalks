@@ -548,8 +548,8 @@ export const HomeDashboardPage: React.FC = () => {
                     const isHigh = rate >= 80;
                     return (
                       <li key={cc.costCenterCode}>
-                        <div className="flex items-center justify-between mb-1">
-                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate mr-2')}>
+                        <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark min-w-0 flex-1 truncate')}>
                             {cc.costCenterName || cc.costCenterCode}
                           </span>
                           <span className={clsx('text-sm font-semibold tabular-nums flex-shrink-0', isHigh ? 'text-warning-600' : DesignTokens.japhub.text.secondary)}>
@@ -657,28 +657,28 @@ export const HomeDashboardPage: React.FC = () => {
                 <p className={clsx(DesignTokens.typography.bodySmall, '!text-japhub-gray-medium py-2')}>Dados indisponíveis.</p>
               ) : (
                 <ul className="space-y-2.5">
-                  <li className="flex items-center justify-between">
-                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Previsão de entrada</span>
+                  <li className="flex items-center justify-between gap-2 min-w-0">
+                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Previsão de entrada</span>
                     <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
                       {formatCurrencyBRL(receiveStats.previsaoEntrada)}
                     </span>
                   </li>
                   {(receiveStats.totalVencido ?? 0) > 0 && (
-                    <li className="flex items-center justify-between">
-                      <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Total vencido</span>
+                    <li className="flex items-center justify-between gap-2 min-w-0">
+                      <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Total vencido</span>
                       <span className="text-sm font-semibold text-error-600 tabular-nums">
                         {formatCurrencyBRL(receiveStats.totalVencido ?? 0)}
                       </span>
                     </li>
                   )}
-                  <li className="flex items-center justify-between">
-                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Em cobrança ativa</span>
+                  <li className="flex items-center justify-between gap-2 min-w-0">
+                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Em cobrança ativa</span>
                     <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
                       {formatCurrencyBRL(receiveStats.emCobrancaAtiva ?? 0)}
                     </span>
                   </li>
-                  <li className="flex items-center justify-between">
-                    <span className={clsx('text-sm', DesignTokens.japhub.text.secondary)}>Jurídico + Serasa</span>
+                  <li className="flex items-center justify-between gap-2 min-w-0">
+                    <span className={clsx('text-sm min-w-0 flex-1', DesignTokens.japhub.text.secondary)}>Jurídico + Serasa</span>
                     <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark tabular-nums')}>
                       {receiveStats.totalJuridico + receiveStats.totalNegativados} títulos
                     </span>
@@ -784,8 +784,8 @@ export const HomeDashboardPage: React.FC = () => {
                     .sort((a, b) => b.count - a.count)
                     .map((item) => (
                       <div key={item.status}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>
+                        <div className="flex items-center justify-between gap-2 mb-1.5 min-w-0">
+                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark min-w-0 flex-1 truncate')}>
                             {STATUS_DISPLAY_LABELS[item.status] || item.status}
                           </span>
                           <span className="text-sm font-bold text-japhub-gray-dark tabular-nums">
@@ -854,7 +854,7 @@ export const HomeDashboardPage: React.FC = () => {
                           <span className="flex-shrink-0 w-5 h-5 rounded-md bg-japhub-gray-dark text-white text-sm font-bold flex items-center justify-center">
                             {idx + 1}
                           </span>
-                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate')}>
+                          <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark min-w-0 flex-1 truncate')}>
                             {supplier.supplierName || 'Sem nome'}
                           </span>
                         </div>
@@ -926,10 +926,10 @@ export const HomeDashboardPage: React.FC = () => {
                     .sort((a, b) => b.totalAmount - a.totalAmount)
                     .map((item, idx) => (
                       <div key={item.method}>
-                        <div className="flex items-center justify-between mb-1.5">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-center justify-between gap-2 mb-1.5 min-w-0">
+                          <div className="flex items-center gap-2 min-w-0 flex-1">
                             <CreditCard className="w-4 h-4 text-japhub-gray-medium flex-shrink-0" strokeWidth={1.5} />
-                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark')}>
+                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark min-w-0 flex-1 truncate')}>
                               {PAYMENT_METHOD_LABELS[item.method] || item.method}
                             </span>
                           </div>
@@ -1020,7 +1020,7 @@ export const HomeDashboardPage: React.FC = () => {
                         <div className="flex items-center justify-between mb-2">
                           <div className="flex items-center gap-2 min-w-0">
                             <div className={clsx('w-2 h-2 rounded-full flex-shrink-0', barColor)} />
-                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark truncate')}>
+                            <span className={clsx(DesignTokens.typography.label, '!text-japhub-gray-dark min-w-0 flex-1 truncate')}>
                               {cc.costCenterName || cc.costCenterCode}
                             </span>
                           </div>

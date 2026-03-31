@@ -142,9 +142,9 @@ export const DepartmentsPage = () => {
                   </div>
 
                   {department.manager && (
-                    <div className="mb-3 flex items-center gap-1.5 text-sm text-japhub-gray-medium pb-3 border-b border-japhub-gray-medium/10">
-                      <span className="font-medium">Gestor:</span>
-                      <span className="truncate" title={department.manager.name}>{department.manager.name}</span>
+                    <div className="mb-3 flex min-w-0 items-center gap-1.5 text-sm text-japhub-gray-medium pb-3 border-b border-japhub-gray-medium/10">
+                      <span className="shrink-0 font-medium">Gestor:</span>
+                      <span className="min-w-0 truncate" title={department.manager.name}>{department.manager.name}</span>
                     </div>
                   )}
 
